@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- `interactive-widget=resizes-content`: on Android Chrome the keyboard
+         resizes the LAYOUT viewport, so the app shell (h-dvh + flex column)
+         shrinks with it and neither the ribbon nor the bottom action bar end
+         up hidden behind the keys. iOS Safari ignores the flag — EditorPage
+         tracks window.visualViewport and publishes --pn-kb-inset instead. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#f8f3f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- enamad: ownership/verification tag for the Iranian e-trust badge.
+         Must stay in the served HTML <head> (the crawler reads the raw page). -->
+    <meta name="enamad" content="353632" />
+
+    <title>سمپا نوت | دفترچهٔ جزوهٔ فارسی — جزوه‌نویسی آنلاین با هوش مصنوعی</title>
+    <meta name="description" content="سمپا نوت دفترچهٔ جزوهٔ فارسی است: نوشتن جزوه با صفحه‌بندی A4، موضوع‌بندی، جست‌وجوی سریع، همکاری گروهی و ساخت جزوه با هوش مصنوعی — در مرورگر و بدون نصب." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="aghasalar.ir" />
+    <link rel="canonical" href="https://sampanote.ir/" />
+    <link rel="alternate" hreflang="fa-IR" href="https://sampanote.ir/" />
+    <link rel="alternate" hreflang="x-default" href="https://sampanote.ir/" />
+
+    <!-- icons / install -->
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/brand/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="application-name" content="سمپا نوت" />
+    <meta name="apple-mobile-web-app-title" content="سمپا نوت" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <!-- social preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="سمپا نوت" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:url" content="https://sampanote.ir/" />
+    <meta property="og:title" content="سمپا نوت — دفترچهٔ جزوهٔ فارسی" />
+    <meta property="og:description" content="جزوه‌هایت را منظم بنویس، سریع پیدا کن و گم نکن. صفحه‌بندی A4، موضوع‌بندی، جست‌وجو، همکاری گروهی و ساخت جزوه با هوش مصنوعی — بدون نصب." />
+    <meta property="og:image" content="https://sampanote.ir/brand/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="سمپا نوت — دفترچهٔ جزوهٔ فارسی" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="سمپا نوت — دفترچهٔ جزوهٔ فارسی" />
+    <meta name="twitter:description" content="جزوه‌هایت را منظم بنویس، سریع پیدا کن و گم نکن. صفحه‌بندی A4، موضوع‌بندی، جست‌وجو و ساخت جزوه با هوش مصنوعی." />
+    <meta name="twitter:image" content="https://sampanote.ir/brand/og-image.png" />
+
+    <link
+      href="/vendor/cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/font-face.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="stylesheet" href="/vendor/cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://sampanote.ir/#website",
+            "url": "https://sampanote.ir/",
+            "name": "سمپا نوت",
+            "alternateName": ["Sampa Note", "SAMPA", "سمپا"],
+            "inLanguage": "fa-IR",
+            "description": "دفترچهٔ جزوهٔ فارسی برای نوشتن، سازمان‌دهی و مرور جزوه‌ها در مرورگر.",
+            "publisher": { "@id": "https://sampanote.ir/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://sampanote.ir/#organization",
+            "name": "سمپا نوت",
+            "url": "https://sampanote.ir/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://sampanote.ir/brand/icon-512.png",
+              "width": 512,
+              "height": 512
+            },
+            "parentOrganization": { "@type": "Organization", "name": "aghasalar.ir", "url": "https://aghasalar.ir/" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://sampanote.ir/#app",
+            "name": "سمپا نوت",
+            "alternateName": "Sampa Note",
+            "applicationCategory": "EducationalApplication",
+            "applicationSubCategory": "نوشتن و سازمان‌دهی جزوه",
+            "operatingSystem": "Web, Android, iOS",
+            "url": "https://sampanote.ir/",
+            "image": "https://sampanote.ir/brand/og-image.png",
+            "screenshot": "https://sampanote.ir/brand/og-image.png",
+            "inLanguage": "fa-IR",
+            "description": "نوشتن جزوه با صفحه‌بندی A4، موضوع‌بندی، جست‌وجوی سریع، همکاری گروهی و ساخت جزوه با هوش مصنوعی.",
+            "featureList": [
+              "ویرایشگر جزوه با صفحه‌بندی A4",
+              "موضوع‌بندی و جست‌وجوی جزوه‌ها",
+              "خروجی PDF، Word و فایل pnote",
+              "همکاری گروهی و پیشنهاد ویرایش",
+              "ساخت جزوه و خلاصه با هوش مصنوعی"
+            ],
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IRR", "description": "ثبت‌نام رایگان و پلن‌های اشتراکی" },
+            "publisher": { "@id": "https://sampanote.ir/#organization" }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div dir="rtl" style="max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; font-family: Tahoma, sans-serif; line-height: 1.9; color: #1b1e23">
+        <h1>سمپا نوت — دفترچهٔ جزوهٔ فارسی</h1>
+        <p>
+          سمپا نوت یک دفترچهٔ سبک و فارسی برای دانش‌آموز و دانشجو است: نوشتن جزوه روی صفحه‌های A4،
+          موضوع‌بندی و جست‌وجوی سریع، خروجی PDF و Word، همکاری گروهی و ساخت جزوه با هوش مصنوعی.
+        </p>
+        <p>
+          برای استفاده از سمپا نوت، جاوااسکریپت مرورگر را روشن کنید یا از
+          <a href="https://sampanote.ir/help">راهنمای استفاده</a> بخوانید.
+        </p>
+        <p>© ۲۰۲۶ سمپا نوت — تمام حقوق متعلق به aghasalar.ir است.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

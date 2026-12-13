@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="534" height="256" viewBox="101.5 189.5 534 256" fill="currentColor" role="img" aria-label="007">
+  <!-- 007 — vectorised from the original mark. viewBox is the INK box
+       (no white margins), fill=currentColor so the host UI controls the
+       colour in light/dark themes. -->
+  <rect x="102.5" y="190.5" width="166" height="254" rx="83" />
+  <rect x="285.5" y="190.5" width="166" height="254" rx="83" />
+  <path d="M468.5 193.5H634.5V275.5C634.5 314.5 605.5 359.5 551.5 359.5V442.5H468.5V349.5C468.5 317.5 517.5 276.5 533.5 276.5H468.5Z" />
+</svg>

@@ -1,0 +1,198 @@
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronLeft, FileText } from 'lucide-react';
+import { SampaAppMark } from '@/components/brand/BrandLogo';
+import { SaveStatusBadge } from '@/components/editor/SaveStatusBadge';
+import { AccountChip } from '@/editor/ribbon/RibbonUI';
+import { useApp } from '@/store/AppProvider';
+import { faDigits } from '@/utils/fa';
+import type { SaveState } from '@/types';
+
+export type HeaderNavTab = 'home' | 'insert' | 'design' | 'review' | 'assistant';
+
+interface EditorHeaderProps {
+  activeTab: string;
+  aiOpen: boolean;
+  onSelectTab: (tab: 'home' | 'insert' | 'design' | 'review') => void;
+  onToggleAssistant: () => void;
+  saveState: SaveState;
+  activePageNumber: number;
+  totalPages: number;
+  pagesBarOpen: boolean;
+  onTogglePagesBar: () => void;
+  onBack: () => void;
+  collabPresence?: ReactNode;
+}
+
+const HEADER_TABS: Array<{ id: HeaderNavTab; label: string }> = [
+  { id: 'home', label: 'خانه' },
+  { id: 'insert', label: 'افزودن' },
+  { id: 'design', label: 'طراحی' },
+  { id: 'review', label: 'بازبینی' },
+  { id: 'assistant', label: 'دستیار' },
+];
+
+/**
+ * Stage 01 — header & primary navigation.
+ *
+ * Visual language (reference mockup): ONE compact warm off-white card floating
+ * above the toolbar, three functional areas on a single line —
+ *   right  : SAMPA mark + the five section tabs (RTL reading order)
+ *   centre : the real save state + the existing account chip
+ *   left   : document navigation (pages + back)
+ *
+ * Everything colour-related comes from the SAMPA tokens (accent-*, ink-*,
+ * surface-*, line) so the header follows the user's appearance palette, and
+ * everything type-related uses the shared UI font. Behaviour is unchanged:
+ * the same props drive the same ribbon sections, the same save machine and
+ * the same back navigation; only the presentation was rebuilt.
+ */
+export function EditorHeader({
+  activeTab,
+  aiOpen,
+  onSelectTab,
+  onToggleAssistant,
+  saveState,
+  activePageNumber,
+  totalPages,
+  pagesBarOpen,
+  onTogglePagesBar,
+  onBack,
+  collabPresence,
+}: EditorHeaderProps) {
+  const { user, online, settings } = useApp();
+  const navigate = useNavigate();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const resolvedActive: HeaderNavTab | '' = aiOpen
+    ? 'assistant'
+    : activeTab === 'home' || activeTab === 'insert' || activeTab === 'design' || activeTab === 'review'
+      ? activeTab
+      : '';
+
+  const activate = (id: HeaderNavTab) => {
+    if (id === 'assistant') onToggleAssistant();
+    else onSelectTab(id);
+  };
+
+  const onTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const idx = Math.max(0, HEADER_TABS.findIndex((t) => t.id === resolvedActive));
+    const n = HEADER_TABS.length;
+    let next = -1;
+    if (e.key === 'ArrowLeft') next = (idx + 1) % n;
+    else if (e.key === 'ArrowRight') next = (idx - 1 + n) % n;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = n - 1;
+    if (next >= 0) {
+      e.preventDefault();
+      activate(HEADER_TABS[next].id);
+      requestAnimationFrame(() => tabRefs.current[next]?.focus());
+    }
+  };
+
+  return (
+    <header dir="rtl" aria-label="سربرگ ویرایشگر" className="pn-editor-header relative z-20 shrink-0 px-2 pb-2 pt-2 sm:px-3">
+      {/* the header itself: one quiet card, no stacked borders */}
+      <div className="flex h-[56px] items-center gap-1.5 rounded-[14px] border-[0.5px] border-line bg-surface-1 px-1.5 shadow-card sm:h-[58px] sm:gap-2 sm:px-2.5">
+        {/* ── RIGHT — brand + primary navigation ─────────────────────────── */}
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
+          <Link
+            to="/"
+            title="بازگشت به داشبورد"
+            aria-label="صفحه اصلی سمپا"
+            className="flex shrink-0 items-center justify-center rounded-[9px] outline-none transition-[transform,opacity] duration-150 [transition-timing-function:var(--pn-ease-out)] hover:opacity-90 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-accent-500/45"
+          >
+            <SampaAppMark size={30} />
+          </Link>
+
+          <div
+            role="tablist"
+            aria-label="ناوبری بخش‌های ویرایشگر"
+            onKeyDown={onTabKeyDown}
+            className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto"
+            style={{ scrollbarWidth: 'none' }}
+          >
+            {HEADER_TABS.map((t, index) => {
+              const isActive = t.id === resolvedActive;
+              return (
+                <button
+                  key={t.id}
+                  ref={(el) => { tabRefs.current[index] = el; }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  tabIndex={isActive || (resolvedActive === '' && index === 0) ? 0 : -1}
+                  onClick={() => activate(t.id)}
+                  className="group relative flex h-full shrink-0 items-center justify-center outline-none"
+                >
+                  <span
+                    className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[0.8125rem] leading-5 transition-[color,background-color] duration-150 [transition-timing-function:var(--pn-ease-out)] group-focus-visible:ring-2 group-focus-visible:ring-accent-500/45 sm:px-3 ${
+                      isActive
+                        ? 'font-bold text-accent-800 dark:text-accent-200'
+                        : 'font-medium text-ink-500 group-hover:text-ink-900 dark:text-ink-400 dark:group-hover:text-ink-100'
+                    }`}
+                  >
+                    {t.label}
+                  </span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 bottom-[6px] h-[2px] rounded-full bg-accent-600 dark:bg-accent-400"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── CENTRE — real save state + existing profile indicator ──────── */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 ps-2 sm:gap-2.5 sm:ps-5">
+          <span className="hidden h-5 w-px shrink-0 bg-[var(--pn-line)] sm:block" aria-hidden="true" />
+          <SaveStatusBadge state={saveState} className="shrink-0 text-[0.75rem]" />
+          {collabPresence && (
+            <div className="hidden items-center md:flex">{collabPresence}</div>
+          )}
+          <div className="hidden items-center sm:flex">
+            <AccountChip
+              name={user?.name}
+              email={user?.email}
+              avatar={user?.avatar}
+              online={online}
+              avatarPreset={settings?.avatarPreset}
+              onOpen={() => navigate('/settings?tab=account')}
+            />
+          </div>
+        </div>
+
+        {/* ── LEFT — document navigation ─────────────────────────────────── */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <button
+            type="button"
+            onClick={onTogglePagesBar}
+            aria-pressed={pagesBarOpen}
+            title={`صفحه ${faDigits(activePageNumber)} از ${faDigits(totalPages)} — کلیک برای نمایش یا بستن پنل صفحات`}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-[10px] border-[0.5px] px-2.5 text-[0.75rem] font-semibold outline-none transition-[background-color,border-color,color,transform] duration-150 [transition-timing-function:var(--pn-ease-out)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent-500/45 ${
+              pagesBarOpen
+                ? 'border-accent-600/40 bg-accent-600/[0.08] text-accent-800 dark:border-accent-400/40 dark:bg-accent-400/[0.14] dark:text-accent-200'
+                : 'border-line bg-surface-2/60 text-ink-600 hover:bg-surface-2 hover:text-ink-900 dark:text-ink-300 dark:hover:text-ink-100'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+            <span className="whitespace-nowrap tabular-nums">صفحات {faDigits(totalPages)}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onBack}
+            title="بازگشت"
+            className="inline-flex h-8 items-center gap-0.5 rounded-[10px] border-[0.5px] border-line bg-surface-1 px-2 text-[0.78125rem] font-medium text-ink-600 outline-none transition-[background-color,border-color,color,transform] duration-150 [transition-timing-function:var(--pn-ease-out)] hover:bg-surface-2 hover:text-ink-900 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent-500/45 dark:text-ink-300 dark:hover:text-ink-100"
+          >
+            <span className="whitespace-nowrap">بازگشت</span>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

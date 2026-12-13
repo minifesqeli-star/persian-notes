@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <!-- Google Tag Manager (GTM-W3H3X3M3) — Google Analytics 4 / GA4 stream.
+         The container is injected after the load event (idle) so GTM/GA4 parsing
+         never competes with first paint or hydration; gtag() still queues into
+         dataLayer immediately, so no hit is lost. -->
+    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
+    <link rel="preconnect" href="https://region1.google-analytics.com" crossorigin />
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      (function () {
+        function loadGtm() {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-W3H3X3M3';
+          document.head.appendChild(s);
+        }
+        function schedule() {
+          if ('requestIdleCallback' in window) {
+            requestIdleCallback(loadGtm, { timeout: 3000 });
+          } else {
+            setTimeout(loadGtm, 1);
+          }
+        }
+        if (document.readyState === 'complete') schedule();
+        else window.addEventListener('load', schedule, { once: true });
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <!-- `interactive-widget=resizes-content`: on Android Chrome the keyboard
+         resizes the LAYOUT viewport, so the app shell (h-dvh + flex column)
+         shrinks with it and neither the ribbon nor the bottom action bar end
+         up hidden behind the keys. iOS Safari ignores the flag — EditorPage
+         tracks window.visualViewport and publishes --pn-kb-inset instead. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#f8f3f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- enamad: ownership/verification tag for the Iranian e-trust badge.
+         Must stay in the served HTML <head> (the crawler reads the raw page). -->
+    <meta name="enamad" content="353632" />
+
+    <!--seo:start-->
+    <title>سمپا نوت | دفترچهٔ یادداشت و جزوهٔ دیجیتال فارسی</title>
+    <meta name="description" content="سمپا نوت؛ دفترچهٔ دیجیتال فارسی در مرورگر برای نوشتن جزوه‌های منظم A4، دستیار هوش مصنوعی، موضوع‌بندی درسی، همکاری گروهی و خروجی PDF و Word — بدون نیاز به نصب." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="aghasalar.ir" />
+    <link rel="canonical" href="https://sampanote.ir/" />
+    <link rel="alternate" hreflang="fa-IR" href="https://sampanote.ir/" />
+    <link rel="alternate" hreflang="x-default" href="https://sampanote.ir/" />
+
+    <!-- icons / install -->
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/brand/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="application-name" content="سمپا نوت" />
+    <meta name="apple-mobile-web-app-title" content="سمپا نوت" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <!-- social preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="سمپا نوت" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:url" content="https://sampanote.ir/" />
+    <meta property="og:title" content="سمپا نوت | دفترچهٔ یادداشت و جزوهٔ دیجیتال فارسی" />
+    <meta property="og:description" content="دفترچهٔ دیجیتال فارسی در مرورگر برای نوشتن جزوه‌های منظم A4، دستیار هوش مصنوعی، موضوع‌بندی، همکاری گروهی و خروجی PDF و Word — بدون نیاز به نصب." />
+    <meta property="og:image" content="https://sampanote.ir/brand/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="سمپا نوت — دفترچهٔ جزوهٔ فارسی" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="سمپا نوت | دفترچهٔ یادداشت و جزوهٔ دیجیتال فارسی" />
+    <meta name="twitter:description" content="جزوه‌هایت را منظم بنویس، سریع پیدا کن و گم نکن. صفحه‌بندی A4، موضوع‌بندی، جست‌وجو و ساخت جزوه با هوش مصنوعی." />
+    <meta name="twitter:image" content="https://sampanote.ir/brand/og-image.png" />
+    <!--seo:end-->
+
+    <!-- The first screen's largest text is the hero h1 at font-black (900),
+         which resolves to Sahel-Black: fetch that file alongside the CSS
+         instead of after layout, so the LCP text never paints in a fallback. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/vendor/cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/Sahel-Black.woff2"
+    />
+    <link
+      href="/vendor/cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/font-face.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/fonts.css" />
+    <!-- KaTeX's stylesheet is only needed by the editor, so it is imported by
+         the editor chunk (pages/EditorPage.tsx) instead of blocking every
+         first paint. -->
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://sampanote.ir/#website",
+            "url": "https://sampanote.ir/",
+            "name": "سمپا نوت",
+            "alternateName": ["Sampa Note", "SAMPA", "سمپا"],
+            "inLanguage": "fa-IR",
+            "description": "دفترچهٔ جزوهٔ فارسی برای نوشتن، سازمان‌دهی و مرور جزوه‌ها در مرورگر.",
+            "publisher": { "@id": "https://sampanote.ir/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://sampanote.ir/#organization",
+            "name": "سمپا نوت",
+            "url": "https://sampanote.ir/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://sampanote.ir/brand/icon-512.png",
+              "width": 512,
+              "height": 512
+            },
+            "parentOrganization": { "@type": "Organization", "name": "aghasalar.ir", "url": "https://aghasalar.ir/" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://sampanote.ir/#app",
+            "name": "سمپا نوت",
+            "alternateName": "Sampa Note",
+            "applicationCategory": "EducationalApplication",
+            "applicationSubCategory": "نوشتن و سازمان‌دهی جزوه",
+            "operatingSystem": "Web, Android, iOS",
+            "url": "https://sampanote.ir/",
+            "image": "https://sampanote.ir/brand/og-image.png",
+            "inLanguage": "fa-IR",
+            "description": "نوشتن جزوه با صفحه‌بندی A4، موضوع‌بندی، جست‌وجوی سریع، همکاری گروهی و ساخت جزوه با هوش مصنوعی.",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IRR", "availability": "https://schema.org/InStock" },
+            "featureList": [
+              "ویرایشگر جزوه با صفحه‌بندی A4",
+              "موضوع‌بندی و جست‌وجوی جزوه‌ها",
+              "خروجی PDF، Word و فایل pnote",
+              "همکاری گروهی و پیشنهاد ویرایش",
+              "ساخت جزوه و خلاصه با هوش مصنوعی"
+            ],
+            "publisher": { "@id": "https://sampanote.ir/#organization" }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div dir="rtl" style="max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; font-family: Tahoma, sans-serif; line-height: 1.9; color: #1b1e23">
+        <h1>سمپا نوت — دفترچهٔ جزوهٔ فارسی</h1>
+        <p>
+          سمپا نوت یک دفترچهٔ سبک و فارسی برای دانش‌آموز و دانشجو است: نوشتن جزوه روی صفحه‌های A4،
+          موضوع‌بندی و جست‌وجوی سریع، خروجی PDF و Word، همکاری گروهی و ساخت جزوه با هوش مصنوعی.
+        </p>
+        <p>
+          برای استفاده از سمپا نوت، جاوااسکریپت مرورگر را روشن کنید یا از
+          <a href="https://sampanote.ir/help">راهنمای استفاده</a> بخوانید.
+        </p>
+        <nav aria-label="صفحه‌های معرفی">
+          <p>
+            <a href="/features">امکانات سمپا نوت</a> ·
+            <a href="/jozve-nevisi">جزوه‌نویسی فارسی</a> ·
+            <a href="/pdf">ساخت PDF فارسی</a> ·
+            <a href="/ai">هوش مصنوعی</a> ·
+            <a href="/notebook">دفتر دیجیتال</a> ·
+            <a href="/faq">سوالات متداول</a> ·
+            <a href="/about">درباره ما</a>
+          </p>
+        </nav>
+        <p>© ۲۰۲۶ سمپا نوت — تمام حقوق متعلق به aghasalar.ir است.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

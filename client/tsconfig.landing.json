@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/pages/landing-stage1/LandingPage.tsx"]
+}

@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+.git
+.freebuff
+0.9.0
+api
+.env
+*.log
+**/*.log
+**/.mongo-data*
+client/dist
+server/dist
+Dockerfile
+docker-compose.yml
