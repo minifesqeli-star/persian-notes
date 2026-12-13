@@ -11,7 +11,7 @@ import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset, NOTE_PRESETS } from '@/theme/notePresets';
-import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { NoteSheetPreview, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { runningHeadsHtml } from '@/utils/runningHeads';
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { mergePreset } from '@/utils/presetMerge';
@@ -975,20 +975,23 @@ export function VoiceToNoteStudio({ active, onMode }: {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setNoteDesign((d) => mergePreset(d, designFromPreset(p.id)).design)}
-                        className={`rounded-xl border p-3 text-right transition ${
+                        className={`flex gap-2.5 rounded-xl border p-2.5 text-right transition ${
                           selected
                             ? 'border-accent-500 bg-accent-600/10'
                             : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-black/10"
-                            style={{ background: p.design.border?.primaryColor ?? '#1e3a5f' }}
-                          />
-                        </div>
-                        <p className="mt-1 text-[0.67rem] leading-5 text-ink-500">{p.description}</p>
+                        <span
+                          aria-hidden="true"
+                          className="block w-11 shrink-0 self-start overflow-hidden rounded border border-black/10 bg-white"
+                          style={{ containerType: 'inline-size', aspectRatio: '1 / 1.3' }}
+                        >
+                          <NoteSheetPreview design={p.design} compact />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
+                          <span className="mt-1 block text-[0.67rem] leading-5 text-ink-500">{p.description}</span>
+                        </span>
                       </button>
                     );
                   })}

@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
-import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { NoteSheetPreview, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
 import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select } from '@/components/ui';
 import { PageBorder } from '@/components/border/PageBorder';
@@ -313,7 +313,8 @@ export default function AINotesPage() {
   const [designValid, setDesignValid] = useState(true);
   const previewOuterRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const importTextRef = useRef<HTMLInputElement>(null);
+  /** a text/markdown file hovering over the lesson box */
+  const [textDropActive, setTextDropActive] = useState(false);
 
   const maxChars = caps?.limits.maxInputChars ?? 60_000;
   const noteTypes = caps?.noteTypes?.length ? caps.noteTypes : FALLBACK_TYPES;
@@ -808,7 +809,7 @@ export default function AINotesPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-600/10 px-3.5 py-2.5 pn-shadow-border">
               <p className="text-[0.71875rem] leading-6 text-ink-700 dark:text-ink-200">
                 <strong className="font-semibold">ادامهٔ جزوهٔ «{continueNote.title}»:</strong>{' '}
-                متن درس بعدی را وارد کنید یا از فایل ایمپورت کنید؛ بعد از تولید، ویرایش با هوش مصنوعی و تأیید،
+                متن درس بعدی را وارد کنید یا فایل متنی را در جعبهٔ متن رها کنید؛ بعد از تولید، ویرایش با هوش مصنوعی و تأیید،
                 همین متن به همان جزوه اضافه می‌شود (یا با انتخاب شما صفحه‌های فعلی‌اش را جایگزین می‌کند).
               </p>
               <Button variant="secondary" size="sm" onClick={stopContinue}>خروج از حالت ادامه</Button>
@@ -820,33 +821,45 @@ export default function AINotesPage() {
               <div className="luna-lesson">
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">متن درس</span>
-                  <input
-                    ref={importTextRef}
-                    type="file"
-                    accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) void importTextFile(file);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => importTextRef.current?.click()}
-                    className="inline-flex min-h-7 items-center gap-1.5 rounded-lg px-2 text-[0.6875rem] font-medium text-ink-600 pn-shadow-border transition hover:bg-surface-2 dark:text-ink-300 dark:hover:bg-surface-3"
-                  >
-                    <FileSendIcon className="h-4 w-4" aria-hidden="true" /> افزودن فایل متنی
-                  </button>
                 </div>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="متن درس را اینجا بچسبان یا موضوعی مثل «چرخهٔ آب» بنویس…"
-                  rows={8} aria-label="متن درس"
-                  spellCheck={false}
-                  className="w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200"
-                />
+                <div
+                  className="relative"
+                  onDragOver={(e) => {
+                    if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+                    e.preventDefault();
+                    setTextDropActive(true);
+                  }}
+                  onDragLeave={(e) => {
+                    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                    setTextDropActive(false);
+                  }}
+                  onDrop={(e) => {
+                    const file = e.dataTransfer.files?.[0];
+                    if (!file) return;
+                    e.preventDefault();
+                    setTextDropActive(false);
+                    if (!/\.(txt|md|markdown|csv)$/i.test(file.name) && !file.type.startsWith('text/')) {
+                      setError(`فایل «${file.name}» متنی نیست؛ فایل txt یا md را رها کنید.`);
+                      return;
+                    }
+                    void importTextFile(file);
+                  }}
+                >
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="متن درس را اینجا بچسبان، موضوعی مثل «چرخهٔ آب» بنویس، یا فایل متنی را همین‌جا رها کن…"
+                    rows={8} aria-label="متن درس"
+                    spellCheck={false}
+                    className={`w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input transition-[box-shadow,background-color] duration-200 focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200 ${textDropActive ? 'ring-2 ring-accent-500 bg-accent-600/5' : ''}`}
+                  />
+                  {textDropActive && (
+                    <div className="pointer-events-none absolute inset-0 grid place-items-center gap-1 rounded-xl border-2 border-dashed border-accent-500 bg-white/85 text-accent-700 dark:bg-surface-1/85 dark:text-accent-300">
+                      <FileSendIcon className="h-6 w-6" aria-hidden="true" />
+                      <span className="text-[0.75rem] font-semibold">فایل را رها کن</span>
+                    </div>
+                  )}
+                </div>
                 <span className="mt-1 flex items-center justify-between text-[0.6875rem] text-ink-400">
                   <span>{faDigits(wordCount)} کلمه — {faDigits(charCount)} نویسه</span>
                   <span className={charCount > maxChars ? 'text-red-600 dark:text-red-400' : ''}>سقف {faDigits(maxChars)} نویسه</span>
@@ -1153,20 +1166,23 @@ export default function AINotesPage() {
                               type="button"
                               aria-pressed={selected}
                               onClick={() => applyPreset(preset.id)}
-                              className={`rounded-lg px-3 py-2 text-right text-[0.71875rem] leading-5 transition ${
+                              className={`flex gap-2.5 rounded-lg px-2.5 py-2 text-right text-[0.71875rem] leading-5 transition ${
                                 selected ? 'bg-accent-600/10 pn-shadow-border' : 'bg-surface-2 hover:bg-surface-3 dark:bg-surface-2'
                               }`}
                             >
-                              <span className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-ink-800 dark:text-ink-100">{preset.label}</span>
-                                {selected && <CheckCircleIcon className="h-4 w-4 text-accent-600" />}
+                              <span
+                                aria-hidden="true"
+                                className="block w-11 shrink-0 self-start overflow-hidden rounded border border-black/10 bg-white"
+                                style={{ containerType: 'inline-size', aspectRatio: '1 / 1.3' }}
+                              >
+                                <NoteSheetPreview design={preset.design} compact />
                               </span>
-                              <span className="mt-0.5 block text-[0.65625rem] text-ink-500 dark:text-ink-400">{preset.description}</span>
-                              <span className="mt-1.5 flex gap-1">
-                                {[preset.design.typography?.accentColor, preset.design.border?.primaryColor, preset.design.border?.secondaryColor]
-                                  .filter(Boolean).map((c, idx) => (
-                                    <span key={idx} className="h-2.5 w-6 rounded-full" style={{ background: c }} />
-                                  ))}
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-ink-800 dark:text-ink-100">{preset.label}</span>
+                                  {selected && <CheckCircleIcon className="h-4 w-4 shrink-0 text-accent-600" />}
+                                </span>
+                                <span className="mt-0.5 block text-[0.65625rem] text-ink-500 dark:text-ink-400">{preset.description}</span>
                               </span>
                             </button>
                           );

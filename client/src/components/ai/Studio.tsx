@@ -8,8 +8,11 @@ type Mode = 'text' | 'voice';
 type ModeProps = { mode: Mode; onMode: (value: Mode) => void; disabled: boolean };
 
 export function SourceTabs({ mode, onMode, disabled }: ModeProps) {
+  // one pill slides between the two slots, so a mode change reads as a smooth
+  // morph instead of two buttons swapping their background
   return (
-    <div className="luna-tabs" role="group" aria-label="منبع جزوه">
+    <div className="luna-tabs" role="group" aria-label="منبع جزوه" data-mode={mode}>
+      <span className="luna-tabs-pill" aria-hidden="true" />
       <button type="button" disabled={disabled} aria-pressed={mode === 'text'} onClick={() => onMode('text')}>
         <DocumentTextIcon /> از متن
       </button>

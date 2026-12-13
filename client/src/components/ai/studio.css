@@ -57,7 +57,23 @@
 .luna-source { display: flex; flex-direction: column; gap: 16px }
 .luna-source h2,.luna-studio .pn-shadow-card h2,.luna-output legend { font-weight: 800; font-size: 17px; @apply text-ink-900 dark:text-ink-100; }
 .luna-tabs,.luna-upload,.luna-actions { display: flex; gap: 10px; align-items: center }
-.luna-tabs { background: var(--ghost); border-radius: var(--pn-radius-xl); padding: 5px; gap: 4px }
+.luna-tabs { position: relative; isolation: isolate; background: var(--ghost); border-radius: var(--pn-radius-xl); padding: 5px; gap: 4px }
+.luna-tabs-pill {
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: 5px;
+  width: calc(50% - 7px);
+  border-radius: var(--pn-radius-xl);
+  background: var(--paper);
+  box-shadow: 0 0 0 var(--pn-hairline, .5px) var(--line);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform .34s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
+}
+.luna-tabs[data-mode=voice] .luna-tabs-pill { transform: translateX(calc(-100% - 4px)) }
+.luna-tabs button { position: relative; z-index: 1; background: transparent; transition: color .25s ease }
+.luna-tabs button svg { transition: transform .34s cubic-bezier(.22,1,.36,1) }
+.luna-tabs button[aria-pressed=true] svg { transform: scale(1.08) }
 .luna-tabs button,.luna-upload label,.luna-upload button {
   display: flex;
   align-items: center;
@@ -70,7 +86,7 @@
   cursor: pointer;
 }
 .luna-tabs button { flex: 1; @apply text-ink-600 dark:text-ink-400; }
-.luna-tabs button[aria-pressed=true] { background: var(--paper); color: var(--brand); box-shadow: 0 0 0 var(--pn-hairline, .5px) var(--line) }
+.luna-tabs button[aria-pressed=true] { color: var(--brand) }
 .luna-tabs svg,.luna-upload svg { width: 19px; height: 19px }
 .luna-drop {
   display: flex;
@@ -116,7 +132,10 @@
   cursor: pointer;
 }
 .luna-output label + label { margin-top: 9px }
+.luna-output label { transition: background-color .22s ease, border-color .22s ease, transform .22s ease }
 .luna-output label:hover { background: var(--ghost) }
+.luna-output label:has(:checked) { transform: translateY(-1px) }
+.luna-symbol { transition: background-color .22s ease, color .22s ease }
 .luna-output label:has(:checked) { background: var(--tint); border-color: rgb(var(--pn-accent-500) / .55) }
 .luna-output input { margin-inline-start: auto; accent-color: var(--pn-primary); width: 17px; height: 17px; flex-shrink: 0 }
 .luna-output small { display: block; line-height: 1.7 }
@@ -135,7 +154,9 @@
 .luna-cost summary,.luna-studio details summary { cursor: pointer; padding-block: 10px; font-size: 13px }
 .luna-studio [aria-labelledby$=stage-preview] { background: var(--ghost) }
 .luna-studio [aria-labelledby$=stage-preset] button { padding: 16px; min-width: 0 }
-.luna-studio [aria-labelledby$=stage-preset] button[aria-pressed=true] { border-color: var(--brand); background: var(--tint) }
+.luna-studio [aria-labelledby$=stage-preset] button { transition: border-color .25s ease, background-color .25s ease, box-shadow .25s ease, transform .2s ease }
+.luna-studio [aria-labelledby$=stage-preset] button:hover { transform: translateY(-1px) }
+.luna-studio [aria-labelledby$=stage-preset] button[aria-pressed=true] { border-color: var(--brand); background: var(--tint); box-shadow: 0 0 0 1px var(--brand) }
 .luna-studio [aria-labelledby$=stage-preset] button > span:last-child { font-size: 12px; @apply text-ink-600 dark:text-ink-400; }
 .luna-studio .luna-review > * { min-width: 0 }
 .luna-studio .luna-review aside { max-height: 78vh; overflow-y: auto; position: sticky; top: 16px }
@@ -209,6 +230,19 @@
 }
 .luna-review aside button[aria-pressed] { min-height: 36px }
 .luna-tabs button[data-secondary=true][aria-pressed=false] { color: rgb(var(--pn-accent-700)) }
+.pn-sheet-wrap { transition: aspect-ratio .25s ease }
+.pn-sheet-preview,
+.pn-sheet-preview * {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease, border-radius .3s ease,
+    box-shadow .3s ease, font-size .25s ease, padding .3s ease, margin .3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .luna-tabs-pill,
+  .luna-tabs button svg,
+  .luna-output label,
+  .pn-sheet-preview,
+  .pn-sheet-preview * { transition: none }
+}
 .luna-progress { display: grid; gap: 9px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--pn-radius-xl); background: var(--paper) }
 .luna-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: var(--brand) }
 .luna-progress-head bdi { font-size: 12px; color: rgb(var(--pn-accent-800)); font-variant-numeric: tabular-nums }
