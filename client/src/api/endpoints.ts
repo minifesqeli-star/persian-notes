@@ -218,6 +218,7 @@ export const aiNotesApi = {
   capabilities: () => api<AINoteCapabilities>('/ai/notes/capabilities'),
   /** analyse + generate a DRAFT — this never creates a note */
   generate: (data: {
+    noteDesign?: import('@/types').NoteDesign;
     text: string;
     noteType: AINoteType;
     title?: string;

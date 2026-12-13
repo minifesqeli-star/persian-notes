@@ -122,6 +122,7 @@ const generateSchema = z
   .object({
     text: z.string().min(1, 'متنی برای ساخت جزوه وارد نشده است.').max(NOTE_GEN_LIMITS.maxInputChars),
     noteType: noteTypeSchema,
+    noteDesign: z.record(z.unknown()).optional(),
     title: z.string().max(200).optional(),
   })
   .merge(generationOptionsSchema);
@@ -156,6 +157,10 @@ router.post(
   aiRateLimit('generation'),
   asyncHandler(async (req: AuthRequest, res) => {
     const data = generateSchema.parse(req.body);
+    const design = sanitizeNoteDesign(data.noteDesign);
+    if (data.noteDesign && (!design || (data.noteDesign.layout && !design.layout))) {
+      throw new ApiError(400, 'تنظیمات طراحی جزوه معتبر نیست.');
+    }
     if (!data.text.trim()) throw new ApiError(400, 'متنی برای ساخت جزوه وارد نشده است.');
 
     const ai = await resolveAIForUser(req.user!.id);
@@ -193,7 +198,7 @@ router.post(
       });
     }
 
-    const doc = sectionsToNoteContent(draft.sections);
+    const doc = sectionsToNoteContent(draft.sections, design);
     if (ai.config && !ai.usingUserKey && draft.provider === 'openai-compatible') {
       await recordAndChargeAction({
         userId: req.user!.id,

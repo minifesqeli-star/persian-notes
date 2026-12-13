@@ -10,7 +10,8 @@ import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset, NOTE_PRESETS } from '@/theme/notePresets';
-import NoteDesignStage from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import { runningHeadsHtml } from '@/utils/runningHeads';
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { mergePreset } from '@/utils/presetMerge';
 import {
@@ -31,14 +32,15 @@ import {
   type NoteDesign,
 } from '@/types';
 
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 const STEPS: Array<{ id: Step; label: string }> = [
   { id: 1, label: 'بارگذاری و برش صدا' },
   { id: 2, label: 'تبدیل به متن و ویراستاری' },
-  { id: 3, label: 'ساخت جزوهٔ گرافیکی' },
-  { id: 4, label: 'انتخاب تم و پالت' },
-  { id: 5, label: 'آمادهٔ ویراست دستی' },
+  { id: 3, label: 'انتخاب نوع جزوه' },
+  { id: 4, label: 'طراحی و ظاهر جزوه' },
+  { id: 5, label: 'پیش‌نمایش و تنظیم سبک' },
+  { id: 6, label: 'آمادهٔ ویراست دستی' },
 ];
 
 const NOTE_TYPES: Array<{ id: AINoteType; label: string; hint: string }> = [
@@ -49,7 +51,11 @@ const NOTE_TYPES: Array<{ id: AINoteType; label: string; hint: string }> = [
   { id: 'tree', label: 'ساختار درختی', hint: 'دسته‌بندی شاخه‌ای و ارتباط مفاهیم' },
 ];
 
-export function VoiceToNoteStudio() {
+export function VoiceToNoteStudio({ active, onBusyChange }: {
+  active: boolean;
+  onBusyChange: (busy: boolean) => void;
+}) {
+  const [designValid, setDesignValid] = useState(true);
   const { subjects, settings, toast } = useApp();
   const navigate = useNavigate();
 
@@ -92,19 +98,29 @@ export function VoiceToNoteStudio() {
   const [rawDoc, setRawDoc] = useState<Record<string, unknown> | null>(null);
 
   /* ── Step 4: Theme & Presets ───────────────────────────────────────── */
-  const [noteDesign, setNoteDesign] = useState<NoteDesign>(() => designFromPreset(DEFAULT_NOTE_PRESET_ID));
+  const [noteDesign, setNoteDesign] = useState<NoteDesign>(() => initialWizardDesign(designFromPreset(DEFAULT_NOTE_PRESET_ID)));
   const [pageIdx, setPageIdx] = useState(0);
 
-  /* ── Step 5: Commit ────────────────────────────────────────────────── */
+  /* ── Step 6: Commit ────────────────────────────────────────────────── */
   const [committing, setCommitting] = useState(false);
   const [estimate, setEstimate] = useState<PipelineCostEstimate | null>(null);
 
+  const busy = decoding || recording || transcribing || proofreading || generating || committing;
+  useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+  useEffect(() => {
+    if (!active) audioElRef.current?.pause();
+  }, [active]);
+
+  const estimateRequest = useRef(0);
   const refreshEstimate = useCallback(() => {
+    const requestId = ++estimateRequest.current;
     const durationSec = audioBuffer ? Math.max(0, Math.round(selEnd - selStart)) : 0;
     const textChars = (editedTranscript.trim() || rawTranscript.trim()).length;
     aiVoiceApi
       .estimate({ durationSec, textChars, noteType, sttProvider })
-      .then(setEstimate)
+      .then((result) => {
+        if (requestId === estimateRequest.current) setEstimate(result);
+      })
       .catch(() => undefined);
   }, [audioBuffer, selStart, selEnd, editedTranscript, rawTranscript, noteType, sttProvider]);
 
@@ -119,7 +135,10 @@ export function VoiceToNoteStudio() {
 
   useEffect(() => {
     const t = window.setTimeout(() => refreshEstimate(), 280);
-    return () => window.clearTimeout(t);
+    return () => {
+      estimateRequest.current++;
+      window.clearTimeout(t);
+    };
   }, [refreshEstimate]);
 
   const syncAudioElementUrl = useCallback((buf: AudioBuffer) => {
@@ -246,7 +265,7 @@ export function VoiceToNoteStudio() {
     const playX = (currentTime / dur) * w;
     ctx.fillStyle = '#e11d48';
     ctx.fillRect(playX, 0, 2, h);
-  }, [audioBuffer, peaks, selStart, selEnd, currentTime]);
+  }, [audioBuffer, peaks, selStart, selEnd, currentTime, step]);
 
   const applyTrim = () => {
     if (!audioBuffer) return;
@@ -398,6 +417,7 @@ export function VoiceToNoteStudio() {
 
   /* ── Step 3 Actions ────────────────────────────────────────────────── */
   const runGenerateBooklet = async () => {
+    if (!designValid || busy) return;
     const source = (editedTranscript.trim() || rawTranscript.trim());
     if (source.length < 20) {
       toast('متن برای ساخت جزوه خیلی کوتاه است.', 'warning');
@@ -406,6 +426,7 @@ export function VoiceToNoteStudio() {
     setGenerating(true);
     try {
       const res = await aiNotesApi.generate({
+        noteDesign,
         text: source,
         noteType,
         title: title.trim() || undefined,
@@ -415,7 +436,7 @@ export function VoiceToNoteStudio() {
       setRawDoc(res.doc);
       if (!title.trim() && res.draft.title) setTitle(res.draft.title);
       setPageIdx(0);
-      setStep(4);
+      setStep(5);
       toast('جزوهٔ شما ساخته شد.', 'success');
       refreshEstimate();
     } catch (e) {
@@ -425,19 +446,19 @@ export function VoiceToNoteStudio() {
     }
   };
 
-  /* ── Step 4 Live Paginated Preview ─────────────────────────────────── */
+  /* ── Step 5 Live Paginated Preview ─────────────────────────────────── */
   useEffect(() => {
-    applyNoteDesignStyle(noteDesign);
-  }, [noteDesign]);
+    if (active) applyNoteDesignStyle(noteDesign);
+  }, [noteDesign, active]);
 
   const layout = useMemo(() => {
-    if (!rawDoc) return null;
+    if (!active || step < 5 || !rawDoc) return null;
     return paginateAiDoc(rawDoc, {
       design: noteDesign,
       pageKind: 'framed',
       maxPages: 200,
     });
-  }, [rawDoc, noteDesign]);
+  }, [rawDoc, noteDesign, active, step]);
 
   const previewPages = useMemo(() => {
     if (!layout) return [];
@@ -470,7 +491,7 @@ export function VoiceToNoteStudio() {
     ...(noteDesign.border ?? {}),
   };
 
-  /* ── Step 5 Commit ─────────────────────────────────────────────────── */
+  /* ── Step 6 Commit ─────────────────────────────────────────────────── */
   const commitAndOpenEditor = async () => {
     if (!draft || !layout) return;
     setCommitting(true);
@@ -501,7 +522,7 @@ export function VoiceToNoteStudio() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div className="text-[0.8rem] text-ink-600 dark:text-ink-300">
           <span className="font-bold text-ink-900 dark:text-ink-100">
-            مرحلهٔ {faDigits(step)} از {faDigits(5)}:
+            مرحلهٔ {faDigits(step)} از {faDigits(STEPS.length)}:
           </span>{' '}
           {currentStepMeta.label}
         </div>
@@ -514,6 +535,8 @@ export function VoiceToNoteStudio() {
                 key={s.id}
                 type="button"
                 title={s.label}
+                aria-current={active ? 'step' : undefined}
+                disabled={!passed || busy}
                 onClick={() => setStep(s.id)}
                 className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[0.7rem] font-bold transition ${
                   active
@@ -611,7 +634,9 @@ export function VoiceToNoteStudio() {
             <div className="flex flex-wrap items-center justify-between gap-1.5 text-[0.67rem] text-ink-400">
               <div className="flex flex-wrap items-center gap-1.5">
                 {estimate.steps.map((s) => {
-                  const isCur = s.step === step;
+                  // The estimate contract counts the original five operations.
+                  const displayStep = s.step >= 3 ? s.step + 1 : s.step;
+                  const isCur = displayStep === step || (step === 3 && s.step === 3);
                   let badgeText = 'رایگان';
                   if (s.pendingInput) badgeText = 'وابسته به حجم';
                   else if (!s.free) {
@@ -626,7 +651,7 @@ export function VoiceToNoteStudio() {
                           : 'bg-surface-2/80 text-ink-500 dark:bg-surface-3/60 dark:text-ink-400'
                       }`}
                     >
-                      {faDigits(s.step)}: {badgeText}
+                      {faDigits(displayStep)}: {badgeText}
                     </span>
                   );
                 })}
@@ -683,6 +708,7 @@ export function VoiceToNoteStudio() {
                 </div>
                 <button
                   type="button"
+                  disabled={recording || decoding}
                   onClick={() => setStep(2)}
                   className="mt-5 text-[0.74rem] text-ink-400 underline-offset-4 hover:text-ink-700 hover:underline dark:hover:text-ink-200"
                 >
@@ -994,36 +1020,53 @@ export function VoiceToNoteStudio() {
               />
             </label>
 
-            {generating && (
-              <div className="space-y-2 rounded-xl border border-accent-500/30 bg-accent-600/[0.06] px-4 py-3 text-[0.76rem]">
-                <div className="flex items-center gap-2 font-bold text-accent-700 dark:text-accent-300">
-                  <LoaderIcon className="h-4 w-4 animate-spin" />
-                  <span>
-                    {['در حال استخراج تیترها و مفاهیم اصلی…', 'طراحی کادرهای آموزشی، مثال‌ها و جدول‌ها…', 'چیدمان و صفحه‌بندی نهایی روی برگه‌های A4…'][aiTick % 3]}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-600/15">
-                  <div className="h-full w-3/4 animate-pulse rounded-full bg-accent-600" />
-                </div>
-              </div>
-            )}
-
             <div className="flex items-center justify-between border-t border-line pt-4">
               <Button variant="ghost" onClick={() => setStep(2)}>
                 <AltArrowRightIcon className="h-4 w-4" />
                 مرحلهٔ قبل
               </Button>
-              <ButtonWithSpinner loading={generating} onClick={() => void runGenerateBooklet()}>
-                <StarsIcon className="h-4 w-4" />
-                ساخت جزوهٔ گرافیکی
-              </ButtonWithSpinner>
+              <Button onClick={() => setStep(4)}>
+                طراحی و ظاهر جزوه
+                <AltArrowLeftIcon className="h-4 w-4" />
+              </Button>
             </div>
           </Card>
         </div>
       )}
 
-      {/* ── STEP 4: PRESETS & LIVE A4 PREVIEW ─────────────────────────── */}
       {step === 4 && (
+        <Card className="space-y-4">
+          <h2 className="font-bold">طراحی و ظاهر جزوه</h2>
+          <p className="text-xs text-ink-500">ظاهر و ساختار جزوه‌ات را قبل از تولید مشخص کن.</p>
+          <fieldset disabled={generating} className="min-w-0">
+            <NoteDesignStage design={noteDesign} onChange={setNoteDesign} onValidityChange={setDesignValid} />
+          </fieldset>
+          {generating && (
+            <div className="space-y-2 rounded-xl border border-accent-500/30 bg-accent-600/[0.06] px-4 py-3 text-[0.76rem]">
+              <div className="flex items-center gap-2 font-bold text-accent-700 dark:text-accent-300">
+                <LoaderIcon className="h-4 w-4 animate-spin" />
+                <span>
+                  {['در حال استخراج تیترها و مفاهیم اصلی…', 'طراحی کادرهای آموزشی، مثال‌ها و جدول‌ها…', 'چیدمان و صفحه‌بندی نهایی روی صفحه‌ها…'][aiTick % 3]}
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-600/15">
+                <div className="h-full w-3/4 animate-pulse rounded-full bg-accent-600" />
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <Button variant="ghost" disabled={generating} onClick={() => setStep(3)}>بازگشت به نوع جزوه</Button>
+            <ButtonWithSpinner loading={generating} disabled={!designValid} onClick={() => void runGenerateBooklet()}>
+              <StarsIcon className="h-4 w-4" />
+              تأیید و تولید پیش‌نویس
+            </ButtonWithSpinner>
+          </div>
+        </Card>
+      )}
+
+      {/* ── STEP 5: PRESETS & LIVE PREVIEW ─────────────────────────── */}
+      {step === 5 && (
         <div className="grid gap-5 lg:grid-cols-[290px_1fr]">
           <Card className="space-y-4 p-4">
             <div className="flex items-center gap-2 text-[0.84rem] font-bold text-ink-900 dark:text-ink-100">
@@ -1064,6 +1107,7 @@ export function VoiceToNoteStudio() {
                 <NoteDesignStage
                   design={noteDesign}
                   onChange={setNoteDesign}
+                  onValidityChange={setDesignValid}
                   pageKind="framed"
                   showPresets={false}
                   showPreview={false}
@@ -1071,7 +1115,7 @@ export function VoiceToNoteStudio() {
               </div>
             </details>
             <div className="flex flex-col gap-2 border-t border-line pt-3">
-              <Button onClick={() => setStep(5)}>
+              <Button disabled={!designValid} onClick={() => setStep(6)}>
                 مرحلهٔ بعد
                 <AltArrowLeftIcon className="h-4 w-4" />
               </Button>
@@ -1108,7 +1152,7 @@ export function VoiceToNoteStudio() {
             {activePage ? (
               <div className="overflow-x-auto rounded-xl bg-surface-2 p-4">
                 <div
-                  className="relative mx-auto bg-white text-ink-900 shadow-card"
+                  className="pn-note-design relative mx-auto bg-white text-ink-900 shadow-card"
                   style={{
                     width: previewGeom.widthPx,
                     height: previewGeom.heightPx,
@@ -1119,7 +1163,9 @@ export function VoiceToNoteStudio() {
                     '--pn-page-pad-left': `${previewGeom.paddingPx.left}px`,
                   } as CSSProperties}
                 >
-                  <PageBorder settings={activeBorder} title={title || draft?.title} pageNumber={pageIdx + 1} totalPages={previewPages.length} />
+                  <PageBorder settings={activeBorder} title={title || draft?.title} pageNumber={previewGeom.isLegacy ? pageIdx + 1 : undefined} totalPages={previewPages.length} />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]"
+                    dangerouslySetInnerHTML={{ __html: runningHeadsHtml(previewGeom, pageIdx + 1) }} />
                   <div
                     className="ProseMirror relative z-10"
                     style={{
@@ -1141,15 +1187,15 @@ export function VoiceToNoteStudio() {
               </div>
             ) : (
               <p className="py-16 text-center text-[0.8rem] text-ink-400">
-                ابتدا در مرحلهٔ ۳ جزوه را بسازید.
+                ابتدا در مرحلهٔ ۴ جزوه را بسازید.
               </p>
             )}
           </Card>
         </div>
       )}
 
-      {/* ── STEP 5: HUMAN REVIEW & EDITOR HANDOFF ─────────────────────── */}
-      {step === 5 && (
+      {/* ── STEP 6: HUMAN REVIEW & EDITOR HANDOFF ─────────────────────── */}
+      {step === 6 && (
         <div className="mx-auto max-w-lg">
           <Card className="space-y-4 p-7 text-center">
             <CheckCircleIcon className="mx-auto h-10 w-10 text-emerald-600" />
@@ -1167,7 +1213,7 @@ export function VoiceToNoteStudio() {
               </div>
             )}
             <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <Button variant="secondary" onClick={() => setStep(4)}>
+              <Button variant="secondary" disabled={committing} onClick={() => setStep(5)}>
                 بازگشت به تم
               </Button>
               <ButtonWithSpinner
