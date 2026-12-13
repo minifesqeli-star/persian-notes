@@ -1,0 +1,7 @@
+Solar icons used in the Sampa Note homepage social preview
+Icons: stars-linear and users-group-rounded-linear.
+Creator: 480 Design.
+Original set: https://www.figma.com/community/file/1166831539721848736/solar-icons-set
+Source paths: https://github.com/iconify/icon-sets/blob/master/json/solar.json
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Adaptation: recolored to #007AFF, resized, and rasterized into the preview. The remaining artwork is not licensed by this notice.

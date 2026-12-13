@@ -19,7 +19,7 @@ const NOINDEX_PRIVATE = 'noindex, nofollow';
 
 const OG_IMAGE = `${SITE}/brand/og-image.png`;
 const HOME_OG_IMAGE = `${SITE}/brand/sampanote-share-v2.png`;
-const HOME_OG_ALT = 'ماسکات زیتونی سمپا نوت با قلم، کنار عنوان «برای جزوه‌نویسی فارسی»';
+const HOME_OG_ALT = 'ماسکات زیتونی سمپا نوت با قلم، کنار عنوان «جزوه‌نویسی فارسی»';
 
 export function escapeHtml(value: string): string {
   return value
