@@ -1,3 +1,4 @@
+import { OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
@@ -310,7 +311,6 @@ export default function AINotesPage() {
   const clientTokenRef = useRef<string | null>(null);
   const generationId = useRef(0);
   const [designValid, setDesignValid] = useState(true);
-  const [voiceBusy, setVoiceBusy] = useState(false);
   const previewOuterRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const importTextRef = useRef<HTMLInputElement>(null);
@@ -371,7 +371,7 @@ export default function AINotesPage() {
   useEffect(() => {
     const el = previewOuterRef.current;
     if (!el) return;
-    const measure = () => setScale(clamp((el.clientWidth - 8) / previewGeom.widthPx, 0.3, 1));
+    const measure = () => setScale(clamp((el.clientWidth - 16) / previewGeom.widthPx, 0.05, 1));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -531,7 +531,7 @@ export default function AINotesPage() {
       return;
     }
     if (hasOverflow) {
-      setError('یک یا چند صفحه از محدودهٔ A4 بیرون می‌زند. اندازهٔ قلم/فاصله‌ها را کم کنید یا متن را کوتاه‌تر کنید و دوباره بررسی کنید.');
+      setError('یک یا چند صفحه از محدودهٔ صفحه بیرون می‌زند. اندازهٔ قلم/فاصله‌ها را کم کنید یا متن را کوتاه‌تر کنید و دوباره بررسی کنید.');
       return;
     }
     setBusy(true);
@@ -675,8 +675,8 @@ export default function AINotesPage() {
     const kept = result.kept.length;
     toast(
       kept
-        ? `پریست «${p.label}» اعمال شد؛ ${kept} مقدار دستی یا قفل‌شده دست‌نخورده ماند.`
-        : `پریست «${p.label}» اعمال شد.`,
+        ? `سبک «${p.label}» اعمال شد؛ ${kept} مقدار دستی یا قفل‌شده دست‌نخورده ماند.`
+        : `سبک «${p.label}» اعمال شد.`,
       'success',
     );
   }, [design, toast]);
@@ -779,82 +779,25 @@ export default function AINotesPage() {
   const contrastWarnings = useMemo(() => noteContrastWarnings(design), [design]);
 
   return (
-    <div className="mx-auto max-w-[1420px] p-4 sm:p-6" style={{ animation: 'pn-fade-in 0.15s ease-out' }}>
+    <div className="luna-studio" style={{ animation: 'pn-fade-in 0.15s ease-out' }}>
       <style>{`
         [data-pn-selected="true"] { outline: 2px dashed var(--pn-note-accent, #0070f3); outline-offset: 3px; border-radius: 3px; }
         .pn-ai-page-shell { position: relative; margin: 0 auto 14px; }
         .pn-ai-sheet { position: absolute; right: 0; top: 0; transform-origin: top right; }
       `}</style>
 
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-ink-900 dark:text-ink-100">
-            ساخت جزوه با هوش مصنوعی
-          </h1>
-          <p className="mt-0.5 text-[0.78rem] text-ink-500 dark:text-ink-400">
-            از فایل صوتی یا متن درس، جزوهٔ مرتب و آمادهٔ ویرایش بسازید.
-          </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-xl bg-surface-2 p-1 dark:bg-surface-3">
-          <button
-            type="button"
-            disabled={voiceBusy || phase === 'generating'}
-            onClick={() => setStudioMode('voice')}
-            className={`rounded-lg px-3.5 py-1.5 text-[0.78rem] font-bold transition ${
-              studioMode === 'voice'
-                ? 'bg-white text-ink-900 shadow-sm dark:bg-surface-1 dark:text-white'
-                : 'text-ink-500 hover:text-ink-800 dark:text-ink-300'
-            }`}
-          >
-            از صدا (ویس)
-          </button>
-          <button
-            type="button"
-            disabled={voiceBusy || phase === 'generating'}
-            onClick={() => setStudioMode('text')}
-            className={`rounded-lg px-3.5 py-1.5 text-[0.78rem] font-bold transition ${
-              studioMode === 'text'
-                ? 'bg-white text-ink-900 shadow-sm dark:bg-surface-1 dark:text-white'
-                : 'text-ink-500 hover:text-ink-800 dark:text-ink-300'
-            }`}
-          >
-            از متن یا موضوع
-          </button>
-        </div>
-      </header>
-
       <div hidden={studioMode !== 'voice'}>
-        <VoiceToNoteStudio active={studioMode === 'voice'} onBusyChange={setVoiceBusy} />
+        <VoiceToNoteStudio active={studioMode === 'voice'} onMode={setStudioMode} />
       </div>
       <div hidden={studioMode !== 'text'}>
-
-      <ol className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.71875rem] text-ink-400">
-        {[
-          { id: 'input', label: '۱. متن و نوع جزوه' },
-          { id: 'design', label: '۲. طراحی و ظاهر' },
-          { id: 'generating', label: '۳. تولید پیش‌نویس' },
-          { id: 'preview', label: '۴. تأیید و ساخت جزوه' },
-        ].map((step) => {
-          const active = phase === step.id || (step.id === 'preview' && phase === 'editing');
-          return (
-            <li key={step.id} aria-current={active ? 'step' : undefined} className="flex items-center gap-2">
-              <span className={active ? 'font-semibold text-ink-800 dark:text-ink-100' : ''}>{step.label}</span>
-              <span aria-hidden="true" className="text-ink-300">—</span>
-            </li>
-          );
-        })}
-      </ol>
+        <StudioHeader mode="text" active={studioMode === 'text'} onMode={setStudioMode}
+          disabled={phase === 'generating' || busy} finished={phase === 'done'}
+          current={phase === 'input' ? 0 : phase === 'design' || phase === 'generating' ? 1 : 2}
+          onBack={(index) => index === 0 ? backToInput() : setPhase('design')} />
 
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[0.78125rem] leading-6 text-red-700 dark:bg-red-950/50 dark:text-red-200">
           {error}
-        </p>
-      )}
-
-      {caps?.reason && caps.providerSource !== 'user' && phase === 'input' && (
-        <p className="mb-4 flex items-start gap-2 rounded-xl bg-sky-50 px-3.5 py-2.5 text-[0.71875rem] leading-6 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
-          <InfoCircleIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          {caps.reason}
         </p>
       )}
 
@@ -871,128 +814,86 @@ export default function AINotesPage() {
               <Button variant="secondary" size="sm" onClick={stopContinue}>خروج از حالت ادامه</Button>
             </div>
           )}
-          <Card>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1.5 block text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">عنوان جزوه</span>
-                <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="مثلاً: فیزیولوژی قلب — سیکل قلبی"
-                  autoComplete="off"
-                  className="w-full min-h-10 rounded-lg bg-white px-3 text-sm pn-shadow-input placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200"
+          <SourceWorkspace
+            tabs={<SourceTabs mode="text" onMode={setStudioMode} disabled={false} />}
+            source={
+              <div className="luna-lesson">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">متن درس</span>
+                  <input
+                    ref={importTextRef}
+                    type="file"
+                    accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) void importTextFile(file);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => importTextRef.current?.click()}
+                    className="inline-flex min-h-7 items-center gap-1.5 rounded-lg px-2 text-[0.6875rem] font-medium text-ink-600 pn-shadow-border transition hover:bg-surface-2 dark:text-ink-300 dark:hover:bg-surface-3"
+                  >
+                    <FileSendIcon className="h-4 w-4" aria-hidden="true" /> افزودن فایل متنی
+                  </button>
+                </div>
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="متن درس را اینجا بچسبان یا موضوعی مثل «چرخهٔ آب» بنویس…"
+                  rows={8} aria-label="متن درس"
+                  spellCheck={false}
+                  className="w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200"
                 />
-                <span className="mt-1 block text-[0.6875rem] text-ink-400">خالی بگذارید تا از خودِ متن پیشنهاد شود.</span>
-              </label>
-              <Select label="موضوع" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
-                <option value="">بدون موضوع</option>
-                {subjects.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-              </Select>
-            </div>
-
-            <div className="mt-4">
-              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">متن درس</span>
-                <input
-                  ref={importTextRef}
-                  type="file"
-                  accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file) void importTextFile(file);
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => importTextRef.current?.click()}
-                  className="inline-flex min-h-7 items-center gap-1.5 rounded-lg px-2 text-[0.6875rem] font-medium text-ink-600 pn-shadow-border transition hover:bg-surface-2 dark:text-ink-300 dark:hover:bg-surface-3"
-                >
-                  <FileSendIcon className="h-4 w-4" aria-hidden="true" /> ایمپورت متن از فایل
-                </button>
+                <span className="mt-1 flex items-center justify-between text-[0.6875rem] text-ink-400">
+                  <span>{faDigits(wordCount)} کلمه — {faDigits(charCount)} نویسه</span>
+                  <span className={charCount > maxChars ? 'text-red-600 dark:text-red-400' : ''}>سقف {faDigits(maxChars)} نویسه</span>
+                </span>
               </div>
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="متن جزوه، تایپ‌شده، رونویسی کلاس یا هر متن درسی را این‌جا بچسبانید…"
-                rows={12}
-                spellCheck={false}
-                className="w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200"
-              />
-              <span className="mt-1 flex items-center justify-between text-[0.6875rem] text-ink-400">
-                <span>{faDigits(wordCount)} کلمه — {faDigits(charCount)} نویسه</span>
-                <span className={charCount > maxChars ? 'text-red-600 dark:text-red-400' : ''}>سقف {faDigits(maxChars)} نویسه</span>
-              </span>
-            </div>
-          </Card>
-
-          <Card>
-            <fieldset>
-              <legend className="mb-2 text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">نوع خروجی</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {noteTypes.map((t) => {
-                  const selected = t.id === noteType;
-                  return (
-                    <label
-                      key={t.id}
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2.5 text-[0.75rem] leading-5 transition-colors ${
-                        selected
-                          ? 'bg-accent-600/10 pn-shadow-border text-ink-900 dark:text-ink-100'
-                          : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-2 dark:text-ink-300'
-                      }`}
-                    >
-                      <input type="radio" name="ai-note-type" className="mt-0.5" value={t.id} checked={selected} onChange={() => setNoteType(t.id)} />
-                      <span>
-                        <span className="block font-semibold">{t.label}</span>
-                        <span className="block text-[0.71875rem] text-ink-500 dark:text-ink-400">{t.description}</span>
-                      </span>
-                    </label>
-                  );
-                })}
+            }
+            metadata={
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1.5 block text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">عنوان جزوه (اختیاری)</span>
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="مثلاً: فیزیولوژی قلب — سیکل قلبی"
+                    autoComplete="off"
+                    className="w-full min-h-10 rounded-lg bg-white px-3 text-sm pn-shadow-input placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200"
+                  />
+                </label>
+                <Select label="موضوع" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
+                  <option value="">بدون موضوع</option>
+                  {subjects.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
+                </Select>
               </div>
-            </fieldset>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3.5 dark:border-ink-800">
-              <p className="max-w-xl text-[0.71875rem] leading-6 text-ink-500 dark:text-ink-400">
-                <strong className="font-semibold text-ink-700 dark:text-ink-200">وفاداری به منبع:</strong>{' '}
-                هیچ اطلاعات علمی، عدد یا تعریفی از بیرون متن اضافه نمی‌شود؛ جمله‌های مبهم هم بدون «اصلاح» حفظ می‌شوند.
-              </p>
+            }
+            output={<OutputPicker types={noteTypes} selected={noteType} onSelect={setNoteType} />}
+            actions={<>
+              <span>{charCount > maxChars ? 'متن را کوتاه‌تر کن.' : caps && !caps.aiAvailable
+                ? <Link to="/settings?tab=ai">پردازش محلی فعال است · تنظیمات هوش مصنوعی</Link>
+                : caps?.reason || 'قبل از ذخیره، پیش‌نویس را می‌توانی ویرایش کنی.'}</span>
               <ButtonWithSpinner loading={false} disabled={charCount === 0 || charCount > maxChars} onClick={goDesign}>
                 <PaletteIcon className="h-4 w-4" aria-hidden="true" />
                 ادامه: طراحی و ظاهر
               </ButtonWithSpinner>
-            </div>
-          </Card>
-
-          {caps && !caps.aiAvailable && (
-            <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[0.71875rem] leading-6 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
-              سرویس هوش مصنوعی برای این حساب فعال نیست؛ پیش‌نویس‌ها با موتور ساختاری داخلی ساخته می‌شوند: ساختار، تیتر و
-              جداسازی مطالب انجام می‌شود و جمله‌ها دست‌نخورده می‌مانند. برای استفاده از مدل زبانی، در{' '}
-              <Link to="/settings?tab=ai" className="font-semibold text-accent-700 underline-offset-2 hover:underline dark:text-accent-300">
-                تنظیمات هوش مصنوعی
-              </Link>{' '}
-              کلید شخصی خود را ذخیره کنید.
-            </p>
-          )}
+            </>}
+          />
         </div>
       )}
 
       {/* ── 1b. design stage — the shared configuration step ───────────── */}
       {phase === 'design' && design && (
         <div className="space-y-4">
-          <Card>
-            <h2 className="text-[0.9375rem] font-bold text-ink-900 dark:text-ink-100">طراحی و ظاهر جزوه</h2>
-            <p className="mt-1 text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
-              ظاهر و ساختار جزوه‌ات را قبل از تولید مشخص کن. این تنظیمات پس از تولید هم در ویرایشگر می‌مانند.
-            </p>
-          </Card>
-
-          <Card>
+          <Card className="space-y-4">
+            <h2>طراحی و ظاهر جزوه</h2>
             <NoteDesignStage design={design} onChange={setDesign} onValidityChange={setDesignValid} pageKind="framed" />
           </Card>
 
-          <Card>
+          <Card className="luna-summary">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-[0.71875rem] leading-6 text-ink-600 dark:text-ink-300">
                 <p className="font-semibold text-ink-800 dark:text-ink-100">
@@ -1021,7 +922,7 @@ export default function AINotesPage() {
       {/* ── 2. generating ──────────────────────────────────────────────── */}
       {phase === 'generating' && (
         <Card>
-          <div className="flex flex-col items-center gap-3 py-14 text-center">
+          <div role="status" className="luna-loading flex flex-col items-center gap-3 py-14 text-center">
             <Spinner className="h-6 w-6 text-accent-600" />
             <p className="text-sm font-medium text-ink-800 dark:text-ink-100">در حال ساخت پیش‌نویس…</p>
             <p className="max-w-md text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
@@ -1036,7 +937,7 @@ export default function AINotesPage() {
       {/* ── 3. preview / design studio ─────────────────────────────────── */}
       {draft && (phase === 'preview' || phase === 'editing') && (
         <div className="space-y-4">
-          <Card>
+          <Card className="luna-draft">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="truncate text-[0.9375rem] font-bold text-ink-900 dark:text-ink-100">{draft.title}</h2>
@@ -1052,13 +953,13 @@ export default function AINotesPage() {
               <div className="flex flex-wrap gap-2">
                 {phase === 'preview' ? (
                   <>
-                    <Button variant="secondary" size="sm" onClick={() => setPhase('editing')}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => setPhase('editing')}>
                       <Pen2Icon className="h-4 w-4" aria-hidden="true" /> ویرایش متن پیش‌نویس
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={regenerate}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={regenerate}>
                       <RestartIcon className="h-4 w-4" aria-hidden="true" /> تولید مجدد
                     </Button>
-                    <Button size="sm" onClick={backToInput}>
+                    <Button variant="ghost" size="sm" disabled={busy} onClick={backToInput}>
                       <ArrowRightIcon className="h-4 w-4" aria-hidden="true" /> بازگشت به متن ورودی
                     </Button>
                   </>
@@ -1106,7 +1007,7 @@ export default function AINotesPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="luna-review grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               {/* preview column */}
               <div className="min-w-0" ref={previewOuterRef}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 dark:bg-surface-2">
@@ -1132,7 +1033,7 @@ export default function AINotesPage() {
                     {layoutBusy ? (
                       <span className="inline-flex items-center gap-1.5"><LoaderIcon className="h-3.5 w-3.5 animate-spin" /> بازچینش با اندازهٔ واقعی…</span>
                     ) : (
-                      <span>{faDigits(pages.length)} صفحهٔ A4 — عرض ۷۹۴ و ارتفاع ۱۱۲۳ پیکسل</span>
+                      <span>{faDigits(pages.length)} صفحه · {faDigits(previewGeom.widthMm)} × {faDigits(previewGeom.heightMm)} میلی‌متر</span>
                     )}
                     {design?.preset && <span className="rounded-full bg-surface-3 px-2 py-0.5 dark:bg-surface-3">{notePresetById(design.preset).label}</span>}
                   </div>
@@ -1216,8 +1117,7 @@ export default function AINotesPage() {
                 </div>
 
                 <p className="mt-2 text-center text-[0.65625rem] text-ink-400">
-                  برای تنظیم یک کادر خاص، روی خودِ کادر در صفحه کلیک کنید. متن را نمی‌توانید این‌جا تایپ کنید؛
-                  این نمای چاپی همان سند نهایی است.
+برای تغییر ظاهر هر کادر، آن را در صفحه انتخاب کن.
                 </p>
               </div>
 
@@ -1231,22 +1131,20 @@ export default function AINotesPage() {
                       </h2>
                       <p className="mt-0.5 text-[0.65625rem] leading-4 text-ink-400">تغییرات ظاهری فقط همین جزوه را عوض می‌کند.</p>
                     </div>
-                    <Button variant="secondary" size="sm" onClick={() => setPanelTab('preset')}>
-                      <LayersIcon className="h-4 w-4" /> پریست‌ها
-                    </Button>
                   </div>
 
                   <div className="flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1 dark:bg-surface-2">
                     {([
-                      ['preset', 'پریست', <LayersIcon className="h-3.5 w-3.5" key="i" />],
-                      ['typography', 'تایپوگرافی', <TextFieldIcon className="h-3.5 w-3.5" key="i" />],
+                      ['preset', 'سبک', <LayersIcon className="h-3.5 w-3.5" key="i" />],
+                      ['typography', 'قلم و متن', <TextFieldIcon className="h-3.5 w-3.5" key="i" />],
                       ['boxes', 'کادرها', <BoxIcon className="h-3.5 w-3.5" key="i" />],
                       ['page', 'قاب صفحه', <FrameIcon className="h-3.5 w-3.5" key="i" />],
-                      ['block', 'این بلوک', <Tuning2Icon className="h-3.5 w-3.5" key="i" />],
+                      ['block', 'کادر انتخابی', <Tuning2Icon className="h-3.5 w-3.5" key="i" />],
                     ] as Array<[PanelTab, string, ReactNode]>).map(([id, label, icon]) => (
                       <button
                         key={id}
                         type="button"
+                        aria-pressed={panelTab === id}
                         onClick={() => setPanelTab(id)}
                         className={`inline-flex min-h-7 flex-1 items-center justify-center gap-1 rounded-md px-1.5 text-[0.65625rem] font-medium transition ${
                           panelTab === id ? 'bg-white text-ink-900 shadow-sm dark:bg-surface-3 dark:text-ink-100' : 'text-ink-500 hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-200'
@@ -1259,7 +1157,7 @@ export default function AINotesPage() {
 
                   {panelTab === 'preset' && (
                     <div className="space-y-3">
-                      <SectionTitle icon={<LayersIcon className="h-4 w-4" />}>پریست‌های آماده</SectionTitle>
+                      <SectionTitle icon={<LayersIcon className="h-4 w-4" />}>سبک‌های آماده</SectionTitle>
                       <div className="grid gap-2">
                         {NOTE_PRESETS.map((preset) => {
                           const selected = design?.preset === preset.id;
@@ -1267,6 +1165,7 @@ export default function AINotesPage() {
                             <button
                               key={preset.id}
                               type="button"
+                              aria-pressed={selected}
                               onClick={() => applyPreset(preset.id)}
                               className={`rounded-lg px-3 py-2 text-right text-[0.71875rem] leading-5 transition ${
                                 selected ? 'bg-accent-600/10 pn-shadow-border' : 'bg-surface-2 hover:bg-surface-3 dark:bg-surface-2'
@@ -1288,11 +1187,11 @@ export default function AINotesPage() {
                         })}
                       </div>
                       <div className="rounded-lg bg-surface-2 p-2.5 text-[0.65625rem] leading-5 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
-                        پریست فعلی: <strong className="text-ink-700 dark:text-ink-200">{activePreset.label}</strong>. هر مقدار را
-                        بعد از انتخاب پریست می‌توانید جداگانه تغییر دهید؛ تغییر رنگ هیچ درخواستی به مدل زبانی نمی‌فرستد.
+                        سبک فعلی: <strong className="text-ink-700 dark:text-ink-200">{activePreset.label}</strong>. هر مقدار را
+                        بعد از انتخاب سبک می‌توانید جداگانه تغییر دهید؛ تغییر رنگ هیچ درخواستی به مدل زبانی نمی‌فرستد.
                       </div>
                       <Button variant="secondary" size="sm" className="w-full" onClick={() => setDesign(mergePreset(design, designFromPreset(activePreset.id)).design)}>
-                        <RestartIcon className="h-4 w-4" /> بازنشانی به مقادیر این پریست
+                        <RestartIcon className="h-4 w-4" /> بازنشانی به مقادیر این سبک
                       </Button>
                     </div>
                   )}
@@ -1347,7 +1246,7 @@ export default function AINotesPage() {
                         <SliderField label="بزرگی تیتر ۳" value={typography.h3Scale} min={1} max={1.7} step={0.05} onChange={(v) => patchTypography({ h3Scale: v })} />
                       </div>
                       <Button variant="ghost" size="sm" className="w-full" onClick={() => patchTypography(DEFAULT_NOTE_TYPOGRAPHY)}>
-                        <RestartIcon className="h-4 w-4" /> بازگرداندن تایپوگرافی به پیش‌فرض
+                        <RestartIcon className="h-4 w-4" /> بازگرداندن قلم و متن به پیش‌فرض
                       </Button>
                     </div>
                   )}
@@ -1481,8 +1380,7 @@ export default function AINotesPage() {
                           className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200" />
                       </Field>
                       <div className="rounded-lg bg-surface-2 p-2.5 text-[0.65625rem] leading-5 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
-                        ارتفاع چاپی این صفحه: {faDigits(bounds.height)} پیکسل. طراحی صفحه با همان مدل صفحهٔ ویرایشگر
-                        (A4، قاب، بلنک، نوت‌بوکی) ذخیره می‌شود.
+                        اندازهٔ چاپی صفحه {faDigits(previewGeom.widthMm)} × {faDigits(previewGeom.heightMm)} میلی‌متر است.
                       </div>
                     </div>
                   )}
@@ -1496,7 +1394,7 @@ export default function AINotesPage() {
                         </p>
                       ) : !selectedEdu ? (
                         <p className="rounded-lg bg-surface-2 px-3 py-2 text-[0.6875rem] leading-5 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
-                          «{blockLabel(selectedNode)}» تنظیم ظاهری مستقل ندارد؛ از «تایپوگرافی» و «قاب صفحه» استفاده کنید.
+                          «{blockLabel(selectedNode)}» تنظیم ظاهری مستقل ندارد؛ از «قلم و متن» و «قاب صفحه» استفاده کنید.
                           {blockTitle(selectedNode) && <span className="mt-1 block truncate text-ink-600 dark:text-ink-300">{blockTitle(selectedNode)}</span>}
                         </p>
                       ) : (
@@ -1565,7 +1463,7 @@ export default function AINotesPage() {
           )}
 
           {phase === 'preview' && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 px-4 py-3 dark:bg-surface-2">
+            <div className="luna-actions luna-save">
               <div className="max-w-2xl">
                 <p className="text-[0.71875rem] leading-6 text-ink-500 dark:text-ink-400">
                   {layoutBusy
@@ -1575,11 +1473,11 @@ export default function AINotesPage() {
                       : continueNote
                         ? (
                           <>
-                            همهٔ صفحه‌ها در محدودهٔA4 جا شده‌اند. با تأیید شما، همین متن در جزوهٔ «{continueNote.title}» اعمال
+                            صفحه‌بندی آماده است. با تأیید شما، همین متن در جزوهٔ «{continueNote.title}» اعمال
                             می‌شود؛ قبل از تغییر، یک نسخهٔ پشتیبان ساخته می‌شود.
                           </>
                         )
-                        : 'همهٔ صفحه‌ها در محدودهٔ A4 جا شده‌اند. با تأیید شما یک جزوهٔ عادی، قابل ویرایش و با همین طراحی ساخته می‌شود.'}
+                        : 'صفحه‌بندی آماده است. بعد از ذخیره هم می‌توانی جزوه را ویرایش کنی.'}
                 </p>
                 {design && (
                   <p className="mt-0.5 text-[0.65625rem] text-ink-400">
@@ -1600,14 +1498,14 @@ export default function AINotesPage() {
                     </label>
                   </div>
                 )}
-                <Button variant="ghost" size="sm" onClick={cancel}>لغو</Button>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={cancel}>لغو</Button>
                 <ButtonWithSpinner
                   loading={busy}
-                  disabled={layoutBusy || !layout || hasOverflow}
+                  disabled={busy || layoutBusy || !layout || hasOverflow}
                   onClick={() => void commit()}
                 >
                   <CheckCircleIcon className="h-4 w-4" aria-hidden="true" />
-                  {continueNote ? 'اعمال در همان جزوه' : 'ایجاد جزوه در ویرایشگر'}
+                  {continueNote ? 'اعمال در همان جزوه' : 'ذخیرهٔ جزوه'}
                 </ButtonWithSpinner>
               </div>
             </div>
@@ -1623,9 +1521,7 @@ export default function AINotesPage() {
               {lastCommitContinued ? 'ادامهٔ جزوه اعمال شد' : 'جزوه ساخته شد'}
             </h2>
             <p className="max-w-2xl text-[0.75rem] leading-6 text-ink-600 dark:text-ink-300">
-              «{committedNote.title}» همین حالا ذخیره شد و مثل هر جزوهٔ دیگری قابل ویرایش است. می‌توانید همین‌جا متن درس
-              بعدی را بدهید (تایپ کنید یا از فایل ایمپورت کنید) تا با هوش مصنوعی ساختاربندی و به همان جزوه اضافه شود،
-              یا آن را در ویرایشگر باز کنید.
+              «{committedNote.title}» ذخیره شد. حالا می‌توانی ویرایشش کنی یا درس بعدی را به همین جزوه اضافه کنی.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={openInEditor}>

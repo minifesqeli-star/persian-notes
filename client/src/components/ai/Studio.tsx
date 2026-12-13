@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Book2Icon, CheckIcon, ChecklistIcon, DocumentTextIcon, FolderTreeIcon, LayersIcon, LayoutListIcon, MicrophoneIcon, StarsIcon } from '@/components/icons';
+import type { AINoteType } from '@/types';
+import { faDigits } from '@/utils/fa';
+import './studio.css';
+
+type Mode = 'text' | 'voice';
+type ModeProps = { mode: Mode; onMode: (value: Mode) => void; disabled: boolean };
+
+export function SourceTabs({ mode, onMode, disabled }: ModeProps) {
+  return (
+    <div className="luna-tabs" role="group" aria-label="منبع جزوه">
+      <button type="button" disabled={disabled} aria-pressed={mode === 'voice'} onClick={() => onMode('voice')}>
+        <MicrophoneIcon /> از صدا (ویس)
+      </button>
+      <button type="button" disabled={disabled} aria-pressed={mode === 'text'} onClick={() => onMode('text')}>
+        <DocumentTextIcon /> از متن یا موضوع
+      </button>
+    </div>
+  );
+}
+
+export function StudioHeader({ mode, onMode, disabled, current, onBack, active, finished = false }: ModeProps & {
+  current: number; onBack: (index: number) => void; active: boolean; finished?: boolean;
+}) {
+  const steps = ['منبع و خروجی', ...(mode === 'voice' ? ['بازبینی متن'] : []), 'طراحی جزوه', 'تأیید و ذخیره'];
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!active) return;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'start' });
+  }, [current, active, finished]);
+
+  return (
+    <>
+      <header className="luna-header">
+        <div>
+          <h1 tabIndex={-1} ref={heading}><StarsIcon aria-hidden="true" /> جزوه‌ساز لونا</h1>
+          {current === 0 && <p>صدای کلاس یا متن درس را به جزوه‌ای مرتب و قابل ویرایش تبدیل کن.</p>}
+        </div>
+        {current > 0 &&
+          <SourceTabs mode={mode} onMode={onMode} disabled={disabled} />}
+      </header>
+      <ol className="luna-steps" aria-label="مراحل ساخت جزوه">
+        {steps.map((label, index) => (
+          <li key={label} aria-current={current === index && !finished ? 'step' : undefined}
+            className={index < current || finished ? 'complete' : ''}>
+            <button disabled={index >= current || disabled || finished} onClick={() => onBack(index)}
+              title={index === 0 && mode === 'voice' ? 'بارگذاری و برش صدا' : label}>
+              <span>{index < current || finished ? <CheckIcon /> : faDigits(index + 1)}</span>
+              {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+const formats = {
+  full: [Book2Icon, 'جزوهٔ کامل و آموزشی', 'توضیح درس همراه با تعریف و مثال'],
+  exam: [ChecklistIcon, 'جزوهٔ امتحانی', 'نکته‌های کلیدی و سؤال‌های مهم'],
+  summary: [LayoutListIcon, 'خلاصه مرور سریع', 'مرور فشردهٔ مفاهیم اصلی'],
+  flashcards: [LayersIcon, 'فلش‌کارت', 'پرسش و پاسخ برای تمرین و یادآوری'],
+  tree: [FolderTreeIcon, 'نمودار درختی', 'نمایش ارتباط بین موضوع‌ها'],
+} as const;
+
+export function OutputPicker({ types, selected, onSelect }: {
+  types: { id: AINoteType }[]; selected: AINoteType; onSelect: (id: AINoteType) => void;
+}) {
+  return (
+    <fieldset className="luna-output rounded-xl bg-surface-1 pn-shadow-card">
+      <legend>نوع جزوه</legend>
+      {types.map(({ id }) => {
+        const [Icon, label, detail] = formats[id];
+        return (
+          <label key={id}>
+            <span className="luna-symbol" aria-hidden="true"><Icon /></span>
+            <span><strong>{label}</strong><small>{detail}</small></span>
+            <input type="radio" name="ai-note-type" value={id} checked={selected === id} onChange={() => onSelect(id)} />
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+export function SourceWorkspace({ tabs, source, metadata, output, actions }: {
+  tabs: ReactNode; source: ReactNode; metadata: ReactNode; output: ReactNode; actions: ReactNode;
+}) {
+  // Separate forms keep the two radio groups independent while both sources stay mounted.
+  return (
+    <form className="luna-workspace" onSubmit={(event) => event.preventDefault()}>
+      <section className="luna-source rounded-xl bg-surface-1 pn-shadow-card">
+        <h2>منبع جزوه</h2>
+        {tabs}
+        {source}
+        {metadata}
+      </section>
+      {output}
+      <div className="luna-actions">{actions}</div>
+    </form>
+  );
+}
+
+export function RecordingTime() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <span className="luna-clock">در حال ضبط <bdi dir="ltr">{faDigits(Math.floor(seconds / 60))}:{faDigits(String(seconds % 60).padStart(2, '0'))}</bdi></span>;
+}
