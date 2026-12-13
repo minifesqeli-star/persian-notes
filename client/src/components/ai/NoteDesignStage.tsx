@@ -306,6 +306,55 @@ const POSITION_LABELS: Array<{ id: 'start' | 'center' | 'end'; label: string }> 
   { id: 'end', label: 'چپ' },
 ];
 
+/* ════════════════════════════════════════════════════════════════════════
+   PRESET PICKER — a compact chooser, not a wall of tiny pages. Each row
+   shows the real typeface, the real frame color and the real line rhythm of
+   the preset; the result itself is shown on the live page right next to it.
+   ════════════════════════════════════════════════════════════════════════ */
+
+export function PresetPicker({ design, onSelect }: { design: NoteDesign; onSelect: (id: string) => void }) {
+  return (
+    <div className="luna-presets">
+      {NOTE_PRESETS.map((p) => {
+        const t = resolveNoteTypography(p.design);
+        const b = { ...DEFAULT_BORDER_SETTINGS, ...(p.design.border ?? {}) };
+        const selected = design.preset === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className="luna-preset"
+            aria-pressed={selected}
+            onClick={() => onSelect(p.id)}
+            title={p.description}
+          >
+            <span
+              aria-hidden="true"
+              className="luna-preset-sample"
+              style={{
+                border: `${clampBorder(b.thickness)}px ${b.style === 'double' ? 'double' : 'solid'} ${alpha(b.primaryColor, b.style === 'none' ? 0.15 : 0.9)}`,
+                borderRadius: b.style === 'ornate' ? 8 : b.style === 'minimal' ? 2 : 5,
+                fontFamily: `'${t.fontFamily}', Vazirmatn, Tahoma, sans-serif`,
+                color: t.headingColor,
+              }}
+            >
+              <span>آ</span>
+            </span>
+            <span className="luna-preset-copy">
+              <strong>{p.label}</strong>
+              <small>{p.description}</small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function clampBorder(thickness: number | undefined): number {
+  return Math.min(3, Math.max(1, thickness ?? 1));
+}
+
 export function initialWizardDesign(saved?: NoteDesign | null): NoteDesign {
   const base = saved?.preset ? saved : { ...designFromPreset(DEFAULT_NOTE_PRESET_ID), ...saved };
   const layout = resolvePageLayout(base);
@@ -389,40 +438,17 @@ export default function NoteDesignStage({
         <div className="space-y-4">
           {showPresets && (
             <section aria-labelledby={id + '-stage-preset'}>
-              <h3 id={id + '-stage-preset'} className="mb-1 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">۱. سبک جزوه</h3>
-              <div className="luna-presets">
-                {NOTE_PRESETS.map((p) => {
-                  const selected = design.preset === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        onChange(mergePreset(design, designFromPreset(p.id)).design);
-                        setSelectionError('');
-                      }}
-                      className={`rounded-xl border p-3 text-right transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
-                        selected
-                          ? 'border-accent-500 bg-accent-600/10'
-                          : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
-                      }`}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="mt-2 block overflow-hidden rounded-md border border-black/10 bg-white"
-                        style={{ containerType: 'inline-size', aspectRatio: '1 / 1.3' }}
-                      >
-                        <NoteSheetPreview design={p.design} compact />
-                      </span>
-                      <span className="mt-1.5 block text-[0.67rem] leading-5 text-ink-500">{p.description}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <h3 id={id + '-stage-preset'} className="mb-1.5 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">۱. سبک جزوه</h3>
+              <PresetPicker
+                design={design}
+                onSelect={(presetId) => {
+                  onChange(mergePreset(design, designFromPreset(presetId)).design);
+                  setSelectionError('');
+                }}
+              />
+              <p className="mt-1.5 text-[0.65625rem] leading-5 text-ink-400">
+                نتیجهٔ هر سبک همان لحظه روی پیش‌نمایش صفحه دیده می‌شود.
+              </p>
             </section>
           )}
 
@@ -695,7 +721,7 @@ export default function NoteDesignStage({
             <div
               className="pn-sheet-wrap mx-auto w-full overflow-hidden rounded-md border border-black/10 bg-white shadow-card"
               style={{
-                maxWidth: 300,
+                width: '100%',
                 aspectRatio: `${geometry.widthMm} / ${geometry.heightMm}`,
                 containerType: 'inline-size',
               } as CSSProperties}
@@ -703,6 +729,7 @@ export default function NoteDesignStage({
             >
               <NoteSheetPreview design={design} pageKind={pageKind} />
             </div>
+            <p className="text-center text-[0.65625rem] text-ink-400">قاب، قلم و کادرها با انتخاب سبک عوض می‌شوند.</p>
           </section>
         )}
       </div>

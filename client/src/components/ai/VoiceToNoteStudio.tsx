@@ -10,8 +10,8 @@ import { PageBorder } from '@/components/border/PageBorder';
 import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
-import { DEFAULT_NOTE_PRESET_ID, designFromPreset, NOTE_PRESETS } from '@/theme/notePresets';
-import NoteDesignStage, { NoteSheetPreview, initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import { DEFAULT_NOTE_PRESET_ID, designFromPreset } from '@/theme/notePresets';
+import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { runningHeadsHtml } from '@/utils/runningHeads';
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { mergePreset } from '@/utils/presetMerge';
@@ -534,13 +534,14 @@ export function VoiceToNoteStudio({ active, onMode }: {
 
   return (
     <div>
-      <StudioHeader mode="voice" active={active} onMode={onMode} disabled={busy}
+      <StudioHeader mode="voice" active={active} disabled={busy}
         current={STEPS.indexOf(step)} onBack={(index) => setStep(STEPS[index])} />
 
       {/* ── STEP 1: VOICE UPLOAD & TIMELINE CUT ───────────────────────── */}
       {step === 'source' && (
+        <>
+        <SourceTabs mode="voice" onMode={onMode} disabled={busy} />
         <SourceWorkspace
-          tabs={<SourceTabs mode="voice" onMode={onMode} disabled={busy} />}
           source={<>
             {!audioBuffer && !decoding && !directAudioBlob && (
               <div className={`luna-drop ${dragging ? 'is-over' : ''}`}
@@ -726,6 +727,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
             </Button>
           </>}
         />
+        </>
       )}
 
       {/* ── STEP 2: TRANSCRIPTION & LITERARY EDITING ──────────────────── */}
@@ -966,36 +968,10 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   <PaletteIcon className="h-4 w-4 text-accent-600" />
                   سبک جزوه
                 </div>
-                <div className="grid gap-2">
-                  {NOTE_PRESETS.map((p) => {
-                    const selected = noteDesign.preset === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setNoteDesign((d) => mergePreset(d, designFromPreset(p.id)).design)}
-                        className={`flex gap-2.5 rounded-xl border p-2.5 text-right transition ${
-                          selected
-                            ? 'border-accent-500 bg-accent-600/10'
-                            : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="block w-11 shrink-0 self-start overflow-hidden rounded border border-black/10 bg-white"
-                          style={{ containerType: 'inline-size', aspectRatio: '1 / 1.3' }}
-                        >
-                          <NoteSheetPreview design={p.design} compact />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
-                          <span className="mt-1 block text-[0.67rem] leading-5 text-ink-500">{p.description}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <PresetPicker
+                  design={noteDesign}
+                  onSelect={(id) => setNoteDesign((d) => mergePreset(d, designFromPreset(id)).design)}
+                />
                 <details className="rounded-xl border border-line px-3 py-2">
                   <summary className="cursor-pointer text-[0.75rem] font-bold text-ink-800 dark:text-ink-100">
                     اندازه، حاشیه، سربرگ و ستون‌ها
