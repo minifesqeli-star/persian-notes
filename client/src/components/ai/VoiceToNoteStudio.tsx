@@ -560,11 +560,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   }
                   void loadAudioBlob(file, file.name);
                 }}>
-                <div className="luna-wave" aria-hidden="true">
-                  {[10,18,30,19,44,61,33,49,26,15].map((h,i) => <i key={i} style={{height:h}} />)}
-                  <span><MicrophoneIcon /></span>
-                  {[15,26,49,33,61,44,19,30,18,10].map((h,i) => <i key={i} style={{height:h}} />)}
-                </div>
+                <span className="luna-drop-icon" aria-hidden="true"><FileAudioIcon /></span>
                 {recording ? <>
                   <RecordingTime />
                   <Button variant="danger" onClick={stopRecording}><RectangleIcon className="h-4 w-4" /> توقف ضبط</Button>

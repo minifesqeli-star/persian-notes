@@ -33,12 +33,12 @@ export function StudioHeader({ mode, onMode, disabled, current, onBack, active, 
 
   return (
     <>
-      <header className={current === 0 ? 'luna-banner' : 'luna-short'}>
+      <header className="luna-header">
         <div>
-          <h1 tabIndex={-1} ref={heading}><StarsIcon /> جزوه‌ساز لونا</h1>
+          <h1 tabIndex={-1} ref={heading}><StarsIcon aria-hidden="true" /> جزوه‌ساز لونا</h1>
           {current === 0 && <p>صدای کلاس یا متن درس را به جزوه‌ای مرتب و قابل ویرایش تبدیل کن.</p>}
         </div>
-        {current === 0 ? <img src="/luna-notebook.webp" alt="" /> :
+        {current > 0 &&
           <SourceTabs mode={mode} onMode={onMode} disabled={disabled} />}
       </header>
       <ol className="luna-steps" aria-label="مراحل ساخت جزوه">
@@ -69,13 +69,13 @@ export function OutputPicker({ types, selected, onSelect }: {
   types: { id: AINoteType }[]; selected: AINoteType; onSelect: (id: AINoteType) => void;
 }) {
   return (
-    <fieldset className="luna-output">
+    <fieldset className="luna-output rounded-xl bg-surface-1 pn-shadow-card">
       <legend>نوع جزوه</legend>
       {types.map(({ id }) => {
         const [Icon, label, detail] = formats[id];
         return (
-          <label key={id} data-kind={id}>
-            <span className="luna-symbol"><Icon /></span>
+          <label key={id}>
+            <span className="luna-symbol" aria-hidden="true"><Icon /></span>
             <span><strong>{label}</strong><small>{detail}</small></span>
             <input type="radio" name="ai-note-type" value={id} checked={selected === id} onChange={() => onSelect(id)} />
           </label>
@@ -91,7 +91,7 @@ export function SourceWorkspace({ tabs, source, metadata, output, actions }: {
   // Separate forms keep the two radio groups independent while both sources stay mounted.
   return (
     <form className="luna-workspace" onSubmit={(event) => event.preventDefault()}>
-      <section className="luna-source">
+      <section className="luna-source rounded-xl bg-surface-1 pn-shadow-card">
         <h2>منبع جزوه</h2>
         {tabs}
         {source}
