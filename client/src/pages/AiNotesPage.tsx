@@ -954,7 +954,7 @@ export default function AINotesPage() {
       {/* ── 3. preview / design studio ─────────────────────────────────── */}
       {draft && (phase === 'preview' || phase === 'editing') && (
         <div className="flex flex-col gap-4">
-          <Card className="luna-draft order-2">
+          <Card className="luna-draft order-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="truncate text-[0.9375rem] font-bold text-ink-900 dark:text-ink-100">{draft.title}</h2>
@@ -1024,7 +1024,7 @@ export default function AINotesPage() {
               </p>
             </Card>
           ) : (
-            <div className="luna-review order-1 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="luna-review order-2 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               {/* preview column */}
               <div className="min-w-0" ref={previewOuterRef}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 dark:bg-surface-2">
@@ -1139,7 +1139,7 @@ export default function AINotesPage() {
               </div>
 
               {/* design panel */}
-              <aside className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
+              <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start">
                 <Card className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -1431,7 +1431,7 @@ export default function AINotesPage() {
           )}
 
           {phase === 'preview' && (
-            <div className="luna-actions luna-save order-3">
+            <div className="luna-actions luna-save order-1">
               <div className="max-w-2xl">
                 <p className="text-[0.71875rem] leading-6 text-ink-500 dark:text-ink-400">
                   {layoutBusy

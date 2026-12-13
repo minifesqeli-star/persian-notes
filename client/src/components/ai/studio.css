@@ -26,7 +26,10 @@
   align-items: center;
   gap: 16px;
   padding: 4px 0 0;
+  margin-bottom: 18px;
 }
+.luna-header-copy { min-width: 0; flex: 1 1 auto }
+.luna-header-copy p { max-width: 52ch }
 .luna-studio h1 {
   display: flex;
   align-items: center;
@@ -58,7 +61,7 @@
 .luna-source h2,.luna-studio .pn-shadow-card h2,.luna-output legend { font-weight: 800; font-size: 17px; @apply text-ink-900 dark:text-ink-100; }
 .luna-upload,.luna-actions { display: flex; gap: 10px; align-items: center }
 /* two separate entrance forms instead of one sliding toggle */
-.luna-modes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px }
+.luna-modes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; max-width: 620px }
 .luna-modes button {
   display: flex;
   align-items: center;
@@ -161,7 +164,8 @@
 .luna-studio [aria-labelledby$=stage-preview] { background: var(--ghost) }
 .luna-studio .luna-review > * { min-width: 0 }
 .luna-studio .luna-review aside { max-height: 78vh; overflow-y: auto; position: sticky; top: 16px }
-.luna-studio .luna-save { position: sticky; bottom: 10px; z-index: 15; background: var(--paper); border: 1px solid var(--line); border-radius: var(--pn-radius-xl) }
+/* the save bar stays in the flow: a floating bar covered the page preview */
+.luna-studio .luna-save { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: var(--pn-radius-xl) }
 @container (max-width: 820px) {
   .luna-workspace { grid-template-columns: minmax(0,1fr) }
   .luna-studio .luna-review { grid-template-columns: minmax(0,1fr) }
@@ -181,7 +185,7 @@
   .luna-studio textarea { font-size: 16px }
 }
 .luna-studio h1:focus-visible { box-shadow: none }
-.luna-layout { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 22px; align-items: start }
+.luna-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(300px, 370px); gap: 22px; align-items: start }
 /* preset chooser: compact rows with a real sample glyph, not an unreadable mini page */
 .luna-presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
 .luna-preset {
