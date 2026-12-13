@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
-import NoteDesignStage from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
 import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select, Spinner } from '@/components/ui';
 import { PageBorder } from '@/components/border/PageBorder';
@@ -18,6 +18,7 @@ import { mergePreset } from '@/utils/presetMerge';
 import { noteContrastWarnings } from '@/utils/designContrast';
 import { DOC_FONTS } from '@/theme/fonts';
 import { pageContentBounds } from '@/editor/pageCapacity';
+import { runningHeadsHtml } from '@/utils/runningHeads';
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { resolvePageLayout } from '@/utils/pageGeometry';
 import {
@@ -307,7 +308,9 @@ export default function AINotesPage() {
   const [lastCommitContinued, setLastCommitContinued] = useState(false);
 
   const clientTokenRef = useRef<string | null>(null);
-  const cancelRequestedRef = useRef(false);
+  const generationId = useRef(0);
+  const [designValid, setDesignValid] = useState(true);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const previewOuterRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const importTextRef = useRef<HTMLInputElement>(null);
@@ -377,8 +380,8 @@ export default function AINotesPage() {
 
   /* color-only changes must be instant and must NOT re-measure/re-pack */
   useEffect(() => {
-    if (design) applyNoteDesignStyle(design);
-  }, [design]);
+    if (design && studioMode === 'text') applyNoteDesignStyle(design);
+  }, [design, studioMode]);
 
   /* Layout-affecting fields only. Colors are deliberately excluded: changing
      an accent/fill/border color cannot change a line break and therefore
@@ -406,6 +409,7 @@ export default function AINotesPage() {
   /* the real measurement pass: run after fonts settle and after every change
      that can alter block heights */
   useEffect(() => {
+    if (studioMode !== 'text') return;
     if (!doc) { setLayout(null); setLayoutBusy(false); return; }
     let cancelled = false;
     setLayoutBusy(true);
@@ -430,7 +434,7 @@ export default function AINotesPage() {
     return () => { cancelled = true; window.clearTimeout(timer); };
     // `layoutKey` deliberately captures only layout-affecting design fields
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, layoutKey, fontsReady]);
+  }, [doc, layoutKey, fontsReady, studioMode]);
 
   const charCount = text.length;
   const wordCount = useMemo(() => text.split(/\s+/).filter(Boolean).length, [text]);
@@ -446,12 +450,13 @@ export default function AINotesPage() {
     if (!text.trim()) { setError('اول متن درس را وارد کنید.'); return; }
     if (text.length > maxChars) { setError(`متن از سقف ${maxChars} نویسه بلندتر است.`); return; }
     setError(null);
-    setDesign((d) => d ?? pickInitialDesign());
+    setDesign((d) => d ?? initialWizardDesign(pickInitialDesign()));
     setPhase('design');
   }, [text, maxChars, pickInitialDesign]);
 
   const generate = useCallback(async (preserveExisting = false) => {
     if (!text.trim()) { setError('اول متن درس را وارد کنید.'); return; }
+    if (!design || !designValid) return;
     const previousDraft = preserveExisting ? draft : null;
     setError(null);
     setQaErrors([]);
@@ -463,15 +468,16 @@ export default function AINotesPage() {
     setSelectedIndex(null);
     setPageIndex(0);
     setLayoutBusy(false);
-    cancelRequestedRef.current = false;
+    const requestId = ++generationId.current;
     setPhase('generating');
     try {
       const res = await aiNotesApi.generate({
+        noteDesign: design,
         text,
         noteType,
         ...(title.trim() ? { title: title.trim() } : {}),
       });
-      if (cancelRequestedRef.current) {
+      if (requestId !== generationId.current) {
         void aiNotesApi.discard(res.draft.id).catch(() => undefined);
         return;
       }
@@ -480,7 +486,6 @@ export default function AINotesPage() {
       setDoc(res.doc);
       setLayout(null);
       setEditText(res.draftText);
-      setDesign((prev) => prev ?? pickInitialDesign());
       clientTokenRef.current = `${res.draft.id}-${Date.now().toString(36)}`;
       setPhase('preview');
       if (previousDraft && previousDraft.id !== res.draft.id && !previousDraft.committedNoteId) {
@@ -488,12 +493,13 @@ export default function AINotesPage() {
       }
       if (res.providerSource === 'user') toast('پیش‌نویس با کلید شخصی شما ساخته شد.', 'success');
     } catch (e) {
+      if (requestId !== generationId.current) return;
       setError((e as Error).message);
       /* a failed regeneration must not throw away the preview the user was
          already reviewing; restore it instead of falling back to the form */
-      setPhase(previousDraft ? 'preview' : 'input');
+      setPhase(previousDraft ? 'preview' : 'design');
     }
-  }, [text, noteType, title, pickInitialDesign, toast, draft]);
+  }, [text, noteType, title, design, designValid, toast, draft]);
 
   const revise = useCallback(async () => {
     if (!draft) return;
@@ -644,7 +650,7 @@ export default function AINotesPage() {
   }, [toast]);
 
   const cancel = useCallback(() => {
-    cancelRequestedRef.current = true;
+    generationId.current++;
     const id = draft?.id;
     if (id && !draft?.committedNoteId) void aiNotesApi.discard(id).catch(() => undefined);
     setDraft(null);
@@ -652,14 +658,14 @@ export default function AINotesPage() {
     setLayout(null);
     setDraftText('');
     setEditText('');
-    setDesign(null);
+    if (phase !== 'generating') setDesign(null);
     setSelectedIndex(null);
     setPageIndex(0);
     setQaErrors([]);
     setError(null);
     setPhase('input');
     clientTokenRef.current = null;
-  }, [draft]);
+  }, [draft, phase]);
 
   const applyPreset = useCallback((id: string) => {
     const result = mergePreset(design, designFromPreset(id));
@@ -792,6 +798,7 @@ export default function AINotesPage() {
         <div className="flex items-center gap-1 rounded-xl bg-surface-2 p-1 dark:bg-surface-3">
           <button
             type="button"
+            disabled={voiceBusy || phase === 'generating'}
             onClick={() => setStudioMode('voice')}
             className={`rounded-lg px-3.5 py-1.5 text-[0.78rem] font-bold transition ${
               studioMode === 'voice'
@@ -803,6 +810,7 @@ export default function AINotesPage() {
           </button>
           <button
             type="button"
+            disabled={voiceBusy || phase === 'generating'}
             onClick={() => setStudioMode('text')}
             className={`rounded-lg px-3.5 py-1.5 text-[0.78rem] font-bold transition ${
               studioMode === 'text'
@@ -815,10 +823,10 @@ export default function AINotesPage() {
         </div>
       </header>
 
-      {studioMode === 'voice' ? (
-        <VoiceToNoteStudio />
-      ) : (
-      <>
+      <div hidden={studioMode !== 'voice'}>
+        <VoiceToNoteStudio active={studioMode === 'voice'} onBusyChange={setVoiceBusy} />
+      </div>
+      <div hidden={studioMode !== 'text'}>
 
       <ol className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.71875rem] text-ink-400">
         {[
@@ -829,7 +837,7 @@ export default function AINotesPage() {
         ].map((step) => {
           const active = phase === step.id || (step.id === 'preview' && phase === 'editing');
           return (
-            <li key={step.id} className="flex items-center gap-2">
+            <li key={step.id} aria-current={active ? 'step' : undefined} className="flex items-center gap-2">
               <span className={active ? 'font-semibold text-ink-800 dark:text-ink-100' : ''}>{step.label}</span>
               <span aria-hidden="true" className="text-ink-300">—</span>
             </li>
@@ -981,7 +989,7 @@ export default function AINotesPage() {
           </Card>
 
           <Card>
-            <NoteDesignStage design={design} onChange={setDesign} pageKind="framed" />
+            <NoteDesignStage design={design} onChange={setDesign} onValidityChange={setDesignValid} pageKind="framed" />
           </Card>
 
           <Card>
@@ -1000,7 +1008,7 @@ export default function AINotesPage() {
                 <Button variant="secondary" onClick={() => setPhase('input')}>
                   <ArrowRightIcon className="h-4 w-4" aria-hidden="true" /> بازگشت به متن
                 </Button>
-                <ButtonWithSpinner loading={false} onClick={() => void generate()}>
+                <ButtonWithSpinner loading={false} disabled={!designValid} onClick={() => void generate()}>
                   <MagicWand2Icon className="h-4 w-4" aria-hidden="true" />
                   تأیید و تولید پیش‌نویس
                 </ButtonWithSpinner>
@@ -1166,7 +1174,9 @@ export default function AINotesPage() {
                             '--pn-page-pad-left': `${previewGeom.paddingPx.left}px`,
                           } as CSSProperties}
                         >
-                          {page.kind === 'framed' && <PageBorder settings={borderSettings} title={draft.title} pageNumber={i + 1} totalPages={pages.length} />}
+                          {page.kind === 'framed' && <PageBorder settings={borderSettings} title={draft.title} pageNumber={previewGeom.isLegacy ? i + 1 : undefined} totalPages={pages.length} />}
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]"
+                            dangerouslySetInnerHTML={{ __html: runningHeadsHtml(previewGeom, i + 1) }} />
                           <div className="page-content">
                             <div className="pn-note-design" style={{ height: '100%' }}>
                               <div
@@ -1635,8 +1645,7 @@ export default function AINotesPage() {
           <LoaderIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> درخواست در حال پردازش است؛ لغو، هیچ جزوه‌ای نمی‌سازد.
         </p>
       )}
-      </>
-      )}
+      </div>
     </div>
   );
 }

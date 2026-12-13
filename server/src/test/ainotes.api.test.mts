@@ -304,6 +304,41 @@ describe('AI note generator API', () => {
     assert.ok(JSON.stringify(commit.body.note.content).includes('نکتهٔ دست‌نویس کاربر'));
   });
 
+  it('carries the wizard design through draft, approval and reload', async () => {
+    const token = await register();
+    const auth = `Bearer ${token}`;
+    const layout = {
+      version: 1, size: { preset: 'A5', widthMm: 148, heightMm: 210 },
+      orientation: 'landscape', margins: { top: 11, bottom: 12, right: 13, left: 14 },
+      columns: { count: 3, gapMm: 5, separator: true },
+      header: { enabled: true, text: 'زیست', distanceMm: 6 },
+      footer: { enabled: true, text: 'مرور', distanceMm: 8 },
+      pageNumbers: { enabled: true, position: 'end', format: 'latin' },
+    };
+    const source = { text: LESSON, noteType: 'full' };
+    await request(app).post('/api/ai/notes/generate').set('Authorization', auth)
+      .send({ ...source, noteDesign: { layout: 'invalid' } }).expect(400);
+    const gen = await request(app).post('/api/ai/notes/generate').set('Authorization', auth)
+      .send({ ...source, noteDesign: { preset: 'exam', layout, unknown: true } }).expect(201);
+    const { doc, draft } = gen.body;
+    assert.deepEqual(doc.noteDesign.layout, layout);
+    assert.equal(doc.noteDesign.unknown, undefined);
+    const saved = await request(app).post('/api/ai/notes/commit').set('Authorization', auth)
+      .send({ draftId: draft.id, doc, noteDesign: doc.noteDesign }).expect(201);
+    const loaded = await request(app).get(`/api/notes/${saved.body.note._id}`).set('Authorization', auth).expect(200);
+    assert.equal(loaded.body.note.content.noteDesign.preset, 'exam');
+    assert.deepEqual(loaded.body.note.content.noteDesign.layout, layout);
+
+    const { content, revision, _id } = loaded.body.note;
+    content.noteDesign.layout.margins.top = 16;
+    content.content.push({ type: 'paragraph', content: [{ type: 'text', text: 'ویرایش دستی' }] });
+    await request(app).patch(`/api/notes/${_id}`).set('Authorization', auth)
+      .send({ content, baseRevision: revision }).expect(200);
+    const reloaded = await request(app).get(`/api/notes/${_id}`).set('Authorization', auth).expect(200);
+    assert.deepEqual(reloaded.body.note.content.noteDesign, content.noteDesign);
+    assert.equal(reloaded.body.note.content.content.at(-1).content[0].text, 'ویرایش دستی');
+  });
+
   it('paginates a genuinely long Persian lesson and commits the browser document + design', async () => {
     const token = await register();
     const longLesson = Array.from({ length: 8 }, (_, i) => {
