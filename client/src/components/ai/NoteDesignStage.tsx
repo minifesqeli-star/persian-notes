@@ -123,57 +123,57 @@ export default function NoteDesignStage({
 
   return (
     <div className="space-y-4 [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-accent-500">
-      {showPresets && (
-        <section aria-labelledby={id + '-stage-preset'}>
-          <h3 id={id + '-stage-preset'} className="mb-1 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">۱. سبک جزوه</h3>
-          <p className="mb-2.5 text-[0.71875rem] text-ink-500 dark:text-ink-400">
-            سبک، رنگ‌ها و قالب کادرها را تعیین می‌کند. بعداً در ویرایشگر هم قابل تغییر است.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {NOTE_PRESETS.map((p) => {
-              const selected = design.preset === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => {
-                    onChange(mergePreset(design, designFromPreset(p.id)).design);
-                    setSelectionError('');
-                  }}
-                  className={`rounded-xl border p-3 text-right transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
-                    selected
-                      ? 'border-accent-500 bg-accent-600/10'
-                      : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
-                    <span className="flex items-center gap-1" aria-hidden="true">
-                      <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.border?.primaryColor }} />
-                      <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.eduBlocks?.borderColor ?? p.design.border?.secondaryColor }} />
-                      <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.typography?.accentColor }} />
-                    </span>
-                  </span>
-                  <span aria-hidden="true" className="mt-2 block rounded border-r-2 px-2 py-1 text-[10px]" style={{ borderColor: p.design.border?.primaryColor, color: p.design.typography?.headingColor, background: '#fff', fontFamily: p.design.typography?.fontFamily }}>
-                    <strong>نکتهٔ مهم</strong>
-                    <span className="mt-1 block h-0.5 w-2/3" style={{ background: p.design.typography?.accentColor }} />
-                  </span>
-                  <span className="mt-1 block text-[0.67rem] leading-5 text-ink-500">{p.description}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <div className={showPreview ? 'luna-layout' : ''}>
+        <div className="space-y-4">
+          {showPresets && (
+            <section aria-labelledby={id + '-stage-preset'}>
+              <h3 id={id + '-stage-preset'} className="mb-1 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">۱. سبک جزوه</h3>
+              <p className="mb-2.5 text-[0.71875rem] text-ink-500 dark:text-ink-400">
+                سبک، رنگ‌ها و قالب کادرها را تعیین می‌کند. بعداً در ویرایشگر هم قابل تغییر است.
+              </p>
+              <div className="luna-presets">
+                {NOTE_PRESETS.map((p) => {
+                  const selected = design.preset === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        onChange(mergePreset(design, designFromPreset(p.id)).design);
+                        setSelectionError('');
+                      }}
+                      className={`rounded-xl border p-3 text-right transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
+                        selected
+                          ? 'border-accent-500 bg-accent-600/10'
+                          : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
+                      }`}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
+                        <span className="flex items-center gap-1" aria-hidden="true">
+                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.border?.primaryColor }} />
+                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.eduBlocks?.borderColor ?? p.design.border?.secondaryColor }} />
+                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.typography?.accentColor }} />
+                        </span>
+                      </span>
+                      <span aria-hidden="true" className="mt-2 block rounded border-r-2 px-2 py-1 text-[10px]" style={{ borderColor: p.design.border?.primaryColor, color: p.design.typography?.headingColor, background: '#fff', fontFamily: p.design.typography?.fontFamily }}>
+                        <strong>نکتهٔ مهم</strong>
+                        <span className="mt-1 block h-0.5 w-2/3" style={{ background: p.design.typography?.accentColor }} />
+                      </span>
+                      <span className="mt-1 block text-[0.67rem] leading-5 text-ink-500">{p.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-      <div className={showPreview ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]' : ''}>
-        <div className="space-y-3">
           <section aria-labelledby={id + '-stage-page'}>
             <h3 id={id + '-stage-page'} className="mb-1 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">
               {showPresets ? '۲. اندازه و ساختار صفحه' : 'اندازه و ساختار صفحه'}
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-wrap gap-4">
               <div>
                 <span className="mb-1.5 block text-[0.75rem] font-medium text-ink-700 dark:text-ink-300">اندازهٔ کاغذ</span>
                 <div className="flex flex-wrap gap-1.5">
@@ -434,7 +434,7 @@ export default function NoteDesignStage({
 
         </div>
         {showPreview && (
-          <section aria-labelledby={id + '-stage-preview'} className="grid gap-4 rounded-xl bg-surface-2/60 p-4 sm:grid-cols-[minmax(0,220px)_1fr] lg:sticky lg:top-4 lg:grid-cols-1">
+          <section aria-labelledby={id + '-stage-preview'} className="luna-proof">
             <div>
               <h3 id={id + '-stage-preview'} className="mb-2 text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">پیش‌نمایش ساختار</h3>
               <div
@@ -480,14 +480,18 @@ export default function NoteDesignStage({
                         {[90, 100, 82, 96, 70].map((w, j) => (
                           <div key={j} className="mb-[3px] h-[2px] rounded-sm opacity-40" style={{ background: typography.textColor, width: `${w}%` }} />
                         ))}
-                        {i === 0 && (
-                          <>
-                            <div className="mb-1 mt-2 h-[2px] w-2/5 rounded-sm bg-black/20" />
-                            {[94, 88, 99, 76].map((w, j) => (
-                              <div key={`b${j}`} className="mb-[3px] h-[2px] rounded-sm opacity-40" style={{ background: typography.textColor, width: `${w}%` }} />
+                        <div className="my-2 rounded p-1.5" style={{ background: accent + '16', borderRight: '2px solid ' + accent }}>
+                          <strong className="block truncate text-[8px]" style={{ color: accent }}>مثال</strong>
+                          <div className="mt-1 h-[2px] w-3/4 opacity-60" style={{ background: accent }} />
+                        </div>
+                        {[0, 1, 2].map((section) => (
+                          <div className="mt-4" key={section}>
+                            <div className="mb-2 h-[3px] w-2/5 rounded-sm" style={{ background: typography.headingColor }} />
+                            {[94, 88, 99, 76, 80].map((w, j) => (
+                              <div key={j} className="mb-[4px] h-[2px] rounded-sm opacity-30" style={{ background: typography.textColor, width: `${w}%` }} />
                             ))}
-                          </>
-                        )}
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>
