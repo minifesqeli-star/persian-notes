@@ -18,6 +18,8 @@ const NOINDEX_FOLLOW = 'noindex, follow, max-image-preview:large';
 const NOINDEX_PRIVATE = 'noindex, nofollow';
 
 const OG_IMAGE = `${SITE}/brand/og-image.png`;
+const HOME_OG_IMAGE = `${SITE}/brand/sampanote-share-v2.png`;
+const HOME_OG_ALT = 'ماسکات زیتونی سمپا نوت با قلم، کنار عنوان «برای جزوه‌نویسی فارسی»';
 
 export function escapeHtml(value: string): string {
   return value
@@ -159,6 +161,9 @@ export function metaForPath(rawPath: string): PageMeta {
  */
 function headBlock(meta: PageMeta): string {
   const url = abs(meta.path);
+  const isHome = meta.path === '/';
+  const image = isHome ? HOME_OG_IMAGE : OG_IMAGE;
+  const imageAlt = isHome ? HOME_OG_ALT : meta.title;
   const tags = [
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
@@ -185,15 +190,16 @@ function headBlock(meta: PageMeta): string {
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
-    `<meta property="og:image" content="${OG_IMAGE}" />`,
+    `<meta property="og:image" content="${image}" />`,
     `<meta property="og:image:type" content="image/png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${escapeHtml(meta.title)}" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(imageAlt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
-    `<meta name="twitter:image" content="${OG_IMAGE}" />`,
+    `<meta name="twitter:image" content="${image}" />`,
+    ...(isHome ? [`<meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}" />`] : []),
   ];
   if (meta.jsonLd && meta.jsonLd.length > 0) {
     const graph = { '@context': 'https://schema.org', '@graph': meta.jsonLd };
