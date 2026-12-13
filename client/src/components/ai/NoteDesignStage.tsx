@@ -262,33 +262,34 @@ export default function NoteDesignStage({
               </div>
             )}
 
-            <details className="mt-3 rounded-xl bg-surface-2/60 px-3.5 py-2.5">
-              <summary className="cursor-pointer text-[0.78125rem] font-semibold mb-2">حاشیه‌ها (میلی‌متر)</summary>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {([
-                  { key: 'top' as const, label: 'بالا' },
-                  { key: 'bottom' as const, label: 'پایین' },
-                  { key: 'right' as const, label: 'راست' },
-                  { key: 'left' as const, label: 'چپ' },
-                ]).map((m) => (
-                  <label key={m.key} className="block">
-                    <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">{m.label}</span>
-                    <input
-                      type="number"
-                      min={LAYOUT_LIMITS.minMarginMm}
-                      max={LAYOUT_LIMITS.maxMarginMm}
-                      step="0.01"
-                      aria-invalid={Boolean(pending[m.key])}
-                      value={pending[m.key]?.value ?? layout.margins[m.key]}
-                      onChange={(e) => settle(validateAndApplyMargins(layout, { [m.key]: e.target.value }), m.key, e.target.value)}
-                      className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[0.8rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
-                    />
-                  </label>
-                ))}
-              </div>
-            </details>
-
           </section>
+
+          <details className="rounded-xl bg-surface-2/60 px-3.5 py-2.5 dark:bg-surface-3/40">
+            <summary className="cursor-pointer text-[0.78125rem] font-semibold text-ink-800 dark:text-ink-100">حاشیه‌ها (میلی‌متر)</summary>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                { key: 'top' as const, label: 'بالا' },
+                { key: 'bottom' as const, label: 'پایین' },
+                { key: 'right' as const, label: 'راست' },
+                { key: 'left' as const, label: 'چپ' },
+              ]).map((m) => (
+                <label key={m.key} className="block">
+                  <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">{m.label}</span>
+                  <input
+                    type="number"
+                    min={LAYOUT_LIMITS.minMarginMm}
+                    max={LAYOUT_LIMITS.maxMarginMm}
+                    step="0.01"
+                    aria-invalid={Boolean(pending[m.key])}
+                    value={pending[m.key]?.value ?? layout.margins[m.key]}
+                    onChange={(e) => settle(validateAndApplyMargins(layout, { [m.key]: e.target.value }), m.key, e.target.value)}
+                    className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[0.8rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[0.6875rem] text-ink-500 dark:text-ink-400">حاشیه‌های بالا و پایین جای سربرگ و پابرگ را هم تعیین می‌کنند.</p>
+          </details>
 
           <details className="rounded-xl bg-surface-2/60 px-3.5 py-2.5 dark:bg-surface-3/40">
             <summary className="cursor-pointer text-[0.78125rem] font-semibold text-ink-800 dark:text-ink-100">
@@ -544,5 +545,25 @@ export default function NoteDesignStage({
         )}
       </div>
     </div>
+  );
+}
+
+/** Compact review of the real configuration — shared by both AI modes. */
+export function DesignSummary({ design }: { design: NoteDesign }) {
+  const layout = resolvePageLayout(design);
+  const preset = notePresetById(design.preset);
+  const size = layout.size.preset === 'custom' ? 'سفارشی' : layout.size.preset;
+  const header = layout.header?.enabled ? 'روشن' : 'خاموش';
+  const footer = layout.footer?.enabled ? 'روشن' : 'خاموش';
+  const numbers = layout.pageNumbers?.enabled ? 'روشن' : 'خاموش';
+  return (
+    <dl className="grid gap-x-4 gap-y-1.5 text-[0.71875rem] leading-6 text-ink-600 dark:text-ink-300 sm:grid-cols-2">
+      <div className="flex justify-between gap-2 sm:block"><dt className="font-semibold text-ink-800 dark:text-ink-100">سبک</dt><dd>{preset.label}</dd></div>
+      <div className="flex justify-between gap-2 sm:block"><dt className="font-semibold text-ink-800 dark:text-ink-100">صفحه</dt><dd>{size} · {layout.orientation === 'landscape' ? 'افقی' : 'عمودی'} · {faDigits(layout.size.widthMm)}×{faDigits(layout.size.heightMm)} میلی‌متر</dd></div>
+      <div className="flex justify-between gap-2 sm:block"><dt className="font-semibold text-ink-800 dark:text-ink-100">حاشیه‌ها</dt><dd>بالا {faDigits(layout.margins.top)} · پایین {faDigits(layout.margins.bottom)} · راست {faDigits(layout.margins.right)} · چپ {faDigits(layout.margins.left)}</dd></div>
+      <div className="flex justify-between gap-2 sm:block"><dt className="font-semibold text-ink-800 dark:text-ink-100">سربرگ و پابرگ</dt><dd>{header} / {footer}</dd></div>
+      <div className="flex justify-between gap-2 sm:block"><dt className="font-semibold text-ink-800 dark:text-ink-100">شمارهٔ صفحه</dt><dd>{numbers}</dd></div>
+      <div className="flex justify-between gap-2 sm:block"><dt className="font-semibold text-ink-800 dark:text-ink-100">ستون‌ها</dt><dd>{faDigits(layout.columns.count)}{layout.columns.count > 1 ? ` · فاصلهٔ ${faDigits(layout.columns.gapMm)} میلی‌متر` : ''}{layout.columns.count > 1 && layout.columns.separator ? ' · با جداکننده' : ''}</dd></div>
+    </dl>
   );
 }

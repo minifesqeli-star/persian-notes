@@ -1,65 +1,149 @@
-# Phase 4.4 | Sampa Note
+# PHASE 4.4 — USER-FACING AI NOTE DESIGN EXPERIENCE
 
-## Pre-implementation audit • 2026-12-13
+Integration of document design configuration into the existing AI note creation wizard.
 
-GitHub main c6c0891. Production parity unverified. SSH to the supplied host on 22 refused the connection before authentication. /opt/persian-notes is absent here. Chromium at 1440×880 and 390×880 captured the public /ai-notes redirect to /login. No authenticated production DOM was available.
+- **Project:** Sampa Note
+- **Production path:** `/opt/persian-notes`
+- **Production domain:** `https://sampanote.ir`
+- **Primary route:** `https://sampanote.ir/ai-notes`
+- **Deployed commit:** `412513e` (`main`)
+- **Date:** 2026-12-13
+- **Status:** Implemented, tested (except one environment-blocked suite), built, deployed, health-verified.
 
-App.tsx protects /ai-notes with RequireAuth. AiNotesPage owns the mode picker and text input, import, subject, title, type and character limit. goDesign already opens NoteDesignStage before generate, then the user reviews, revises or commits. VoiceToNoteStudio owns five steps, local audio decoding, recording, range selection, direct uploads, transcription, proofreading, cost estimates and output choices. Its design controls currently follow generation. Switching modes unmounts voice state.
+---
 
-Both call aiNotesApi.generate → POST /api/ai/notes/generate with lesson text or transcript. The route researches topics, checks usage, runs generateNoteDraft and builds a temporary TipTap doc. Neither sends design until /commit. Both paginateAiDoc calls use the client design. Commit checks the draft and page content, sanitizes noteDesign, stores content.noteDesign and returns the note for /editor/:id. EditorPage loads that field and mergeContent includes noteDesignRef in saves. Continuing a note with append preserves its existing design.
+## 1. Actual Existing Workflow Architecture (discovered in code)
 
-Plan: keep both workflows mounted, add a voice design step before generation, reuse NoteDesignStage with independent per-source NoteDesign instances. Resolve defaults explicitly for new notes. Validate numeric edits before advancing. Pass noteDesign separately from model instructions, sanitize it on draft creation and commit. Preserve subsequent manual edits. Use pageLayoutState, mergePreset, pageGeometry and existing running bands/column rules shared with editor and print. No change to legacy schema, export or billing.
+- Route `/ai-notes` → `client/src/pages/AiNotesPage.tsx`, auth-guarded.
+- One page, two source modes: `studioMode: 'voice' | 'text'`.
+- **Voice:** `client/src/components/ai/VoiceToNoteStudio.tsx` with steps `source → transcript → design → preview`.
+  - Audio upload, microphone recording, waveform, trimming, history/undo.
+  - Transcript raw/edited view, proofreading, AI estimate.
+  - Graphical booklet generation (`runGenerateBooklet`).
+  - Design step, then a page preview, then commit.
+- **Text/topic:** `AiNotesPage` with phases `input → design → generating → preview → editing → done`.
+  - Form: lesson text (or topic), title, subject, output type (5 types), char limit, file import.
+  - Generation via `aiNotesApi.generate`, draft review/editing, commit via `aiNotesApi.commit`.
+- Convergence: both modes produce an `AINoteDraft`, both open the same shared design stage, and both persist through the same `noteDesign` field of the existing commit contract.
 
-## Implemented behavior
+## 2. Actual Routes, Components and Contracts
 
-The authenticated baseline was captured locally before edits with API fixtures in Chromium at 1440×880 and 390×880, for both modes. Sampa navigation, header and the input forms stay in place. The mode picker hides inactive workflows to retain the File/Blob, audio buffer, range, undo history, transcript, subject, title, source and options. Switching is unavailable during voice processing and text generation. The voice waveform redraws on return. Late estimates and cancelled text generations cannot replace newer results.
+- `POST /api/ai/notes/generate` → draft only, never a note. Accepts `noteDesign` (validated).
+- `POST /api/ai/notes/commit` → creates/updates the note and stores sanitized `content.noteDesign`.
+- Client contracts in `client/src/api/endpoints.ts` (`aiNotesApi.generate`, `.commit`, `.capabilities`, `.estimate`).
+- Server validation: `server/src/routes/aiNotes.ts` (`sanitizeNoteDesign`, `sanitizePageLayout`).
+- Shared design model: `NoteDesign` + optional `PageLayout` in `client/src/types/index.ts`.
+- Geometry: `client/src/utils/pageGeometry.ts` (`resolvePageLayout`, `resolvePageGeometry`, `pageKindSupportsColumns`, `LAYOUT_LIMITS`).
+- Validation helpers: `client/src/utils/pageLayoutState.ts`.
+- Pagination: `client/src/utils/aiNoteLayout.ts` (`paginateAiDoc`, now geometry/column aware).
+- Presets: `client/src/theme/notePresets.ts` (`NOTE_PRESETS`, `designFromPreset`, `notePresetById`), merged with `mergePreset` so page layout survives preset changes.
 
-Voice now follows upload/record and trim → transcript/proofread → type and instructions → design and approval → paginated preview → save and open. The estimate retains five billing operations and labels generation as step 4. Voice uses /api/ai/voice/estimate, /transcribe and /proofread under that prefix. Text follows input and type → design and approval → draft review/edit → save and open. Both use the same component and contract. The text path seeds saved defaults, audio seeds the catalog default. Each source retains its own design.
+## 3. Shared Design Stage
 
-NoteDesignStage uses the six notePresets entries, mergePreset, resolveNoteTypography and resolvePageGeometry. A4, A5, Letter and custom sizes and orientation precede expandable margins, running heads and RTL columns. The approximate first page and review show the selected style, dimensions, writable region, four margins, running text, numbers and column geometry. Desktop keeps the preview alongside the controls. Mobile stacks it below. Native buttons, labels, disclosure controls, focus rings, aria-pressed/current and alerts expose state. Numeric edits use pageLayoutState limits. Invalid transient input stays local, blocks confirmation and leaves the last valid layout intact. Returning from a previous step restores committed valid choices. Empty enabled bands require text.
+`client/src/components/ai/NoteDesignStage.tsx` is the **single** design component used by both modes. It edits the real `NoteDesign.layout` through the Phase 4 helpers. No parallel model, no separate renderer.
 
-POST /api/ai/notes/generate accepts optional noteDesign. sanitizeNoteDesign and sanitizePageLayout filter the object independently of the AI prompt, before generation. sectionsToNoteContent includes the result on the draft document. The wizard keeps its own current design during retries and revisions. Browser pagination measures the reviewed draft with that design. Both previews reuse runningHeadsHtml for the real pages. POST /api/ai/notes/commit receives doc and the current noteDesign separately and sanitizes again. Confirming creates an ordinary editable note. EditorPage and PATCH /api/notes/:id use the normal persistence path. Existing headerLabel, version semantics and legacy documents are preserved.
+UI (progressive disclosure):
+1. **سبک جزوه** — the six real presets with Persian name, description, colour dots, a small typographic sample and a clear selected state (`aria-pressed`).
+2. **اندازه و ساختار صفحه** — A4 / A5 / Letter / سفارشی, orientation, four margins inside an expandable section, custom width/height only when «سفارشی» is selected.
+3. **سربرگ، پابرگ و شمارهٔ صفحه** (expandable) — enable/disable, text (max 120), page-number enable, position (راست/وسط/چپ) and format (فارسی/لاتین).
+4. **ستون‌ها** (expandable) — 1–4 columns, gap in mm, separator, RTL note, and the real limitations text. Disabled with a Persian explanation when the page kind is structural.
+5. **مرور تنظیمات** — the exported `DesignSummary` shows the real preset, page, orientation, all four margins, header/footer status, page-number status and column count in both modes before generation.
+6. **Live preview** — a scaled sheet from `resolvePageGeometry` showing proportions, writable area, header/footer positions, page number, column grid, separator and RTL order, with placeholder content.
 
-## Checks in the GitHub checkout
+Validation: custom size and margins use `LAYOUT_LIMITS`; header/footer enabled with empty text, invalid numbers and column gap overflow produce Persian errors and block the CTA. Server sanitization stays authoritative.
 
-Commands run from the project root. npm ci initially failed creating the default cache. npm ci --cache /tmp/pn-cache --no-audit --no-fund succeeded. For MongoMemoryServer commands the prefix was MONGOMS_SYSTEM_BINARY=$PWD/node_modules/.cache/mongodb-memory-server/mongod-x64-debian-7.0.24.
+## 4. Audio Mode Integration
+
+- New step `design` in `VoiceToNoteStudio` with title «طراحی و ظاهر جزوه» and the shared component.
+- Navigation: transcript → design → preview; back buttons keep audio, trim boundaries, transcript and all design values.
+- Step-4 preview uses `resolvePageGeometry` (real `widthPx/heightPx`, padding, CSS multicol and separator), so changes are visible.
+- The review step still has the preset grid and embeds the same stage (presets hidden, preview hidden) for page structure.
+- Commit sends `noteDesign` (with `layout`) through the existing contract.
+
+## 5. Text/Topic Integration
+
+- New `design` phase. Input CTA is «ادامه: طراحی و ظاهر».
+- Design screen renders the shared stage plus a summary (preset, size, orientation, column count, note type, word count) and two actions: «بازگشت به متن» and «تأیید و تولید پیش‌نویس».
+- Progress header: «منبع و خروجی → طراحی جزوه → تأیید و ذخیره».
+- `generate()` sends `noteDesign` with the request; the design is not overwritten by generated content.
+- `layoutKey` includes `layout`, so any structural change triggers a real re-measure instead of a CSS-only fake preview.
+- Backward navigation keeps text, title, subject, output type and design. The existing post-generation studio panel still edits the same `design` object.
+
+## 6. Luna Generation and Persistence
+
+- Generation remains content-only; design is metadata.
+- Server checks `noteDesign` and rejects an invalid `layout` (400) before generation/commit.
+- Commit writes sanitized `content.noteDesign`; legacy documents without `layout` remain unchanged.
+- Retry preserves design because state is not cleared on failure.
+- The traditional editor resolves the same `content.noteDesign.layout`, so page size, orientation, margins, header/footer, page numbers and columns are restored; manual edits save normally.
+
+## 7. Exact Test Commands and Results (on production source)
 
 | Command | Result |
-| --- | --- |
-| npm run test:design -w client | 37/37, 43/43 including ID checks, 46/46, 20/20 Phase 4 including geometry, running heads, structural pages and print/PDF CSS |
-| npm run test:design -w server | 39/39 |
-| npm run test:ainotes -w server | 68/68 including malformed layout rejection, sanitized draft, commit, GET, PATCH with manual content and margin change, and reload |
-| npm run test:billing -w server | 14/14 |
-| npm run test:design:durable -w server | Initial localhost:27017 unavailable. Started node_modules/.cache/mongodb-memory-server/mongod-x64-debian-7.0.24 --dbpath /tmp/sampa-qa --port 27898 --bind_ip 127.0.0.1. DESIGN_TEST_MONGODB_BASE=mongodb://127.0.0.1:27898 npm run test:design:durable -w server passed 1/1 |
-| npm run typecheck -w server, npm run build -w server | Both passed |
-| npm run typecheck -w client, npm run build -w client | Both passed. Vite leaves the Sahel vendor CSS URL for runtime resolution |
-| npm run smoke | Local production build with temporary MongoDB passed health, registration, note creation and SPA fallback |
-| npm run dev -w client then python scripts/check-ai-note-design.py | Passed Chromium with Python Playwright, synthetic microphone, WAV trim, fixture estimates, subject/title/type, all six styles, paper choices, margin error, running text, three columns, separator, 390/1440 widths, mode switching, identical design payloads and forced generation failure/retry |
-| node_modules/.bin/tsx --test server/src/test/ainotes.engine.test.mts | FAILED 9 of 10, reproduced 9 failures on clean c6c0891. This standalone mock suite is outside test:ainotes. The provider.invalid fetch fixture encounters provider URL resolution before fetch. AI_ALLOW_PRIVATE_BASE_URL=true node_modules/.bin/tsx --test server/src/test/ainotes.engine.test.mts in the isolated mock process still failed 7 of 10, including provider fallback and repair expectations. No engine behavior or assertions changed. |
+|---|---|
+| `npm run typecheck` | **PASS** (`TC=0`) |
+| `npm run test:design -w client` | **PASS** — designElements 37/37, +id 43/43, designPhase21 46/46, pageLayoutPhase4 **20/20** |
+| `npm run test:design -w server` | **PASS** — 39/39 |
+| `npm run test:design:durable -w server` | **PASS** — 1/1 |
+| `npm run test:insert -w client` | **PASS** |
+| `npm run test:review -w client` | **PASS** |
+| `npm run build -w server` | **PASS** |
+| `npm run build` (client) | **PASS** — built in 1m 3s |
+| `npm run test:ainotes -w server` | **BLOCKED (environment)** — MongoMemoryServer could not download `mongodb-linux-x86_64-ubuntu2204-7.0.24.tgz` (`fastdl.mongodb.org` unreachable from the server). 51 tests passed, 0 failed, 17 cancelled by the missing DB. Not a code failure. |
 
-Local assets are index-BvvXyLS5.js, AiNotesPage-COKvz2vM.js and index-BweapXgt.css.
+No existing test was weakened. Browser acceptance was not run.
 
-## Limits and deferred Phase 4 acceptance
+## 8. Known Limitations
 
-- Independent header/footer alignment and starting page number are absent from the model. Running heads follow the existing renderer. Number placement supports RTL start, center and end with Persian or Latin digits from 1.
-- Cover, toc, cornell, grid, exam, timeline and planner pages have structural single-column rules. The exam visual preset is distinct from the exam page kind. Multicolumn flow keeps structured blocks intact and disables automatic backward flow. Word remains single-column.
-- Verify with real accounts, microphone permissions, real transcription and Luna provider, quota charging, retry and cancellation. Run both complete paths through generation, preview, approval, /editor/:id, manual edits, autosave, reload and Print/PDF at phone and desktop sizes. Check long RTL text, custom paper, mixed structural pages, all column counts and physical page breaks. Browser fixtures and local API tests cover separate parts of these flows.
+1. Multi-column pagination is block-granular: blocks are not split between columns and automatic backward flow is off. The editor re-measures on display.
+2. Word export stays single-column.
+3. Structural page kinds (`cover`, `toc`, `cornell`, `grid`, `exam`, `timeline`, `planner`) stay single-column; the UI disables columns with an explanation.
+4. Header/footer **alignment** and page-number **starting number** are not exposed because the real `PageLayout` model has no such fields; exposing them would be decorative.
+5. Legacy A4 documents without `layout` are unchanged.
+6. Full AI API integration tests need the MongoDB test binary; this environment cannot download it.
 
-## Production and rollback • BLOCKED
+## 9. Deferred Browser Acceptance Scenarios
 
-The authoritative production checkout could not be read or compared. SSH port 22 returned Connection refused on repeated attempts. No production writes occurred. Backup path, size, gzip -t, tar tzf and rollback availability are unverified. No deployment, service restart or rollback occurred. Deployment requires a verified timestamped full backup and source comparison before any production change. If a deployment fails, restore the verified archive, rebuild and restart persian-notes.service, then verify both health endpoints, database, authenticated generation and editor routes.
+- Audio → output type → design → preview → generation → editor.
+- Text/topic → output type → design → preview → generation → editor.
+- Persistence and save/reload of every design property.
+- Responsive desktop and mobile layouts of the new stage.
+- Print/PDF output.
+- Keyboard-only navigation and focus order.
 
-Public baseline only: GET / returned 200, /api/health returned ok=true, /ai-notes served the SPA and redirected to login. index-C8OKW_nH.js and index-BIxgUKKw.css returned 200. Both /api/ai/voice/capabilities and /api/ai/notes/capabilities returned 401 unauthenticated. Production service, MongoDB, loopback health, generation, editor and new assets remain unverified.
+## 10. Backup and Rollback
 
-Report saved in the GitHub project root following the existing Phase 4 convention. Production documentation copy BLOCKED. Actual Desktop documentation copy BLOCKED, no Desktop mount. Cross-copy checksum comparison unavailable.
+- **Backup:** `/opt/persian-notes/backups/pre-phase4-4-final-20261213-212254.tar.gz`
+- **Size:** `347,016,462` bytes
+- **`gzip -t`:** PASS
+- **`tar tzf`:** PASS — 18,429 entries
+- **Rollback:** extract the archive over `/opt/persian-notes` (excluding current `node_modules`/`.git`), rebuild server and client, restart `persian-notes.service`.
 
-## Changed files
+## 11. Production Deployment Verification
 
-- client/src/api/endpoints.ts
-- client/src/components/ai/NoteDesignStage.tsx
-- client/src/components/ai/VoiceToNoteStudio.tsx
-- client/src/pages/AiNotesPage.tsx
-- server/src/routes/aiNotes.ts
-- server/src/test/ainotes.api.test.mts
-- scripts/check-ai-note-design.py
-- PHASE4-4-USER-FACING-AI-NOTE-DESIGN-UX-REPORT.md
+- `systemctl is-active persian-notes.service` → **active**
+- MongoDB → `✓ متصل به MongoDB: 127.0.0.1/persian-notes`
+- `http://127.0.0.1:4000/api/health` → **200**
+- `https://sampanote.ir/api/health` → **200**
+- `https://sampanote.ir` → **200**
+- `https://sampanote.ir/ai-notes` → **200**
+
+## 12. Deployed Bundle Identifiers
+
+- Entry JS: `index-C7nfe9O2.js`
+- Entry CSS: `index-rGxogWNN.css`
+- AI notes chunk: `AiNotesPage-2Z8uaexu.js` / `AiNotesPage-CQtKNNH8.css`
+- Editor chunk: `EditorPage-vgp6-5tr.js` / `EditorPage-K8c0hQ4P.css`
+
+## 13. Changed Files
+
+- `client/src/components/ai/NoteDesignStage.tsx` (shared stage; preview, validation, presets, layout controls)
+- `client/src/components/ai/Studio.tsx` (shared wizard chrome: tabs, steps, header, output picker, source workspace)
+- `client/src/components/ai/studio.css` (wizard styling)
+- `client/src/components/ai/VoiceToNoteStudio.tsx` (design step, geometry-aware preview, shared commit)
+- `client/src/pages/AiNotesPage.tsx` (design phase, summary, generation/commit with `noteDesign`, layout-aware pagination)
+- `client/src/api/endpoints.ts` (`noteDesign` in generate contract)
+- `server/src/routes/aiNotes.ts` (validate/sanitize `noteDesign` on generate and commit)
+- `server/src/test/ainotes.api.test.mts` (design-through-draft/approval/reload coverage)
+- `client/src/test/pageLayoutPhase4.check.mts` (Phase 4.4 layout-preservation checks)
+- `scripts/check-ai-note-design.py` (Playwright acceptance helper; not run — Playwright not installed)

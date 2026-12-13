@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
-import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { DesignSummary, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
 import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select, Spinner } from '@/components/ui';
 import { PageBorder } from '@/components/border/PageBorder';
@@ -890,18 +890,18 @@ export default function AINotesPage() {
         <div className="space-y-4">
           <Card className="space-y-4">
             <h2>طراحی و ظاهر جزوه</h2>
+            <p className="text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
+              ظاهر و ساختار جزوه‌ات را قبل از تولید مشخص کن. بعداً در ویرایشگر هم می‌توانی تغییرش بدهی.
+            </p>
             <NoteDesignStage design={design} onChange={setDesign} onValidityChange={setDesignValid} pageKind="framed" />
           </Card>
 
-          <Card className="luna-summary">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="luna-summary space-y-3">
+            <h3 className="text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">مرور تنظیمات</h3>
+            <DesignSummary design={design} />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
               <div className="text-[0.71875rem] leading-6 text-ink-600 dark:text-ink-300">
-                <p className="font-semibold text-ink-800 dark:text-ink-100">
-                  خلاصه: {notePresetById(design.preset).label} · {resolvePageLayout(design).size.preset === 'custom' ? 'سفارشی' : resolvePageLayout(design).size.preset}
-                  {' · '}{resolvePageLayout(design).orientation === 'landscape' ? 'افقی' : 'عمودی'}
-                  {' · '}{faDigits(resolvePageLayout(design).columns.count)} ستون
-                </p>
-                <p className="mt-0.5 text-ink-500 dark:text-ink-400">
+                <p className="text-ink-500 dark:text-ink-400">
                   نوع جزوه: {activeType?.label} · {faDigits(wordCount)} کلمه از متن شما
                 </p>
               </div>
