@@ -208,6 +208,19 @@
   box-shadow: inset 0 0 0 1px var(--brand);
 }
 .luna-review aside button[aria-pressed] { min-height: 36px }
+.luna-tabs button[data-secondary=true][aria-pressed=false] { color: rgb(var(--pn-accent-700)) }
+.luna-progress { display: grid; gap: 9px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--pn-radius-xl); background: var(--paper) }
+.luna-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: var(--brand) }
+.luna-progress-head bdi { font-size: 12px; color: rgb(var(--pn-accent-800)); font-variant-numeric: tabular-nums }
+.dark .luna-progress-head bdi { color: rgb(var(--pn-accent-300)) }
+.luna-progress-track { height: 6px; border-radius: 999px; background: rgb(var(--pn-accent-600) / .14); overflow: hidden }
+.luna-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, rgb(var(--pn-accent-500)), rgb(var(--pn-accent-700))); transition: width .5s ease }
+.luna-progress-steps { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: rgb(var(--pn-ink-500)) }
+.luna-progress-steps li { display: flex; align-items: center; gap: 5px }
+.luna-progress-steps li > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .35 }
+.luna-progress-steps li.active { color: var(--brand); font-weight: 700 }
+.luna-progress-steps li.active > span { opacity: 1 }
+.luna-progress-steps li.done > span { opacity: 1; background: rgb(var(--pn-accent-600)) }
 .luna-review aside { align-self: start }
 .luna-studio .luna-save > strong { flex: 1; min-width: 150px; @apply text-ink-900 dark:text-ink-100; font-size: 14px }
 .luna-studio .luna-save button { min-height: 40px }

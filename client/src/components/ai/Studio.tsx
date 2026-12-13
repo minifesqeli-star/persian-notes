@@ -10,12 +10,38 @@ type ModeProps = { mode: Mode; onMode: (value: Mode) => void; disabled: boolean 
 export function SourceTabs({ mode, onMode, disabled }: ModeProps) {
   return (
     <div className="luna-tabs" role="group" aria-label="منبع جزوه">
-      <button type="button" disabled={disabled} aria-pressed={mode === 'voice'} onClick={() => onMode('voice')}>
-        <MicrophoneIcon /> از صدا (ویس)
-      </button>
       <button type="button" disabled={disabled} aria-pressed={mode === 'text'} onClick={() => onMode('text')}>
-        <DocumentTextIcon /> از متن یا موضوع
+        <DocumentTextIcon /> از متن
       </button>
+      <button type="button" disabled={disabled} aria-pressed={mode === 'voice'} onClick={() => onMode('voice')} data-secondary="true">
+        <MicrophoneIcon /> از صدا
+      </button>
+    </div>
+  );
+}
+
+/** Shared, honest progress for long single-request generations. */
+export function GenerationProgress({ elapsed, stages, estimate = 45 }: {
+  elapsed: number; stages: string[]; estimate?: number;
+}) {
+  const percent = Math.min(96, Math.max(4, Math.round((elapsed / estimate) * 100)));
+  const stage = Math.min(stages.length - 1, Math.floor((percent / 100) * stages.length));
+  return (
+    <div role="status" aria-live="polite" className="luna-progress">
+      <div className="luna-progress-head">
+        <span>{stages[stage]}</span>
+        <bdi dir="ltr">{faDigits(percent)}٪</bdi>
+      </div>
+      <div className="luna-progress-track" aria-hidden="true">
+        <div className="luna-progress-fill" style={{ width: `${percent}%` }} />
+      </div>
+      <ol className="luna-progress-steps" aria-hidden="true">
+        {stages.map((label, index) => (
+          <li key={label} className={index < stage ? 'done' : index === stage ? 'active' : ''}>
+            <span />{label}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

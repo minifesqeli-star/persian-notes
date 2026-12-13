@@ -47,8 +47,7 @@ UI (progressive disclosure):
 2. **اندازه و ساختار صفحه** — A4 / A5 / Letter / سفارشی, orientation, four margins inside an expandable section, custom width/height only when «سفارشی» is selected.
 3. **سربرگ، پابرگ و شمارهٔ صفحه** (expandable) — enable/disable, text (max 120), page-number enable, position (راست/وسط/چپ) and format (فارسی/لاتین).
 4. **ستون‌ها** (expandable) — 1–4 columns, gap in mm, separator, RTL note, and the real limitations text. Disabled with a Persian explanation when the page kind is structural.
-5. **مرور تنظیمات** — the exported `DesignSummary` shows the real preset, page, orientation, all four margins, header/footer status, page-number status and column count in both modes before generation.
-6. **Live preview** — a scaled sheet from `resolvePageGeometry` showing proportions, writable area, header/footer positions, page number, column grid, separator and RTL order, with placeholder content.
+5. **Live preview** — one geometry-driven sheet (`resolvePageGeometry`) whose size, margins, header/footer bands, page number, column grid and separator follow every control. Sample text density is computed from the real writable height and font metrics, and all sizes use container-relative units, so the preview is accurate at any width and updates on every change. It is not an image and not a fixed mock.
 
 Validation: custom size and margins use `LAYOUT_LIMITS`; header/footer enabled with empty text, invalid numbers and column gap overflow produce Persian errors and block the CTA. Server sanitization stays authoritative.
 
@@ -130,10 +129,10 @@ No existing test was weakened. Browser acceptance was not run.
 
 ## 12. Deployed Bundle Identifiers
 
-- Entry JS: `index-C7nfe9O2.js`
-- Entry CSS: `index-rGxogWNN.css`
-- AI notes chunk: `AiNotesPage-2Z8uaexu.js` / `AiNotesPage-CQtKNNH8.css`
-- Editor chunk: `EditorPage-vgp6-5tr.js` / `EditorPage-K8c0hQ4P.css`
+- Entry JS: `index-BlC4nW7a.js`
+- Entry CSS: `index-BMfGlcs_.css`
+- AI notes chunk: `AiNotesPage-CtqtaY0j.js` / `AiNotesPage-De2taXzo.css`
+- Editor chunk: `EditorPage-DezdcAyS.js` / `EditorPage-K8c0hQ4P.css`
 
 ## 13. Changed Files
 
@@ -147,3 +146,11 @@ No existing test was weakened. Browser acceptance was not run.
 - `server/src/test/ainotes.api.test.mts` (design-through-draft/approval/reload coverage)
 - `client/src/test/pageLayoutPhase4.check.mts` (Phase 4.4 layout-preservation checks)
 - `scripts/check-ai-note-design.py` (Playwright acceptance helper; not run — Playwright not installed)
+
+## 14. UX revision (2026-12-13, commit after a6a4e7c)
+
+- Text is now the default entry. `studioMode` starts at `text`, and the source tabs list «از متن» first with «از صدا» as a secondary option. The voice path is still a full separate flow with its own header.
+- Generation no longer shows a spinning circle. A shared `GenerationProgress` bar shows a determinate percentage, the current stage and four stage labels; both the text path and the voice path use it.
+- The preview is fully dynamic: all typography inside it is sized in `cqw` from the page width, and the number of sample lines comes from the writable height. Page size, orientation, margins, header/footer, page number, columns, gap and separator all change it immediately.
+- The `DesignSummary` block and the helper paragraphs next to controls were removed. Labels and icons carry the meaning, and the page is less crowded.
+- Verification: typecheck 0, client design tests 20/20, server design tests 39/39, client build passed. Browser acceptance is still deferred and NOT PASS.

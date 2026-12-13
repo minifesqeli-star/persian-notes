@@ -1,4 +1,4 @@
-import { OutputPicker, RecordingTime, SourceTabs, SourceWorkspace, StudioHeader } from './Studio';
+import { GenerationProgress, OutputPicker, RecordingTime, SourceTabs, SourceWorkspace, StudioHeader } from './Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, CoinsIcon, FileAudioIcon, LoaderIcon, MagicWand2Icon, MicrophoneIcon, PaletteIcon, PauseIcon, PlayIcon, RectangleIcon, ScissorsIcon, StarsIcon, TrashBinMinimalisticIcon, UndoLeftIcon, UploadIcon } from '@/components/icons';
@@ -11,7 +11,7 @@ import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset, NOTE_PRESETS } from '@/theme/notePresets';
-import NoteDesignStage, { DesignSummary, initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { runningHeadsHtml } from '@/utils/runningHeads';
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { mergePreset } from '@/utils/presetMerge';
@@ -872,29 +872,12 @@ export function VoiceToNoteStudio({ active, onMode }: {
       {step === 'design' && (
         <Card className="space-y-4">
           <h2 className="font-bold">طراحی و ظاهر جزوه</h2>
-          <p className="text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
-            ظاهر و ساختار جزوه‌ات را قبل از تولید مشخص کن.
-          </p>
           <p className="text-sm text-ink-500">{title || audioName || 'متن درس'} · {faDigits(wordCount)} کلمه</p>
           <fieldset disabled={generating} className="min-w-0">
             <NoteDesignStage design={noteDesign} onChange={setNoteDesign} onValidityChange={setDesignValid} />
           </fieldset>
-          <div className="rounded-xl bg-surface-2/60 px-3.5 py-3 dark:bg-surface-3/40">
-            <h3 className="mb-2 text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">مرور تنظیمات</h3>
-            <DesignSummary design={noteDesign} />
-          </div>
           {generating && (
-            <div role="status" className="space-y-2 rounded-xl border border-accent-500/30 bg-accent-600/[0.06] px-4 py-3 text-[0.76rem]">
-              <div className="flex items-center gap-2 font-bold text-accent-700 dark:text-accent-300">
-                <LoaderIcon className="h-4 w-4 animate-spin" />
-                <span>
-                  {['در حال استخراج تیترها و مفاهیم اصلی…', 'طراحی کادرهای آموزشی، مثال‌ها و جدول‌ها…', 'چیدمان و صفحه‌بندی نهایی روی صفحه‌ها…'][aiTick % 3]}
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-600/15">
-                <div className="h-full w-3/4 animate-pulse rounded-full bg-accent-600" />
-              </div>
-            </div>
+            <GenerationProgress elapsed={Math.round(aiTick * 1.6)} stages={['تحلیل متن', 'ساختاردهی', 'بازبینی محتوا', 'چیدمان صفحه‌ها']} />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">

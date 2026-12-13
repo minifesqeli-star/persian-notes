@@ -1,12 +1,12 @@
-import { OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
+import { GenerationProgress, OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
-import NoteDesignStage, { DesignSummary, initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
-import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select, Spinner } from '@/components/ui';
+import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select } from '@/components/ui';
 import { PageBorder } from '@/components/border/PageBorder';
 import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
@@ -276,7 +276,7 @@ export default function AINotesPage() {
   const navigate = useNavigate();
 
   const [caps, setCaps] = useState<AINoteCapabilities | null>(null);
-  const [studioMode, setStudioMode] = useState<'voice' | 'text'>('voice');
+  const [studioMode, setStudioMode] = useState<'voice' | 'text'>('text');
   const [phase, setPhase] = useState<Phase>('input');
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
@@ -890,21 +890,14 @@ export default function AINotesPage() {
         <div className="space-y-4">
           <Card className="space-y-4">
             <h2>طراحی و ظاهر جزوه</h2>
-            <p className="text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
-              ظاهر و ساختار جزوه‌ات را قبل از تولید مشخص کن. بعداً در ویرایشگر هم می‌توانی تغییرش بدهی.
-            </p>
             <NoteDesignStage design={design} onChange={setDesign} onValidityChange={setDesignValid} pageKind="framed" />
           </Card>
 
-          <Card className="luna-summary space-y-3">
-            <h3 className="text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">مرور تنظیمات</h3>
-            <DesignSummary design={design} />
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-              <div className="text-[0.71875rem] leading-6 text-ink-600 dark:text-ink-300">
-                <p className="text-ink-500 dark:text-ink-400">
-                  نوع جزوه: {activeType?.label} · {faDigits(wordCount)} کلمه از متن شما
-                </p>
-              </div>
+          <Card className="luna-summary">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[0.71875rem] leading-6 text-ink-500 dark:text-ink-400">
+                {activeType?.label} · {faDigits(wordCount)} کلمه
+              </p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={() => setPhase('input')}>
                   <ArrowRightIcon className="h-4 w-4" aria-hidden="true" /> بازگشت به متن
@@ -921,16 +914,9 @@ export default function AINotesPage() {
 
       {/* ── 2. generating ──────────────────────────────────────────────── */}
       {phase === 'generating' && (
-        <Card>
-          <div role="status" className="luna-loading flex flex-col items-center gap-3 py-14 text-center">
-            <Spinner className="h-6 w-6 text-accent-600" />
-            <p className="text-sm font-medium text-ink-800 dark:text-ink-100">در حال ساخت پیش‌نویس…</p>
-            <p className="max-w-md text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
-              متن تحلیل، سرفصل‌بندی و سپس بازبینی می‌شود. متن‌های بلند ممکن است تا یک دقیقه طول بکشند.
-              {elapsed > 0 && <span className="mt-1 block">{faDigits(elapsed)} ثانیه</span>}
-            </p>
-            <Button variant="secondary" size="sm" onClick={cancel}>لغو</Button>
-          </div>
+        <Card className="space-y-4">
+          <GenerationProgress elapsed={elapsed} stages={['تحلیل متن', 'ساختاردهی', 'بازبینی محتوا', 'چیدمان صفحه‌ها']} />
+          <Button variant="secondary" size="sm" onClick={cancel}>لغو</Button>
         </Card>
       )}
 
