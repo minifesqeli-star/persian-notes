@@ -3434,6 +3434,7 @@ export default function EditorPage() {
       {/* B + C. Primary Toolbar & Contextual Tool Settings Toolbar */}
       <PenFocusHint enabled={!isPhone && pen.active && !penFocused} userId={user?.id} onFocus={toggleWorkspaceFocus} />
       {!penFocused && <Ribbon
+        phoneWritable={noteWritable}
         phonePen={isPhone && pen.active}
         phoneTitle={title}
         onRename={noteWritable ? () => setRenameDraft(title) : undefined}
@@ -3679,6 +3680,8 @@ export default function EditorPage() {
             if (pen.active) return changePenWorkspace(false);
             const closeFind = document.querySelector<HTMLButtonElement>('.pn-phone-find > button');
             if (closeFind) return closeFind.click();
+            const clearSelection = document.querySelector<HTMLButtonElement>('.pn-writing-quick [data-clear-selection]');
+            if (clearSelection) return clearSelection.click();
             navigate('/notes');
           }}>
             <ArrowRightIcon aria-hidden="true" size={20} /><span>بازگشت</span>

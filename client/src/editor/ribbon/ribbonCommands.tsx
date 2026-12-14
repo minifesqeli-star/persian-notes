@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './phoneWriting.css';
+import { PhoneWritingHeader } from './PhoneWritingHeader';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import type { Editor } from '@tiptap/core';
@@ -16,7 +17,7 @@ import { SaveStatusBadge } from '@/components/editor/SaveStatusBadge';
 import {
   RibbonGroup, RibbonSeparator, RibbonButton, RibbonColorButton,
   RibbonSelect, RibbonDropdown, RibbonMenuSection, RibbonMenuItem,
-  RibbonMenuDivider, FileMenu, RibbonContextualTab,
+  RibbonMenuDivider, RibbonContextualTab,
   RibbonPanel, FontSizeCombo, anyPanelOpen, livePanelOpen, subscribePanels,
   AccountChip,
 } from './RibbonUI';
@@ -44,6 +45,7 @@ function MobPrimary({ children }: { children: ReactNode }) {
   return <span className="pn-mob-primary">{children}</span>;
 }
 export interface RibbonProps {
+  phoneWritable?: boolean;
   phonePen?: boolean;
   phoneTitle?: string;
   onRename?: () => void;
@@ -289,7 +291,7 @@ export function setTextAlignSmart(editor: Editor, align: string) {
 }
 
 export function Ribbon({
-  phoneTitle, phonePen, onRename, phoneTools: toolsOpen = false, setPhoneTools: setToolsOpen = () => {},
+  phoneTitle, phonePen, phoneWritable = true, onRename, phoneTools: toolsOpen = false, setPhoneTools: setToolsOpen = () => {},
   editor, onOpenAIPanel, aiPanelOpen, onOpenPrintPreview, onToggleFind,
   onNewPage, onAddPage, onChangePageKind, onAppendPageAtEnd, onAddFloatingElement,
   onNavigateSettings, onToggleSidebar,
@@ -300,9 +302,6 @@ export function Ribbon({
   const isPhone = useIsPhone();
   const ribbonRootRef = useRef<HTMLDivElement | null>(null);
   const trayRef = useRef<HTMLDivElement | null>(null);
-  /* the fitted scale is recomputed by the host; a manual choice replaces it.
-     The chip only needs to SAY which one is active. */
-  const manualZoomFixed = Boolean(zoomIsManual);
   const { toast, user, online, settings } = useApp();
   const navigate = useNavigate();
   /* re-render on every transaction so active states + contextual tabs track selection */
@@ -310,7 +309,6 @@ export function Ribbon({
   const [internalTab, setInternalTab] = useState<string>('home');
   const tab = controlledTab ?? internalTab;
   const setTab = (next: string) => { setInternalTab(next); onTabChange?.(next); };
-  const [fileOpen, setFileOpen] = useState(false);
   /* any open ribbon panel (equation pickers, search panel, …) blocks the
      contextual auto-switch below AND freezes the resolved context —
      editing the equation between symbol picks must never unmount the open
@@ -1089,9 +1087,11 @@ export function Ribbon({
   const fileMenuItems = (
     <>
       {isPhone && <>
-        <div className="truncate px-3 py-2 text-sm font-bold">{phoneTitle || 'جزوه بدون عنوان'}</div>
+        <div className="pn-file-heading">
+          <strong className="truncate">{phoneTitle || 'جزوه بدون عنوان'}</strong>
+          <SaveStatusBadge state={saveState} />
+        </div>
         {onRename && <RibbonMenuItem icon={icon4(PenNewSquareIcon)} label="تغییر نام جزوه" onClick={onRename} />}
-        <RibbonMenuItem icon={icon4(PanelsTopLeftIcon)} label="داشبورد سمپا" onClick={() => navigate('/')} />
       </>}
       <RibbonMenuSection label="سند" />
       <RibbonMenuItem icon={icon4(DisketteIcon)} label="ذخیره" hint="Ctrl+S" onClick={onSave} />
@@ -1110,6 +1110,7 @@ export function Ribbon({
       <RibbonMenuItem icon={icon4(FileSendIcon)} label="وارد کردن فایل" hint=".pnote / .pdf" onClick={onImportFile} />
       <RibbonMenuDivider />
       <RibbonMenuSection label="سیستم" />
+      {isPhone && <RibbonMenuItem icon={icon4(PanelsTopLeftIcon)} label="داشبورد سمپا" onClick={() => navigate('/')} />}
       <RibbonMenuItem icon={icon4(KeyboardIcon)} label="میانبرها" hint="Ctrl+/" onClick={onShowShortcuts} />
       <RibbonMenuItem icon={icon4(SettingsIcon)} label="تنظیمات" onClick={onNavigateSettings} />
     </>
@@ -1156,67 +1157,20 @@ export function Ribbon({
     ] as const;
     return (
       <div ref={ribbonRootRef} className="pn-phone-writing" data-ribbon-root dir="rtl">
-        <div className="pn-writing-quick" role="toolbar" aria-label="ابزارهای سریع">
-          <FileMenu icon={icon4(DocumentTextIcon)} items={fileMenuItems} open={fileOpen}
-            onToggle={() => { setToolsOpen(false); setFileOpen(!fileOpen); }} onClose={() => setFileOpen(false)} />
-          {phonePen ? <>
-            <SaveStatusBadge state={saveState} />
-            <RibbonButton title="حالت تمرکز" icon={icon4(MaximizeIcon)} onClick={onToggleFocus} />
-          </> : <>
-            <RibbonButton title="برگردان (Ctrl+Z)" icon={icon4(UndoLeftIcon)} onClick={() => ch().undo().run()} />
-            <RibbonButton title="بازگردانی (Ctrl+Shift+Z)" icon={icon4(UndoRightIcon)} onClick={() => ch().redo().run()} />
-            {activeContextual ? (
-              <button type="button" className="pn-current-object" onMouseDown={e => e.preventDefault()}
-                onClick={() => setToolsOpen(true)}>{activeContextual.label}</button>
-            ) : <>
-              <RibbonButton title="بولد (Ctrl+B)" active={editor.isActive('bold')} icon={icon4(TextBoldIcon)} onClick={() => ch().toggleBold().run()} />
-              <RibbonButton title="هایلایت" active={editor.isActive('highlight')} icon={icon4(HighlighterIcon)}
-                onClick={() => ch().toggleHighlight({ color: DEFAULT_HIGHLIGHT_COLOR }).run()} />
-            </>}
-          </>}
-          <RibbonDropdown
-            width={200}
-            button={{
-              title: `اندازه نمایش صفحه — الان ${faDigits(Math.round(zoom * 100))}٪`,
-              label: `${faDigits(Math.round(zoom * 100))}٪`,
-            }}
-          >
-            <RibbonMenuSection label="اندازه صفحه" />
-            <RibbonMenuItem
-              icon={icon4(PanelsTopLeftIcon)}
-              label="تناسب با عرض صفحه"
-              hint={`${faDigits(Math.round(zoom * 100))}٪`}
-              active={!manualZoomFixed}
-              onClick={() => onZoomFit?.()}
-            />
-            {[0.5, 0.65, 0.8, 1].map((z) => (
-              <RibbonMenuItem
-                key={z}
-                icon={icon4(MagnifierIcon)}
-                label={`${faDigits(Math.round(z * 100))}٪`}
-                active={manualZoomFixed && Math.abs(zoom - z) < 0.005}
-                onClick={() => onZoomChange(z)}
-              />
-            ))}
-            <RibbonMenuDivider />
-            <RibbonMenuItem
-              icon={icon4(MagnifierZoomOutIcon)}
-              label="کوچک‌تر"
-              disabled={zoom <= PHONE_MIN_ZOOM}
-              onClick={() => onZoomChange(Math.max(PHONE_MIN_ZOOM, Math.round((zoom - 0.1) * 100) / 100))}
-            />
-            <RibbonMenuItem
-              icon={icon4(MagnifierZoomInIcon)}
-              label="بزرگ‌تر"
-              onClick={() => onZoomChange(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}
-            />
-          </RibbonDropdown>
-          <RibbonButton title="خروجی و چاپ" icon={icon4(PrinterIcon)} onClick={onOpenPrintPreview} />
-          {!phonePen && <button className="pn-quick-add" type="button" aria-label="افزودن" aria-expanded={toolsOpen && effectiveTab === 'insert'}
-            onMouseDown={e => e.preventDefault()} onClick={() => toolsOpen && effectiveTab === 'insert' ? setToolsOpen(false) : choose('insert')}>
-            <AddIcon aria-hidden="true" />
-          </button>}
-        </div>
+        <PhoneWritingHeader
+          editor={editor} writable={phoneWritable} fileItems={fileMenuItems}
+          zoom={zoom} minZoom={PHONE_MIN_ZOOM} zoomIsManual={zoomIsManual}
+          onZoomChange={onZoomChange} onZoomFit={onZoomFit}
+          phonePen={phonePen} saveState={saveState} onToggleFocus={onToggleFocus}
+          floating={liveCtx?.primary.source === 'floating'} objectTab={activeContextual}
+          openTab={toolsOpen ? effectiveTab : undefined}
+          closeTray={() => setToolsOpen(false)}
+          toggleTab={id => {
+            if (toolsOpen && effectiveTab === id) setToolsOpen(false);
+            else if (activeContextual?.id === id) setToolsOpen(true);
+            else choose(id);
+          }}
+        />
         {findOpen && <div className="pn-phone-find">
           <button type="button" aria-label="بستن جستجو" onClick={() => setFindOpen(false)}><CloseIcon /></button>
           <FindPanel editor={editor} onClose={() => setFindOpen(false)} showReplace={findReplace} onShowReplaceChange={setFindReplace} />

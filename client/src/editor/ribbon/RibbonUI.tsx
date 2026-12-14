@@ -833,7 +833,12 @@ export function FileMenu({ icon, items, open, onToggle, onClose, variant = 'defa
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node) && !panelRef.current?.contains(e.target as Node)) onClose();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        ref.current?.querySelector('button')?.focus({ preventScroll: true });
+      }
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
@@ -850,8 +855,18 @@ export function FileMenu({ icon, items, open, onToggle, onClose, variant = 'defa
       <button
         type="button"
         aria-expanded={open}
+        onKeyDown={event => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!open) onToggle();
+            requestAnimationFrame(() => panelRef.current?.querySelector('button')?.focus());
+          }
+        }}
         onMouseDown={isTool ? (e) => e.preventDefault() : undefined}
-        onClick={onToggle}
+        onClick={event => {
+          onToggle();
+          if (!open && event.detail === 0) requestAnimationFrame(() => panelRef.current?.querySelector('button')?.focus());
+        }}
         className={isTool
           ? `flex h-[46px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-[10px] px-2 text-[0.625rem] font-medium outline-none transition-[background-color,color,box-shadow,transform] duration-150 [transition-timing-function:var(--pn-ease-out)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent-500/45 ${
               open ? TOOL_ON : TOOL_OFF
@@ -879,7 +894,7 @@ export function FileMenu({ icon, items, open, onToggle, onClose, variant = 'defa
         <span className={isTool ? 'leading-none' : undefined}>فایل</span>
       </button>
       {open && createPortal(
-        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
+        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'file' : undefined} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
           onClick={onClose}
         >
