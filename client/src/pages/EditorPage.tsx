@@ -1552,9 +1552,9 @@ export default function EditorPage() {
           ({ note: n } = await notesApi.get(id));
         }
         setNote(n);
-        // The phone no longer mounts the header title field. Seed the name
-        // before any autosave can replace it with the empty-title fallback.
-        if (window.matchMedia('(max-width: 767px)').matches) setTitle(n.title ?? '');
+        // Seed both desktop and phone before any editor mount/autosave.
+        titleRef.current = n.title ?? '';
+        setTitle(titleRef.current);
         /* the scheduler/pending-store and every save closure aim HERE, not
            at the stale route param — fixes /editor/new saving to 'new' */
         noteIdRef.current = n._id;

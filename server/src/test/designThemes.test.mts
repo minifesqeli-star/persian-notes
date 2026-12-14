@@ -16,6 +16,7 @@ before(async () => {
   await mongoose.connect(db.getUri());
   app.use(express.json());
   app.use('/api/auth', (await import('../routes/auth.js')).default);
+  app.use('/api/notes',(await import('../routes/notes.js')).default);
   app.use(path, (await import('../routes/designThemes.js')).default);
   app.use((await import('../middleware/error.js')).errorHandler);
   async function register(n: number) {
@@ -79,4 +80,35 @@ test('revision snapshots are private, restorable and never overwrite a concurren
     .send({...input,version:3,design:{designVersion:9,typography:{fontSize:15}}}).expect(422);
   const result = await request(app).get(url+'/history').set('Authorization',owner).expect(200);
   assert.equal(result.body.history.length,2);
+});
+
+test('two selected notes change, third untouched, safe retry, conflict and rollback',async()=>{
+  const {body:{theme}} = await request(app).post(path).set('Authorization',owner).send(input).expect(201);
+  const target = path+'/'+theme._id+'/apply';
+  const create = async () => {
+    const {body:{note}} = await request(app).post('/api/notes').set('Authorization',owner)
+      .send({title:'مثال',content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'جزوه'}]}]}}).expect(201);
+    return note;
+  };
+  const notes = await Promise.all([create(),create(),create()]);
+  const load = async (n:{_id:string}) => (await request(app).get('/api/notes/'+n._id).set('Authorization',owner)).body.note;
+  const apply = (i:number) => request(app).post(target).set('Authorization',owner).send({
+    noteId:notes[i]._id,version:1,revision:0,paths:['typography.fontSize','layout'],full:true});
+  const first = await apply(0);
+  assert.equal(first.status,200,JSON.stringify(first.body));
+  await apply(1).expect(200);
+  await apply(1).expect(409);
+  for (const n of notes.slice(0,2)) {
+    const changed = await load(n);
+    assert.deepEqual(changed.content.content,n.content.content);
+    assert.equal(changed.content.noteDesign.typography.fontSize,18);
+    assert.equal(changed.content.noteDesign.layout.size.preset,'A5');
+    assert.equal(changed.revision,1);
+  }
+  assert.deepEqual((await load(notes[2])).content,notes[2].content);
+  const undo = {noteId:notes[0]._id,...first.body};
+  await request(app).post(path+'/undo').set('Authorization',other).send(undo).expect(409);
+  await request(app).post(path+'/undo').set('Authorization',owner).send(undo).expect(204);
+  assert.deepEqual((await load(notes[0])).content,notes[0].content);
+  await request(app).post(path+'/undo').set('Authorization',owner).send(undo).expect(409);
 });

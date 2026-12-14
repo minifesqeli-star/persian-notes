@@ -1,3 +1,4 @@
+import { BatchThemes } from '@/components/notes/BatchThemes';
 import { Dropdown } from '@/components/Dropdown';
 import { CompactSearch } from '@/components/CompactSearch';
 import { useEffect, useMemo, useState } from 'react';
@@ -97,6 +98,7 @@ export function NotesListPage({ mode }: { mode: 'all' | 'favorite' | 'trash' }) 
         )}
       </div>
 
+      {mode !== 'trash' && <BatchThemes notes={filtered} reload={load}/>}
       {loading ? (
         <div aria-busy="true" className="pn-notes-grid grid gap-3">
           <Skeleton className="h-32 rounded-2xl" />

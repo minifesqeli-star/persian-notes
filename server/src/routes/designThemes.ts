@@ -1,3 +1,7 @@
+import { Note } from '../models/Note.js';
+import { Version } from '../models/Version.js';
+import { assertNoteDocumentWritable, maybeCreateVersion } from './notes.js';
+import { copyThemeFields } from '../services/ai/notes/themeCopy.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
@@ -126,6 +130,66 @@ router.delete('/:id', asyncHandler(async (req: AuthRequest, res) => {
   const source = await owned(req);
   const result = await DesignTheme.deleteOne(atVersion(req,source.version ?? 1));
   if (!result.deletedCount) throw conflict();
+  res.sendStatus(204);
+}));
+
+// One conditional write per selected document. A stale note is never
+// overwritten and failed rows can be retried independently.
+const change = z.object({
+  noteId:id, revision:z.number().int().min(0),
+  paths:z.array(z.string().max(128)).min(1).max(900),
+  full:z.boolean().default(false),
+  positions:z.array(z.object({x:z.number().finite(),y:z.number().finite()})).optional(),
+});
+async function destination(req:AuthRequest, noteId:string, revision:number) {
+  const match = {_id:noteId,userId:req.user!.id,trashed:false,groupId:null,
+    ...(revision ? {revision} : {$or:[{revision:0},{revision:{$exists:false}}]})};
+  const note = await Note.findOne(match);
+  if (!note) throw new ApiError(409,'جزوه در دسترس نیست یا تغییر کرده است. فهرست را تازه کنید.');
+  assertNoteDocumentWritable(note);
+  return {match,note,content:note.content as Record<string,any>};
+}
+
+router.post('/:id/apply',asyncHandler(async (req:AuthRequest,res)=>{
+  const source = await owned(req);
+  checkSchema(source);
+  const input = change.parse(req.body);
+  const {match,note,content} = await destination(req,input.noteId,input.revision);
+  const design = copyThemeFields(content.noteDesign ?? {},source.design,input.paths,input.full);
+  const set:Record<string,unknown> = {'content.noteDesign':design};
+  const floats = content.floatingElements ?? [];
+  if (input.paths.includes('layout') && floats.length) {
+    if (input.positions?.length!==floats.length) throw new ApiError(409,'جای اشیای شناور را دوباره بررسی کنید.');
+    set['content.floatingElements']=floats.map((f:object,i:number)=>({...f,...input.positions![i]}));
+  }
+  await maybeCreateVersion(input.noteId,req.user!.id,note.title,content,note.html,note.wordCount,'پیش از تغییر تم',true);
+  const backup = await Version.findOne({noteId:note._id,userId:req.user!.id}).sort({createdAt:-1});
+  if (!backup || JSON.stringify(backup.content)!==JSON.stringify(content))
+    throw new ApiError(409,'ذخیرهٔ نسخهٔ پشتیبان ممکن نشد.');
+  const result = await Note.updateOne(match,{$set:set,$inc:{revision:1}});
+  if (!result.modifiedCount) throw new ApiError(409,'این جزوه تغییر کرده است.');
+  res.json({revision:input.revision+1,backupId:backup._id});
+}));
+
+router.post('/undo',asyncHandler(async(req:AuthRequest,res)=>{
+  const input = change.pick({noteId:true,revision:true}).extend({backupId:id}).parse(req.body);
+  const {match,content} = await destination(req,input.noteId,input.revision);
+  const backup = await Version.findOne({_id:input.backupId,noteId:input.noteId,userId:req.user!.id});
+  if (!backup) throw new ApiError(404,'نسخهٔ پشتیبان پیدا نشد.');
+  const previous = backup.content as Record<string,any>;
+  const before = previous.noteDesign;
+  const shapes = (list:Record<string,unknown>[] = []) => list.map(({x,y,...rest})=>rest);
+  if (JSON.stringify(shapes(previous.floatingElements))!==JSON.stringify(shapes(content.floatingElements)))
+    throw new ApiError(409,'اشیای شناور جزوه تغییر کرده‌اند.');
+  if (JSON.stringify(before?.constraints)!==JSON.stringify(content.noteDesign?.constraints) ||
+      JSON.stringify(previous.content)!==JSON.stringify(content.content) ||
+      JSON.stringify(before?.overrides)!==JSON.stringify(content.noteDesign?.overrides))
+    throw new ApiError(409,'بازگردانی با تغییرات تازهٔ جزوه تداخل دارد.');
+  const set:Record<string,unknown>={};
+  if (before) set['content.noteDesign']=before;
+  if (previous.floatingElements) set['content.floatingElements']=previous.floatingElements;
+  const result = await Note.updateOne(match,{$set:set,$inc:{revision:1},...(!before?{$unset:{'content.noteDesign':1}}:{})});
+  if (!result.modifiedCount) throw new ApiError(409,'این جزوه تغییر کرده است.');
   res.sendStatus(204);
 }));
 

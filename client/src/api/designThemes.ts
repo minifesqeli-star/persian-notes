@@ -19,7 +19,11 @@ export interface DesignTheme extends ThemeInput {
 }
 const path = '/design-themes';
 type Result = { theme: DesignTheme };
+export interface UndoTheme { noteId:string; backupId:string; revision:number }
 export const themeApi = {
+  apply: (theme:DesignTheme, data:{noteId:string;revision:number;paths:string[];full:boolean;positions?:{x:number;y:number}[]}) =>
+    api<Omit<UndoTheme,'noteId'>>(path+'/'+theme._id+'/apply',{method:'POST',body:{...data,version:theme.version}}),
+  undo: (body:UndoTheme) => api<void>(path+'/undo',{method:'POST',body}),
   list: () => api<{ themes: DesignTheme[] }>(path),
   create: (body: ThemeInput) => api<Result>(path, { method: 'POST', body }),
   update: (theme: DesignTheme, patch: ThemeInput | Pick<ThemeInput,'name' | 'description'>) =>
