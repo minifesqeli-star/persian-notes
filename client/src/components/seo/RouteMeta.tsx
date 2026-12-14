@@ -14,9 +14,9 @@ import { LANDING_FAQS } from '@/content/faqs';
  */
 const SITE = 'https://sampanote.ir';
 
-const BRAND_TITLE = 'سمپا نوت | دفترچهٔ یادداشت و جزوهٔ دیجیتال فارسی';
+const BRAND_TITLE = 'سمپا نوت | جزوه‌نویسی فارسی و تبدیل صدا به جزوه با هوش مصنوعی';
 const BRAND_DESCRIPTION =
-  'سمپا نوت؛ دفترچهٔ دیجیتال فارسی در مرورگر برای نوشتن جزوه‌های منظم A4، دستیار هوش مصنوعی، موضوع‌بندی درسی، همکاری گروهی و خروجی PDF و Word — بدون نیاز به نصب.';
+  'صدای کلاس یا یادداشت‌های پراکنده‌ات را با هوش مصنوعی به جزوهٔ فارسی تبدیل کن. با هم‌کلاسی‌هایت هم‌زمان ویرایش کن و خروجی PDF یا Word بگیر.';
 
 type PageMeta = { title: string; description: string; indexable: boolean; follow?: boolean };
 
@@ -134,14 +134,16 @@ export function RouteMeta() {
     const meta = metaFor(pathname);
     const canonical = `${SITE}${pathname === '/' ? '/' : pathname}`;
 
+    const socialTitle = pathname === '/' ? 'از صدای کلاس تا جزوهٔ آمادهٔ مرور | سمپا نوت' : meta.title;
+    const socialDescription = pathname === '/' ? 'صدای کلاس را به سمپا نوت بده تا با هوش مصنوعی پیش‌نویس جزوه‌ات را بسازی. با هم‌کلاسی‌هایت کاملش کن و PDF بگیر.' : meta.description;
     document.title = meta.title;
     upsertMeta('name', 'description', meta.description);
     upsertMeta('name', 'robots', meta.indexable ? 'index, follow, max-image-preview:large, max-snippet:-1' : meta.follow ? 'noindex, follow, max-image-preview:large' : 'noindex, nofollow');
-    upsertMeta('property', 'og:title', meta.title);
-    upsertMeta('property', 'og:description', meta.description);
+    upsertMeta('property', 'og:title', socialTitle);
+    upsertMeta('property', 'og:description', socialDescription);
     upsertMeta('property', 'og:url', canonical);
-    upsertMeta('name', 'twitter:title', meta.title);
-    upsertMeta('name', 'twitter:description', meta.description);
+    upsertMeta('name', 'twitter:title', socialTitle);
+    upsertMeta('name', 'twitter:description', socialDescription);
     upsertCanonical(canonical);
     upsertRouteJsonLd(pathname, meta);
   }, [pathname]);

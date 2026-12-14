@@ -17,6 +17,7 @@ const INDEXABLE = 'index, follow, max-image-preview:large, max-snippet:-1, max-v
 const NOINDEX_FOLLOW = 'noindex, follow, max-image-preview:large';
 const NOINDEX_PRIVATE = 'noindex, nofollow';
 
+const OG_ALT = 'سمپا نوت، ابزار جزوه‌نویسی فارسی با هوش مصنوعی';
 const OG_IMAGE = `${SITE}/brand/og-image.png`;
 
 export function escapeHtml(value: string): string {
@@ -51,9 +52,9 @@ export function metaForPath(rawPath: string): PageMeta {
   if (pathname === '/') {
     return {
       path: pathname,
-      title: 'سمپا نوت | دفترچهٔ یادداشت و جزوهٔ دیجیتال فارسی',
+      title: 'سمپا نوت | جزوه‌نویسی فارسی و تبدیل صدا به جزوه با هوش مصنوعی',
       description:
-        'سمپا نوت؛ دفترچهٔ دیجیتال فارسی در مرورگر برای نوشتن جزوه‌های منظم A4، دستیار هوش مصنوعی، موضوع‌بندی درسی، همکاری گروهی و خروجی PDF و Word — بدون نیاز به نصب.',
+        'صدای کلاس یا یادداشت‌های پراکنده‌ات را با هوش مصنوعی به جزوهٔ فارسی تبدیل کن. با هم‌کلاسی‌هایت هم‌زمان ویرایش کن و خروجی PDF یا Word بگیر.',
       robots: INDEXABLE,
       jsonLd: [
         {
@@ -159,6 +160,8 @@ export function metaForPath(rawPath: string): PageMeta {
  */
 function headBlock(meta: PageMeta): string {
   const url = abs(meta.path);
+  const socialTitle = meta.path === '/' ? 'از صدای کلاس تا جزوهٔ آمادهٔ مرور | سمپا نوت' : meta.title;
+  const socialDescription = meta.path === '/' ? 'صدای کلاس را به سمپا نوت بده تا با هوش مصنوعی پیش‌نویس جزوه‌ات را بسازی. با هم‌کلاسی‌هایت کاملش کن و PDF بگیر.' : meta.description;
   const tags = [
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
@@ -183,16 +186,17 @@ function headBlock(meta: PageMeta): string {
     `<meta property="og:site_name" content="${BRAND.nameFa}" />`,
     `<meta property="og:locale" content="fa_IR" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
-    `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta property="og:title" content="${escapeHtml(socialTitle)}" />`,
+    `<meta property="og:description" content="${escapeHtml(socialDescription)}" />`,
     `<meta property="og:image" content="${OG_IMAGE}" />`,
     `<meta property="og:image:type" content="image/png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${escapeHtml(meta.title)}" />`,
+    `<meta property="og:image:alt" content="${OG_ALT}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
-    `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta name="twitter:title" content="${escapeHtml(socialTitle)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(socialDescription)}" />`,
+    `<meta name="twitter:image:alt" content="${OG_ALT}" />`,
     `<meta name="twitter:image" content="${OG_IMAGE}" />`,
   ];
   if (meta.jsonLd && meta.jsonLd.length > 0) {
@@ -602,11 +606,14 @@ export function renderContentPage(page: ContentPage): string {
     `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(page.description)}" />`,
     `<meta property="og:image" content="${OG_IMAGE}" />`,
+    `<meta property="og:image:alt" content="${OG_ALT}" />`,
+    '<meta property="og:image:type" content="image/png" />',
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`,
+    `<meta name="twitter:image:alt" content="${OG_ALT}" />`,
     `<meta name="twitter:image" content="${OG_IMAGE}" />`,
     `<meta property="article:modified_time" content="${page.updated}" />`,
     ...(isArticle
