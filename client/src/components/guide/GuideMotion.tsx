@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { PauseIcon, PlayIcon } from '@/components/icons';
+import { faDigits } from '@/utils/fa';
 import type { GuideSceneId } from '@/wiki/articles';
 
-const STEP_MS = 2200;
+const STEP_MS = 4200;
 
 const SCENES: Record<GuideSceneId, { label: string; captions: string[] }> = {
   overview: {
@@ -208,7 +210,8 @@ export function GuideMotion({ scene, title }: { scene: GuideSceneId; title?: str
   const meta = SCENES[scene];
   const Visual = VISUALS[scene];
   const [step, setStep] = useState(0);
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -229,33 +232,35 @@ export function GuideMotion({ scene, title }: { scene: GuideSceneId; title?: str
   }, []);
 
   useEffect(() => {
-    if (reduced || !visible) return;
+    if (reduced || paused || !visible) return;
     const timer = window.setInterval(() => {
       setStep((value) => (value + 1) % meta.captions.length);
     }, STEP_MS);
     return () => window.clearInterval(timer);
-  }, [reduced, visible, meta.captions.length]);
+  }, [reduced, paused, visible, meta.captions.length]);
 
   return (
     <div className="g-player" ref={rootRef} role="region" aria-label={title ?? meta.label}>
-      <div className="g-player-top">
-        <span className="g-player-dot" aria-hidden="true" />
-        <span className="g-player-kicker">روایت تصویری</span>
-        <span className="g-player-title">{title ?? meta.label}</span>
-      </div>
-
-      <div className="gm-stage" data-scene={scene} data-step={reduced ? 0 : step} aria-hidden="true">
+      <div className="gm-stage" data-scene={scene} data-step={step}
+        data-paused={paused || reduced || !visible} aria-hidden="true">
         <div className="gm-grid" />
         <Visual />
       </div>
-
-      <p className="gm-caption">{meta.captions[reduced ? 0 : step]}</p>
-
-      {reduced && (
-        <ol className="gm-static-steps">
-          {meta.captions.map((caption) => <li key={caption}>{caption}</li>)}
-        </ol>
-      )}
+      <div className="g-player-controls">
+        {!reduced && (
+          <button type="button" className="g-play" aria-label={paused ? 'ادامهٔ پخش' : 'مکث'}
+            onClick={() => setPaused(!paused)}>
+            {paused ? <PlayIcon size={19} /> : <PauseIcon size={19} />}
+          </button>
+        )}
+        <p aria-live={paused || reduced ? 'polite' : 'off'}>{meta.captions[step]}</p>
+        <div className="g-track">
+          {meta.captions.map((caption, i) => (
+            <button type="button" key={caption} aria-label={`نمایش بخش ${faDigits(i + 1)}`}
+              aria-pressed={i === step} onClick={() => { setPaused(true); setStep(i); }} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -82,41 +82,25 @@
   width: 100%;
   aspect-ratio: 1;
   transform-style: preserve-3d;
-  transition: transform 220ms ease-out;
 }
-/* Noti mascot: sits in the 2D layer BEHIND the 3D sheet stage, so the A4 page
-   hides its body while the head, eyes and waving hand rise above the top edge. */
+/* Anchor the paw to the front sheet, independent of the viewport height. */
 .pn-hero-noti {
   position: absolute;
-  z-index: 2;
-  transform-origin: 50% 0;
-  top: -19%;
-  /* phones: nudged right from the left-edge position */
-  left: 28%;
-  width: 42%;
+  bottom: 96%;
+  left: 24%;
+  width: 61.75%;
   height: auto;
-  pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 20px 30px rgba(15, 23, 42, 0.16));
 }
-/* room for the mascot's head above the sheet (phones + tablets) */
-.pn-hero .pn-scene { margin-top: 2.25rem; }
+/* The stacked tablet layout needs room for Noti above the sheet. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .pn-hero .pn-scene { margin-top: 5.25rem; }
+}
 @media (min-width: 1024px) {
-  /* the visual column starts at the top of the hero row, so the mascot's top
-     edge sits exactly on the header line at every width */
   .pn-hero-visual { align-self: start; }
-  /* Noti hangs straight from the header line and its paw falls on the page. */
-  .pn-hero-noti {
-    /* the hero pads its content 5rem at lg — lift the mascot back to the
-       header line so it looks glued to the header, then nudge it 5px up and
-       15px to the right */
-    top: calc(-5rem - 0.5rem);
-    /* the sheet is 68% wide and sits 15% from the edge, so its middle is 51% —
-       the mascot (40% wide) is centred on it */
-    left: 31%;
-    width: 40%;
-  }
-  .pn-hero .pn-scene { margin-top: 0; }
+  .pn-hero-noti { left: 27%; width: 58.8%; }
+  .pn-hero .pn-scene { margin-top: .75rem; }
 }
 .pn-scene-glow {
   position: absolute;
@@ -185,13 +169,17 @@
   opacity: 0.72;
   transform: translateZ(-36px) rotate(3.5deg);
 }
-.pn-sheet-main {
+.pn-sheet-front {
+  position: absolute;
   top: 4%;
   right: 15%;
   width: 68%;
   aspect-ratio: 210 / 297;
-  container-type: inline-size;
   transform: translateZ(18px) rotate(-1.2deg);
+}
+.pn-sheet-main {
+  inset: 0;
+  container-type: inline-size;
 }
 .pn-sheet-badge {
   position: absolute;

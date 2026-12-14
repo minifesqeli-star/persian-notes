@@ -273,8 +273,8 @@ function HeroScene({ reduce, phone }: { reduce: boolean; phone: boolean }) {
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (reduce || !sceneRef.current) return;
     const rect = sceneRef.current.getBoundingClientRect();
-    pointerX.set((event.clientX - rect.left) / rect.width - 0.5);
-    pointerY.set((event.clientY - rect.top) / rect.height - 0.5);
+    pointerX.set(Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5)));
+    pointerY.set(Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5)));
   };
 
   const resetPointer = () => {
@@ -296,17 +296,6 @@ function HeroScene({ reduce, phone }: { reduce: boolean; phone: boolean }) {
       <div className="pn-scene-glow" />
       <div className="pn-scene-ring" />
       <div className="pn-scene-shadow" />
-      {/* Noti — the fuzzy olive mascot — peeks from behind the sheet */}
-      <motion.img
-        src={phone ? '/brand/noti/noti-hero-mobile.webp' : '/brand/noti/noti-hero.webp'}
-        width={900}
-        height={602}
-        alt=""
-        className="pn-hero-noti"
-        draggable={false}
-        fetchPriority="high"
-        style={reduce ? undefined : { rotateX, rotateY }}
-      />
       <motion.div
         className="pn-scene-stage"
         style={reduce ? undefined : { rotateX, rotateY }}
@@ -314,12 +303,24 @@ function HeroScene({ reduce, phone }: { reduce: boolean; phone: boolean }) {
         <div className="pn-sheet pn-sheet-back-2" />
         <div className="pn-sheet pn-sheet-back-1" />
 
-        <div className="pn-sheet pn-sheet-main">
-          <PaperPage />
-          <span className="pn-sheet-badge">
-            <DocumentTextIcon aria-hidden="true" />
-            A4
-          </span>
+        {/* Noti's paw and the page share one plane, including touch and idle tilt. */}
+        <div className="pn-sheet-front">
+          <div className="pn-sheet pn-sheet-main">
+            <PaperPage />
+            <span className="pn-sheet-badge">
+              <DocumentTextIcon aria-hidden="true" />
+              A4
+            </span>
+          </div>
+          <img
+            src={phone ? '/brand/noti/noti-hero-mobile.webp' : '/brand/noti/noti-hero.webp'}
+            width={900}
+            height={602}
+            alt=""
+            className="pn-hero-noti"
+            draggable={false}
+            fetchPriority="high"
+          />
         </div>
 
         <div className="pn-float pn-toolbar">

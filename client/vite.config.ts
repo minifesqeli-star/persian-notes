@@ -38,6 +38,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: vitePort,
       proxy: {
+        // The blog is rendered by Express, including during local development.
+        '/blog': { target: `http://localhost:${apiPort}`, changeOrigin: true },
         '/api': {
           target: `http://localhost:${apiPort}`,
           changeOrigin: true,

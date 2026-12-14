@@ -8,9 +8,5 @@ import { GuideExperience } from '@/components/guide/GuideExperience';
 export function HelpPage() {
   const { articleId } = useParams();
 
-  return (
-    <div className="pn-app-bg min-h-screen" dir="rtl">
-      <GuideExperience articleId={articleId} standalone />
-    </div>
-  );
+  return <GuideExperience articleId={articleId} standalone />;
 }

@@ -492,13 +492,17 @@ export function categoryLabel(id: string): string {
   return GUIDE_CATEGORIES.find((category) => category.id === id)?.label ?? 'راهنما';
 }
 
+function normalizeSearch(text: string) {
+  return text.toLocaleLowerCase('fa').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+    .replace(/[\s\u200c\u064b-\u065f]/g, '');
+}
+
 export function searchArticles(query: string): WikiArticle[] {
-  const normalized = query.trim().toLocaleLowerCase('fa');
+  const normalized = normalizeSearch(query);
   if (!normalized) return WIKI_ARTICLES;
   return WIKI_ARTICLES.filter((article) =>
-    [article.title, article.section, article.summary, ...article.steps.map((step) => `${step.title} ${step.body}`)]
-      .join(' ')
-      .toLocaleLowerCase('fa')
-      .includes(normalized),
+    [article.title, article.section, article.summary, ...(article.tips ?? []),
+      ...article.steps.map((step) => `${step.title} ${step.body}`)]
+      .some((value) => normalizeSearch(value).includes(normalized)),
   );
 }

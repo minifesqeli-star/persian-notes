@@ -1,6 +1,10 @@
+import { blogBody } from './blog.js';
+import { escapeHtml } from './html.js';
 import { SITE, BRAND, HOME_FAQS, HELP_ARTICLES } from './site.js';
 import { CONTENT_PAGES, type ContentPage } from './content.js';
 import { ARTICLES, BLOG_INDEX } from './articles.js';
+
+export { escapeHtml };
 
 /** Everything the <head> needs to describe one URL. */
 export interface PageMeta {
@@ -17,14 +21,6 @@ const INDEXABLE = 'index, follow, max-image-preview:large, max-snippet:-1, max-v
 const NOINDEX_FOLLOW = 'noindex, follow, max-image-preview:large';
 const NOINDEX_PRIVATE = 'noindex, nofollow';
 
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function abs(pathname: string): string {
   return pathname === '/' ? `${SITE}/` : `${SITE}${pathname}`;
@@ -609,6 +605,29 @@ export function renderContentPage(page: ContentPage): string {
       : []),
     `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>`,
   ].join('\n    ');
+
+  if (page.path === BLOG_INDEX.path || isArticle) {
+    return `<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f5f7" />
+    ${head}
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/vendor/cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/font-face.css" />
+    <link rel="stylesheet" href="/reading/reading.css" />
+    <link rel="stylesheet" href="/reading/blog.css" />
+    ${gtmHeadScript()}
+  </head>
+  <body class="pn-reading r-blog">
+    ${blogBody(page, answerBlock, faqBlock, related, crossLinks, navHtml(page.path))}
+    ${gtmCtaScript()}
+  </body>
+</html>`;
+  }
 
   return `<!doctype html>
 <html lang="fa" dir="rtl">
