@@ -375,8 +375,9 @@ export function RibbonSelect({
  * or pick from the dropdown list.
  */
 export function FontSizeCombo({
-  title, value, onChange, options, width = 46,
+  title, value, onChange, options, width = 46, phone = false,
 }: {
+  phone?: boolean;
   title: string;
   value: number;
   onChange: (v: number) => void;
@@ -458,11 +459,13 @@ export function FontSizeCombo({
         value={draft}
         onChange={(e) => {
           /* allow only digits — strip non-numeric chars */
-          const raw = e.target.value.replace(/[^0-9]/g, '');
+          const digits = phone ? e.target.value.replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) & 15)) : e.target.value;
+          const raw = digits.replace(/[^0-9]/g, '');
           setDraft(raw);
         }}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen((v) => !v)}
+        inputMode={phone ? 'numeric' : undefined}
+        onFocus={e => { if (phone) e.target.select(); setOpen(true); }}
+        onClick={() => setOpen(v => phone || !v)}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -668,7 +671,7 @@ function DropdownHost({ button, children, width = 220 }: { button: RibbonButtonP
     <div ref={ref} className="relative">
       <RibbonButton {...button} active={button.active || open} onClick={() => setOpen((v) => !v)} />
       {open && createPortal(
-        <div ref={panelRef} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
+        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
           onClick={(e) => {
             /* sections marked data-keep-open (e.g. color palettes) survive
@@ -738,7 +741,7 @@ export function RibbonPanel({
     <div ref={ref} className="relative">
       <RibbonButton {...button} active={button.active || open} onClick={() => (open ? onClose() : onOpen())} />
       {open && createPortal(
-        <div ref={panelRef} dir="rtl"
+        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl"
           className="z-[300] rounded-xl border border-ink-200 pn-glass-panel p-1.5 shadow-popover dark:border-ink-700 dark:bg-surface-2"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
         >
@@ -875,7 +878,7 @@ export function FileMenu({ items, open, onToggle, onClose, variant = 'default' }
         <span className={isTool ? 'leading-none' : undefined}>فایل</span>
       </button>
       {open && createPortal(
-        <div ref={panelRef} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
+        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
           onClick={onClose}
         >

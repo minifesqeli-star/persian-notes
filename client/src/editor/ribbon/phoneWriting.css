@@ -1,0 +1,138 @@
+/* Only the phone shell renders this toolbar. Keep all geometry within the
+   phone breakpoint, including menus that are portalled to document.body. */
+@media screen and (max-width: 767px) {
+  .pn-phone-writing {
+    flex: none;
+    --paper: rgb(var(--pn-surface-1));
+    --soft: rgb(var(--pn-surface-2));
+    --ink: rgb(var(--pn-ink-800));
+    --muted: rgb(var(--pn-ink-500));
+    --selected: rgb(var(--pn-accent-700));
+    --wash: rgb(var(--pn-accent-600) / .11);
+    color: var(--ink);
+  }
+  .dark .pn-phone-writing {
+    --ink: rgb(var(--pn-ink-100));
+    --muted: rgb(var(--pn-ink-300));
+    --selected: rgb(var(--pn-accent-200));
+  }
+  .pn-phone-writing button {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pn-phone-writing button:focus-visible { outline: 2px solid var(--selected); outline-offset: -2px; }
+  .pn-phone-writing button:active { background: var(--wash); }
+  .pn-writing-quick {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    background: var(--paper);
+    padding: 3px 4px;
+    border-bottom: 1px solid var(--pn-line);
+  }
+  .pn-writing-quick button { padding: 0; border-radius: var(--pn-radius-lg); color: var(--ink); }
+  .pn-writing-quick button svg, .pn-tray-heading svg { width: 19px; height: 19px; }
+  .pn-writing-quick > div:first-child button { flex-direction: column; font-size: 10px; gap: 1px; }
+  .pn-writing-quick .pn-current-object { flex: 1; margin-inline: 5px; font-size: 12px; }
+  .pn-writing-quick :is(.pn-current-object,.pn-quick-add), .pn-phone-writing button[aria-pressed=true] {
+    color: var(--selected); background: var(--wash); box-shadow: none;
+  }
+  .pn-writing-quick .pn-quick-add { display: grid; place-items: center; }
+  .pn-writing-quick .pn-quick-add svg { width: 24px; height: 24px; }
+  html.pn-editor-route .pn-editor-mobilebar { padding-inline: 4px; background: rgb(var(--pn-surface-1)); }
+  #pn-tools-trigger { color: rgb(var(--pn-accent-700)); background: rgb(var(--pn-accent-600) / .1); border-radius: var(--pn-radius-lg); }
+  .dark #pn-tools-trigger { color: rgb(var(--pn-accent-200)); }
+  #pn-tools-trigger[aria-expanded=true] { color: var(--pn-on-primary); background: var(--pn-primary); }
+  .pn-phone-tools {
+    position: fixed;
+    inset-inline: max(0px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-left));
+    bottom: calc(60px + env(safe-area-inset-bottom) + var(--pn-kb-inset, 0px));
+    display: flex;
+    flex-direction: column;
+    height: min(475px, 56dvh, calc(var(--pn-visible-height, 100dvh) - 117px));
+    background: var(--paper);
+    border-top: 1px solid var(--pn-line);
+    border-radius: var(--pn-radius-xl) var(--pn-radius-xl) 0 0;
+    box-shadow: 0 -8px 26px rgb(var(--pn-ink-900) / .12);
+    overflow: hidden;
+  }
+  .pn-tray-heading, .pn-tray-objects { display: flex; align-items: center; gap: 4px; padding-inline: 12px 6px; }
+  .pn-tray-heading strong { font-size: 14px; margin-inline-end: auto; }
+  .pn-tray-heading > span { color: var(--muted); font-size: 11px; }
+  .pn-tray-heading > span svg { width: 13px; height: 13px; }
+  .pn-tray-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; background: var(--soft); border-radius: var(--pn-radius-xl); margin: 0 10px 6px; padding: 4px; }
+  .pn-tray-tabs button { display: grid; place-items: center; align-content: center; gap: 3px; border-radius: var(--pn-radius-lg); font-size: 11px; font-weight: 600; color: var(--muted); min-height: 50px; }
+  .pn-tray-tabs svg { width: 19px; height: 19px; }
+  .pn-tray-tabs button[aria-pressed=true] { background: var(--paper); box-shadow: 0 0 0 1px var(--pn-line); }
+  .pn-tray-objects { overflow-x: auto; flex: none; }
+  .pn-tray-objects button { flex: none; font-size: 12px; padding-inline: 10px; border-radius: var(--pn-radius-lg); }
+  .pn-tray-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 10px; padding: 0 14px 14px; }
+  .pn-tray-content [aria-hidden=true]:is(div).w-px { display: none; }
+  .pn-tray-content .pn-ribbon-group { padding: 10px 0; gap: 7px; border-bottom: 1px solid var(--pn-line); }
+  .pn-tray-content .pn-ribbon-group-label { order: -1; color: var(--muted); text-align: start; font-size: 12px; font-weight: 600; line-height: 1.6; }
+  .pn-tray-content .pn-ribbon-group-items { justify-content: flex-start; gap: 6px; }
+  .pn-tray-content .pn-ribbon-group-items > div.flex { height: auto; flex-wrap: wrap; max-width: 100%; gap: 4px; background: transparent; padding: 0; border: 0; }
+  .pn-tray-content button { background: var(--soft); border-radius: var(--pn-radius-lg); padding-inline: 10px; font-size: 13px; gap: 7px; }
+  .pn-tray-content button svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .pn-tray-content .pn-select-trigger { width: min(43vw, 190px) !important; }
+  .pn-tray-content input { min-height: 44px; font-size: 16px; }
+  .pn-tray-content .pn-size input { background: var(--soft); width: 62px !important; }
+  .pn-phone-find { display: flex; align-items: start; background: var(--paper); padding: 6px; border-bottom: 1px solid var(--pn-line); }
+  .pn-phone-find > div { flex: 1; min-width: 0; }
+  .pn-phone-find > div > div { flex-wrap: wrap; }
+  .pn-phone-find > button { display: grid; place-items: center; }
+  .pn-phone-find input { flex: 1 1 76px; width: 76px; min-height: 44px; font-size: 16px; }
+  html.pn-editor-route:has(.pn-phone-writing) [data-color-palette],
+  html.pn-editor-route [data-phone-picker],
+  html.pn-editor-route .mq-picker-panel {
+    inset: auto 8px calc(66px + env(safe-area-inset-bottom) + var(--pn-kb-inset, 0px)) 8px !important;
+    width: auto !important; max-width: none !important;
+    max-height: calc(var(--pn-visible-height, 100dvh) - 132px) !important;
+    overscroll-behavior: contain;
+    overflow: auto;
+  }
+  html.pn-editor-route:has(.pn-phone-writing) [data-color-palette] .grid button {
+    width: 100%; height: auto; aspect-ratio: 1; max-width: 46px; justify-self: center;
+  }
+  html.pn-editor-route:has(.pn-phone-writing) [data-color-palette] > :is(label,button),
+  [data-phone-picker] button:not(.grid button) { min-height: 44px; }
+  [data-phone-picker] input { font-size: 16px; }
+  [data-phone-picker] .grid-cols-10 button { width: 100%; }
+  html.pn-editor-route [data-select-popover] { max-height: min(42dvh, 260px) !important; }
+  html.pn-editor-route [data-select-popover] button { min-height: 44px; }
+}
+@media screen and (max-width: 767px) and (max-height: 500px) {
+  .pn-phone-tools { height: calc(var(--pn-visible-height, 100dvh) - 60px - env(safe-area-inset-bottom)); bottom: calc(52px + env(safe-area-inset-bottom) + var(--pn-kb-inset, 0px)); }
+  .pn-tray-tabs button { display: flex; justify-content: center; align-items: center; min-height: 44px; }
+  .pn-tray-tabs svg { display: none; }
+}
+@media screen and (max-width: 767px) {
+  .pn-tray-content[data-category=insert] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    align-content: start;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .pn-tray-content[data-category=insert] :is(.pn-ribbon-group,.pn-ribbon-group-items,.pn-mob-primary) { display: contents; }
+  .pn-tray-content[data-category=insert] .pn-ribbon-group-label { display: none; }
+  .pn-tray-content[data-category=insert] button {
+    width: 100%; height: 68px; flex-direction: column; font-size: 12px;
+    padding-inline: 1px; gap: 6px; color: var(--ink);
+  }
+  .pn-tray-content[data-category=insert] button svg { width: 21px; height: 21px; color: var(--selected); }
+  .pn-tray-content[data-category=home] .pn-ribbon-group-items > div.flex.pn-style-options {
+    display: grid; width: 100%; grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  .pn-tray-content[data-category=home] .pn-ribbon-group-items > div.flex.pn-style-options button {
+    flex-direction: column; height: 60px; font-size: 11px; gap: 4px; padding: 0;
+  }
+  .pn-tray-content[data-category=home] .pn-ribbon-group-items > [role=group].flex { width: 100%; }
+  .pn-tray-content[data-category=home] .pn-ribbon-group-items > [role=group].flex button { flex: 1; }
+  .pn-tray-content[data-category=refs] .pn-ribbon-group-items > * { flex: 1; }
+  .pn-tray-content[data-category=refs] button { width: 100%; }
+  [data-phone-picker] .grid-cols-10 button { min-height: 26px; }
+  [data-phone-picker] input[type=number] { min-height: 44px; }
+}

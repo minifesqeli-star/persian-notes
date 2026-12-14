@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import './phoneWriting.css';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useApp } from '@/store/AppProvider';
-import { AddIcon, AlignHorizontalSpacingIcon, AltArrowDownIcon, ArrowRightIcon, Book2Icon, CalculatorMinimalisticIcon, ChatSquareIcon, CheckCircleIcon, ChecklistIcon, CircleDotIcon, CircleIcon, CodeIcon, Columns2Icon, CopyIcon, DangerCircleIcon, DiamondIcon, DisketteIcon, DocumentTextIcon, EraserIcon, FileAddIcon, FileCodeIcon, FileDownloadIcon, FileSendIcon, FileZipIcon, GalleryIcon, GalleryWideIcon, HashtagIcon, HighlighterIcon, HistoryIcon, KeyboardIcon, LayoutListIcon, LightbulbIcon, LinkIcon, ListIcon, ListIndentDecreaseIcon, ListIndentIncreaseIcon, ListOrderedIcon, MagnifierIcon, MagnifierZoomInIcon, MagnifierZoomOutIcon, MaximizeIcon, MaximizeSquare2Icon, MinusIcon, PaintBrushIcon, PaletteIcon, PanelsTopLeftIcon, PenToolIcon, PrinterIcon, QuestionCircleIcon, QuoteIcon, RectangleIcon, SeparatorHorizontalIcon, SettingsIcon, StarIcon, StarsIcon, StructureIcon, SubscriptIcon, SuperscriptIcon, TableIcon, TextAlignCenterIcon, TextAlignLeftIcon, TextAlignRightIcon, TextBoldIcon, TextCrossIcon, TextFieldIcon, TextHeadingIcon, TextItalicIcon, TextSquare2Icon, TextSquareIcon, TextUnderlineIcon, UndoLeftIcon, UndoRightIcon, WaterdropIcon } from '@/components/icons';
+import { CloseIcon, AddIcon, AlignHorizontalSpacingIcon, AltArrowDownIcon, ArrowRightIcon, Book2Icon, CalculatorMinimalisticIcon, ChatSquareIcon, CheckCircleIcon, ChecklistIcon, CircleDotIcon, CircleIcon, CodeIcon, Columns2Icon, CopyIcon, DangerCircleIcon, DiamondIcon, DisketteIcon, DocumentTextIcon, EraserIcon, FileAddIcon, FileCodeIcon, FileDownloadIcon, FileSendIcon, FileZipIcon, GalleryIcon, GalleryWideIcon, HashtagIcon, HighlighterIcon, HistoryIcon, KeyboardIcon, LayoutListIcon, LightbulbIcon, LinkIcon, ListIcon, ListIndentDecreaseIcon, ListIndentIncreaseIcon, ListOrderedIcon, MagnifierIcon, MagnifierZoomInIcon, MagnifierZoomOutIcon, MaximizeIcon, MaximizeSquare2Icon, MinusIcon, PaintBrushIcon, PaletteIcon, PanelsTopLeftIcon, PenToolIcon, PrinterIcon, QuestionCircleIcon, QuoteIcon, RectangleIcon, SeparatorHorizontalIcon, SettingsIcon, StarIcon, StarsIcon, StructureIcon, SubscriptIcon, SuperscriptIcon, TableIcon, TextAlignCenterIcon, TextAlignLeftIcon, TextAlignRightIcon, TextBoldIcon, TextCrossIcon, TextFieldIcon, TextHeadingIcon, TextItalicIcon, TextSquare2Icon, TextSquareIcon, TextUnderlineIcon, UndoLeftIcon, UndoRightIcon, WaterdropIcon } from '@/components/icons';
 import { faDigits } from '@/utils/fa';
 import { DEFAULT_HIGHLIGHT_COLOR, isDefaultHighlightColor } from '@/utils/highlight';
 import { loadImageFile, floatDimsFor } from '@/utils/imageFile';
@@ -13,7 +14,7 @@ import { TREE_DIAGRAM_OPEN_EVENT } from '@/editor/extensions/treeDiagramBlock';
 import type { BorderStyle, BorderSettings, PageKind, EduBlocksSettings, SaveState } from '@/types';
 import { SaveStatusBadge } from '@/components/editor/SaveStatusBadge';
 import {
-  RibbonTabs, RibbonGroup, RibbonSeparator, RibbonButton, RibbonColorButton,
+  RibbonGroup, RibbonSeparator, RibbonButton, RibbonColorButton,
   RibbonSelect, RibbonDropdown, RibbonMenuSection, RibbonMenuItem,
   RibbonMenuDivider, FileMenu, RibbonContextualTab,
   RibbonPanel, FontSizeCombo, anyPanelOpen, livePanelOpen, subscribePanels,
@@ -43,6 +44,8 @@ function MobPrimary({ children }: { children: ReactNode }) {
   return <span className="pn-mob-primary">{children}</span>;
 }
 export interface RibbonProps {
+  phoneTools?: boolean;
+  setPhoneTools?: (open: boolean) => void;
   editor: Editor | null;
   /* page-level callbacks (same handlers the old toolbar used) */
   onOpenAIPanel: () => void;
@@ -283,6 +286,7 @@ export function setTextAlignSmart(editor: Editor, align: string) {
 }
 
 export function Ribbon({
+  phoneTools: toolsOpen = false, setPhoneTools: setToolsOpen = () => {},
   editor, onOpenAIPanel, aiPanelOpen, onOpenPrintPreview, onToggleFind,
   onNewPage, onAddPage, onChangePageKind, onAppendPageAtEnd, onAddFloatingElement,
   onNavigateSettings, onToggleSidebar,
@@ -290,31 +294,9 @@ export function Ribbon({
   wordCount, border, onBorderChange, zoom, onZoomChange, onZoomFit, zoomIsManual,
   eduBlocks, onOpenEduBlocks, onOpenCoverInsert, onOpenPageDesign, pageDesignOpen, onOpenBlockInsert, onOpenPageRange, activePageKind, saveState, collabPresence, activeTab: controlledTab, onTabChange,
 }: RibbonProps) {
-  /* ── phone layout (≤767px, same breakpoint as the CSS phone layer) ─────
-     The phone keeps the SAME groups and the SAME commands as desktop; only
-     the ROW they live in changes:
-       • level 1 = tabs (+ a zoom chip, because the A4 sheet renders at ~46%
-         on a phone and the scale must be one tap away, not buried in the
-         بازبینی tab);
-       • level 2 = exactly ONE line. It swipes sideways inside its own strip
-         and the pinned «بیشتر» button opens every group as a FLOATING panel
-         that overlays the canvas — so opening tools never shrinks the sheet
-         and switching tabs always changes the visible tools.
-     Desktop is untouched: `isPhone` is false there and every rule below is a
-     no-op. */
   const isPhone = useIsPhone();
-  const [toolsOpen, setToolsOpen] = useState(false);
-  /* the tool row's own height while it is CLOSED — the open panel is
-     absolutely positioned over it, so the wrapper has to reserve exactly
-     this much space or the canvas (flex-1) would jump when the panel
-     toggles. Measured on toggle, not guessed. */
-  const [toolsRowH, setToolsRowH] = useState(0);
   const ribbonRootRef = useRef<HTMLDivElement | null>(null);
-  const toolsRowRef = useRef<HTMLDivElement | null>(null);
-  const toggleTools = () => {
-    if (!toolsOpen) setToolsRowH(toolsRowRef.current?.offsetHeight ?? 0);
-    setToolsOpen((v) => !v);
-  };
+  const trayRef = useRef<HTMLDivElement | null>(null);
   /* the fitted scale is recomputed by the host; a manual choice replaces it.
      The chip only needs to SAY which one is active. */
   const manualZoomFixed = Boolean(zoomIsManual);
@@ -403,35 +385,41 @@ export function Ribbon({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contextualIds.join('|'), panelTick]);
 
-  /* ── phone «بیشتر» panel dismissal ────────────────────────────────────
-     First tap outside the ribbon closes the panel AND still reaches what was
-     tapped (no scrim, nothing is swallowed). While a dropdown popover is open
-     the outside tap belongs to the popover, so the panel stays and closes on
-     the tap that ends the popover instead — the panel therefore never yanks
-     the anchor out from under an open popover. Escape always closes it. */
+  // The keyboard, floating pickers and the selection belong to the same editing session.
   useEffect(() => {
-    if (!toolsOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (anyPanelOpen()) return;
-      const root = ribbonRootRef.current;
-      if (root && !root.contains(e.target as Node)) setToolsOpen(false);
+    if (!isPhone || !toolsOpen) return;
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (ribbonRootRef.current?.contains(target) ||
+          target.closest('#pn-tools-trigger, [data-color-palette], [data-select-popover], [data-phone-picker], .mq-picker-panel')) return;
+      if (!anyPanelOpen()) setToolsOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setToolsOpen(false); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || anyPanelOpen() || findOpen ||
+          document.querySelector('[data-color-palette], [data-select-popover]')) return;
+      setToolsOpen(false);
+      document.getElementById('pn-tools-trigger')?.focus({ preventScroll: true });
+    };
     document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKey, true);
     };
-  }, [toolsOpen]);
-  /* a tool was used from the panel (its popover just closed) → put the ribbon
-     back to its compact one-line state */
+  }, [isPhone, toolsOpen, setToolsOpen, findOpen]);
+
   useEffect(() => {
-    if (!toolsOpen) return;
-    if (anyPanelOpen()) return;
-    setToolsOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panelTick]);
+    if (isPhone && toolsOpen) trayRef.current?.scrollTo(0, 0);
+  }, [isPhone, toolsOpen, effectiveTab]);
+
+  useEffect(() => {
+    if (!isPhone || !editor || !toolsOpen || effectiveTab !== 'insert') return;
+    const finishInsert = () => {
+      if (!document.querySelector('[data-phone-picker] [data-keep-open]:not(input)')) setToolsOpen(false);
+    };
+    editor.on('update', finishInsert);
+    return () => { editor.off('update', finishInsert); };
+  }, [editor, effectiveTab, isPhone, toolsOpen, setToolsOpen]);
 
   /* Ctrl+F opens the toolbar search panel; Ctrl+H opens it with the
      جایگزینی row expanded. Esc closes it. Alt+S toggles the right sidebar. */
@@ -589,6 +577,7 @@ export function Ribbon({
           <MobPrimary>
             <FontSizeCombo
               title="اندازه فونت"
+              phone={isPhone}
               width={42}
               value={fontSize}
               onChange={(v) => ch().setFontSize(`${v}px`).run()}
@@ -601,11 +590,11 @@ export function Ribbon({
 
       {/* 2. Character Style: Strictly B / I / U / S together */}
       <RibbonGroup label="سبک متن">
-        <div className="flex h-8 items-center gap-0.5 rounded-xl bg-surface-2/60 px-1 dark:bg-surface-2/40">
-          <MobPrimary><RibbonButton title="بولد (Ctrl+B)" active={editor.isActive('bold')} icon={<TextBoldIcon className="h-4 w-4 font-black" />} onClick={() => ch().toggleBold().run()} /></MobPrimary>
-          <MobPrimary><RibbonButton title="ایتالیک (Ctrl+I)" active={editor.isActive('italic')} icon={<TextItalicIcon className="h-4 w-4" />} onClick={() => ch().toggleItalic().run()} /></MobPrimary>
-          <MobPrimary><RibbonButton title="زیرخط (Ctrl+U)" active={editor.isActive('underline')} icon={<TextUnderlineIcon className="h-4 w-4" />} onClick={() => ch().toggleUnderline().run()} /></MobPrimary>
-          <RibbonButton title="خط‌خورده" active={editor.isActive('strike')} icon={icon4(TextCrossIcon)} onClick={() => ch().toggleStrike().run()} />
+        <div className="pn-style-options flex h-8 items-center gap-0.5 rounded-xl bg-surface-2/60 px-1 dark:bg-surface-2/40">
+          <MobPrimary><RibbonButton title="بولد (Ctrl+B)" label={isPhone ? 'ضخیم' : undefined} active={editor.isActive('bold')} icon={<TextBoldIcon className="h-4 w-4 font-black" />} onClick={() => ch().toggleBold().run()} /></MobPrimary>
+          <MobPrimary><RibbonButton title="ایتالیک (Ctrl+I)" label={isPhone ? 'مورب' : undefined} active={editor.isActive('italic')} icon={<TextItalicIcon className="h-4 w-4" />} onClick={() => ch().toggleItalic().run()} /></MobPrimary>
+          <MobPrimary><RibbonButton title="زیرخط (Ctrl+U)" label={isPhone ? 'زیرخط' : undefined} active={editor.isActive('underline')} icon={<TextUnderlineIcon className="h-4 w-4" />} onClick={() => ch().toggleUnderline().run()} /></MobPrimary>
+          <RibbonButton title="خط‌خورده" label={isPhone ? 'خط‌خورده' : undefined} active={editor.isActive('strike')} icon={icon4(TextCrossIcon)} onClick={() => ch().toggleStrike().run()} />
         </div>
       </RibbonGroup>
       <RibbonSeparator />
@@ -625,7 +614,7 @@ export function Ribbon({
           previewColor={isDefaultHighlightColor(highlightColor) ? 'var(--pn-mark-bg)' : highlightColor}
           onChange={(v) => (v ? ch().toggleHighlight({ color: v }).run() : ch().unsetHighlight().run())}
         />
-        <RibbonButton title="پاک کردن رنگ‌ها" icon={icon4(EraserIcon)} onClick={() => ch().unsetColor().unsetHighlight().run()} />
+        <RibbonButton title="پاک کردن رنگ‌ها" label={isPhone ? 'پاک کردن' : undefined} icon={icon4(EraserIcon)} onClick={() => ch().unsetColor().unsetHighlight().run()} />
       </RibbonGroup>
       <RibbonSeparator />
 
@@ -639,7 +628,7 @@ export function Ribbon({
         </div>
         <div className="xl:hidden">
           <RibbonDropdown
-            button={{ icon: icon4(TextAlignCenterIcon), title: 'هم‌ترازی پاراگراف', active: !!editor.isActive({ textAlign: 'right' }) || !!editor.isActive({ textAlign: 'center' }) || !!editor.isActive({ textAlign: 'left' }) || !!editor.isActive({ textAlign: 'justify' }) }}
+            button={{ icon: icon4(TextAlignCenterIcon), label: isPhone ? 'چینش' : undefined, title: 'هم‌ترازی پاراگراف', active: !!editor.isActive({ textAlign: 'right' }) || !!editor.isActive({ textAlign: 'center' }) || !!editor.isActive({ textAlign: 'left' }) || !!editor.isActive({ textAlign: 'justify' }) }}
             width={190}
           >
             <RibbonMenuSection label="هم‌ترازی" />
@@ -652,7 +641,7 @@ export function Ribbon({
 
         <MobPrimary>
           <RibbonDropdown
-            button={{ icon: icon4(ListIcon), title: 'فهرست‌ها و تورفتگی', active: editor.isActive('bulletList') || editor.isActive('orderedList') || editor.isActive('taskList') }}
+            button={{ icon: icon4(ListIcon), label: isPhone ? 'فهرست‌ها' : undefined, title: 'فهرست‌ها و تورفتگی', active: editor.isActive('bulletList') || editor.isActive('orderedList') || editor.isActive('taskList') }}
             width={210}
           >
           <RibbonMenuSection label="فهرست‌ها" />
@@ -691,9 +680,9 @@ export function Ribbon({
 
         <div className="flex items-center gap-0.5 rounded-xl bg-surface-2/60 p-0.5 dark:bg-surface-2/40" role="group" aria-label="پیوند و بلوک متن">
           <span className="pn-mob-primary pn-mob-primary--narrow-hide">
-            <RibbonButton title="درج لینک (Ctrl+K)" active={inLink} icon={icon4(LinkIcon)} onClick={setLink} />
+            <RibbonButton title="درج لینک (Ctrl+K)" label={isPhone ? 'پیوند' : undefined} active={inLink} icon={icon4(LinkIcon)} onClick={setLink} />
           </span>
-          <RibbonButton title="نقل‌قول" active={editor.isActive('blockquote')} icon={icon4(QuoteIcon)} onClick={() => ch().toggleBlockquote().run()} />
+          <RibbonButton title="نقل‌قول" label={isPhone ? 'نقل‌قول' : undefined} active={editor.isActive('blockquote')} icon={icon4(QuoteIcon)} onClick={() => ch().toggleBlockquote().run()} />
           <RibbonButton title="بلوک کد" active={editor.isActive('codeBlock')} icon={icon4(CodeIcon)} onClick={() => ch().toggleCodeBlock().run()} />
         </div>
       </RibbonGroup>
@@ -706,7 +695,7 @@ export function Ribbon({
       <RibbonGroup label="صفحات">
         <MobPrimary>
           <RibbonDropdown
-            button={{ icon: icon4(FileAddIcon), label: 'افزودن صفحه جدید', title: 'افزودن صفحه بلنک (بدون قاب) یا نوت‌بوکی (خط‌دار)' }}
+            button={{ icon: icon4(FileAddIcon), label: isPhone ? 'صفحه جدید' : 'افزودن صفحه جدید', title: 'افزودن صفحه بلنک (بدون قاب) یا نوت‌بوکی (خط‌دار)' }}
             width={260}
           >
             <PageTypePicker onPick={onAddPage} onPickSpecial={onOpenCoverInsert} />
@@ -786,11 +775,11 @@ export function Ribbon({
           <div className="px-1.5 pb-1.5">
             <div className="text-[0.5625rem] font-bold uppercase tracking-widest text-ink-300 dark:text-ink-600 pb-1">اندازه دلخواه</div>
             <div className="flex items-center gap-2">
-              <input type="number" min="1" max="20" value={rows} onChange={(e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n) && n >= 1 && n <= 20) setRows(n); }}
+              <input data-keep-open={isPhone ? '' : undefined} onFocus={isPhone ? e => e.target.select() : undefined} type="number" min="1" max="20" value={rows} onChange={(e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n) && n >= 1 && n <= 20) setRows(n); }}
                 className="h-7 w-16 rounded-md border border-ink-200 bg-white px-2 text-center text-[0.75rem] font-medium text-ink-700 outline-none focus:border-accent-400 dark:border-ink-700 dark:bg-surface-2 dark:text-ink-200"
                 aria-label="تعداد ردیف" />
               <span className="text-[0.6875rem] text-ink-400">×</span>
-              <input type="number" min="1" max="20" value={cols} onChange={(e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n) && n >= 1 && n <= 20) setCols(n); }}
+              <input data-keep-open={isPhone ? '' : undefined} onFocus={isPhone ? e => e.target.select() : undefined} type="number" min="1" max="20" value={cols} onChange={(e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n) && n >= 1 && n <= 20) setCols(n); }}
                 className="h-7 w-16 rounded-md border border-ink-200 bg-white px-2 text-center text-[0.75rem] font-medium text-ink-700 outline-none focus:border-accent-400 dark:border-ink-700 dark:bg-surface-2 dark:text-ink-200"
                 aria-label="تعداد ستون" />
               <button type="button" title="درج جدول با ابعاد دلخواه"                onClick={() => {
@@ -1146,114 +1135,122 @@ export function Ribbon({
     </>
   );
 
-  return (
-    <div
-      ref={ribbonRootRef}
-      data-ribbon-root
-      /* phones: the tool row is one line by default and the full set floats
-         underneath it (see .pn-ribbon-tools-wrap in index.css) */
-      data-tools-open={toolsOpen ? 'true' : undefined}
-      /* desktop: the two levels are independent cards on the workspace
-         backdrop (Stage 02) — the panel surface belongs to the cards, not
-         to this wrapper. Phones keep the original flush ribbon. */
-      className={isPhone ? 'pn-glass-panel border-b border-ink-100 dark:border-ink-800' : 'shrink-0'}
-    >
-      {/* Phone-only level 1 tab/quick bar (desktop owns tabs & history in EditorHeader) */}
-      {isPhone && (
-        <div className="pn-ribbon-level1 flex items-center justify-between gap-2 px-2 py-1">
-          <div className="pn-ribbon-strip flex min-w-0 items-center gap-1.5">
-            <div className="pn-ribbon-mobile-file flex shrink-0 items-center">
-              <FileMenu
-                items={fileMenuItems}
-                open={fileOpen}
-                onToggle={() => setFileOpen((v) => !v)}
-                onClose={() => setFileOpen(false)}
-              />
-            </div>
-            <RibbonTabs
-              active={effectiveTab}
-              onChange={(id) => {
-                setContextTab('');
-                setTab(id);
-                setToolsOpen(false);
-              }}
-              variant="segmented"
-              tabs={[
-                { id: 'home', label: 'خانه' },
-                { id: 'insert', label: 'افزودن' },
-                { id: 'design', label: 'طراحی' },
-                { id: 'refs', label: 'مراجع' },
-              ]}
+  if (isPhone) {
+    const choose = (id: string) => {
+      setContextTab('');
+      setTab(id);
+      setToolsOpen(true);
+    };
+    const tabs = [
+      ['home', 'متن', TextFieldIcon], ['insert', 'افزودن', AddIcon],
+      ['design', 'طراحی', PaletteIcon], ['refs', 'مراجع', Book2Icon],
+      ['review', 'بازبینی', MagnifierIcon],
+    ] as const;
+    return (
+      <div ref={ribbonRootRef} className="pn-phone-writing" data-ribbon-root dir="rtl">
+        <div className="pn-writing-quick" role="toolbar" aria-label="ابزارهای سریع">
+          <FileMenu items={fileMenuItems} open={fileOpen}
+            onToggle={() => { setToolsOpen(false); setFileOpen(!fileOpen); }} onClose={() => setFileOpen(false)} />
+          <RibbonButton title="برگردان (Ctrl+Z)" icon={icon4(UndoLeftIcon)} onClick={() => ch().undo().run()} />
+          <RibbonButton title="بازگردانی (Ctrl+Shift+Z)" icon={icon4(UndoRightIcon)} onClick={() => ch().redo().run()} />
+          {activeContextual ? (
+            <button type="button" className="pn-current-object" onMouseDown={e => e.preventDefault()}
+              onClick={() => setToolsOpen(true)}>{activeContextual.label}</button>
+          ) : <>
+            <RibbonButton title="بولد (Ctrl+B)" active={editor.isActive('bold')} icon={icon4(TextBoldIcon)} onClick={() => ch().toggleBold().run()} />
+            <RibbonButton title="هایلایت" active={editor.isActive('highlight')} icon={icon4(HighlighterIcon)}
+              onClick={() => ch().toggleHighlight({ color: DEFAULT_HIGHLIGHT_COLOR }).run()} />
+          </>}
+          <RibbonDropdown
+            width={200}
+            button={{
+              title: `اندازه نمایش صفحه — الان ${faDigits(Math.round(zoom * 100))}٪`,
+              label: `${faDigits(Math.round(zoom * 100))}٪`,
+            }}
+          >
+            <RibbonMenuSection label="اندازه صفحه" />
+            <RibbonMenuItem
+              icon={icon4(PanelsTopLeftIcon)}
+              label="تناسب با عرض صفحه"
+              hint={`${faDigits(Math.round(zoom * 100))}٪`}
+              active={!manualZoomFixed}
+              onClick={() => onZoomFit?.()}
             />
-            {contextualTabs.length > 0 && (
-              <div className="pn-ribbon-contextual flex items-center">
-                <div className="flex items-center gap-0.5 border-r border-ink-200/80 pr-1.5 dark:border-ink-800">
-                  {contextualTabs.map((t) => (
-                    <RibbonContextualTab
-                      key={t.id}
-                      label={t.label}
-                      icon={t.icon}
-                      onClick={() => { setContextTab(t.id); }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="pn-ribbon-zoom mr-auto flex shrink-0 items-center pb-1 ltr:ml-auto">
-              <RibbonDropdown
-                width={200}
-                button={{
-                  title: `اندازه نمایش صفحه — الان ${faDigits(Math.round(zoom * 100))}٪`,
-                  label: `${faDigits(Math.round(zoom * 100))}٪`,
-                }}
-              >
-                <RibbonMenuSection label="اندازه صفحه" />
-                <RibbonMenuItem
-                  icon={icon4(PanelsTopLeftIcon)}
-                  label="تناسب با عرض صفحه"
-                  hint={`${faDigits(Math.round(zoom * 100))}٪`}
-                  active={!manualZoomFixed}
-                  onClick={() => onZoomFit?.()}
-                />
-                {[0.5, 0.65, 0.8, 1].map((z) => (
-                  <RibbonMenuItem
-                    key={z}
-                    icon={icon4(MagnifierIcon)}
-                    label={`${faDigits(Math.round(z * 100))}٪`}
-                    active={manualZoomFixed && Math.abs(zoom - z) < 0.005}
-                    onClick={() => onZoomChange(z)}
-                  />
-                ))}
-                <RibbonMenuDivider />
-                <RibbonMenuItem
-                  icon={icon4(MagnifierZoomOutIcon)}
-                  label="کوچک‌تر"
-                  disabled={zoom <= PHONE_MIN_ZOOM}
-                  onClick={() => onZoomChange(Math.max(PHONE_MIN_ZOOM, Math.round((zoom - 0.1) * 100) / 100))}
-                />
-                <RibbonMenuItem
-                  icon={icon4(MagnifierZoomInIcon)}
-                  label="بزرگ‌تر"
-                  onClick={() => onZoomChange(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}
-                />
-              </RibbonDropdown>
-            </div>
-          </div>
-          <div className="pn-ribbon-mobile-quick flex shrink-0 items-center gap-1 pe-1">
-            <RibbonButton title="حالت تمرکز (Ctrl+Shift+F)" icon={icon4(MaximizeIcon)} onClick={onToggleFocus} />
-            <RibbonButton title="برگردان (Ctrl+Z)" icon={icon4(UndoLeftIcon)} onClick={() => ch().undo().run()} />
-            <RibbonButton title="بازگردانی (Ctrl+Shift+Z)" icon={icon4(UndoRightIcon)} onClick={() => ch().redo().run()} />
-          </div>
+            {[0.5, 0.65, 0.8, 1].map((z) => (
+              <RibbonMenuItem
+                key={z}
+                icon={icon4(MagnifierIcon)}
+                label={`${faDigits(Math.round(z * 100))}٪`}
+                active={manualZoomFixed && Math.abs(zoom - z) < 0.005}
+                onClick={() => onZoomChange(z)}
+              />
+            ))}
+            <RibbonMenuDivider />
+            <RibbonMenuItem
+              icon={icon4(MagnifierZoomOutIcon)}
+              label="کوچک‌تر"
+              disabled={zoom <= PHONE_MIN_ZOOM}
+              onClick={() => onZoomChange(Math.max(PHONE_MIN_ZOOM, Math.round((zoom - 0.1) * 100) / 100))}
+            />
+            <RibbonMenuItem
+              icon={icon4(MagnifierZoomInIcon)}
+              label="بزرگ‌تر"
+              onClick={() => onZoomChange(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}
+            />
+          </RibbonDropdown>
+          <button className="pn-quick-add" type="button" aria-label="افزودن" aria-expanded={toolsOpen && effectiveTab === 'insert'}
+            onMouseDown={e => e.preventDefault()} onClick={() => toolsOpen && effectiveTab === 'insert' ? setToolsOpen(false) : choose('insert')}>
+            <AddIcon aria-hidden="true" />
+          </button>
         </div>
-      )}
+        {findOpen && <div className="pn-phone-find">
+          <button type="button" aria-label="بستن جستجو" onClick={() => setFindOpen(false)}><CloseIcon /></button>
+          <FindPanel editor={editor} onClose={() => setFindOpen(false)} showReplace={findReplace} onShowReplaceChange={setFindReplace} />
+        </div>}
+        {toolsOpen && (
+          <section id="pn-phone-tools" className="pn-phone-tools" aria-label="ابزارهای نوشتن">
+            <div className="pn-tray-heading">
+              <strong>ابزارهای نوشتن</strong>
+              <SaveStatusBadge state={saveState} />
+              <RibbonButton icon={icon4(MaximizeIcon)} title="حالت تمرکز" onClick={() => { setToolsOpen(false); onToggleFocus?.(); }} />
+              <RibbonButton icon={icon4(CloseIcon)} title="بستن فهرست ابزارها" onClick={() => setToolsOpen(false)} />
+            </div>
+            <div className="pn-tray-tabs" role="group" aria-label="دسته‌های ابزار">
+              {tabs.map(([id, label, Icon]) => (
+                <button key={id} type="button" aria-pressed={effectiveTab === id}
+                  onMouseDown={e => e.preventDefault()} onClick={() => choose(id)}>
+                  <Icon aria-hidden="true" />{label}
+                </button>
+              ))}
+            </div>
+            {contextualTabs.length > 0 && <div className="pn-tray-objects">
+              {contextualTabs.map(t => <button key={t.id} type="button" aria-pressed={effectiveTab === t.id}
+                onMouseDown={e => e.preventDefault()} onClick={() => setContextTab(t.id)}>{t.label}</button>)}
+            </div>}
+            <div className="pn-tray-content" data-category={effectiveTab} ref={trayRef}>
+              {effectiveTab === 'review' && (
+                <RibbonGroup label="نمایش و جستجو">
+                  <RibbonButton icon={icon4(MagnifierIcon)} label="جستجو و جایگزینی" title="جستجو و جایگزینی"
+                    onClick={() => { setToolsOpen(false); setFindOpen(true); }} />
+                </RibbonGroup>
+              )}
+              {toolRow}
+              {effectiveTab === 'insert' && <RibbonGroup label="درج سریع">
+                <RibbonButton icon={icon4(TextSquareIcon)} title="جعبه متن" label="جعبه متن" onClick={() => { setToolsOpen(false); onAddFloatingElement('textBox'); }} />
+                <RibbonButton icon={icon4(TableIcon)} title="جدول ۳×۳" label="جدول ۳×۳" onClick={() => { setToolsOpen(false); ch().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); }} />
+                <RibbonButton icon={icon4(CalculatorMinimalisticIcon)} title="فرمول ریاضی" label="فرمول ریاضی" onClick={() => { setToolsOpen(false); ch().insertEquation({ display: false }).run(); }} />
+              </RibbonGroup>}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
 
-      {/* Unified Contextual Studio Bar — Full-width balanced layout: [+ Insert] | [Formatting / Context] ... [UndoLeftIcon / UndoRightIcon] */}
-      <div
-        className="pn-ribbon-tools-wrap"
-        style={toolsOpen && toolsRowH ? { minHeight: toolsRowH } : undefined}
-      >
+  return (
+    <div ref={ribbonRootRef} data-ribbon-root className="shrink-0">
+      <div className="pn-ribbon-tools-wrap">
         <div
-          ref={toolsRowRef}
           className="pn-ribbon-tools pn-hscroll flex w-full items-center gap-0.5 border-b border-ink-200/70 bg-surface-1/90 px-2.5 py-1 md:h-[46px] md:min-h-[46px] md:px-3.5 md:py-0 dark:border-ink-800/80"
           style={{ minHeight: 'var(--pn-ribbon-tools-h, 46px)' }}
         >
@@ -1408,20 +1405,6 @@ export function Ribbon({
             </div>
           )}
         </div>
-        {isPhone && (
-          <button
-            type="button"
-            className="pn-ribbon-more"
-            aria-expanded={toolsOpen}
-            aria-label={toolsOpen ? 'بستن فهرست ابزارها' : 'همهٔ ابزارهای این تب'}
-            title={toolsOpen ? 'بستن ابزارها' : 'همهٔ ابزارها'}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={toggleTools}
-          >
-            <AltArrowDownIcon className={`h-4 w-4 transition-transform ${toolsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-            <span className="pn-ribbon-more-label">{toolsOpen ? 'بستن' : 'بیشتر'}</span>
-          </button>
-        )}
       </div>
       {/* Stage 06 — درج کادر آموزشی / سوال is a DOCKED panel in the editor's
           left column now (host-owned via onOpenBlockInsert), so nothing floats

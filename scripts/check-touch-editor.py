@@ -29,6 +29,27 @@ def check(page):
     mobile = page.locator(".pn-editor-mobilebar")
     dots = page.locator(".pn-page-dots")
 
+    quick = page.locator(".pn-writing-quick")
+    tray = page.locator("#pn-phone-tools")
+    expect(quick).to_be_visible()
+    mobile.get_by_label("ابزارها", exact=True).tap()
+    expect(tray).to_be_visible()
+    for width, height in [(320, 640), (580, 360), (390, 800)]:
+        page.set_viewport_size(dict(width=width, height=height))
+        for tab in ["متن", "طراحی", "مراجع", "بازبینی", "افزودن"]:
+            tray.locator(".pn-tray-tabs").get_by_text(tab, exact=True).tap()
+            for area in [quick, tray.locator(".pn-tray-content")]:
+                assert area.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), (width, tab)
+    tray.get_by_title("درج جدول", exact=True).tap()
+    rows = page.get_by_label("تعداد ردیف", exact=True)
+    rows.tap()
+    rows.fill("4")
+    expect(rows).to_have_value("4")
+    page.keyboard.press("Escape")
+    expect(tray).to_be_visible()
+    tray.get_by_title("بستن فهرست ابزارها").tap()
+    expect(tray).to_have_count(0)
+
     def open_pages():
         mobile.get_by_label("صفحه‌ها").tap()
         expect(dots.first).to_be_visible()
@@ -43,6 +64,12 @@ def check(page):
         page.keyboard.insert_text(f"درس شماره {index}")
         expect(editors.nth(index)).to_have_text(f"درس شماره {index}")
 
+    page.keyboard.press("Control+a")
+    mobile.get_by_label("ابزارها", exact=True).tap()
+    tray.locator(".pn-tray-tabs").get_by_text("متن", exact=True).tap()
+    tray.get_by_title("بولد (Ctrl+B)", exact=True).tap()
+    expect(editors.last.locator("strong").first).to_be_visible()
+    tray.get_by_title("بستن فهرست ابزارها").tap()
     open_pages()
     dots.first.tap()
     page.get_by_text("انتقال به پایین", exact=True).tap()
@@ -61,6 +88,7 @@ def check(page):
     for width, height in [(320, 640), (768, 1024), (844, 390), (390, 844)]:
         page.set_viewport_size(dict(width=width, height=height))
         expect(mobile).to_have_count(int(width < 768))
+        expect(quick).to_have_count(int(width < 768))
         assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth")
         if width < 768:
             assert rail.evaluate("el => el.getBoundingClientRect().bottom") <= mobile.bounding_box()["y"]

@@ -328,6 +328,7 @@ export default function EditorPage() {
   const [focusMode, setFocusMode] = useState(false);
   const [penImmersive, setPenImmersive] = useState(false);
   const penFocused = pen.active && penImmersive;
+  const [phoneTools, setPhoneTools] = useState(false);
   const [ribbonTab, setRibbonTab] = useState<string>('home');
   const [findOpen, setFindOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -539,6 +540,9 @@ export default function EditorPage() {
   useEffect(() => {
     if (isPhone) setPagesBarOpen(false);
   }, [isPhone]);
+  useEffect(() => {
+    if (!isPhone || pagesBarOpen || penFocused || focusMode) setPhoneTools(false);
+  }, [isPhone, pagesBarOpen, penFocused, focusMode]);
   const [pageThumbs, setPageThumbs] = useState<Record<string, string>>({});
   const pageRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -3319,6 +3323,8 @@ export default function EditorPage() {
       {/* B + C. Primary Toolbar & Contextual Tool Settings Toolbar */}
       <PenFocusHint enabled={pen.active && !penFocused} userId={user?.id} onFocus={toggleWorkspaceFocus} />
       {!penFocused && <Ribbon
+        phoneTools={phoneTools}
+        setPhoneTools={setPhoneTools}
         activeTab={ribbonTab}
         onTabChange={setRibbonTab}
         editor={editorReady ? editorRef.current : null}
@@ -3590,6 +3596,11 @@ export default function EditorPage() {
           mode (the exit chip takes over there). */}
       {isPhone && !focusMode && !penFocused && (
         <nav className="pn-editor-mobilebar" aria-label="ابزارهای ویرایشگر">
+          <button type="button" id="pn-tools-trigger" aria-label="ابزارها" aria-expanded={phoneTools} aria-controls="pn-phone-tools"
+            onMouseDown={(e) => e.preventDefault()} onClick={() => setPhoneTools((value) => !value)}>
+            <Widget6Icon aria-hidden="true" size={20} strokeWidth={1.8} />
+            <span>ابزارها</span>
+          </button>
           <button type="button" onClick={() => navigate(-1)} aria-label="بازگشت">
             <ArrowRightIcon aria-hidden="true" size={20} strokeWidth={1.8} />
             <span>بازگشت</span>
