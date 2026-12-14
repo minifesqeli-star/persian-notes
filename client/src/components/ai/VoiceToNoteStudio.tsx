@@ -11,6 +11,7 @@ import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset } from '@/theme/notePresets';
+import { ThemeLibrary } from '@/components/ai/ThemeLibrary';
 import { useDesignFont } from '@/components/ai/useDesignFont';
 import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { runningHeadsHtml } from '@/utils/runningHeads';
@@ -951,10 +952,12 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   <PaletteIcon className="h-4 w-4 text-accent-600" />
                   سبک جزوه
                 </div>
+                <ThemeLibrary design={noteDesign} onApply={setNoteDesign}>
                 <PresetPicker
                   design={noteDesign}
                   onSelect={(id) => setNoteDesign((d) => mergePreset(d, designFromPreset(id)).design)}
                 />
+                </ThemeLibrary>
                 <details className="rounded-xl border border-line px-3 py-2">
                   <summary className="cursor-pointer text-[0.75rem] font-bold text-ink-800 dark:text-ink-100">
                     اندازه، حاشیه، سربرگ و ستون‌ها

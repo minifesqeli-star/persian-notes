@@ -75,6 +75,7 @@ function resolveActive(activePageKind: PageKind | undefined, border: BorderSetti
 const svgUri = (svg: string) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
 
 export interface PageDesignPanelProps {
+  themes?: React.ReactNode;
   /** document-level border settings (single source of truth) */
   border: BorderSettings;
   onBorderChange: (patch: Partial<BorderSettings>) => void;
@@ -91,6 +92,7 @@ export interface PageDesignPanelProps {
 }
 
 export function PageDesignPanel({
+  themes,
   border,
   onBorderChange,
   activePageKind,
@@ -168,6 +170,7 @@ export function PageDesignPanel({
 
   return (
     <div className="pn-pd">
+      {themes}
       {/* ── 1. template gallery ─────────────────────────────────────────── */}
       <section className="pn-pd-section">
         <h3 className="pn-pd-label">قالب صفحه</h3>

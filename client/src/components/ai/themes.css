@@ -1,0 +1,47 @@
+.nt-library, .nt-dialog {
+  @apply min-w-0 text-xs leading-6 text-ink-800 dark:text-ink-100;
+  --nt-accent: rgb(var(--pn-accent-500));
+  --nt-tint: rgb(var(--pn-accent-500) / .09);
+}
+.nt-library { container-type:inline-size }
+.nt-library > * + * { margin-top:10px }
+.nt-library svg, .nt-dialog svg { width:18px; height:18px; flex:none }
+.nt-switch { @apply flex gap-1 rounded-xl bg-surface-2 p-1 dark:bg-surface-3 }
+.nt-switch button { @apply min-h-10 flex-1 rounded-lg px-1 text-xs font-semibold transition-colors }
+.nt-switch [aria-pressed=true] { @apply bg-white shadow-sm dark:bg-surface-1; color:var(--nt-accent) }
+.nt-actions, .nt-sticky { display:flex; align-items:center; gap:8px }
+.nt-actions button:first-child, .nt-sticky button:first-child { flex:1; min-height:42px }
+.nt-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-lg }
+.nt-icon:hover, .nt-menu button:hover { background:var(--nt-tint); color:var(--nt-accent) }
+.nt-grid { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr)) }
+@container (max-width: 290px) { .nt-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px} }
+.nt-card { @apply relative min-w-0 rounded-xl border border-line bg-white dark:bg-surface-1 }
+.nt-card:focus-within, .nt-card:hover { border-color:var(--nt-accent) }
+.nt-card .nt-icon { position:absolute; bottom:5px; left:1px }
+.nt-pick { @apply block w-full min-w-0 p-1.5 text-right }
+.nt-pick strong, .nt-pick small { display:block; padding:0 6px 0 34px }
+.nt-pick small { @apply text-ink-500 dark:text-ink-400 }
+.nt-thumb { @apply mb-2 flex items-center justify-center rounded-lg bg-surface-2 p-2 dark:bg-surface-3; height:140px }
+.nt-sample { container-type:inline-size; overflow:hidden; margin-inline:auto; border-radius:3px; box-shadow:0 1px 5px #0002 }
+.nt-search { overflow:hidden; max-height:0; transition:max-height .2s ease }
+.nt-search[data-open=true] { max-height:55px }
+.nt-search:not([data-open=true]) { margin:0 }
+.nt-search input,.nt-dialog input[type=text] { @apply block h-11 w-full rounded-lg border border-line bg-surface-1 px-3 text-right text-sm }
+.nt-empty { @apply rounded-xl border border-dashed border-line p-4 text-center }
+.nt-menu { display:grid; gap:3px }
+.nt-menu button { display:flex; align-items:center; gap:10px; text-align:right; min-height:44px; padding:6px 10px; border-radius:9px }
+.nt-dialog { display:grid; gap:12px }
+.nt-option { display:flex; align-items:center; gap:8px; min-height:42px; cursor:pointer }
+.nt-option input { width:17px; height:17px; accent-color:var(--nt-accent) }
+.nt-dialog summary { cursor:pointer; padding:7px 0; font-weight:700 }
+.nt-sticky { @apply sticky z-10 bg-white py-2 dark:bg-surface-2; bottom:-20px }
+@media(max-width:639px) {
+  .pn-modal:has(.nt-dialog) { align-items:flex-end; padding:0 }
+  .pn-modal-panel:has(.nt-dialog) { height:auto; max-height:min(92dvh,100%) !important; border-radius:18px 18px 0 0; padding-bottom:env(safe-area-inset-bottom) }
+  .nt-dialog input[type=text],.nt-search input { font-size:16px }
+  @media(prefers-reduced-motion:no-preference) {
+    .pn-modal-panel:has(.nt-dialog) {animation:nt-enter .23s ease-out!important}
+    @keyframes nt-enter { from{transform:translateY(12%);opacity:.2} }
+  }
+}
+@media(prefers-reduced-motion:reduce) { .nt-search {transition:none} }

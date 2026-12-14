@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
+import { ThemeLibrary } from '@/components/ai/ThemeLibrary';
 import { useDesignFont } from '@/components/ai/useDesignFont';
 import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
@@ -17,6 +18,7 @@ import {
   DEFAULT_NOTE_TYPOGRAPHY, resolveNoteEduBlocks, resolveNoteTypography,
 } from '@/utils/noteDesignCss';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset, notePresetById } from '@/theme/notePresets';
+import { extractTheme } from '@/utils/applyTheme';
 import { mergePreset } from '@/utils/presetMerge';
 import { noteContrastWarnings } from '@/utils/designContrast';
 import { DOC_FONTS } from '@/theme/fonts';
@@ -769,7 +771,7 @@ export default function AINotesPage() {
       await saveSettings({
         ai: {
           autoVersionBeforeAI: settings?.ai.autoVersionBeforeAI ?? true,
-          defaultNoteDesign: design,
+          defaultNoteDesign: extractTheme(design),
         },
       });
       toast('این طراحی برای پیش‌نویس‌های بعدی ذخیره شد.', 'success');
@@ -1171,7 +1173,7 @@ export default function AINotesPage() {
                   {panelTab === 'preset' && (
                     <div className="space-y-3">
                       <SectionTitle icon={<LayersIcon className="h-4 w-4" />}>سبک‌های آماده</SectionTitle>
-                      {design && <PresetPicker design={design} onSelect={applyPreset} />}
+                      {design && <ThemeLibrary design={design} onApply={setDesign}><PresetPicker design={design} onSelect={applyPreset} /></ThemeLibrary>}
                       <div className="rounded-lg bg-surface-2 p-2.5 text-[0.65625rem] leading-5 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
                         سبک فعلی: <strong className="text-ink-700 dark:text-ink-200">{activePreset.label}</strong>. هر مقدار را
                         بعد از انتخاب سبک می‌توانید جداگانه تغییر دهید؛ تغییر رنگ هیچ درخواستی به مدل زبانی نمی‌فرستد.

@@ -15,6 +15,8 @@ import type { AIResult, Note, PageKind, PageLayout, SaveState, PageCoverAttrs } 
 import { DEFAULT_BORDER_SETTINGS, type BorderSettings, type EduBlocksSettings, type NoteDesign } from '@/types';
 import { Page as PageComponent, EMPTY_FLOATS_LIST, plainTextOf, type PageProps } from '@/components/editor/Page';
 import { PageSidebar } from '@/components/editor/PageSidebar';
+import { ThemeLibrary } from '@/components/ai/ThemeLibrary';
+import { checkThemeFit } from '@/utils/checkThemeFit';
 import { PageDesignPanel } from '@/components/editor/PageDesignPanel';
 import { applyNoteDesignLayout } from '@/utils/pageLayoutState';
 import { EditorHeader } from '@/components/editor/EditorHeader';
@@ -2527,6 +2529,27 @@ export default function EditorPage() {
      This never rebuilds document content — page editors, ids, styles and
      overrides stay untouched; geometry flows through resolvePageGeometry
      and the sheet CSS variables, and pagination re-measures automatically. */
+  const applyEditorTheme = async (next: NoteDesign) => {
+    const before = noteDesignRef.current as NoteDesign | null;
+    const sheets = pagesRef.current;
+    const floats = floatsByPageRef.current;
+    const noteId = noteIdRef.current;
+    const snapshots = sheets.map(page => ({
+      kind: page.kind, floats: floats[page.id],
+      html: pageEditorsRef.current[page.id]?.getHTML() ?? pageHtmlRef.current[page.id] ?? '',
+    }));
+    await checkThemeFit(snapshots, next);
+    if (!noteWritableRef.current || noteId !== noteIdRef.current || before !== noteDesignRef.current ||
+        floats !== floatsByPageRef.current || sheets !== pagesRef.current)
+      throw new Error('جزوه تغییر کرده است. دوباره پیش‌نمایش را بررسی کنید.');
+    if (next.layout) {
+      const result = applyNoteDesignLayout(before, next.layout, sheets, floats);
+      if (result.changedFloatingPages.length) setFloatingElementsByPage(result.nextFloatingByPage);
+    }
+    setNoteDesign(next);
+    markDesignDirty();
+  };
+
   const handleLayoutChange = useCallback((nextLayout: PageLayout) => {
     const prevDesign = (noteDesignRef.current as NoteDesign | null) ?? null;
     const result = applyNoteDesignLayout(
@@ -3114,6 +3137,8 @@ export default function EditorPage() {
           onClose: dismiss,
           children: (
             <PageDesignPanel
+              themes={noteWritable && <ThemeLibrary design={noteDesign ?? {}} onApply={applyEditorTheme}
+                kinds={pages.map(p => p.kind)} />}
               border={border}
               onBorderChange={(patch) => guardWrite(() => patchBorder(patch))}
               activePageKind={activePage?.kind}
