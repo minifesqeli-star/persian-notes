@@ -6,8 +6,11 @@ import {
   type FormEvent,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AddIcon,
   ArrowRightIcon,
   BellIcon,
   CheckCircleIcon,
@@ -121,11 +124,13 @@ const FIELD_ORDER: Record<'login' | 'register', FieldName[]> = {
  */
 function StepTrail({
   steps,
+  phone,
   current,
   onJump,
   busy,
 }: {
   steps: Step[];
+  phone: boolean;
   current: number;
   onJump: (index: number) => void;
   busy: boolean;
@@ -133,7 +138,7 @@ function StepTrail({
   const progress = steps.length > 1 ? (current / (steps.length - 1)) * 100 : 0;
 
   return (
-    <nav aria-label="مراحل ثبت‌نام">
+    <nav className="pn-auth-steps" aria-label="مراحل ثبت‌نام">
       <div className="relative">
         <div
           aria-hidden="true"
@@ -171,16 +176,19 @@ function StepTrail({
                   ) : (
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   )}
+                  {phone && <span>{s.id === 'email' ? 'ایمیل' : s.label}</span>}
                 </button>
-                <span
-                  className={`w-full text-center text-[0.6875rem] leading-5 ${
-                    active
-                      ? 'font-semibold text-[#1D1D1F]'
-                      : 'text-[#8A8A8F]'
-                  }`}
-                >
-                  {s.label}
-                </span>
+                {!phone && (
+                  <span
+                    className={`w-full text-center text-[0.6875rem] leading-5 ${
+                      active
+                        ? 'font-semibold text-[#1D1D1F]'
+                        : 'text-[#8A8A8F]'
+                    }`}
+                  >
+                    {s.label}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -190,9 +198,60 @@ function StepTrail({
   );
 }
 
+function CodeActions({ phone, sent, busy, resendIn, onResend, onEdit }: {
+  phone: boolean;
+  sent: boolean;
+  busy: boolean;
+  resendIn: number;
+  onResend: () => void;
+  onEdit: () => void;
+}) {
+  return (
+    <>
+      {!phone && (
+        <div className="mt-1 min-h-6">
+          {sent && (
+            <p
+              role="status"
+              className="flex items-center gap-1.5 text-xs leading-6 text-emerald-700 "
+            >
+              <CheckCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              کد ۶ رقمی ارسال شد.
+            </p>
+          )}
+        </div>
+      )}
+      <div className="pn-code-actions mt-2 flex flex-wrap items-center gap-2">
+        {/* the wait is visible: a disabled «ارسال دوباره» with no
+            explanation reads as a broken button */}
+        <button
+          type="button"
+          onClick={onResend}
+          disabled={busy || !sent || resendIn > 0}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-[12px] border border-[#E7E7EC] px-2.5 text-xs font-medium text-[#4A4A4F] transition-colors hover:border-[#D6D6DD] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E7E7EC] disabled:hover:text-[#4A4A4F]"
+        >
+          <RefreshIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {resendIn > 0 ? `ارسال دوباره تا ${mmss(resendIn)}` : 'ارسال دوبارهٔ کد'}
+        </button>
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={busy}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-[12px] border border-[#E7E7EC] px-2.5 text-xs font-medium text-[#4A4A4F] transition-colors hover:border-[#D6D6DD] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:opacity-50"
+        >
+          <LetterOpenedIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          تغییر ایمیل
+        </button>
+      </div>
+    </>
+  );
+}
+
 export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
   const { login, register, resetPassword, loginWithGoogle, online } = useApp();
   const navigate = useNavigate();
+  const phone = useIsPhone();
+  const [showUsername, setShowUsername] = useState(false);
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [step, setStep] = useState(0);
@@ -233,8 +292,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
   const [proofEmail, setProofEmail] = useState<string | null>(null);
 
   /* password recovery lives in the same card in two screens: (1) email + code,
-     (2) new password. Each screen is fixed from its first paint — the code
-     boxes only wait disabled — so nothing appears mid-typing. */
+     (2) new password. On phones the code replaces the editable address. */
   const [resetStep, setResetStep] = useState(0);
   const [resetSent, setResetSent] = useState(false);
   const [reset, setReset] = useState<ResetValues>({ email: '', code: '', password: '', confirm: '' });
@@ -294,7 +352,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
     }
     return Object.entries(fieldErr).filter(([, m]) => Boolean(m)) as [string, string][];
   }, [mode, fieldErr, resetFieldErr]);
-  const showSummary = submitted && visibleErrors.length > 1;
+  const showSummary = !phone && submitted && visibleErrors.length > 1;
 
   /* Land on the first field of the current screen. On the very first paint
      this only happens on desktop, so the mobile keyboard never opens before
@@ -476,15 +534,17 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
     /* terms are a hard block on the final screen — as a consent should be */
     if (mode === 'register' && !acceptTerms) {
       setConsentErr('برای ساخت حساب باید قوانین و شرایط استفاده را بپذیرید.');
-      termsRef.current?.focus();
-      return;
+      if (!phone || !Object.keys(errs).length) {
+        termsRef.current?.focus();
+        return;
+      }
     }
     if (Object.keys(errs).length > 0) {
       const first = FIELD_ORDER[mode === 'login' ? 'login' : 'register'].find((f) => errs[f]);
       /* more than one problem: the summary takes the caret (see the effect
          above) and names every one of them; a single one is handled by its
          own field */
-      if (Object.keys(errs).length === 1) focusField(first);
+      if (phone || Object.keys(errs).length === 1) focusField(first);
       return;
     }
 
@@ -524,6 +584,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
   const pwToggle = (
     <button
       type="button"
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => setShowPw((s) => !s)}
       aria-label={showPw ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'}
       aria-pressed={showPw}
@@ -644,7 +705,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
     setCodeErr(null);
     setCodeSent(false);
     setResendIn(0);
-    emailRef.current?.focus();
+    window.requestAnimationFrame(() => emailRef.current?.focus());
   };
 
   /** Google sign-in: the popup hands over a one-time code, the server trades
@@ -844,13 +905,14 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
       name={id}
       type={showPw ? 'text' : 'password'}
       label={label}
+      placeholder={phone ? (withToggle ? `حداقل ${faNum(PASSWORD_MIN)} کاراکتر` : 'رمز تازه رو دوباره بنویس') : undefined}
       icon={<LockIcon className="h-4 w-4" />}
       trailing={withToggle ? pwToggle : undefined}
       value={value}
       onChange={(e) => onValue(e.target.value)}
       autoComplete="new-password"
       maxLength={MAX.password}
-      enterKeyHint="next"
+      enterKeyHint={phone && !withToggle ? 'go' : 'next'}
       /* locked until a code exists, so the order of the screen is obvious */
       disabled={busy || !resetSent}
       error={error}
@@ -872,8 +934,23 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
           ? 'کد بازیابی را به ایمیلتان می‌فرستیم.'
           : 'کد تأیید می‌شود؛ رمز تازه را انتخاب کنید.';
 
+  const usernameVisible = !phone || showUsername || Boolean(values.username || fieldErr.username);
+  const phoneHeading = () => {
+    if (mode === 'login') return ['خوش برگشتی!', 'وارد شو و نوشتن جزوه‌هات رو ادامه بده.'];
+    if (mode === 'reset') {
+      if (resetStep === 1) return ['رمز تازه انتخاب کن', `رمزت باید حداقل ${faNum(PASSWORD_MIN)} کاراکتر داشته باشه.`];
+      return ['بازیابی رمز عبور', resetSent ? 'کد ۶ رقمی رو به این ایمیل فرستادیم.' : 'کد بازیابی رو به ایمیل حسابت می‌فرستیم.'];
+    }
+    if (stepId === 'profile') return ['ثبت‌نام رایگان', 'برای ساخت اولین جزوه‌ات، اسمت رو بنویس.'];
+    if (stepId === 'password') return ['یک رمز انتخاب کن', 'این آخرین مرحلهٔ ساخت حسابته.'];
+    if (emailVerifiedHere) return ['ایمیل تأیید شد', 'برای انتخاب رمز عبور ادامه بده.'];
+    if (codeSent) return ['تأیید ایمیل', 'کد ۶ رقمی رو به این ایمیل فرستادیم.'];
+    return ['ایمیلت رو وارد کن', verifyFeature ? 'کد تأیید رو به این آدرس می‌فرستیم.' : 'با این ایمیل وارد سمپا نوت می‌شی.'];
+  };
+  const [title, subtitle] = phone ? phoneHeading() : [cardTitle, cardSubtitle];
+
   return (
-    <AuthShell>
+    <AuthShell phone={phone}>
       {!online && (
         <p
           role="status"
@@ -890,20 +967,34 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
           signup step, so nothing jumps between states. */}
       <form
         onSubmit={submit}
+        onKeyDown={(event) => {
+          if (!phone || event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          const field = event.target;
+          let next: HTMLInputElement | null = null;
+          if (field === nameRef.current) next = usernameRef.current;
+          if (field === emailRef.current && mode === 'login') next = passwordRef.current;
+          if (field === passwordRef.current) next = confirmRef.current;
+          if (field === resetPasswordRef.current) next = resetConfirmRef.current;
+          if (next) {
+            event.preventDefault();
+            next.focus();
+          }
+        }}
         noValidate
         aria-busy={busy}
         className="pn-auth-card mx-auto flex w-full max-w-[26rem] flex-col gap-4 sm:gap-5 lg:max-w-none"
       >
-        <div className="text-center">
+        <div className="pn-auth-heading text-center" aria-live="polite">
           <h1 className="text-[1.5rem] font-extrabold leading-[1.6] tracking-tight text-[#1D1D1F] sm:text-[1.75rem]">
-            {cardTitle}
+            {title}
           </h1>
-                        <p className="mt-1.5 text-sm leading-6 text-[#AAAAAA]">{cardSubtitle}</p>
+          <p className="mt-1.5 text-sm leading-6 text-[#AAAAAA]">{subtitle}</p>
         </div>
 
         {mode === 'register' && (
           <StepTrail
             steps={steps}
+            phone={phone}
             current={currentStep}
             onJump={(i) => {
               if (busy) return;
@@ -962,6 +1053,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
               <AuthInput
                 ref={emailRef}
                 id="auth-email"
+                placeholder={phone ? 'name@example.com' : undefined}
                 name="email"
                 type="email"
                 label="ایمیل"
@@ -988,6 +1080,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
               <AuthInput
                 ref={passwordRef}
                 id="auth-password"
+                placeholder={phone ? 'رمز عبورت رو وارد کن' : undefined}
                 name="password"
                 type={showPw ? 'text' : 'password'}
                 label="رمز عبور"
@@ -1023,6 +1116,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
               <AuthInput
                 ref={nameRef}
                 id="auth-name"
+                placeholder={phone ? 'مثلاً سارا محمدی' : undefined}
                 name="name"
                 label="نام و نام خانوادگی"
                 icon={<UserRoundedIcon className="h-4 w-4" />}
@@ -1032,35 +1126,50 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                 required
                 autoComplete="name"
                 maxLength={MAX.name}
-                enterKeyHint="next"
+                enterKeyHint={usernameVisible ? 'next' : 'go'}
                 disabled={busy}
                 error={fieldErr.name}
               />
-              <AuthInput
-                ref={usernameRef}
-                id="auth-username"
-                name="username"
-                label="آیدی"
-                /* optional → an explicit pill beside the label, not just a
-                   lighter type colour nobody notices */
-                optional
-                icon={<UserIcon className="h-4 w-4" />}
-                value={values.username}
-                /* lowercased as you type: what you see is exactly what is stored,
-                   instead of silently changing case on submit */
-                onChange={(e) => change('username', e.target.value.toLowerCase())}
-                onBlur={blur('username')}
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={MAX.username}
-                enterKeyHint="next"
-                disabled={busy}
-                error={fieldErr.username}
-                /* last field of the step: no reserved error band under it, so
-                   the empty space above «ادامه» goes away */
-                compact
-              />
+              {usernameVisible ? (
+                <AuthInput
+                  ref={usernameRef}
+                  id="auth-username"
+                  placeholder={phone ? 'sara_m' : undefined}
+                  name="username"
+                  label="آیدی"
+                  /* optional → an explicit pill beside the label, not just a
+                     lighter type colour nobody notices */
+                  optional
+                  icon={<UserIcon className="h-4 w-4" />}
+                  value={values.username}
+                  /* lowercased as you type: what you see is exactly what is stored,
+                     instead of silently changing case on submit */
+                  onChange={(e) => change('username', e.target.value.toLowerCase())}
+                  onBlur={blur('username')}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={MAX.username}
+                  enterKeyHint={phone ? 'go' : 'next'}
+                  disabled={busy}
+                  error={fieldErr.username}
+                  /* last field of the step: no reserved error band under it, so
+                     the empty space above «ادامه» goes away */
+                  compact
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="pn-add-username"
+                  onClick={() => {
+                    flushSync(() => setShowUsername(true));
+                    usernameRef.current?.focus();
+                  }}
+                >
+                  <AddIcon className="h-4 w-4" aria-hidden="true" />
+                  افزودن آیدی <span>(اختیاری)</span>
+                </button>
+              )}
             </>
           )}
 
@@ -1069,35 +1178,37 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
               belongs to instead of on a separate step. */}
           {mode === 'register' && stepId === 'email' && (
             <>
-              <AuthInput
-                ref={emailRef}
-                id="auth-email"
-                name="email"
-                type="email"
-                label="ایمیل"
-                icon={<UserIcon className="h-4 w-4" />}
-                value={values.email}
-                onChange={(e) => change('email', e.target.value)}
-                onBlur={() => {
-                  const trimmed = values.email.trim();
-                  if (trimmed !== values.email) change('email', trimmed);
-                  blur('email')();
-                }}
-                required
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={MAX.email}
-                enterKeyHint={verifyFeature && !emailVerifiedHere ? 'send' : 'next'}
-                disabled={busy || emailVerifiedHere}
-                error={fieldErr.email}
-              />
+              {phone && verifyFeature && codeSent ? (
+                <bdi dir="ltr" className="pn-code-email">{values.email}</bdi>
+              ) : (
+                <AuthInput
+                  ref={emailRef}
+                  id="auth-email"
+                  placeholder={phone ? 'name@example.com' : undefined}
+                  name="email"
+                  type="email"
+                  label="ایمیل"
+                  icon={<UserIcon className="h-4 w-4" />}
+                  value={values.email}
+                  onChange={(e) => change('email', e.target.value)}
+                  onBlur={() => {
+                    const trimmed = values.email.trim();
+                    if (trimmed !== values.email) change('email', trimmed);
+                    blur('email')();
+                  }}
+                  required
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={MAX.email}
+                  enterKeyHint={verifyFeature && !emailVerifiedHere ? 'send' : 'next'}
+                  disabled={busy || emailVerifiedHere}
+                  error={fieldErr.email}
+                />
+              )}
 
-              {/* The six boxes are always on screen — sending a code must not
-                  move the form under the reader's finger. They wait disabled
-                  until a code exists. */}
-              {verifyFeature && !emailVerifiedHere && (
+              {verifyFeature && !emailVerifiedHere && (!phone || codeSent) && (
                 <div>
                   <CodeInput
                     value={code}
@@ -1114,40 +1225,14 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                     autoFocus={codeSent}
                     error={codeErr ?? undefined}
                   />
-                  {/* status sits right under the boxes it is about */}
-                  <div className="mt-1 min-h-6">
-                    {codeSent && (
-                      <p
-                        role="status"
-                        className="flex items-center gap-1.5 text-xs leading-6 text-emerald-700 "
-                      >
-                        <CheckCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        کد ۶ رقمی ارسال شد.
-                      </p>
-                    )}
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {/* the wait is visible: a disabled «ارسال دوباره» with no
-                        explanation reads as a broken button */}
-                    <button
-                      type="button"
-                      onClick={resendCode}
-                      disabled={busy || !codeSent || resendIn > 0}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[12px] border border-[#E7E7EC] px-2.5 text-xs font-medium text-[#4A4A4F] transition-colors hover:border-[#D6D6DD] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E7E7EC] disabled:hover:text-[#4A4A4F]"
-                    >
-                      <RefreshIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {resendIn > 0 ? `ارسال دوباره تا ${mmss(resendIn)}` : 'ارسال دوبارهٔ کد'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={editEmail}
-                      disabled={busy}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[12px] border border-[#E7E7EC] px-2.5 text-xs font-medium text-[#4A4A4F] transition-colors hover:border-[#D6D6DD] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:opacity-50"
-                    >
-                      <LetterOpenedIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      تغییر ایمیل
-                    </button>
-                  </div>
+                  <CodeActions
+                    phone={phone}
+                    sent={codeSent}
+                    busy={busy}
+                    resendIn={resendIn}
+                    onResend={resendCode}
+                    onEdit={editEmail}
+                  />
                 </div>
               )}
 
@@ -1173,6 +1258,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
               <AuthInput
                 ref={passwordRef}
                 id="auth-password"
+                placeholder={phone ? `حداقل ${faNum(PASSWORD_MIN)} کاراکتر` : undefined}
                 name="password"
                 type={showPw ? 'text' : 'password'}
                 label="رمز عبور"
@@ -1188,14 +1274,15 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                 disabled={busy}
                 error={fieldErr.password}
               />
-              {/* the rule is stated once, where it matters, instead of in an
-                  error that only appears after breaking it */}
-              <p className="-mt-0.5 mb-1 text-[0.6875rem] leading-6 text-ink-400 ">
-                حداقل {faNum(PASSWORD_MIN)} کاراکتر؛ طول رمز از پیچیدگی تزئینی مهم‌تر است.
-              </p>
+              {!phone && (
+                <p className="-mt-0.5 mb-1 text-[0.6875rem] leading-6 text-ink-400 ">
+                  حداقل {faNum(PASSWORD_MIN)} کاراکتر؛ طول رمز از پیچیدگی تزئینی مهم‌تر است.
+                </p>
+              )}
               <AuthInput
                 ref={confirmRef}
                 id="auth-confirm"
+                placeholder={phone ? 'رمز رو دوباره بنویس' : undefined}
                 name="confirm"
                 type={showPw ? 'text' : 'password'}
                 label="تکرار رمز عبور"
@@ -1216,78 +1303,58 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
 
           {mode === 'reset' && resetStep === 0 && (
             <>
-              <AuthInput
-                ref={resetEmailRef}
-                id="auth-reset-email"
-                name="email"
-                type="email"
-                label="ایمیل حساب"
-                icon={<UserIcon className="h-4 w-4" />}
-                value={reset.email}
-                onChange={(e) => {
-                  setReset((r) => ({ ...r, email: e.target.value }));
-                  setResetFieldErr((prev) => ({ ...prev, email: undefined }));
-                }}
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={MAX.email}
-                enterKeyHint="go"
-                /* locked once a code is in flight — «تغییر ایمیل» reopens it */
-                disabled={busy || resetSent}
-                error={resetFieldErr.email}
-              />
+              {phone && resetSent ? (
+                <bdi dir="ltr" className="pn-code-email">{reset.email}</bdi>
+              ) : (
+                <AuthInput
+                  ref={resetEmailRef}
+                  id="auth-reset-email"
+                  placeholder={phone ? 'name@example.com' : undefined}
+                  name="email"
+                  type="email"
+                  label="ایمیل حساب"
+                  icon={<UserIcon className="h-4 w-4" />}
+                  value={reset.email}
+                  onChange={(e) => {
+                    setReset((r) => ({ ...r, email: e.target.value }));
+                    setResetFieldErr((prev) => ({ ...prev, email: undefined }));
+                  }}
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={MAX.email}
+                  enterKeyHint="go"
+                  /* locked once a code is in flight — «تغییر ایمیل» reopens it */
+                  disabled={busy || resetSent}
+                  error={resetFieldErr.email}
+                />
+              )}
 
-              {/* The boxes are painted before a code exists. Sending it only
-                  turns them on, so the card never gains a row under the
-                  reader's finger. */}
-              <CodeInput
-                value={reset.code}
-                onChange={(next) => {
-                  setReset((r) => ({ ...r, code: next }));
-                  setResetFieldErr((prev) => ({ ...prev, code: undefined }));
-                }}
-                disabled={busy || !resetSent}
-                invalid={Boolean(resetFieldErr.code)}
-                autoFocus={resetSent}
-                label="کد بازیابی"
-                error={resetFieldErr.code}
-              />
-              <div className="mt-1 min-h-6">
-                {resetSent && (
-                  <p
-                    role="status"
-                    className="flex items-center gap-1.5 text-xs leading-6 text-emerald-700 "
-                  >
-                    <CheckCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    کد ۶ رقمی ارسال شد.
-                  </p>
-                )}
-              </div>
-              {/* The chips are always in the row (disabled until a code exists,
-                  exactly like the signup step): reserved space with nothing in
-                  it read as a hole, and appearing chips moved the form. */}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void sendResetCode()}
-                  disabled={busy || !resetSent || resendIn > 0}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[12px] border border-[#E7E7EC] px-2.5 text-xs font-medium text-[#4A4A4F] transition-colors hover:border-[#D6D6DD] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E7E7EC] disabled:hover:text-[#4A4A4F]"
-                >
-                  <RefreshIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {resendIn > 0 ? `ارسال دوباره تا ${mmss(resendIn)}` : 'ارسال دوبارهٔ کد'}
-                </button>
-                <button
-                  type="button"
-                  onClick={editResetEmail}
-                  disabled={busy}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-[12px] border border-[#E7E7EC] px-2.5 text-xs font-medium text-[#4A4A4F] transition-colors hover:border-[#D6D6DD] hover:text-[#1D1D1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:opacity-50"
-                >
-                  <LetterOpenedIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  تغییر ایمیل
-                </button>
-              </div>
+              {(!phone || resetSent) && (
+                <>
+                  <CodeInput
+                    value={reset.code}
+                    onChange={(next) => {
+                      setReset((r) => ({ ...r, code: next }));
+                      setResetFieldErr((prev) => ({ ...prev, code: undefined }));
+                    }}
+                    disabled={busy || !resetSent}
+                    invalid={Boolean(resetFieldErr.code)}
+                    autoFocus={resetSent}
+                    label="کد بازیابی"
+                    error={resetFieldErr.code}
+                  />
+                  <CodeActions
+                    phone={phone}
+                    sent={resetSent}
+                    busy={busy}
+                    resendIn={resendIn}
+                    onResend={() => void sendResetCode()}
+                    onEdit={editResetEmail}
+                  />
+                </>
+              )}
             </>
           )}
 
@@ -1327,14 +1394,16 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
 
         {/* Everything below the fields is pinned to the bottom of the card, so
             the layout is identical in all three flows. */}
-        <div className="space-y-3 pt-1 sm:space-y-4">
+        <div className="pn-auth-actions space-y-3 pt-1 sm:space-y-4">
           {mode === 'register' && isLastStep && (
-            <div className="space-y-3 rounded-xl bg-[#F5F5F7] px-3.5 py-3">
+            <div className="pn-auth-consent space-y-3 rounded-xl bg-[#F5F5F7] px-3.5 py-3">
               <div className="flex items-start gap-2.5">
                 <input
                   ref={termsRef}
                   id="auth-terms"
+                  aria-labelledby="auth-terms-label"
                   type="checkbox"
+                  required
                   checked={acceptTerms}
                   onChange={(e) => {
                     setAcceptTerms(e.target.checked);
@@ -1345,22 +1414,22 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                   aria-describedby={consentErr ? 'auth-consent-err' : undefined}
                   className="mt-0.5 h-[1.125rem] w-[1.125rem] shrink-0 cursor-pointer rounded-md accent-[#007AFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
                 />
-                <span className="text-xs leading-6 text-ink-600 ">
+                <span id="auth-terms-label" className="text-xs leading-6 text-ink-600 ">
                   <label htmlFor="auth-terms" className="cursor-pointer font-medium text-ink-800 ">
                     قوانین و شرایط استفاده
                   </label>{' '}
                   و{' '}
                   <Link
                     to="/help/privacy"
+                    target={phone ? '_blank' : undefined}
+                    rel="noopener noreferrer"
                     className="font-medium text-accent-700 underline decoration-accent-300 underline-offset-2 hover:text-accent-800  "
                   >
                     حریم خصوصی
                   </Link>{' '}
-                  را می‌پذیرم.
-                  <span className="text-red-500" aria-hidden="true">
-                    {' '}
-                    *
-                  </span>
+                  <label htmlFor="auth-terms" className="cursor-pointer">
+                    را می‌پذیرم.<span className="text-red-500" aria-hidden="true"> *</span>
+                  </label>
                 </span>
               </div>
 
@@ -1378,7 +1447,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                   className="cursor-pointer text-xs leading-6 text-ink-600 "
                 >
                   <BellIcon className="ml-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
-                  ایمیل‌های اطلاع‌رسانی (به‌روزرسانی‌ها و نکات مطالعه) را بفرستید — اختیاری
+                  {phone ? 'ایمیل اخبار و نکات مطالعه (اختیاری)' : 'ایمیل‌های اطلاع‌رسانی (به‌روزرسانی‌ها و نکات مطالعه) را بفرستید — اختیاری'}
                 </label>
               </div>
 
@@ -1434,7 +1503,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
           {/* Google is offered on the first screen only: mid-wizard it would
               throw away a half-filled signup, and recovery is email-only. */}
           {googleClientId && mode !== 'reset' && (mode === 'login' || currentStep === 0) && (
-            <div className="space-y-3">
+            <div className="pn-entry-google space-y-3">
               <div className="flex items-center gap-3 text-xs text-[#8A8A8F]">
                 <span aria-hidden="true" className="h-px flex-1 bg-[#E9E9EF]" />
                 <span>یا</span>
@@ -1453,7 +1522,7 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                 disabled={busy}
                 className="rounded-full px-1.5 text-sm font-semibold text-[#007AFF] transition-colors hover:text-[#0069DB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 disabled:opacity-40"
               >
-                {mode === 'login' ? 'ثبت‌نام' : 'ورود'}
+                {mode === 'login' ? (phone ? 'ثبت‌نام رایگان' : 'ثبت‌نام') : 'ورود'}
               </button>
             </p>
           )}

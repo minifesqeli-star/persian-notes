@@ -6,14 +6,9 @@ import { DangerCircleIcon } from '@/components/icons';
  * login/signup form needs — a leading icon, a trailing action (show/hide
  * password), an error ring and an error line wired to aria-describedby.
  *
- * The form is Persian RTL, so the leading icon sits on the RIGHT (inline start)
- * and the trailing action on the LEFT (inline end); the text itself runs
- * right-to-left and the caret starts where a Persian reader looks first.
- *
- * The field follows the signup spec: 12px radius, 48px tall, white surface,
- * a hairline #E7E7EC border and #AAAAAA placeholder/icons. The visible label
- * of the reference is the placeholder, so the real <label> is kept in the DOM
- * for screen readers only — the form still has a name for every field.
+ * The RTL form has its leading icon on the right and its action on the
+ * left. On phones the label remains visible above the input, even when
+ * autofilled. Wider layouts use the placeholder and a screen-reader label.
  *
  * Two rules come from mobile-form research:
  *  • the text is 16px on phones (`text-base sm:text-sm`) — anything smaller
@@ -48,16 +43,16 @@ export type AuthInputProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(function AuthInput(
-  { label, icon, trailing, error, optional = false, compact = false, id, className = '', ...rest },
+  { label, icon, trailing, error, optional = false, compact = false, id, className = '', placeholder: hint, ...rest },
   ref,
 ) {
   const fieldId = id ?? rest.name;
   const errId = error ? `${fieldId}-err` : undefined;
-  const placeholder = rest.placeholder ?? (optional ? `${label} (اختیاری)` : label);
+  const placeholder = hint ?? (optional ? `${label} (اختیاری)` : label);
 
   return (
     <div>
-      <label htmlFor={fieldId} className="sr-only">
+      <label htmlFor={fieldId} className="pn-auth-label md:sr-only">
         {label}
         {optional ? ' (اختیاری)' : ''}
       </label>

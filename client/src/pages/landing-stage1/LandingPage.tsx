@@ -25,7 +25,10 @@ import { Link } from 'react-router-dom';
 import { SampaWordmark } from '@/components/brand/BrandLogo';
 import { LANDING_FAQS } from '@/content/faqs';
 
+import { useIsPhone } from '@/hooks/useIsPhone';
+import { PhoneHero } from './PhoneHero';
 import './LandingPage.css';
+import './phoneLanding.css';
 
 type TabId = 'write' | 'ai' | 'collab' | 'export';
 type ExportFormat = 'pdf' | 'word' | 'html' | 'pnote';
@@ -531,7 +534,7 @@ function ExportPanel({
   );
 }
 
-function WorkspaceDemo({ reduce }: { reduce: boolean }) {
+function WorkspaceDemo({ reduce, phone }: { reduce: boolean; phone: boolean }) {
   const [tab, setTab] = useState<TabId>('write');
   const [aiApplied, setAiApplied] = useState(false);
   const [aiRejected, setAiRejected] = useState(false);
@@ -571,12 +574,15 @@ function WorkspaceDemo({ reduce }: { reduce: boolean }) {
               پیش‌نمایش زنده
             </span>
             <h2 className="mt-4 text-balance text-2xl font-black leading-[1.45] tracking-tight text-ink-900 sm:text-3xl dark:text-ink-100">
-              یک محیط،
-              <span className="text-accent-700 dark:text-accent-300"> چهار حالت کاری</span>
+              {phone ? 'ویرایشگر رو' : 'یک محیط،'}
+              <span className="text-accent-700 dark:text-accent-300">
+                {phone ? ' امتحان کن' : ' چهار حالت کاری'}
+              </span>
             </h2>
             <p className="mt-3 max-w-md text-sm leading-7 text-ink-600 dark:text-ink-400">
-              تب‌ها را عوض کن و بخشی از همان تجربهٔ واقعیِ نوشتن، همکاری و خروجی را ببین.
-              هیچ داده‌ای ساخته یا ارسال نمی‌شود.
+              {phone
+                ? 'روی «هوش مصنوعی» بزن و پیشنهادش رو روی جزوهٔ نمونه امتحان کن. تغییرات ذخیره نمی‌شن.'
+                : 'تب‌ها را عوض کن و بخشی از همان تجربهٔ واقعیِ نوشتن، همکاری و خروجی را ببین. هیچ داده‌ای ساخته یا ارسال نمی‌شود.'}
             </p>
 
             <div
@@ -608,13 +614,13 @@ function WorkspaceDemo({ reduce }: { reduce: boolean }) {
             </div>
 
             <p
-              className="mt-3 min-h-10 text-[0.72rem] leading-6 text-ink-500 dark:text-ink-400"
+              className="pn-mode-hint mt-3 min-h-10 text-[0.72rem] leading-6 text-ink-500 dark:text-ink-400"
               aria-live="polite"
             >
               {activeTab.hint}
             </p>
 
-            <div className="mt-3 flex items-center gap-1.5 text-[0.65rem] text-ink-400 dark:text-ink-500">
+            <div className="pn-demo-caption mt-3 flex items-center gap-1.5 text-[0.65rem] text-ink-400 dark:text-ink-500">
               <StarsIcon className="h-3.5 w-3.5" aria-hidden="true" />
               این یک پیش‌نمایش تعاملی است؛ داده‌ها نمونه‌اند.
             </div>
@@ -858,7 +864,7 @@ function FeatureStrip({ reduce }: { reduce: boolean }) {
   );
 }
 
-function Header() {
+function Header({ phone }: { phone: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface-1 backdrop-blur-xl">
       <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
@@ -898,8 +904,8 @@ function Header() {
             to="/signup"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent-600 px-3.5 text-[0.76rem] font-extrabold text-white shadow-[0_8px_20px_-12px_rgb(var(--pn-accent-600)/.8)] transition-colors hover:bg-accent-700 sm:min-h-9"
           >
-            شروع رایگان
-            <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+            {phone ? 'ثبت‌نام رایگان' : 'شروع رایگان'}
+            {!phone && <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />}
           </Link>
         </div>
       </div>
@@ -1313,22 +1319,24 @@ function PaletteLab() {
   );
 }
 
-function FeatureLab({ reduce }: { reduce: boolean }) {
+function FeatureLab({ reduce, phone }: { reduce: boolean; phone: boolean }) {
+  const [lab, setLab] = useState(0);
   return (
     <section id="features" className="relative py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <span className="text-[12.5px] font-extrabold text-accent-700 dark:text-accent-300">
-              اتاق امکانات
+              {phone ? 'طراحی جزوه' : 'اتاق امکانات'}
             </span>
             <h2 className="mt-2 text-balance text-2xl font-black leading-[1.45] tracking-tight text-ink-900 sm:text-3xl dark:text-ink-100">
               همان چیزی که می‌بینی،
               <span className="text-accent-700 dark:text-accent-300"> همان چاپ می‌شود.</span>
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-7 text-ink-600 dark:text-ink-400">
-              صفحه را بچرخان، کادرها را جابه‌جا کن و رنگ جزوه را عوض کن. این‌ها
-              نمایش‌های واقعیِ همان موتور صفحه‌بندی‌اند، نه تصویر از پیش آماده.
+              {phone
+                ? 'رنگ و کادر جزوه رو انتخاب کن و ببین صفحهٔ چاپی چه شکلی می‌شه.'
+                : 'صفحه را بچرخان، کادرها را جابه‌جا کن و رنگ جزوه را عوض کن. این‌ها نمایش‌های واقعیِ همان موتور صفحه‌بندی‌اند، نه تصویر از پیش آماده.'}
             </p>
           </div>
           <span className="hidden items-center gap-1.5 rounded-full border border-line bg-surface-1/70 px-3 py-1.5 text-[12.5px] font-bold text-ink-500 lg:inline-flex dark:bg-surface-1/30 dark:text-ink-400">
@@ -1337,8 +1345,22 @@ function FeatureLab({ reduce }: { reduce: boolean }) {
           </span>
         </div>
 
+        {phone && (
+          <div className="pn-lab-choices" role="group" aria-label="امکانات تعاملی">
+            {['صفحه‌بندی', 'کادرها', 'رنگ‌ها'].map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={lab === index}
+                onClick={() => setLab(index)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="pn-lab-grid mt-8">
-          <motion.div {...reveal(reduce)} className="pn-lab-card pn-lab-card--flip">
+          <motion.div {...reveal(reduce)} hidden={phone && lab !== 0} className="pn-lab-card pn-lab-card--flip">
             <LabHeader
               icon={DocumentTextIcon}
               eyebrow="موتور صفحه"
@@ -1348,7 +1370,7 @@ function FeatureLab({ reduce }: { reduce: boolean }) {
             <PageFlipDemo />
           </motion.div>
 
-          <motion.div {...reveal(reduce)} className="pn-lab-card pn-lab-card--blocks">
+          <motion.div {...reveal(reduce)} hidden={phone && lab !== 1} className="pn-lab-card pn-lab-card--blocks">
             <LabHeader
               icon={LayersIcon}
               eyebrow="کادرهای آموزشی"
@@ -1358,7 +1380,7 @@ function FeatureLab({ reduce }: { reduce: boolean }) {
             <BlockFanDemo />
           </motion.div>
 
-          <motion.div {...reveal(reduce)} className="pn-lab-card pn-lab-card--palette">
+          <motion.div {...reveal(reduce)} hidden={phone && lab !== 2} className="pn-lab-card pn-lab-card--palette">
             <PaletteLab />
           </motion.div>
         </div>
@@ -1687,24 +1709,27 @@ function Footer() {
 
 export function LandingPage() {
   const prefersReducedMotion = useReducedMotion();
-  const reduce = prefersReducedMotion ?? false;
+  const phone = useIsPhone();
+  // On phones avoid hiding the first paint or animating every section on scroll.
+  const reduce = phone || Boolean(prefersReducedMotion);
 
   return (
     <div
       className={cx(
         'pn-landing-v2 pn-app-bg min-h-screen text-ink-900 dark:text-ink-200',
-        reduce && 'pn-reduce',
+        prefersReducedMotion && 'pn-reduce',
       )}
       dir="rtl"
       lang="fa"
       data-page="landing"
     >
-      <Header />
+      <Header phone={phone} />
       <main>
-        <HeroSection reduce={reduce} />
-        <FeatureStrip reduce={reduce} />
-        <WorkspaceDemo reduce={reduce} />
-        <FeatureLab reduce={reduce} />
+        {phone ? <PhoneHero /> : <HeroSection reduce={reduce} />}
+        {!phone && <FeatureStrip reduce={reduce} />}
+        <WorkspaceDemo reduce={reduce} phone={phone} />
+        {phone && <FeatureStrip reduce={reduce} />}
+        <FeatureLab reduce={reduce} phone={phone} />
         <HowItWorks reduce={reduce} />
         <FaqSection reduce={reduce} />
         <ClosingCta reduce={reduce} />

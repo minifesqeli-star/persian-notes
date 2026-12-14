@@ -24,6 +24,11 @@ import { DangerCircleIcon } from '@/components/icons';
  */
 const LEN = 6;
 
+// Normalize Persian and Arabic-Indic digits from keyboards, SMS and paste.
+function codeDigits(text: string) {
+  return text.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 15)).replace(/\D/g, '');
+}
+
 export function CodeInput({
   value,
   onChange,
@@ -60,12 +65,12 @@ export function CodeInput({
 
   const commit = (next: string) => {
     onChange(next);
-    if (next.length === LEN) onComplete?.(next);
+    if (/^\d{6}$/.test(next)) onComplete?.(next);
   };
 
   /** write `text`'s digits starting at `start`, advancing the caret */
   const fill = (text: string, start: number) => {
-    const incoming = text.replace(/\D/g, '');
+    const incoming = codeDigits(text);
     if (!incoming) return;
     /* a full-length paste replaces the whole code instead of shifting the
        tail — people paste «123456» into box 3 and still expect 123456 */
@@ -82,7 +87,7 @@ export function CodeInput({
   };
 
   const handleChange = (index: number, raw: string) => {
-    const incoming = raw.replace(/\D/g, '');
+    const incoming = codeDigits(raw);
     if (!incoming) {
       /* the digit was deleted in place: clear just this box */
       const chars = value.padEnd(LEN, ' ').slice(0, LEN).split('');
@@ -131,7 +136,7 @@ export function CodeInput({
 
   const handlePaste = (index: number, e: ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
-    if (!/\d/.test(text)) return;
+    if (!codeDigits(text)) return;
     e.preventDefault();
     fill(text, index);
   };
@@ -156,7 +161,7 @@ export function CodeInput({
             inputMode="numeric"
             pattern="[0-9]*"
             autoComplete={i === 0 ? 'one-time-code' : 'off'}
-            maxLength={1}
+            maxLength={i === 0 ? LEN : 1}
             disabled={disabled}
             aria-label={`رقم ${i + 1} از ${LEN}`}
             aria-invalid={invalid || undefined}

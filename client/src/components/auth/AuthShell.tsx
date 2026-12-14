@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
@@ -9,23 +9,23 @@ import {
   type IconComponent,
 } from '@/components/icons';
 import { SampaWordmark } from '@/components/brand/BrandLogo';
+import './phoneAuth.css';
 
 /**
  * Shared chrome for the auth pages (ورود / ثبت‌نام / بازیابی رمز).
  *
  * One white card (24px radius) split in two: the form sits on the RIGHT — the
- * side an RTL reader starts from — and the «نوتی» panel sits on the LEFT. On
- * phones the panel is dropped, the mascot hangs over the card's top edge at
- * ~100px, and the form keeps the whole width.
+ * side an RTL reader starts from — and the «نوتی» panel sits on the LEFT.
+ * On tablets the mascot hangs over the card. Phones use PhoneAuthShell.
  *
- * The page is exactly one viewport tall (`h-dvh`, no page scroll). When a very
+ * The tablet/desktop page is one viewport tall. When a very
  * short screen cannot hold the card, the form pane scrolls inside the card
  * instead of the document — the header and the card never move.
  *
  * Radii follow the signup spec, not the old 2px editorial system:
  * card 24 · chips 20 · inputs / buttons / icon boxes 12 · pills 999.
  *
- * The page is set in Lalezar (the brand's display face) and keeps the light
+ * The page is set in Sahel and keeps the light
  * palette in both themes.
  */
 const PANEL_FEATURES: { icon: IconComponent; label: string; tile: string }[] = [
@@ -34,7 +34,49 @@ const PANEL_FEATURES: { icon: IconComponent; label: string; tile: string }[] = [
   { icon: CloudIcon, label: 'همگام‌سازی ابری', tile: 'bg-[#EAF6FF] text-[#007AFF]' },
 ];
 
-export function AuthShell({ children }: { children: ReactNode }) {
+/** One scroll surface follows the visible viewport, including the keyboard.
+ * Keep the focused control visible when iOS changes its height after focus. */
+function PhoneAuthShell({ children }: { children: ReactNode }) {
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (!(field instanceof HTMLInputElement) || !root.contains(field)) return;
+      const rect = field.getBoundingClientRect();
+      const bounds = root.getBoundingClientRect();
+      if (rect.bottom > bounds.bottom - 16 || rect.top < bounds.top + 16) {
+        field.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={scroller} className="pn-phone-auth" dir="rtl">
+      <header>
+        <Link to="/" aria-label="سمپا نوت — صفحهٔ اصلی">
+          <SampaWordmark height={18} className="!text-[#007AFF]" />
+        </Link>
+        <Link to="/">
+          صفحهٔ اصلی
+          <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </header>
+      <main>
+        <img src="/brand/noti/noti-mobile.webp" width={375} height={278} alt="" draggable={false} />
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export function AuthShell({ children, phone }: { children: ReactNode; phone: boolean }) {
+  if (phone) return <PhoneAuthShell>{children}</PhoneAuthShell>;
+
   return (
     <div
       dir="rtl"
