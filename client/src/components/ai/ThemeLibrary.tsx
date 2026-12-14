@@ -9,6 +9,7 @@ import { allParts, appearance, extractTheme, planTheme, suggestedLocks, type App
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset } from '@/theme/notePresets';
 import { faDigits } from '@/utils/fa';
+import { ThemeComparison, type PreviewContext } from './ThemeComparison';
 import { NoteSheetPreview } from './NoteSheetPreview';
 import './themes.css';
 
@@ -22,7 +23,7 @@ const modes = {
   reset:'بازگردانی تم به سبک اولیه',
 };
 type Mode = keyof typeof modes;
-export interface LibraryProps {
+export interface LibraryProps extends PreviewContext {
   design: NoteDesign;
   onApply: (next: NoteDesign) => void | Promise<void>;
   kinds?: PageKind[];
@@ -37,7 +38,7 @@ export function Sample({ design, small }: { design: NoteDesign; small?: boolean 
   }}><NoteSheetPreview design={design} /></div>;
 }
 
-export function ThemeLibrary({ design, onApply, kinds, children }: LibraryProps) {
+export function ThemeLibrary({ design, onApply, kinds, children, draftDoc, fixedSheets }: LibraryProps) {
   const { toast, settings, saveSettings } = useApp();
   const [open, setOpen] = useState(false);
   const [themes, setThemes] = useState<DesignTheme[]>([]);
@@ -178,7 +179,7 @@ export function ThemeLibrary({ design, onApply, kinds, children }: LibraryProps)
         {mode && mode !== 'manage' && mode !== 'apply' && <Button variant={mode === 'remove'?'danger':'primary'}
           onClick={save} disabled={!name.trim()}>{mode === 'remove' ? 'تأیید حذف' : 'ذخیرهٔ تم'}</Button>}
         {plan && item && <>
-          <Sample design={plan.design}/>
+          <ThemeComparison before={design} after={plan.design} draftDoc={draftDoc} fixedSheets={fixedSheets}/>
           <div className="nt-switch">
             {([['کامل',allParts],['ظاهر',[...appearance]],['صفحه‌بندی',['layout']]] as [string,ThemePart[]][]).map(([label,parts])=>
               <button type="button" key={label} aria-pressed={opts.parts.length===parts.length && parts.every(k=>opts.parts.includes(k))}
@@ -191,7 +192,10 @@ export function ThemeLibrary({ design, onApply, kinds, children }: LibraryProps)
           {check('preserveManual','تغییرات دستی ظاهر حفظ شوند')}
           {hasText(item.design) && opts.parts.includes('layout') && check('includeText','متن سربرگ و پابرگ جایگزین شود')}
           {item.constraints && check('includeLocks','قفل‌های پیشنهادی تم اضافه شوند')}
-          {plan.kept.length>0 && <p>{faDigits(plan.kept.length)} تنظیم دستی، قفل‌شده یا محدود حفظ می‌شود.</p>}
+          <p aria-live="polite">
+            {faDigits(plan.applied.length)} تغییر · {faDigits(plan.warnings.filter(w=>w.reason==='locked').length)} قفل · {faDigits(plan.warnings.filter(w=>w.reason==='manual').length)} تنظیم دستی حفظ‌شده
+          </p>
+          {plan.warnings.some(w=>w.reason==='forbidden') && <p>مقادیر غیرمجاز کنار گذاشته شدند.</p>}
           {plan.singleColumn>0 && <p>{faDigits(plan.singleColumn)} صفحهٔ ویژه تک‌ستونه می‌ماند.</p>}
           <div className="nt-sticky"><Button disabled={!plan.applied.length} onClick={confirm}>
             {plan.applied.length ? 'اعمال تم' : 'تغییری برای اعمال نیست'}</Button>

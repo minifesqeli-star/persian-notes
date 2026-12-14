@@ -952,7 +952,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   <PaletteIcon className="h-4 w-4 text-accent-600" />
                   سبک جزوه
                 </div>
-                <ThemeLibrary design={noteDesign} onApply={setNoteDesign}>
+                <ThemeLibrary draftDoc={rawDoc} design={noteDesign} onApply={setNoteDesign}>
                 <PresetPicker
                   design={noteDesign}
                   onSelect={(id) => setNoteDesign((d) => mergePreset(d, designFromPreset(id)).design)}

@@ -74,9 +74,12 @@ function ensureDesignStyle(design?: NoteDesign | null): void {
 }
 
 function makeHost(design: NoteDesign | null | undefined, width: number): HTMLDivElement {
-  ensureDesignStyle(design);
+  // A dry run for another theme must never mutate the visible draft.
   const wrap = document.createElement('div');
-  wrap.className = 'pn-note-design';
+  wrap.className = 'pn-layout-measure';
+  const style = document.createElement('style');
+  style.textContent = noteDesignCss(design, {scope:'.pn-layout-measure'});
+  wrap.appendChild(style);
   wrap.setAttribute('aria-hidden', 'true');
   wrap.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;z-index:-1;direction:rtl;';
   const host = document.createElement('div');

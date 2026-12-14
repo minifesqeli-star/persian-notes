@@ -2529,15 +2529,16 @@ export default function EditorPage() {
      This never rebuilds document content — page editors, ids, styles and
      overrides stay untouched; geometry flows through resolvePageGeometry
      and the sheet CSS variables, and pagination re-measures automatically. */
+  const fixedSheets = () => pagesRef.current.map(page => ({
+    kind: page.kind, floats: floatsByPageRef.current[page.id],
+    html: pageEditorsRef.current[page.id]?.getHTML() ?? pageHtmlRef.current[page.id] ?? '',
+  }));
   const applyEditorTheme = async (next: NoteDesign) => {
     const before = noteDesignRef.current as NoteDesign | null;
     const sheets = pagesRef.current;
     const floats = floatsByPageRef.current;
     const noteId = noteIdRef.current;
-    const snapshots = sheets.map(page => ({
-      kind: page.kind, floats: floats[page.id],
-      html: pageEditorsRef.current[page.id]?.getHTML() ?? pageHtmlRef.current[page.id] ?? '',
-    }));
+    const snapshots = fixedSheets();
     await checkThemeFit(snapshots, next);
     if (!noteWritableRef.current || noteId !== noteIdRef.current || before !== noteDesignRef.current ||
         floats !== floatsByPageRef.current || sheets !== pagesRef.current)
@@ -3138,7 +3139,7 @@ export default function EditorPage() {
           children: (
             <PageDesignPanel
               themes={noteWritable && <ThemeLibrary design={noteDesign ?? {}} onApply={applyEditorTheme}
-                kinds={pages.map(p => p.kind)} />}
+                kinds={pages.map(p => p.kind)} fixedSheets={fixedSheets} />}
               border={border}
               onBorderChange={(patch) => guardWrite(() => patchBorder(patch))}
               activePageKind={activePage?.kind}

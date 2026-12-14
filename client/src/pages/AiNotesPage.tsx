@@ -1173,7 +1173,7 @@ export default function AINotesPage() {
                   {panelTab === 'preset' && (
                     <div className="space-y-3">
                       <SectionTitle icon={<LayersIcon className="h-4 w-4" />}>سبک‌های آماده</SectionTitle>
-                      {design && <ThemeLibrary design={design} onApply={setDesign}><PresetPicker design={design} onSelect={applyPreset} /></ThemeLibrary>}
+                      {design && <ThemeLibrary draftDoc={doc} design={design} onApply={setDesign}><PresetPicker design={design} onSelect={applyPreset} /></ThemeLibrary>}
                       <div className="rounded-lg bg-surface-2 p-2.5 text-[0.65625rem] leading-5 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
                         سبک فعلی: <strong className="text-ink-700 dark:text-ink-200">{activePreset.label}</strong>. هر مقدار را
                         بعد از انتخاب سبک می‌توانید جداگانه تغییر دهید؛ تغییر رنگ هیچ درخواستی به مدل زبانی نمی‌فرستد.
