@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
+import { useDesignFont } from '@/components/ai/useDesignFont';
 import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
 import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select } from '@/components/ui';
@@ -21,7 +22,7 @@ import { noteContrastWarnings } from '@/utils/designContrast';
 import { DOC_FONTS } from '@/theme/fonts';
 import { pageContentBounds } from '@/editor/pageCapacity';
 import { runningHeadsHtml } from '@/utils/runningHeads';
-import { resolvePageGeometry } from '@/utils/pageGeometry';
+import { pageSizeCssVars, columnStyle, resolvePageGeometry } from '@/utils/pageGeometry';
 import { resolvePageLayout } from '@/utils/pageGeometry';
 import {
   DEFAULT_BORDER_SETTINGS, type AINoteCapabilities, type AINoteDraft, type AINoteType,
@@ -309,7 +310,7 @@ export default function AINotesPage() {
   const [design, setDesign] = useState<NoteDesign | null>(null);
   const [layout, setLayout] = useState<LayoutResult | null>(null);
   const [layoutBusy, setLayoutBusy] = useState(false);
-  const [fontsReady, setFontsReady] = useState(false);
+  const fontsReady = useDesignFont(design);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [panelTab, setPanelTab] = useState<PanelTab>('preset');
   const [pageIndex, setPageIndex] = useState(0);
@@ -369,14 +370,6 @@ export default function AINotesPage() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    if (!fonts?.ready) { setFontsReady(true); return () => { mounted = false; }; }
-    void fonts.ready.then(() => { if (mounted) setFontsReady(true); }).catch(() => { if (mounted) setFontsReady(true); });
-    return () => { mounted = false; };
-  }, []);
-
   /* an honest clock while a long generation runs */
   useEffect(() => {
     if (phase !== 'generating') return;
@@ -423,6 +416,7 @@ export default function AINotesPage() {
       /* Phase 4.4 — page structure changes the printable box, so it MUST
          trigger a real re-measure (never a fake CSS-only preview) */
       layout: design?.layout ?? null,
+      components: design?.components, overrides: design?.overrides, typographyExtra: design?.typographyExtra,
     });
   }, [design]);
 
@@ -431,8 +425,9 @@ export default function AINotesPage() {
   useEffect(() => {
     if (studioMode !== 'text') return;
     if (!doc) { setLayout(null); setLayoutBusy(false); return; }
-    let cancelled = false;
     setLayoutBusy(true);
+    if (!fontsReady) return;
+    let cancelled = false;
     const timer = window.setTimeout(() => {
       if (cancelled) return;
       try {
@@ -448,6 +443,7 @@ export default function AINotesPage() {
       } catch (e) {
         if (cancelled) return;
         setLayoutBusy(false);
+        setLayout(null);
         setError(`چیدمان صفحه‌ها اندازه‌گیری نشد: ${(e as Error).message}`);
       }
     }, 140);
@@ -627,6 +623,8 @@ export default function AINotesPage() {
   const startContinue = useCallback(() => {
     if (!committedNote) return;
     setContinueNote(committedNote);
+    const existing = (committedNote.content as Record<string, unknown>)?.noteDesign as NoteDesign | undefined;
+    if (existing) setDesign(existing);
     setInsertMode('append');
     resetDraftState();
     setError(null);
@@ -1092,18 +1090,14 @@ export default function AINotesPage() {
                         <div
                           className={`pn-ai-sheet page-paper page-${page.kind}`}
                           style={{
-                            width: previewGeom.widthPx,
-                            height: previewGeom.heightPx,
+                            ...pageSizeCssVars(previewGeom),
+                            margin: 0,
                             transform: `scale(${scale})`,
                             transformOrigin: 'top right',
                             overflow: overflow ? 'visible' : 'hidden',
-                            '--pn-page-pad-top': `${previewGeom.paddingPx.top}px`,
-                            '--pn-page-pad-right': `${previewGeom.paddingPx.right}px`,
-                            '--pn-page-pad-bottom': `${previewGeom.paddingPx.bottom}px`,
-                            '--pn-page-pad-left': `${previewGeom.paddingPx.left}px`,
                           } as CSSProperties}
                         >
-                          {page.kind === 'framed' && <PageBorder settings={borderSettings} title={draft.title} pageNumber={previewGeom.isLegacy ? i + 1 : undefined} totalPages={pages.length} />}
+                          {page.kind === 'framed' && <PageBorder geometry={previewGeom} settings={borderSettings} title={draft.title} pageNumber={previewGeom.isLegacy ? i + 1 : undefined} totalPages={pages.length} />}
                           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]"
                             dangerouslySetInnerHTML={{ __html: runningHeadsHtml(previewGeom, i + 1) }} />
                           <div className="page-content">
@@ -1111,20 +1105,13 @@ export default function AINotesPage() {
                               <div
                                 className={`pn-editor-wrap${previewGeom.columns.count > 1 ? ' pn-columns' : ''}`}
                                 data-pn-columns={previewGeom.columns.count}
-                                style={{ height: '100%' }}
+                                style={columnStyle(previewGeom)}
                               >
                                 <div
                                   className="ProseMirror"
                                   contentEditable={false}
                                   dir="rtl"
                                   onClick={handlePreviewClick}
-                                  style={previewGeom.columns.count > 1 ? {
-                                    columnCount: previewGeom.columns.count,
-                                    columnGap: previewGeom.columns.gapPx,
-                                    ...(previewGeom.columns.separator
-                                      ? { columnRule: '1px solid rgba(0,0,0,0.18)' }
-                                      : {}),
-                                  } : undefined}
                                   dangerouslySetInnerHTML={{ __html: page.blocks.map((b) => b.html).join('') }}
                                 />
                               </div>

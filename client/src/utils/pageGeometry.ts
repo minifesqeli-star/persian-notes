@@ -441,3 +441,13 @@ export function pageSizeCssVars(geom: PageGeometry): Record<string, string> {
     '--pn-page-pad-left': `${geom.paddingPx.left}px`,
   };
 }
+
+/** Multicol belongs on the fixed-height writing area in every renderer. */
+export function columnStyle({ columns }: PageGeometry) {
+  return columns.count > 1 ? {
+    columnCount: columns.count,
+    columnGap: columns.gapPx + 'px',
+    columnFill: 'auto' as const,
+    columnRule: columns.separator ? '1px solid var(--page-line, rgba(0,0,0,0.12))' : undefined,
+  } : {};
+}

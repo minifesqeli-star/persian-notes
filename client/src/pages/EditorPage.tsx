@@ -65,7 +65,7 @@ import { CoverInsertModal } from '@/components/editor/CoverInsertModal';
 import { PageRangeModal } from '@/components/editor/PageRangeModal';
 import { InsertBlockModal, type InsertKind } from '@/components/editor/InsertBlockModal';
 import { eduBlocksCss, isTinted, resolveEduBlocks, DEFAULT_EDU_BLOCKS } from '@/utils/eduBlocks';
-import { elementOverridesCss } from '@/utils/elementOverrides';
+import { noteDesignCss } from '@/utils/noteDesignCss';
 import type { ExportPage } from '@/utils/pageModelExport';
 import { notesApi, tagsApi, aiApi, exportApi } from '@/api/endpoints';
 import { useCollabSession } from '@/collab/useCollabSession';
@@ -379,7 +379,7 @@ export default function EditorPage() {
       const gutter = window.innerWidth < 768 ? 20 : 24;
       const avail = el.clientWidth - gutter;
       if (avail <= 0) return;
-      const z = Math.min(1, Math.max(0.3, Math.floor((avail / pageWidthPx) * 100) / 100));
+      const z = Math.min(1, Math.max(0.05, Math.floor((avail / pageWidthPx) * 100) / 100));
       setFitZoom((prev) => (prev === z ? prev : z));
     };
     compute();
@@ -469,13 +469,9 @@ export default function EditorPage() {
     },
     [markDesignDirty]
   );
-  const eduCss = useMemo(
-    () => [
-      eduBlocksCss(eduBlocks, { prefix: '.document-pages' }),
-      eduBlocksCss(eduBlocks, { prefix: '.dark .document-pages', dark: true }),
-    ].filter(Boolean).join('\n'),
-    [eduBlocks]
-  );
+  const sheetCss = useMemo(() => noteDesignCss(
+    { ...noteDesign, eduBlocks }, { scope: '.document-pages' }
+  ), [noteDesign, eduBlocks]);
   const eduTinted = isTinted(eduBlocks);
 
   const [pages, setPages] = useState<DocPage[]>([emptyPage()]);
@@ -649,22 +645,6 @@ export default function EditorPage() {
   const noteDesignRef = useRef<Record<string, unknown> | null>(null);
   noteDesignRef.current = noteDesign && Object.keys(noteDesign).length > 0 ? (noteDesign as Record<string, unknown>) : null;
 
-  /* ── element-level design CSS (Phase 3) ─────────────────────────────
-     One style element, rewritten only when the override map changes. The
-     rules are scoped to `.ProseMirror [data-pn-el=…]`, so they can never
-     touch an unrelated element, and print builds the same rules from the
-     same function (noteDesignCss). */
-  useEffect(() => {
-    const STYLE_ID = 'pn-element-design';
-    let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
-    if (!el) {
-      el = document.createElement('style');
-      el.id = STYLE_ID;
-      document.head.appendChild(el);
-    }
-    const css = elementOverridesCss(noteDesign, { scope: '.ProseMirror' });
-    if (el.textContent !== css) el.textContent = css;
-  }, [noteDesign]);
   const saveInFlightRef = useRef(false);
 
   /* ── Centralized autosave scheduler (save/persistence.ts) ────────────
@@ -1534,8 +1514,8 @@ export default function EditorPage() {
     });
   }, [toast]);
 
-  const editorFontSize = settings?.editor.fontSize ?? 16;
-  const editorLineHeight = settings?.editor.lineHeight ?? 2;
+  const editorFontSize = noteDesign?.typography?.fontSize ?? settings?.editor.fontSize ?? 16;
+  const editorLineHeight = noteDesign?.typography?.lineHeight ?? settings?.editor.lineHeight ?? 2;
 
   /* re-run the flow when font metrics / zoom change the usable layout */
   useEffect(() => {
@@ -2358,9 +2338,9 @@ export default function EditorPage() {
         chapter,
         headerText: settings?.export.headerText ?? '',
         footerText: settings?.export.footerText ?? '',
-        bodyFontFamily: settings?.editor.fontFamily,
-        fontSizePx: settings?.editor.fontSize,
-        lineHeight: settings?.editor.lineHeight,
+        bodyFontFamily: noteDesign?.typography?.fontFamily ?? settings?.editor.fontFamily,
+        fontSizePx: editorFontSize,
+        lineHeight: editorLineHeight,
         eduCss: buildWordEduCss(eduBlocks, isTinted(eduBlocks)),
         /* ornamental page frame (قاب) → VML in the Word page header, page
            number → a real PAGE field in the footer: both repeat on every
@@ -3757,7 +3737,7 @@ export default function EditorPage() {
 
       {/* کادرهای آموزشی customization — the same generated CSS also feeds
           the print/PDF pipeline so export always mirrors the editor */}
-      <style dangerouslySetInnerHTML={{ __html: eduCss }} />
+      <style>{sheetCss}</style>
       {/* Stage 06 — کادرهای آموزشی، جلد/فهرست، وارد کردن فایل، بازهٔ صفحات and
           درج کادر/سوال are no longer floating panels: each one is mounted
           INSIDE the docked left column (see leftPanelNode above), so the canvas

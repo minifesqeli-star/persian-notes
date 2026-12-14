@@ -543,7 +543,7 @@ export function PageBorder({ settings, subject, chapter, title, pageNumber, tota
   const background = useMemo(
     () => pageBorderBackgroundStyle(settings, subject, chapter, title, pageNumber, geometry),
     // primitive deps: the settings object is re-created on every parent render
-    [settings.enabled, settings.style, settings.primaryColor, settings.secondaryColor, settings.fillColor, settings.thickness, settings.sideLabel, settings.headerLabel, subject, chapter, title, pageNumber],
+    [settings.enabled, settings.style, settings.primaryColor, settings.secondaryColor, settings.fillColor, settings.thickness, settings.sideLabel, settings.headerLabel, subject, chapter, title, pageNumber, geometry?.widthPx, geometry?.heightPx],
   );
   if (!background) return null;
 

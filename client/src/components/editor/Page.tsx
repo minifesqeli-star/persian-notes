@@ -70,7 +70,7 @@ import { InlineIcon } from '@/editor/extensions/InlineIcon';
 import { ListMarker } from '@/editor/extensions/ListMarker';
 import { PageBorder, BookletChrome } from '@/components/border/PageBorder';
 import { DEFAULT_BORDER_SETTINGS, type BorderSettings, type NoteDesign, type PageKind, type PageCoverAttrs } from '@/types';
-import { resolvePageGeometry, pageSizeCssVars } from '@/utils/pageGeometry';
+import { resolvePageGeometry, pageSizeCssVars, columnStyle } from '@/utils/pageGeometry';
 import { runningHeadsHtml } from '@/utils/runningHeads';
 import { FloatingLayer } from '@/components/editor/FloatingLayer';
 import type { FloatingElement } from '@/components/editor/FloatingLayer';
@@ -1185,7 +1185,7 @@ export const Page = memo(function PageInner({
      Geometry forces 1 column for structural page kinds, so this only activates
      where the kind supports it. */
   const columnCount = explicitLayout && pageGeometry.columns.count > 1 ? pageGeometry.columns.count : 1;
-  const columnSeparator = columnCount > 1 && pageGeometry.columns.separator;
+
 
   return (
     <div
@@ -1298,18 +1298,7 @@ export const Page = memo(function PageInner({
         <div
           className={columnCount > 1 ? 'pn-editor-wrap pn-columns' : 'pn-editor-wrap'}
           data-pn-columns={columnCount > 1 ? String(columnCount) : undefined}
-          style={{
-            '--editor-font-size': `${fontSize}px`,
-            '--editor-line-height': String(lineHeight),
-            ...(columnCount > 1
-              ? {
-                  columnCount,
-                  columnGap: `${pageGeometry.columns.gapPx}px`,
-                  columnFill: 'auto' as const,
-                  columnRule: columnSeparator ? '1px solid var(--page-line, rgba(0,0,0,0.12))' : undefined,
-                }
-              : {}),
-          } as CSSProperties}
+          style={columnStyle(pageGeometry)}
         >
           <EditorContent editor={editor} />
         </div>

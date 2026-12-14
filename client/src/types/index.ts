@@ -459,6 +459,8 @@ export interface AppliedOperation {
 }
 
 export interface DesignMeta {
+  styleBase?: Record<string, string | number | boolean>;
+  styleSource?: 'theme' | 'preset';
   history?: DesignHistoryEntry[];
   appliedOperations?: AppliedOperation[];
   lastRevision?: number;

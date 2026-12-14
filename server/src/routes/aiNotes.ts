@@ -428,7 +428,10 @@ router.post(
     const sections = sanitizeSections(draft.sections);
     if (!sections.length) throw new ApiError(422, 'این پیش‌نویس محتوای قابل‌استفاده‌ای ندارد.');
 
-    const noteDesign = sanitizeNoteDesign(data.noteDesign);
+    const noteDesign = sanitizeNoteDesign(data.noteDesign ?? data.doc?.noteDesign);
+    if (data.noteDesign && (!noteDesign || (data.noteDesign.layout && !noteDesign.layout))) {
+      throw new ApiError(400, 'طراحی صفحه معتبر نیست.');
+    }
     let content: Record<string, unknown>;
     if (data.doc) {
       const check = validateGeneratedDoc(data.doc);
@@ -446,6 +449,7 @@ router.post(
         ...(cloneGeneratedDoc(data.doc as unknown as DocNode) as unknown as Record<string, unknown>),
         floatingElements: [],
       };
+      delete content.noteDesign;
       if (noteDesign) content.noteDesign = noteDesign;
     } else {
       content = sectionsToNoteContent(sections, noteDesign);

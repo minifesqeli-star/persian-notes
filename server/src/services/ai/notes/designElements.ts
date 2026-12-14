@@ -178,6 +178,16 @@ export function sanitizeOverrides(input: unknown): Record<string, unknown> | und
 export function sanitizeDesignMeta(input: unknown): Record<string, unknown> | undefined {
   if (!isRecord(input)) return undefined;
   const out: Record<string, unknown> = {};
+  // Local provenance only. Never authorize a write based on this hint.
+  if (isRecord(input.styleBase)) {
+    const entries = Object.entries(input.styleBase).filter(([key, value]) =>
+      /^(border|colors|typography|typographyExtra|eduBlocks|components)(\.[a-z][a-z0-9-]{0,40}){1,2}$/i.test(key) &&
+      !key.split('.').some(k => k in Object.prototype) &&
+      ((typeof value === 'string' && value.length <= 120) || typeof value === 'boolean' || Number.isFinite(value))
+    ).slice(0, 900);
+    if (entries.length) out.styleBase = Object.fromEntries(entries);
+    if (input.styleSource === 'theme' || input.styleSource === 'preset') out.styleSource = input.styleSource;
+  }
   if (Array.isArray(input.history)) {
     const history = input.history
       .filter(isRecord)

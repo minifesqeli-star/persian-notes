@@ -18,6 +18,7 @@
    Oversized atomic blocks are placed alone and reported; nothing is dropped.
    ════════════════════════════════════════════════════════════════════════ */
 
+import { CALLOUT_KINDS, type CalloutKind } from '@/editor/extensions/blocks';
 import type { NoteDesign } from '@/types';
 import { docJsonToHtml } from './staticSchema';
 import { noteDesignCss, resolveNoteTypography } from './noteDesignCss';
@@ -598,6 +599,12 @@ export function paginateAiDoc(
     if (!n?.type) return false;
     const auto = n.type === 'pageBreak' && (n.attrs as Record<string, unknown> | undefined)?.auto === true;
     return !auto;
+  }).map(n => {
+    // Static renderHTML supplies the label. Persist it so the editable title
+    // has exactly the same text and height even after the first save.
+    if (n.type !== 'calloutBlock' || n.attrs?.title) return n;
+    const label = CALLOUT_KINDS[(n.attrs?.kind ?? 'important') as CalloutKind]?.label;
+    return label ? { ...n, attrs: { ...n.attrs, title: label } } : n;
   });
   const kind = options.pageKind ?? 'framed';
   const bounds = pageContentBounds(kind);

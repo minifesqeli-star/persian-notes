@@ -6,18 +6,19 @@
    preserved, an equal value is not rewritten (re-applying is idempotent),
    and properties that the preset does not name are never deleted.
 
-   Element overrides, constraints, designMeta and provenance are outside the
-   preset's reach and are carried over untouched.
+   Track the last machine-written values locally on each document.
+   Element overrides and hard constraints never come from the preset.
    ════════════════════════════════════════════════════════════════════════ */
 
 import type { NoteDesign, OverridePolicy } from '../types';
 import { notePresetById, type NotePreset } from '../theme/notePresets';
-import { effectiveConstraint, overridePolicyOf } from './designConstraints';
+import { PROPERTY_BY_NAME } from '../theme/designCatalog';
+import { effectiveConstraint, matchForbiddenStyle, overridePolicyOf } from './designConstraints';
 
 export interface PresetMergeWarning {
   path: string;
   property: string;
-  reason: 'locked' | 'manual';
+  reason: 'locked' | 'manual' | 'forbidden';
 }
 
 export interface PresetMergeResult {
@@ -29,6 +30,9 @@ export interface PresetMergeResult {
 
 /** map a design path (`typography.textColor`) to the catalog property name */
 export function propertyOfPath(path: string): string {
+  if (path.startsWith('eduBlocks.fillColors.')) return 'backgroundColor';
+  if (path.startsWith('eduBlocks.titleColors.')) return 'textColor';
+  if (path.startsWith('eduBlocks.accentColors.')) return 'accentColor';
   const key = path.split('.').pop() ?? path;
   const aliases: Record<string, string> = {
     primaryColor: 'borderColor',
@@ -64,6 +68,11 @@ export function flattenDesign(design: NoteDesign | null | undefined): Record<str
     const value = (design as Record<string, unknown>)[section];
     if (!isRecord(value)) continue;
     for (const [key, entry] of Object.entries(value)) {
+      if (section === 'eduBlocks' && ['fillColors','titleColors','accentColors','hideIcons'].includes(key) && isRecord(entry)) {
+        for (const [family, item] of Object.entries(entry)) {
+          if (typeof item === 'string' || typeof item === 'boolean') out[`eduBlocks.${key}.${family}`] = item;
+        }
+      }
       if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean') {
         out[`${section}.${key}`] = entry;
       }
@@ -105,14 +114,6 @@ function setPath(design: NoteDesign, path: string, value: string | number | bool
   cursor[parts[parts.length - 1]] = value;
 }
 
-/** does the current value differ from what the note's claimed preset says? */
-function isManualValue(current: NoteDesign, path: string, preset: NotePreset): boolean {
-  const currentPreset = notePresetById(current.preset);
-  const base = flattenDesign(currentPreset.design)[path];
-  const value = flattenDesign(current)[path];
-  return value !== base;
-}
-
 /**
  * Merge `preset` into `current`. The input object is never mutated.
  */
@@ -127,16 +128,19 @@ export function mergePreset(
   const base = clone(current ?? {});
   const policy = options.policy ?? overridePolicyOf(base);
   const incoming = flattenDesign(targetPreset.design);
+  const previous = flattenDesign(notePresetById(base.preset).design);
+  const baseline = { ...base.designMeta?.styleBase };
   const kept: string[] = [];
   const warnings: PresetMergeWarning[] = [];
   const applied: string[] = [];
 
   for (const [path, value] of Object.entries(incoming)) {
+    if (path.split('.').some(k => !/^[a-z][a-z0-9-]*$/i.test(k) || k in Object.prototype)) continue;
     const property = propertyOfPath(path);
     const component = path.startsWith('components.') ? path.split('.')[1] : undefined;
 
     const constraint = effectiveConstraint(base, component ? 'component' : 'document', component, property);
-    if (constraint.locked) {
+    if (constraint.locked || policy === 'locked' || overridePolicyOf(base) === 'locked') {
       kept.push(path);
       warnings.push({ path, property, reason: 'locked' });
       continue;
@@ -145,7 +149,13 @@ export function mergePreset(
     const existing = getPath(base, path);
     if (existing === value) continue;
 
-    const manual = isManualValue(base, path, targetPreset);
+    const spec = PROPERTY_BY_NAME[property];
+    if (spec && matchForbiddenStyle(spec, value, constraint.forbidden)) {
+      kept.push(path);
+      warnings.push({ path, property, reason: 'forbidden' });
+      continue;
+    }
+    const manual = existing !== undefined && existing !== (baseline[path] ?? previous[path]);
     if (manual) {
       /* policy `open` lets a theme/preset replace a manual value; the default
          keeps it. An element override is never touched either way. */
@@ -157,10 +167,14 @@ export function mergePreset(
     }
 
     setPath(base, path, value);
+    baseline[path] = value;
     applied.push(path);
   }
 
-  base.preset = targetPreset.id;
+  if (policy !== 'locked' && overridePolicyOf(base) !== 'locked') {
+    base.preset = targetPreset.id;
+    if (applied.length) base.designMeta = { ...base.designMeta, styleBase: baseline, styleSource: options.source ?? 'preset' };
+  }
   return { design: base, kept, warnings, applied };
 }
 

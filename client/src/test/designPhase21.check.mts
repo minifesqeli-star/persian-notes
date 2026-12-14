@@ -149,5 +149,13 @@ ok(mayOverride({ design: openPolicy, scope: 'document', property: 'textColor', s
 ok(mayOverride({ design: openPolicy, scope: 'document', property: 'textColor', source: 'theme', manual: true }), 'theme may change a manual value under open');
 ok(!mayOverride({ design: { constraints: { version: 1 } }, scope: 'document', property: 'textColor', source: 'theme', manual: true }), 'default policy protects a manual value from a theme');
 
+const colorful = mergePreset(educational, designFromPreset('colorful'));
+eq(colorful.design.eduBlocks?.fillColors?.definition, '#6d28d9', 'nested colors are applied');
+const blocked = { ...educational, ...lockedPolicy };
+eq(JSON.stringify(mergePreset(blocked, exam).design), JSON.stringify(blocked), 'locked policy blocks the entire preset');
+const firstTheme = mergePreset(educational, { typography: { fontSize: 18 } }, {source:'theme'}).design;
+const secondTheme = mergePreset(firstTheme, { typography: { fontSize: 20 } }, {source:'theme'}).design;
+eq(secondTheme.typography?.fontSize, 20, 'a previous theme value is not manual');
+eq(mergePreset({...secondTheme, typography:{ fontSize: 19 }}, exam).design.typography?.fontSize, 19, 'manual edit after a theme survives');
 console.log(`designPhase21: ${checks - failures}/${checks} checks passed`);
 if (failures > 0) throw new Error(`${failures} Phase 2.1 client check(s) failed`);

@@ -11,9 +11,10 @@ import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
 import { DEFAULT_NOTE_PRESET_ID, designFromPreset } from '@/theme/notePresets';
+import { useDesignFont } from '@/components/ai/useDesignFont';
 import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { runningHeadsHtml } from '@/utils/runningHeads';
-import { resolvePageGeometry } from '@/utils/pageGeometry';
+import { pageSizeCssVars, columnStyle, resolvePageGeometry } from '@/utils/pageGeometry';
 import { mergePreset } from '@/utils/presetMerge';
 import {
   audioBufferToWavBlob,
@@ -87,7 +88,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
   const [rawDoc, setRawDoc] = useState<Record<string, unknown> | null>(null);
 
   /* ── Step 4: Theme & Presets ───────────────────────────────────────── */
-  const [noteDesign, setNoteDesign] = useState<NoteDesign>(() => initialWizardDesign(designFromPreset(DEFAULT_NOTE_PRESET_ID)));
+  const [noteDesign, setNoteDesign] = useState<NoteDesign>(() => initialWizardDesign(settings?.ai?.defaultNoteDesign ?? designFromPreset(DEFAULT_NOTE_PRESET_ID)));
   const [pageIdx, setPageIdx] = useState(0);
 
   /* ── Commit ────────────────────────────────────────────────── */
@@ -457,15 +458,17 @@ export function VoiceToNoteStudio({ active, onMode }: {
     if (active) applyNoteDesignStyle(noteDesign);
   }, [noteDesign, active]);
 
+  const fontReady = useDesignFont(noteDesign);
   const layout = useMemo(() => {
-    if (!active || step !== 'preview' || !rawDoc) return null;
+    if (!fontReady || !active || step !== 'preview' || !rawDoc) return null;
     return paginateAiDoc(rawDoc, {
       design: noteDesign,
       pageKind: 'framed',
       maxPages: 200,
     });
-  }, [rawDoc, noteDesign, active, step]);
+  }, [rawDoc, noteDesign, active, step, fontReady]);
 
+  const overflow = layout?.warnings.some(w => w.code === 'oversized_block' || w.code === 'page_limit');
   const previewPages = useMemo(() => {
     if (!layout) return [];
     const nodes = Array.isArray(layout.doc.content)
@@ -505,13 +508,12 @@ export function VoiceToNoteStudio({ active, onMode }: {
   const activePage = previewPages[Math.min(pageIdx, Math.max(0, previewPages.length - 1))] ?? null;
   const activeBorder: BorderSettings = {
     ...DEFAULT_BORDER_SETTINGS,
-    ...(settings?.border ?? {}),
-    ...(noteDesign.border ?? {}),
+    ...(noteDesign.border ?? settings?.border ?? {}),
   };
 
   /* ── Commit ─────────────────────────────────────────────────── */
   const commitAndOpenEditor = async () => {
-    if (!draft || !layout) return;
+    if (!draft || !layout || overflow) return;
     setCommitting(true);
     try {
       const res = await aiNotesApi.commit({
@@ -922,37 +924,18 @@ export function VoiceToNoteStudio({ active, onMode }: {
             {activePage ? (
               <div ref={paperHost} className="overflow-x-auto rounded-xl bg-surface-2 p-4">
                 <div
-                  className="pn-note-design relative mx-auto bg-white text-ink-900 shadow-card"
-                  style={{
-                    width: previewGeom.widthPx,
-                    height: previewGeom.heightPx,
-                    zoom: scale,
-                    '--pn-page-pad-top': `${previewGeom.paddingPx.top}px`,
-                    '--pn-page-pad-right': `${previewGeom.paddingPx.right}px`,
-                    '--pn-page-pad-bottom': `${previewGeom.paddingPx.bottom}px`,
-                    '--pn-page-pad-left': `${previewGeom.paddingPx.left}px`,
-                  } as CSSProperties}
+                  className="pn-note-design page-paper page-framed mx-auto"
+                  style={{ ...pageSizeCssVars(previewGeom), zoom: scale, marginBlock: 0 } as CSSProperties}
                 >
-                  <PageBorder settings={activeBorder} title={title || draft?.title} pageNumber={previewGeom.isLegacy ? pageIdx + 1 : undefined} totalPages={previewPages.length} />
+                  <PageBorder geometry={previewGeom} settings={activeBorder} title={title || draft?.title} pageNumber={previewGeom.isLegacy ? pageIdx + 1 : undefined} totalPages={previewPages.length} />
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]"
                     dangerouslySetInnerHTML={{ __html: runningHeadsHtml(previewGeom, pageIdx + 1) }} />
-                  <div
-                    className="ProseMirror relative z-10"
-                    style={{
-                      height: '100%',
-                      paddingTop: previewGeom.paddingPx.top,
-                      paddingRight: previewGeom.paddingPx.right,
-                      paddingBottom: previewGeom.paddingPx.bottom,
-                      paddingLeft: previewGeom.paddingPx.left,
-                      ...(previewGeom.columns.count > 1 ? {
-                        columnCount: previewGeom.columns.count,
-                        columnGap: previewGeom.columns.gapPx,
-                        columnFill: 'auto' as const,
-                        ...(previewGeom.columns.separator ? { columnRule: '1px solid rgba(0,0,0,0.18)' } : {}),
-                      } : {}),
-                    }}
-                    dangerouslySetInnerHTML={{ __html: activePage.html }}
-                  />
+                  <div className="page-content">
+                    <div className={previewGeom.columns.count > 1 ? 'pn-editor-wrap pn-columns' : 'pn-editor-wrap'}
+                      style={columnStyle(previewGeom)}>
+                      <div className="ProseMirror" dir="rtl" dangerouslySetInnerHTML={{ __html: activePage.html }} />
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -993,7 +976,8 @@ export function VoiceToNoteStudio({ active, onMode }: {
           <div className="luna-actions luna-save">
             <strong className="break-words">{title || draft?.title} · {faDigits(previewPages.length)} صفحه</strong>
             <div className="flex flex-wrap gap-2">
-              <ButtonWithSpinner loading={committing} disabled={busy || !designValid || !draft || !layout}
+               {overflow && <p role="alert">محتوا در این اندازه جا نمی‌شود. ابعاد یا تعداد ستون‌ها را تغییر دهید.</p>}
+              <ButtonWithSpinner loading={committing} disabled={busy || !designValid || !draft || !layout || overflow}
                 onClick={() => void commitAndOpenEditor()}>
                 ذخیره و ورود به ویرایشگر
               </ButtonWithSpinner>
