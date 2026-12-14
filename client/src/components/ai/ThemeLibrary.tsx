@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { themeApi, type DesignTheme } from '@/api/designThemes';
 import { Button, Modal, Spinner } from '@/components/ui';
-import { AddIcon, CopyIcon, DisketteIcon, MagnifierIcon, MenuDotsIcon, PaletteIcon,
+import { HistoryIcon, AddIcon, CopyIcon, DisketteIcon, MagnifierIcon, MenuDotsIcon, PaletteIcon,
   Pen2Icon, RestartIcon, StarIcon, TrashBinMinimalisticIcon, UndoLeftIcon } from '@/components/icons';
 import { useApp } from '@/store/AppProvider';
 import type { NoteDesign, PageKind } from '@/types';
@@ -20,7 +20,7 @@ const labels: Record<ThemePart, string> = {
 const modes = {
   save:'ذخیرهٔ طراحی فعلی', manage:'مدیریت تم', rename:'ویرایش مشخصات', copy:'ساخت کپی مستقل',
   update:'جایگزینی با طراحی فعلی', remove:'حذف تم', apply:'پیش‌نمایش تم',
-  reset:'بازگردانی تم به سبک اولیه',
+  history:'تاریخچهٔ تم', restore:'بازیابی نسخه', reset:'بازگردانی تم به سبک اولیه',
 };
 type Mode = keyof typeof modes;
 export interface LibraryProps extends PreviewContext {
@@ -47,6 +47,8 @@ export function ThemeLibrary({ design, onApply, kinds, children, draftDoc, fixed
   const [error,setError] = useState('');
   const [mode,setMode] = useState<Mode>();
   const [item,setItem] = useState<DesignTheme>();
+  const [history,setHistory] = useState<DesignTheme[]>([]);
+  const [past,setPast] = useState<DesignTheme>();
   const [name,setName] = useState('');
   const [description,setDescription] = useState('');
   const [search,setSearch] = useState(false);
@@ -85,12 +87,20 @@ export function ThemeLibrary({ design, onApply, kinds, children, draftDoc, fixed
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };
+  const showHistory = async (target: DesignTheme) => {
+    begin('history',target);
+    setBusy(true);setHistory([]);
+    try { setHistory((await themeApi.history(target)).history); }
+    catch (e) {setError((e as Error).message);}
+    finally {setBusy(false);}
+  };
   const save = () => {
     const data = { name:name.trim(), description, design:extractTheme(design,opts.includeText),
       includeText:opts.includeText, constraints:opts.includeLocks ? locks : undefined };
     return run(async () => {
       if (mode === 'save') return themeApi.create(data);
       if (!item) return;
+      if (mode === 'restore' && past) return themeApi.restore(item,past.version);
       if (mode === 'copy') return themeApi.copy(item,name);
       if (mode === 'rename') return themeApi.update(item,{name,description});
       if (mode === 'update') return themeApi.update(item,data);
@@ -139,10 +149,10 @@ export function ThemeLibrary({ design, onApply, kinds, children, draftDoc, fixed
       {loading ? <Spinner/> : error && !mode ? <div role="alert">{error} <button type="button" onClick={retry}>تلاش دوباره</button></div>
         : filtered.length ? <div className="nt-grid">
           {filtered.map(t=><div key={t._id} className="nt-card">
-            <button type="button" className="nt-pick" onClick={()=>begin('apply',t)}>
+            <button type="button" className="nt-pick" disabled={t.compatible===false} onClick={()=>begin('apply',t)}>
               <div className="nt-thumb"><Sample design={t.design} small/></div>
               <strong className="truncate">{t.name}</strong>
-              <small>{isDefault(t) ? 'پیش‌فرض' : 'نسخهٔ ' + faDigits(t.version)}</small>
+              <small>{t.compatible===false ? 'ناسازگار' : isDefault(t) ? 'پیش‌فرض' : 'نسخهٔ ' + faDigits(t.version)}</small>
             </button>
             <button type="button" className="nt-icon" aria-label={'مدیریت ' + t.name} onClick={()=>begin('manage',t)}><MenuDotsIcon/></button>
           </div>)}
@@ -157,14 +167,29 @@ export function ThemeLibrary({ design, onApply, kinds, children, draftDoc, fixed
         {item && !metadata && <div><h3 className="break-words font-bold">{item.name}</h3>
           {item.description && <p className="break-words text-xs">{item.description}</p>}</div>}
         {mode === 'manage' && item && <div className="nt-menu">
+          {item.compatible!==false && <>
           <button type="button" onClick={()=>begin('apply',item)}><PaletteIcon/>پیش‌نمایش و اعمال</button>
           <button type="button" onClick={()=>begin('rename',item)}><Pen2Icon/>ویرایش نام و توضیحات</button>
           <button type="button" onClick={()=>begin('update',item)}><DisketteIcon/>به‌روزرسانی با طراحی فعلی</button>
           <button type="button" onClick={()=>begin('copy',item)}><CopyIcon/>کپی مستقل</button>
           <button type="button" onClick={()=>setDefault(item)}><StarIcon/>پیش‌فرض جزوه‌های جدید</button>
           <button type="button" onClick={()=>begin('reset',item)}><RestartIcon/>بازگردانی سبک اولیه</button>
+          <button type="button" onClick={()=>showHistory(item)}><HistoryIcon/>تاریخچه و بازیابی</button>
+          </>}
           <button type="button" className="text-red-600" onClick={()=>begin('remove',item)}><TrashBinMinimalisticIcon/>حذف تم</button>
         </div>}
+        {mode==='history' && <div className="nt-menu">
+          <p>تا ۳۰ نسخهٔ قبلی نگهداری می‌شود. بازیابی یک نسخهٔ جدید می‌سازد.</p>
+          {busy ? <Spinner/> : history.length===0 ? <p>هنوز نسخهٔ قبلی وجود ندارد.</p> :
+            history.map(h=><button key={h.version} type="button" disabled={h.compatible===false}
+              onClick={()=>{setPast(h);setMode('restore');}}>
+              <span className="w-12 shrink-0"><Sample small design={h.design}/></span>
+              <span>نسخهٔ {faDigits(h.version)} · {h.name}<br/>{h.compatible===false ? 'ناسازگار' : new Date(h.updatedAt).toLocaleString('fa-IR')}</span>
+            </button>)}
+        </div>}
+        {mode==='restore' && past && <>
+          <Sample design={past.design}/><p>نسخهٔ {faDigits(past.version)} با نام «{past.name}» بازیابی می‌شود. جزوه‌های قبلی تغییری نمی‌کنند.</p>
+        </>}
         {metadata && <>
           <label>نام تم<input autoFocus type="text" maxLength={72} placeholder="مثلاً مرور زیست" value={name} onChange={e=>setName(e.target.value)}/></label>
           {mode !== 'copy' && <label>توضیحات (اختیاری)<input type="text" maxLength={256} value={description} onChange={e=>setDescription(e.target.value)}/></label>}
@@ -176,8 +201,8 @@ export function ThemeLibrary({ design, onApply, kinds, children, draftDoc, fixed
         </>}
         {(mode === 'remove' || mode === 'update' || mode === 'reset') &&
           <p>این تغییر فقط در کتابخانه انجام می‌شود. ظاهر جزوه‌های قبلی دست‌نخورده می‌ماند.</p>}
-        {mode && mode !== 'manage' && mode !== 'apply' && <Button variant={mode === 'remove'?'danger':'primary'}
-          onClick={save} disabled={!name.trim()}>{mode === 'remove' ? 'تأیید حذف' : 'ذخیرهٔ تم'}</Button>}
+        {mode && mode !== 'manage' && mode !== 'history' && mode !== 'apply' && <Button variant={mode === 'remove'?'danger':'primary'}
+          onClick={save} disabled={!name.trim()}>{mode==='restore'?'تأیید بازیابی':mode === 'remove' ? 'تأیید حذف' : 'ذخیرهٔ تم'}</Button>}
         {plan && item && <>
           <ThemeComparison before={design} after={plan.design} draftDoc={draftDoc} fixedSheets={fixedSheets}/>
           <div className="nt-switch">

@@ -13,6 +13,7 @@ export interface DesignTheme extends ThemeInput {
   _id: string;
   version: number;
   schemaVersion: number;
+  compatible?: boolean;
   basedOnPreset?: string;
   updatedAt: string;
 }
@@ -25,6 +26,9 @@ export const themeApi = {
     api<Result>(path + '/' + theme._id, { method: 'PATCH', body: { ...patch, version: theme.version } }),
   copy: (theme: DesignTheme, name: string) => api<Result>(path + '/' + theme._id + '/duplicate',
     { method: 'POST', body: { name, version: theme.version } }),
+  history: (t:DesignTheme) => api<{history:DesignTheme[]}>(path + '/' + t._id + '/history'),
+  restore: (t:DesignTheme, restoreVersion:number) => api<Result>(path + '/' + t._id + '/restore',
+    { method:'POST',body:{version:t.version,restoreVersion} }),
   remove: (theme: DesignTheme) => api<void>(path + '/' + theme._id,
     { method: 'DELETE', body: { version: theme.version } }),
 };

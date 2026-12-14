@@ -60,3 +60,23 @@ test('accepts header text by explicit choice and rejects empty designs', async (
   const result = await request(app).post(path).set('Authorization', owner).send({...input,includeText:true}).expect(201);
   assert.equal(result.body.theme.design.layout.header.text, 'private');
 });
+
+test('revision snapshots are private, restorable and never overwrite a concurrent change',async()=>{
+  const {body:{theme}} = await request(app).post(path).set('Authorization',owner).send(input).expect(201);
+  const url = path + '/' + theme._id;
+  await request(app).patch(url).set('Authorization',owner)
+    .send({...input,name:'second',version:1,design:{typography:{fontSize:14}}}).expect(200);
+  await request(app).get(url+'/history').set('Authorization',other).expect(404);
+  const {body:{history}} = await request(app).get(url+'/history').set('Authorization',owner).expect(200);
+  assert.equal(history[0].version,1);
+  const restore = () => request(app).post(url+'/restore').set('Authorization',owner).send({version:2,restoreVersion:1});
+  const restored = await restore(); assert.equal(restored.status,200,JSON.stringify(restored.body));
+  assert.equal(restored.body.theme.version,3);
+  assert.equal(restored.body.theme.name,input.name);
+  assert.equal(restored.body.theme.design.typography.fontSize,18);
+  await restore().expect(409);
+  await request(app).patch(url).set('Authorization',owner)
+    .send({...input,version:3,design:{designVersion:9,typography:{fontSize:15}}}).expect(422);
+  const result = await request(app).get(url+'/history').set('Authorization',owner).expect(200);
+  assert.equal(result.body.history.length,2);
+});
