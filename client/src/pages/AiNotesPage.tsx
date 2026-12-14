@@ -255,7 +255,7 @@ function ColorField({
 function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.71875rem] text-ink-600 md:min-h-0 dark:text-ink-300">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-accent-600" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-ink-700 dark:accent-ink-300" />
       {label}
     </label>
   );
@@ -1144,7 +1144,7 @@ export default function AINotesPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h2 className="flex items-center gap-1.5 text-[0.8125rem] font-bold text-ink-900 dark:text-ink-100">
-                        <PaletteIcon className="h-4 w-4 text-accent-600" aria-hidden="true" /> استودیوی طراحی
+                        <PaletteIcon className="h-4 w-4 text-ink-500 dark:text-ink-400" aria-hidden="true" /> استودیوی طراحی
                       </h2>
                       <p className="mt-0.5 text-[0.65625rem] leading-4 text-ink-400">تغییرات ظاهری فقط همین جزوه را عوض می‌کند.</p>
                     </div>
@@ -1367,7 +1367,7 @@ export default function AINotesPage() {
                         </p>
                       ) : (
                         <>
-                          <div className="rounded-lg bg-accent-600/10 px-3 py-2 text-[0.6875rem] leading-5">
+                          <div className="rounded-lg bg-surface-2 px-3 py-2 text-[0.6875rem] leading-5 dark:bg-surface-3">
                             <span className="block font-semibold text-ink-800 dark:text-ink-100">{blockLabel(selectedNode)}</span>
                             {blockTitle(selectedNode) && <span className="block truncate text-ink-500 dark:text-ink-400">{blockTitle(selectedNode)}</span>}
                             <span className="mt-0.5 block text-[0.625rem] text-ink-400">فقط همین کادر — برای همهٔ کادرهای این نوع از تب «کادرها» استفاده کنید.</span>

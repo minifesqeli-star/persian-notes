@@ -469,7 +469,7 @@ export default function NoteDesignStage({
                         aria-pressed={selected}
                         onClick={() => settle(selectPageSizePreset(layout, s.id))}
                         className={`min-h-9 rounded-lg px-3 text-[0.75rem] font-semibold transition ${
-                          selected ? 'bg-accent-600 text-white' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
+                          selected ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
                         }`}
                       >
                         {s.label}
@@ -481,7 +481,7 @@ export default function NoteDesignStage({
                     aria-pressed={layout.size.preset === 'custom'}
                     onClick={() => settle(selectPageSizePreset(layout, 'custom'))}
                     className={`min-h-9 rounded-lg px-3 text-[0.75rem] font-semibold transition ${
-                      layout.size.preset === 'custom' ? 'bg-accent-600 text-white' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
+                      layout.size.preset === 'custom' ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
                     }`}
                   >
                     سفارشی
@@ -503,7 +503,7 @@ export default function NoteDesignStage({
                         aria-pressed={selected}
                         onClick={() => settle(selectOrientation(layout, o.id))}
                         className={`min-h-9 rounded-lg px-3 text-[0.75rem] font-semibold transition ${
-                          selected ? 'bg-accent-600 text-white' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
+                          selected ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
                         }`}
                       >
                         {o.label}
@@ -669,7 +669,7 @@ export default function NoteDesignStage({
                     aria-pressed={selected}
                     onClick={() => settle(updateColumns(layout, { count: n }))}
                     className={`min-h-9 rounded-lg px-3 text-[0.75rem] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                      selected ? 'bg-accent-600 text-white' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
+                      selected ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'bg-surface-2 text-ink-600 hover:bg-surface-3 dark:bg-surface-3 dark:text-ink-300'
                     }`}
                   >
                     {faDigits(n)} ستون
