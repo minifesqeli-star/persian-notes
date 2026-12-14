@@ -26,30 +26,30 @@ export function NoteCard({ note, onTrash, onRestore, onDelete, onManage }: {
     .filter(Boolean);
 
   return (
-    <div className="pn-glass-panel group relative flex flex-col overflow-hidden rounded-2xl shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-accent-hover">
+    <div className="pn-note-card pn-glass-panel group relative flex flex-col overflow-hidden rounded-2xl shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-accent-hover">
       {/* ── first-page preview ── */}
-      <div className="relative flex h-[150px] items-center justify-center overflow-hidden bg-ink-50 dark:bg-surface-2/70">
+      <div className="pn-note-cover relative flex h-[150px] items-center justify-center overflow-hidden bg-ink-50 dark:bg-surface-2/70">
         <div className="pn-card-thumb transition-transform duration-200 group-hover:scale-[1.045]">
           <NoteThumb note={note} width={98} />
         </div>
         {note.favorite && (
           <span className="absolute right-2 top-2 text-amber-500 drop-shadow" aria-label="علاقه‌مندی"><StarBoldIcon className="h-4 w-4" aria-hidden="true" /></span>
         )}
-        {onManage && (
-          <button
-            type="button"
-            onClick={() => onManage(note)}
-            title="شخصی‌سازی و مدیریت"
-            aria-label="شخصی‌سازی و مدیریت جزوه"
-            className="absolute left-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-lg border border-ink-200/70 bg-white/85 text-ink-500 shadow-sm backdrop-blur transition-all duration-150 hover:border-accent-500 hover:text-accent-700 focus-visible:opacity-100 md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 dark:border-ink-700 dark:bg-surface-3/85 dark:text-ink-300"
-          >
-            <SettingsMinimalisticIcon className="h-4 w-4" />
-          </button>
-        )}
       </div>
+      {onManage && (
+        <button
+          type="button"
+          onClick={() => onManage(note)}
+          title="شخصی‌سازی و مدیریت"
+          aria-label="شخصی‌سازی و مدیریت جزوه"
+          className="pn-note-manage absolute left-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-lg border border-ink-200/70 bg-white/85 text-ink-500 shadow-sm backdrop-blur transition-all duration-150 hover:border-accent-500 hover:text-accent-700 focus-visible:opacity-100 md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 dark:border-ink-700 dark:bg-surface-3/85 dark:text-ink-300"
+        >
+          <SettingsMinimalisticIcon className="h-4 w-4" />
+        </button>
+      )}
 
       {/* ── body ── */}
-      <div className="flex grow flex-col p-4">
+      <div className="pn-note-body min-w-0 flex grow flex-col p-4">
         <div className="flex items-start justify-between gap-2">
           <Link to={`/editor/${note._id}`} className="min-w-0 after:absolute after:inset-0 after:content-['']">
             <h3 className="truncate text-sm font-semibold text-ink-900 group-hover:text-ink-600 dark:text-white dark:group-hover:text-ink-300">
@@ -72,7 +72,7 @@ export function NoteCard({ note, onTrash, onRestore, onDelete, onManage }: {
           </span>
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t border-ink-100 pt-2 text-[0.6875rem] text-ink-400 dark:border-ink-800 dark:text-ink-500">
+        <div className="pn-note-footer mt-auto flex flex-wrap items-center justify-between border-t border-ink-100 pt-2 text-[0.6875rem] text-ink-400 dark:border-ink-800 dark:text-ink-500">
           <span className="mt-2">آخرین ویرایش: {relativeTime(note.updatedAt)}</span>
           <span className="mt-2 flex items-center gap-1">
             {onTrash && !note.trashed && (

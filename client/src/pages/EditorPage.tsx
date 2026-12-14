@@ -535,6 +535,10 @@ export default function EditorPage() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+  // Rotating into a phone layout must not turn the desktop rail into a blocking drawer.
+  useEffect(() => {
+    if (isPhone) setPagesBarOpen(false);
+  }, [isPhone]);
   const [pageThumbs, setPageThumbs] = useState<Record<string, string>>({});
   const pageRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -2663,13 +2667,14 @@ export default function EditorPage() {
   }, []);
   focusPageEditorRef.current = focusPageEditor;
   const selectPageFromSidebar = useCallback((pageId: string) => {
+    if (isPhone) setPagesBarOpen(false);
     if (pageId === activePageIdRef.current) { scrollToPageEl(pageId); focusPageEditor(pageId); return; }
     activePageIdRef.current = pageId; // sync refs synchronously — the effect below also runs
     pendingFlowSelectionRef.current = null; // never let a queued engine caret fight the user's pick
     setActivePageId(pageId);
     scrollToPageEl(pageId);
     focusPageEditor(pageId);
-  }, [focusPageEditor]);
+  }, [focusPageEditor, isPhone]);
   /* add-page sidebar flow: the new editor mounts with the caret still on
      the OLD page — the user's next keystrokes would land there (observed:
      PAGE-ONE/TWO/THREE all typed into p1). Focus the new page as soon as

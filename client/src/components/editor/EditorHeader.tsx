@@ -110,15 +110,15 @@ export function EditorHeader({
           <span className="hidden xl:inline">{penOpen ? 'خروج از قلم' : 'جزوه‌ها'}</span>
         </button>
 
-        {fileMenuSlot && <div className="hidden shrink-0 sm:flex">{fileMenuSlot}</div>}
+        {fileMenuSlot && <div className="hidden shrink-0 md:flex">{fileMenuSlot}</div>}
 
-        <span className="hidden h-4 w-px shrink-0 bg-ink-200/75 sm:inline-block dark:bg-ink-700" aria-hidden="true" />
+        <span className="hidden h-4 w-px shrink-0 bg-ink-200/75 md:inline-block dark:bg-ink-700" aria-hidden="true" />
 
         <div
           role="tablist"
           aria-label="بخش‌های ویرایشگر"
           onKeyDown={onTabKeyDown}
-          className="pn-hscroll flex min-w-0 items-center gap-0.5 rounded-xl bg-ink-100/85 p-0.5 dark:bg-surface-2"
+          className="pn-hscroll hidden md:flex min-w-0 items-center gap-0.5 rounded-xl bg-ink-100/85 p-0.5 dark:bg-surface-2"
         >
           {MODE_TABS.map((t, index) => {
             const Icon = t.icon;
@@ -147,9 +147,9 @@ export function EditorHeader({
       </div>
 
       {/* 2. Center: the note title (the page count stays in the footer) */}
-      <div className="flex min-w-0 flex-1 items-center justify-center px-1">
+      <div className="pn-editor-title flex min-w-0 flex-1 items-center justify-center px-1">
         {readOnly ? (
-          <span className="max-w-[280px] truncate text-[0.8125rem] font-semibold text-ink-800 dark:text-ink-100">
+          <span className="min-w-0 max-w-[280px] truncate text-[0.8125rem] font-semibold text-ink-800 dark:text-ink-100">
             {title || 'جزوه بدون عنوان'}
           </span>
         ) : (
@@ -159,7 +159,7 @@ export function EditorHeader({
             onChange={(e) => onTitleChange(e.target.value)}
             placeholder="عنوان جزوه..."
             aria-label="عنوان جزوه"
-            className="h-8 w-full max-w-[280px] truncate rounded-lg border border-transparent bg-transparent px-2 text-center text-[0.8125rem] font-semibold text-ink-800 transition-[background-color,border-color] duration-150 hover:bg-surface-2/80 focus:border-accent-500/40 focus:bg-surface-2 focus:outline-none dark:text-ink-100 dark:hover:bg-surface-3/60"
+            className="h-8 min-w-0 w-full max-w-[280px] truncate rounded-lg border border-transparent bg-transparent px-2 text-center text-[0.8125rem] font-semibold text-ink-800 transition-[background-color,border-color] duration-150 hover:bg-surface-2/80 focus:border-accent-500/40 focus:bg-surface-2 focus:outline-none dark:text-ink-100 dark:hover:bg-surface-3/60"
           />
         )}
       </div>
@@ -180,7 +180,7 @@ export function EditorHeader({
           }`}
         >
           <PenIcon className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">قلم</span>
+          <span className="hidden lg:inline">قلم</span>
         </button>
 
         <button
@@ -195,13 +195,13 @@ export function EditorHeader({
           }`}
         >
           <StarsIcon className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">دستیار</span>
+          <span className="hidden lg:inline">دستیار</span>
         </button>
 
         <div
           role="group"
           aria-label="ابزارهای فضای کار"
-          className="hidden h-8 items-center gap-0.5 rounded-xl border border-ink-200/75 bg-ink-100/70 p-0.5 sm:inline-flex dark:border-ink-700/75 dark:bg-surface-2"
+          className="hidden h-8 items-center gap-0.5 rounded-xl border border-ink-200/75 bg-ink-100/70 p-0.5 md:inline-flex dark:border-ink-700/75 dark:bg-surface-2"
         >
           <button
             type="button"
@@ -228,7 +228,7 @@ export function EditorHeader({
           </button>
         </div>
         {penOpen && (
-          <button type="button" onClick={onToggleFocus} title="حالت تمرکز" aria-label="حالت تمرکز" className={`${CAPSULE_BTN} h-8 w-8 px-0 sm:hidden`}>
+          <button type="button" onClick={onToggleFocus} title="حالت تمرکز" aria-label="حالت تمرکز" className={`${CAPSULE_BTN} h-8 w-8 px-0 md:hidden`}>
             <MaximizeIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         )}

@@ -17,3 +17,4 @@ graphify-out/
 .patch-backup-*/
 conductor/
 client/dist.bak*/
+!client/public/vendor/cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/

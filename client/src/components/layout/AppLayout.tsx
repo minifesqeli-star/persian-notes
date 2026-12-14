@@ -75,7 +75,8 @@ const MOBILE_TABS = [
   { to: '/ai-notes', label: 'هوش مصنوعی', icon: StarsIcon },
 ] as const;
 
-/* below this width the phone UX takes over: off-canvas drawer + top bar */
+/* Tablets start with the icon rail. Phones use the drawer and tab bar. */
+const RAIL_BP = 1200;
 const MOBILE_BP = 768;
 
 /* The selected destination is always the solid Bold cut, while every other
@@ -142,7 +143,7 @@ function NavRow({
         'transition-[background-color,color] duration-150 ease-out motion-reduce:transition-none',
         /* دسکتاپ: ارتفاع ردیف با ارتفاع پنجره نفس می‌کشد تا ناوبری هرگز
            اسکرول نخورد (pn-nav-row)؛ موبایل: ارتفاع لمسی ثابت */
-        roomy ? 'h-10' : 'pn-nav-row',
+        roomy ? 'h-11' : 'pn-nav-row',
         collapsed ? 'justify-center px-0' : 'px-2.5',
         active
           ? utility
@@ -183,14 +184,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const isAdmin = user?.role === 'admin';
   const navigate = useNavigate();
   const location = useLocation();
-  /* Responsive rail — below lg (1024px: portrait tablets, small laptops) the
+  /* Responsive rail — below 1200px (: portrait tablets, small laptops) the
      nav starts as an icon rail so the content keeps its width. Manual toggle
      still wins; only the route change / crossing the breakpoint re-applies
      the automatic rule. PHONES (<768px) skip the rail entirely: a fixed top
      bar plus a bottom tab bar, with the long tail of destinations in an
      off-canvas drawer, so content keeps the FULL viewport width. */
   const [collapsedRail, setCollapsed] = useState(
-    () => typeof window === 'undefined' || window.innerWidth < 1024,
+    () => typeof window === 'undefined' || window.innerWidth < RAIL_BP,
   );
   /* true once the user pressed the collapse/expand button — an explicit
      choice that survives resizes until the route changes. */
@@ -222,12 +223,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     manualCollapsed.current = false;
-    setCollapsed(onEditorRoute || window.innerWidth < 1024);
+    setCollapsed(onEditorRoute || window.innerWidth < RAIL_BP);
     setDrawerOpen(false);
   }, [onEditorRoute]);
 
   /* tablet/laptop rotation or window resize: snap to the icon rail the moment
-     the window goes under 1024px, expand it again when it grows back — unless
+     the window goes under 1200px, expand it again when it grows back — unless
      the user collapsed it by hand (their override sticks). Leaving the phone
      breakpoint also closes the drawer. */
   useEffect(() => {
@@ -236,13 +237,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       setIsMobile(mobile);
       if (!mobile) {
         setDrawerOpen(false);
-        if (window.innerWidth < 1024) setCollapsed(true);
-        else if (!manualCollapsed.current && !window.location.pathname.startsWith('/editor')) setCollapsed(false);
+        if (!manualCollapsed.current) setCollapsed(window.innerWidth < RAIL_BP || window.location.pathname.startsWith('/editor'));
       }
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  const drawer = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!drawerOpen || !isMobile || onEditorRoute) return;
+    const background = [content.current, tabs.current];
+    const trigger = tabs.current?.querySelector('button');
+    drawer.current?.querySelector('button')?.focus();
+    background.forEach((element) => element?.setAttribute('inert', ''));
+    return () => {
+      background.forEach((element) => element?.removeAttribute('inert'));
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [drawerOpen, isMobile, onEditorRoute]);
 
   /* Escape closes the drawer — the same affordance the desktop toggle has */
   useEffect(() => {
@@ -283,7 +298,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className="pn-app-bg flex h-screen supports-[height:100dvh]:h-dvh overflow-hidden text-ink-900 dark:text-ink-200"
+      className="pn-app-bg flex max-md:flex-col h-screen supports-[height:100dvh]:h-dvh overflow-hidden text-ink-900 dark:text-ink-200"
       dir="rtl"
     >
       {/* ── phone backdrop for the drawer (omitted on /editor which has its own shell) ── */}
@@ -298,6 +313,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Sidebar — off-canvas drawer on phones, inline rail everywhere else (omitted on /editor) */}
       {!onEditorRoute && (
       <aside
+        ref={drawer}
         className={`pn-glass-panel flex shrink-0 flex-col border-l-[0.5px] border-line ${
           isMobile
             ? `fixed inset-y-0 right-0 z-50 w-72 shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none ${
@@ -406,7 +422,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             onClick={() => { logout(); navigate('/login'); }}
             aria-label="خروج از حساب"
             className={`group flex w-full items-center gap-2.5 rounded-md text-[0.8125rem] font-medium text-red-600/90 outline-none transition-[background-color,color] duration-150 hover:bg-red-600/[0.07] hover:text-red-700 motion-reduce:transition-none dark:text-red-300/90 dark:hover:bg-red-400/10 dark:hover:text-red-200 ${
-              isMobile ? 'h-10' : 'pn-nav-row'
+              isMobile ? 'h-11' : 'pn-nav-row'
             } ${collapsed ? 'justify-center px-0' : 'px-2.5'}`}
           >
             <LogoutIcon
@@ -423,14 +439,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Main column — the global search header was removed (dead weight);
           search remains available from the editor toolbar (Ctrl+F) and the
           dedicated search page. */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div ref={content} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* phone-only top bar: brand only. The drawer lives behind the
             bottom «بیشتر» tab, so the top hamburger was a duplicate. The
             editor owns its own top edge and hides this bar entirely. */}
         {isMobile && !onEditorRoute && (
           <header
-            className="flex shrink-0 items-center gap-2 border-b-[0.5px] border-line bg-white/70 px-3 py-2 backdrop-blur dark:bg-surface-1/70"
-            style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}
+            className="pn-phone-brand flex shrink-0 items-center gap-2 border-b-[0.5px] border-line bg-white/70 px-4 backdrop-blur dark:bg-surface-1/70"
+            style={{ paddingTop: 'env(safe-area-inset-top)' }}
           >
             <NavLink to="/" onClick={closeDrawer} className="flex min-h-11 min-w-0 items-center gap-2">
               <SampaWordmark height={13} className="shrink-0" />
@@ -449,7 +465,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Phone bottom navigation — top-level destinations only; the drawer
           keeps the long tail (trash, store, settings, admin, logout). */}
       {isMobile && !onEditorRoute && (
-        <nav className="pn-mobile-tabs" aria-label="ناوبری اصلی">
+        <nav ref={tabs} className="pn-mobile-tabs" aria-label="ناوبری اصلی">
           {MOBILE_TABS.map((item) => {
             const Icon = item.icon;
             if ('primary' in item && item.primary) {

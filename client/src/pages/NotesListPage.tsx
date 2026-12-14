@@ -58,7 +58,7 @@ export function NotesListPage({ mode }: { mode: 'all' | 'favorite' | 'trash' }) 
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div className="pn-note-filters mb-5 flex flex-wrap items-center gap-2">
         <h1 className="w-full text-xl font-extrabold tracking-tight text-ink-900 sm:w-auto sm:grow dark:text-ink-100">{title}</h1>
         <input
           value={query}
@@ -68,7 +68,7 @@ export function NotesListPage({ mode }: { mode: 'all' | 'favorite' | 'trash' }) 
           className="w-full min-h-9 rounded-lg bg-transparent px-3 text-sm shadow-ring placeholder:text-ink-400 focus-visible:shadow-focus max-md:min-h-11 sm:w-48 dark:bg-surface-2 dark:text-ink-100"
         />
         {mode !== 'trash' && (
-          <Select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="min-w-0 grow sm:grow-0">
+          <Select aria-label="فیلتر موضوع" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="min-w-0 grow sm:grow-0">
             <option value="">همه موضوعات</option>
             {subjects.map((s) => (
               <option key={s._id} value={s._id}>{s.name}</option>
@@ -91,7 +91,7 @@ export function NotesListPage({ mode }: { mode: 'all' | 'favorite' | 'trash' }) 
       </div>
 
       {loading ? (
-        <div aria-busy="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div aria-busy="true" className="pn-notes-grid grid gap-3">
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
@@ -99,7 +99,7 @@ export function NotesListPage({ mode }: { mode: 'all' | 'favorite' | 'trash' }) 
       ) : filtered.length === 0 ? (
         <EmptyState icon={mode === 'trash' ? <TrashBinMinimalisticIcon className="h-6 w-6" /> : <DocumentTextIcon className="h-6 w-6" />} title="موردی یافت نشد" />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="pn-notes-grid grid gap-3">
           {filtered.map((n) => (
             <NoteCard
               key={n._id}

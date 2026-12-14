@@ -565,10 +565,10 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   <RecordingTime />
                   <Button variant="danger" onClick={stopRecording}><RectangleIcon className="h-4 w-4" /> توقف ضبط</Button>
                 </> : <>
-                  <strong>فایل صوتی کلاس را اینجا رها کن</strong>
+                  <strong><span className="luna-drop-desktop">فایل صوتی کلاس را اینجا رها کن</span><span className="luna-drop-touch">صدای کلاس را انتخاب یا ضبط کن</span></strong>
                   <small dir="ltr">MP3 · WAV · M4A · OGG · WebM</small>
                   <div className="luna-upload">
-                    <label><UploadIcon /> انتخاب فایل صوتی
+                    <label><UploadIcon /> <span className="luna-drop-desktop">انتخاب فایل صوتی</span><span className="luna-drop-touch">انتخاب فایل</span>
                       <input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.opus,.webm,.flac,.aac,.mp4"
                         className="sr-only" disabled={busy} onChange={(event) => {
                           const file = event.target.files?.[0];
@@ -576,7 +576,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
                         }} />
                     </label>
                     <Button variant="secondary" disabled={busy} onClick={() => void startRecording()}>
-                      <MicrophoneIcon /> ضبط با میکروفون
+                      <MicrophoneIcon /> <span className="luna-drop-desktop">ضبط با میکروفون</span><span className="luna-drop-touch">ضبط صدا</span>
                     </Button>
                   </div>
                 </>}

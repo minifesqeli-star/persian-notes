@@ -52,9 +52,11 @@ def check_design(page):
     expect(confirm).to_be_enabled()
     preview = field("پیش‌نمایش تقریبی چیدمان صفحه")
     assert preview.inner_text().count("نکته") == 3
-    for width in [390, 1440]:
+    for width in [320, 390, 768, 1024, 1440]:
         page.set_viewport_size({"width": width, "height": 880})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth")
+        assert page.locator(".luna-studio").evaluate("el => el.scrollWidth <= el.clientWidth")
 
 
 def check_wizard(page):
@@ -138,7 +140,7 @@ def check_wizard(page):
     expect(page.locator("input[type=range]:visible").last).to_have_value("4")
 
     page.reload()
-    click("ضبط با میکروفون")
+    click("ضبط صدا")
     page.wait_for_timeout(1300)  # Record enough synthetic audio for decoding.
     click("توقف ضبط")
     expect(page.locator("input[type=range]:visible").first).to_be_visible()
@@ -150,6 +152,6 @@ if __name__ == "__main__":
             executable_path=shutil.which("chromium"),
             args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
         )
-        check_wizard(browser.new_page())
+        check_wizard(browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True))
         browser.close()
         print("AI note wizard checks passed")

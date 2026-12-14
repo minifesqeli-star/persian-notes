@@ -218,3 +218,38 @@
   .luna-studio .luna-save button { flex-grow: 1 }
   .luna-studio .luna-review aside button { min-width: 0 }
 }
+
+.luna-drop-touch { display: none }
+.luna-source :is(.grid, label, input, select), .luna-output { min-width: 0 }
+.luna-source :is(input:not([type]), select) { width: 100% }
+@media (pointer: coarse), (max-width: 1199px) {
+  .luna-drop-desktop { display: none }
+  .luna-drop-touch { display: inline }
+  .luna-studio :is(input:not([type]),input[type=text],textarea,select,input[type=number]) { font-size: 16px }
+  .luna-studio :is(.luna-tabs button,.luna-upload > *, .luna-actions button, summary, .luna-steps button) { min-height: 44px }
+}
+@container (min-width: 561px) and (max-width: 820px) {
+  .luna-output { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .luna-output legend { grid-column: 1/-1; margin-bottom: 0 }
+  .luna-output label + label { margin-top: 0 }
+  .luna-drop { min-height: 200px; padding-block: 14px }
+}
+@container (max-width: 560px) {
+  .luna-workspace { gap: 12px }
+  .luna-source { gap: 12px }
+  .luna-source > h2 { @apply sr-only; }
+  .luna-steps { padding-block: 12px }
+  .luna-steps li { min-width: 0; justify-content: center }
+  .luna-steps button { gap: 4px; line-height: 1.55 }
+  .luna-drop { padding: 14px 10px; min-height: 0 }
+  .luna-drop .luna-drop-icon { display: none }
+  .luna-drop strong { margin-top: 0 }
+  .luna-upload { margin-top: 12px; gap: 8px }
+  .luna-upload > * { width: 100%; padding-inline: 4px }
+  .luna-source > .grid { gap: 10px }
+  .luna-studio .luna-actions button { min-height: 48px; white-space: normal }
+}
+@container (min-width: 348px) and (max-width: 560px) {
+  .luna-upload { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .luna-upload > * { font-size: 12px; gap: 4px }
+}

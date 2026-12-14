@@ -163,7 +163,7 @@ function LibraryBand({
   ] as const;
 
   return (
-    <section aria-labelledby="pn-library" className={`mt-5 ${CARD} p-3 sm:p-4`}>
+    <section aria-labelledby="pn-library" className={`${CARD} p-3 sm:p-4`}>
       <SectionHead
         id="pn-library"
         icon={<LayersIcon className="h-4 w-4" aria-hidden="true" />}
@@ -765,7 +765,7 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+            <div className="pn-dash-actions flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
               <form role="search" onSubmit={submitSearch} className="w-full sm:w-60">
                 <label className="sr-only" htmlFor="pn-dash-search">
                   جست‌وجو در جزوه‌ها
@@ -793,7 +793,7 @@ export default function DashboardPage() {
                 aria-label="ساخت جزوه با هوش مصنوعی"
               >
                 <StarsIcon className="h-4 w-4 shrink-0 text-accent-600 dark:text-accent-300" aria-hidden="true" />
-                <span className="hidden sm:inline">هوش مصنوعی</span>
+                <span>هوش مصنوعی</span>
               </button>
 
               <button type="button" onClick={() => setNewNote(true)} className={BTN_PRIMARY}>
@@ -803,19 +803,7 @@ export default function DashboardPage() {
             </div>
           </header>
 
-          {/* ── ۲) کتابخانه — بالاترین ارجحیت بعد از سربرگ ─────────────── */}
-          <LibraryBand
-            counts={{
-              notes: notes.length,
-              favorites: favorites.length,
-              trash: trashCount,
-              subjects: subjects.length,
-              templates: templates.length,
-            }}
-          />
-
-          {/* ── ۳) صحنه: ادامهٔ نوشتن + نبض هفته ──────────────────────── */}
-          <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="pn-dash-overview">
             {continueEditing && defaultView ? (
               <ContinueCard
                 note={continueEditing}
@@ -846,6 +834,15 @@ export default function DashboardPage() {
               </section>
             )}
 
+            <LibraryBand
+              counts={{
+                notes: notes.length,
+                favorites: favorites.length,
+                trash: trashCount,
+                subjects: subjects.length,
+                templates: templates.length,
+              }}
+            />
             <WeekPulse days={week.days} weekCount={week.total} stats={stats} />
           </div>
 

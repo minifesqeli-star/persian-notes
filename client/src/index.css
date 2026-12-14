@@ -3524,9 +3524,8 @@ body:has(.pn-ctxmenu-toolbar) [data-select-popover],
 /* Bottom bar follows the editorial system: solid surface, one hairline,
    2px radii, and a single flat accent tile for the primary action. */
 .pn-mobile-tabs {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
+  position: relative;
+  flex-shrink: 0;
   z-index: 30;
   display: flex;
   align-items: stretch;
@@ -3540,7 +3539,7 @@ body:has(.pn-ctxmenu-toolbar) [data-select-popover],
   background: rgb(var(--pn-surface-1));
 }
 .pn-main-mobile-tabs {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  scroll-padding-block: 12px;
 }
 .pn-mobile-tab {
   position: relative;
@@ -4333,7 +4332,7 @@ body:has(.pn-ctxmenu-toolbar) [data-select-popover],
   }
   [data-ribbon-root] .pn-ribbon-level1::-webkit-scrollbar { display: none; }
   [data-ribbon-root] .pn-ribbon-tools {
-    margin-inline: 8px;
+    margin-inline: 0;
     padding-inline: 6px;
   }
   [data-ribbon-root] .pn-ribbon-group {
@@ -4927,4 +4926,75 @@ body:has(.pn-ctxmenu-toolbar) [data-select-popover],
   .pn-pen-width { gap: 5px; }
   .pn-pen-width-preview { width: 100%; }
   .pn-pen-range { min-width: 64px; }
+}
+
+/* The phone tab bar occupies its own row, so sticky controls and focused
+   fields share the same visible scroll area. */
+.pn-dash-overview {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+}
+.pn-dash-overview > * { min-width: 0; }
+@media (min-width: 960px) {
+  .pn-dash-overview { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .pn-dash-overview > [aria-labelledby="pn-library"] { grid-column: 1/-1; grid-row: 1; }
+}
+.pn-notes-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.pn-note-filters > label { min-width: 0; max-width: 100%; }
+.pn-note-body { overflow-wrap: anywhere; }
+@media (max-width: 1199px), (pointer: coarse) {
+  .pn-app-bg .pn-nav-row { height: 44px; }
+  .pn-app-bg aside button[aria-controls="pn-sidebar-nav"] { width: 44px; height: 44px; }
+  .pn-note-card button { min-width: 44px; min-height: 44px; opacity: 1; }
+  .pn-app-bg main :is(.pn-dash-actions, .pn-note-filters, .pn-dash-overview) :is(button, input, select, a) { min-height: 44px; }
+  .pn-app-bg main :is(.pn-dash-actions, .pn-note-filters) :is(input, select) { font-size: 16px; }
+}
+@media (max-width: 959px) {
+  .pn-note-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 1rem;
+  }
+  .pn-note-filters h1 { width: auto; }
+  .pn-note-filters > button { grid-area: 1 / 2; justify-self: end; }
+  .pn-note-filters input { grid-column: 1/-1; width: 100%; }
+  .pn-note-filters select { min-width: 0; width: 100%; padding-inline: 6px; }
+  .pn-note-filters > input + select { grid-column: 1/-1; }
+}
+@media (max-width: 639px) {
+  .pn-dash-actions > button { flex: 1 1 0; padding-inline: 4px; }
+  .pn-dash-overview [aria-labelledby="pn-library"] li a { padding-block: 8px; gap: 4px; }
+  .pn-note-card { flex-direction: row; align-items: stretch; }
+  .pn-note-cover { width: clamp(68px, 21vw, 94px); height: auto; flex: none; }
+  .pn-note-cover .pn-card-thumb { scale: .58; }
+  .pn-note-body { padding: 12px 12px 4px; }
+  .pn-note-card:has(.pn-note-manage) .pn-note-body > :first-child { padding-inline-end: 40px; }
+  .pn-note-card .pn-note-manage { top: 4px; left: 4px; }
+  .pn-note-footer { padding-top: 0; }
+  .pn-note-footer > span { margin-top: 0; }
+}
+@media (max-width: 767px) and (max-height: 500px) {
+  .pn-phone-brand { display: none; }
+  .pn-mobile-tabs { padding-top: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .pn-mobile-tab { min-height: 46px; }
+}
+@media (orientation: landscape) {
+  .pn-app-bg { padding-inline: env(safe-area-inset-right) env(safe-area-inset-left); }
+}
+
+/* The phone ribbon owns the four mode tabs. Keep the title editable
+   alongside the pen and assistant, even on a narrow screen. */
+@media (max-width: 1023px) {
+  .pn-editor-header { gap: 4px; padding-inline: 6px; }
+  .pn-editor-header .pn-editor-title input { height: 44px; font-size: 16px; }
+  .pn-editor-header > div > :is(button, a) { min-width: 44px; height: 44px; justify-content: center; }
+  .pn-editor-header [role="tab"] { min-height: 40px; }
+  .pn-editor-header [role="group"] { height: 44px; }
+  .pn-editor-header [role="group"] button { min-width: 38px; min-height: 38px; }
+}
+@media (max-width: 767px) {
+  .pn-editor-header { margin-top: env(safe-area-inset-top); }
+  html.pn-editor-route .pn-editor-header ~ [data-ribbon-root] { padding-top: 0; }
 }
