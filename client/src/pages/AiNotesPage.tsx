@@ -1,12 +1,12 @@
-import { OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
+import { GenerationProgress, OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, ArrowRightIcon, BoxIcon, CheckCircleIcon, DangerTriangleIcon, DisketteIcon, DocumentTextIcon, FileSendIcon, FrameIcon, InfoCircleIcon, LayersIcon, LoaderIcon, MagicWand2Icon, PaletteIcon, Pen2Icon, RestartIcon, SettingsMinimalisticIcon, StarsIcon, TextFieldIcon, Tuning2Icon } from '@/components/icons';
 import { aiNotesApi } from '@/api/endpoints';
 import { VoiceToNoteStudio } from '@/components/ai/VoiceToNoteStudio';
-import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { useApp } from '@/store/AppProvider';
-import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select, Spinner } from '@/components/ui';
+import { Button, ButtonWithSpinner, Card, Field, PageTitle, Select } from '@/components/ui';
 import { PageBorder } from '@/components/border/PageBorder';
 import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
@@ -14,7 +14,7 @@ import { applyNoteDesignStyle, paginateAiDoc, type LayoutResult, type LayoutWarn
 import {
   DEFAULT_NOTE_TYPOGRAPHY, resolveNoteEduBlocks, resolveNoteTypography,
 } from '@/utils/noteDesignCss';
-import { DEFAULT_NOTE_PRESET_ID, designFromPreset, NOTE_PRESETS, notePresetById } from '@/theme/notePresets';
+import { DEFAULT_NOTE_PRESET_ID, designFromPreset, notePresetById } from '@/theme/notePresets';
 import { mergePreset } from '@/utils/presetMerge';
 import { noteContrastWarnings } from '@/utils/designContrast';
 import { DOC_FONTS } from '@/theme/fonts';
@@ -215,7 +215,7 @@ function SliderField({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1.5 h-1.5 w-full cursor-pointer accent-accent-600"
+        className="luna-range mt-1"
         aria-label={label}
       />
       {hint && <p className="mt-0.5 text-[0.625rem] leading-4 text-ink-400">{hint}</p>}
@@ -261,6 +261,24 @@ function CheckField({ label, checked, onChange }: { label: string; checked: bool
   );
 }
 
+/** short enums as chips: one tap instead of opening a dropdown */
+function ChipsField({ label, value, options, onChange }: {
+  label: string; value: string; options: Array<{ id: string; label: string }>; onChange: (v: string) => void;
+}) {
+  return (
+    <div>
+      <span className="mb-1.5 block text-[0.71875rem] font-medium text-ink-600 dark:text-ink-300">{label}</span>
+      <div className="luna-chips">
+        {options.map((o) => (
+          <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)} className="luna-chip">
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SectionTitle({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <h3 className="mb-2 flex items-center gap-1.5 text-[0.75rem] font-bold text-ink-800 dark:text-ink-100">
@@ -276,7 +294,7 @@ export default function AINotesPage() {
   const navigate = useNavigate();
 
   const [caps, setCaps] = useState<AINoteCapabilities | null>(null);
-  const [studioMode, setStudioMode] = useState<'voice' | 'text'>('voice');
+  const [studioMode, setStudioMode] = useState<'voice' | 'text'>('text');
   const [phase, setPhase] = useState<Phase>('input');
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
@@ -313,7 +331,8 @@ export default function AINotesPage() {
   const [designValid, setDesignValid] = useState(true);
   const previewOuterRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const importTextRef = useRef<HTMLInputElement>(null);
+  /** a text/markdown file hovering over the lesson box */
+  const [textDropActive, setTextDropActive] = useState(false);
 
   const maxChars = caps?.limits.maxInputChars ?? 60_000;
   const noteTypes = caps?.noteTypes?.length ? caps.noteTypes : FALLBACK_TYPES;
@@ -790,10 +809,11 @@ export default function AINotesPage() {
         <VoiceToNoteStudio active={studioMode === 'voice'} onMode={setStudioMode} />
       </div>
       <div hidden={studioMode !== 'text'}>
-        <StudioHeader mode="text" active={studioMode === 'text'} onMode={setStudioMode}
+        <StudioHeader mode="text" active={studioMode === 'text'}
           disabled={phase === 'generating' || busy} finished={phase === 'done'}
           current={phase === 'input' ? 0 : phase === 'design' || phase === 'generating' ? 1 : 2}
-          onBack={(index) => index === 0 ? backToInput() : setPhase('design')} />
+          onBack={(index) => index === 0 ? backToInput() : setPhase('design')}
+          modes={phase === 'input' ? <SourceTabs mode="text" onMode={setStudioMode} disabled={false} /> : undefined} />
 
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[0.78125rem] leading-6 text-red-700 dark:bg-red-950/50 dark:text-red-200">
@@ -808,45 +828,56 @@ export default function AINotesPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-600/10 px-3.5 py-2.5 pn-shadow-border">
               <p className="text-[0.71875rem] leading-6 text-ink-700 dark:text-ink-200">
                 <strong className="font-semibold">ادامهٔ جزوهٔ «{continueNote.title}»:</strong>{' '}
-                متن درس بعدی را وارد کنید یا از فایل ایمپورت کنید؛ بعد از تولید، ویرایش با هوش مصنوعی و تأیید،
+                متن درس بعدی را وارد کنید یا فایل متنی را در جعبهٔ متن رها کنید؛ بعد از تولید، ویرایش با هوش مصنوعی و تأیید،
                 همین متن به همان جزوه اضافه می‌شود (یا با انتخاب شما صفحه‌های فعلی‌اش را جایگزین می‌کند).
               </p>
               <Button variant="secondary" size="sm" onClick={stopContinue}>خروج از حالت ادامه</Button>
             </div>
           )}
           <SourceWorkspace
-            tabs={<SourceTabs mode="text" onMode={setStudioMode} disabled={false} />}
             source={
               <div className="luna-lesson">
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">متن درس</span>
-                  <input
-                    ref={importTextRef}
-                    type="file"
-                    accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) void importTextFile(file);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => importTextRef.current?.click()}
-                    className="inline-flex min-h-7 items-center gap-1.5 rounded-lg px-2 text-[0.6875rem] font-medium text-ink-600 pn-shadow-border transition hover:bg-surface-2 dark:text-ink-300 dark:hover:bg-surface-3"
-                  >
-                    <FileSendIcon className="h-4 w-4" aria-hidden="true" /> افزودن فایل متنی
-                  </button>
                 </div>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="متن درس را اینجا بچسبان یا موضوعی مثل «چرخهٔ آب» بنویس…"
-                  rows={8} aria-label="متن درس"
-                  spellCheck={false}
-                  className="w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200"
-                />
+                <div
+                  className="relative"
+                  onDragOver={(e) => {
+                    if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+                    e.preventDefault();
+                    setTextDropActive(true);
+                  }}
+                  onDragLeave={(e) => {
+                    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                    setTextDropActive(false);
+                  }}
+                  onDrop={(e) => {
+                    const file = e.dataTransfer.files?.[0];
+                    if (!file) return;
+                    e.preventDefault();
+                    setTextDropActive(false);
+                    if (!/\.(txt|md|markdown|csv)$/i.test(file.name) && !file.type.startsWith('text/')) {
+                      setError(`فایل «${file.name}» متنی نیست؛ فایل txt یا md را رها کنید.`);
+                      return;
+                    }
+                    void importTextFile(file);
+                  }}
+                >
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="متن درس را اینجا بچسبان، موضوعی مثل «چرخهٔ آب» بنویس، یا فایل متنی را همین‌جا رها کن…"
+                    rows={8} aria-label="متن درس"
+                    spellCheck={false}
+                    className={`w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input transition-[box-shadow,background-color] duration-200 focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200 ${textDropActive ? 'ring-2 ring-accent-500 bg-accent-600/5' : ''}`}
+                  />
+                  {textDropActive && (
+                    <div className="pointer-events-none absolute inset-0 grid place-items-center gap-1 rounded-xl border-2 border-dashed border-accent-500 bg-white/85 text-accent-700 dark:bg-surface-1/85 dark:text-accent-300">
+                      <FileSendIcon className="h-6 w-6" aria-hidden="true" />
+                      <span className="text-[0.75rem] font-semibold">فایل را رها کن</span>
+                    </div>
+                  )}
+                </div>
                 <span className="mt-1 flex items-center justify-between text-[0.6875rem] text-ink-400">
                   <span>{faDigits(wordCount)} کلمه — {faDigits(charCount)} نویسه</span>
                   <span className={charCount > maxChars ? 'text-red-600 dark:text-red-400' : ''}>سقف {faDigits(maxChars)} نویسه</span>
@@ -895,16 +926,9 @@ export default function AINotesPage() {
 
           <Card className="luna-summary">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-[0.71875rem] leading-6 text-ink-600 dark:text-ink-300">
-                <p className="font-semibold text-ink-800 dark:text-ink-100">
-                  خلاصه: {notePresetById(design.preset).label} · {resolvePageLayout(design).size.preset === 'custom' ? 'سفارشی' : resolvePageLayout(design).size.preset}
-                  {' · '}{resolvePageLayout(design).orientation === 'landscape' ? 'افقی' : 'عمودی'}
-                  {' · '}{faDigits(resolvePageLayout(design).columns.count)} ستون
-                </p>
-                <p className="mt-0.5 text-ink-500 dark:text-ink-400">
-                  نوع جزوه: {activeType?.label} · {faDigits(wordCount)} کلمه از متن شما
-                </p>
-              </div>
+              <p className="text-[0.71875rem] leading-6 text-ink-500 dark:text-ink-400">
+                {activeType?.label} · {faDigits(wordCount)} کلمه
+              </p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={() => setPhase('input')}>
                   <ArrowRightIcon className="h-4 w-4" aria-hidden="true" /> بازگشت به متن
@@ -921,23 +945,16 @@ export default function AINotesPage() {
 
       {/* ── 2. generating ──────────────────────────────────────────────── */}
       {phase === 'generating' && (
-        <Card>
-          <div role="status" className="luna-loading flex flex-col items-center gap-3 py-14 text-center">
-            <Spinner className="h-6 w-6 text-accent-600" />
-            <p className="text-sm font-medium text-ink-800 dark:text-ink-100">در حال ساخت پیش‌نویس…</p>
-            <p className="max-w-md text-[0.75rem] leading-6 text-ink-500 dark:text-ink-400">
-              متن تحلیل، سرفصل‌بندی و سپس بازبینی می‌شود. متن‌های بلند ممکن است تا یک دقیقه طول بکشند.
-              {elapsed > 0 && <span className="mt-1 block">{faDigits(elapsed)} ثانیه</span>}
-            </p>
-            <Button variant="secondary" size="sm" onClick={cancel}>لغو</Button>
-          </div>
+        <Card className="space-y-4">
+          <GenerationProgress elapsed={elapsed} stages={['تحلیل متن', 'ساختاردهی', 'بازبینی محتوا', 'چیدمان صفحه‌ها']} />
+          <Button variant="secondary" size="sm" onClick={cancel}>لغو</Button>
         </Card>
       )}
 
       {/* ── 3. preview / design studio ─────────────────────────────────── */}
       {draft && (phase === 'preview' || phase === 'editing') && (
-        <div className="space-y-4">
-          <Card className="luna-draft">
+        <div className="flex flex-col gap-4">
+          <Card className="luna-draft order-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="truncate text-[0.9375rem] font-bold text-ink-900 dark:text-ink-100">{draft.title}</h2>
@@ -987,7 +1004,7 @@ export default function AINotesPage() {
           </Card>
 
           {phase === 'editing' ? (
-            <Card>
+            <Card className="order-1">
               <label className="block">
                 <span className="mb-1.5 block text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">ویرایش پیش‌نویس (ساختار متنی ساده)</span>
                 <textarea
@@ -1007,7 +1024,7 @@ export default function AINotesPage() {
               </p>
             </Card>
           ) : (
-            <div className="luna-review grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="luna-review order-2 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               {/* preview column */}
               <div className="min-w-0" ref={previewOuterRef}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 dark:bg-surface-2">
@@ -1122,8 +1139,8 @@ export default function AINotesPage() {
               </div>
 
               {/* design panel */}
-              <aside className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
-                <Card className="space-y-3">
+              <aside className="min-w-0">
+                <Card className="luna-design-panel space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h2 className="flex items-center gap-1.5 text-[0.8125rem] font-bold text-ink-900 dark:text-ink-100">
@@ -1133,7 +1150,7 @@ export default function AINotesPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1 dark:bg-surface-2">
+                  <div className="luna-panel-tabs">
                     {([
                       ['preset', 'سبک', <LayersIcon className="h-3.5 w-3.5" key="i" />],
                       ['typography', 'قلم و متن', <TextFieldIcon className="h-3.5 w-3.5" key="i" />],
@@ -1146,9 +1163,7 @@ export default function AINotesPage() {
                         type="button"
                         aria-pressed={panelTab === id}
                         onClick={() => setPanelTab(id)}
-                        className={`inline-flex min-h-7 flex-1 items-center justify-center gap-1 rounded-md px-1.5 text-[0.65625rem] font-medium transition ${
-                          panelTab === id ? 'bg-white text-ink-900 shadow-sm dark:bg-surface-3 dark:text-ink-100' : 'text-ink-500 hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-200'
-                        }`}
+                        className="luna-tab"
                       >
                         {icon}{label}
                       </button>
@@ -1158,34 +1173,7 @@ export default function AINotesPage() {
                   {panelTab === 'preset' && (
                     <div className="space-y-3">
                       <SectionTitle icon={<LayersIcon className="h-4 w-4" />}>سبک‌های آماده</SectionTitle>
-                      <div className="grid gap-2">
-                        {NOTE_PRESETS.map((preset) => {
-                          const selected = design?.preset === preset.id;
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              aria-pressed={selected}
-                              onClick={() => applyPreset(preset.id)}
-                              className={`rounded-lg px-3 py-2 text-right text-[0.71875rem] leading-5 transition ${
-                                selected ? 'bg-accent-600/10 pn-shadow-border' : 'bg-surface-2 hover:bg-surface-3 dark:bg-surface-2'
-                              }`}
-                            >
-                              <span className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-ink-800 dark:text-ink-100">{preset.label}</span>
-                                {selected && <CheckCircleIcon className="h-4 w-4 text-accent-600" />}
-                              </span>
-                              <span className="mt-0.5 block text-[0.65625rem] text-ink-500 dark:text-ink-400">{preset.description}</span>
-                              <span className="mt-1.5 flex gap-1">
-                                {[preset.design.typography?.accentColor, preset.design.border?.primaryColor, preset.design.border?.secondaryColor]
-                                  .filter(Boolean).map((c, idx) => (
-                                    <span key={idx} className="h-2.5 w-6 rounded-full" style={{ background: c }} />
-                                  ))}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      {design && <PresetPicker design={design} onSelect={applyPreset} />}
                       <div className="rounded-lg bg-surface-2 p-2.5 text-[0.65625rem] leading-5 text-ink-500 dark:bg-surface-2 dark:text-ink-400">
                         سبک فعلی: <strong className="text-ink-700 dark:text-ink-200">{activePreset.label}</strong>. هر مقدار را
                         بعد از انتخاب سبک می‌توانید جداگانه تغییر دهید؛ تغییر رنگ هیچ درخواستی به مدل زبانی نمی‌فرستد.
@@ -1229,17 +1217,12 @@ export default function AINotesPage() {
                       <SliderField label="فاصلهٔ خطوط" value={typography.lineHeight} min={1.4} max={2.6} step={0.05} onChange={(v) => patchTypography({ lineHeight: v })} />
                       <SliderField label="فاصلهٔ پاراگراف" value={typography.paragraphSpacing} min={0} max={28} suffix="px" onChange={(v) => patchTypography({ paragraphSpacing: v })} />
                       <SliderField label="فاصلهٔ تیترها" value={typography.headingSpacing} min={0} max={36} suffix="px" onChange={(v) => patchTypography({ headingSpacing: v })} />
-                      <Field label="تراکم کلی">
-                        <select
-                          value={typography.density}
-                          onChange={(e) => patchTypography({ density: e.target.value as NoteTypographySettings['density'] })}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
-                        >
-                          <option value="compact">فشرده</option>
-                          <option value="balanced">متعادل</option>
-                          <option value="spacious">باز و آرام</option>
-                        </select>
-                      </Field>
+                      <ChipsField
+                        label="تراکم کلی"
+                        value={typography.density}
+                        options={[{ id: 'compact', label: 'فشرده' }, { id: 'balanced', label: 'متعادل' }, { id: 'spacious', label: 'باز و آرام' }]}
+                        onChange={(v) => patchTypography({ density: v as NoteTypographySettings['density'] })}
+                      />
                       <div className="grid grid-cols-1 gap-2.5">
                         <SliderField label="بزرگی تیتر ۱" value={typography.h1Scale} min={1.15} max={2.4} step={0.05} onChange={(v) => patchTypography({ h1Scale: v })} />
                         <SliderField label="بزرگی تیتر ۲" value={typography.h2Scale} min={1.05} max={2} step={0.05} onChange={(v) => patchTypography({ h2Scale: v })} />
@@ -1254,59 +1237,47 @@ export default function AINotesPage() {
                   {panelTab === 'boxes' && (
                     <div className="space-y-3.5">
                       <SectionTitle icon={<BoxIcon className="h-4 w-4" />}>کادرهای آموزشی</SectionTitle>
-                      <Field label="حالت پایه">
-                        <select value={edu.base} onChange={(e) => patchEdu({ base: e.target.value as EduBlocksSettings['base'] })}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                          <option value="minimal">مینیمال (خط ظریف)</option>
-                          <option value="tinted">رنگی ملایم</option>
-                          <option value="strong">برجسته</option>
-                        </select>
-                      </Field>
+                      <ChipsField
+                        label="حالت پایه"
+                        value={edu.base}
+                        options={[{ id: 'minimal', label: 'خط ظریف' }, { id: 'tinted', label: 'رنگی ملایم' }, { id: 'strong', label: 'برجسته' }]}
+                        onChange={(v) => patchEdu({ base: v as EduBlocksSettings['base'] })}
+                      />
                       <ColorField label="رنگ حاشیه" value={edu.borderColor || undefined} fallback="#1e3a5f" onChange={(v) => patchEdu({ borderColor: v })} />
-                      <Field label="شدت زمینه">
-                        <select value={edu.tint} onChange={(e) => patchEdu({ tint: e.target.value as EduBlocksSettings['tint'] })}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                          <option value="none">بدون زمینه</option>
-                          <option value="soft">ملایم</option>
-                          <option value="strong">پررنگ</option>
-                        </select>
-                      </Field>
+                      <ChipsField
+                        label="شدت زمینه"
+                        value={edu.tint}
+                        options={[{ id: 'none', label: 'بدون زمینه' }, { id: 'soft', label: 'ملایم' }, { id: 'strong', label: 'پررنگ' }]}
+                        onChange={(v) => patchEdu({ tint: v as EduBlocksSettings['tint'] })}
+                      />
                       <SliderField label="ضخامت حاشیه" value={edu.borderWidth} min={0} max={6} step={0.5} suffix="px" onChange={(v) => patchEdu({ borderWidth: v })} />
-                      <Field label="نوع خط حاشیه">
-                        <select value={edu.borderStyle} onChange={(e) => patchEdu({ borderStyle: e.target.value as EduBlocksSettings['borderStyle'] })}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                          <option value="solid">ممتد</option>
-                          <option value="dashed">خط‌چین</option>
-                          <option value="dotted">نقطه‌چین</option>
-                        </select>
-                      </Field>
+                      <ChipsField
+                        label="نوع خط حاشیه"
+                        value={edu.borderStyle}
+                        options={[{ id: 'solid', label: 'ممتد' }, { id: 'dashed', label: 'خط‌چین' }, { id: 'dotted', label: 'نقطه‌چین' }]}
+                        onChange={(v) => patchEdu({ borderStyle: v as EduBlocksSettings['borderStyle'] })}
+                      />
                       <SliderField label="گوشه‌های گرد" value={edu.radius} min={0} max={40} suffix="px" onChange={(v) => patchEdu({ radius: v })} />
                       <SliderField label="فاصلهٔ داخلی" value={edu.padding} min={0} max={40} suffix="px" onChange={(v) => patchEdu({ padding: v })} />
-                      <Field label="سایه">
-                        <select value={edu.shadow} onChange={(e) => patchEdu({ shadow: e.target.value as EduBlocksSettings['shadow'] })}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                          <option value="none">بدون سایه</option>
-                          <option value="soft">ملایم</option>
-                          <option value="raised">برجسته</option>
-                        </select>
-                      </Field>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Field label="نوار کناری">
-                          <select value={edu.accentBar} onChange={(e) => patchEdu({ accentBar: e.target.value as EduBlocksSettings['accentBar'] })}
-                            className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.6875rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                            <option value="none">بدون نوار</option>
-                            <option value="start">ابتدای کادر</option>
-                            <option value="end">انتهای کادر</option>
-                          </select>
-                        </Field>
-                        <Field label="نوار عنوان">
-                          <select value={edu.titleBar} onChange={(e) => patchEdu({ titleBar: e.target.value as EduBlocksSettings['titleBar'] })}
-                            className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.6875rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                            <option value="none">ساده</option>
-                            <option value="soft">ملایم</option>
-                            <option value="full">رنگی</option>
-                          </select>
-                        </Field>
+                      <ChipsField
+                        label="سایه"
+                        value={edu.shadow}
+                        options={[{ id: 'none', label: 'بدون سایه' }, { id: 'soft', label: 'ملایم' }, { id: 'raised', label: 'برجسته' }]}
+                        onChange={(v) => patchEdu({ shadow: v as EduBlocksSettings['shadow'] })}
+                      />
+                      <div className="grid grid-cols-1 gap-2.5">
+                        <ChipsField
+                          label="نوار کناری"
+                          value={edu.accentBar}
+                          options={[{ id: 'none', label: 'بدون نوار' }, { id: 'start', label: 'ابتدای کادر' }, { id: 'end', label: 'انتهای کادر' }]}
+                          onChange={(v) => patchEdu({ accentBar: v as EduBlocksSettings['accentBar'] })}
+                        />
+                        <ChipsField
+                          label="نوار عنوان"
+                          value={edu.titleBar}
+                          options={[{ id: 'none', label: 'ساده' }, { id: 'soft', label: 'ملایم' }, { id: 'full', label: 'رنگی' }]}
+                          onChange={(v) => patchEdu({ titleBar: v as EduBlocksSettings['titleBar'] })}
+                        />
                       </div>
                       <SliderField label="وزن عنوان" value={edu.titleWeight} min={300} max={900} step={100} onChange={(v) => patchEdu({ titleWeight: v })} />
                       <SliderField label="اندازهٔ عنوان (٪ متن)" value={edu.titleSize} min={50} max={200} step={5} suffix="٪" onChange={(v) => patchEdu({ titleSize: v })} />
@@ -1342,25 +1313,22 @@ export default function AINotesPage() {
                   {panelTab === 'page' && (
                     <div className="space-y-3.5">
                       <SectionTitle icon={<FrameIcon className="h-4 w-4" />}>قاب و صفحه</SectionTitle>
-                      <Field label="نوع صفحه">
-                        <select value={pageKind} onChange={(e) => setPageKind(e.target.value as PageKind)}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                          <option value="framed">قاب‌دار</option>
-                          <option value="blank">بلنک</option>
-                          <option value="notebook">نوت‌بوکی</option>
-                        </select>
-                      </Field>
+                      <ChipsField
+                        label="نوع صفحه"
+                        value={pageKind}
+                        options={[{ id: 'framed', label: 'قاب‌دار' }, { id: 'blank', label: 'بلنک' }, { id: 'notebook', label: 'نوت‌بوکی' }]}
+                        onChange={(v) => setPageKind(v as PageKind)}
+                      />
                       <CheckField label="نمایش قاب" checked={borderSettings.enabled} onChange={(v) => patchBorder({ enabled: v })} />
-                      <Field label="سبک قاب">
-                        <select value={borderSettings.style} onChange={(e) => patchBorder({ style: e.target.value as BorderSettings['style'] })}
-                          className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200">
-                          <option value="classic">کلاسیک</option>
-                          <option value="double">دولایه</option>
-                          <option value="ornate">تزئینی</option>
-                          <option value="minimal">مینیمال</option>
-                          <option value="none">بدون قاب</option>
-                        </select>
-                      </Field>
+                      <ChipsField
+                        label="سبک قاب"
+                        value={borderSettings.style}
+                        options={[
+                          { id: 'classic', label: 'کلاسیک' }, { id: 'double', label: 'دولایه' }, { id: 'ornate', label: 'تزئینی' },
+                          { id: 'minimal', label: 'مینیمال' }, { id: 'none', label: 'بدون قاب' },
+                        ]}
+                        onChange={(v) => patchBorder({ style: v as BorderSettings['style'] })}
+                      />
                       <div className="grid grid-cols-2 gap-2">
                         <ColorField label="رنگ اصلی" value={borderSettings.primaryColor} fallback={DEFAULT_BORDER_SETTINGS.primaryColor} onChange={(v) => patchBorder({ primaryColor: v || DEFAULT_BORDER_SETTINGS.primaryColor })} allowEmpty={false} />
                         <ColorField label="رنگ دوم" value={borderSettings.secondaryColor} fallback={DEFAULT_BORDER_SETTINGS.secondaryColor} onChange={(v) => patchBorder({ secondaryColor: v || DEFAULT_BORDER_SETTINGS.secondaryColor })} allowEmpty={false} />
@@ -1463,7 +1431,7 @@ export default function AINotesPage() {
           )}
 
           {phase === 'preview' && (
-            <div className="luna-actions luna-save">
+            <div className="luna-actions luna-save order-1">
               <div className="max-w-2xl">
                 <p className="text-[0.71875rem] leading-6 text-ink-500 dark:text-ink-400">
                   {layoutBusy

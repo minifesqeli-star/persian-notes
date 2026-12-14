@@ -1,4 +1,4 @@
-import { OutputPicker, RecordingTime, SourceTabs, SourceWorkspace, StudioHeader } from './Studio';
+import { GenerationProgress, OutputPicker, RecordingTime, SourceTabs, SourceWorkspace, StudioHeader } from './Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, CoinsIcon, FileAudioIcon, LoaderIcon, MagicWand2Icon, MicrophoneIcon, PaletteIcon, PauseIcon, PlayIcon, RectangleIcon, ScissorsIcon, StarsIcon, TrashBinMinimalisticIcon, UndoLeftIcon, UploadIcon } from '@/components/icons';
@@ -10,8 +10,8 @@ import { PageBorder } from '@/components/border/PageBorder';
 import { docJsonToHtml } from '@/utils/staticSchema';
 import { faDigits } from '@/utils/fa';
 import { applyNoteDesignStyle, paginateAiDoc } from '@/utils/aiNoteLayout';
-import { DEFAULT_NOTE_PRESET_ID, designFromPreset, NOTE_PRESETS } from '@/theme/notePresets';
-import NoteDesignStage, { initialWizardDesign } from '@/components/ai/NoteDesignStage';
+import { DEFAULT_NOTE_PRESET_ID, designFromPreset } from '@/theme/notePresets';
+import NoteDesignStage, { PresetPicker, initialWizardDesign } from '@/components/ai/NoteDesignStage';
 import { runningHeadsHtml } from '@/utils/runningHeads';
 import { resolvePageGeometry } from '@/utils/pageGeometry';
 import { mergePreset } from '@/utils/presetMerge';
@@ -534,13 +534,14 @@ export function VoiceToNoteStudio({ active, onMode }: {
 
   return (
     <div>
-      <StudioHeader mode="voice" active={active} onMode={onMode} disabled={busy}
-        current={STEPS.indexOf(step)} onBack={(index) => setStep(STEPS[index])} />
+      <StudioHeader mode="voice" active={active} disabled={busy}
+        current={STEPS.indexOf(step)} onBack={(index) => setStep(STEPS[index])}
+        modes={step === 'source' ? <SourceTabs mode="voice" onMode={onMode} disabled={busy} /> : undefined} />
 
       {/* ── STEP 1: VOICE UPLOAD & TIMELINE CUT ───────────────────────── */}
       {step === 'source' && (
+        <>
         <SourceWorkspace
-          tabs={<SourceTabs mode="voice" onMode={onMode} disabled={busy} />}
           source={<>
             {!audioBuffer && !decoding && !directAudioBlob && (
               <div className={`luna-drop ${dragging ? 'is-over' : ''}`}
@@ -726,6 +727,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
             </Button>
           </>}
         />
+        </>
       )}
 
       {/* ── STEP 2: TRANSCRIPTION & LITERARY EDITING ──────────────────── */}
@@ -877,17 +879,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
             <NoteDesignStage design={noteDesign} onChange={setNoteDesign} onValidityChange={setDesignValid} />
           </fieldset>
           {generating && (
-            <div role="status" className="space-y-2 rounded-xl border border-accent-500/30 bg-accent-600/[0.06] px-4 py-3 text-[0.76rem]">
-              <div className="flex items-center gap-2 font-bold text-accent-700 dark:text-accent-300">
-                <LoaderIcon className="h-4 w-4 animate-spin" />
-                <span>
-                  {['در حال استخراج تیترها و مفاهیم اصلی…', 'طراحی کادرهای آموزشی، مثال‌ها و جدول‌ها…', 'چیدمان و صفحه‌بندی نهایی روی صفحه‌ها…'][aiTick % 3]}
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-600/15">
-                <div className="h-full w-3/4 animate-pulse rounded-full bg-accent-600" />
-              </div>
-            </div>
+            <GenerationProgress elapsed={Math.round(aiTick * 1.6)} stages={['تحلیل متن', 'ساختاردهی', 'بازبینی محتوا', 'چیدمان صفحه‌ها']} />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
@@ -976,33 +968,10 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   <PaletteIcon className="h-4 w-4 text-accent-600" />
                   سبک جزوه
                 </div>
-                <div className="grid gap-2">
-                  {NOTE_PRESETS.map((p) => {
-                    const selected = noteDesign.preset === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setNoteDesign((d) => mergePreset(d, designFromPreset(p.id)).design)}
-                        className={`rounded-xl border p-3 text-right transition ${
-                          selected
-                            ? 'border-accent-500 bg-accent-600/10'
-                            : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-black/10"
-                            style={{ background: p.design.border?.primaryColor ?? '#1e3a5f' }}
-                          />
-                        </div>
-                        <p className="mt-1 text-[0.67rem] leading-5 text-ink-500">{p.description}</p>
-                      </button>
-                    );
-                  })}
-                </div>
+                <PresetPicker
+                  design={noteDesign}
+                  onSelect={(id) => setNoteDesign((d) => mergePreset(d, designFromPreset(id)).design)}
+                />
                 <details className="rounded-xl border border-line px-3 py-2">
                   <summary className="cursor-pointer text-[0.75rem] font-bold text-ink-800 dark:text-ink-100">
                     اندازه، حاشیه، سربرگ و ستون‌ها

@@ -1,7 +1,7 @@
-import { useEffect, useId, useMemo, useState } from 'react';
-import { resolveNoteTypography } from '@/utils/noteDesignCss';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
+import { resolveNoteEduBlocks, resolveNoteTypography } from '@/utils/noteDesignCss';
 import { faDigits } from '@/utils/fa';
-import { DEFAULT_NOTE_PRESET_ID, NOTE_PRESETS, designFromPreset, notePresetById } from '@/theme/notePresets';
+import { DEFAULT_NOTE_PRESET_ID, NOTE_PRESETS, designFromPreset } from '@/theme/notePresets';
 import { mergePreset } from '@/utils/presetMerge';
 import {
   LAYOUT_LIMITS,
@@ -20,7 +20,7 @@ import {
   validateAndApplyMargins,
   type LayoutValidationResult,
 } from '@/utils/pageLayoutState';
-import type { NoteDesign, PageKind, PageLayout, PageSizePreset } from '@/types';
+import { DEFAULT_BORDER_SETTINGS, type NoteDesign, type PageKind, type PageLayout, type PageSizePreset } from '@/types';
 
 /* ════════════════════════════════════════════════════════════════════════
    Shared design stage — ONE component used by both AI note creation modes
@@ -34,11 +34,326 @@ const SIZE_LABELS: Array<{ id: Exclude<PageSizePreset, 'custom'>; label: string 
   { id: 'Letter', label: 'Letter' },
 ];
 
+/* ════════════════════════════════════════════════════════════════════════
+   LIVE PAGE PREVIEW — one renderer for the big preview and the small preset
+   swatches. It reads the same NoteDesign fields the editor and print use
+   (frame style, typography, educational boxes, margins, columns), so a
+   preset change changes the frame and the boxes, not only the accent color.
+   ════════════════════════════════════════════════════════════════════════ */
+
+const alpha = (color: string, a: number) => `color-mix(in srgb, ${color} ${Math.round(a * 100)}%, transparent)`;
+
+const SHEET_TEXT =
+  'قلب در هر دقیقه حدود هفتاد بار می‌تپد و خون را به همهٔ اندام‌های بدن می‌رساند. این حرکت را دستگاه الکتریکی قلب با نظم کنترل می‌کند.';
+
+export interface NoteSheetPreviewProps {
+  design: NoteDesign;
+  pageKind?: PageKind;
+  /** tiny version used inside the preset cards */
+  compact?: boolean;
+}
+
+export function NoteSheetPreview({ design, pageKind = 'framed', compact = false }: NoteSheetPreviewProps) {
+  const border = { ...DEFAULT_BORDER_SETTINGS, ...(design.border ?? {}) };
+  const geometry = useMemo(() => resolvePageGeometry(design, pageKind), [design, pageKind]);
+  const layout = resolvePageLayout(design);
+  const t = resolveNoteTypography(design);
+  const edu = resolveNoteEduBlocks(design);
+  const ink = edu.borderColor || t.accentColor;
+  const thick = Math.max(0.6, border.thickness ?? 1);
+  const cq = (px: number) => `${((px / geometry.widthPx) * 100).toFixed(2)}cqw`;
+  const at = (px: number, total: number) => `${((px / total) * 100).toFixed(2)}%`;
+  const boxPadding = cq(edu.padding > 0 ? edu.padding : 8);
+  const boxShadow = edu.shadow === 'raised'
+    ? `${cq(0.6)} ${cq(1)} ${cq(2.4)} rgba(15,23,42,0.16)`
+    : edu.shadow === 'soft'
+      ? `${cq(0.4)} ${cq(0.6)} ${cq(1.4)} rgba(15,23,42,0.1)`
+      : 'none';
+  const frameInset = cq(5);
+  const frameBase = { position: 'absolute' as const, pointerEvents: 'none' as const, borderRadius: cq(3) };
+
+  const corner = cq(6);
+  const cornerWidth = cq(0.9) ;
+  const corners = [
+    { top: frameInset, left: frameInset, borderTop: `${cornerWidth} solid ${border.secondaryColor}`, borderLeft: `${cornerWidth} solid ${border.secondaryColor}` },
+    { top: frameInset, right: frameInset, borderTop: `${cornerWidth} solid ${border.secondaryColor}`, borderRight: `${cornerWidth} solid ${border.secondaryColor}` },
+    { bottom: frameInset, left: frameInset, borderBottom: `${cornerWidth} solid ${border.secondaryColor}`, borderLeft: `${cornerWidth} solid ${border.secondaryColor}` },
+    { bottom: frameInset, right: frameInset, borderBottom: `${cornerWidth} solid ${border.secondaryColor}`, borderRight: `${cornerWidth} solid ${border.secondaryColor}` },
+  ];
+
+  const frame = border.style === 'none' ? null : border.style === 'minimal' ? (
+    <div aria-hidden="true" style={{ ...frameBase, inset: frameInset, border: `${cq(0.3)} solid ${alpha(border.primaryColor, 0.5)}` }} />
+  ) : border.style === 'double' ? (
+    <>
+      <div aria-hidden="true" style={{ ...frameBase, inset: frameInset, border: `${cq(1.4)} double ${border.primaryColor}` }} />
+      <div aria-hidden="true" style={{ ...frameBase, inset: `calc(${frameInset} + ${cq(2.6)})`, border: `${cq(0.2)} solid ${alpha(border.secondaryColor, 0.85)}` }} />
+    </>
+  ) : border.style === 'ornate' ? (
+    <>
+      <div aria-hidden="true" style={{ ...frameBase, inset: frameInset, border: `${cq(0.35 * thick)} solid ${border.primaryColor}` }} />
+      <div aria-hidden="true" style={{ ...frameBase, inset: `calc(${frameInset} + ${cq(2.2)})`, border: `${cq(0.16)} solid ${alpha(border.secondaryColor, 0.9)}` }} />
+      {corners.map((c, i) => (
+        <div key={i} aria-hidden="true" style={{ position: 'absolute', width: corner, height: corner, ...c }} />
+      ))}
+    </>
+  ) : (
+    <>
+      <div aria-hidden="true" style={{ ...frameBase, inset: frameInset, border: `${cq(0.55 * thick)} solid ${border.primaryColor}` }} />
+      <div aria-hidden="true" style={{ ...frameBase, inset: `calc(${frameInset} + ${cq(2)})`, border: `${cq(0.18)} solid ${alpha(border.secondaryColor, 0.9)}` }} />
+    </>
+  );
+
+  const title = (
+    <div
+      style={{
+        fontSize: cq(t.fontSize * t.h1Scale),
+        fontWeight: 800,
+        lineHeight: 1.22,
+        color: t.headingColor,
+        marginBottom: cq(t.headingSpacing),
+      }}
+    >
+      سیکل قلبی
+    </div>
+  );
+
+  const subhead = !compact && (
+    <div
+      style={{
+        fontSize: cq(t.fontSize * t.h2Scale),
+        fontWeight: 700,
+        lineHeight: 1.3,
+        color: t.headingColor,
+        paddingBottom: cq(1.4),
+        marginBottom: cq(t.headingSpacing),
+        borderBottom: `${cq(0.26)} solid ${alpha(t.accentColor, 0.22)}`,
+      }}
+    >
+      مراحل انقباض
+    </div>
+  );
+
+  const paragraph = compact ? (
+    <>
+      {[96, 84, 68].map((w, i) => (
+        <div
+          key={i}
+          style={{ height: cq(1.6), width: `${w}%`, margin: `${cq(2.2)} 0`, borderRadius: cq(0.8), background: t.textColor, opacity: 0.35 }}
+        />
+      ))}
+    </>
+  ) : (
+    <p style={{ margin: `0 0 ${cq(t.paragraphSpacing)}`, fontSize: cq(t.fontSize), color: t.textColor }}>
+      {SHEET_TEXT}
+    </p>
+  );
+
+  const box = (
+    <div
+      style={{
+        margin: `${cq(6)} 0`,
+        padding: boxPadding,
+        borderStyle: edu.borderStyle,
+        borderWidth: cq(edu.borderWidth),
+        borderColor: ink,
+        borderRadius: cq(edu.radius),
+        background: edu.base === 'minimal' ? 'transparent' : alpha(ink, edu.tint === 'strong' ? 0.16 : 0.08),
+        boxShadow,
+        borderInlineStartWidth: edu.accentBar === 'none' ? undefined : cq(Math.max(2, edu.borderWidth * 3)),
+        borderInlineStartColor: edu.accentBar === 'none' ? undefined : ink,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: cq(3),
+          padding: edu.titleBar === 'none' ? 0 : `${cq(1.6)} ${cq(4)}`,
+          borderRadius: cq(Math.max(0, edu.radius - 2)),
+          background: edu.titleBar === 'full' ? ink : edu.titleBar === 'soft' ? alpha(ink, 0.14) : 'transparent',
+          color: edu.titleBar === 'full' ? '#ffffff' : ink,
+          fontWeight: edu.titleWeight >= 700 ? 700 : 600,
+          fontSize: cq(t.fontSize * 0.9),
+        }}
+      >
+        {edu.iconsVisible && (
+          <span aria-hidden="true" style={{ width: cq(3), height: cq(3), borderRadius: '50%', background: 'currentColor', opacity: 0.85, flex: 'none' }} />
+        )}
+        نکتهٔ مهم
+      </div>
+      {compact ? (
+        <div style={{ height: cq(1.4), width: '78%', marginTop: cq(3.4), borderRadius: cq(0.8), background: t.textColor, opacity: 0.3 }} />
+      ) : (
+        <p style={{ margin: `${cq(4)} 0 0`, fontSize: cq(t.fontSize * 0.94), color: t.textColor, opacity: 0.92 }}>
+          بازگشت خون از سیاهرگ‌ها به دهلیز راست آغاز چرخهٔ قلبی است.
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      dir="rtl"
+      data-sheet-style={border.style}
+      className="pn-sheet-preview"
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        background: '#ffffff',
+        fontFamily: `'${t.fontFamily}', Vazirmatn, Tahoma, sans-serif`,
+        color: t.textColor,
+      }}
+    >
+      {frame}
+      <div
+        style={{
+          position: 'absolute',
+          left: at(geometry.writable.x, geometry.widthPx),
+          top: at(geometry.writable.y, geometry.heightPx),
+          width: at(geometry.writable.width, geometry.widthPx),
+          height: at(geometry.writable.height, geometry.heightPx),
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          textAlign: 'justify',
+        }}
+      >
+        {!compact && geometry.running.headerEnabled && (layout.header?.text ?? '') && (
+          <div
+            style={{
+              flex: 'none',
+              textAlign: border.style === 'minimal' ? 'start' : 'center',
+              fontSize: cq(t.fontSize * 0.72),
+              color: t.mutedColor,
+              marginBottom: cq(6),
+              paddingBottom: cq(2),
+              borderBottom: border.style === 'minimal' ? 'none' : `${cq(0.16)} solid ${alpha(border.secondaryColor, 0.8)}`,
+            }}
+          >
+            {layout.header?.text}
+          </div>
+        )}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            display: 'grid',
+            gridTemplateColumns: `repeat(${compact ? 1 : geometry.columns.count}, minmax(0, 1fr))`,
+            columnGap: cq(geometry.columns.gapPx),
+            overflow: 'hidden',
+          }}
+        >
+          {Array.from({ length: compact ? 1 : geometry.columns.count }).map((_, col) => (
+            <div
+              key={col}
+              style={{
+                minWidth: 0,
+                overflow: 'hidden',
+                paddingInlineStart: col > 0 ? cq(8) : undefined,
+                borderInlineStart: col > 0 && geometry.columns.separator ? `${cq(0.16)} solid ${alpha(t.mutedColor, 0.4)}` : undefined,
+              }}
+            >
+              {col === 0 && title}
+              {col === 0 && subhead}
+              {col === 0 && paragraph}
+              {compact ? box : col > 0 ? paragraph : null}
+              {!compact && col === 0 && box}
+            </div>
+          ))}
+        </div>
+        {!compact && geometry.running.footerEnabled && (layout.footer?.text ?? '') && (
+          <div
+            style={{
+              flex: 'none',
+              textAlign: border.style === 'minimal' ? 'start' : 'center',
+              fontSize: cq(t.fontSize * 0.7),
+              color: t.mutedColor,
+              paddingTop: cq(2),
+              marginTop: cq(4),
+              borderTop: border.style === 'minimal' ? 'none' : `${cq(0.16)} solid ${alpha(border.secondaryColor, 0.6)}`,
+            }}
+          >
+            {layout.footer?.text}
+          </div>
+        )}
+        {!compact && geometry.running.pageNumber?.enabled && (
+          <div
+            style={{
+              flex: 'none',
+              fontSize: cq(t.fontSize * 0.7),
+              color: t.mutedColor,
+              textAlign:
+                geometry.running.pageNumber.position === 'start'
+                  ? 'start'
+                  : geometry.running.pageNumber.position === 'end'
+                    ? 'end'
+                    : 'center',
+            }}
+          >
+            {geometry.running.pageNumber.format === 'persian' ? '۱' : '1'}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const POSITION_LABELS: Array<{ id: 'start' | 'center' | 'end'; label: string }> = [
   { id: 'start', label: 'راست' },
   { id: 'center', label: 'وسط' },
   { id: 'end', label: 'چپ' },
 ];
+
+/* ════════════════════════════════════════════════════════════════════════
+   PRESET PICKER — a compact chooser, not a wall of tiny pages. Each row
+   shows the real typeface, the real frame color and the real line rhythm of
+   the preset; the result itself is shown on the live page right next to it.
+   ════════════════════════════════════════════════════════════════════════ */
+
+export function PresetPicker({ design, onSelect }: { design: NoteDesign; onSelect: (id: string) => void }) {
+  return (
+    <div className="luna-presets">
+      {NOTE_PRESETS.map((p) => {
+        const t = resolveNoteTypography(p.design);
+        const b = { ...DEFAULT_BORDER_SETTINGS, ...(p.design.border ?? {}) };
+        const selected = design.preset === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className="luna-preset"
+            aria-pressed={selected}
+            onClick={() => onSelect(p.id)}
+            title={p.description}
+          >
+            <span
+              aria-hidden="true"
+              className="luna-preset-sample"
+              style={{
+                border: `${clampBorder(b.thickness)}px ${b.style === 'double' ? 'double' : 'solid'} ${alpha(b.primaryColor, b.style === 'none' ? 0.15 : 0.9)}`,
+                borderRadius: b.style === 'ornate' ? 8 : b.style === 'minimal' ? 2 : 5,
+                fontFamily: `'${t.fontFamily}', Vazirmatn, Tahoma, sans-serif`,
+                color: t.headingColor,
+              }}
+            >
+              <span>آ</span>
+            </span>
+            <span className="luna-preset-copy">
+              <strong>{p.label}</strong>
+              <small>{p.description}</small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function clampBorder(thickness: number | undefined): number {
+  return Math.min(3, Math.max(1, thickness ?? 1));
+}
 
 export function initialWizardDesign(saved?: NoteDesign | null): NoteDesign {
   const base = saved?.preset ? saved : { ...designFromPreset(DEFAULT_NOTE_PRESET_ID), ...saved };
@@ -80,8 +395,6 @@ export default function NoteDesignStage({
   // Only unfinished numeric edits live outside NoteDesign.
   const [pending, setPending] = useState<Record<string, { value: string; error: string }>>({});
   const [selectionError, setSelectionError] = useState('');
-  const typography = resolveNoteTypography(design);
-  const accent = typography.accentColor;
   const { columns, writable } = geometry;
   const gapError = columns.count * columns.columnWidthPx + (columns.count - 1) * columns.gapPx > writable.width
     ? 'فاصلهٔ ستون‌ها را کم کنید یا صفحهٔ بزرگ‌تری انتخاب کنید.' : '';
@@ -117,8 +430,6 @@ export default function NoteDesignStage({
     onChange({ ...design, designVersion: design.designVersion ?? 2, layout: next });
   };
 
-  const activePreset = notePresetById(design.preset);
-
   const pct = (value: number, total: number) => `${total > 0 ? (value / total) * 100 : 0}%`;
 
   return (
@@ -127,45 +438,17 @@ export default function NoteDesignStage({
         <div className="space-y-4">
           {showPresets && (
             <section aria-labelledby={id + '-stage-preset'}>
-              <h3 id={id + '-stage-preset'} className="mb-1 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">۱. سبک جزوه</h3>
-              <p className="mb-2.5 text-[0.71875rem] text-ink-500 dark:text-ink-400">
-                سبک، رنگ‌ها و قالب کادرها را تعیین می‌کند. بعداً در ویرایشگر هم قابل تغییر است.
+              <h3 id={id + '-stage-preset'} className="mb-1.5 text-[0.84375rem] font-bold text-ink-900 dark:text-ink-100">۱. سبک جزوه</h3>
+              <PresetPicker
+                design={design}
+                onSelect={(presetId) => {
+                  onChange(mergePreset(design, designFromPreset(presetId)).design);
+                  setSelectionError('');
+                }}
+              />
+              <p className="mt-1.5 text-[0.65625rem] leading-5 text-ink-400">
+                نتیجهٔ هر سبک همان لحظه روی پیش‌نمایش صفحه دیده می‌شود.
               </p>
-              <div className="luna-presets">
-                {NOTE_PRESETS.map((p) => {
-                  const selected = design.preset === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        onChange(mergePreset(design, designFromPreset(p.id)).design);
-                        setSelectionError('');
-                      }}
-                      className={`rounded-xl border p-3 text-right transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
-                        selected
-                          ? 'border-accent-500 bg-accent-600/10'
-                          : 'border-line bg-surface-1 hover:bg-surface-2/60 dark:bg-surface-2/40'
-                      }`}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-[0.78rem] font-bold text-ink-900 dark:text-ink-100">{p.label}</span>
-                        <span className="flex items-center gap-1" aria-hidden="true">
-                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.border?.primaryColor }} />
-                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.eduBlocks?.borderColor ?? p.design.border?.secondaryColor }} />
-                          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: p.design.typography?.accentColor }} />
-                        </span>
-                      </span>
-                      <span aria-hidden="true" className="mt-2 block rounded border-r-2 px-2 py-1 text-[10px]" style={{ borderColor: p.design.border?.primaryColor, color: p.design.typography?.headingColor, background: '#fff', fontFamily: p.design.typography?.fontFamily }}>
-                        <strong>نکتهٔ مهم</strong>
-                        <span className="mt-1 block h-0.5 w-2/3" style={{ background: p.design.typography?.accentColor }} />
-                      </span>
-                      <span className="mt-1 block text-[0.67rem] leading-5 text-ink-500">{p.description}</span>
-                    </button>
-                  );
-                })}
-              </div>
             </section>
           )}
 
@@ -262,33 +545,33 @@ export default function NoteDesignStage({
               </div>
             )}
 
-            <details className="mt-3 rounded-xl bg-surface-2/60 px-3.5 py-2.5">
-              <summary className="cursor-pointer text-[0.78125rem] font-semibold mb-2">حاشیه‌ها (میلی‌متر)</summary>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {([
-                  { key: 'top' as const, label: 'بالا' },
-                  { key: 'bottom' as const, label: 'پایین' },
-                  { key: 'right' as const, label: 'راست' },
-                  { key: 'left' as const, label: 'چپ' },
-                ]).map((m) => (
-                  <label key={m.key} className="block">
-                    <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">{m.label}</span>
-                    <input
-                      type="number"
-                      min={LAYOUT_LIMITS.minMarginMm}
-                      max={LAYOUT_LIMITS.maxMarginMm}
-                      step="0.01"
-                      aria-invalid={Boolean(pending[m.key])}
-                      value={pending[m.key]?.value ?? layout.margins[m.key]}
-                      onChange={(e) => settle(validateAndApplyMargins(layout, { [m.key]: e.target.value }), m.key, e.target.value)}
-                      className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[0.8rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
-                    />
-                  </label>
-                ))}
-              </div>
-            </details>
-
           </section>
+
+          <details className="rounded-xl bg-surface-2/60 px-3.5 py-2.5 dark:bg-surface-3/40">
+            <summary className="cursor-pointer text-[0.78125rem] font-semibold text-ink-800 dark:text-ink-100">حاشیه‌ها (میلی‌متر)</summary>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                { key: 'top' as const, label: 'بالا' },
+                { key: 'bottom' as const, label: 'پایین' },
+                { key: 'right' as const, label: 'راست' },
+                { key: 'left' as const, label: 'چپ' },
+              ]).map((m) => (
+                <label key={m.key} className="block">
+                  <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">{m.label}</span>
+                  <input
+                    type="number"
+                    min={LAYOUT_LIMITS.minMarginMm}
+                    max={LAYOUT_LIMITS.maxMarginMm}
+                    step="0.01"
+                    aria-invalid={Boolean(pending[m.key])}
+                    value={pending[m.key]?.value ?? layout.margins[m.key]}
+                    onChange={(e) => settle(validateAndApplyMargins(layout, { [m.key]: e.target.value }), m.key, e.target.value)}
+                    className="min-h-9 w-full rounded-lg bg-white px-2.5 text-[0.8rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
 
           <details className="rounded-xl bg-surface-2/60 px-3.5 py-2.5 dark:bg-surface-3/40">
             <summary className="cursor-pointer text-[0.78125rem] font-semibold text-ink-800 dark:text-ink-100">
@@ -422,7 +705,6 @@ export default function NoteDesignStage({
                   />
                   خط جداکنندهٔ ستون‌ها
                 </label>
-                <p className="text-xs leading-6">ترتیب خواندن از راست است. بلوک‌ها بین ستون‌ها تقسیم نمی‌شوند و متن خودکار به صفحهٔ قبل برنمی‌گردد. خروجی Word تک‌ستونی است.</p>
               </div>
             )}
           </details>
@@ -435,111 +717,19 @@ export default function NoteDesignStage({
         </div>
         {showPreview && (
           <section aria-labelledby={id + '-stage-preview'} className="luna-proof">
-            <div>
-              <h3 id={id + '-stage-preview'} className="mb-2 text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">پیش‌نمایش ساختار</h3>
-              <div
-                dir="rtl"
-                className="relative mx-auto w-full max-w-[240px] overflow-hidden rounded-md border border-black/10 bg-white shadow-card"
-                style={{ fontFamily: typography.fontFamily, maxWidth: Math.min(240, 340 * geometry.widthMm / geometry.heightMm), aspectRatio: `${geometry.widthMm} / ${geometry.heightMm}` }}
-                aria-label="پیش‌نمایش تقریبی چیدمان صفحه"
-              >
-                {geometry.running.headerEnabled && (layout.header?.text ?? '') && (
-                  <div
-                    className="absolute inset-x-0 truncate px-[6%] text-center text-[0.4rem] text-ink-400"
-                    style={{ top: pct(geometry.running.headerTopPx, geometry.heightPx) }}
-                  >
-                    {layout.header?.text}
-                  </div>
-                )}
-                <div
-                  className="absolute overflow-hidden outline outline-1 outline-dashed outline-black/15"
-                  style={{
-                    left: pct(geometry.writable.x, geometry.widthPx),
-                    top: pct(geometry.writable.y, geometry.heightPx),
-                    width: pct(geometry.writable.width, geometry.widthPx),
-                    height: pct(geometry.writable.height, geometry.heightPx),
-                  }}
-                >
-                  <div
-                    className="grid h-full"
-                    style={{
-                      gridTemplateColumns: `repeat(${geometry.columns.count}, minmax(0, 1fr))`,
-                      columnGap: pct(geometry.columns.gapPx, geometry.writable.width),
-                    }}
-                  >
-                    {Array.from({ length: geometry.columns.count }).map((_, i) => (
-                      <div
-                        key={i}
-                        className={geometry.columns.separator && i > 0 ? 'h-full border-r border-dashed border-black/15 pr-[6%]' : 'h-full'}
-                      >
-                        <div className="truncate font-bold" style={{ fontSize: typography.fontSize * 0.53, color: typography.headingColor, lineHeight: typography.lineHeight }}>
-                          {faDigits(i + 1)}. نکتهٔ درس
-                        </div>
-                        <div className="mb-1 h-[3px] w-3/4 rounded-sm" style={{ background: accent }} />
-                        <div className="mb-1 h-[2px] w-1/2 rounded-sm bg-black/25" />
-                        {[90, 100, 82, 96, 70].map((w, j) => (
-                          <div key={j} className="mb-[3px] h-[2px] rounded-sm opacity-40" style={{ background: typography.textColor, width: `${w}%` }} />
-                        ))}
-                        <div className="my-2 rounded p-1.5" style={{ background: accent + '16', borderRight: '2px solid ' + accent }}>
-                          <strong className="block truncate text-[8px]" style={{ color: accent }}>مثال</strong>
-                          <div className="mt-1 h-[2px] w-3/4 opacity-60" style={{ background: accent }} />
-                        </div>
-                        {[0, 1, 2].map((section) => (
-                          <div className="mt-4" key={section}>
-                            <div className="mb-2 h-[3px] w-2/5 rounded-sm" style={{ background: typography.headingColor }} />
-                            {[94, 88, 99, 76, 80].map((w, j) => (
-                              <div key={j} className="mb-[4px] h-[2px] rounded-sm opacity-30" style={{ background: typography.textColor, width: `${w}%` }} />
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                {geometry.running.footerEnabled && (layout.footer?.text ?? '') && (
-                  <div
-                    className="absolute inset-x-0 truncate px-[6%] text-center text-[0.4rem] text-ink-400"
-                    style={{ bottom: `calc(${pct(geometry.running.footerBottomPx, geometry.heightPx)} + 0.55rem)` }}
-                  >
-                    {layout.footer?.text}
-                  </div>
-                )}
-                {geometry.running.pageNumber?.enabled && (
-                  <div
-                    className={`absolute inset-x-0 flex px-[6%] text-[0.4rem] text-ink-400 ${
-                      geometry.running.pageNumber.position === 'start'
-                        ? 'justify-start'
-                        : geometry.running.pageNumber.position === 'center'
-                          ? 'justify-center'
-                          : 'justify-end'
-                    }`}
-                    style={{ bottom: pct(geometry.running.footerBottomPx, geometry.heightPx) }}
-                  >
-                    {geometry.running.pageNumber.format === 'persian' ? '۱' : '1'}
-                  </div>
-                )}
-              </div>
-              <p className="mt-2 text-center text-[0.6875rem] text-ink-500 dark:text-ink-400">
-                پیش‌نمایش تقریبی ساختار — محتوا هنوز تولید نشده است.
-              </p>
+            <h3 id={id + '-stage-preview'} className="text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">پیش‌نمایش</h3>
+            <div
+              className="pn-sheet-wrap mx-auto w-full overflow-hidden rounded-md border border-black/10 bg-white shadow-card"
+              style={{
+                width: '100%',
+                aspectRatio: `${geometry.widthMm} / ${geometry.heightMm}`,
+                containerType: 'inline-size',
+              } as CSSProperties}
+              aria-label="پیش‌نمایش صفحه"
+            >
+              <NoteSheetPreview design={design} pageKind={pageKind} />
             </div>
-            <div className="space-y-2 self-center text-[0.71875rem] leading-6 text-ink-600 dark:text-ink-300">
-              <p className="font-semibold text-ink-800 dark:text-ink-100">سبک: {activePreset.label}</p>
-              <p>
-                صفحه: {geometry.widthMm}×{geometry.heightMm} میلی‌متر — {layout.orientation === 'landscape' ? 'افقی' : 'عمودی'}
-              </p>
-              <p>
-                حاشیه‌ها (میلی‌متر) · بالا {faDigits(layout.margins.top)}، پایین {faDigits(layout.margins.bottom)}، راست {faDigits(layout.margins.right)}، چپ {faDigits(layout.margins.left)}
-              </p>
-              <p>
-                ستون‌ها: {faDigits(geometry.columns.count)}{columns.count > 1 && <> — فاصلهٔ {faDigits(layout.columns.gapMm)} میلی‌متر</>}
-                {columns.count > 1 && geometry.columns.separator ? ' — با خط جداکننده' : ''}
-              </p>
-              <p className="text-ink-500 dark:text-ink-400">
-                سربرگ {geometry.running.headerEnabled ? 'فعال' : 'خاموش'} · پابرگ {geometry.running.footerEnabled ? 'فعال' : 'خاموش'} · شمارهٔ صفحه{' '}
-                {layout.pageNumbers?.enabled ? 'فعال' : 'خاموش'}
-              </p>
-            </div>
+            <p className="text-center text-[0.65625rem] text-ink-400">قاب، قلم و کادرها با انتخاب سبک عوض می‌شوند.</p>
           </section>
         )}
       </div>
