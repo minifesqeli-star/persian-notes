@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AddIcon, AltArrowRightIcon, CopyIcon, DoubleAltArrowLeftIcon, DoubleAltArrowRightIcon, FileAddIcon, MenuDotsVerticalIcon, PanelLeftIcon, PenIcon, StarsIcon, TrashBinMinimalisticIcon } from '@/components/icons';
+import { AddIcon, ArrowUpIcon, ArrowDownIcon, AltArrowRightIcon, CopyIcon, DoubleAltArrowLeftIcon, DoubleAltArrowRightIcon, FileAddIcon, MenuDotsVerticalIcon, PanelLeftIcon, PenIcon, StarsIcon, TrashBinMinimalisticIcon } from '@/components/icons';
 import type { IconComponent } from '@/components/icons';
 import { faDigits } from '@/utils/fa';
 import { PageTypePicker } from './PageTypePicker';
@@ -15,7 +15,7 @@ const THUMB_H = 1123;
 const THUMB_SCALE = 0.17;
 const BOX_W = Math.round(THUMB_W * THUMB_SCALE); // ≈135
 const BOX_H = Math.round(THUMB_H * THUMB_SCALE); // ≈191
-const MENU_EST_HEIGHT = 180;
+const MENU_EST_HEIGHT = 7 * 44 + 20;
 
 /** Extract the first heading text from page HTML for a tiny title preview. */
 function extractTitle(html: string): string | null {
@@ -152,11 +152,13 @@ export const PageSidebar = memo(function PageSidebar({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { setMenu(null); setAddMenu(null); }
     };
+    window.addEventListener('resize', close);
     document.addEventListener('click', close);
     document.addEventListener('keydown', onKey);
     const list = listRef.current;
     list?.addEventListener('scroll', close);
     return () => {
+      window.removeEventListener('resize', close);
       document.removeEventListener('click', close);
       document.removeEventListener('keydown', onKey);
       list?.removeEventListener('scroll', close);
@@ -382,13 +384,14 @@ export const PageSidebar = memo(function PageSidebar({
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}
                   onContextMenu={(e) => {
+                    if (readOnly) return;
                     e.preventDefault();
                     e.stopPropagation();
                     const r = e.currentTarget.getBoundingClientRect();
                     setMenu({
                       id: p.id,
                       top: Math.max(8, Math.min(r.top, window.innerHeight - MENU_EST_HEIGHT - 8)),
-                      left: Math.min(r.right + 4, window.innerWidth - 180),
+                      left: Math.max(8, Math.min(r.right + 4, window.innerWidth - 208)),
                     });
                   }}
                   aria-label={`رفتن به صفحه ${faDigits(p.pageNumber)}`}
@@ -476,7 +479,7 @@ export const PageSidebar = memo(function PageSidebar({
                     setMenu({
                       id: p.id,
                       top: Math.max(8, Math.min(r.top, window.innerHeight - MENU_EST_HEIGHT - 8)),
-                      left: Math.min(r.right + 4, window.innerWidth - 180),
+                      left: Math.max(8, Math.min(r.right + 4, window.innerWidth - 208)),
                     });
                   }}
                   title="عملیات صفحه"
@@ -532,14 +535,24 @@ export const PageSidebar = memo(function PageSidebar({
 
       {/* ── Per-page action menu ── */}
       {menu && (() => {
-        const p = pages.find((x) => x.id === menu.id);
-        if (!p) return null;
+        const index = pages.findIndex((x) => x.id === menu.id);
+        const p = pages[index];
+        if (!p || readOnly) return null;
+        const move = (offset: -1 | 1) => {
+          const neighbour = pages[index + offset];
+          if (neighbour) onReorder(p.id, neighbour.id, offset === -1);
+          setMenu(null);
+        };
         return (
           <div
-            className="pn-glass-panel fixed z-50 w-48 overflow-hidden rounded-lg py-1 pn-shadow-popover"
+            className="pn-page-actions pn-glass-panel fixed z-50 w-48 overflow-y-auto overscroll-contain rounded-lg py-1 pn-shadow-popover"
             style={{ top: menu.top, left: menu.left, animation: 'pn-scale-in 0.1s ease-out' }}
             onClick={(e) => e.stopPropagation()}
           >
+            {pages.length > 1 && <>
+              <MenuRow icon={ArrowUpIcon} label="انتقال به بالا" disabled={index === 0} onClick={() => move(-1)} />
+              <MenuRow icon={ArrowDownIcon} label="انتقال به پایین" disabled={index === pages.length - 1} onClick={() => move(1)} />
+            </>}
             {onAddPageBefore && (
               <MenuRow icon={FileAddIcon} label="افزودن صفحه قبل" onClick={() => { onAddPageBefore(p.id, p.kind); setMenu(null); }} />
             )}
@@ -595,7 +608,7 @@ function PageTypePickerFloating({ top, left, children }: { top: number; left: nu
   return (
     <div
       ref={ref}
-      className="pn-glass-panel fixed z-50 overflow-hidden rounded-xl p-0 pn-shadow-popover"
+      className="pn-page-picker pn-glass-panel fixed z-50 overflow-y-auto overscroll-contain rounded-xl p-0 pn-shadow-popover"
       style={pos ? { top: pos.top, left: pos.left, animation: 'pn-scale-in 0.1s ease-out' } : { top: -9999, left: -9999, visibility: 'hidden' }}
       onClick={(e) => e.stopPropagation()}
     >

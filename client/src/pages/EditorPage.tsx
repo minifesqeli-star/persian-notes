@@ -2455,22 +2455,24 @@ export default function EditorPage() {
   }, []);
 
   const movePageTo = useCallback((pageId: string, targetId: string, before: boolean) => {
-    let nextAfterId: string | null = null;
+    if (pageId === targetId) return;
+    // Both React and the live room insert BEFORE the same surviving page.
+    // Resolve the anchor after removing the dragged page so downward moves
+    // cannot skip a neighbour. Never depend on a deferred setState callback.
+    const others = pagesRef.current.filter((page) => page.id !== pageId);
+    const target = others.findIndex((page) => page.id === targetId);
+    if (target < 0 || others.length === pagesRef.current.length) return;
+    const beforeId = others[target + (before ? 0 : 1)]?.id ?? null;
     setPages((prev) => {
-      const draggedIdx = prev.findIndex((p) => p.id === pageId);
-      const targetIdx = prev.findIndex((p) => p.id === targetId);
-      if (draggedIdx === -1 || targetIdx === -1 || draggedIdx === targetIdx) return prev;
-      const next = prev.map((p) => ({ ...p }));
-      const [moved] = next.splice(draggedIdx, 1);
-      const insertAt = before ? targetIdx : targetIdx + 1;
-      next.splice(insertAt, 0, moved);
-      nextAfterId = next[insertAt + 1]?.id ?? null;
-      return next.map((p, idx) => ({ ...p, pageNumber: idx + 1 }));
+      const moved = prev.find((page) => page.id === pageId);
+      if (!moved) return prev;
+      const next = prev.filter((page) => page.id !== pageId);
+      const index = next.findIndex((page) => page.id === beforeId);
+      next.splice(index < 0 ? next.length : index, 0, moved);
+      return next.map((page, idx) => ({ ...page, pageNumber: idx + 1 }));
     });
-    /* ── MOVE_PAGE (semantic, §5): ordering syncs by ID — pageNumber stays
-       derived UI info; concurrent reorders converge via yjs list ops */
-    const s = collabSessionRef.current;
-    if (s && collabSeatRef.current === 'active') structureMovePage(s, pageId, nextAfterId);
+    const session = collabSessionRef.current;
+    if (session && collabSeatRef.current === 'active') structureMovePage(session, pageId, beforeId);
   }, []);
 
   const appendPageAtEnd = useCallback(() => {
@@ -2680,10 +2682,11 @@ export default function EditorPage() {
      PAGE-ONE/TWO/THREE all typed into p1). Focus the new page as soon as
      its editor registers, then scroll the sheet into view. */
   const addPageFromSidebar = useCallback((afterId?: string, kind?: PageKind) => {
+    if (isPhone) setPagesBarOpen(false);
     const newId = createPage(afterId || activePageIdStableRef.current || lastPageIdRef.current || '', undefined, undefined, kind);
     focusPageEditor(newId);
     scrollToPageEl(newId);
-  }, [createPage, focusPageEditor]);
+  }, [createPage, focusPageEditor, isPhone]);
   /* stable across keystrokes: reads pages via a ref inside the closure */
   const pagesLenRef = useRef(0);
   pagesLenRef.current = pages.length;
@@ -2925,7 +2928,10 @@ export default function EditorPage() {
     [pageIdKey, pageThumbs]
   );
   const togglePagesBar = useCallback(() => setPagesBarOpen((v) => !v), []);
-  const addPageOfKindSidebar = useCallback((kind: PageKind) => addPageOfKind(kind), [addPageOfKind]);
+  const addPageOfKindSidebar = useCallback((kind: PageKind) => {
+    if (isPhone) setPagesBarOpen(false);
+    return addPageOfKind(kind);
+  }, [addPageOfKind, isPhone]);
   const pageCallbacks = useMemo(() => {
     const map: Record<string, Pick<PageProps, 'setFloatingElements' | 'onUpdate' | 'onActivate' | 'onEditorFocus' | 'editorRef' | 'onPasteToFloat' | 'onBeforeInkChange'>> = {};
     for (const p of pages) {

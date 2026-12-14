@@ -93,3 +93,13 @@
   .pn-pen-rail-panel, .pn-pen-quick-menu { overscroll-behavior: contain; }
   .pn-pen-focus-hint { max-height: calc(100dvh - 76px); overflow-y: auto; }
 }
+
+@media (max-width: 767px) {
+  /* Only the standard workspace has the fixed editor navigation below it. */
+  [data-pen-workspace="standard"] .pn-pen-rail {
+    margin-bottom: calc(64px + env(safe-area-inset-bottom) + var(--pn-kb-inset, 0px));
+  }
+  [data-pen-workspace="focus"] .pn-pen-rail {
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  }
+}

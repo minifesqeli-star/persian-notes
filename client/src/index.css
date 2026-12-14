@@ -4996,6 +4996,7 @@ body:has(.pn-ctxmenu-toolbar) [data-select-popover],
 }
 @media (max-width: 767px) {
   .pn-editor-header { margin-top: env(safe-area-inset-top); }
+  .pn-editor-header [data-pen-trigger][aria-pressed=true] + button { display: none; }
   html.pn-editor-route .pn-editor-header ~ [data-ribbon-root] { padding-top: 0; }
 }
 
@@ -5037,4 +5038,17 @@ body:has(.pn-ctxmenu-toolbar) [data-select-popover],
     padding-bottom: calc(var(--pn-kb-inset) + 32px);
     scroll-padding-bottom: calc(var(--pn-kb-inset) + 32px);
   }
+}
+
+.pn-page-actions, .pn-page-picker { max-height: calc(100dvh - 16px); }
+@media (pointer: coarse), (max-width: 1199px) {
+  .pn-page-actions button, .pn-pages-add-btn { min-height: 44px; }
+  .pn-page-dots { width: 44px; height: 44px; opacity: 1; }
+  .pn-pages-rail-btn { min-height: 44px; }
+}
+@media (max-height: 480px) {
+  .pn-auth-card > div:first-child > p { display: none; }
+  .pn-auth-card h1 { font-size: 20px; }
+  .pn-auth-surface > div.overflow-y-auto { padding-block: 8px; }
+  .pn-auth-card #auth-fields > div > div:empty { min-height: 8px; }
 }
