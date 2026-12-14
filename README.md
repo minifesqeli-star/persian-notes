@@ -161,5 +161,5 @@ Biochemistry — glycolysis) can be loaded/removed from **تنظیمات ← د�
 |-----------------|----------------------------------|
 | `npm run dev`   | server + client concurrently     |
 | `npm run seed`  | demo user + templates + samples  |
-| `npm run build` | production client build          |
+| `npm run build` | production server + client build          |
 | `npm start`     | production server (serves client)|

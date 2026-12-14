@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { findArticle, WIKI_ARTICLES } from '@/wiki/articles';
+import { guideMeta } from '@/wiki/articles';
 import { LANDING_FAQS } from '@/content/faqs';
 
 /**
@@ -18,7 +18,7 @@ const BRAND_TITLE = 'سمپا نوت | جزوه‌نویسی فارسی و تب�
 const BRAND_DESCRIPTION =
   'صدای کلاس یا یادداشت‌های پراکنده‌ات را با هوش مصنوعی به جزوهٔ فارسی تبدیل کن. با هم‌کلاسی‌هایت هم‌زمان ویرایش کن و خروجی PDF یا Word بگیر.';
 
-type PageMeta = { title: string; description: string; indexable: boolean; follow?: boolean };
+type PageMeta = { jsonLd?: object[]; title: string; description: string; indexable: boolean; follow?: boolean };
 
 function metaFor(pathname: string): PageMeta {
   if (pathname === '/') {
@@ -42,22 +42,8 @@ function metaFor(pathname: string): PageMeta {
       follow: true,
     };
   }
-  const help = pathname.match(/^\/help(?:\/([\w-]+))?$/);
-  if (help) {
-    const article = help[1] ? findArticle(help[1]) : undefined;
-    if (article) {
-      return {
-        title: `${article.title} | راهنمای سمپا نوت`,
-        description: article.summary,
-        indexable: true,
-      };
-    }
-    return {
-      title: 'راهنمای استفاده از سمپا نوت | دفترچهٔ جزوهٔ فارسی',
-      description: `راهنمای گام‌به‌گام سمپا نوت در ${WIKI_ARTICLES.length} بخش: ساخت جزوه، ویرایشگر، صفحه‌بندی، هوش مصنوعی، خروجی، همکاری، امنیت و میانبرها.`,
-      indexable: true,
-    };
-  }
+  const guide = guideMeta(pathname, SITE);
+  if (guide) return { ...guide, indexable: true };
   return {
     title: BRAND_TITLE,
     description: BRAND_DESCRIPTION,
@@ -98,18 +84,7 @@ function routeJsonLd(pathname: string, meta: PageMeta): object | null {
       })),
     };
   }
-  const article = pathname.startsWith('/help/') ? findArticle(pathname.slice(6)) : undefined;
-  if (!article) return null;
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline: article.title,
-    description: meta.description,
-    inLanguage: 'fa-IR',
-    mainEntityOfPage: `${SITE}${pathname}`,
-    isPartOf: { '@type': 'WebSite', name: 'سمپا نوت', url: `${SITE}/` },
-    publisher: { '@type': 'Organization', name: 'سمپا نوت', url: `${SITE}/` },
-  };
+  return meta.jsonLd ? { '@context': 'https://schema.org', '@graph': meta.jsonLd } : null;
 }
 
 function upsertRouteJsonLd(pathname: string, meta: PageMeta) {
@@ -139,12 +114,16 @@ export function RouteMeta() {
     document.title = meta.title;
     upsertMeta('name', 'description', meta.description);
     upsertMeta('name', 'robots', meta.indexable ? 'index, follow, max-image-preview:large, max-snippet:-1' : meta.follow ? 'noindex, follow, max-image-preview:large' : 'noindex, nofollow');
+    upsertMeta('property', 'og:type', pathname.startsWith('/help/') && meta.indexable ? 'article' : 'website');
     upsertMeta('property', 'og:title', socialTitle);
     upsertMeta('property', 'og:description', socialDescription);
     upsertMeta('property', 'og:url', canonical);
     upsertMeta('name', 'twitter:title', socialTitle);
     upsertMeta('name', 'twitter:description', socialDescription);
     upsertCanonical(canonical);
+    for (const link of document.head.querySelectorAll<HTMLLinkElement>('link[rel=alternate][hreflang]')) {
+      link.href = canonical;
+    }
     upsertRouteJsonLd(pathname, meta);
   }, [pathname]);
 

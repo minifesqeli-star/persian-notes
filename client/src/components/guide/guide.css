@@ -12,17 +12,8 @@
 .pn-guide .r-container { container:guide / inline-size; }
 .pn-guide .r-bar .r-logo { max-width:101px; }
 .g-home { margin-inline-start:auto; }
-.pn-guide-embedded { min-height:0; background:transparent; }
-.pn-guide-embedded .r-container { width:100%; padding-top:0; }
-.pn-guide-embedded .r-reading-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
-.pn-guide-embedded .r-aside { position:static; max-height:none; overflow:visible; }
-.pn-guide-embedded .r-aside-link { display:none; }
-.pn-guide-embedded .r-article-head h2, .r-guide-hero h2 { font-size:clamp(1.35rem,4cqi,1.9rem); }
-.pn-guide-embedded .r-guide-hero { padding:24px; }
-.pn-guide-embedded .r-filters { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
 .pn-guide :where(a,button) svg { flex:none; }
 .pn-guide .r-hub { padding-top:30px; }
-.pn-guide-embedded .r-hub { padding-top:0; }
 .r-guide-hero {
   isolation:isolate; display:flex; position:relative; align-items:center;
   padding:34px 5%; border-radius:26px; overflow:hidden; margin-bottom:22px;
@@ -138,7 +129,6 @@
 @media (max-width:767px) {
   .pn-guide .r-bar .r-logo { max-width:78px; max-height:14px; }
   .pn-guide .r-hub { padding-top:24px; }
-  .pn-guide-embedded .r-hub { padding-top:0; }
   .pn-guide .r-guide-hero { background:none; padding:0; border-radius:0; margin-bottom:12px; box-shadow:none; overflow:visible; }
   .r-guide-hero::before, .g-noti { display:none; }
   .g-intro { width:100%; position:relative; }

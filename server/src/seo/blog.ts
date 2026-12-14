@@ -1,5 +1,7 @@
 import { ARTICLES, BLOG_INDEX, type ArticlePage } from './articles.js';
 import type { ContentPage } from './content.js';
+import { findArticle } from '../shared/guide.js';
+import { guidePath, readingLinks } from '../shared/reading.js';
 import { escapeHtml as esc } from './html.js';
 
 const fa = new Intl.NumberFormat('fa-IR');
@@ -103,54 +105,61 @@ function indexHtml() {
     <div class="r-match" role="status" hidden><span></span><button type="button">نمایش همه</button></div>
     <div class="r-stories">${ordered.map(story).join('')}</div>
     <details class="r-policy"><summary>چطور می‌نویسیم؟ ${icon('AltArrowDown')}</summary>
-      <div class="r-prose"><p>${esc(BLOG_INDEX.lead)}</p>${BLOG_INDEX.sections.slice(1).map(s => s.html).join('')}</div>
+      <div class="r-prose"><p>${esc(BLOG_INDEX.lead)}</p>${BLOG_INDEX.sections.map(s => s.html).join('')}</div>
     </details>
   </div>`;
 }
 
 function articleHtml(page: ContentPage, answer: string, faq: string) {
+  const isPost = page.kind === 'article';
+  const guides = readingLinks.find(story => story.path === page.path)?.guides ?? [];
+  const guideLinks = guides.map(id => {
+    const guide = findArticle(id);
+    return guide ? `<li><a href="${guidePath(guide.id)}">${esc(guide.title)}</a></li>` : '';
+  }).join('');
   const links = page.sections.map((s, i) => `<a href="#section-${i + 1}">${esc(s.h2)}</a>`).join('');
   const sections = page.sections.map((s, i) =>
     `<section id="section-${i + 1}"><h2>${esc(s.h2)}</h2>${s.html.replaceAll('<div class="table-wrap">', '<div class="table-wrap" tabindex="0" role="region" aria-label="جدول مقایسه">')}</section>`).join('');
   return `<article class="r-container r-article">
-    <nav class="r-crumb" aria-label="مسیر صفحه"><a href="/blog">${icon('ArrowRight')} وبلاگ</a>${icon('AltArrowLeft')}${esc(page.section ?? '')}</nav>
+    <nav class="r-crumb" aria-label="مسیر صفحه"><a href="${isPost ? '/blog' : '/'}">${icon('ArrowRight')} ${isPost ? 'وبلاگ' : 'خانه'}</a>${icon('AltArrowLeft')}${esc(page.section ?? page.label)}</nav>
     <header class="r-article-head">
       <h1>${esc(page.h1)}</h1>
-      <div class="r-byline"><span>${esc(page.author ?? 'سمپا نوت')}</span>${metadata(page)}
+      <div class="r-byline">${isPost ? `<span>${esc(page.author ?? 'سمپا نوت')}</span>` : ''}${metadata(page)}
         <button type="button" class="r-copy" hidden>${icon('Copy')}<span aria-live="polite">کپی لینک</span></button>
       </div>
     </header>
     <div class="r-reading-layout">
       <aside class="r-aside">
         <details class="r-toc" open>
-          <summary>${icon('List')} فهرست مقاله ${icon('AltArrowDown')}</summary>
-          <nav aria-label="فهرست مقاله">${links}${faq ? '<a href="#faq-title">پرسش‌های متداول</a>' : ''}</nav>
+          <summary>${icon('List')} فهرست ${isPost ? 'مقاله' : 'صفحه'} ${icon('AltArrowDown')}</summary>
+          <nav aria-label="فهرست ${isPost ? 'مقاله' : 'صفحه'}">${links}${faq ? '<a href="#faq-title">پرسش‌های متداول</a>' : ''}</nav>
         </details>
         <a class="r-aside-link" href="/help">${icon('Book2')} راهنمای سمپا نوت ${icon('ArrowLeft')}</a>
       </aside>
       <div class="r-prose">
         <p class="r-lead">${esc(page.lead)}</p>
         ${answer}${sections}${faq}
-        <p class="r-dates">انتشار <time datetime="${page.published}">${date.format(new Date(page.published ?? page.updated))}</time>
-        · آخرین بازبینی <time datetime="${page.updated}">${date.format(new Date(page.updated))}</time></p>
-        <a href="/blog" class="r-read">${icon('ArrowRight')} همهٔ مقاله‌ها</a>
+        ${guideLinks ? `<section class="r-related"><h2>راهنمای گام‌به‌گام</h2><ul>${guideLinks}</ul></section>` : ''}
+        <p class="r-dates">${page.published ? `انتشار <time datetime="${page.published}">${date.format(new Date(page.published))}</time> · ` : ''}آخرین بازبینی <time datetime="${page.updated}">${date.format(new Date(page.updated))}</time></p>
+        <a href="/blog" class="r-read">${icon('ArrowRight')} ${isPost ? 'همهٔ مقاله‌ها' : 'وبلاگ سمپا نوت'}</a>
       </div>
     </div>
   </article>`;
 }
 
-export function blogBody(page: ContentPage, answer: string, faq: string, related: string, crossLinks: string, nav: string) {
+export function readingBody(page: ContentPage, answer: string, faq: string, related: string, crossLinks: string, nav: string) {
+  const isIndex = page.path === BLOG_INDEX.path;
   return `<a class="r-skip" href="#main">رفتن به محتوا</a>
     <header class="r-bar">
       <div class="r-container">
         <a href="/" aria-label="سمپا نوت — خانه"><svg class="r-logo" aria-hidden="true"><use href="/reading/marks.svg#sampa"/></svg></a>
-        <nav aria-label="منوی اصلی"><a href="/">خانه</a><a href="/blog" aria-current="page">وبلاگ</a><a href="/help">راهنما</a></nav>
+        <nav aria-label="منوی اصلی"><a href="/">خانه</a><a href="/blog"${isIndex || page.kind === 'article' ? ' aria-current="page"' : ''}>وبلاگ</a><a href="/help">راهنما</a></nav>
         <a class="r-login" href="/login">ورود</a><a class="r-button" href="/signup">شروع رایگان ${icon('ArrowLeft')}</a>
       </div>
-      ${page.kind === 'article' ? '<div class="r-progress"></div>' : ''}
+      ${isIndex ? '' : '<div class="r-progress"></div>'}
     </header>
     <main id="main">
-      ${page.kind === 'article' ? articleHtml(page, answer, faq) : indexHtml()}
+      ${isIndex ? indexHtml() : articleHtml(page, answer, faq)}
       <div class="r-container">
         ${crossLinks ? `<section class="r-related"><h2>بیشتر بخوانید</h2><ul>${crossLinks}</ul></section>` : ''}
         ${related ? `<section class="r-related"><h2>صفحه‌های مرتبط</h2><ul>${related}</ul></section>` : ''}

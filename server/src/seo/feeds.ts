@@ -83,15 +83,16 @@ interface SitemapEntry {
 
 /**
  * Every canonical, public URL. Content pages carry the date they were actually
- * edited; SPA routes carry the build date of the served index.html, which is the
- * last time their markup changed.
+ * edited or rebuilt with the current layout. Article publication dates are
+ * independent of the sitemap's last modification date.
  */
 export function renderSitemap(siteUpdated: string): string {
   const entries: SitemapEntry[] = [
     { path: '/', lastmod: siteUpdated, changefreq: 'weekly', priority: '1.0' },
     ...ALL_PAGES.map((page) => ({
       path: page.path,
-      lastmod: page.updated,
+      // The reading template and contextual links changed on this date.
+      lastmod: page.updated > '2026-12-14' ? page.updated : '2026-12-14',
       changefreq: 'monthly' as const,
       priority: page.path === '/features' || page.path === '/jozve-nevisi' ? '0.9' : '0.8',
     })),
@@ -269,7 +270,11 @@ export function renderLlmsFullTxt(): string {
 
   const help =
     `\n---\n\n## راهنمای استفاده\n\n${SITE}/help\n\n` +
-    HELP_ARTICLES.map((a) => `- ${a.title} — ${SITE}/help/${a.id}: ${a.summary}`).join('\n');
+    HELP_ARTICLES.map(a => [
+      `### ${a.title}\n\n${SITE}/help/${a.id}\n\n${a.summary}`,
+      ...a.steps.map((step, index) => `${index + 1}. ${step.title} — ${step.body}`),
+      ...(a.tips ?? []).map(tip => `- ${tip}`),
+    ].join('\n')).join('\n\n');
 
   return `${header}\n${pages.join('\n')}\n${help}\n`;
 }

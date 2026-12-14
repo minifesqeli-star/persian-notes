@@ -120,3 +120,8 @@
   .r-story h2 { font-size:1rem; margin:4px 0; }
   .r-eyebrow { font-size:.8rem; }
 }
+.r-blog .r-prose .r-related ul { margin:0; padding:0; list-style:none; }
+.r-blog .r-prose .r-related li { margin:0; }
+.r-blog .r-prose .r-related a { text-decoration:none; background:var(--r-wash); border:none; }
+.r-blog .r-prose code { direction:ltr; unicode-bidi:isolate; border-radius:6px; background:var(--r-bg); padding:1px 5px; }
+.r-blog .r-prose blockquote { margin:1em 0; border-inline-start:3px solid var(--r-blue); padding-inline:1em; }

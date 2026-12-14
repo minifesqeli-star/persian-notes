@@ -150,7 +150,7 @@ function socialFooter(url: string): string {
         <span style="color:${C.footLine};padding:0 7px;">|</span>
         ${link(`${url}/settings`, 'مدیریت ایمیل‌ها')}
         <span style="color:${C.footLine};padding:0 7px;">|</span>
-        ${link(`${url}/help/account`, 'حریم خصوصی')}
+        ${link(`${url}/help/privacy`, 'حریم خصوصی')}
       </td>
     </tr>
   </table>`;

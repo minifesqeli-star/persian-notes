@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AltArrowLeftIcon, AltArrowRightIcon, BellIcon, Book2Icon, CameraIcon, CloseIcon, DatabaseIcon, LogoutIcon, PaletteIcon, Pen2Icon, QuestionCircleIcon, RestartIcon, ShieldCheckIcon, StarsIcon, UserRoundedIcon } from '@/components/icons';
 import type { IconComponent } from '@/components/icons';
 
@@ -9,7 +9,7 @@ import { EduBlocksModal } from '@/components/editor/EduBlocksModal';
 import { AvatarStudio } from '@/components/avatar/AvatarStudio';
 import { AISettingsPanel } from '@/components/settings/AISettingsPanel';
 import { SubscriptionSummary } from '@/components/settings/SubscriptionSummary';
-import { GuideExperience } from '@/components/guide/GuideExperience';
+import { guidePath } from '@/wiki/articles';
 import { BotAvatar, BOT_PROFILES } from '@/components/BotAvatar';
 import { faDigits, formatDate, formatDateOnly, relativeTime } from '@/utils/fa';
 import { loadAvatarFile } from '@/utils/imageFile';
@@ -219,10 +219,9 @@ function MobileSectionBar({
 }
 
 function HelpLink({ to }: { to: string }) {
-  /* opens the matching article inside the guide tab — help lives in settings */
   return (
     <Link
-      to={`/settings?tab=guide&topic=${to}`}
+      to={guidePath(to)}
       title="راهنما"
       aria-label="راهنمای این بخش"
       className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-400 transition hover:bg-surface-2 hover:text-ink-700 md:h-6 md:w-6 dark:text-ink-500 dark:hover:text-ink-200"
@@ -330,6 +329,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 export default function SettingsPage() {
   const { settings, saveSettings, user, toast, updateMe, logout } = useApp();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 767px)');
   const requestedTab = params.get('tab');
   const hasTab = Boolean(requestedTab && TABS.some((item) => item.id === requestedTab));
@@ -410,6 +410,10 @@ export default function SettingsPage() {
     setEditingProfile(false);
     setProfileError(null);
     setAvatarMenuOpen(false);
+    if (next === 'guide') {
+      navigate(guidePath());
+      return;
+    }
     /* keep the tab explicit: on phones «حساب کاربری» must open the section,
        not fall back to the index screen */
     setParams({ tab: next }, { replace: true });
@@ -1213,7 +1217,6 @@ export default function SettingsPage() {
         </Section>
       )}
 
-      {tab === 'guide' && <GuideExperience articleId={params.get('topic') ?? undefined} />}
     </>
   );
 
@@ -1236,7 +1239,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className={`mx-auto ${tab === 'guide' ? 'max-w-6xl' : 'max-w-5xl'} px-4 pb-14 pt-6 sm:px-6`}>
+    <div className="mx-auto max-w-5xl px-4 pb-14 pt-6 sm:px-6">
       <header className="mb-7">
         <h1 className="text-[1.375rem] font-extrabold tracking-tight text-ink-900 dark:text-ink-100">تنظیمات</h1>
         <p className="mt-1 max-w-prose text-[0.8125rem] leading-6 text-ink-500 dark:text-ink-400">

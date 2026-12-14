@@ -16,6 +16,56 @@ def fits(page, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (page.url, width)
 
 
+def backlinks(page):
+    sitemap = ET.fromstring(page.request.get(BASE + "/sitemap.xml").body())
+    paths = [urlparse(loc.text).path for loc in sitemap.findall(".//{*}loc")]
+    assert len(set(paths)) == len(paths)
+    posts = {path for path in paths if path.startswith("/blog/")}
+    guides = {path for path in paths if path.startswith("/help/")}
+    assert len(posts) >= 6 and len(guides) >= 15
+    assert {"/blog", "/help"} <= set(paths)
+    links = {}
+    for path in paths:
+        response = page.goto(BASE + path)
+        assert response.status == 200 and page.url == BASE + path, path
+        links[path] = set(page.locator("a[href]").evaluate_all(
+            "nodes => nodes.filter(a => a.origin === location.origin).map(a => a.pathname + a.search)"
+        ))
+        for target in links[path]:
+            assert not target.startswith(("/wiki", "/guide", "/settings?tab=guide")), (path, target)
+            if target.startswith(("/help", "/blog")):
+                assert target in paths, (path, target)
+        if path == "/":
+            continue
+        expect(page.locator("h1")).to_have_count(1)
+        expect(page.locator(".pn-reading .r-bar")).to_be_visible()
+        assert {"/help", "/blog"} <= links[path], path
+        assert page.locator("link[rel=canonical]").get_attribute("href") == "https://sampanote.ir" + path
+        if path in guides:
+            expect(page.locator(".g-step").first).to_be_visible()
+            assert not page.locator(".g-player button:visible").count()
+        fits(page, 320)
+    assert guides <= links["/help"] and posts <= links["/blog"]
+    for post in posts:
+        related = guides & links[post]
+        assert related and all(post in links[path] for path in related), (post, related)
+    redirects = {
+        "/settings?tab=guide": "/help",
+        "/settings?tab=guide&category=write&q=pdf": "/help?q=pdf&category=write",
+        "/guide/editor": "/help/editor",
+        "/wiki": "/help",
+        "/blog/index.html": "/blog",
+        "/help.html": "/help",
+        "/help?topic=privacy": "/help/privacy",
+        "/blog/?topic=ai": "/blog?topic=ai",
+    }
+    redirects.update({"/settings?tab=guide&topic=" + path.split("/")[-1]: path for path in guides})
+    for old, new in redirects.items():
+        response = page.request.get(BASE + old, max_redirects=0)
+        assert response.status == 301 and response.headers["location"] == new, (old, response.status)
+    print(len(paths), "public URLs,", len(redirects), "permanent redirects and reciprocal links OK")
+
+
 def archive(page):
     sprite = ET.fromstring(page.request.get(BASE + "/reading/marks.svg").body())
     symbols = {symbol.get("id") for symbol in sprite}
@@ -156,9 +206,9 @@ def mascot(page):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    for check in [archive, guide, interaction, mascot]:
+    for check in [backlinks, archive, guide, interaction, mascot]:
         errors = []
-        context = browser.new_context(viewport=dict(width=1366, height=920), java_script_enabled=check != archive,
+        context = browser.new_context(viewport=dict(width=1366, height=920), java_script_enabled=check not in (archive, backlinks),
                                       permissions=["clipboard-write"], has_touch=check == interaction)
         context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/") else route.abort())
         page = context.new_page()

@@ -247,14 +247,14 @@ export function GuideMotion({ scene, title }: { scene: GuideSceneId; title?: str
         <Visual />
       </div>
       <div className="g-player-controls">
-        {!reduced && (
+        {!import.meta.env.SSR && !reduced && (
           <button type="button" className="g-play" aria-label={paused ? 'ادامهٔ پخش' : 'مکث'}
             onClick={() => setPaused(!paused)}>
             {paused ? <PlayIcon size={19} /> : <PauseIcon size={19} />}
           </button>
         )}
         <p aria-live={paused || reduced ? 'polite' : 'off'}>{meta.captions[step]}</p>
-        <div className="g-track">
+        <div className="g-track" hidden={import.meta.env.SSR}>
           {meta.captions.map((caption, i) => (
             <button type="button" key={caption} aria-label={`نمایش بخش ${faDigits(i + 1)}`}
               aria-pressed={i === step} onClick={() => { setPaused(true); setStep(i); }} />

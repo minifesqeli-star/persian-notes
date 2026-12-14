@@ -1,4 +1,5 @@
-import { blogBody } from './blog.js';
+import { guideMeta } from '../shared/reading.js';
+import { readingBody } from './blog.js';
 import { escapeHtml } from './html.js';
 import { SITE, BRAND, HOME_FAQS, HELP_ARTICLES } from './site.js';
 import { CONTENT_PAGES, type ContentPage } from './content.js';
@@ -85,57 +86,9 @@ export function metaForPath(rawPath: string): PageMeta {
     };
   }
 
-  if (pathname === '/help') {
-    return {
-      path: pathname,
-      title: 'راهنمای استفاده از سمپا نوت | دفترچهٔ جزوهٔ فارسی',
-      description: `راهنمای گام‌به‌گام سمپا نوت در ${HELP_ARTICLES.length} بخش: ساخت جزوه، ویرایشگر، صفحه‌بندی، هوش مصنوعی، خروجی، همکاری، امنیت و میانبرها.`,
-      robots: INDEXABLE,
-      jsonLd: [
-        {
-          '@type': 'CollectionPage',
-          '@id': `${SITE}/help#page`,
-          name: 'راهنمای سمپا نوت',
-          inLanguage: 'fa-IR',
-          isPartOf: { '@id': `${SITE}/#website` },
-        },
-        breadcrumbs([
-          { name: 'خانه', path: '/' },
-          { name: 'راهنما', path: '/help' },
-        ]),
-      ],
-    };
-  }
-
-  const helpMatch = /^\/help\/([\w-]+)$/.exec(pathname);
-  if (helpMatch) {
-    const article = HELP_ARTICLES.find((a) => a.id === helpMatch[1]);
-    if (article) {
-      return {
-        path: pathname,
-        title: `${article.title} | راهنمای سمپا نوت`,
-        description: article.summary,
-        robots: INDEXABLE,
-        ogType: 'article',
-        jsonLd: [
-          {
-            '@type': 'TechArticle',
-            '@id': `${SITE}${pathname}#article`,
-            headline: article.title,
-            description: article.summary,
-            inLanguage: 'fa-IR',
-            mainEntityOfPage: abs(pathname),
-            isPartOf: { '@id': `${SITE}/#website` },
-            publisher: { '@id': `${SITE}/#organization` },
-          },
-          breadcrumbs([
-            { name: 'خانه', path: '/' },
-            { name: 'راهنما', path: '/help' },
-            { name: article.title, path: pathname },
-          ]),
-        ],
-      };
-    }
+  const guide = guideMeta(pathname, SITE);
+  if (guide) {
+    return { ...guide, path: pathname, robots: INDEXABLE, ogType: pathname === '/help' ? 'website' : 'article' };
   }
 
   // Signed-in surfaces and unknown URLs: keep them out of the index and links unfollowed.
@@ -214,7 +167,7 @@ function noscriptFor(meta: PageMeta): string {
     `<p>${escapeHtml(meta.description)}</p>` +
     '<p><a href="/">صفحهٔ اصلی</a> · <a href="/features">امکانات</a> · ' +
     '<a href="/jozve-nevisi">جزوه‌نویسی فارسی</a> · <a href="/pdf">PDF فارسی</a> · ' +
-    '<a href="/ai">هوش مصنوعی</a> · <a href="/faq">سوالات متداول</a> · <a href="/help">راهنما</a></p>' +
+    '<a href="/ai">هوش مصنوعی</a> · <a href="/faq">سوالات متداول</a> · <a href="/help">راهنما</a> · <a href="/blog">وبلاگ</a></p>' +
     '<p>برای استفاده از سمپا نوت، جاوااسکریپت مرورگر را روشن کنید.</p>' +
     '</div></noscript>'
   );
@@ -224,7 +177,7 @@ function noscriptFor(meta: PageMeta): string {
 /**
  * Non-JS crawlers (including OAI-SearchBot, PerplexityBot, Claude-SearchBot and
  * first-wave Googlebot) only see static HTML inside <div id="root">. Injecting
- * clean semantic HTML for public SPA routes (/, /help, /help/:id) gives them
+ * semantic HTML for the homepage gives them
  * the real H1, value proposition, FAQs, and internal links while React's
  * createRoot() seamlessly replaces it on client hydration.
  */
@@ -255,20 +208,6 @@ export function injectSsrRootFallback(html: string, meta: PageMeta): string {
       '</p></nav></main></div>';
     return html.replace('<div id="root"></div>', ssr);
   }
-  if (meta.path === '/help' || meta.path.startsWith('/help/')) {
-    const helpLinks = HELP_ARTICLES.map(
-      (a) => `<li><a href="/help/${a.id}">${escapeHtml(a.title)}</a> — ${escapeHtml(a.summary)}</li>`,
-    ).join('');
-    const heading = meta.title.split('|')[0]?.trim() || meta.title;
-    const ssr =
-      '<div id="root"><main dir="rtl" lang="fa" style="max-width:56rem;margin:2rem auto;padding:0 1.25rem;font-family:Sahel,Tahoma,sans-serif;line-height:1.9">' +
-      `<h1>${escapeHtml(heading)}</h1>` +
-      `<p>${escapeHtml(meta.description)}</p>` +
-      `<h2>فهرست راهنماها</h2><ul>${helpLinks}</ul>` +
-      '<p><a href="/">بازگشت به صفحهٔ اصلی</a> · <a href="/features">امکانات</a> · <a href="/blog">وبلاگ</a></p>' +
-      '</main></div>';
-    return html.replace('<div id="root"></div>', ssr);
-  }
   return html;
 }
 
@@ -289,79 +228,6 @@ export function injectHead(html: string, meta: PageMeta): string {
   return `${html.slice(0, start)}${SEO_START}\n    ${headBlock(meta)}\n    ${SEO_END}${html.slice(end + SEO_END.length)}`;
 }
 
-/** Small, dependency-free stylesheet for the static content pages. */
-const CONTENT_CSS = `
-:root{--bg:#f8f3f0;--bg-end:#ececeb;--card:#fff;--surface-2:#f4f7fb;--ink:#171717;--ink-600:#4b5563;--muted:#666;--line:rgba(1,63,143,.12);--line-strong:rgba(1,63,143,.22);--accent:#014baa;--accent-700:#013f8f;--accent-soft:#eef4fb;--radius:3px;--radius-sm:2px}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg) 0%,var(--bg-end) 100%) fixed;color:var(--ink);font-family:var(--pn-ui-font,'Sahel','Vazirmatn','Shabnam',Tahoma,sans-serif);line-height:1.9;font-size:1rem;-webkit-font-smoothing:antialiased}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid rgba(1,75,170,.45);outline-offset:2px}
-.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
-header.site{background:rgba(255,255,255,.82);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-header.site .wrap{display:flex;align-items:center;gap:.9rem;min-height:3.5rem;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:.45rem;font-weight:800;color:var(--ink);font-size:.98rem}
-.brand img{width:1.4rem;height:1.4rem;border-radius:var(--radius-sm)}
-nav.top{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem;font-size:.78rem;color:var(--ink-600);margin-inline-start:auto;font-weight:600}
-nav.top a{color:var(--ink-600);padding:.25rem .05rem;border-radius:var(--radius-sm)}
-nav.top a:hover{color:var(--ink);text-decoration:none}
-nav.top a[aria-current="page"]{color:var(--accent);font-weight:800}
-main{padding:2rem 0 3.5rem}
-.crumbs{font-size:.8rem;color:var(--muted);margin-bottom:1.2rem}
-.crumbs a{color:var(--muted)}
-.crumbs a:hover{color:var(--accent)}
-h1{font-size:clamp(1.55rem,3.4vw,2.1rem);font-weight:800;line-height:1.55;letter-spacing:-.01em;margin:.2rem 0 .65rem;color:#111}
-.lead{font-size:1.02rem;color:var(--ink-600);line-height:2;margin:0 0 1.5rem}
-h2{font-size:1.18rem;font-weight:800;margin:2.4rem 0 .65rem;padding-top:1.1rem;border-top:1px solid var(--line)}
-h3{font-size:1rem;font-weight:800;margin:1.5rem 0 .35rem}
-p{margin:.75rem 0}
-ul,ol{margin:.6rem 0;padding-inline-start:1.3rem}
-li{margin:.35rem 0}
-code{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:.05rem .35rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;direction:ltr;display:inline-block}
-blockquote{margin:1rem 0;padding:.75rem 1rem;border:1px solid var(--line);border-inline-start:2px solid var(--accent);background:var(--card);border-radius:var(--radius-sm);color:var(--ink-600)}
-.answer{margin:1.3rem 0 1.7rem;padding:.9rem 1.05rem;background:var(--accent-soft);border:1px solid rgba(1,75,170,.16);border-inline-start:2px solid var(--accent);border-radius:var(--radius-sm)}
-.answer-label{margin:0 0 .35rem;font-size:.78rem;font-weight:800;color:var(--accent-700)}
-.answer ul{margin:.2rem 0 0;padding-inline-start:1.15rem}
-.answer li{margin:.3rem 0;font-size:.94rem;color:#2b3442}
-.faq{margin-top:2.4rem}
-.faq details{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:.75rem .95rem;margin:.5rem 0}
-.faq details[open]{background:var(--surface-2)}
-.faq summary{cursor:pointer;font-weight:800;color:#1b1b1b}
-.faq p{margin:.6rem 0 0;color:var(--ink-600)}
-.cta{margin:2.6rem 0 0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.35rem 1.4rem;box-shadow:0 18px 40px -36px rgba(1,63,143,.55)}
-.cta h2{margin-top:0;padding-top:0;border-top:0;font-size:1.05rem}
-.cta p{margin:.2rem 0 .9rem;color:var(--ink-600);font-size:.94rem}
-.btn{display:inline-flex;align-items:center;background:var(--accent);color:#fff;font-weight:800;font-size:.92rem;border:1px solid rgba(0,0,0,.06);border-radius:var(--radius-sm);padding:.62rem 1.05rem;box-shadow:0 10px 22px -16px rgba(1,75,170,.9)}
-.btn:hover{background:var(--accent-700);text-decoration:none}
-.related{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1.1rem}
-.related h2{font-size:1rem;margin-top:0;padding-top:0;border-top:0}
-.related ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.4rem .6rem}
-.related li{margin:0}
-.related a{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:var(--radius-sm);padding:.35rem .6rem;font-size:.85rem;font-weight:600;color:#2b3442}
-.related a:hover{border-color:var(--line-strong);color:var(--accent);text-decoration:none}
-.article-meta{font-size:.78rem;color:var(--muted);margin:-.9rem 0 1.2rem}
-.note{font-size:.8rem;color:var(--muted);line-height:1.9}
-.table-wrap{overflow-x:auto;margin:1.1rem 0;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card)}
-table{border-collapse:collapse;width:100%;font-size:.88rem}
-.table-wrap table{min-width:36rem}
-th,td{border:0;border-bottom:1px solid var(--line);padding:.55rem .7rem;text-align:start;vertical-align:top}
-tr:last-child td{border-bottom:0}
-th{background:var(--surface-2);font-weight:800;color:#1b1b1b;white-space:nowrap}
-footer.site{border-top:1px solid var(--line);background:rgba(255,255,255,.5);padding:1.5rem 0 2rem;color:var(--muted);font-size:.8rem}
-footer.site a{color:var(--ink-600)}
-@media (max-width:640px){
-  header.site .wrap{flex-wrap:nowrap;min-height:3.2rem;gap:.6rem}
-  nav.top{flex-wrap:nowrap;overflow-x:auto;max-width:72%;gap:.8rem;font-size:.75rem;padding-block:.3rem;scrollbar-width:none;-ms-overflow-style:none}
-  nav.top::-webkit-scrollbar{display:none}
-  nav.top a{white-space:nowrap}
-  h1{font-size:1.45rem}
-  h2{font-size:1.08rem;margin-top:2rem}
-  .answer{padding:.8rem .9rem}
-  .cta{padding:1.1rem 1.05rem}
-}
-`;
-
 const NAV_ITEMS: Array<{ path: string; label: string }> = [
   { path: '/', label: 'خانه' },
   { path: '/features', label: 'امکانات' },
@@ -381,16 +247,6 @@ function navHtml(current: string): string {
       `<a href="${item.path}"${item.path === current ? ' aria-current="page"' : ''}>${item.label}</a>`,
   ).join('');
 }
-
-function footerHtml(): string {
-  return (
-    '<footer class="site"><div class="wrap">' +
-    `<p>${BRAND.nameFa} (${BRAND.nameEn}) — ${BRAND.tagline}؛ ناشر: <a href="${BRAND.publisherUrl}" rel="noopener">${BRAND.publisher}</a>.</p>` +
-    '<p><a href="/">صفحهٔ اصلی</a> · <a href="/jozve-nevisi">جزوه‌نویسی</a> · <a href="/ai">هوش مصنوعی</a> · <a href="/pdf">PDF فارسی</a> · <a href="/notebook">دفتر دیجیتال</a> · <a href="/blog">وبلاگ</a> · <a href="/help">راهنمای استفاده</a> · <a href="/faq">سوالات متداول</a> · <a href="/about">درباره ما</a></p>' +
-    '</div></footer>'
-  );
-}
-
 
 /* The static content pages are plain HTML, so they need their own analytics
    contract: the same deferred GTM container as the SPA (client/index.html), and
@@ -571,10 +427,6 @@ export function renderContentPage(page: ContentPage): string {
         '</ul></div>'
       : '';
 
-  const sections = page.sections
-    .map((s) => `<section><h2>${escapeHtml(s.h2)}</h2>${s.html}</section>`)
-    .join('\n');
-
   const head = [
     `<title>${escapeHtml(page.title)}</title>`,
     `<meta name="description" content="${escapeHtml(page.description)}" />`,
@@ -606,8 +458,7 @@ export function renderContentPage(page: ContentPage): string {
     `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>`,
   ].join('\n    ');
 
-  if (page.path === BLOG_INDEX.path || isArticle) {
-    return `<!doctype html>
+  return `<!doctype html>
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
@@ -623,55 +474,7 @@ export function renderContentPage(page: ContentPage): string {
     ${gtmHeadScript()}
   </head>
   <body class="pn-reading r-blog">
-    ${blogBody(page, answerBlock, faqBlock, related, crossLinks, navHtml(page.path))}
-    ${gtmCtaScript()}
-  </body>
-</html>`;
-  }
-
-  return `<!doctype html>
-<html lang="fa" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f8f3f0" />
-    ${head}
-    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/brand/icon-32.png" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/fonts.css" />
-    <style>${CONTENT_CSS}</style>
-    ${gtmHeadScript()}
-  </head>
-  <body>
-    <header class="site">
-      <div class="wrap">
-        <a class="brand" href="/" aria-label="${BRAND.nameFa} — خانه">
-          <img src="/brand/icon-192.png" alt="" width="26" height="26" />
-          <span>${BRAND.nameFa}</span>
-        </a>
-        <nav class="top" aria-label="صفحه‌های اصلی">${navHtml(page.path)}</nav>
-      </div>
-    </header>
-    <main class="wrap">
-      <nav class="crumbs" aria-label="مسیر صفحه"><a href="/">خانه</a>${isArticle ? ' › <a href="/blog">وبلاگ</a>' : ''} › <span>${escapeHtml(page.h1)}</span></nav>
-      <article>
-        <h1>${escapeHtml(page.h1)}</h1>
-        <p class="lead">${escapeHtml(page.lead)}</p>
-        ${isArticle ? `<p class="article-meta">${escapeHtml(page.author ?? BRAND.nameFa)} · انتشار: ${page.published ?? page.updated} · آخرین بازبینی: ${page.updated}</p>` : ''}
-        ${answerBlock}
-        ${sections}
-        ${faqBlock}
-        <div class="cta">
-          <h2 style="margin-top:0">اولین جزوه‌ات را همین حالا بنویس</h2>
-          <p>ثبت‌نام رایگان است و بدون نصب شروع می‌شود؛ صفحه‌بندی A4، قلم و نوار ابزار دست‌نویس، بلوک‌های آموزشی و خروجی PDF از همان ابتدا در دسترس‌اند.</p>
-          <a class="btn" href="/signup">ساخت حساب رایگان</a>
-        </div>
-        ${crossLinks ? `<div class="related"><h2>بیشتر بخوانید</h2><ul>${crossLinks}</ul></div>` : ''}
-        ${related ? `<div class="related"><h2>صفحه‌های مرتبط</h2><ul>${related}</ul></div>` : ''}
-      </article>
-    </main>
-    ${footerHtml()}
+    ${readingBody(page, answerBlock, faqBlock, related, crossLinks, navHtml(page.path))}
     ${gtmCtaScript()}
   </body>
 </html>`;

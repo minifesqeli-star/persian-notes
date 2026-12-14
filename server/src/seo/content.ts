@@ -3,8 +3,7 @@
  *
  * These are real documents (not SPA shells): the full text is in the initial
  * HTML, so search engines and answer engines can read the page without running
- * JavaScript. They share the product's palette and font but are intentionally
- * plain — the marketing identity lives in the React landing page.
+ * JavaScript. They use the same reading layout and navigation as the blog.
  *
  * Every claim below is implemented in the product. Nothing here promises a
  * feature that does not exist; see docs/seo-geo/content-strategy.md.
@@ -123,7 +122,7 @@ export const CONTENT_PAGES: ContentPage[] = [
         a: 'جزوه‌ها در حساب کاربری شما روی سرور سمپا نوت ذخیره می‌شوند و فایل پشتیبان .pnote قابل دانلود است. جزئیات در صفحهٔ حریم خصوصی راهنما آمده است.',
       },
     ],
-    related: ['/features', '/faq', '/jozve-nevisi'],
+    related: ['/features', '/faq', '/jozve-nevisi', '/help/start', '/blog'],
   },
 
   {
@@ -211,7 +210,7 @@ export const CONTENT_PAGES: ContentPage[] = [
         a: 'اشتراک‌گذاری از راه گروه‌ها انجام می‌شود: گروه می‌سازید، عضو دعوت می‌کنید و جزوهٔ گروهی را با نقش‌های مشخص در اختیار اعضا می‌گذارید.',
       },
     ],
-    related: ['/jozve-nevisi', '/pdf', '/ai'],
+    related: ['/jozve-nevisi', '/pdf', '/ai', '/help/start', '/blog'],
   },
 
   {
@@ -316,7 +315,7 @@ export const CONTENT_PAGES: ContentPage[] = [
         a: 'ابزارهای خارجی مثل Notion، OneNote و Evernote برای یادداشت عمومی و کار تیمی طراحی شده‌اند. سمپا نوت روی جزوهٔ فارسی تمرکز دارد: صفحهٔ A4 واقعی با سربرگ و شمارهٔ صفحه، بلوک‌های درسی مثل نکتهٔ امتحانی و خلاصه، فرمول با KaTeX و خروجی PDF و Word از همان صفحه‌بندی. برای مدیریت پروژه یا ویکی تیمی، ابزارهای عمومی مناسب‌ترند.',
       },
     ],
-    related: ['/about', '/features', '/help'],
+    related: ['/about', '/features', '/help', '/blog'],
   },
 
   {

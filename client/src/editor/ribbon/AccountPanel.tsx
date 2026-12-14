@@ -71,7 +71,7 @@ export function AccountPanel({ onNavigate }: { onNavigate: () => void }) {
         <MenuRow to="/settings" icon={<SettingsIcon className="h-4 w-4" aria-hidden="true" />} onClick={onNavigate}>
           تنظیمات
         </MenuRow>
-        <MenuRow to="/settings?tab=guide" icon={<QuestionCircleIcon className="h-4 w-4" aria-hidden="true" />} onClick={onNavigate}>
+        <MenuRow to="/help" icon={<QuestionCircleIcon className="h-4 w-4" aria-hidden="true" />} onClick={onNavigate}>
           راهنما
         </MenuRow>
         <div className="mx-1.5 my-1 h-px bg-black/[.06] dark:bg-white/[.07]" />

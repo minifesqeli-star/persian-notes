@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from '@/store/AppProvider';
 import { StoreProvider } from '@/store/StoreProvider';
 /* The signed-in shell (sidebar, icon set, toaster wiring) is only needed once
@@ -9,6 +9,7 @@ const AppLayout = lazy(() =>
   import('@/components/layout/AppLayout').then((m) => ({ default: m.AppLayout })),
 );
 import { Toaster } from '@/components/ui';
+import { legacyGuideTarget } from '@/wiki/articles';
 import { RouteMeta } from '@/components/seo/RouteMeta';
 /* finishes the Google redirect sign-in (iOS/iPadOS) when Google returns
    the one-time code to the site origin */
@@ -119,12 +120,18 @@ function RootRoute() {
   );
 }
 
+function SettingsRoute() {
+  const { pathname, search, hash } = useLocation();
+  const target = legacyGuideTarget(pathname, new URLSearchParams(search));
+  if (target) return <Navigate to={target + hash} replace />;
+  return <RequireAuth><LazyRoute><SettingsPage /></LazyRoute></RequireAuth>;
+}
+
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LazyRoute><LoginPage /></LazyRoute>} />
       <Route path="/signup" element={<LazyRoute><LoginPage initialMode="register" /></LazyRoute>} />
-      {/* Wiki/Help — no private data behind it, so no auth gate */}
       <Route path="/help" element={<LazyRoute><HelpPage /></LazyRoute>} />
       <Route path="/help/:articleId" element={<LazyRoute><HelpPage /></LazyRoute>} />
       <Route path="/" element={<RootRoute />} />
@@ -137,7 +144,7 @@ function AppRoutes() {
       {/* ساخت جزوه با هوش مصنوعی — generates a draft only; the note is created
           after the user's explicit approval on this page */}
       <Route path="/ai-notes" element={<RequireAuth><LazyRoute><AINotesPage /></LazyRoute></RequireAuth>} />
-      <Route path="/settings" element={<RequireAuth><LazyRoute><SettingsPage /></LazyRoute></RequireAuth>} />
+      <Route path="/settings" element={<SettingsRoute />} />
       <Route path="/subscription" element={<RequireAuth><LazyRoute><SubscriptionPage /></LazyRoute></RequireAuth>} />
       {/* فروشگاه — یک پوسته با پنج تب اختصاصی و کتابخانهٔ خریدها */}
       <Route path="/store" element={<RequireAuth><LazyRoute><StoreLayout /></LazyRoute></RequireAuth>}>

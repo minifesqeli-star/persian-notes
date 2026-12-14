@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   /* The dev proxy must follow the SERVER's port. The server reads its port
      from the project-root .env (one level up from client/), so read the same
      file here — otherwise a non-default PORT (e.g. a deploy copy running
@@ -32,6 +32,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    ssr: { noExternal: ['@solar-icons/react'] },
     resolve: {
       alias: { '@': path.resolve(__dirname, 'src') },
     },
@@ -39,7 +40,10 @@ export default defineConfig(({ mode }) => {
       port: vitePort,
       proxy: {
         // The blog is rendered by Express, including during local development.
-        '/blog': { target: `http://localhost:${apiPort}`, changeOrigin: true },
+        '^/(blog|guide|wiki|about|faq|features|jozve-nevisi|pdf|ai|notebook|sitemap\\.xml|rss\\.xml|llms(-full)?\\.txt)([/?]|$)': {
+          target: `http://localhost:${apiPort}`,
+          changeOrigin: true,
+        },
         '/api': {
           target: `http://localhost:${apiPort}`,
           changeOrigin: true,
@@ -52,6 +56,8 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
+      manifest: !isSsrBuild,
+      copyPublicDir: !isSsrBuild,
       chunkSizeWarningLimit: 1600,
       rollupOptions: {
         treeshake: {

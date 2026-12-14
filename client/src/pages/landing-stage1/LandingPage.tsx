@@ -1412,8 +1412,11 @@ function FeatureLab({ reduce, phone }: { reduce: boolean; phone: boolean }) {
               فهرست کامل امکانات
             </a>
             <a href="/blog" className="hover:underline">
-              وبلاگ و راهنماها
+              وبلاگ سمپا نوت
             </a>
+            <Link to="/help" className="hover:underline">
+              راهنمای استفاده
+            </Link>
           </div>
         </nav>
       </div>
