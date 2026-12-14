@@ -535,12 +535,12 @@ export function VoiceToNoteStudio({ active, onMode }: {
   return (
     <div>
       <StudioHeader mode="voice" active={active} disabled={busy}
-        current={STEPS.indexOf(step)} onBack={(index) => setStep(STEPS[index])} />
+        current={STEPS.indexOf(step)} onBack={(index) => setStep(STEPS[index])}
+        modes={step === 'source' ? <SourceTabs mode="voice" onMode={onMode} disabled={busy} /> : undefined} />
 
       {/* ── STEP 1: VOICE UPLOAD & TIMELINE CUT ───────────────────────── */}
       {step === 'source' && (
         <>
-        <SourceTabs mode="voice" onMode={onMode} disabled={busy} />
         <SourceWorkspace
           source={<>
             {!audioBuffer && !decoding && !directAudioBlob && (

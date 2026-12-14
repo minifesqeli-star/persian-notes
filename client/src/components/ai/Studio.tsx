@@ -54,8 +54,8 @@ export function GenerationProgress({ elapsed, stages, estimate = 45 }: {
   );
 }
 
-export function StudioHeader({ mode, disabled, current, onBack, active, finished = false }: Omit<ModeProps, 'onMode'> & {
-  current: number; onBack: (index: number) => void; active: boolean; finished?: boolean;
+export function StudioHeader({ mode, disabled, current, onBack, active, finished = false, modes }: Omit<ModeProps, 'onMode'> & {
+  current: number; onBack: (index: number) => void; active: boolean; finished?: boolean; modes?: ReactNode;
 }) {
   const steps = ['منبع', ...(mode === 'voice' ? ['بازبینی متن'] : []), 'طراحی', 'تأیید و ذخیره'];
   const heading = useRef<HTMLHeadingElement>(null);
@@ -68,8 +68,8 @@ export function StudioHeader({ mode, disabled, current, onBack, active, finished
   return (
     <header className="luna-header">
       <div className="luna-header-copy">
-        <h1 tabIndex={-1} ref={heading}><StarsIcon aria-hidden="true" /> جزوه‌ساز لونا</h1>
-        {current === 0 && <p>صدای کلاس یا متن درس را به جزوه‌ای مرتب و قابل ویرایش تبدیل کن.</p>}
+        <h1 tabIndex={-1} ref={heading}><StarsIcon aria-hidden="true" /> نوتی</h1>
+        {current === 0 && <p>متن درس یا صدای کلاس را بده؛ نوتی آن را به جزوه‌ای مرتب و آمادهٔ ویرایش تبدیل می‌کند.</p>}
         <ol className="luna-steps" aria-label="مراحل ساخت جزوه">
           {steps.map((label, index) => (
             <li key={label} aria-current={current === index && !finished ? 'step' : undefined}
@@ -83,6 +83,7 @@ export function StudioHeader({ mode, disabled, current, onBack, active, finished
           ))}
         </ol>
       </div>
+      {modes && <div className="luna-header-modes">{modes}</div>}
     </header>
   );
 }

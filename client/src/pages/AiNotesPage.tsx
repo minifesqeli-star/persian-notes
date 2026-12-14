@@ -812,7 +812,8 @@ export default function AINotesPage() {
         <StudioHeader mode="text" active={studioMode === 'text'}
           disabled={phase === 'generating' || busy} finished={phase === 'done'}
           current={phase === 'input' ? 0 : phase === 'design' || phase === 'generating' ? 1 : 2}
-          onBack={(index) => index === 0 ? backToInput() : setPhase('design')} />
+          onBack={(index) => index === 0 ? backToInput() : setPhase('design')}
+          modes={phase === 'input' ? <SourceTabs mode="text" onMode={setStudioMode} disabled={false} /> : undefined} />
 
       {error && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[0.78125rem] leading-6 text-red-700 dark:bg-red-950/50 dark:text-red-200">
@@ -833,7 +834,6 @@ export default function AINotesPage() {
               <Button variant="secondary" size="sm" onClick={stopContinue}>خروج از حالت ادامه</Button>
             </div>
           )}
-          <SourceTabs mode="text" onMode={setStudioMode} disabled={false} />
           <SourceWorkspace
             source={
               <div className="luna-lesson">
@@ -1139,8 +1139,8 @@ export default function AINotesPage() {
               </div>
 
               {/* design panel */}
-              <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-                <Card className="space-y-3">
+              <aside className="min-w-0">
+                <Card className="luna-design-panel space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h2 className="flex items-center gap-1.5 text-[0.8125rem] font-bold text-ink-900 dark:text-ink-100">
