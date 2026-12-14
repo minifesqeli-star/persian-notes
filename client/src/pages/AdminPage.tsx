@@ -1,9 +1,10 @@
+import { CompactSearch } from '@/components/CompactSearch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AltArrowLeftIcon, AltArrowRightIcon, CheckIcon, DangerTriangleIcon, DocumentTextIcon, EraserIcon, ForbiddenCircleIcon, LayersIcon, MagnifierIcon, PulseIcon, RefreshIcon, RestartIcon, ServerIcon, ShieldCheckIcon, ShieldWarningIcon, ShopIcon, TrashBinMinimalisticIcon, UserCheckIcon, UsersGroupRoundedIcon } from '@/components/icons';
 import { adminApi } from '@/api/endpoints';
 import { useApp } from '@/store/AppProvider';
 import { BotAvatar } from '@/components/BotAvatar';
-import { Button, EmptyState, Input, Modal, PageTitle, Select, Skeleton } from '@/components/ui';
+import { Button, EmptyState, FIELD, Modal, PageTitle, Select, Skeleton } from '@/components/ui';
 import { faDigits, formatDate, relativeTime } from '@/utils/fa';
 import type { AdminGroupRow, AdminNoteRow, AdminOverview, AdminStoreRequestRow, AdminTemplateRow, AdminUserRow } from '@/types';
 
@@ -161,6 +162,28 @@ function Pager({ page, pages, onChange }: { page: number; pages: number; onChang
         بعدی
         <AltArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
       </Button>
+    </div>
+  );
+}
+
+function AdminSearch({ title, label, placeholder, query, setQuery }: {
+  title: string; label: string; placeholder: string; query: string; setQuery: (value: string) => void;
+}) {
+  return (
+    <div className="min-w-0 grow max-md:basis-full md:min-w-40">
+      <span className="mb-1.5 hidden text-xs font-medium text-ink-700 md:block dark:text-ink-300">{title}</span>
+      <div className="relative">
+        <MagnifierIcon className="pointer-events-none absolute right-2.5 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-ink-400 md:block" aria-hidden="true" />
+        <CompactSearch
+          autoComplete="off"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          onClear={() => setQuery('')}
+          placeholder={placeholder}
+          aria-label={label}
+          className={`${FIELD} pr-8`}
+        />
+      </div>
     </div>
   );
 }
@@ -514,13 +537,7 @@ function UsersTab({ selfId, toast }: { selfId: string; toast: ReturnType<typeof 
     <>
       <Panel>
         <Toolbar>
-          <div className="min-w-48 grow">
-            <span className="mb-1.5 block text-xs font-medium text-ink-700 dark:text-ink-300">جست‌وجو</span>
-            <div className="relative">
-              <MagnifierIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نام، ایمیل یا آیدی…" aria-label="جست‌وجوی کاربران" className="pr-8" />
-            </div>
-          </div>
+          <AdminSearch title="جست‌وجو" label="جست‌وجوی کاربران" placeholder="نام، ایمیل یا آیدی…" query={query} setQuery={setQuery} />
           <Select value={role} onChange={(e) => setRole(e.target.value)} label="نقش" className="w-auto min-w-32">
             <option value="">همه نقش‌ها</option>
             <option value="admin">مدیر</option>
@@ -724,13 +741,7 @@ function NotesTab({ toast }: { toast: ReturnType<typeof useApp>['toast'] }) {
   return (
     <Panel>
       <Toolbar>
-        <div className="min-w-40 grow">
-          <span className="mb-1.5 block text-xs font-medium text-ink-700 dark:text-ink-300">جست‌وجوی عنوان</span>
-          <div className="relative">
-            <MagnifierIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="عنوان جزوه…" aria-label="جست‌وجوی جزوه‌ها" className="pr-8" />
-          </div>
-        </div>
+        <AdminSearch title="جست‌وجوی عنوان" label="جست‌وجوی جزوه‌ها" placeholder="عنوان جزوه…" query={query} setQuery={setQuery} />
         <Select value={trashed} onChange={(e) => setTrashed(e.target.value)} label="وضعیت" className="w-auto min-w-32">
           <option value="">همه</option>
           <option value="false">فعال</option>
@@ -836,13 +847,7 @@ function GroupsTab({ toast }: { toast: ReturnType<typeof useApp>['toast'] }) {
   return (
     <Panel>
       <Toolbar>
-        <div className="min-w-40 grow">
-          <span className="mb-1.5 block text-xs font-medium text-ink-700 dark:text-ink-300">جست‌وجوی گروه</span>
-          <div className="relative">
-            <MagnifierIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نام گروه…" aria-label="جست‌وجوی گروه‌ها" className="pr-8" />
-          </div>
-        </div>
+        <AdminSearch title="جست‌وجوی گروه" label="جست‌وجوی گروه‌ها" placeholder="نام گروه…" query={query} setQuery={setQuery} />
         <span className="ms-auto pb-2 text-[0.6875rem] text-ink-500 dark:text-ink-400">{num(total)} گروه</span>
       </Toolbar>
 
@@ -1059,13 +1064,7 @@ function TemplatesTab({ toast }: { toast: ReturnType<typeof useApp>['toast'] }) 
   return (
     <Panel>
       <Toolbar>
-        <div className="min-w-40 grow">
-          <span className="mb-1.5 block text-xs font-medium text-ink-700 dark:text-ink-300">جست‌وجوی قالب</span>
-          <div className="relative">
-            <MagnifierIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نام قالب…" aria-label="جست‌وجوی قالب‌ها" className="pr-8" />
-          </div>
-        </div>
+        <AdminSearch title="جست‌وجوی قالب" label="جست‌وجوی قالب‌ها" placeholder="نام قالب…" query={query} setQuery={setQuery} />
         <span className="ms-auto pb-2 text-[0.6875rem] text-ink-500 dark:text-ink-400">
           {num(total)} قالب · {faDigits(userTemplates)} کاربرساخته در این صفحه
         </span>

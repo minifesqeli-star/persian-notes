@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 /* ════════════════════════════════════════════════════════════════════════
    ELEMENT DESIGN CARD — "استایل همین بلوک".
 
@@ -199,7 +200,7 @@ export function ElementDesignCard({ editor, noteDesign, onChange, readOnly }: Pr
                     className="h-6 w-8 shrink-0 cursor-pointer rounded border border-ink-200 bg-transparent disabled:cursor-not-allowed disabled:opacity-50 dark:border-ink-700"
                   />
                 ) : spec.type === 'enum' ? (
-                  <select
+                  <Dropdown
                     aria-label={LABELS[name] ?? spec.name}
                     disabled={disabled}
                     value={String(value ?? '')}
@@ -209,7 +210,7 @@ export function ElementDesignCard({ editor, noteDesign, onChange, readOnly }: Pr
                     {(spec.values ?? []).map((v) => (
                       <option key={v} value={v}>{v}</option>
                     ))}
-                  </select>
+                  </Dropdown>
                 ) : (
                   <input
                     type="number"

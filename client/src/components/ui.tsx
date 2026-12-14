@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 /* from icons/core, not the catalogue: the toaster must not pull ~400 glyphs
@@ -59,7 +60,7 @@ export function ButtonWithSpinner({ loading, children, ...props }: { loading: bo
   );
 }
 
-const FIELD =
+export const FIELD =
   'w-full min-h-10 rounded-lg px-3 text-sm bg-white pn-shadow-input ' +
   'transition-[box-shadow] duration-100 focus-visible:pn-shadow-input-focus focus-visible:bg-white ' +
   'placeholder:text-gray-400 ' +
@@ -93,7 +94,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement> & { 
   return (
     <label className="block">
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-700 dark:text-ink-300">{label}</span>}
-      <select className={`${FIELD} cursor-pointer ${className}`} {...rest} />
+      <Dropdown className={`${FIELD} cursor-pointer ${className}`} {...rest} />
     </label>
   );
 }

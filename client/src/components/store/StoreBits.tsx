@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/CompactSearch';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -586,15 +587,16 @@ export function SearchBox({
   placeholder: string;
 }) {
   return (
-    <label className="relative block w-full max-w-[240px]">
-      <span className="sr-only">{placeholder}</span>
-      <input
+    <div className="pn-store-search w-full md:max-w-[240px]">
+      <CompactSearch
+        onClear={() => onChange('')}
+        aria-label={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className="min-h-9 w-full rounded-lg bg-white px-3 text-[0.75rem] text-ink-900 shadow-ring outline-none transition-[box-shadow] placeholder:text-ink-400 focus-visible:shadow-focus dark:bg-surface-1 dark:text-ink-100 dark:placeholder:text-ink-500"
       />
-    </label>
+    </div>
   );
 }
 

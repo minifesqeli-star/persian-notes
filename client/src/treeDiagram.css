@@ -655,7 +655,7 @@
   background: #fff;
 }
 .dark .pn-tree-search { border-color: rgba(255,255,255,.15); background: #18181b; }
-.pn-tree-search svg { width: 13px; height: 13px; color: #94a3b8; flex: 0 0 auto; }
+.pn-tree-search > svg { width: 13px; height: 13px; color: #94a3b8; flex: 0 0 auto; }
 .pn-tree-search input {
   flex: 1;
   min-height: 32px;
@@ -886,4 +886,9 @@
   .tree-diagram-canvas { padding: 0; }
   .tree-diagram-block { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .pn-tree-stage-badge { display: none !important; }
+}
+
+@media (max-width: 767px) {
+  .pn-tree-search, .dark .pn-tree-search { background: transparent; padding: 0; border: 0; }
+  .pn-tree-search > svg { display: none; }
 }

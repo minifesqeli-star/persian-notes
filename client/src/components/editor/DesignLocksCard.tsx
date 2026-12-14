@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 /* ════════════════════════════════════════════════════════════════════════
    DESIGN LOCKS CARD — the manual panel that creates and removes hard locks.
 
@@ -70,7 +71,7 @@ export function DesignLocksCard({ noteDesign, onChange, readOnly }: Props) {
 
           <label className="flex items-center justify-between gap-2 text-[0.65rem] text-ink-600 dark:text-ink-300">
             <span>سیاست بازنویسی</span>
-            <select
+            <Dropdown
               value={policy}
               disabled={readOnly}
               onChange={(e) => onChange(setOverridePolicy(noteDesign, e.target.value as typeof POLICY_OPTIONS[number]['id']))}
@@ -79,7 +80,7 @@ export function DesignLocksCard({ noteDesign, onChange, readOnly }: Props) {
               {POLICY_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>{option.label}</option>
               ))}
-            </select>
+            </Dropdown>
           </label>
 
           <div>
@@ -117,7 +118,7 @@ export function DesignLocksCard({ noteDesign, onChange, readOnly }: Props) {
           <div>
             <div className="mb-1 flex items-center justify-between gap-1">
               <span className="text-[0.62rem] font-semibold text-ink-400">سطح کامپوننت</span>
-              <select
+              <Dropdown
                 value={kind}
                 disabled={readOnly}
                 onChange={(e) => setKind(e.target.value)}
@@ -126,7 +127,7 @@ export function DesignLocksCard({ noteDesign, onChange, readOnly }: Props) {
                 {COMPONENTS.filter((c) => c.renderable).map((c) => (
                   <option key={c.kind} value={c.kind}>{c.label}</option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             {definition && componentProperties.length > 0 ? (
               <div className="grid grid-cols-2 gap-1">

@@ -1,0 +1,150 @@
+/* Form pickers and editor portals use the same palette, spacing and elevation.
+   Keep the browser's own select semantics, label behaviour and keyboard handling. */
+:root {
+  --pn-menu-radius: calc(var(--pn-radius-lg) + 6px);
+  --pn-menu-bg: rgb(var(--pn-surface-1));
+  --pn-menu-ink: theme('colors.ink.800');
+  --pn-menu-active: rgb(var(--pn-accent-800));
+  --pn-menu-shadow: 0 3px 8px rgb(0 0 0 / .05), 0 14px 36px -8px rgb(0 0 0 / .18);
+  --pn-menu-height: 38px;
+}
+@supports (background: color-mix(in srgb, white, transparent)) {
+  :root { --pn-menu-bg: color-mix(in srgb, rgb(var(--pn-surface-1)) 60%, var(--pn-glass-menu)); }
+}
+.dark {
+  --pn-menu-ink: theme('colors.ink.100');
+  --pn-menu-active: rgb(var(--pn-accent-200));
+  --pn-menu-shadow: 0 4px 10px rgb(0 0 0 / .2), 0 14px 36px -8px rgb(0 0 0 / .44);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  :root { --pn-menu-height: 44px; }
+}
+
+select:not([size], [multiple]) {
+  border-radius: var(--pn-radius-lg);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.dark select { color-scheme: dark; }
+select:disabled { cursor: not-allowed; }
+select:focus-visible { outline: 2px solid rgb(var(--pn-accent-500)); outline-offset: 2px; }
+
+/* Older engines keep their platform picker. Don't override list boxes. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([size], [multiple]), select:not([size], [multiple])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([size], [multiple]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  select > button > selectedcontent {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-inline: auto 4px;
+    margin-block-end: 3px;
+    border: solid currentColor;
+    border-width: 0 1.65px 1.65px 0;
+    opacity: .7;
+    transform: rotate(45deg);
+    transition: transform 170ms var(--pn-ease-out);
+  }
+  select:open::picker-icon { transform: translateY(3px) rotate(225deg); }
+  select:open { outline: 2px solid rgb(var(--pn-accent-500) / .55); outline-offset: 1px; }
+  select::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: min(anchor-size(width), 100vw - 16px);
+    max-inline-size: min(max(anchor-size(width), 19rem), 100vw - 16px);
+    max-block-size: min(52dvh, 23rem);
+    margin-block: 5px;
+    padding: 6px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    font: inherit;
+    font-size: .875rem;
+    color: var(--pn-menu-ink);
+    background: var(--pn-menu-bg);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--pn-line);
+    border-radius: var(--pn-menu-radius);
+    box-shadow: var(--pn-menu-shadow);
+  }
+  select:not([size], [multiple]) option {
+    display: flex;
+    align-items: center;
+    min-height: var(--pn-menu-height);
+    padding: 7px 10px;
+    gap: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+    line-height: 1.65;
+    font-weight: 500;
+    color: inherit;
+    border-radius: var(--pn-radius-lg);
+    transition: background-color 100ms ease;
+  }
+  select option::checkmark { order: 1; margin-inline-start: auto; font-weight: 700; }
+  select:not([size], [multiple]) option:disabled { opacity: .45; }
+  select:not([size], [multiple]) option:enabled:hover { background-color: rgb(var(--pn-surface-2)); }
+  select:not([size], [multiple]) option:checked {
+    background-color: rgb(var(--pn-accent-500) / .12);
+    color: var(--pn-menu-active);
+    font-weight: 700;
+  }
+  select:not([size], [multiple]) option:focus-visible { outline: 2px solid var(--pn-primary); outline-offset: -2px; box-shadow: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    select:open::picker(select) { animation: pn-picker-enter 150ms var(--pn-ease-out); }
+    @keyframes pn-picker-enter { from { opacity: 0; transform: scale(.98); } }
+  }
+}
+
+html body :is(.pn-dropdown, [data-select-popover], [data-phone-picker], [data-note-menu],
+  .mq-picker-panel, .pn-page-actions, .pn-page-picker, .pn-pen-quick-menu,
+  .pn-ctxmenu, .slash-menu, [data-color-palette]) {
+  border: 1px solid var(--pn-line);
+  border-radius: var(--pn-menu-radius);
+  background: var(--pn-menu-bg);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--pn-menu-shadow);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+body :is([data-select-popover], [data-note-menu], .pn-page-actions) {
+  padding: 6px;
+  max-width: calc(100vw - 16px);
+}
+[data-note-menu] { max-height: calc(100dvh - 16px); overflow-y: auto; }
+body :is([data-select-popover] > [role=option], [data-note-menu] > [role=menuitem],
+  .pn-dropdown-item, .pn-page-actions > button, .pn-ctxmenu-item, .slash-item) {
+  min-height: var(--pn-menu-height);
+  border-radius: var(--pn-radius-lg);
+}
+body :is([data-select-popover] > [aria-selected=true], .pn-dropdown-item[data-active=true],
+  .slash-item[data-selected=true]) {
+  background: rgb(var(--pn-accent-500) / .12);
+  color: var(--pn-menu-active);
+}
+body :is(.pn-dropdown, [data-select-popover], [data-note-menu], .pn-page-actions) :is(button, a):focus-visible {
+  outline: 2px solid var(--pn-primary);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  select::picker-icon { transition: none; }
+  :is(.pn-dropdown, [data-select-popover], [data-phone-picker], [data-note-menu], .mq-picker-panel,
+    .pn-page-actions, .pn-page-picker, .pn-ctxmenu, .slash-menu) { animation: none !important; }
+}

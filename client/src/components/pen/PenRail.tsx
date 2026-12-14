@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, BoltIcon, MenuDotsIcon, KeyboardIcon, MaximizeIcon, SettingsMinimalisticIcon, UndoLeftIcon, WaterdropIcon } from '@/components/icons';
 import { ColorPalette } from '@/components/editor/ColorPalette';
@@ -107,7 +108,7 @@ export function PenRail({ phone = false, immersive, onExit, onExitImmersive, onS
     if (!panel) return;
     panelRef.current?.focus({ preventScroll: true });
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.target instanceof HTMLOptionElement) return;
       event.stopImmediatePropagation();
       setPanel(null);
       panelAnchor.current?.focus();
@@ -153,9 +154,9 @@ export function PenRail({ phone = false, immersive, onExit, onExitImmersive, onS
           {panel === 'width' && <>
             <label>{pen.tool === 'eraser' ? 'اندازهٔ پاک‌کن' : 'ضخامت قلم'} ({pen.width}) <input type="range" min={1} max={24} step={0.5} value={pen.width} onChange={event => penStore.set({ width: Number(event.target.value) })} /></label>
             {pen.tool === 'eraser'
-              ? <label>روش پاک‌کردن <select value={pen.eraserMode} onChange={event => penStore.set({ eraserMode: event.target.value === 'stroke' ? 'stroke' : 'precise' })}>
+              ? <label>روش پاک‌کردن <Dropdown value={pen.eraserMode} onChange={event => penStore.set({ eraserMode: event.target.value === 'stroke' ? 'stroke' : 'precise' })}>
                   <option value="precise">پاک‌کن دقیق</option><option value="stroke">پاک‌کن کامل</option>
-                </select></label>
+                </Dropdown></label>
               : <label>شفافیت جوهر <input type="range" min={0.1} max={1} step={0.02} value={pen.opacity} onChange={event => penStore.set({ opacity: Number(event.target.value) })} /></label>}
           </>}
           {panel === 'more' && <>

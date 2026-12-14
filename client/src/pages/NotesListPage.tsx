@@ -1,3 +1,5 @@
+import { Dropdown } from '@/components/Dropdown';
+import { CompactSearch } from '@/components/CompactSearch';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { notesApi, subjectsApi } from '@/api/endpoints';
@@ -59,32 +61,37 @@ export function NotesListPage({ mode }: { mode: 'all' | 'favorite' | 'trash' }) 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
       <div className="pn-note-filters mb-5 flex flex-wrap items-center gap-2">
-        <h1 className="w-full text-xl font-extrabold tracking-tight text-ink-900 sm:w-auto sm:grow dark:text-ink-100">{title}</h1>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="فیلتر سریع…"
-          aria-label="فیلتر سریع"
-          className="w-full min-h-9 rounded-lg bg-transparent px-3 text-sm shadow-ring placeholder:text-ink-400 focus-visible:shadow-focus max-md:min-h-11 sm:w-48 dark:bg-surface-2 dark:text-ink-100"
-        />
-        {mode !== 'trash' && (
-          <Select aria-label="فیلتر موضوع" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="min-w-0 grow sm:grow-0">
-            <option value="">همه موضوعات</option>
-            {subjects.map((s) => (
-              <option key={s._id} value={s._id}>{s.name}</option>
-            ))}
-          </Select>
-        )}
-        <select
-          value={sortMode}
-          onChange={(e) => setSortMode(e.target.value as 'edited' | 'created' | 'title')}
-          aria-label="مرتب‌سازی جزوه‌ها"
-          className="min-h-9 rounded-lg bg-white px-2 text-sm text-ink-600 pn-shadow-input focus-visible:pn-shadow-input-focus dark:bg-surface-2 dark:text-ink-300"
-        >
-          <option value="edited">آخرین ویرایش</option>
-          <option value="created">تاریخ ایجاد</option>
-          <option value="title">نام</option>
-        </select>
+        <div className="pn-note-heading">
+          <h1 className="w-full text-xl font-extrabold tracking-tight text-ink-900 sm:w-auto sm:grow dark:text-ink-100">{title}</h1>
+          <CompactSearch
+            onClear={() => setQuery('')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="فیلتر سریع…"
+            aria-label="فیلتر سریع"
+            className="w-full min-h-10 rounded-lg bg-white px-3 text-sm shadow-ring placeholder:text-ink-400 focus-visible:shadow-focus max-md:min-h-11 sm:w-48 dark:bg-surface-2 dark:text-ink-100"
+          />
+        </div>
+        <div className="pn-note-sorts">
+          {mode !== 'trash' && (
+            <Select aria-label="فیلتر موضوع" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="min-w-0 grow sm:grow-0">
+              <option value="">همه موضوعات</option>
+              {subjects.map((s) => (
+                <option key={s._id} value={s._id}>{s.name}</option>
+              ))}
+            </Select>
+          )}
+          <Dropdown
+            value={sortMode}
+            onChange={(e) => setSortMode(e.target.value as 'edited' | 'created' | 'title')}
+            aria-label="مرتب‌سازی جزوه‌ها"
+            className="min-h-10 rounded-lg bg-white px-3 text-sm text-ink-800 pn-shadow-input focus-visible:pn-shadow-input-focus dark:bg-surface-2 dark:text-ink-300"
+          >
+            <option value="edited">آخرین ویرایش</option>
+            <option value="created">تاریخ ایجاد</option>
+            <option value="title">نام</option>
+          </Dropdown>
+        </div>
         {mode !== 'trash' && (
           <Button variant="secondary" onClick={() => setNewSubject(true)} className="shrink-0">+ موضوع</Button>
         )}

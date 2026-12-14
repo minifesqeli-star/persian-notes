@@ -71,6 +71,10 @@ export function SelectPopover({
 
   const current = options.find((o) => o.value === String(value));
 
+  function focusTrigger() {
+    ref.current?.querySelector('button')?.focus({ preventScroll: true });
+  }
+
   /* click-outside + Escape */
   useEffect(() => {
     if (!open) return;
@@ -79,7 +83,12 @@ export function SelectPopover({
       if (ref.current?.contains(t) || panelRef.current?.contains(t)) return;
       setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        focusTrigger();
+      }
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -114,10 +123,9 @@ export function SelectPopover({
         else if (!above && spaceBelow < panelH + margin && spaceAbove >= panelH + margin) above = true;
       }
 
-      setStyle(above
-        ? { position: 'fixed', width, left, bottom: Math.max(margin, window.innerHeight - rect.top + 6) }
-        : { position: 'fixed', width, left, top: Math.max(margin, Math.min(rect.bottom + 6, window.innerHeight - panelH - margin)) },
-      );
+      const preferredTop = above ? rect.top - panelH - 6 : rect.bottom + 6;
+      const top = Math.max(margin, Math.min(preferredTop, window.innerHeight - panelH - margin));
+      setStyle({ position: 'fixed', width, left, top });
     };
     compute();
     window.addEventListener('resize', compute);
@@ -128,21 +136,27 @@ export function SelectPopover({
     };
   }, [open, width, placement]);
 
-  /* focus the selected row when the panel opens (keyboard support) */
+  // Keep the focused option visible without moving the editor underneath it.
+  function focusRow(row?: HTMLButtonElement | null) {
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   useLayoutEffect(() => {
     if (!open) return;
-    panelRef.current
-      ?.querySelector<HTMLButtonElement>('[data-selected="true"]')
-      ?.focus({ preventScroll: true });
+    const panel = panelRef.current;
+    focusRow(panel?.querySelector('[data-selected="true"]') ?? panel?.querySelector('[data-opt]'));
   }, [open]);
 
-  const moveFocus = (dir: 1 | -1) => {
-    const buttons = panelRef.current?.querySelectorAll<HTMLButtonElement>('[data-opt]');
-    if (!buttons || buttons.length === 0) return;
-    const list = Array.from(buttons);
+  function moveFocus(key: string) {
+    const list = Array.from(panelRef.current?.querySelectorAll<HTMLButtonElement>('[data-opt]') ?? []);
+    if (!list.length) return;
     const idx = list.indexOf(document.activeElement as HTMLButtonElement);
-    (list[(idx + dir + list.length) % list.length] ?? list[0]).focus({ preventScroll: true });
-  };
+    const step = key === 'ArrowDown' ? 1 : -1;
+    const target = key === 'Home' ? 0 : key === 'End' ? list.length - 1 : (idx + step + list.length) % list.length;
+    focusRow(list[target]);
+  }
 
   const pick = (v: string) => {
     onChange(v);
@@ -179,10 +193,15 @@ export function SelectPopover({
           role="listbox"
           aria-label={title}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(1); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(-1); }
+            if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+              e.preventDefault();
+              moveFocus(e.key);
+            } else if (e.key === 'Tab') {
+              setOpen(false);
+              focusTrigger();
+            }
           }}
-          className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[60vh] overflow-y-auto p-1.5"
+          className="z-[500] max-h-[60vh] overflow-y-auto"
           style={{ ...style, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
         >
           {options.map((o) => {

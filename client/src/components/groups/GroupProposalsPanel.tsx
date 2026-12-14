@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckIcon, CloseIcon, RefreshIcon, SendSquareIcon, UndoLeftIcon } from '@/components/icons';
@@ -251,31 +252,31 @@ export function GroupProposalsPanel({ group, canCreate }: { group: Group; canCre
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelClass}>
               جزوهٔ هدف
-              <select value={noteId} onChange={(e) => setNoteId(e.target.value)} className={inputClass}>
+              <Dropdown value={noteId} onChange={(e) => setNoteId(e.target.value)} className={inputClass}>
                 {(notes ?? []).map((n) => (
                   <option key={n._id} value={n._id}>{n.title}</option>
                 ))}
-              </select>
+              </Dropdown>
             </label>
             <label className={labelClass}>
               نوع تغییر
-              <select value={mode} onChange={(e) => setMode(e.target.value as ProposalMode)} className={inputClass}>
+              <Dropdown value={mode} onChange={(e) => setMode(e.target.value as ProposalMode)} className={inputClass}>
                 {(Object.keys(PROPOSAL_MODE_LABELS) as ProposalMode[]).map((m) => (
                   <option key={m} value={m}>{PROPOSAL_MODE_LABELS[m]}</option>
                 ))}
-              </select>
+              </Dropdown>
             </label>
           </div>
 
           <label className={labelClass}>
             بخش هدف در جزوه
-            <select value={blockKey} onChange={(e) => pickBlock(e.target.value)} className={inputClass}>
+            <Dropdown value={blockKey} onChange={(e) => pickBlock(e.target.value)} className={inputClass}>
               {blocks.map((b) => (
                 <option key={b.path.join('.')} value={b.path.join('.')}>
                   {b.text.slice(0, 75)}
                 </option>
               ))}
-            </select>
+            </Dropdown>
           </label>
 
           {needsAnchorText(mode) && (

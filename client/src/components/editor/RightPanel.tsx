@@ -1,3 +1,5 @@
+import { Dropdown } from '@/components/Dropdown';
+import { CompactSearch } from '@/components/CompactSearch';
 import { useEffect, useMemo, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { AltArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckReadIcon, ChecklistIcon, CloseIcon, CopyIcon, DocumentTextIcon, FolderOpenIcon, LayersIcon, LightbulbIcon, MagicWand2Icon, MagnifierIcon, QuestionCircleIcon, SquareAcademicCapIcon, StarIcon, StarsIcon, TableMinimalisticIcon, TrashBinMinimalisticIcon, Widget4Icon } from '@/components/icons';
@@ -220,7 +222,7 @@ export function RightPanel({
 
         {metaOpen && (
           <div className="space-y-1.5 rounded-xl bg-surface-2/70 p-2 dark:bg-surface-2/40">
-            <select
+            <Dropdown
               value={subjectId}
               onChange={(e) => onSubjectChange(e.target.value)}
               disabled={readOnly}
@@ -231,7 +233,7 @@ export function RightPanel({
               {subjects.map((s) => (
                 <option key={s._id} value={s._id}>{s.name}</option>
               ))}
-            </select>
+            </Dropdown>
             <input
               value={chapter}
               onChange={(e) => onChapterChange(e.target.value)}
@@ -323,8 +325,9 @@ export function RightPanel({
 
         {/* Search Filter */}
         <div className="relative flex items-center">
-          <MagnifierIcon className="pointer-events-none absolute right-2.5 h-4 w-4 text-ink-400" aria-hidden="true" />
-          <input
+          <MagnifierIcon className="max-md:hidden pointer-events-none absolute right-2.5 h-4 w-4 text-ink-400" aria-hidden="true" />
+          <CompactSearch
+            onClear={() => setQuery('')}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -337,7 +340,7 @@ export function RightPanel({
               type="button"
               onClick={() => setQuery('')}
               aria-label="پاک کردن جست‌وجو"
-              className="absolute left-2 rounded p-0.5 text-ink-400 hover:text-ink-700"
+              className="max-md:hidden absolute left-2 rounded p-0.5 text-ink-400 hover:text-ink-700"
             >
               <CloseIcon className="h-3.5 w-3.5" />
             </button>

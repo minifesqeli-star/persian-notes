@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/CompactSearch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeftIcon, ArrowRightIcon, ClockCircleIcon, MagnifierIcon, StarsIcon } from '@/components/icons';
@@ -170,7 +171,7 @@ function GuideHub({
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<{ focus(): void }>(null);
   const indexRef = useRef<HTMLElement>(null);
   const pendingScroll = useRef<'hero' | 'filter' | null>(null);
 
@@ -238,18 +239,19 @@ function GuideHub({
             راهنمای کامل سمپا نوت؛ با توضیح گام‌به‌گام و موشن‌گرافیک‌های کوتاه برای دیدن آنچه در برنامه اتفاق می‌افتد.
           </p>
 
-          <label className="g-search">
+          <div className="g-search">
             <MagnifierIcon size={18} aria-hidden="true" />
             <span className="g-search-label">جستجو در راهنما</span>
-            <input
+            <CompactSearch
               ref={searchRef}
+              onClear={() => setQuery('')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="مثلاً هوش مصنوعی، خروجی، گروه…"
               aria-label="جستجو در راهنما"
             />
             <kbd aria-hidden="true">/</kbd>
-          </label>
+          </div>
 
           <div className="g-categories" role="group" aria-label="دسته‌بندی راهنما">
             <button type="button" className={category === 'all' ? 'isActive' : ''} aria-pressed={category === 'all'} onClick={() => chooseCategory('all', 'hero')}>

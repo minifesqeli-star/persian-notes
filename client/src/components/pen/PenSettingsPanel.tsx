@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { effectiveStrokeStyle, penStore, snapshotRendering, supportsPressure, usePen, type PenPoint, type PenStroke } from './penStore';
 import { strokeGeometry } from './penStroke';
@@ -276,25 +277,25 @@ export function PenAdvancedPanel() {
         />
         </> }
         <label className="mb-2 block text-xs">حالت ورودی
-          <select className="mt-1 block w-full rounded border border-ink-200 bg-surface-1 p-1.5" value={pen.inputMode} onChange={event => {
+          <Dropdown className="mt-1 block w-full rounded border border-ink-200 bg-surface-1 p-1.5" value={pen.inputMode} onChange={event => {
             const value = event.target.value;
             penStore.set({ inputMode: value === 'pen' || value === 'pen-touch' ? value : 'auto' });
           }}>
             <option value="auto">حالت خودکار</option>
             <option value="pen">فقط قلم</option>
             <option value="pen-touch">قلم و انگشت</option>
-          </select>
+          </Dropdown>
           <span className="mt-1 block text-ink-500">در حالت خودکار قلم و ماوس می‌نویسند. برای پیمایش و بزرگ‌نمایی از لمس استفاده کنید.</span>
         </label>
         <label className="block text-xs">دکمهٔ کناری قلم
-          <select className="mt-1 block w-full rounded border border-ink-200 bg-surface-1 p-1.5" value={pen.sideButton} onChange={event => {
+          <Dropdown className="mt-1 block w-full rounded border border-ink-200 bg-surface-1 p-1.5" value={pen.sideButton} onChange={event => {
             const value = event.target.value;
             penStore.set({ sideButton: value === 'eraser' || value === 'off' ? value : 'menu' });
           }}>
             <option value="menu">منوی سریع قلم</option>
             <option value="eraser">پاک‌کن موقت</option>
             <option value="off">غیرفعال</option>
-          </select>
+          </Dropdown>
           <span className="mt-1 block text-ink-500">در صورت پشتیبانی مرورگر و قلم.</span>
         </label>
       </div>

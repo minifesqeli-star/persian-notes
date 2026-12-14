@@ -1,3 +1,5 @@
+import { Dropdown } from '@/components/Dropdown';
+import { CompactSearch } from '@/components/CompactSearch';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -693,7 +695,7 @@ export default function DashboardPage() {
     const rect = el.getBoundingClientRect();
     const width = 208;
     const right = Math.min(Math.max(8, window.innerWidth - rect.right), window.innerWidth - width - 8);
-    setMenu({ note: n, top: Math.min(rect.bottom + 4, window.innerHeight - 300), right });
+    setMenu({ note: n, top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 300)), right });
   };
 
   const activeFilters = Boolean(subjectFilter) || period !== 'all';
@@ -767,15 +769,15 @@ export default function DashboardPage() {
 
             <div className="pn-dash-actions flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
               <form role="search" onSubmit={submitSearch} className="w-full sm:w-60">
-                <label className="sr-only" htmlFor="pn-dash-search">
-                  جست‌وجو در جزوه‌ها
-                </label>
                 <div className="relative">
                   <MagnifierIcon
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 dark:text-ink-500"
+                    className="max-md:hidden pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 dark:text-ink-500"
                     aria-hidden="true"
                   />
-                  <input
+                  <CompactSearch
+                    onClear={() => setQuery('')}
+                    submitOnDone
+                    aria-label="جست‌وجو در جزوه‌ها"
                     id="pn-dash-search"
                     type="search"
                     value={query}
@@ -889,7 +891,7 @@ export default function DashboardPage() {
                 <label className="sr-only" htmlFor="pn-dash-sort">
                   مرتب‌سازی جزوه‌ها
                 </label>
-                <select
+                <Dropdown
                   id="pn-dash-sort"
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
@@ -900,7 +902,7 @@ export default function DashboardPage() {
                       {SORT_LABELS[m]}
                     </option>
                   ))}
-                </select>
+                </Dropdown>
               </div>
             </div>
 

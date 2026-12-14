@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { GenerationProgress, OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -1198,13 +1199,13 @@ export default function AINotesPage() {
                     <div className="space-y-3.5">
                       <SectionTitle icon={<TextFieldIcon className="h-4 w-4" />}>قلم و رنگ متن</SectionTitle>
                       <Field label="قلم جزوه">
-                        <select
+                        <Dropdown
                           value={typography.fontFamily}
                           onChange={(e) => patchTypography({ fontFamily: e.target.value })}
                           className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
                         >
                           {DOC_FONTS.map((f) => <option key={f.value} value={f.value}>{f.label} — {f.value}</option>)}
-                        </select>
+                        </Dropdown>
                       </Field>
                       <div className="grid grid-cols-2 gap-2">
                         <ColorField label="رنگ تأکید" value={design?.typography?.accentColor} fallback={DEFAULT_NOTE_TYPOGRAPHY.accentColor} onChange={(v) => patchTypography({ accentColor: v || DEFAULT_NOTE_TYPOGRAPHY.accentColor })} allowEmpty={false} />
@@ -1386,7 +1387,7 @@ export default function AINotesPage() {
                           <ColorField label="رنگ حاشیه" value={selectedNode.attrs?.styleBorder as string | undefined} fallback="#1e3a5f" onChange={(v) => patchSelectedNode({ styleBorder: v })} />
                           <ColorField label="رنگ عنوان" value={selectedNode.attrs?.styleTitle as string | undefined} fallback="#1e3a5f" onChange={(v) => patchSelectedNode({ styleTitle: v })} />
                           <Field label="ضخامت حاشیه">
-                            <select
+                            <Dropdown
                               value={String(selectedNode.attrs?.styleBorderWidth ?? -1)}
                               onChange={(e) => patchSelectedNode({ styleBorderWidth: Number(e.target.value) })}
                               className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
@@ -1397,10 +1398,10 @@ export default function AINotesPage() {
                               <option value="2">۲ پیکسل</option>
                               <option value="3">۳ پیکسل</option>
                               <option value="4">۴ پیکسل</option>
-                            </select>
+                            </Dropdown>
                           </Field>
                           <Field label="نوع خط حاشیه">
-                            <select
+                            <Dropdown
                               value={(selectedNode.attrs?.styleBorderStyle as string) || ''}
                               onChange={(e) => patchSelectedNode({ styleBorderStyle: e.target.value })}
                               className="w-full min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
@@ -1409,7 +1410,7 @@ export default function AINotesPage() {
                               <option value="solid">ممتد</option>
                               <option value="dashed">خط‌چین</option>
                               <option value="dotted">نقطه‌چین</option>
-                            </select>
+                            </Dropdown>
                           </Field>
                           <SliderField
                             label="گردی گوشه‌ها"

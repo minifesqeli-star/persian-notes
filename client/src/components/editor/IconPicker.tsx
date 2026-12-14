@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/CompactSearch';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '@/store/StoreProvider';
@@ -190,10 +191,12 @@ export function IconPicker({ onPick }: { onPick: (icon: PickedIcon) => void }) {
       <div className="relative">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400 [&>svg]:block [&>svg]:h-full [&>svg]:w-full dark:text-ink-500"
+          className="max-md:hidden pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400 [&>svg]:block [&>svg]:h-full [&>svg]:w-full dark:text-ink-500"
           dangerouslySetInnerHTML={{ __html: premiumSvg('solar-magnifer-linear') ?? '' }}
         />
-        <input
+        <CompactSearch
+          onClear={() => setQuery('')}
+          aria-label="جستجو بین آیکون‌ها"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

@@ -106,10 +106,6 @@
     inset: 100% auto auto 50% !important;
     transform: translateX(-50%);
     width: min(344px, 100% - 16px) !important;
-    border-radius: var(--pn-radius-xl);
-    background: var(--paper);
-    border: 1px solid var(--pn-line);
-    box-shadow: 0 8px 24px rgb(var(--pn-ink-900) / .16);
     padding: 10px;
     font-size: 14px;
     font-weight: 600;

@@ -1,3 +1,4 @@
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './phoneWriting.css';
 import { PhoneWritingHeader } from './PhoneWritingHeader';
@@ -186,23 +187,6 @@ function ToolDivider() {
    with the old hard 0.50 the first «کوچک‌نمایی» press from a 46% fit zoom
    actually zoomed IN. Desktop keeps its 0.50 floor. */
 const PHONE_MIN_ZOOM = 0.3;
-
-/** phone breakpoint — mirrors the CSS `@media (max-width: 767px)` layer that
- *  owns every mobile rule, so the two can never disagree about the width. */
-function useIsPhone() {
-  const query = '(max-width: 767px)';
-  const [phone, setPhone] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(query).matches,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const onChange = () => setPhone(mq.matches);
-    onChange();
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  return phone;
-}
 
 /* ── ListMarker option tables (extensions/ListMarker.ts) ────────────────
    One token per row; `''` = the stock look. The glyph column previews the
@@ -396,6 +380,8 @@ export function Ribbon({
       if (!anyPanelOpen()) setToolsOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLOptionElement ||
+          (event.target instanceof Element && event.target.closest('.pn-compact-search[data-open=true]'))) return;
       if (event.key !== 'Escape' || anyPanelOpen() || findOpen ||
           document.querySelector('[data-color-palette], [data-select-popover]')) return;
       setToolsOpen(false);

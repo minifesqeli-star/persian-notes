@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { AddIcon, AlignHorizontalSpacingIcon, ArrowRightIcon, ChatSquareIcon, CheckIcon, CircleIcon, CopyIcon, GalleryIcon, MagicWand2Icon, MaximizeSquare2Icon, MinusIcon, NotesIcon, PaletteIcon, RectangleIcon, TextAlignCenterIcon, TextAlignLeftIcon, TextAlignRightIcon, TextFieldIcon, TrashBinMinimalisticIcon } from '@/components/icons';
 import type { ContextualTool } from '../types';
 import { h4 } from '../icons';
@@ -195,7 +196,7 @@ function PanelSection({ title, children }: { title: string; children: React.Reac
 
 function FontSelect({ value, onPick }: { value: string; onPick: (v: string) => void }) {
   return (
-    <select
+    <Dropdown
       value={value}
       onChange={(e) => onPick(e.target.value)}
       className="h-8 w-full rounded-md border border-ink-200 bg-white px-2 text-[0.75rem] outline-none focus:border-accent-600 dark:border-ink-700 dark:bg-surface-2 dark:text-ink-100"
@@ -203,7 +204,7 @@ function FontSelect({ value, onPick }: { value: string; onPick: (v: string) => v
       {FONT_FAMILIES.map((f) => (
         <option key={f.value} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>
       ))}
-    </select>
+    </Dropdown>
   );
 }
 

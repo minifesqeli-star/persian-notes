@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { resolveNoteEduBlocks, resolveNoteTypography } from '@/utils/noteDesignCss';
 import { Modal } from '@/components/ui';
@@ -645,24 +646,24 @@ export default function NoteDesignStage({
                   <>
                     <label className="block">
                       <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">جای شماره</span>
-                      <select
+                      <Dropdown
                         value={layout.pageNumbers?.position ?? 'center'}
                         onChange={(e) => settle(updatePageNumbers(layout, { position: e.target.value as 'start' | 'center' | 'end' }))}
                         className="min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
                       >
                         {POSITION_LABELS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                      </select>
+                      </Dropdown>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">قالب رقم</span>
-                      <select
+                      <Dropdown
                         value={layout.pageNumbers?.format ?? 'persian'}
                         onChange={(e) => settle(updatePageNumbers(layout, { format: e.target.value as 'latin' | 'persian' }))}
                         className="min-h-9 rounded-lg bg-white px-2 text-[0.75rem] pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
                       >
                         <option value="persian">فارسی</option>
                         <option value="latin">لاتین</option>
-                      </select>
+                      </Dropdown>
                     </label>
                   </>
                 )}

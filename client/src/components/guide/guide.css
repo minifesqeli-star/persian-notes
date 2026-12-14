@@ -2409,3 +2409,16 @@
     animation: none;
   }
 }
+
+@media (max-width: 767px) {
+  .pn-guide .g-search {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+  }
+  .pn-guide .g-search > :is(svg, kbd) { display: none; }
+  .pn-guide .g-search .pn-compact-search svg { color: inherit; }
+}

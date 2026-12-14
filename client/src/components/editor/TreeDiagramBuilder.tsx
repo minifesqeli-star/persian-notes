@@ -1,3 +1,5 @@
+import { Dropdown } from '@/components/Dropdown';
+import { CompactSearch } from '@/components/CompactSearch';
 /**
  * Interactive tree-diagram builder + document host.
  *
@@ -386,6 +388,7 @@ export function TreeDiagramBuilderModal({
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const typing = !!target?.closest('input,textarea,select,[contenteditable="true"]');
+      if (target instanceof HTMLOptionElement || target?.closest('.pn-compact-search[data-open=true]')) return;
       if (e.key === 'Escape' && !aiBusy) {
         e.preventDefault();
         if (deleteTarget) setDeleteTarget(null);
@@ -732,7 +735,7 @@ export function TreeDiagramBuilderModal({
                   {selectedParent && (
                     <Section title="انتقال زیردرخت" hint="جابه‌جایی به والد دیگر، بدون ساختن چرخه">
                       <label className="pn-tree-field-label" htmlFor="tree-parent-select">والد جدید</label>
-                      <select
+                      <Dropdown
                         id="tree-parent-select"
                         className="pn-tree-select"
                         value={selectedParent.id}
@@ -745,7 +748,7 @@ export function TreeDiagramBuilderModal({
                         {allRows
                           .filter((row) => row.node.id !== selected.id && !treeDescendantIds(selected).includes(row.node.id))
                           .map((row) => <option key={row.node.id} value={row.node.id}>{'— '.repeat(row.depth)}{row.node.label}</option>)}
-                      </select>
+                      </Dropdown>
                       <p className="pn-tree-fineprint">انتقال با حفظ کل زیردرخت انجام می‌شود؛ گره نمی‌تواند زیرمجموعهٔ خودش شود.</p>
                     </Section>
                   )}
@@ -769,7 +772,7 @@ export function TreeDiagramBuilderModal({
                       <ColorField label="حاشیه" value={selected.style?.borderColor ?? data.style.borderColor} onChange={(v) => nodeStylePatch({ borderColor: v }, `node.border:${selected.id}`)} />
                       <label className="pn-tree-inline-select">
                         <span className="pn-tree-field-label">شکل</span>
-                        <select
+                        <Dropdown
                           value={selected.style?.shape ?? data.style.shape}
                           onChange={(e) => nodeStylePatch({ shape: e.target.value as TreeNodeShape }, `node.shape:${selected.id}`)}
                         >
@@ -779,7 +782,7 @@ export function TreeDiagramBuilderModal({
                           <option value="ellipse">بیضی</option>
                           <option value="diamond">لوزی</option>
                           <option value="hexagon">شش‌ضلعی</option>
-                        </select>
+                        </Dropdown>
                       </label>
                     </div>
                     <div className="pn-tree-node-actions">
@@ -864,31 +867,31 @@ export function TreeDiagramBuilderModal({
                   <Section title="تایپوگرافی و شکل">
                     <label className="pn-tree-inline-select">
                       <span className="pn-tree-field-label">قلم</span>
-                      <select value={data.style.fontFamily} onChange={(e) => stylePatch({ fontFamily: e.target.value }, 'style.fontFamily')}>
+                      <Dropdown value={data.style.fontFamily} onChange={(e) => stylePatch({ fontFamily: e.target.value }, 'style.fontFamily')}>
                         <option value="Sahel">ساحل</option>
                         <option value="Vazirmatn">وزیرمتن</option>
                         <option value="Tahoma">Tahoma</option>
                         <option value="Arial">Arial</option>
-                      </select>
+                      </Dropdown>
                     </label>
                     <label className="pn-tree-inline-select">
                       <span className="pn-tree-field-label">شکل گره</span>
-                      <select value={data.style.shape} onChange={(e) => stylePatch({ shape: e.target.value as TreeNodeShape }, 'style.shape')}>
+                      <Dropdown value={data.style.shape} onChange={(e) => stylePatch({ shape: e.target.value as TreeNodeShape }, 'style.shape')}>
                         <option value="rounded">گرد</option>
                         <option value="rect">مستطیل</option>
                         <option value="pill">قرصی</option>
                         <option value="ellipse">بیضی</option>
                         <option value="diamond">لوزی</option>
                         <option value="hexagon">شش‌ضلعی</option>
-                      </select>
+                      </Dropdown>
                     </label>
                     <label className="pn-tree-inline-select">
                       <span className="pn-tree-field-label">سبک خط اتصال</span>
-                      <select value={data.style.connectorStyle} onChange={(e) => stylePatch({ connectorStyle: e.target.value as 'solid' | 'dashed' | 'dotted' }, 'style.connectorStyle')}>
+                      <Dropdown value={data.style.connectorStyle} onChange={(e) => stylePatch({ connectorStyle: e.target.value as 'solid' | 'dashed' | 'dotted' }, 'style.connectorStyle')}>
                         <option value="solid">پیوسته</option>
                         <option value="dashed">خط‌چین</option>
                         <option value="dotted">نقطه‌چین</option>
-                      </select>
+                      </Dropdown>
                     </label>
                     <label className="pn-tree-check">
                       <input type="checkbox" checked={data.style.bold} onChange={(e) => stylePatch({ bold: e.target.checked }, 'style.bold')} />
@@ -903,7 +906,8 @@ export function TreeDiagramBuilderModal({
                   <Section title="پیمایش ساختار" hint="با کلیدهای جهت‌دار حرکت کنید؛ F2 تغییر نام، Insert فرزند">
                     <div className="pn-tree-search">
                       <MagnifierIcon aria-hidden="true" />
-                      <input
+                      <CompactSearch
+                        onClear={() => setSearch('')}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="جست‌وجوی گره…"
@@ -1006,11 +1010,11 @@ export function TreeDiagramBuilderModal({
                     <div className="pn-tree-ai-options">
                       <label>
                         <span className="pn-tree-field-label">زبان</span>
-                        <select value={aiLanguage} onChange={(e) => setAiLanguage(e.target.value as 'auto' | 'fa' | 'en')}>
+                        <Dropdown value={aiLanguage} onChange={(e) => setAiLanguage(e.target.value as 'auto' | 'fa' | 'en')}>
                           <option value="auto">همان زبان منبع</option>
                           <option value="fa">فارسی</option>
                           <option value="en">انگلیسی</option>
-                        </select>
+                        </Dropdown>
                       </label>
                       <span className="pn-tree-char-count">{faNumber(aiSource.length)} / {faNumber(aiInfo?.limits.maxInputChars ?? 40_000)}</span>
                     </div>

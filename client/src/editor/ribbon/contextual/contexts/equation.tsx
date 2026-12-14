@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/CompactSearch';
 /* ══════════════════════════════════════════════════════════════════════════
    Equation context — the "Equation / Design" tab (Word-style).
 
@@ -195,8 +196,10 @@ function SymbolPicker({ active }: { active: () => ActiveEq }) {
       s.ch === q.trim())
     : SYMBOLS.filter((s) => s.cat === cat);
   return (
-    <div data-keep-open className="w-[336px]">
-      <input
+    <div data-keep-open className="w-[336px] max-w-full">
+      <CompactSearch
+        onClear={() => setQ('')}
+        aria-label="جستجوی نماد"
         type="text"
         value={q}
         onChange={(e) => setQ(e.target.value)}

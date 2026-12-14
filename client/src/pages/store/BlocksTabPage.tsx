@@ -51,7 +51,7 @@ export default function BlocksTabPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="pn-store-heading flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-ink-100">
             کادر و جدول

@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckIcon, CloseIcon, GitPullRequestIcon, RefreshIcon } from '@/components/icons';
 import { ApiRequestError } from '@/api/client';
@@ -146,7 +147,7 @@ export function ProposalPanel({ open, onClose, noteId, getDoc }: Props) {
   return (
     <SidePanel open={open} onClose={onClose} title={`پیشنهادهای ویرایش${pendingCount ? ` (${pendingCount} در انتظار)` : ''}`}>
       <div className="flex flex-wrap items-center gap-2 pb-3">
-        <select
+        <Dropdown
           value={status}
           onChange={(e) => setStatus(e.target.value as 'pending' | 'all')}
           className="h-8 rounded-lg bg-surface-2 px-2 text-[0.71875rem] font-medium text-ink-700 outline-none dark:bg-surface-3 dark:text-ink-200"
@@ -154,7 +155,7 @@ export function ProposalPanel({ open, onClose, noteId, getDoc }: Props) {
         >
           <option value="pending">فقط در انتظار بررسی</option>
           <option value="all">همهٔ پیشنهادها</option>
-        </select>
+        </Dropdown>
         <Button size="sm" variant="secondary" onClick={() => void load()} disabled={loading}>
           <RefreshIcon className="h-4 w-4" /> تازه‌سازی
         </Button>
@@ -401,7 +402,7 @@ function ProposalForm({
 
       <label className="block text-[0.6875rem] text-ink-500">
         بلوک متن
-        <select
+        <Dropdown
           value={blockKey}
           onChange={(e) => pickBlock(e.target.value)}
           className="mt-1 h-8 w-full rounded-lg bg-surface-2 px-2 text-[0.71875rem] text-ink-800 outline-none dark:bg-surface-3 dark:text-ink-100"
@@ -411,12 +412,12 @@ function ProposalForm({
               {`${b.path.join('.')} — ${b.text.slice(0, 60)}`}
             </option>
           ))}
-        </select>
+        </Dropdown>
       </label>
 
       <label className="block text-[0.6875rem] text-ink-500">
         نوع تغییر
-        <select
+        <Dropdown
           value={mode}
           onChange={(e) => setMode(e.target.value as ProposalMode)}
           className="mt-1 h-8 w-full rounded-lg bg-surface-2 px-2 text-[0.71875rem] text-ink-800 outline-none dark:bg-surface-3 dark:text-ink-100"
@@ -424,7 +425,7 @@ function ProposalForm({
           {(Object.keys(PROPOSAL_MODE_LABELS) as ProposalMode[]).map((m) => (
             <option key={m} value={m}>{PROPOSAL_MODE_LABELS[m]}</option>
           ))}
-        </select>
+        </Dropdown>
       </label>
 
       {needsAnchorText(mode) && (

@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckIcon, CloseIcon, CopyIcon, RestartIcon, SquareShareLineIcon, StarIcon, TrashBinMinimalisticIcon } from '@/components/icons';
@@ -126,7 +127,7 @@ export function NoteManagePanel({ note, open, onClose, onChanged, mode = 'all' }
         <div className="flex min-h-full flex-col gap-5">
           {/* ── preview + stats ── */}
           <section className="flex gap-4">
-            <div className="shrink-0 rounded-xl bg-ink-50 p-2 dark:bg-surface-2">
+            <div className="shrink-0 rounded-[calc(var(--pn-radius-lg)+4px)] bg-ink-50 p-2 dark:bg-surface-2">
               <NoteThumb note={note} width={96} />
               <div className="mt-1.5 text-center text-[0.65625rem] font-medium text-ink-400">صفحهٔ ۱</div>
             </div>
@@ -171,14 +172,14 @@ export function NoteManagePanel({ note, open, onClose, onChanged, mode = 'all' }
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block">
                 <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">موضوع</span>
-                <select
+                <Dropdown
                   value={subjectId}
                   onChange={(e) => { setSubjectId(e.target.value); void patch({ subjectId: e.target.value || null }); }}
                   className="h-9 w-full rounded-lg border border-ink-200 bg-transparent px-2 text-[0.78125rem] outline-none focus:border-accent-600 dark:border-ink-700 dark:bg-surface-2"
                 >
                   <option value="">بدون موضوع</option>
                   {subjects.map((s: Subject) => <option key={s._id} value={s._id}>{s.name}</option>)}
-                </select>
+                </Dropdown>
               </label>
               <label className="block">
                 <span className="mb-1 block text-[0.6875rem] text-ink-500 dark:text-ink-400">فصل</span>

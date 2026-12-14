@@ -1,3 +1,4 @@
+import { CompactSearch } from '@/components/CompactSearch';
 import { useEffect, useState } from 'react';
 import { Tuning2Icon } from '@/components/icons';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -75,7 +76,8 @@ export default function SearchPage() {
         <PageTitle title="جستجوی سراسری" description="در عنوان، متن، موضوع‌ها و برچسب‌های همهٔ جزوه‌ها جستجو کنید." />
       </div>
       <div className="pn-search-bar mb-4 flex flex-wrap items-center gap-2">
-        <input
+        <CompactSearch
+          onClear={() => setInput('')}
           type="search"
           enterKeyHint="search"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }}

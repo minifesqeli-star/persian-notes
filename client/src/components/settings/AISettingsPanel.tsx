@@ -1,3 +1,4 @@
+import { Dropdown } from '@/components/Dropdown';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircleIcon, DangerTriangleIcon, DisketteIcon, KeyIcon, PlugCircleIcon, ShieldCheckIcon, SquareShareLineIcon, StarsIcon, TrashBinMinimalisticIcon } from '@/components/icons';
@@ -330,13 +331,13 @@ export function AISettingsPanel() {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="سرویس‌دهنده">
-            <select
+            <Dropdown
               value={form.provider}
               onChange={(e) => changeProvider(e.target.value as AIProviderId)}
               className="min-h-10 w-full rounded-lg bg-white px-3 text-sm pn-shadow-input dark:bg-surface-1 dark:text-gray-200"
             >
               {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
+            </Dropdown>
           </Field>
           <Field label="نام مدل" hint="نام دقیق مدل همان سرویس">
             <input

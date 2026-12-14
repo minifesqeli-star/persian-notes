@@ -671,7 +671,7 @@ function DropdownHost({ button, children, width = 220 }: { button: RibbonButtonP
     <div ref={ref} className="relative">
       <RibbonButton {...button} active={button.active || open} onClick={() => setOpen((v) => !v)} />
       {open && createPortal(
-        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
+        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl" className="pn-dropdown z-[500] max-h-[70vh] overflow-y-auto p-1.5"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
           onClick={(e) => {
             /* sections marked data-keep-open (e.g. color palettes) survive
@@ -742,7 +742,7 @@ export function RibbonPanel({
       <RibbonButton {...button} active={button.active || open} onClick={() => (open ? onClose() : onOpen())} />
       {open && createPortal(
         <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'true' : undefined} dir="rtl"
-          className="z-[300] rounded-xl border border-ink-200 pn-glass-panel p-1.5 shadow-popover dark:border-ink-700 dark:bg-surface-2"
+          className="pn-dropdown z-[300] p-1.5"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
         >
           {children}
@@ -763,7 +763,8 @@ export function RibbonMenuItem({ icon, label, hint, active, disabled, onClick }:
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-right text-[0.78125rem] transition-[background-color,color,transform] duration-150 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${
+      data-active={active}
+      className={`pn-dropdown-item group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-right text-[0.78125rem] transition-[background-color,color,transform] duration-150 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${
         active
           ? 'bg-accent-500/10 font-bold text-accent-800 dark:bg-accent-500/15 dark:text-accent-200'
           : 'text-ink-700 hover:bg-surface-2/90 dark:text-ink-200 dark:hover:bg-surface-3'
@@ -894,7 +895,7 @@ export function FileMenu({ icon, items, open, onToggle, onClose, variant = 'defa
         <span className={isTool ? 'leading-none' : undefined}>فایل</span>
       </button>
       {open && createPortal(
-        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'file' : undefined} dir="rtl" className="z-[500] rounded-2xl border border-ink-200 bg-white shadow-[0_16px_40px_-10px_rgba(0,0,0,0.18),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:border-ink-700 dark:bg-surface-2 max-h-[70vh] overflow-y-auto p-1.5"
+        <div ref={panelRef} data-phone-picker={ref.current?.closest('.pn-phone-writing') ? 'file' : undefined} dir="rtl" className="pn-dropdown z-[500] max-h-[70vh] overflow-y-auto p-1.5"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
           onClick={onClose}
         >
@@ -995,7 +996,7 @@ export function AccountChip({
           dir="rtl"
           role="menu"
           aria-label="منوی حساب"
-          className="z-[300] overflow-hidden rounded-xl border border-ink-200 pn-glass-panel shadow-popover dark:border-ink-700 dark:bg-surface-2"
+          className="pn-dropdown z-[300] overflow-hidden"
           style={{ ...panelStyle, animation: 'pn-scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1)' }}
           onClick={() => setOpen(false)}
         >
