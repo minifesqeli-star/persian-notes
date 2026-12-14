@@ -278,7 +278,8 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
 
   /* Email ownership is proven INSIDE the email step. The capability comes from
      the server, so a deployment with no mail provider never draws a code box. */
-  const [verifyFeature, setVerifyFeature] = useState(false);
+  const [verification, setVerification] = useState<'loading' | 'unavailable' | 'required' | 'disabled'>('loading');
+  const verifyFeature = verification === 'required';
   /* null → Google sign-in is not configured, and the button is not drawn */
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [codeSent, setCodeSent] = useState(false);
@@ -298,21 +299,35 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
   const [reset, setReset] = useState<ResetValues>({ email: '', code: '', password: '', confirm: '' });
   const [resetFieldErr, setResetFieldErr] = useState<ResetFieldErr>({});
 
-  /* capability probe: an unreachable/older API simply keeps the plain form */
+  // Only an explicit false from the server permits signup without a code.
+  // A slow or failed request must not silently skip email confirmation.
   useEffect(() => {
-    let alive = true;
+    if (verification !== 'loading') return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setVerification('unavailable');
+    }, 12000);
     authApi
-      .features()
-      .then((f) => {
-        if (!alive) return;
-        setVerifyFeature(f.emailVerification);
-        setGoogleClientId(f.googleClientId ?? null);
+      .features(controller.signal)
+      .then((features) => {
+        if (controller.signal.aborted) return;
+        if (typeof features?.emailVerification !== 'boolean') {
+          setVerification('unavailable');
+          return;
+        }
+        setVerification(features.emailVerification ? 'required' : 'disabled');
+        setGoogleClientId(features.googleClientId ?? null);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!controller.signal.aborted) setVerification('unavailable');
+      })
+      .finally(() => window.clearTimeout(timeout));
     return () => {
-      alive = false;
+      controller.abort();
+      window.clearTimeout(timeout);
     };
-  }, []);
+  }, [verification]);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
@@ -341,6 +356,9 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
   const currentStep = Math.min(step, steps.length - 1);
   const stepId: StepId = mode === 'login' ? 'profile' : steps[currentStep].id;
   const isLastStep = currentStep === steps.length - 1;
+  const emailStep = mode === 'register' && stepId === 'email';
+  const checkingEmail = emailStep && verification === 'loading';
+  const checkFailed = emailStep && verification === 'unavailable';
   const emailVerifiedHere = Boolean(emailProof) && proofEmail === values.email.trim();
 
   /* Every message that is currently visible, in one place: the summary at the
@@ -509,8 +527,13 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
       return;
     }
     /* the email step mails the code AND confirms it in place */
-    if (mode === 'register' && stepId === 'email') {
-      if (!verifyFeature || emailVerifiedHere) {
+    if (emailStep) {
+      if (checkingEmail) return;
+      if (checkFailed) {
+        setVerification('loading');
+        return;
+      }
+      if (verification === 'disabled' || emailVerifiedHere) {
         goNext();
         return;
       }
@@ -615,10 +638,6 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
       focusField('email');
       return;
     }
-    if (!verifyFeature) {
-      goNext();
-      return;
-    }
     setBusy(true);
     setFormErr(null);
     try {
@@ -628,15 +647,6 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
       setCodeSent(true);
       setResendIn(RESEND_SECONDS);
     } catch (err) {
-      if (err instanceof ApiRequestError && err.status === 503) {
-        /* the server cannot deliver mail after all — never strand the user on
-           a step with nothing to type: drop the code box and continue */
-        setVerifyFeature(false);
-        setFieldErr({});
-        setSubmitted(false);
-        goNext();
-        return;
-      }
       if (err instanceof ApiRequestError && err.status === 429) {
         /* a code went out less than a minute ago — it is still the valid one */
         setFieldErr({});
@@ -944,8 +954,9 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
     if (stepId === 'profile') return ['ثبت‌نام رایگان', 'برای ساخت اولین جزوه‌ات، اسمت رو بنویس.'];
     if (stepId === 'password') return ['یک رمز انتخاب کن', 'این آخرین مرحلهٔ ساخت حسابته.'];
     if (emailVerifiedHere) return ['ایمیل تأیید شد', 'برای انتخاب رمز عبور ادامه بده.'];
-    if (codeSent) return ['تأیید ایمیل', 'کد ۶ رقمی رو به این ایمیل فرستادیم.'];
-    return ['ایمیلت رو وارد کن', verifyFeature ? 'کد تأیید رو به این آدرس می‌فرستیم.' : 'با این ایمیل وارد سمپا نوت می‌شی.'];
+    if (codeSent) return ['تأیید ایمیل', 'کد ۶ رقمی ایمیلت رو وارد کن.'];
+    if (checkingEmail || checkFailed) return ['ایمیلت رو وارد کن', 'برای ادامه، وضعیت تأیید ایمیل رو بررسی می‌کنیم.'];
+    return ['ایمیلت رو وارد کن', verifyFeature ? 'برای دریافت کد ۶ رقمی، ایمیلت رو وارد کن.' : 'با این ایمیل وارد سمپا نوت می‌شی.'];
   };
   const [title, subtitle] = phone ? phoneHeading() : [cardTitle, cardSubtitle];
 
@@ -1208,7 +1219,12 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                 />
               )}
 
-              {verifyFeature && !emailVerifiedHere && (!phone || codeSent) && (
+              {checkFailed && (
+                <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm leading-6 text-red-700">
+                  بررسی تنظیمات تأیید ایمیل انجام نشد. دوباره تلاش کن.
+                </p>
+              )}
+              {verifyFeature && !emailVerifiedHere && (
                 <div>
                   <CodeInput
                     value={code}
@@ -1225,14 +1241,16 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
                     autoFocus={codeSent}
                     error={codeErr ?? undefined}
                   />
-                  <CodeActions
-                    phone={phone}
-                    sent={codeSent}
-                    busy={busy}
-                    resendIn={resendIn}
-                    onResend={resendCode}
-                    onEdit={editEmail}
-                  />
+                  {(!phone || codeSent) && (
+                    <CodeActions
+                      phone={phone}
+                      sent={codeSent}
+                      busy={busy}
+                      resendIn={resendIn}
+                      onResend={resendCode}
+                      onEdit={editEmail}
+                    />
+                  )}
                 </div>
               )}
 
@@ -1470,14 +1488,14 @@ export default function LoginPage({ initialMode = 'login' }: { initialMode?: Mod
           <div className="flex items-center gap-2">
             <Button
               type="submit"
-              disabled={busy}
+              disabled={busy || checkingEmail}
               /* `!` because Button's own size class (min-h-9) is emitted later
                  in the stylesheet and would otherwise win the cascade */
               className="!min-h-12 flex-1 justify-center !rounded-[12px] !bg-[#007AFF] !text-base font-semibold !text-white !shadow-none hover:!bg-[#0069DB]"
-              aria-busy={busy}
+              aria-busy={busy || checkingEmail}
             >
-              {busy && <Spinner />}
-              {busy ? busyLabel : idleLabel}
+              {(busy || checkingEmail) && <Spinner />}
+              {checkingEmail ? 'در حال بررسی…' : checkFailed ? 'تلاش دوباره' : busy ? busyLabel : idleLabel}
             </Button>
             {showBack && (
               /* Icon-only square: a labelled ghost button next to the primary

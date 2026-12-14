@@ -79,8 +79,8 @@ export const authApi = {
     }),
   /* capability probe — the signup wizard asks this before it draws the code
      step, so an install without a mail provider keeps the 3-step flow */
-  features: () =>
-    api<{ emailVerification: boolean; googleClientId: string | null }>('/auth/features'),
+  features: (signal?: AbortSignal) =>
+    api<{ emailVerification: boolean; googleClientId: string | null }>('/auth/features', { signal }),
   /* Google Identity Services hands the browser a one-time authorization code
      (never a password, never a token); the server trades it with Google and
      answers with the same session shape as /login. */

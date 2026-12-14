@@ -26,7 +26,6 @@ import { SampaWordmark } from '@/components/brand/BrandLogo';
 import { LANDING_FAQS } from '@/content/faqs';
 
 import { useIsPhone } from '@/hooks/useIsPhone';
-import { PhoneHero } from './PhoneHero';
 import './LandingPage.css';
 import './phoneLanding.css';
 
@@ -258,7 +257,7 @@ function PaperPage({
   );
 }
 
-function HeroScene({ reduce }: { reduce: boolean }) {
+function HeroScene({ reduce, phone }: { reduce: boolean; phone: boolean }) {
   const sceneRef = useRef<HTMLDivElement>(null);
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -288,7 +287,10 @@ function HeroScene({ reduce }: { reduce: boolean }) {
       ref={sceneRef}
       className="pn-scene"
       aria-hidden="true"
+      onPointerDown={phone ? handlePointerMove : undefined}
       onPointerMove={handlePointerMove}
+      onPointerUp={phone ? resetPointer : undefined}
+      onPointerCancel={resetPointer}
       onPointerLeave={resetPointer}
     >
       <div className="pn-scene-glow" />
@@ -296,7 +298,9 @@ function HeroScene({ reduce }: { reduce: boolean }) {
       <div className="pn-scene-shadow" />
       {/* Noti — the fuzzy olive mascot — peeks from behind the sheet */}
       <motion.img
-        src="/brand/noti/noti-hero.webp"
+        src={phone ? '/brand/noti/noti-hero-mobile.webp' : '/brand/noti/noti-hero.webp'}
+        width={900}
+        height={602}
         alt=""
         className="pn-hero-noti"
         draggable={false}
@@ -534,7 +538,7 @@ function ExportPanel({
   );
 }
 
-function WorkspaceDemo({ reduce, phone }: { reduce: boolean; phone: boolean }) {
+function WorkspaceDemo({ reduce }: { reduce: boolean }) {
   const [tab, setTab] = useState<TabId>('write');
   const [aiApplied, setAiApplied] = useState(false);
   const [aiRejected, setAiRejected] = useState(false);
@@ -574,15 +578,12 @@ function WorkspaceDemo({ reduce, phone }: { reduce: boolean; phone: boolean }) {
               پیش‌نمایش زنده
             </span>
             <h2 className="mt-4 text-balance text-2xl font-black leading-[1.45] tracking-tight text-ink-900 sm:text-3xl dark:text-ink-100">
-              {phone ? 'ویرایشگر رو' : 'یک محیط،'}
-              <span className="text-accent-700 dark:text-accent-300">
-                {phone ? ' امتحان کن' : ' چهار حالت کاری'}
-              </span>
+              یک محیط،
+              <span className="text-accent-700 dark:text-accent-300"> چهار حالت کاری</span>
             </h2>
             <p className="mt-3 max-w-md text-sm leading-7 text-ink-600 dark:text-ink-400">
-              {phone
-                ? 'روی «هوش مصنوعی» بزن و پیشنهادش رو روی جزوهٔ نمونه امتحان کن. تغییرات ذخیره نمی‌شن.'
-                : 'تب‌ها را عوض کن و بخشی از همان تجربهٔ واقعیِ نوشتن، همکاری و خروجی را ببین. هیچ داده‌ای ساخته یا ارسال نمی‌شود.'}
+              تب‌ها را عوض کن و بخشی از همان تجربهٔ واقعیِ نوشتن، همکاری و خروجی را ببین.
+              هیچ داده‌ای ساخته یا ارسال نمی‌شود.
             </p>
 
             <div
@@ -913,13 +914,15 @@ function Header({ phone }: { phone: boolean }) {
   );
 }
 
-function HeroSection({ reduce }: { reduce: boolean }) {
+function HeroSection({ reduce, phone }: { reduce: boolean; phone: boolean }) {
+  // Keep the text visible on the first mobile paint, independently of the 3D scene.
+  const entrance = heroReveal(reduce || phone);
   return (
-    <section className="pn-hero">
+    <section className={cx('pn-hero', phone && 'pn-phone-hero')}>
       <span className="pn-hero-word" aria-hidden="true">جزوه</span>
       <div className="pn-hero-grid" aria-hidden="true" />
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[1.02fr_.98fr] lg:gap-4 lg:pb-24 lg:pt-20">
-        <motion.div {...heroReveal(reduce)}>
+      <div className="pn-hero-layout mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[1.02fr_.98fr] lg:gap-4 lg:pb-24 lg:pt-20">
+        <motion.div {...entrance} className="pn-intro">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-600/20 bg-accent-600/10 px-2.5 py-1 text-[12.5px] font-extrabold text-accent-700 dark:border-accent-400/20 dark:bg-accent-400/10 dark:text-accent-300">
             <StarsIcon className="h-3.5 w-3.5" aria-hidden="true" />
             دفترچهٔ جزوهٔ فارسی، بدون نصب
@@ -933,7 +936,7 @@ function HeroSection({ reduce }: { reduce: boolean }) {
             سمپا نوت؛ دفترچه‌ای هوشمند برای جزوه‌نویسی فارسی، با صفحه‌های A4، قلم دیجیتال، فرمول‌نویسی، دستیار هوشمند و ویرایش گروهی.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+          <div className="pn-intro-links mt-6 flex flex-wrap items-center gap-2.5">
             <Link
               to="/signup"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent-600 px-5 text-sm font-extrabold text-white shadow-[0_14px_28px_-16px_rgb(var(--pn-accent-600)/.9)] transition-[background,transform] hover:-translate-y-0.5 hover:bg-accent-700"
@@ -950,7 +953,7 @@ function HeroSection({ reduce }: { reduce: boolean }) {
             </a>
           </div>
 
-          <ul className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] font-medium text-ink-500 dark:text-ink-400">
+          <ul className="pn-intro-trust mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] font-medium text-ink-500 dark:text-ink-400">
             {[
               'بدون نصب و به‌روزرسانی',
               'راست‌به‌چپ از پایه',
@@ -965,8 +968,8 @@ function HeroSection({ reduce }: { reduce: boolean }) {
           </ul>
         </motion.div>
 
-        <motion.div {...heroReveal(reduce)} className="pn-hero-visual">
-          <HeroScene reduce={reduce} />
+        <motion.div {...entrance} className="pn-hero-visual">
+          <HeroScene phone={phone} reduce={reduce} />
         </motion.div>
       </div>
     </section>
@@ -1327,16 +1330,15 @@ function FeatureLab({ reduce, phone }: { reduce: boolean; phone: boolean }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <span className="text-[12.5px] font-extrabold text-accent-700 dark:text-accent-300">
-              {phone ? 'طراحی جزوه' : 'اتاق امکانات'}
+              اتاق امکانات
             </span>
             <h2 className="mt-2 text-balance text-2xl font-black leading-[1.45] tracking-tight text-ink-900 sm:text-3xl dark:text-ink-100">
               همان چیزی که می‌بینی،
               <span className="text-accent-700 dark:text-accent-300"> همان چاپ می‌شود.</span>
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-7 text-ink-600 dark:text-ink-400">
-              {phone
-                ? 'رنگ و کادر جزوه رو انتخاب کن و ببین صفحهٔ چاپی چه شکلی می‌شه.'
-                : 'صفحه را بچرخان، کادرها را جابه‌جا کن و رنگ جزوه را عوض کن. این‌ها نمایش‌های واقعیِ همان موتور صفحه‌بندی‌اند، نه تصویر از پیش آماده.'}
+              صفحه را بچرخان، کادرها را جابه‌جا کن و رنگ جزوه را عوض کن. این‌ها
+              نمایش‌های واقعیِ همان موتور صفحه‌بندی‌اند، نه تصویر از پیش آماده.
             </p>
           </div>
           <span className="hidden items-center gap-1.5 rounded-full border border-line bg-surface-1/70 px-3 py-1.5 text-[12.5px] font-bold text-ink-500 lg:inline-flex dark:bg-surface-1/30 dark:text-ink-400">
@@ -1725,9 +1727,9 @@ export function LandingPage() {
     >
       <Header phone={phone} />
       <main>
-        {phone ? <PhoneHero /> : <HeroSection reduce={reduce} />}
+        <HeroSection phone={phone} reduce={Boolean(prefersReducedMotion)} />
         {!phone && <FeatureStrip reduce={reduce} />}
-        <WorkspaceDemo reduce={reduce} phone={phone} />
+        <WorkspaceDemo reduce={reduce} />
         {phone && <FeatureStrip reduce={reduce} />}
         <FeatureLab reduce={reduce} phone={phone} />
         <HowItWorks reduce={reduce} />

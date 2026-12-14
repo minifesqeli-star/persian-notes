@@ -31,7 +31,6 @@ import {
   ListIcon as ListDuotoneIcon,
   MagicWand3Icon as MagicWand3DuotoneIcon,
   MagnifierIcon as MagnifierDuotoneIcon,
-  MicrophoneIcon as MicrophoneDuotoneIcon,
   MenuDotsIcon as MenuDotsDuotoneIcon,
   PaletteIcon as PaletteDuotoneIcon,
   PenIcon as PenDuotoneIcon,
@@ -68,7 +67,6 @@ import {
   ListIcon as ListSolidIcon,
   MagicWand3Icon as MagicWand3SolidIcon,
   MagnifierIcon as MagnifierSolidIcon,
-  MicrophoneIcon as MicrophoneSolidIcon,
   MenuDotsIcon as MenuDotsSolidIcon,
   PaletteIcon as PaletteSolidIcon,
   PenIcon as PenSolidIcon,
@@ -107,7 +105,6 @@ export const LightbulbIcon = /* @__PURE__ */ icon('LightbulbIcon', LightbulbDuot
 export const ListIcon = /* @__PURE__ */ icon('ListIcon', ListDuotoneIcon, ListSolidIcon);
 export const MagicWand3Icon = /* @__PURE__ */ icon('MagicWand3Icon', MagicWand3DuotoneIcon, MagicWand3SolidIcon);
 export const MagnifierIcon = /* @__PURE__ */ icon('MagnifierIcon', MagnifierDuotoneIcon, MagnifierSolidIcon);
-export const MicrophoneIcon = /* @__PURE__ */ icon('MicrophoneIcon', MicrophoneDuotoneIcon, MicrophoneSolidIcon);
 export const MenuDotsIcon = /* @__PURE__ */ icon('MenuDotsIcon', MenuDotsDuotoneIcon, MenuDotsSolidIcon);
 export const PaletteIcon = /* @__PURE__ */ icon('PaletteIcon', PaletteDuotoneIcon, PaletteSolidIcon);
 export const PenIcon = /* @__PURE__ */ icon('PenIcon', PenDuotoneIcon, PenSolidIcon);

@@ -16,13 +16,18 @@ def check(page):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(7000)
     verify = True
+    fail_delivery = False
 
     def serve(route):
         path = urlparse(route.request.url).path
         if not route.request.url.startswith(BASE + "/"):
             return route.abort()
         if path == "/api/auth/features":
+            if verify is None:
+                return route.fulfill(status=503, json=dict(error="تعویق آزمایشی"))
             return route.fulfill(json=dict(emailVerification=verify, googleClientId=None))
+        if path == "/api/auth/email/start" and fail_delivery:
+            return route.fulfill(status=503, json=dict(error="ارسال آزمایشی ناموفق بود"))
         if path in ["/api/auth/email/start", "/api/auth/password/forgot"]:
             return route.fulfill(json=dict(ok=True))
         if path == "/api/auth/email/confirm":
@@ -52,26 +57,42 @@ def check(page):
             page.wait_for_timeout(240)
             page.screenshot(path="/tmp/pn-entry-" + name + ".png")
 
+    def hint(field):
+        expect(field).to_be_empty()
+        expect(field).to_have_css("text-align", "right")
+        assert field.evaluate("e => getComputedStyle(e, '::placeholder').textAlign === 'right'")
+
     page.goto(BASE + "/")
     expect(locate(".pn-phone-hero")).to_be_visible(timeout=20000)
     page.evaluate("document.fonts.ready")
+    intro = locate(".pn-hero .pn-intro")
+    copy = intro.text_content()
+    expect(intro.locator("h1")).to_have_text("بنویس، مرتب کن، راحت پیدا کن.")
     for w in [320, 360, 390, 430, 600, 767, 768, 1366]:
         resize(w, 720)
         expect(locate(".pn-phone-hero")).to_have_count(int(w < 768))
         fits(".pn-landing-v2")
+        assert intro.text_content() == copy
+        expect(locate(".pn-scene-stage .pn-sheet")).to_have_count(3)
         if w < 768:
-            fits(".pn-lesson")
-            assert locate(".pn-intro-links a").first.bounding_box()["height"] >= 44
-            assert locate(".pn-lesson-switch button").first.bounding_box()["height"] >= 44
+            for part in [".pn-toolbar", ".pn-ai-card", ".pn-export-chips", ".pn-hero-noti"]:
+                box = locate(".pn-scene " + part).bounding_box()
+                assert box["x"] >= 0 and box["x"] + box["width"] <= w, (w, part, box)
+            assert locate(".pn-scene .pn-tool-btn").evaluate_all("""buttons => buttons.every(b =>
+              b.querySelector('svg').getBoundingClientRect().width <= b.getBoundingClientRect().width + 1
+            )""")
+            for link in locate(".pn-intro-links a").all():
+                assert link.bounding_box()["height"] >= 44
     resize(390, 844)
     expect(locate(".pn-phone-hero")).to_be_visible()
-    sample = locate(".pn-lesson")
-    initial = sample.bounding_box()["height"]
-    locate(".pn-lesson-switch button").first.tap()
-    expect(sample.get_by_text("صحبت‌های معلم")).to_be_visible()
-    assert abs(initial - sample.bounding_box()["height"]) < 1
-    locate(".pn-lesson-switch button").last.tap()
-    expect(sample.get_by_text("چرخهٔ قلب")).to_be_visible()
+    stage = locate(".pn-scene-stage")
+    expect(stage).to_have_css("transform-style", "preserve-3d")
+    expect(stage).to_have_css("animation-name", "pn-desk-tilt")
+    expect(locate(".pn-scene .pn-ai-card")).to_have_css("animation-name", "pnFloat")
+    page.emulate_media(reduced_motion="reduce")
+    assert stage.evaluate("e => parseFloat(getComputedStyle(e).animationDuration) < .001")
+    page.emulate_media(reduced_motion="no-preference")
+    snapshot("hero")
     locate(".pn-intro-links a").last.tap()
     expect(locate("#workspace")).to_be_in_viewport()
     for tab in ["ai", "collab", "export", "write"]:
@@ -102,17 +123,28 @@ def check(page):
     submit.tap()
     expect(name).to_be_focused()
     expect(name).to_have_attribute("aria-invalid", "true")
+    hint(name)
     name.fill("کاربر تست")
     locate(".pn-add-username").tap()
     expect(username).to_be_focused()
+    hint(username)
     username.fill("SARA_1")
     name.press("Enter")
     expect(username).to_be_focused()
     username.press("Enter")
     expect(email).to_be_visible()
-    expect(otp).to_have_count(0)
-    email.fill("test@example.com")
+    hint(email)
+    expect(otp).to_be_disabled()
+    expect(locate("[inputmode=numeric]")).to_have_count(6)
     snapshot("email")
+    email.fill("test@example.com")
+    expect(email).to_have_css("direction", "ltr")
+    fail_delivery = True
+    submit.tap()
+    expect(page.get_by_text("ارسال آزمایشی ناموفق بود")).to_be_visible()
+    expect(password).to_have_count(0)
+    expect(otp).to_be_disabled()
+    fail_delivery = False
     submit.tap()
     expect(otp).to_be_focused()
     expect(locate(".pn-code-email")).to_have_text("test@example.com")
@@ -133,6 +165,8 @@ def check(page):
     fits(".pn-phone-auth")
     snapshot("password")
     expect(submit).to_be_in_viewport(ratio=1)
+    hint(password)
+    hint(locate("#auth-confirm"))
     password.fill("Test-sample9")
     password.press("Enter")
     confirm = locate("#auth-confirm")
@@ -148,6 +182,32 @@ def check(page):
     assert len(registrations) == 1 and registrations[0].get("username") == "sara_1"
     locate(".pn-auth-steps button").first.tap()
     expect(username).to_have_value("sara_1")
+
+    # A missing capability response must never be treated as an explicit opt-out.
+    for width in [390, 1366]:
+        verify = None
+        resize(width, 840)
+        page.goto(BASE + "/signup")
+        name.fill("کاربر تست")
+        submit.tap()
+        expect(submit).to_have_text("تلاش دوباره")
+        email.fill("test@example.com")
+        verify = True
+        submit.tap()
+        expect(otp).to_be_disabled()
+        expect(submit).to_have_text("دریافت کد")
+        expect(password).to_have_count(0)
+        fail_delivery = True
+        submit.tap()
+        expect(page.get_by_text("ارسال آزمایشی ناموفق بود")).to_be_visible()
+        expect(password).to_have_count(0)
+        fail_delivery = False
+        submit.tap()
+        expect(otp).to_be_focused()
+        snapshot("verify-" + str(width))
+        otp.fill("۶۵۴۳۲۱")
+        expect(password).to_be_visible()
+        assert proofs[-1] == "654321"
 
     # With mail disabled the optional username and code must never block signup.
     verify = False
@@ -170,6 +230,9 @@ def check(page):
         if w < 768:
             assert email.evaluate("e => parseFloat(getComputedStyle(e).fontSize)") >= 16
             assert submit.bounding_box()["height"] >= 44
+    email.fill("")
+    hint(email)
+    hint(password)
     email.fill("test@example.com")
     email.press("Enter")
     expect(password).to_be_focused()
@@ -199,6 +262,7 @@ def check(page):
     }""")
     submit.tap()
     expect(locate("#auth-reset-password")).to_be_visible()
+    hint(locate("#auth-reset-password"))
     page.get_by_text("بازگشت به ورود", exact=True).tap()
     expect(password).to_have_value("")
     assert not errors, errors

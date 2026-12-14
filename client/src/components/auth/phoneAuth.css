@@ -110,7 +110,10 @@
 .pn-phone-auth #auth-fields input::placeholder { font-size: .91rem; color: #76767e; }
 .pn-phone-auth #auth-fields input:not(#auth-name) { direction: ltr; }
 .pn-phone-auth #auth-fields input[name] { text-align: start; }
-.pn-phone-auth #auth-fields input[autocomplete$="-password"]::placeholder { direction: rtl; text-align: right; }
+/* Align the hint with its label, then let Latin addresses, IDs and passwords type LTR. */
+.pn-phone-auth #auth-fields input[name]:placeholder-shown,
+.pn-phone-auth #auth-fields input[name]::placeholder { text-align: right; }
+.pn-phone-auth #auth-fields input[autocomplete$="-password"]::placeholder { direction: rtl; }
 .pn-phone-auth #auth-fields [role=group] { gap: clamp(4px, 1.6vw, 8px); }
 .pn-phone-auth #auth-fields [role=group] input { font-size: 1.15rem; min-height: 46px; }
 .pn-phone-auth #auth-fields input + div { left: 3px; }
