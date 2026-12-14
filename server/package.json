@@ -10,6 +10,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test:design": "tsx --test --test-timeout=120000 src/test/designPhase3.test.mts src/test/designPhase21.test.mts src/test/layoutSanitizer.test.mts",
+    "test:themes": "tsx --test src/test/designThemes.test.mts",
     "test:design:durable": "tsx --test --test-timeout=120000 src/test/designDurability.test.mts",
     "seed": "tsx src/seed/run.ts",
     "test:groups": "tsx --test --test-timeout=120000 src/test/groups.test.mts",
