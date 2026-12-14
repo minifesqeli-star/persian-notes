@@ -16,6 +16,7 @@ import aiVoiceRoutes from './routes/aiVoice.js';
 import treeDiagramRoutes from './routes/treeDiagram.js';
 import aiSettingsRoutes from './routes/aiSettings.js';
 import searchRoutes from './routes/search.js';
+import themeRoutes from './routes/designThemes.js';
 import settingsRoutes from './routes/settings.js';
 import exportRoutes from './routes/export.js';
 import seedRoutes from './routes/seed.js';
@@ -85,6 +86,7 @@ export function createApp(opts: CreateAppOptions = {}): express.Express {
   app.use('/api/ai/tree', treeDiagramRoutes);
   app.use('/api/ai', aiRoutes);
   app.use('/api/search', searchRoutes);
+  app.use('/api/design-themes', themeRoutes);
   app.use('/api/settings', settingsRoutes);
   app.use('/api/export', exportRoutes);
   app.use('/api/seed', seedRoutes);

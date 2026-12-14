@@ -18,6 +18,7 @@ import { Subject } from '../models/Subject.js';
 import { Tag } from '../models/Tag.js';
 import { Template } from '../models/Template.js';
 import { Version } from '../models/Version.js';
+import { DesignTheme } from '../models/DesignTheme.js';
 import { Settings } from '../models/Settings.js';
 import { Notification } from '../models/Notification.js';
 import { Group } from '../models/Group.js';
@@ -314,6 +315,7 @@ router.delete(
       Version.deleteMany({ $or: [{ userId: oid(id) }, { noteId: { $in: allNoteIds } }] }),
       Subject.deleteMany({ userId: oid(id) }),
       Tag.deleteMany({ userId: oid(id) }),
+      DesignTheme.deleteMany({ ownerId: oid(id) }),
       Settings.deleteMany({ userId: oid(id) }),
       Notification.deleteMany({ userId: oid(id) }),
       GroupMembership.deleteMany({ $or: [{ userId: oid(id) }, { groupId: { $in: groupIds } }] }),
