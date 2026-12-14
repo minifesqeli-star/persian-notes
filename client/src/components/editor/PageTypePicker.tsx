@@ -68,7 +68,7 @@ const KIND_META: Array<{ kind: PageKind; label: string; desc: string; icon: type
   { kind: 'booklet', label: 'خیلی سبز', desc: 'قاب ظریف + شماره صفحه + لوگو', icon: Book2Icon },
 ];
 
-export function PageTypePicker({ onPick, onPickSpecial }: { onPick: (kind: PageKind) => void; onPickSpecial?: () => void }) {
+export function PageTypePicker({ onPick, onPickSpecial, compact = false }: { compact?: boolean; onPick: (kind: PageKind) => void; onPickSpecial?: () => void }) {
   return (
     <div className="w-[248px] p-1">
       <div className="px-2 pb-1 pt-1.5 text-[0.5625rem] font-bold uppercase tracking-widest text-ink-300 dark:text-ink-600">
@@ -82,7 +82,7 @@ export function PageTypePicker({ onPick, onPickSpecial }: { onPick: (kind: PageK
             onClick={() => onPick(kind)}
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-right transition-colors hover:bg-ink-100 dark:hover:bg-surface-3"
           >
-            <MiniPage kind={kind} />
+            {!compact && <MiniPage kind={kind} />}
             <span className="grow leading-tight">
               <span className="block text-[0.78125rem] font-medium text-ink-700 dark:text-ink-200">{label}</span>
               <span className="block text-[0.625rem] text-ink-400 dark:text-ink-500">{desc}</span>

@@ -8,6 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def check(page):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
     email = f"touch-{secrets.token_hex(8)}@example.com"
     password = secrets.token_urlsafe(24) + "aA1!"
     response = page.request.post("/api/auth/register", data=dict(
@@ -32,6 +34,22 @@ def check(page):
     quick = page.locator(".pn-writing-quick")
     tray = page.locator("#pn-phone-tools")
     expect(quick).to_be_visible()
+    expect(page.locator(".pn-editor-title, .pn-editor-header, .pn-pen-rail")).to_have_count(0)
+    quick.get_by_text("فایل", exact=True).tap()
+    page.get_by_text("تغییر نام جزوه", exact=True).tap()
+    page.get_by_label("نام جزوه", exact=True).fill("درس فارسی")
+    page.get_by_text("ثبت نام جزوه", exact=True).tap()
+    mobile.get_by_label("صفحه‌ها").tap()
+    expect(dots.first).to_be_visible()
+    expect(page.locator(".pn-page-thumb")).to_have_count(0)
+    dots.first.tap()
+    mobile.get_by_label("بازگشت", exact=True).tap()
+    expect(page.locator(".pn-page-actions")).to_have_count(0)
+    expect(dots.first).to_be_visible()
+    mobile.get_by_label("دستیار هوش مصنوعی").tap()
+    expect(page.locator(".pn-pages-sidebar[data-ai-open=true]")).to_be_visible()
+    mobile.get_by_label("بازگشت", exact=True).tap()
+    expect(page.locator(".pn-phone-drawer")).to_have_count(0)
     mobile.get_by_label("ابزارها", exact=True).tap()
     expect(tray).to_be_visible()
     for width, height in [(320, 640), (580, 360), (390, 800)]:
@@ -75,15 +93,28 @@ def check(page):
     page.get_by_text("انتقال به پایین", exact=True).tap()
     order = ["درس شماره 1", "درس شماره 0", "درس شماره 2"]
     expect(editors).to_have_text(order)
-    page.locator(".pn-page-thumb").first.tap()
+    page.locator(".pn-phone-page-link").first.tap()
     expect(page.locator(".pn-editor-scrim")).to_have_count(0)
     mobile.get_by_label("ذخیره").tap()
     page.wait_for_timeout(2000)  # allow the local save queue to flush
     page.reload()
     expect(editors).to_have_text(order, timeout=15000)
 
+    quick.get_by_text("فایل", exact=True).tap()
+    expect(page.get_by_text("درس فارسی", exact=True)).to_be_visible()
+    mobile.get_by_label("بازگشت", exact=True).tap()
+    expect(page.locator("[data-phone-picker]")).to_have_count(0)
     page.locator("[data-pen-trigger]").tap()
     rail = page.locator(".pn-pen-rail")
+    expect(rail).to_be_visible()
+    rail.get_by_label("تنظیمات قلم", exact=True).tap()
+    expect(page.locator(".pn-pages-sidebar.is-panel")).to_be_visible()
+    mobile.get_by_label("ابزارها", exact=True).tap()
+    expect(rail).to_have_count(0)
+    expect(tray).to_be_visible()
+    mobile.get_by_label("بازگشت", exact=True).tap()
+    expect(tray).to_have_count(0)
+    page.locator("[data-pen-trigger]").tap()
     expect(rail).to_be_visible()
     for width, height in [(320, 640), (768, 1024), (844, 390), (390, 844)]:
         page.set_viewport_size(dict(width=width, height=height))
@@ -92,6 +123,8 @@ def check(page):
         assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth")
         if width < 768:
             assert rail.evaluate("el => el.getBoundingClientRect().bottom") <= mobile.bounding_box()["y"]
+
+    assert not errors, errors
 
 
 if __name__ == "__main__":

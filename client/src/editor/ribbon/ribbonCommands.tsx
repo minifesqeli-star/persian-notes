@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useApp } from '@/store/AppProvider';
-import { CloseIcon, AddIcon, AlignHorizontalSpacingIcon, AltArrowDownIcon, ArrowRightIcon, Book2Icon, CalculatorMinimalisticIcon, ChatSquareIcon, CheckCircleIcon, ChecklistIcon, CircleDotIcon, CircleIcon, CodeIcon, Columns2Icon, CopyIcon, DangerCircleIcon, DiamondIcon, DisketteIcon, DocumentTextIcon, EraserIcon, FileAddIcon, FileCodeIcon, FileDownloadIcon, FileSendIcon, FileZipIcon, GalleryIcon, GalleryWideIcon, HashtagIcon, HighlighterIcon, HistoryIcon, KeyboardIcon, LayoutListIcon, LightbulbIcon, LinkIcon, ListIcon, ListIndentDecreaseIcon, ListIndentIncreaseIcon, ListOrderedIcon, MagnifierIcon, MagnifierZoomInIcon, MagnifierZoomOutIcon, MaximizeIcon, MaximizeSquare2Icon, MinusIcon, PaintBrushIcon, PaletteIcon, PanelsTopLeftIcon, PenToolIcon, PrinterIcon, QuestionCircleIcon, QuoteIcon, RectangleIcon, SeparatorHorizontalIcon, SettingsIcon, StarIcon, StarsIcon, StructureIcon, SubscriptIcon, SuperscriptIcon, TableIcon, TextAlignCenterIcon, TextAlignLeftIcon, TextAlignRightIcon, TextBoldIcon, TextCrossIcon, TextFieldIcon, TextHeadingIcon, TextItalicIcon, TextSquare2Icon, TextSquareIcon, TextUnderlineIcon, UndoLeftIcon, UndoRightIcon, WaterdropIcon } from '@/components/icons';
+import { PenNewSquareIcon, CloseIcon, AddIcon, AlignHorizontalSpacingIcon, AltArrowDownIcon, ArrowRightIcon, Book2Icon, CalculatorMinimalisticIcon, ChatSquareIcon, CheckCircleIcon, ChecklistIcon, CircleDotIcon, CircleIcon, CodeIcon, Columns2Icon, CopyIcon, DangerCircleIcon, DiamondIcon, DisketteIcon, DocumentTextIcon, EraserIcon, FileAddIcon, FileCodeIcon, FileDownloadIcon, FileSendIcon, FileZipIcon, GalleryIcon, GalleryWideIcon, HashtagIcon, HighlighterIcon, HistoryIcon, KeyboardIcon, LayoutListIcon, LightbulbIcon, LinkIcon, ListIcon, ListIndentDecreaseIcon, ListIndentIncreaseIcon, ListOrderedIcon, MagnifierIcon, MagnifierZoomInIcon, MagnifierZoomOutIcon, MaximizeIcon, MaximizeSquare2Icon, MinusIcon, PaintBrushIcon, PaletteIcon, PanelsTopLeftIcon, PenToolIcon, PrinterIcon, QuestionCircleIcon, QuoteIcon, RectangleIcon, SeparatorHorizontalIcon, SettingsIcon, StarIcon, StarsIcon, StructureIcon, SubscriptIcon, SuperscriptIcon, TableIcon, TextAlignCenterIcon, TextAlignLeftIcon, TextAlignRightIcon, TextBoldIcon, TextCrossIcon, TextFieldIcon, TextHeadingIcon, TextItalicIcon, TextSquare2Icon, TextSquareIcon, TextUnderlineIcon, UndoLeftIcon, UndoRightIcon, WaterdropIcon } from '@/components/icons';
 import { faDigits } from '@/utils/fa';
 import { DEFAULT_HIGHLIGHT_COLOR, isDefaultHighlightColor } from '@/utils/highlight';
 import { loadImageFile, floatDimsFor } from '@/utils/imageFile';
@@ -44,6 +44,9 @@ function MobPrimary({ children }: { children: ReactNode }) {
   return <span className="pn-mob-primary">{children}</span>;
 }
 export interface RibbonProps {
+  phonePen?: boolean;
+  phoneTitle?: string;
+  onRename?: () => void;
   phoneTools?: boolean;
   setPhoneTools?: (open: boolean) => void;
   editor: Editor | null;
@@ -286,7 +289,7 @@ export function setTextAlignSmart(editor: Editor, align: string) {
 }
 
 export function Ribbon({
-  phoneTools: toolsOpen = false, setPhoneTools: setToolsOpen = () => {},
+  phoneTitle, phonePen, onRename, phoneTools: toolsOpen = false, setPhoneTools: setToolsOpen = () => {},
   editor, onOpenAIPanel, aiPanelOpen, onOpenPrintPreview, onToggleFind,
   onNewPage, onAddPage, onChangePageKind, onAppendPageAtEnd, onAddFloatingElement,
   onNavigateSettings, onToggleSidebar,
@@ -391,7 +394,7 @@ export function Ribbon({
     const onDown = (event: PointerEvent) => {
       const target = event.target as Element;
       if (ribbonRootRef.current?.contains(target) ||
-          target.closest('#pn-tools-trigger, [data-color-palette], [data-select-popover], [data-phone-picker], .mq-picker-panel')) return;
+          target.closest('#pn-tools-trigger, .pn-phone-back, [data-color-palette], [data-select-popover], [data-phone-picker], .mq-picker-panel')) return;
       if (!anyPanelOpen()) setToolsOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -698,7 +701,7 @@ export function Ribbon({
             button={{ icon: icon4(FileAddIcon), label: isPhone ? 'صفحه جدید' : 'افزودن صفحه جدید', title: 'افزودن صفحه بلنک (بدون قاب) یا نوت‌بوکی (خط‌دار)' }}
             width={260}
           >
-            <PageTypePicker onPick={onAddPage} onPickSpecial={onOpenCoverInsert} />
+            <PageTypePicker compact={isPhone} onPick={onAddPage} onPickSpecial={onOpenCoverInsert} />
           </RibbonDropdown>
         </MobPrimary>
       </RibbonGroup>
@@ -1085,6 +1088,11 @@ export function Ribbon({
   /* ═══════════════ TAB: فایل (منوی سند) ═══════════════ */
   const fileMenuItems = (
     <>
+      {isPhone && <>
+        <div className="truncate px-3 py-2 text-sm font-bold">{phoneTitle || 'جزوه بدون عنوان'}</div>
+        {onRename && <RibbonMenuItem icon={icon4(PenNewSquareIcon)} label="تغییر نام جزوه" onClick={onRename} />}
+        <RibbonMenuItem icon={icon4(PanelsTopLeftIcon)} label="داشبورد سمپا" onClick={() => navigate('/')} />
+      </>}
       <RibbonMenuSection label="سند" />
       <RibbonMenuItem icon={icon4(DisketteIcon)} label="ذخیره" hint="Ctrl+S" onClick={onSave} />
       <RibbonMenuItem icon={icon4(HistoryIcon)} label="ثبت نسخه" onClick={onShowHistory} />
@@ -1149,17 +1157,22 @@ export function Ribbon({
     return (
       <div ref={ribbonRootRef} className="pn-phone-writing" data-ribbon-root dir="rtl">
         <div className="pn-writing-quick" role="toolbar" aria-label="ابزارهای سریع">
-          <FileMenu items={fileMenuItems} open={fileOpen}
+          <FileMenu icon={icon4(DocumentTextIcon)} items={fileMenuItems} open={fileOpen}
             onToggle={() => { setToolsOpen(false); setFileOpen(!fileOpen); }} onClose={() => setFileOpen(false)} />
-          <RibbonButton title="برگردان (Ctrl+Z)" icon={icon4(UndoLeftIcon)} onClick={() => ch().undo().run()} />
-          <RibbonButton title="بازگردانی (Ctrl+Shift+Z)" icon={icon4(UndoRightIcon)} onClick={() => ch().redo().run()} />
-          {activeContextual ? (
-            <button type="button" className="pn-current-object" onMouseDown={e => e.preventDefault()}
-              onClick={() => setToolsOpen(true)}>{activeContextual.label}</button>
-          ) : <>
-            <RibbonButton title="بولد (Ctrl+B)" active={editor.isActive('bold')} icon={icon4(TextBoldIcon)} onClick={() => ch().toggleBold().run()} />
-            <RibbonButton title="هایلایت" active={editor.isActive('highlight')} icon={icon4(HighlighterIcon)}
-              onClick={() => ch().toggleHighlight({ color: DEFAULT_HIGHLIGHT_COLOR }).run()} />
+          {phonePen ? <>
+            <SaveStatusBadge state={saveState} />
+            <RibbonButton title="حالت تمرکز" icon={icon4(MaximizeIcon)} onClick={onToggleFocus} />
+          </> : <>
+            <RibbonButton title="برگردان (Ctrl+Z)" icon={icon4(UndoLeftIcon)} onClick={() => ch().undo().run()} />
+            <RibbonButton title="بازگردانی (Ctrl+Shift+Z)" icon={icon4(UndoRightIcon)} onClick={() => ch().redo().run()} />
+            {activeContextual ? (
+              <button type="button" className="pn-current-object" onMouseDown={e => e.preventDefault()}
+                onClick={() => setToolsOpen(true)}>{activeContextual.label}</button>
+            ) : <>
+              <RibbonButton title="بولد (Ctrl+B)" active={editor.isActive('bold')} icon={icon4(TextBoldIcon)} onClick={() => ch().toggleBold().run()} />
+              <RibbonButton title="هایلایت" active={editor.isActive('highlight')} icon={icon4(HighlighterIcon)}
+                onClick={() => ch().toggleHighlight({ color: DEFAULT_HIGHLIGHT_COLOR }).run()} />
+            </>}
           </>}
           <RibbonDropdown
             width={200}
@@ -1198,10 +1211,11 @@ export function Ribbon({
               onClick={() => onZoomChange(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}
             />
           </RibbonDropdown>
-          <button className="pn-quick-add" type="button" aria-label="افزودن" aria-expanded={toolsOpen && effectiveTab === 'insert'}
+          <RibbonButton title="خروجی و چاپ" icon={icon4(PrinterIcon)} onClick={onOpenPrintPreview} />
+          {!phonePen && <button className="pn-quick-add" type="button" aria-label="افزودن" aria-expanded={toolsOpen && effectiveTab === 'insert'}
             onMouseDown={e => e.preventDefault()} onClick={() => toolsOpen && effectiveTab === 'insert' ? setToolsOpen(false) : choose('insert')}>
             <AddIcon aria-hidden="true" />
-          </button>
+          </button>}
         </div>
         {findOpen && <div className="pn-phone-find">
           <button type="button" aria-label="بستن جستجو" onClick={() => setFindOpen(false)}><CloseIcon /></button>

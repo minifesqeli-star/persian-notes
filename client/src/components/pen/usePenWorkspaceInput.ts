@@ -101,7 +101,8 @@ export function usePenWorkspaceInput(enabled: boolean, zoom: number, setZoom: (z
     cancelFrame();
     if (route === 'menu') {
       stop(event);
-      if (pen.current !== null) return;
+      // On phones the pen menu is the only entry to ink controls.
+      if (pen.current !== null || window.matchMedia('(max-width: 767px)').matches) return;
       const page = surface.closest('[data-page-id]')?.getAttribute('data-page-id');
       if (page) activatePage(page);
       setMenu({ x: event.clientX, y: event.clientY });

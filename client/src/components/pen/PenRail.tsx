@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { KeyboardIcon, MaximizeIcon, SettingsMinimalisticIcon, UndoLeftIcon, WaterdropIcon } from '@/components/icons';
+import { ArrowDownIcon, ArrowUpIcon, BoltIcon, MenuDotsIcon, KeyboardIcon, MaximizeIcon, SettingsMinimalisticIcon, UndoLeftIcon, WaterdropIcon } from '@/components/icons';
 import { ColorPalette } from '@/components/editor/ColorPalette';
 import { penStore, usePen, type PenTool } from './penStore';
 import { PenToolArt } from './PenToolArt';
@@ -26,7 +26,8 @@ export function readPenRailPreferences(): typeof defaults {
   }
 }
 
-export function PenRail({ immersive, onExit, onExitImmersive, onSettings, settingsOpen, onUndo, onRedo, onClear, canUndo, canRedo, canClear, onQuickMenu, documentControls, children }: {
+export function PenRail({ phone = false, immersive, onExit, onExitImmersive, onSettings, settingsOpen, onUndo, onRedo, onClear, canUndo, canRedo, canClear, onQuickMenu, documentControls, children }: {
+  phone?: boolean;
   immersive: boolean;
   onExit: () => void;
   onExitImmersive: () => void;
@@ -141,8 +142,8 @@ export function PenRail({ immersive, onExit, onExitImmersive, onSettings, settin
         <button type="button" title="واگرد" aria-label="واگرد" onClick={onUndo} disabled={!canUndo}><UndoLeftIcon /></button>
         <button type="button" title="انجام دوباره" aria-label="انجام دوباره" onClick={onRedo} disabled={!canRedo}><UndoLeftIcon style={{ transform: "scaleX(-1)" }} /></button>
       </div>
-      <button type="button" title="منوی سریع قلم" aria-label="منوی سریع قلم" aria-haspopup="dialog" onClick={event => onQuickMenu(event.currentTarget)}>ϟ</button>
-      <button type="button" title="ابزارهای بیشتر" aria-label="ابزارهای بیشتر" aria-expanded={panel === 'more'} onClick={event => { panelAnchor.current = event.currentTarget; setPanel('more'); }}>⋯</button>
+      <button type="button" title="منوی سریع قلم" aria-label="منوی سریع قلم" aria-haspopup="dialog" onClick={event => onQuickMenu(event.currentTarget)}>{phone ? <BoltIcon /> : 'ϟ'}</button>
+      <button type="button" title="ابزارهای بیشتر" aria-label="ابزارهای بیشتر" aria-expanded={panel === 'more'} onClick={event => { panelAnchor.current = event.currentTarget; setPanel('more'); }}>{phone ? <MenuDotsIcon /> : '⋯'}</button>
       <button type="button" title="تنظیمات قلم" aria-label="تنظیمات قلم" aria-pressed={settingsOpen} onClick={onSettings}><SettingsMinimalisticIcon /></button>
       <ColorPalette anchorRef={colorAnchor} open={colorOpen} onClose={() => setColorOpen(false)} value={pen.color} onPick={color => penStore.set({ color })} />
       {panel && <>
@@ -171,13 +172,13 @@ export function PenRail({ immersive, onExit, onExitImmersive, onSettings, settin
                 if (!event.target.checked && pen.tool === id) penStore.set({ tool: 'pen' });
                 updatePreferences({ ...preferences, hidden: event.target.checked ? preferences.hidden.filter(tool => tool !== id) : [...preferences.hidden, id] });
               }} /> {labels[id]}</label>
-              <button type="button" aria-label={`انتقال ${labels[id]} به بالا`} disabled={index === 0} onClick={() => updatePreferences({ ...preferences, order: move(preferences.order, index, -1) })}>↑</button>
-              <button type="button" aria-label={`انتقال ${labels[id]} به پایین`} disabled={index === preferences.order.length - 1} onClick={() => updatePreferences({ ...preferences, order: move(preferences.order, index, 1) })}>↓</button>
+              <button type="button" aria-label={`انتقال ${labels[id]} به بالا`} disabled={index === 0} onClick={() => updatePreferences({ ...preferences, order: move(preferences.order, index, -1) })}>{phone ? <ArrowUpIcon size={18} /> : '↑'}</button>
+              <button type="button" aria-label={`انتقال ${labels[id]} به پایین`} disabled={index === preferences.order.length - 1} onClick={() => updatePreferences({ ...preferences, order: move(preferences.order, index, 1) })}>{phone ? <ArrowDownIcon size={18} /> : '↓'}</button>
             </div>)}
             {preferences.colors.map((color, index) => <div key={index} className="pn-pen-rail-option">
               <label>رنگ {index + 1} <input type="color" value={color} onChange={event => updatePreferences({ ...preferences, colors: preferences.colors.map((current, position) => position === index ? event.target.value.toUpperCase() : current) })} /></label>
-              <button type="button" aria-label={`انتقال رنگ ${index + 1} به بالا`} disabled={index === 0} onClick={() => updatePreferences({ ...preferences, colors: move(preferences.colors, index, -1) })}>↑</button>
-              <button type="button" aria-label={`انتقال رنگ ${index + 1} به پایین`} disabled={index === preferences.colors.length - 1} onClick={() => updatePreferences({ ...preferences, colors: move(preferences.colors, index, 1) })}>↓</button>
+              <button type="button" aria-label={`انتقال رنگ ${index + 1} به بالا`} disabled={index === 0} onClick={() => updatePreferences({ ...preferences, colors: move(preferences.colors, index, -1) })}>{phone ? <ArrowUpIcon size={18} /> : '↑'}</button>
+              <button type="button" aria-label={`انتقال رنگ ${index + 1} به پایین`} disabled={index === preferences.colors.length - 1} onClick={() => updatePreferences({ ...preferences, colors: move(preferences.colors, index, 1) })}>{phone ? <ArrowDownIcon size={18} /> : '↓'}</button>
             </div>)}
             <button type="button" onClick={() => updatePreferences(defaults)}>بازیابی پیش‌فرض‌ها</button>
           </>}

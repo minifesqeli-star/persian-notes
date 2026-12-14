@@ -1,11 +1,13 @@
 /* KaTeX's stylesheet used to be a render-blocking <link> on every page; only
    this route renders math, so it now ships with the editor chunk instead. */
 import 'katex/dist/katex.min.css';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Modal } from '@/components/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TextSelection } from '@tiptap/pm/state';
 import { Fragment } from '@tiptap/pm/model';
 import { useParams, useNavigate } from 'react-router-dom';
-import { AddSquareIcon, ArrowRightIcon, DisketteIcon, DocumentTextIcon, DocumentsIcon, FileCodeIcon, FileDownloadIcon, FileSendIcon, FileZipIcon, GalleryWideIcon, HistoryIcon, KeyboardIcon, PanelsTopLeftIcon, PenIcon, PrinterIcon, SettingsIcon, SettingsMinimalisticIcon, StarsIcon, Widget6Icon } from '@/components/icons';
+import { CloseIcon, AddSquareIcon, ArrowRightIcon, DisketteIcon, DocumentTextIcon, DocumentsIcon, FileCodeIcon, FileDownloadIcon, FileSendIcon, FileZipIcon, GalleryWideIcon, HistoryIcon, KeyboardIcon, PanelsTopLeftIcon, PenIcon, PrinterIcon, SettingsIcon, SettingsMinimalisticIcon, StarsIcon, Widget6Icon } from '@/components/icons';
 import { ApiRequestError } from '@/api/client';
 import { useApp } from '@/store/AppProvider';
 import { analyzeDocument, faDigits } from '@/utils/fa';
@@ -328,6 +330,9 @@ export default function EditorPage() {
   const [focusMode, setFocusMode] = useState(false);
   const [penImmersive, setPenImmersive] = useState(false);
   const penFocused = pen.active && penImmersive;
+  const reduceMotion = useReducedMotion();
+  const [renameDraft, setRenameDraft] = useState<string | null>(null);
+  const backStartedInPicker = useRef(false);
   const [phoneTools, setPhoneTools] = useState(false);
   const [ribbonTab, setRibbonTab] = useState<string>('home');
   const [findOpen, setFindOpen] = useState(false);
@@ -512,7 +517,10 @@ export default function EditorPage() {
     setAiOpen(false);
     setLeftPanel(next);
   }, []);
-  const closeLeftPanel = useCallback(() => setLeftPanel(null), []);
+  const closeLeftPanel = useCallback(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) setPagesBarOpen(false);
+    setLeftPanel(null);
+  }, []);
   /* خروج از حالت قلم، پنل تنظیماتش را هم می‌بندد تا یک پنلِ بی‌صاحب در ستون
      نماند (بقیهٔ پنل‌ها دست‌نخورده‌اند). */
   useEffect(() => {
@@ -539,6 +547,7 @@ export default function EditorPage() {
   // Rotating into a phone layout must not turn the desktop rail into a blocking drawer.
   useEffect(() => {
     if (isPhone) setPagesBarOpen(false);
+    else setRenameDraft(null);
   }, [isPhone]);
   useEffect(() => {
     if (!isPhone || pagesBarOpen || penFocused || focusMode) setPhoneTools(false);
@@ -1561,6 +1570,9 @@ export default function EditorPage() {
           ({ note: n } = await notesApi.get(id));
         }
         setNote(n);
+        // The phone no longer mounts the header title field. Seed the name
+        // before any autosave can replace it with the empty-title fallback.
+        if (window.matchMedia('(max-width: 767px)').matches) setTitle(n.title ?? '');
         /* the scheduler/pending-store and every save closure aim HERE, not
            at the stale route param — fixes /editor/new saving to 'new' */
         noteIdRef.current = n._id;
@@ -2876,6 +2888,7 @@ export default function EditorPage() {
      math render), never the whole document (§20). */
   const thumbSrcRef = useRef<Record<string, unknown>>({});
   useEffect(() => {
+    if (isPhone) return;
     const t = setTimeout(() => {
       setPageThumbs((prev) => {
         let changed = false;
@@ -2896,7 +2909,7 @@ export default function EditorPage() {
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [pages]);
+  }, [pages, isPhone]);
 
   /** Stable per-page callbacks (§11 render-cascade fix): identity depends
    *  only on the page-ID list — typing in page N must never hand other
@@ -3279,16 +3292,114 @@ export default function EditorPage() {
         setAiOpen(false);
         setLeftPanel(null);
         setPagesBarOpen(true);
-      }}>▤</button>
-      {noteWritable && <button type="button" className="px-1" aria-label="افزودن صفحه" onClick={() => guardWrite(() => createPage(activePageId || pages[pages.length - 1]?.id || ''))}>＋</button>}
+      }}>{isPhone ? <DocumentsIcon /> : '▤'}</button>
+      {noteWritable && <button type="button" className="px-1" aria-label="افزودن صفحه" onClick={() => guardWrite(() => createPage(activePageId || pages[pages.length - 1]?.id || ''))}>{isPhone ? <AddSquareIcon /> : '＋'}</button>}
     </>
   );
   const sidebarVisible = pagesBarOpen && (!penFocused || leftPanel === 'pen');
+  const closePhoneDrawer = () => {
+    setPagesBarOpen(false);
+    setLeftPanel(null);
+    setAiOpen(false);
+  };
+  // The outside mousedown can dismiss a popover before the footer click.
+  // Consume that tap so a single Back never also leaves the editor.
+  const phonePickerOpen = () => Boolean(document.querySelector(
+    '[data-phone-picker], [data-color-palette], [data-select-popover], .pn-page-actions, .pn-page-picker',
+  ));
+  const showPages = sidebarVisible && !aiOpen && !leftPanel;
+  const showAssistant = sidebarVisible && aiOpen && !leftPanel;
+  const switchPhonePanel = (assistant: boolean) => {
+    if (assistant ? showAssistant : showPages) return closePhoneDrawer();
+    setPhoneTools(false);
+    if (pen.active) changePenWorkspace(false);
+    setLeftPanel(null);
+    setPagesBarOpen(true);
+    setAiOpen(assistant);
+    if (assistant) setPanelTab('ai');
+  };
+  const sidebar = (
+    <PageSidebar
+      compact={isPhone}
+      open={sidebarVisible}
+      onToggle={isPhone ? closePhoneDrawer : togglePagesBar}
+      /* STATE B takes over the same column; the navigator returns when
+         leftPanel goes back to null (header back control / Escape) */
+      panel={leftPanelNode}
+      /* ONE column, two tabs — the AI panel renders INSIDE the sidebar
+         column when its tab is active (no parallel aside, no overlap) */
+      aiOpen={aiOpen}
+      onTabChange={(next) => { if (next === 'pages') { setAiOpen(false); } else { setAiOpen(true); setPanelTab('ai'); } }}
+      aiSlot={
+        <RightPanel
+          embedded
+          note={note}
+          doc={activePage.content ?? {}}
+          scope={scope}
+          onScopeChange={setScope}
+          onRunAction={(a) => void runAI(a)}
+          running={aiRunning}
+          runningAction={aiAction?.id ?? null}
+          editor={editorReady ? editorRef.current : null}
+          tab={panelTab}
+          onTabChange={setPanelTab}
+          title={title}
+          onTitleChange={handleTitleChange}
+          saveState={saveState}
+          favorite={favorite}
+          onToggleFavorite={toggleFavorite}
+          onClone={() => void cloneNote()}
+          onTrash={() => void trashNote()}
+          onBack={() => navigate(-1)}
+          subjects={subjects}
+          subjectId={subjectId}
+          onSubjectChange={(v) => { setSubjectId(v); patchAndSave({ subjectId: v || null }); }}
+          chapter={chapter}
+          onChapterChange={(c) => { setChapter(c); if (c !== note.chapter) patchAndSave({ chapter: c }); }}
+          tags={tags}
+          noteTags={noteTags}
+          onAddTag={(name) => void addTag(name)}
+          onRemoveTag={removeTag}
+          readOnly={!noteWritable}
+          noteDesign={noteDesign}
+          onNoteDesignChange={(next) => { setNoteDesign(next); markDesignDirty(); }}
+        />
+      }
+      /* §11: keyed on page-ID list only — a content keystroke keeps the
+         same array identity (thumb html updates flow in via the 400ms
+         debounce, which replaces this array only when it actually runs) */
+      pages={sidebarPages}
+      activePageId={activePageId}
+      editorFontSize={editorFontSize}
+      editorLineHeight={editorLineHeight}
+      onSelect={selectPageFromSidebar}
+      onAddPage={addPageFromSidebar}
+      onAddPageOfKind={addPageOfKindSidebar}
+      onOpenCoverInsert={() => openLeftPanel('cover')}
+      onDuplicate={duplicatePage}
+      onDelete={deletePage}
+      onReorder={movePageTo}
+      readOnly={!noteWritable}
+    />
+  );
   return (
     <div className="relative flex h-full min-w-0 flex-1 flex-col" data-pen-workspace={penFocused ? 'focus' : pen.active ? 'standard' : undefined}>
 
+      {isPhone && renameDraft !== null && noteWritable && (
+        <Modal open onClose={() => setRenameDraft(null)} title="تغییر نام جزوه">
+          <form className="flex flex-col gap-3" onSubmit={e => {
+            e.preventDefault();
+            if (renameDraft.trim()) handleTitleChange(renameDraft.trim());
+            setRenameDraft(null);
+          }}>
+            <input autoFocus aria-label="نام جزوه" value={renameDraft} onFocus={e => e.target.select()}
+              onChange={e => setRenameDraft(e.target.value)} className="h-12 rounded-xl bg-surface-2 px-3 text-base" />
+            <button type="submit" className="pn-phone-rename min-h-11" disabled={!renameDraft.trim()}>ثبت نام جزوه</button>
+          </form>
+        </Modal>
+      )}
       {/* A. Top Studio Document Header (hidden in Focus Mode) */}
-      {!focusMode && !penFocused && (
+      {!isPhone && !focusMode && !penFocused && (
         <EditorHeader
           title={title}
           onTitleChange={handleTitleChange}
@@ -3321,8 +3432,11 @@ export default function EditorPage() {
       )}
 
       {/* B + C. Primary Toolbar & Contextual Tool Settings Toolbar */}
-      <PenFocusHint enabled={pen.active && !penFocused} userId={user?.id} onFocus={toggleWorkspaceFocus} />
+      <PenFocusHint enabled={!isPhone && pen.active && !penFocused} userId={user?.id} onFocus={toggleWorkspaceFocus} />
       {!penFocused && <Ribbon
+        phonePen={isPhone && pen.active}
+        phoneTitle={title}
+        onRename={noteWritable ? () => setRenameDraft(title) : undefined}
         phoneTools={phoneTools}
         setPhoneTools={setPhoneTools}
         activeTab={ribbonTab}
@@ -3471,74 +3585,27 @@ export default function EditorPage() {
 
         </div>
 
-        {/* phone scrim for Left Page Navigator drawer */}
-        {isPhone && sidebarVisible && (
-          <div className="pn-editor-scrim" aria-hidden="true" onClick={() => setPagesBarOpen(false)} />
-        )}
-        {/* D. Left Page Navigator */}
-        {(!penFocused || sidebarVisible) && <PageSidebar
-          open={sidebarVisible}
-          onToggle={togglePagesBar}
-          /* STATE B takes over the same column; the navigator returns when
-             leftPanel goes back to null (header back control / Escape) */
-          panel={leftPanelNode}
-          /* ONE column, two tabs — the AI panel renders INSIDE the sidebar
-             column when its tab is active (no parallel aside, no overlap) */
-          aiOpen={aiOpen}
-          onTabChange={(next) => { if (next === 'pages') { setAiOpen(false); } else { setAiOpen(true); setPanelTab('ai'); } }}
-          aiSlot={
-            <RightPanel
-              embedded
-              note={note}
-              doc={activePage.content ?? {}}
-              scope={scope}
-              onScopeChange={setScope}
-              onRunAction={(a) => void runAI(a)}
-              running={aiRunning}
-              runningAction={aiAction?.id ?? null}
-              editor={editorReady ? editorRef.current : null}
-              tab={panelTab}
-              onTabChange={setPanelTab}
-              title={title}
-              onTitleChange={handleTitleChange}
-              saveState={saveState}
-              favorite={favorite}
-              onToggleFavorite={toggleFavorite}
-              onClone={() => void cloneNote()}
-              onTrash={() => void trashNote()}
-              onBack={() => navigate(-1)}
-              subjects={subjects}
-              subjectId={subjectId}
-              onSubjectChange={(v) => { setSubjectId(v); patchAndSave({ subjectId: v || null }); }}
-              chapter={chapter}
-              onChapterChange={(c) => { setChapter(c); if (c !== note.chapter) patchAndSave({ chapter: c }); }}
-              tags={tags}
-              noteTags={noteTags}
-              onAddTag={(name) => void addTag(name)}
-              onRemoveTag={removeTag}
-              readOnly={!noteWritable}
-              noteDesign={noteDesign}
-              onNoteDesignChange={(next) => { setNoteDesign(next); markDesignDirty(); }}
-            />
-          }
-          /* §11: keyed on page-ID list only — a content keystroke keeps the
-             same array identity (thumb html updates flow in via the 400ms
-             debounce, which replaces this array only when it actually runs) */
-          pages={sidebarPages}
-          activePageId={activePageId}
-          editorFontSize={editorFontSize}
-          editorLineHeight={editorLineHeight}
-          onSelect={selectPageFromSidebar}
-          onAddPage={addPageFromSidebar}
-          onAddPageOfKind={addPageOfKindSidebar}
-          onOpenCoverInsert={() => openLeftPanel('cover')}
-          onDuplicate={duplicatePage}
-          onDelete={deletePage}
-          onReorder={movePageTo}
-          readOnly={!noteWritable}
-        />}
+        {isPhone ? (
+          <AnimatePresence>
+            {sidebarVisible && (
+              <motion.div key="drawer" className="pn-phone-drawer"
+                initial="closed" animate="open" exit="closed"
+                variants={{ closed: { pointerEvents: 'none' }, open: { pointerEvents: 'auto' } }}>
+                <motion.div className="pn-editor-scrim" aria-hidden="true" onClick={closePhoneDrawer}
+                  variants={{ closed: { opacity: 0 }, open: { opacity: 1 } }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16 }} />
+                <motion.div className="pn-phone-panel"
+                  variants={{ closed: { x: '-100%' }, open: { x: 0 } }}
+                  transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}>
+                  {sidebar}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        ) : (!penFocused || sidebarVisible) && sidebar}
         {pen.active && (
           <PenRail
+            phone={isPhone}
             immersive={penFocused}
             onExit={() => changePenWorkspace(false)}
             onExitImmersive={() => changePenWorkspace(true)}
@@ -3587,51 +3654,55 @@ export default function EditorPage() {
 
       {focusMode && (
         <button type="button" onClick={() => setFocusMode(false)} className="fixed bottom-4 right-4 z-40 rounded-lg bg-ink-900 px-3 py-2 text-[0.6875rem] font-medium text-white pn-shadow-border dark:bg-white dark:text-ink-900" style={{ animation: 'pn-slide-up 0.1s ease-out' }}>
-          ✕ خروج از حالت تمرکز <span className="pn-shortcut-key ml-1.5">Esc</span>
+          {isPhone ? <CloseIcon className="inline" size={18} /> : '✕'} خروج از حالت تمرکز <span className="pn-shortcut-key ml-1.5">Esc</span>
         </button>
       )}
 
-      {/* phone action bar — the editor's four daily actions plus the page
-          rail, always within thumb reach. Hidden above 768px and in focus
-          mode (the exit chip takes over there). */}
+      {/* Single phone navigation bar, shared by the canvas and the left drawer. */}
       {isPhone && !focusMode && !penFocused && (
         <nav className="pn-editor-mobilebar" aria-label="ابزارهای ویرایشگر">
+          <button type="button" className="pn-phone-back" aria-label="بازگشت"
+            onPointerDown={() => { backStartedInPicker.current = phonePickerOpen(); }}
+            onPointerCancel={() => { backStartedInPicker.current = false; }}
+            onClick={event => {
+            const dismissed = event.detail !== 0 && backStartedInPicker.current;
+            backStartedInPicker.current = false;
+            // Page menus already close on the bubbling document click.
+            if (document.querySelector('.pn-page-actions, .pn-page-picker')) return;
+            if (phonePickerOpen()) {
+              event.currentTarget.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              return;
+            }
+            if (dismissed) return;
+            if (sidebarVisible) return closePhoneDrawer();
+            if (phoneTools) return setPhoneTools(false);
+            if (pen.active) return changePenWorkspace(false);
+            const closeFind = document.querySelector<HTMLButtonElement>('.pn-phone-find > button');
+            if (closeFind) return closeFind.click();
+            navigate('/notes');
+          }}>
+            <ArrowRightIcon aria-hidden="true" size={20} /><span>بازگشت</span>
+          </button>
+          <button type="button" aria-label="صفحه‌ها" aria-expanded={showPages} onClick={() => switchPhonePanel(false)}>
+            <DocumentsIcon aria-hidden="true" size={20} /><span>صفحه‌ها</span>
+          </button>
           <button type="button" id="pn-tools-trigger" aria-label="ابزارها" aria-expanded={phoneTools} aria-controls="pn-phone-tools"
-            onMouseDown={(e) => e.preventDefault()} onClick={() => setPhoneTools((value) => !value)}>
-            <Widget6Icon aria-hidden="true" size={20} strokeWidth={1.8} />
-            <span>ابزارها</span>
+            onMouseDown={e => e.preventDefault()} onClick={() => {
+              closePhoneDrawer();
+              if (pen.active) changePenWorkspace(false);
+              setPhoneTools(!phoneTools);
+            }}>
+            <Widget6Icon aria-hidden="true" size={20} /><span>ابزارها</span>
           </button>
-          <button type="button" onClick={() => navigate(-1)} aria-label="بازگشت">
-            <ArrowRightIcon aria-hidden="true" size={20} strokeWidth={1.8} />
-            <span>بازگشت</span>
+          <button type="button" data-pen-trigger="" aria-label="قلم" aria-pressed={pen.active} disabled={!noteWritable}
+            onClick={() => { closePhoneDrawer(); setPhoneTools(false); changePenWorkspace(!pen.active); }}>
+            <PenIcon aria-hidden="true" size={20} /><span>قلم</span>
           </button>
-          <button
-            type="button"
-            onClick={() => { setPagesBarOpen((v) => !v); setAiOpen(false); setLeftPanel(null); }}
-            aria-label="صفحه‌ها"
-            aria-pressed={pagesBarOpen && !aiOpen && leftPanel === null}
-            className={pagesBarOpen && !aiOpen && leftPanel === null ? 'is-active' : undefined}
-          >
-            <DocumentsIcon aria-hidden="true" size={20} strokeWidth={1.8} />
-            <span>صفحه‌ها</span>
+          <button type="button" aria-label="دستیار هوش مصنوعی" aria-expanded={showAssistant} onClick={() => switchPhonePanel(true)}>
+            <StarsIcon aria-hidden="true" size={20} /><span>دستیار</span>
           </button>
-          <button
-            type="button"
-            onClick={() => { setPagesBarOpen(true); setAiOpen(true); setPanelTab('ai'); setLeftPanel(null); }}
-            aria-label="دستیار هوش مصنوعی"
-            aria-pressed={pagesBarOpen && aiOpen}
-            className={pagesBarOpen && aiOpen ? 'is-active' : undefined}
-          >
-            <StarsIcon aria-hidden="true" size={20} strokeWidth={1.8} />
-            <span>دستیار</span>
-          </button>
-          <button type="button" onClick={() => { void save(); }} aria-label="ذخیره">
-            <DisketteIcon aria-hidden="true" size={20} strokeWidth={1.8} />
-            <span>ذخیره</span>
-          </button>
-          <button type="button" onClick={openPrintPreview} aria-label="خروجی و چاپ">
-            <PrinterIcon aria-hidden="true" size={20} strokeWidth={1.8} />
-            <span>خروجی</span>
+          <button type="button" disabled={!noteWritable} onClick={() => { void save(); }} aria-label="ذخیره">
+            <DisketteIcon aria-hidden="true" size={20} /><span>ذخیره</span>
           </button>
         </nav>
       )}

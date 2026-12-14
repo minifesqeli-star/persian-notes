@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AddIcon, ArrowUpIcon, ArrowDownIcon, AltArrowRightIcon, CopyIcon, DoubleAltArrowLeftIcon, DoubleAltArrowRightIcon, FileAddIcon, MenuDotsVerticalIcon, PanelLeftIcon, PenIcon, StarsIcon, TrashBinMinimalisticIcon } from '@/components/icons';
+import { CloseIcon, DocumentTextIcon, CheckCircleIcon, AddIcon, ArrowUpIcon, ArrowDownIcon, AltArrowRightIcon, CopyIcon, DoubleAltArrowLeftIcon, DoubleAltArrowRightIcon, FileAddIcon, MenuDotsVerticalIcon, PanelLeftIcon, PenIcon, StarsIcon, TrashBinMinimalisticIcon } from '@/components/icons';
 import type { IconComponent } from '@/components/icons';
 import { faDigits } from '@/utils/fa';
 import { PageTypePicker } from './PageTypePicker';
@@ -36,6 +36,7 @@ export interface PageSidebarItem {
 }
 
 interface Props {
+  compact?: boolean;
   open: boolean;
   onToggle: () => void;
   pages: PageSidebarItem[];
@@ -116,6 +117,7 @@ function MenuRow({
  *  so a keystroke in the editor bails out here. `activePageId` still flips
  *  the strip on real page switches. */
 export const PageSidebar = memo(function PageSidebar({
+  compact = false,
   open,
   onToggle,
   pages,
@@ -168,7 +170,7 @@ export const PageSidebar = memo(function PageSidebar({
   /* ── IntersectionObserver for lazy thumbnail rendering ── */
   useEffect(() => {
     const list = listRef.current;
-    if (!list) return;
+    if (!list || compact) return;
     const observer = new IntersectionObserver(
       (entries) => {
         setVisibleIds((prev) => {
@@ -186,7 +188,14 @@ export const PageSidebar = memo(function PageSidebar({
     );
     for (const el of itemRefs.current.values()) observer.observe(el);
     return () => observer.disconnect();
-  }, [pages, open]);
+  }, [pages, open, compact]);
+
+  useEffect(() => {
+    if (!compact || !open || panel || menu || addMenu) return;
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') onToggle(); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [compact, open, panel, menu, addMenu, onToggle]);
 
   /* ── Scroll active page into view ── */
   useEffect(() => {
@@ -223,11 +232,11 @@ export const PageSidebar = memo(function PageSidebar({
           <button
             type="button"
             onClick={panel.onClose}
-            title="بازگشت به صفحات"
-            aria-label="بستن پنل و بازگشت به صفحات"
+            title={compact ? 'بستن' : 'بازگشت به صفحات'}
+            aria-label={compact ? 'بستن' : 'بستن پنل و بازگشت به صفحات'}
             className="pn-pages-header-btn pn-pages-back-btn"
           >
-            <AltArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {compact ? <CloseIcon size={20} /> : <AltArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
         </div>
         {/* Stage 06 — ONE frame for every tool: the panel body tells its own
@@ -281,12 +290,12 @@ export const PageSidebar = memo(function PageSidebar({
           </div>
         ) : (
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="pn-pages-title">صفحات</span>
+            <span className="pn-pages-title">صفحات{compact && ' · ' + faDigits(pages.length)}</span>
           </div>
         )}
         <div className="pn-pages-header-spacer" />
         <div className="flex shrink-0 items-center gap-1">
-          {onTabChange && (
+          {!compact && onTabChange && (
             <button
               type="button"
               onClick={() => onTabChange(aiOpen ? 'pages' : 'ai')}
@@ -302,10 +311,10 @@ export const PageSidebar = memo(function PageSidebar({
             type="button"
             onClick={onToggle}
             title="بستن پنل صفحات"
-            aria-label="بستن پنل صفحات"
+            aria-label={compact ? 'بستن' : 'بستن پنل صفحات'}
             className="pn-pages-header-btn"
           >
-            <DoubleAltArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {compact ? <CloseIcon size={20} /> : <DoubleAltArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -325,14 +334,14 @@ export const PageSidebar = memo(function PageSidebar({
           const isDragged = dragId === p.id;
           const showLine = dropTarget?.id === p.id;
           const isVisible = visibleIds.has(p.id);
-          const title = extractTitle(p.html);
+          const title = compact ? null : extractTitle(p.html);
           return (
             <div
               key={p.id}
               ref={(el) => { if (el) itemRefs.current.set(p.id, el); else itemRefs.current.delete(p.id); }}
               data-page-id={p.id}
               className={`pn-page-item ${isActive ? 'is-active' : ''} ${isDragged ? 'is-dragged' : ''}`}
-              draggable={!readOnly}
+              draggable={!readOnly && !compact}
               onDragStart={(e) => {
                 if (readOnly) { e.preventDefault(); return; }
                 setDragId(p.id);
@@ -379,7 +388,15 @@ export const PageSidebar = memo(function PageSidebar({
               )}
 
               {/* Thumbnail */}
-              <div className="pn-page-thumb-wrap">
+              <div className={compact ? 'pn-phone-page' : 'pn-page-thumb-wrap'}>
+                {compact ? (
+                  <button type="button" className="pn-phone-page-link" onClick={() => onSelect(p.id)}
+                    aria-current={isActive ? 'page' : undefined} aria-label={`رفتن به صفحه ${faDigits(p.pageNumber)}`}>
+                    <DocumentTextIcon size={19} aria-hidden="true" />
+                    {p.kind === 'cover' ? 'جلد' : p.kind === 'toc' ? 'فهرست' : 'صفحه'} {faDigits(p.pageNumber)}
+                    {isActive && <CheckCircleIcon size={17} aria-hidden="true" />}
+                  </button>
+                ) : (
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}
@@ -467,6 +484,7 @@ export const PageSidebar = memo(function PageSidebar({
                     </span>
                   )}
                 </button>
+                )}
 
                 {/* ⋮ menu — visible on hover or active (mutation menu) */}
                 {!readOnly && (
@@ -523,7 +541,7 @@ export const PageSidebar = memo(function PageSidebar({
           viewport — never clipped, like the other popovers. */}
       {addMenu && (
         <PageTypePickerFloating top={addMenu.top} left={addMenu.left}>
-          <PageTypePicker
+          <PageTypePicker compact={compact}
             onPick={(kind) => {
               onAddPageOfKind(kind);
               setAddMenu(null);
@@ -546,7 +564,7 @@ export const PageSidebar = memo(function PageSidebar({
         return (
           <div
             className="pn-page-actions pn-glass-panel fixed z-50 w-48 overflow-y-auto overscroll-contain rounded-lg py-1 pn-shadow-popover"
-            style={{ top: menu.top, left: menu.left, animation: 'pn-scale-in 0.1s ease-out' }}
+            style={{ top: compact ? undefined : menu.top, left: compact ? undefined : menu.left, animation: 'pn-scale-in 0.1s ease-out' }}
             onClick={(e) => e.stopPropagation()}
           >
             {pages.length > 1 && <>

@@ -812,7 +812,8 @@ export function RibbonMoreMenu({ items }: { items: RibbonButtonProps[] }) {
  * فایل menu — opens downward from its tab-like button; a document menu,
  * not a formatting tool row.
  */
-export function FileMenu({ items, open, onToggle, onClose, variant = 'default' }: {
+export function FileMenu({ icon, items, open, onToggle, onClose, variant = 'default' }: {
+  icon?: ReactNode;
   items: ReactNode;
   open: boolean;
   onToggle: () => void;
@@ -861,7 +862,7 @@ export function FileMenu({ items, open, onToggle, onClose, variant = 'default' }
                 : 'text-ink-700 hover:bg-surface-2/80 hover:text-ink-900 dark:text-ink-200 dark:hover:bg-surface-3/70'
             }`}
       >
-        <svg
+        {icon ?? <svg
           width={isTool ? 18 : 13}
           height={isTool ? 18 : 13}
           viewBox="0 0 24 24"
@@ -874,7 +875,7 @@ export function FileMenu({ items, open, onToggle, onClose, variant = 'default' }
         >
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <path d="M14 2v6h6" />
-        </svg>
+        </svg>}
         <span className={isTool ? 'leading-none' : undefined}>فایل</span>
       </button>
       {open && createPortal(
