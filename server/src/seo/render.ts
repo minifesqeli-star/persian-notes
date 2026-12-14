@@ -17,8 +17,6 @@ const INDEXABLE = 'index, follow, max-image-preview:large, max-snippet:-1, max-v
 const NOINDEX_FOLLOW = 'noindex, follow, max-image-preview:large';
 const NOINDEX_PRIVATE = 'noindex, nofollow';
 
-const OG_ALT = 'سمپا نوت، ابزار جزوه‌نویسی فارسی با هوش مصنوعی';
-const OG_IMAGE = `${SITE}/brand/og-image.png`;
 
 export function escapeHtml(value: string): string {
   return value
@@ -188,16 +186,9 @@ function headBlock(meta: PageMeta): string {
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:title" content="${escapeHtml(socialTitle)}" />`,
     `<meta property="og:description" content="${escapeHtml(socialDescription)}" />`,
-    `<meta property="og:image" content="${OG_IMAGE}" />`,
-    `<meta property="og:image:type" content="image/png" />`,
-    `<meta property="og:image:width" content="1200" />`,
-    `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${OG_ALT}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:card" content="summary" />`,
     `<meta name="twitter:title" content="${escapeHtml(socialTitle)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(socialDescription)}" />`,
-    `<meta name="twitter:image:alt" content="${OG_ALT}" />`,
-    `<meta name="twitter:image" content="${OG_IMAGE}" />`,
   ];
   if (meta.jsonLd && meta.jsonLd.length > 0) {
     const graph = { '@context': 'https://schema.org', '@graph': meta.jsonLd };
@@ -466,7 +457,6 @@ export function renderContentPage(page: ContentPage): string {
           datePublished: page.published ?? page.updated,
           dateModified: page.updated,
           author: { '@type': 'Organization', name: page.author ?? BRAND.nameFa, url: SITE },
-          image: OG_IMAGE,
           publisher: { '@id': `${SITE}/#organization` },
           articleSection: page.section,
           keywords: page.keywords?.join(', '),
@@ -605,16 +595,9 @@ export function renderContentPage(page: ContentPage): string {
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(page.description)}" />`,
-    `<meta property="og:image" content="${OG_IMAGE}" />`,
-    `<meta property="og:image:alt" content="${OG_ALT}" />`,
-    '<meta property="og:image:type" content="image/png" />',
-    '<meta property="og:image:width" content="1200" />',
-    '<meta property="og:image:height" content="630" />',
-    '<meta name="twitter:card" content="summary_large_image" />',
+    '<meta name="twitter:card" content="summary" />',
     `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`,
-    `<meta name="twitter:image:alt" content="${OG_ALT}" />`,
-    `<meta name="twitter:image" content="${OG_IMAGE}" />`,
     `<meta property="article:modified_time" content="${page.updated}" />`,
     ...(isArticle
       ? [
