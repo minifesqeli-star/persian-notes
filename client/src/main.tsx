@@ -25,3 +25,23 @@ document.addEventListener(
   },
   { passive: true },
 );
+
+// Safari keeps the layout viewport tall while the keyboard covers the bottom.
+// Leave pinch zoom and browsers that already resize the layout viewport alone.
+if (window.visualViewport) {
+  const viewport = window.visualViewport;
+  const syncVisibleHeight = () => {
+    const root = document.documentElement;
+    const covered = window.innerHeight - viewport.height;
+    if (viewport.scale === 1 && covered > 90) {
+      root.style.setProperty('--pn-visible-height', viewport.height + 'px');
+      root.style.setProperty('--pn-visible-top', viewport.offsetTop + 'px');
+    } else {
+      root.style.removeProperty('--pn-visible-height');
+      root.style.removeProperty('--pn-visible-top');
+    }
+  };
+  syncVisibleHeight();
+  viewport.addEventListener('resize', syncVisibleHeight);
+  viewport.addEventListener('scroll', syncVisibleHeight);
+}

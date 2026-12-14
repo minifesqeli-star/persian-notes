@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '@/store/StoreProvider';
 import { ProductPreviewModal } from '@/components/store/ProductPreviewModal';
 import { CartDrawer } from '@/components/store/CartDrawer';
@@ -30,6 +31,16 @@ const STORE_TABS = [
 ] as const;
 
 export default function StoreLayout() {
+  const { pathname } = useLocation();
+  const categories = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const row = categories.current;
+    const tab = row?.querySelector('[aria-current="page"]');
+    if (!row || !tab) return;
+    const item = tab.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    row.scrollBy({ left: item.left - box.left + (item.width - box.width) / 2 });
+  }, [pathname]);
   const { cartCount, openCart } = useStore();
 
   return (
@@ -53,7 +64,7 @@ export default function StoreLayout() {
         <div className="flex items-center gap-2">
           <Link
             to="/store/purchases"
-            className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[0.75rem] font-medium text-ink-600 transition-colors hover:bg-surface-2 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-surface-3 dark:hover:text-ink-100"
+            className="flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[0.75rem] font-medium text-ink-600 transition-colors hover:bg-surface-2 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-surface-3 dark:hover:text-ink-100"
           >
             <BillIcon className="h-4 w-4" aria-hidden="true" />
             خریدهای من
@@ -61,7 +72,7 @@ export default function StoreLayout() {
           <button
             type="button"
             onClick={openCart}
-            className="relative flex min-h-9 items-center gap-1.5 rounded-lg bg-ink-900 px-3 text-[0.75rem] font-semibold text-white transition-colors hover:bg-ink-700 dark:bg-white dark:text-ink-900 dark:hover:bg-surface-3"
+            className="relative flex min-h-11 items-center gap-1.5 rounded-lg bg-ink-900 px-3 text-[0.75rem] font-semibold text-white transition-colors hover:bg-ink-700 dark:bg-white dark:text-ink-900 dark:hover:bg-surface-3"
           >
             <ShopIcon className="h-4 w-4" aria-hidden="true" />
             سبد خرید
@@ -79,7 +90,7 @@ export default function StoreLayout() {
         aria-label="دسته‌بندی‌های فروشگاه"
         className="sticky top-0 z-20 -mx-4 mt-4 border-b-[0.5px] border-line bg-ink-50/85 px-4 backdrop-blur sm:-mx-6 sm:px-6 dark:bg-surface-1/85"
       >
-        <ul className="flex gap-1 overflow-x-auto py-2">
+        <ul ref={categories} className="flex gap-1 overflow-x-auto py-1">
           {STORE_TABS.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -87,7 +98,7 @@ export default function StoreLayout() {
                 <NavLink
                   to={tab.to}
                   className={({ isActive }) =>
-                    `flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[0.75rem] font-medium transition-colors ${
+                    `flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[0.75rem] font-medium transition-colors ${
                       isActive
                         ? 'bg-accent-600/12 text-accent-700 dark:bg-accent-600/20 dark:text-accent-200'
                         : 'text-ink-500 hover:bg-surface-2 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-surface-3 dark:hover:text-ink-100'

@@ -649,6 +649,10 @@ export default function AINotesPage() {
   /** bring a plain-text/markdown file INTO the source box (append, so a
    *  half-typed lesson is never silently overwritten) */
   const importTextFile = useCallback(async (file: File) => {
+    if (!/\.(txt|md|markdown|csv)$/i.test(file.name) && !file.type.startsWith('text/')) {
+      setError('یک فایل متنی با فرمت TXT، MD یا CSV انتخاب کن.');
+      return;
+    }
     if (file.size > 2_000_000) {
       setError('فایل متنی بزرگ‌تر از ۲ مگابایت پشتیبانی نمی‌شود.');
       return;
@@ -839,6 +843,16 @@ export default function AINotesPage() {
               <div className="luna-lesson">
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[0.78125rem] font-medium text-ink-700 dark:text-ink-300">متن درس</span>
+                  <label className="luna-import">
+                    <FileSendIcon className="h-4 w-4" aria-hidden="true" />
+                    انتخاب فایل متنی
+                    <input type="file" className="sr-only" accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = '';
+                        if (file) void importTextFile(file);
+                      }} />
+                  </label>
                 </div>
                 <div
                   className="relative"
@@ -856,17 +870,13 @@ export default function AINotesPage() {
                     if (!file) return;
                     e.preventDefault();
                     setTextDropActive(false);
-                    if (!/\.(txt|md|markdown|csv)$/i.test(file.name) && !file.type.startsWith('text/')) {
-                      setError(`فایل «${file.name}» متنی نیست؛ فایل txt یا md را رها کنید.`);
-                      return;
-                    }
                     void importTextFile(file);
                   }}
                 >
                   <textarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="متن درس را اینجا بچسبان، موضوعی مثل «چرخهٔ آب» بنویس، یا فایل متنی را همین‌جا رها کن…"
+                    placeholder="متن درس را اینجا بچسبان یا موضوعی مثل «چرخهٔ آب» بنویس…"
                     rows={8} aria-label="متن درس"
                     spellCheck={false}
                     className={`w-full resize-y rounded-xl bg-white p-3 text-[0.84375rem] leading-7 pn-shadow-input transition-[box-shadow,background-color] duration-200 focus-visible:outline-none placeholder:text-gray-400 dark:bg-surface-1 dark:text-gray-200 ${textDropActive ? 'ring-2 ring-accent-500 bg-accent-600/5' : ''}`}

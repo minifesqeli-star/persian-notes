@@ -1,4 +1,5 @@
 import { CloseIcon } from '@/components/icons';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { subjectsApi } from '@/api/endpoints';
 import { useApp } from '@/store/AppProvider';
@@ -32,10 +33,9 @@ export function SubjectsPage() {
         {roots.map((s) => (
           <li key={s._id} className="pn-glass-panel rounded-2xl p-4 shadow-card">
             <div className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full" style={{ background: s.color }} aria-hidden="true" />
-              <span className="font-semibold text-ink-900 dark:text-ink-100">{s.name}</span>
-              <div className="grow" />
-              <button type="button" title="حذف" onClick={() => void removeSubject(s._id, s.name)} className="flex h-8 min-w-8 items-center justify-center rounded-lg text-xs text-ink-400 hover:bg-ink-100 hover:text-ship dark:hover:bg-surface-3">
+              <span className="shrink-0 h-3 w-3 rounded-full" style={{ background: s.color }} aria-hidden="true" />
+              <Link to={'/notes?subject=' + encodeURIComponent(s._id)} className="flex min-h-11 min-w-0 grow items-center font-semibold text-ink-900 [overflow-wrap:anywhere] dark:text-ink-100">{s.name}</Link>
+              <button type="button" aria-label={"حذف " + s.name} onClick={() => void removeSubject(s._id, s.name)} className="flex h-11 min-w-11 items-center justify-center rounded-lg text-xs text-ink-400 hover:bg-ink-100 hover:text-ship dark:hover:bg-surface-3">
                 <CloseIcon className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -43,9 +43,9 @@ export function SubjectsPage() {
               <ul className="mt-2 space-y-1 border-r border-ink-100 pr-4 dark:border-ink-800">
                 {subjects.filter((c) => c.parentId === s._id).map((c) => (
                   <li key={c._id} className="flex items-center gap-2 text-sm text-ink-600 dark:text-ink-400">
-                    <span className="h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden="true" />
-                    {c.name}
-                    <button type="button" onClick={() => void removeSubject(c._id, c.name)} className="flex h-8 min-w-8 items-center justify-center rounded-lg text-xs text-ink-400 hover:text-ship">
+                    <span className="shrink-0 h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden="true" />
+                    <Link to={'/notes?subject=' + encodeURIComponent(c._id)} className="flex min-h-11 min-w-0 grow items-center [overflow-wrap:anywhere]">{c.name}</Link>
+                    <button type="button" aria-label={"حذف " + c.name} onClick={() => void removeSubject(c._id, c.name)} className="flex h-11 min-w-11 items-center justify-center rounded-lg text-xs text-ink-400 hover:text-ship">
                       <CloseIcon className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </li>

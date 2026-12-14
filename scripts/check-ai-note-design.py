@@ -19,7 +19,7 @@ def sample_audio():
 
 
 def check_design(page):
-    presets = page.locator("section:visible h3[id$=stage-preset] + p + div button")
+    presets = page.locator(".luna-layout:visible .luna-preset")
     expect(presets).to_have_count(6)
     for index in [0, 1, 2, 4, 5, 3]:
         presets.nth(index).click()
@@ -50,8 +50,12 @@ def check_design(page):
     page.get_by_role("combobox", name="قالب رقم").select_option("latin")
     page.get_by_role("combobox", name="جای شماره").select_option("end")
     expect(confirm).to_be_enabled()
-    preview = field("پیش‌نمایش تقریبی چیدمان صفحه")
-    assert preview.inner_text().count("نکته") == 3
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator(".luna-inspect:visible").tap()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.locator(".pn-sheet-preview")).to_be_visible()
+    expect(dialog.locator('[style*="grid-template-columns: repeat(3"] > div')).to_have_count(3)
+    dialog.get_by_label("بستن").tap()
     for width in [320, 390, 768, 1024, 1440]:
         page.set_viewport_size({"width": width, "height": 880})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -93,9 +97,10 @@ def check_wizard(page):
     page.add_init_script("localStorage.setItem('pn_token','fixture')")
     page.route(BASE + "/api/**", fixture)
     page.goto(BASE + "/ai-notes")
-    expect(page.locator(".luna-cost summary")).to_contain_text("۳ کوین")
-    click("از متن یا موضوع")
-    page.locator("textarea:visible").first.fill(SOURCE)
+    expect(page.locator(".luna-modes:visible button").first).to_have_attribute("aria-pressed", "true")
+    page.locator(".luna-import input").set_input_files(
+        dict(name="lesson.txt", mimeType="text/plain", buffer=SOURCE.encode()))
+    expect(page.locator("textarea:visible").first).to_have_value(SOURCE)
     page.locator("input[placeholder*=فیزیولوژی]").fill("زیست")
     page.locator("select:visible").first.select_option("2")
     click("خلاصه مرور سریع")
@@ -119,7 +124,9 @@ def check_wizard(page):
     assert layout["pageNumbers"] == dict(enabled=True, position="end", format="latin")
     assert layout["header"]["text"] == "سربرگ تست" and layout["footer"]["text"] == "پابرگ تست"
 
-    click("از صدا (ویس)")
+    click("بازگشت به متن")
+    click("از صدا")
+    expect(page.locator(".luna-cost summary")).to_contain_text("۳ کوین")
     page.locator("input[accept*=audio]").first.set_input_files(sample_audio())
     page.locator("input[type=range]:visible").first.fill("1")
     click("نگه‌داشتن بازه")
@@ -131,8 +138,6 @@ def check_wizard(page):
     page.locator("textarea:visible").first.fill(SOURCE)
     click("طراحی و ظاهر جزوه")
     check_design(page)
-    click("از متن یا موضوع")
-    click("از صدا (ویس)")
     generate()
     assert requests[2]["noteType"] == "exam"
     assert requests[2]["noteDesign"] == design and requests[2]["text"] == SOURCE
@@ -140,6 +145,7 @@ def check_wizard(page):
     expect(page.locator("input[type=range]:visible").last).to_have_value("4")
 
     page.reload()
+    click("از صدا")
     click("ضبط صدا")
     page.wait_for_timeout(1300)  # Record enough synthetic audio for decoding.
     click("توقف ضبط")

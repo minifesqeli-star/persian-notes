@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { resolveNoteEduBlocks, resolveNoteTypography } from '@/utils/noteDesignCss';
+import { Modal } from '@/components/ui';
 import { faDigits } from '@/utils/fa';
 import { DEFAULT_NOTE_PRESET_ID, NOTE_PRESETS, designFromPreset } from '@/theme/notePresets';
 import { mergePreset } from '@/utils/presetMerge';
@@ -394,6 +395,7 @@ export default function NoteDesignStage({
   const columnsAllowed = pageKindSupportsColumns(pageKind);
   // Only unfinished numeric edits live outside NoteDesign.
   const [pending, setPending] = useState<Record<string, { value: string; error: string }>>({});
+  const [inspect, setInspect] = useState(false);
   const [selectionError, setSelectionError] = useState('');
   const { columns, writable } = geometry;
   const gapError = columns.count * columns.columnWidthPx + (columns.count - 1) * columns.gapPx > writable.width
@@ -430,7 +432,19 @@ export default function NoteDesignStage({
     onChange({ ...design, designVersion: design.designVersion ?? 2, layout: next });
   };
 
-  const pct = (value: number, total: number) => `${total > 0 ? (value / total) * 100 : 0}%`;
+  const sheet = (
+    <div
+      className="pn-sheet-wrap mx-auto w-full overflow-hidden rounded-md border border-black/10 bg-white shadow-card"
+      style={{
+        width: '100%',
+        aspectRatio: `${geometry.widthMm} / ${geometry.heightMm}`,
+        containerType: 'inline-size',
+      } as CSSProperties}
+      aria-label="پیش‌نمایش صفحه"
+    >
+      <NoteSheetPreview design={design} pageKind={pageKind} />
+    </div>
+  );
 
   return (
     <div className="space-y-4 [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-accent-500">
@@ -718,17 +732,14 @@ export default function NoteDesignStage({
         {showPreview && (
           <section aria-labelledby={id + '-stage-preview'} className="luna-proof">
             <h3 id={id + '-stage-preview'} className="text-[0.78125rem] font-bold text-ink-800 dark:text-ink-100">پیش‌نمایش</h3>
-            <div
-              className="pn-sheet-wrap mx-auto w-full overflow-hidden rounded-md border border-black/10 bg-white shadow-card"
-              style={{
-                width: '100%',
-                aspectRatio: `${geometry.widthMm} / ${geometry.heightMm}`,
-                containerType: 'inline-size',
-              } as CSSProperties}
-              aria-label="پیش‌نمایش صفحه"
-            >
-              <NoteSheetPreview design={design} pageKind={pageKind} />
-            </div>
+            <button type="button" className="luna-inspect" aria-haspopup="dialog" onClick={() => setInspect(true)}>
+              <span>مشاهدهٔ پیش‌نمایش</span>
+              <bdi dir="ltr">{faDigits(geometry.widthMm)} × {faDigits(geometry.heightMm)} mm</bdi>
+            </button>
+            {sheet}
+            <Modal open={inspect} onClose={() => setInspect(false)} title="پیش‌نمایش صفحه">
+              {sheet}
+            </Modal>
             <p className="text-center text-[0.65625rem] text-ink-400">قاب، قلم و کادرها با انتخاب سبک عوض می‌شوند.</p>
           </section>
         )}

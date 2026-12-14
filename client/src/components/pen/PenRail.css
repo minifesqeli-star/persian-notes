@@ -84,3 +84,12 @@
 }
 .pn-pen-focus-hint button:first-child, .pn-pen-focus-hint button:hover { background: rgb(var(--pn-surface-2)); }
 .pn-pen-focus-hint button svg { width: 16px; height: 16px; }
+
+@media (pointer: coarse), (max-width: 1199px) {
+  .pn-pen-rail-panel > button, .pn-pen-rail-option, .pn-pen-rail-option button,
+  .pn-pen-rail-panel input[type=range], .pn-pen-quick-width input { min-height: 44px; }
+  .pn-pen-rail-option button { width: 44px; }
+  .pn-pen-rail-panel select { min-height: 44px; font-size: 16px; max-width: 100%; }
+  .pn-pen-rail-panel, .pn-pen-quick-menu { overscroll-behavior: contain; }
+  .pn-pen-focus-hint { max-height: calc(100dvh - 76px); overflow-y: auto; }
+}

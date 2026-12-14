@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 /* from icons/core, not the catalogue: the toaster must not pull ~400 glyphs
    into the entry chunk just to draw one X */
@@ -146,10 +146,42 @@ export function PageTitle({ title, description, actions }: { title: string; desc
   );
 }
 export function Modal({ open, onClose, title, children, wide, docked = false }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; wide?: boolean; /** Stage 06 — render the SAME body inside the editor's docked left column instead of a floating dialog: the host owns the frame, header and Escape. */ docked?: boolean }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    if (!node || !open || docked) return;
+    const previous = document.activeElement;
+    if (!node.contains(previous)) node.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [open, docked]);
+
   useEffect(() => {
     if (!open || docked) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    if (open) window.addEventListener('keydown', onKey);
+    const onKey = (e: KeyboardEvent) => {
+      const node = dialog.current;
+      if (!node || e.defaultPrevented || (e.key !== 'Tab' && e.key !== 'Escape')) return;
+      const stack = document.querySelectorAll('.pn-modal');
+      if (stack[stack.length - 1] !== node) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+      if (e.key !== 'Tab') return;
+      const controls = Array.from(node.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]',
+      )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first || !last) return;
+      if (!node.contains(document.activeElement) || document.activeElement === node ||
+          document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose, docked]);
 
@@ -162,6 +194,8 @@ export function Modal({ open, onClose, title, children, wide, docked = false }: 
      Portalling skips every such ancestor; z-500 tops the ribbon panels. */
   return createPortal(
     <div
+      ref={dialog}
+      tabIndex={-1}
       className="pn-modal fixed inset-0 z-[500] flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
@@ -199,7 +233,7 @@ export function Modal({ open, onClose, title, children, wide, docked = false }: 
 export function SidePanel({ open, onClose, title, children, docked = false }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; /** Stage 06 — docked: the editor's left column owns the frame, the header and the scroll surface, so the panel renders its BODY only (no portal, no backdrop, no second header, no Escape handler). */ docked?: boolean }) {
   useEffect(() => {
     if (!open || docked) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.pn-modal')) { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose, docked]);

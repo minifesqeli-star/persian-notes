@@ -84,18 +84,18 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 alt="نوتی، دستیار سمپا نوت"
                 width={990}
                 height={734}
-                className="pointer-events-none fixed left-1/2 top-[3.25rem] z-20 h-[7rem] w-auto -translate-x-1/2 select-none lg:hidden"
+                className="pn-auth-mascot pointer-events-none fixed left-1/2 top-[3.25rem] z-20 h-[7rem] w-auto -translate-x-1/2 select-none lg:hidden"
                 draggable={false}
               />,
               document.body,
             )}
 
-          <div className="relative flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_28px_70px_-38px_rgba(29,29,31,0.30)] ring-1 ring-[#E9ECF3] lg:grid  lg:grid-cols-2 lg:overflow-visible">
+          <div className="pn-auth-surface relative flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_28px_70px_-38px_rgba(29,29,31,0.30)] ring-1 ring-[#E9ECF3] lg:grid  lg:grid-cols-2 lg:overflow-visible">
             {/* ── موبایل: نوار بالای کارت که نوتی رویش است ───────────────
                 The mascot's lower 72px hang over the card, so the scrolling
                 pane starts exactly at its bottom edge. Without this band the
                 form scrolled up UNDER the mascot. */}
-            <div aria-hidden="true" className="h-[4.5rem] shrink-0 lg:hidden" />
+            <div aria-hidden="true" className="pn-auth-spacer h-[4.5rem] shrink-0 lg:hidden" />
             {/* ── ستون فرم (راست) ─────────────────────────────────── */}
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4 lg:overflow-y-auto lg:px-11 lg:py-9">
               {children}

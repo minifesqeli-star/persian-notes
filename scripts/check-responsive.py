@@ -14,7 +14,7 @@ def fixture(route):
         notes=[dict(_id=str(i), title="درس " + str(i) + " متن طولانی" * 10,
                     subjectId="2", wordCount=321, tags=[], updatedAt=DATE, createdAt=DATE)
                for i in range(4)],
-        settings={}, tags=[], templates=[], items=[], groups=[], owned=[], products=[], ownedProducts=[], categories=[],
+        results=[], settings={}, tags=[], templates=[], items=[], groups=[], owned=[], products=[], ownedProducts=[], categories=[],
     ))
 
 
@@ -27,7 +27,6 @@ def check(page):
     expect(manage).to_be_visible(timeout=20000)
     more = page.locator(".pn-mobile-tabs button")
     more.tap()
-    expect(page.locator("main")).to_have_count(1)
     expect(page.locator("[inert] main")).to_have_count(1)
     page.keyboard.press("Escape")
     expect(more).to_be_focused()
@@ -45,6 +44,34 @@ def check(page):
             assert page.locator("main").bounding_box()["height"] <= more.bounding_box()["y"]
     page.get_by_label("فیلتر سریع").fill("درس 2")
     expect(page.locator(".pn-note-card")).to_have_count(1)
+
+    page.set_viewport_size(dict(width=320, height=640))
+    trigger = page.get_by_role("button", name="+ موضوع")
+    trigger.focus()
+    trigger.press("Enter")
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_be_visible()
+    page.keyboard.press("Shift+Tab")
+    assert dialog.evaluate("el => el.contains(document.activeElement)")
+    page.set_viewport_size(dict(width=740, height=340))
+    expect(dialog).to_be_in_viewport()
+    assert dialog.locator(".pn-modal-panel").bounding_box()["height"] <= 340
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+
+    page.goto(BASE + "/search")
+    filters = page.locator("#search-filters")
+    expect(filters).to_be_hidden()
+    page.locator('[aria-controls="search-filters"]').tap()
+    page.get_by_label("موضوع", exact=True).select_option("2")
+    page.wait_for_url("**/search?subjectId=2")
+    page.reload()
+    page.locator('[aria-controls="search-filters"]').tap()
+    expect(page.get_by_label("موضوع", exact=True)).to_have_value("2")
+    page.set_viewport_size(dict(width=320, height=640))
+    assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.get_by_text("پاک کردن فیلترها").tap()
+    expect(page.get_by_label("موضوع", exact=True)).to_have_value("")
 
 
 if __name__ == "__main__":

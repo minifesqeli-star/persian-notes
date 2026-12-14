@@ -178,7 +178,13 @@
 }
 @container (max-width: 560px) {
   .luna-source,.luna-output { padding: 14px }
-  .luna-modes { grid-template-columns: minmax(0,1fr) }
+  .luna-modes { gap: 8px }
+  .luna-modes button { min-height: 48px; padding: 6px 8px; gap: 6px }
+  .luna-mode-copy small { display: none }
+  .luna-mode-icon { width: 28px; height: 28px }
+  .luna-header { gap: 10px; margin-bottom: 12px }
+  .luna-lesson textarea { height: clamp(150px, 24svh, 245px) }
+  .luna-mode-check:empty { display: none }
   .luna-header-modes { width: 100% }
   .luna-header { align-items: stretch }
   .luna-upload { width: 100% }
@@ -268,8 +274,10 @@
   .luna-presets { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 @container (max-width: 820px) {
-  .luna-layout { grid-template-columns: minmax(0,1fr) }
-  .luna-proof { position: static }
+  .luna-layout { grid-template-columns: minmax(0,1fr) 36%; gap: 14px }
+  .luna-proof { padding: 10px }
+  .luna-layout .luna-presets { grid-template-columns: minmax(0,1fr) }
+  .luna-layout details > .grid { grid-template-columns: repeat(2, minmax(0,1fr)) }
 }
 @container (max-width: 560px) {
   .luna-presets { grid-template-columns: minmax(0,1fr) }
@@ -329,7 +337,7 @@
   .luna-drop-desktop { display: none }
   .luna-drop-touch { display: inline }
   .luna-studio :is(input:not([type]),input[type=text],textarea,select,input[type=number]) { font-size: 16px }
-  .luna-studio :is(.luna-tabs button,.luna-upload > *, .luna-actions button, summary, .luna-steps button) { min-height: 44px }
+  .luna-studio :is(.luna-modes button,.luna-upload > *, .luna-actions button, summary, .luna-steps button) { min-height: 44px }
 }
 @container (min-width: 561px) and (max-width: 820px) {
   .luna-output { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
@@ -341,9 +349,10 @@
   .luna-workspace { gap: 12px }
   .luna-source { gap: 12px }
   .luna-source > h2 { @apply sr-only; }
-  .luna-steps { padding-block: 12px }
+  .luna-steps { justify-content: space-between; gap: 2px; margin-top: 4px }
   .luna-steps li { min-width: 0; justify-content: center }
-  .luna-steps button { gap: 4px; line-height: 1.55 }
+  .luna-steps button { gap: 3px; padding-inline: 5px; line-height: 1.55; font-size: 11px }
+  .luna-steps li + li::before { display: none }
   .luna-drop { padding: 14px 10px; min-height: 0 }
   .luna-drop .luna-drop-icon { display: none }
   .luna-drop strong { margin-top: 0 }
@@ -355,4 +364,35 @@
 @container (min-width: 348px) and (max-width: 560px) {
   .luna-upload { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
   .luna-upload > * { font-size: 12px; gap: 4px }
+}
+
+.luna-import {
+  display: inline-flex; gap: 6px; align-items: center; padding-inline: 10px;
+  min-height: 44px; cursor: pointer; color: var(--brand); font-size: 13px;
+  border-radius: var(--pn-radius-lg); background: var(--tint);
+}
+.luna-import:focus-within { outline: 2px solid var(--brand); outline-offset: 2px }
+.luna-inspect { display: none }
+.luna-layout :is(label, input, select, .grid, .luna-preset) { min-width: 0 }
+@container (max-width: 820px) {
+  .luna-header-modes { width: 100% }
+  .luna-layout :is(button, summary) { min-height: 44px }
+  .luna-layout .luna-preset-copy small { font-size: 11px }
+  .luna-inspect {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    width: 100%; gap: 4px; padding: 8px 10px; background: var(--tint);
+    color: var(--brand); border-radius: var(--pn-radius-lg); font-size: 12px; font-weight: 700;
+  }
+  .luna-inspect bdi { font-size: 11px; font-weight: 500 }
+  .luna-proof h3 { @apply sr-only; }
+}
+@container (max-width: 620px) {
+  .luna-layout { grid-template-columns: minmax(0,1fr); gap: 10px }
+  .luna-proof { grid-row: 1; background: var(--paper); padding: 4px; top: 0; z-index: 2 }
+  .luna-proof > :is(.pn-sheet-wrap, p) { display: none }
+  .luna-layout :is(button, summary, input, select) { scroll-margin-block: 64px 14px }
+}
+@container (max-width: 345px) {
+  .luna-steps:has(li:nth-child(4)) button { flex-direction: column; padding-inline: 3px }
+  .luna-inspect { justify-content: center; gap: 4px 10px }
 }

@@ -89,13 +89,14 @@ export default function TemplatesPage() {
       </div>
 
       {/* Category tabs */}
-      <div className="mb-5 flex flex-wrap gap-1.5">
+      <div className="mb-4 flex gap-1.5 overflow-x-auto p-1 sm:flex-wrap">
         {categories.map((cat) => (
           <button
             key={cat}
+            aria-pressed={filter === cat}
             type="button"
             onClick={() => setFilter(cat)}
-            className={`rounded-lg px-3 py-1.5 text-[0.75rem] font-medium transition-[background,color] duration-100 ${
+            className={`min-h-11 shrink-0 rounded-lg px-3 py-1.5 text-[0.75rem] font-medium transition-[background,color] duration-100 ${
               /* the selected filter carries the appearance palette, so the
                  chosen theme is visible on the Templates page too */
               filter === cat
@@ -114,7 +115,7 @@ export default function TemplatesPage() {
       </div>
 
       {/* Template grid */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="pn-notes-grid grid gap-3">
         {filtered.map((t) => (
           <button
             key={t._id}

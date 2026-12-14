@@ -407,7 +407,7 @@ export default function EditorPage() {
     const root = document.documentElement;
     const apply = () => {
       /* offsetTop matters when the browser pans the visual viewport */
-      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const inset = vv.scale === 1 ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
       root.style.setProperty('--pn-kb-inset', `${inset}px`);
       root.classList.toggle('pn-kb-open', inset > 90);
     };
