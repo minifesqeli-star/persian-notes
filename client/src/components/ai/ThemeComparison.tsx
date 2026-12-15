@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PageBorder } from '@/components/border/PageBorder';
 import { DEFAULT_BORDER_SETTINGS, type NoteDesign } from '@/types';
@@ -43,7 +44,7 @@ function PageSample({sheet,design,index}:{sheet?:FixedSheet;design:NoteDesign;in
           pageNumber={g.isLegacy?index+1:undefined} geometry={g}/>}
         <div className="absolute inset-0" dangerouslySetInnerHTML={{__html:runningHeadsHtml(g,index+1)}}/>
         <div className="page-content"><div className={'pn-editor-wrap' + (g.columns.count>1?' pn-columns':'')} style={columnStyle(g)}>
-          <div className="ProseMirror" dir="rtl" dangerouslySetInnerHTML={{__html:sheet.html}}/>
+          <div className="ProseMirror" dir="rtl" dangerouslySetInnerHTML={{ __html: safeNoteHtml(sheet.html) }}/>
         </div></div>
       </div>
     </> : <NoteSheetPreview design={design}/>}

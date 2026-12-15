@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_BORDER_SETTINGS } from '@/types';
 import { pageBorderSvgString, bookletSvgString } from '@/components/border/PageBorder';
@@ -173,7 +174,7 @@ export function NoteThumb({ note, width = 84, chrome = true }: {
         <div
           className="ProseMirror pn-note-thumb-content"
           style={{ width: A4_W, height: A4_H, transform: `scale(${scale})` }}
-          dangerouslySetInnerHTML={{ __html: html }}
+          dangerouslySetInnerHTML={{ __html: safeNoteHtml(html) }}
         />
       ) : (
         <span className="absolute inset-0 z-[2] flex items-center justify-center text-lg text-ink-300 dark:text-ink-600">▬</span>

@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 /* ════════════════════════════════════════════════════════════════════════
    «ساخت هوشمند جزوه» — inside the editor.
 
@@ -730,7 +731,7 @@ export function SmartNoteModal({ open, onClose, noteTitle, design, getCurrentSig
                                 dir="rtl"
                                 /* HTML comes from the SAME static schema renderer as
                                    the editor; it is not model HTML */
-                                dangerouslySetInnerHTML={{ __html: pageHtml[index] ?? '' }}
+                                dangerouslySetInnerHTML={{ __html: safeNoteHtml(pageHtml[index] ?? '') }}
                               />
                             </div>
                           </div>

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Express, NextFunction, Request, Response } from 'express';
 import path from 'node:path';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -8,6 +9,19 @@ import { CONTENT_PAGES } from './content.js';
 import { ARTICLES, BLOG_INDEX } from './articles.js';
 import { renderLlmsFullTxt, renderLlmsTxt, renderRobots, renderRssFeed, renderSitemap } from './feeds.js';
 import { injectHead, injectNoscript, injectSsrRootFallback, metaForPath, renderContentPage } from './render.js';
+
+// Authorize only inline scripts from the trusted build or static page templates.
+// Never derive hashes from route-injected HTML or user-provided documents.
+function scriptPolicy(res: Response, template: string) {
+  const sources = ["'self'", 'https://accounts.google.com', 'https://www.googletagmanager.com',
+    'https://www.google-analytics.com'];
+  for (const match of template.matchAll(/<script>([\s\S]*?)<\/script>/gi)) {
+    const hash = createHash('sha256').update(match[1].replace(/\r\n?/g, '\n')).digest('base64');
+    sources.push("'sha256-" + hash + "'");
+  }
+  const base = res.getHeader('Content-Security-Policy');
+  res.setHeader('Content-Security-Policy', (base ? base + '; ' : '') + 'script-src ' + sources.join(' '));
+}
 
 /** Paths served by express.static or the API — never rewritten here. */
 const BYPASS = /^\/(?:api\/|assets\/|brand\/|vendor\/)/;
@@ -103,6 +117,7 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
     const html = renderContentPage(page);
     app.get(page.path, (_req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'public, no-cache');
+      scriptPolicy(res, html);
       res.type('text/html; charset=utf-8').send(html);
     });
   }
@@ -129,6 +144,7 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
     const html = readShell();
     if (!html) return next();
 
+    scriptPolicy(res, html);
     const meta = metaForPath(req.path);
     if (meta.robots.startsWith('noindex')) {
       // Defense in depth: keep X-Robots-Tag aligned with HTML robots meta

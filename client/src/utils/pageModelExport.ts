@@ -1,3 +1,4 @@
+import { safeNoteHtml } from './safeNoteHtml';
 /**
  * Page-model-based print/PDF export — FAITHFUL SHEET REPLICA.
  *
@@ -434,7 +435,7 @@ export function buildPagesHtml(
          pane renders in the SAME document, so the rule leaks into the
          export. Strip the data-ph hooks here — the placeholder then cannot
          exist in any export target (preview pane, print window, Word). */
-      const exportHtml = page.html.replace(/\sdata-ph="[^"]*"/g, '');
+      const exportHtml = safeNoteHtml(page.html).replace(/\sdata-ph="[^"]*"/g, '');
       return `<section class="pn-page" data-page="${i + 1}">
   <div class="pn-sheet">
   ${borderSvg}

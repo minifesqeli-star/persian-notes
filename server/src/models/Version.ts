@@ -1,3 +1,4 @@
+import { cleanNoteHtml } from '../services/noteMarkup.js';
 import mongoose, { Schema, model, Document, Types } from 'mongoose';
 
 export interface IVersion extends Document {
@@ -17,7 +18,7 @@ const VersionSchema = new Schema<IVersion>(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     title: { type: String, required: true },
     content: { type: Schema.Types.Mixed, required: true },
-    html: { type: String, default: '' },
+    html: { type: String, default: '', set: cleanNoteHtml },
     reason: { type: String, default: 'ذخیره خودکار نسخه' },
     wordCount: { type: Number, default: 0 },
   },

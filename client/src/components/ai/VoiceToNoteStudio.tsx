@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { GenerationProgress, OutputPicker, RecordingTime, SourceTabs, SourceWorkspace, StudioHeader } from './Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -934,7 +935,7 @@ export function VoiceToNoteStudio({ active, onMode }: {
                   <div className="page-content">
                     <div className={previewGeom.columns.count > 1 ? 'pn-editor-wrap pn-columns' : 'pn-editor-wrap'}
                       style={columnStyle(previewGeom)}>
-                      <div className="ProseMirror" dir="rtl" dangerouslySetInnerHTML={{ __html: activePage.html }} />
+                      <div className="ProseMirror" dir="rtl" dangerouslySetInnerHTML={{ __html: safeNoteHtml(activePage.html) }} />
                     </div>
                   </div>
                 </div>

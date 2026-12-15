@@ -1,3 +1,4 @@
+import { cleanNoteHtml } from '../services/noteMarkup.js';
 import mongoose, { Schema, model, Document, Types } from 'mongoose';
 import { CURRENT_DOCUMENT_SCHEMA_VERSION } from '../services/document/schemaVersion.js';
 
@@ -59,7 +60,7 @@ const NoteSchema = new Schema<INote>(
        the current version. New documents are stamped by the pre-validate
        hook below (and by the explicit create paths). */
     schemaVersion: { type: Number, min: 0, default: undefined },
-    html: { type: String, default: '' },
+    html: { type: String, default: '', set: cleanNoteHtml },
     plainText: { type: String, default: '' },
     tags: [{ type: Schema.Types.ObjectId, ref: 'Tag' }],
     favorite: { type: Boolean, default: false, index: true },

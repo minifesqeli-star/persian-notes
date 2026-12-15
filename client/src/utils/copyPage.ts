@@ -1,3 +1,4 @@
+import { safeNoteHtml } from './safeNoteHtml';
 /* ═══════════════════════════════════════════════════════════════════════
    copyPage — «کپی صفحه با استایل و آیتم‌ها» (user request: «وقتی از صفحه
    کپی میکنی استایل و ایتمای دیگه صفحه رو هم کپی کنه»).
@@ -79,7 +80,7 @@ function bodyFragment(docHtml: string): string {
 /** plain-text twin of the copied pages (fallback flavor) */
 function plainTextOf(pageHtml: string): string {
   const el = document.createElement('div');
-  el.innerHTML = pageHtml;
+  el.innerHTML = safeNoteHtml(pageHtml);
   return (el.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
 }
 

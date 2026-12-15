@@ -1,3 +1,4 @@
+import { safeNoteHtml } from './safeNoteHtml';
 /**
  * Shared building blocks for print/PDF export.
  *
@@ -77,7 +78,7 @@ ${css}
 </style>
 </head>
 <body>
-${pagesHtml}
+${safeNoteHtml(pagesHtml)}
 </body>
 </html>`;
 }

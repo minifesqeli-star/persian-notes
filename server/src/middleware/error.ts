@@ -35,6 +35,9 @@ export function notFound(_req: Request, res: Response) {
 }
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
+  if ((err as { type?: string })?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'حجم درخواست بیش از حد مجاز است.' });
+  }
   if (err instanceof ZodError) {
     const msg = err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(' — ');
     return res.status(400).json({ error: `داده‌های ورودی نامعتبر است: ${msg}` });

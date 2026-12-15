@@ -120,15 +120,15 @@ export const env = {
      One HTTP provider, whichever key is present (see services/mailer.ts):
        RESEND_API_KEY  → api.resend.com
        BREVO_API_KEY   → api.brevo.com
-     EMAIL_VERIFICATION=1 turns the feature on. It stays off by default so a
+     EMAIL_VERIFICATION=true turns the feature on. It stays off by default so a
      deployment without a provider keeps working instead of asking every new
-     user for a code nobody can deliver. MAIL_DEBUG=1 logs messages to the
+     user for a code nobody can deliver. MAIL_DEBUG=true in development logs messages to the
      server console (codes included) — server-side only. */
   mail: {
     from: (process.env.MAIL_FROM ?? 'سمپا نوت <no-reply@sampanote.ir>').trim(),
     resendKey: (process.env.RESEND_API_KEY ?? '').trim(),
     brevoKey: (process.env.BREVO_API_KEY ?? '').trim(),
-    debug: (process.env.MAIL_DEBUG ?? 'false') === 'true',
+    debug: env_nodeEnv() !== 'production' && process.env.MAIL_DEBUG === 'true',
     verificationEnabled: (process.env.EMAIL_VERIFICATION ?? 'false') === 'true',
     /* absolute site URL used inside mail copy (no deep links yet, but every
        message should carry one honest way back) */

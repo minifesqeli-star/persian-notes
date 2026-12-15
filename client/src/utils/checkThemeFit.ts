@@ -1,3 +1,4 @@
+import { safeNoteHtml } from './safeNoteHtml';
 import type { NoteDesign, PageKind } from '@/types';
 import { noteDesignCss, resolveNoteTypography } from './noteDesignCss';
 import { columnStyle, pageSizeCssVars, resolvePageGeometry } from './pageGeometry';
@@ -31,7 +32,7 @@ export async function checkThemeFit(sheets: FixedSheet[], design: NoteDesign) {
       box.classList.toggle('pn-columns',geom.columns.count > 1);
       box.style.cssText = '';
       Object.assign(box.style, columnStyle(geom));
-      pm.innerHTML = page.html;
+      pm.innerHTML = safeNoteHtml(page.html);
       const tooLarge = page.floats?.some(f => f.width > geom.writable.width || f.height > geom.writable.height);
       if (tooLarge || box.scrollHeight > box.clientHeight + 2 || box.scrollWidth > box.clientWidth + 2)
         throw new Error('محتوا در صفحهٔ ' + (index + 1).toLocaleString('fa-IR') + ' جا نمی‌شود. ابعاد، قلم یا فاصله‌ها را تغییر دهید.');

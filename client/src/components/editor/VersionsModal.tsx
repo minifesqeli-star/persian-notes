@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { useEffect, useState } from 'react';
 import { Modal, Spinner } from '@/components/ui';
 import { versionsApi } from '@/api/endpoints';
@@ -83,7 +84,7 @@ export function VersionsModal({ open, note, onClose, onRestored, onError }: Prop
           <div className="flex min-h-64 flex-col">
             {preview ? (
               <>
-                <div className="grow overflow-y-auto rounded-lg border border-ink-200 p-4 dark:border-ink-700" dangerouslySetInnerHTML={{ __html: preview.html }} />
+                <div className="grow overflow-y-auto rounded-lg border border-ink-200 p-4 dark:border-ink-700" dangerouslySetInnerHTML={{ __html: safeNoteHtml(preview.html) }} />
                 <button
                   type="button"
                   disabled={restoring}

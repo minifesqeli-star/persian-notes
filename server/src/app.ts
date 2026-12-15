@@ -1,3 +1,4 @@
+import { publicInput } from './middleware/publicInput.js';
 import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
@@ -57,11 +58,15 @@ export function createApp(opts: CreateAppOptions = {}): express.Express {
 
   const app = express();
   app.disable('x-powered-by');
+  app.set('query parser', 'simple');
+  if (process.env.TRUSTED_PROXY_CIDRS) {
+    app.set('trust proxy', process.env.TRUSTED_PROXY_CIDRS.split(',').map(s => s.trim()).filter(Boolean));
+  }
   app.use((_req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.set('X-Frame-Options', 'SAMEORIGIN');
-    res.set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+    res.set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; script-src-attr 'none'; form-action 'self'");
     next();
   });
   app.use('/api', (_req, res, next) => {
@@ -80,7 +85,9 @@ export function createApp(opts: CreateAppOptions = {}): express.Express {
       ? { origin: corsOrigins }
       : { origin: false } /* same-origin only */
   ));
+  app.use('/api/auth', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '20mb' }));
+  app.use('/api', publicInput);
 
   app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
@@ -134,8 +141,18 @@ export function createApp(opts: CreateAppOptions = {}): express.Express {
        pages and a per-route <head> injected into the SPA shell. Registered
        BEFORE express.static so HTML navigations get real metadata, while
        /assets, /brand, /vendor and /api fall through untouched. */
+    app.use((req, res, next) => {
+      if (req.path.startsWith('/api/')) return next();
+      let pathname: string;
+      try { pathname = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }
+      if (pathname.split(/[\\/]/).some(part => part.startsWith('.') && part !== '.well-known')) {
+        return res.sendStatus(404);
+      }
+      next();
+    });
     registerSeoRoutes(app, clientDist);
-    app.use(express.static(clientDist));
+    // Vite includes internal manifests in a hidden directory for server rendering.
+    app.use(express.static(clientDist, { dotfiles: 'ignore', index: false }));
     app.get(/^(?!\/api).*/, (_req, res) => {
       res.sendFile(path.join(clientDist, 'index.html'));
     });

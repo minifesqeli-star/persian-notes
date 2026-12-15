@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CloseIcon, DocumentTextIcon, CheckCircleIcon, AddIcon, ArrowUpIcon, ArrowDownIcon, AltArrowRightIcon, CopyIcon, DoubleAltArrowLeftIcon, DoubleAltArrowRightIcon, FileAddIcon, MenuDotsVerticalIcon, PanelLeftIcon, PenIcon, StarsIcon, TrashBinMinimalisticIcon } from '@/components/icons';
 import type { IconComponent } from '@/components/icons';
@@ -472,7 +473,7 @@ export const PageSidebar = memo(function PageSidebar({
                             <div
                               className="pn-editor focus:outline-none ProseMirror"
                               dir="rtl"
-                              dangerouslySetInnerHTML={{ __html: p.html }}
+                              dangerouslySetInnerHTML={{ __html: safeNoteHtml(p.html) }}
                             />
                           </div>
                         </div>

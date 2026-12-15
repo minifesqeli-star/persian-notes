@@ -1,3 +1,4 @@
+import { AdminFactor } from '@/components/auth/AdminFactor';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from '@/store/AppProvider';
@@ -95,7 +96,7 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   if (!authReady) return <p className="py-16 text-center text-ink-500">در حال بارگذاری…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== 'admin') return <Navigate to="/" replace />;
-  return <AppShell>{children}</AppShell>;
+  return <AppShell><AdminFactor key={user.id}>{children}</AdminFactor></AppShell>;
 }
 
 /** First screen: visitors get the public landing page, signed-in users get

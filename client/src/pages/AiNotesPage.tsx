@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { Dropdown } from '@/components/Dropdown';
 import { GenerationProgress, OutputPicker, SourceTabs, SourceWorkspace, StudioHeader } from '@/components/ai/Studio';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -1114,7 +1115,7 @@ export default function AINotesPage() {
                                   contentEditable={false}
                                   dir="rtl"
                                   onClick={handlePreviewClick}
-                                  dangerouslySetInnerHTML={{ __html: page.blocks.map((b) => b.html).join('') }}
+                                  dangerouslySetInnerHTML={{ __html: safeNoteHtml(page.blocks.map((b) => b.html).join('')) }}
                                 />
                               </div>
                             </div>

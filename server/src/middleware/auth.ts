@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { factorStatus, isOperator } from '../services/adminFactor.js';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User, type UserRole } from '../models/User.js';
@@ -73,11 +74,12 @@ export async function requireAdmin(req: AuthRequest, res: Response, next: NextFu
   const me = req.user;
   if (!me) return res.status(401).json({ error: SESSION_DEAD });
 
+  if (!isOperator(me)) return res.status(403).json({ error: 'این بخش فقط برای مدیران سیستم است.' });
+  if (!factorStatus(req, me).verified) {
+    return res.status(403).json({ error: 'تأیید دومرحله‌ای لازم است.', code: 'ADMIN_FACTOR_REQUIRED' });
+  }
   try {
     if (me.role !== 'admin') {
-      if (!env.adminEmails.includes(me.email.toLowerCase())) {
-        return res.status(403).json({ error: 'این بخش فقط برای مدیران سیستم است.' });
-      }
       /* bootstrap promotion — persisted, so later calls skip this path */
       await User.updateOne({ _id: me.id, role: { $ne: 'admin' } }, { $set: { role: 'admin' } });
       req.user = { ...me, role: 'admin' };

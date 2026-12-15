@@ -1,3 +1,4 @@
+import { cleanNoteHtml } from '../services/noteMarkup.js';
 import mongoose, { Schema, model, Document, Types } from 'mongoose';
 
 export interface ITemplate extends Document {
@@ -48,7 +49,7 @@ const TemplateSchema = new Schema<ITemplate>(
       default: {},
     },
     content: { type: Schema.Types.Mixed, required: true },
-    html: { type: String, default: '' },
+    html: { type: String, default: '', set: cleanNoteHtml },
     isUserTemplate: { type: Boolean, default: false },
   },
   { timestamps: true }

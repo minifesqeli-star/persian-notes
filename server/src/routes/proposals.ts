@@ -1,3 +1,4 @@
+import { factorStatus } from '../services/adminFactor.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
@@ -32,7 +33,7 @@ const STATUSES: ProposalStatus[] = ['pending', 'approved', 'rejected', 'withdraw
 
 const actorOf = (req: AuthRequest): ProposalActor => ({
   id: req.user!.id,
-  isAdmin: req.user!.role === 'admin',
+  isAdmin: req.user!.role === 'admin' && factorStatus(req, req.user!).verified,
 });
 
 /* M3 hybrid contract:

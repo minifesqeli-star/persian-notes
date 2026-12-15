@@ -3,7 +3,7 @@
 #   build:   npm ci (workspaces) → tsc (server) + vite (client)
 #   runtime: prod deps + compiled output only; Express serves client/dist itself
 
-FROM node:20-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 # mongodb-memory-server must never try to download a mongod at install time
 # (the production DB is the compose `mongo` service; fallback is disabled)
@@ -16,7 +16,7 @@ COPY server/ server/
 COPY client/ client/
 RUN npm run build -w server && npm run build -w client
 
-FROM node:20-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/package.json /app/package-lock.json ./

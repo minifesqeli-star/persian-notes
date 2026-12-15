@@ -9,6 +9,8 @@ import {
   verificationMessage as buildVerificationEmail,
   passwordResetMessage as buildPasswordResetEmail,
 } from '../services/verificationEmail.js';
+import { allowed, clearLimit } from '../services/authLimits.js';
+import { confirmFactor, endAdminSession, factorStatus, isOperator } from '../services/adminFactor.js';
 import { PendingEmail } from '../models/PendingEmail.js';
 import { PasswordReset } from '../models/PasswordReset.js';
 import { exchangeGoogleCode, googleConfigured, type GoogleIdentity } from '../services/googleOAuth.js';
@@ -18,6 +20,16 @@ import { asyncHandler, ApiError } from '../middleware/error.js';
 import { env } from '../config/env.js';
 
 const router = Router();
+
+router.get('/admin-session', requireAuth, asyncHandler(async (req: AuthRequest, res) => {
+  if (!isOperator(req.user!)) throw new ApiError(403, 'دسترسی ندارید.');
+  res.json(factorStatus(req, req.user!));
+}));
+router.post('/admin-session', requireAuth, asyncHandler(async (req: AuthRequest, res) => {
+  if (!isOperator(req.user!)) throw new ApiError(403, 'دسترسی ندارید.');
+  const { code } = z.object({ code: z.string().regex(/^\d{6}$/) }).parse(req.body);
+  await confirmFactor(req, res, req.user!, code);
+}));
 
 const USERNAME_RE = /^[a-z0-9_-]{3,24}$/;
 
@@ -53,31 +65,6 @@ const registerSchema = z.object({
 });
 
 const BCRYPT_COST = 12;
-
-/* ── login rate limiting (brute-force / credential stuffing) ──────────────
-   In-process fixed-window limiter keyed by IP+email: no new dependency, and
-   each bucket is cheap (a Map entry with a timestamp). Deliberately generic
-   on failure — the 429 message says nothing about accounts. */
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_MAX_ATTEMPTS = 10;
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function loginLimiter(key: string): boolean {
-  const now = Date.now();
-  const entry = loginAttempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= LOGIN_MAX_ATTEMPTS;
-}
-
-/* housekeeping so the Map cannot grow unbounded */
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of loginAttempts) if (v.resetAt <= now) loginAttempts.delete(k);
-}, 60 * 1000).unref();
 
 function signToken(user: { _id: unknown; email: string; tokenVersion: number }) {
   /* `jti` (unique token id) + `ver` (tokenVersion): the middleware rejects
@@ -129,7 +116,13 @@ router.post(
   data.email = normalizeEmail(data.email);
     /* the code was confirmed BEFORE this call; without that proof nothing is
        created, which is what actually keeps fake addresses out */
+    if (env.mail.verificationEnabled && !featureEnabled()) {
+      throw new ApiError(503, 'سرویس تأیید ایمیل در دسترس نیست. لطفاً بعداً تلاش کنید.');
+    }
     if (featureEnabled()) assertEmailProof(data.emailProof, data.email);
+    else if (env.nodeEnv === 'production' && env.adminEmails.includes(data.email)) {
+      throw new ApiError(403, 'ثبت‌نام این حساب به تأیید ایمیل نیاز دارد.');
+    }
   if (data.username) {
       const taken = await User.findOne({ username: data.username });
       if (taken) throw new ApiError(409, 'این آیدی قبلاً گرفته شده است.');
@@ -177,14 +170,13 @@ router.post(
       })
       .parse(req.body);
 
-    const limiterKey = `${req.ip ?? 'unknown'}|${data.email.toLowerCase()}`;
-    if (!loginLimiter(limiterKey)) {
-      throw new ApiError(429, 'تلاش‌های ناموفق زیاد بوده است. لطفاً کمی بعد دوباره تلاش کنید.');
-    }
-
-    /* the SAME normalization the register path applied — a credentials
-       match must never depend on letter case or stray whitespace */
     data.email = normalizeEmail(data.email);
+    const network = req.ip ?? 'unknown';
+    const limiterKey = network + '|' + data.email;
+    if (!await allowed('loginNetwork', network) || !await allowed('login', limiterKey) ||
+        !await allowed('loginAddress', data.email)) {
+      throw new ApiError(429, 'تعداد تلاش‌های ورود زیاد است. کمی بعد دوباره تلاش کنید.');
+    }
     const user = await User.findOne({ email: data.email });
     /* ONE generic failure for «no such user» AND «wrong password» — the
        error is identical so the endpoint cannot be used to enumerate emails.
@@ -203,7 +195,7 @@ router.post(
 
     /* a SUCCESSFUL login clears the bucket — only failed attempts count
        toward the brute-force cap, or heavy legit use gets locked out */
-    loginAttempts.delete(limiterKey);
+    await Promise.all([clearLimit('login', limiterKey), clearLimit('loginAddress', data.email)]);
 
     user.lastLoginAt = new Date();
     await user.save();
@@ -287,6 +279,7 @@ router.post(
   '/logout',
   requireAuth,
   asyncHandler(async (req: AuthRequest, res) => {
+    endAdminSession(res);
     await User.updateOne({ _id: req.user!.id }, { $inc: { tokenVersion: 1 } });
     res.json({ ok: true });
   })
@@ -311,7 +304,7 @@ function assertEmailProof(proof: string | undefined, email: string) {
   if (!proof) throw new ApiError(400, 'ابتدا ایمیل را تأیید کنید.');
   let claims: { purpose?: string; email?: string };
   try {
-    claims = jwt.verify(proof, env.jwtSecret) as { purpose?: string; email?: string };
+    claims = jwt.verify(proof, env.jwtSecret, { algorithms: ['HS256'] }) as { purpose?: string; email?: string };
   } catch {
     throw new ApiError(400, 'تأیید ایمیل منقضی شده است؛ دوباره کد بگیرید.');
   }
@@ -344,21 +337,19 @@ function verificationMessage(name: string, code: string) {
 }
 
 
-/** Mint a code, persist its hash, then mail it. `sentAt` is only written on a
- *  successful send, so a provider outage does not lock the user out of the
- *  resend button for a minute. */
+// Reserve delivery before sending. Release only this reservation on mail failure.
 async function issueVerificationCode(user: IUser) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  user.emailVerifyCodeHash = verifyCodeHash(String(user._id), code);
-  user.emailVerifyExpiresAt = new Date(Date.now() + VERIFY_TTL_MS);
-  user.emailVerifyAttempts = 0;
-  await user.save();
-
+  const hash = verifyCodeHash(String(user._id), code);
+  const reserved = await User.updateOne({
+    _id: user._id, emailVerified: { $ne: true },
+    $or: [{ emailVerifySentAt: null }, { emailVerifySentAt: { $lte: new Date(Date.now() - VERIFY_RESEND_MS) } }],
+  }, { $set: { emailVerifyCodeHash: hash, emailVerifyExpiresAt: new Date(Date.now() + VERIFY_TTL_MS),
+    emailVerifySentAt: new Date(), emailVerifyAttempts: 0 } });
+  if (!reserved.matchedCount) throw new ApiError(429, 'برای ارسال مجدد کمی صبر کنید.');
   const result = await sendMail({ to: user.email, ...verificationMessage(user.name, code) });
-  if (result.ok) {
-    user.emailVerifySentAt = new Date();
-    await user.save();
-  }
+  if (!result.ok) await User.updateOne({ _id: user._id, emailVerifyCodeHash: hash },
+    { $set: { emailVerifySentAt: null, emailVerifyCodeHash: null, emailVerifyExpiresAt: null } });
   return result;
 }
 
@@ -369,20 +360,6 @@ async function issueVerificationCode(user: IUser) {
 const PENDING_TTL_MS = 15 * 60 * 1000;
 const PENDING_RESEND_MS = 60 * 1000;
 const PENDING_MAX_ATTEMPTS = 6;
-
-/* a code screen is cheap to spam; cap how many addresses one caller can ask
-   for per window (fixed window keyed by IP, same pattern as login) */
-const startAttempts = new Map<string, { count: number; resetAt: number }>();
-function allowStart(key: string): boolean {
-  const now = Date.now();
-  const entry = startAttempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    startAttempts.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= 12;
-}
 
 router.get('/features', (_req, res) => {
   res.json({
@@ -401,7 +378,7 @@ router.post(
   asyncHandler(async (req, res) => {
     if (!featureEnabled()) throw new ApiError(503, 'تأیید ایمیل هنوز فعال نشده است.');
     const email = normalizeEmail(emailField.parse((req.body as { email?: unknown })?.email));
-    if (!allowStart(`${req.ip ?? 'unknown'}`)) {
+    if (!await allowed('signupMail', req.ip ?? 'unknown')) {
       throw new ApiError(429, 'درخواست‌های زیاد؛ کمی بعد دوباره تلاش کنید.');
     }
     /* early, honest answer instead of a 409 at the very last step */
@@ -414,25 +391,27 @@ router.post(
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await PendingEmail.findOneAndUpdate(
-      { email },
+      { email, $or: [{ sentAt: null }, { sentAt: { $lte: new Date(Date.now() - PENDING_RESEND_MS) } }] },
       {
         $set: {
           codeHash: verifyCodeHash(email, code),
           expiresAt: new Date(Date.now() + PENDING_TTL_MS),
-          sentAt: null,
+          sentAt: new Date(),
           verifiedAt: null,
           attempts: 0,
         },
       },
       { upsert: true },
-    );
+    ).catch(err => {
+      if (err?.code === 11000) throw new ApiError(429, 'برای ارسال مجدد کمی صبر کنید.');
+      throw err;
+    });
 
     const sent = await sendMail({ to: email, ...verificationMessage('', code) });
     if (!sent.ok) {
+      await PendingEmail.deleteOne({ email, codeHash: verifyCodeHash(email, code) });
       throw new ApiError(503, 'ارسال ایمیل در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.');
     }
-    /* sentAt only on success — a provider outage must not throttle the retry */
-    await PendingEmail.updateOne({ email }, { $set: { sentAt: new Date() } });
     res.json({ ok: true });
   })
 );
@@ -451,25 +430,24 @@ router.post(
       throw new ApiError(400, 'کدی برای این ایمیل صادر نشده است؛ دوباره درخواست دهید.');
     }
     if (pending.expiresAt.getTime() <= Date.now()) {
-      await PendingEmail.deleteOne({ _id: pending._id });
       throw new ApiError(400, 'کد منقضی شده است؛ کد جدید بگیرید.');
     }
     if (pending.attempts >= PENDING_MAX_ATTEMPTS) {
       throw new ApiError(429, 'تلاش‌های اشتباه زیاد شد؛ کد جدید بگیرید.');
     }
+    const active = {
+      _id: pending._id, codeHash: pending.codeHash,
+      expiresAt: { $gt: new Date() }, attempts: { $lt: PENDING_MAX_ATTEMPTS },
+    };
     const expected = Buffer.from(pending.codeHash, 'hex');
     const given = Buffer.from(verifyCodeHash(email, body.code), 'hex');
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
-      pending.attempts += 1;
-      await pending.save();
+      await PendingEmail.updateOne(active, { $inc: { attempts: 1 } });
       throw new ApiError(400, 'کد تأیید اشتباه است.');
     }
 
-    pending.codeHash = null;
-    pending.expiresAt = null;
-    pending.sentAt = null;
-    pending.verifiedAt = new Date();
-    await pending.save();
+    const claimed = await PendingEmail.findOneAndDelete(active);
+    if (!claimed) throw new ApiError(400, 'کد معتبر نیست یا قبلاً استفاده شده است.');
 
     const emailProof = jwt.sign(
       { purpose: 'email-proof', email, jti: randomUUID() },
@@ -526,30 +504,27 @@ router.post(
       throw new ApiError(400, 'کدی برای این حساب صادر نشده است؛ ابتدا کد بگیرید.');
     }
     if (user.emailVerifyExpiresAt.getTime() <= Date.now()) {
-      user.emailVerifyCodeHash = null;
-      user.emailVerifyExpiresAt = null;
-      await user.save();
       throw new ApiError(400, 'کد منقضی شده است؛ کد جدید بگیرید.');
     }
     if (user.emailVerifyAttempts >= VERIFY_MAX_ATTEMPTS) {
       throw new ApiError(429, 'تلاش‌های اشتباه زیاد شد؛ کد جدید بگیرید.');
     }
 
+    const active = { _id: user._id, emailVerifyCodeHash: user.emailVerifyCodeHash,
+      emailVerifyExpiresAt: { $gt: new Date() }, emailVerifyAttempts: { $lt: VERIFY_MAX_ATTEMPTS } };
     const expected = Buffer.from(user.emailVerifyCodeHash, 'hex');
     const given = Buffer.from(verifyCodeHash(String(user._id), code), 'hex');
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
-      user.emailVerifyAttempts += 1;
-      await user.save();
+      await User.updateOne(active, { $inc: { emailVerifyAttempts: 1 } });
       throw new ApiError(400, 'کد تأیید اشتباه یا منقضی است.');
     }
 
-    user.emailVerified = true;
-    user.emailVerifyCodeHash = null;
-    user.emailVerifyExpiresAt = null;
-    user.emailVerifySentAt = null;
-    user.emailVerifyAttempts = 0;
-    await user.save();
-    res.json({ user: publicUser(user) });
+    const verified = await User.findOneAndUpdate(active, { $set: {
+      emailVerified: true, emailVerifyCodeHash: null, emailVerifyExpiresAt: null,
+      emailVerifySentAt: null, emailVerifyAttempts: 0,
+    } }, { new: true });
+    if (!verified) throw new ApiError(400, 'کد معتبر نیست یا قبلاً استفاده شده است.');
+    res.json({ user: publicUser(verified) });
   })
 );
 
@@ -567,21 +542,6 @@ const RESET_RESEND_MS = 60 * 1000;
 const RESET_MAX_ATTEMPTS = 6;
 const RESET_LOOKUP_DELAY_MS = 300;
 
-/* one caller cannot spray reset mail at many addresses */
-const resetStarts = new Map<string, { count: number; resetAt: number }>();
-function allowResetStart(key: string): boolean {
-  const now = Date.now();
-  const entry = resetStarts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    resetStarts.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= 8;
-}
-
-/* a 'reset' label in the pepper keeps these hashes disjoint from the signup
-   ones even for the same address and code */
 function resetCodeHash(email: string, code: string): string {
   return createHash('sha256').update(`${email}:reset:${code}:${env.jwtSecret}`).digest('hex');
 }
@@ -593,7 +553,7 @@ router.post(
       throw new ApiError(503, 'بازیابی رمز با ایمیل هنوز فعال نشده است.');
     }
     const email = normalizeEmail(emailField.parse((req.body as { email?: unknown })?.email));
-    if (!allowResetStart(`${req.ip ?? 'unknown'}`)) {
+    if (!await allowed('resetMail', req.ip ?? 'unknown')) {
       throw new ApiError(429, 'درخواست‌های زیاد؛ کمی بعد دوباره تلاش کنید.');
     }
 
@@ -613,23 +573,26 @@ router.post(
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await PasswordReset.findOneAndUpdate(
-      { email },
+      { email, $or: [{ sentAt: null }, { sentAt: { $lte: new Date(Date.now() - RESET_RESEND_MS) } }] },
       {
         $set: {
           codeHash: resetCodeHash(email, code),
           expiresAt: new Date(Date.now() + RESET_TTL_MS),
-          sentAt: null,
+          sentAt: new Date(),
           attempts: 0,
         },
       },
       { upsert: true }
-    );
+    ).catch(err => {
+      if (err?.code === 11000) throw new ApiError(429, 'برای ارسال مجدد کمی صبر کنید.');
+      throw err;
+    });
 
     const sent = await sendMail({ to: email, ...buildPasswordResetEmail(user.name, code, env.mail.publicUrl) });
     if (!sent.ok) {
+      await PasswordReset.deleteOne({ email, codeHash: resetCodeHash(email, code) });
       throw new ApiError(503, 'ارسال ایمیل در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.');
     }
-    await PasswordReset.updateOne({ email }, { $set: { sentAt: new Date() } });
     res.json({ ok: true });
   })
 );
@@ -654,38 +617,31 @@ router.post(
       throw new ApiError(400, 'کدی برای این ایمیل صادر نشده است؛ دوباره درخواست دهید.');
     }
     if (record.expiresAt.getTime() <= Date.now()) {
-      await PasswordReset.deleteOne({ _id: record._id });
       throw new ApiError(400, 'کد منقضی شده است؛ کد جدید بگیرید.');
     }
     if (record.attempts >= RESET_MAX_ATTEMPTS) {
       throw new ApiError(429, 'تلاش‌های اشتباه زیاد شد؛ کد جدید بگیرید.');
     }
+    const active = {
+      _id: record._id, codeHash: record.codeHash,
+      expiresAt: { $gt: new Date() }, attempts: { $lt: RESET_MAX_ATTEMPTS },
+    };
     const expected = Buffer.from(record.codeHash, 'hex');
     const given = Buffer.from(resetCodeHash(email, body.code), 'hex');
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
-      record.attempts += 1;
-      await record.save();
+      await PasswordReset.updateOne(active, { $inc: { attempts: 1 } });
       throw new ApiError(400, 'کد تأیید اشتباه است.');
     }
 
-    const user = await User.findOne({ email });
-    if (!user) {
-      /* the account vanished between the request and the code — say nothing
-         specific, and drop the row */
-      await PasswordReset.deleteOne({ _id: record._id });
-      throw new ApiError(400, 'کد تأیید اشتباه است.');
-    }
-
-    user.passwordHash = await bcrypt.hash(body.password, BCRYPT_COST);
-    /* every existing session must die: a reset is exactly what someone does
-       when the old password may have leaked. THIS device gets a fresh token
-       below, so the user lands signed in instead of being asked to log in
-       again with the password they just typed. */
-    user.tokenVersion += 1;
-    user.emailVerifyAttempts = 0;
-    await user.save();
-
-    await PasswordReset.deleteOne({ _id: record._id });
+    const claimed = await PasswordReset.findOneAndDelete(active);
+    if (!claimed) throw new ApiError(400, 'کد معتبر نیست یا قبلاً استفاده شده است.');
+    // Increment in the database so a simultaneous logout cannot lose a revocation.
+    const user = await User.findOneAndUpdate({ email, blocked: { $ne: true } }, {
+      $set: { passwordHash: await bcrypt.hash(body.password, BCRYPT_COST), emailVerifyAttempts: 0 },
+      $inc: { tokenVersion: 1 },
+    }, { new: true });
+    if (!user) throw new ApiError(400, 'کد تأیید اشتباه است.');
+    endAdminSession(res);
     res.json({ token: signToken(user), user: publicUser(user) });
   })
 );

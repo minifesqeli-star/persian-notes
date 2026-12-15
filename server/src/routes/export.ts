@@ -1,3 +1,4 @@
+import { cleanNoteHtml, cleanWordHtml } from '../services/noteMarkup.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
@@ -23,16 +24,12 @@ function safeFontFamily(s: string | undefined): string | undefined {
    only emits color/geometry rules, but strip markup closers defensively so
    a hand-crafted payload can never escape the block */
 function safeCss(s: string | undefined): string | undefined {
-  if (!s || !s.trim()) return undefined;
+  if (!s || !s.trim() || /url\s*\(|@import|expression\s*\(|\\|\/\*/i.test(s)) return undefined;
   return s.replace(/<\/?style[^>]*>/gi, '').replace(/</g, '');
 }
 
-/* the header/footer fragments carry Word-specific markup (VML frame,
-   PAGE field) that must be embedded verbatim — only hostile constructs
-   (script blocks) are stripped; the payload is the user's own document */
 function safeWordFragment(s: string | undefined): string | undefined {
-  if (!s || !s.trim()) return undefined;
-  return s.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<script/gi, '');
+  return s?.trim() ? cleanWordHtml(s) : undefined;
 }
 
 /* ── OMML namespace — declared on the <html> element so every m:oMath /
@@ -216,7 +213,7 @@ router.post(
        boundaries must NOT be baked in as fake containers or manual breaks.
        Stray pageBreak divs (legacy persisted markers) are stripped — a
        manual break the user wants can be inserted in Word itself. */
-    const continuousHtml = html.replace(
+    const continuousHtml = cleanWordHtml(html).replace(
       /<div[^>]*data-type=["']page-break["'][^>]*>[\s\S]*?<\/div>/gi,
       '',
     );
@@ -326,7 +323,7 @@ router.post(
     res.send(`<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>body{font-family:Sahel,Tahoma;direction:rtl;max-width:800px;margin:2rem auto;line-height:1.9;padding:0 1rem;color:#1a2332}
 .meta{color:#64748b;font-size:.9rem;border-bottom:1px solid #e2e8f0;padding-bottom:.5rem;margin-bottom:1.5rem}</style></head>
-<body><div class="meta">${[title, subject, chapter].filter(Boolean).join(' — ')}</div>${html}</body></html>`);
+<body><div class="meta">${escapeHtml([title, subject, chapter].filter(Boolean).join(' — '))}</div>${cleanNoteHtml(html)}</body></html>`);
   })
 );
 

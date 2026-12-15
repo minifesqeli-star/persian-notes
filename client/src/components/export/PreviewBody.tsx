@@ -1,3 +1,4 @@
+import { safeNoteHtml } from '@/utils/safeNoteHtml';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   CopyIcon,
@@ -366,7 +367,7 @@ export function PreviewBody({ html, pages, meta, pageSettings, preview }: Props)
                         <span
                           className="absolute right-0 top-0 block"
                           style={{ width: SHEET_W, transform: 'scale(0.1)', transformOrigin: 'top right', pointerEvents: 'none' }}
-                          dangerouslySetInnerHTML={{ __html: thumbHtml }}
+                          dangerouslySetInnerHTML={{ __html: safeNoteHtml(thumbHtml) }}
                         />
                       ) : null}
                     </span>
@@ -406,7 +407,7 @@ export function PreviewBody({ html, pages, meta, pageSettings, preview }: Props)
                     <div
                       className="absolute right-0 top-0"
                       style={{ width: SHEET_W, height: SHEET_H, transform: `scale(${zoom})`, transformOrigin: 'top right' } as CSSProperties}
-                      dangerouslySetInnerHTML={{ __html: pageHtml }}
+                      dangerouslySetInnerHTML={{ __html: safeNoteHtml(pageHtml) }}
                     />
                   </div>
                 </div>
@@ -432,7 +433,7 @@ export function PreviewBody({ html, pages, meta, pageSettings, preview }: Props)
               <div
                 className="pn-editor ProseMirror"
                 style={{ '--editor-font-size': `${pageSettings.fontSize}px`, '--editor-line-height': String(pageSettings.lineHeight) } as CSSProperties}
-                dangerouslySetInnerHTML={{ __html: html }}
+                dangerouslySetInnerHTML={{ __html: safeNoteHtml(html) }}
               />
             </div>
             <p className="mt-3 text-[0.625rem] leading-5 text-ink-500 dark:text-ink-400">
