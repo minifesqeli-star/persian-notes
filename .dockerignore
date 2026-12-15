@@ -12,3 +12,6 @@ client/dist
 server/dist
 Dockerfile
 docker-compose.yml
+
+.env.enroll-*
+**/.env.enroll-*
