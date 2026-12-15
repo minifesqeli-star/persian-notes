@@ -1,0 +1,420 @@
+{
+  "commit": "78205da5e88bde85cd2ebe41a5f343db75d6e9eb",
+  "environment": "Local loopback, production build, Node 24, MongoDB 7.0.24, 2 CPU quota, 8 GiB shared by app, database and client",
+  "units": "Latency in ms, elapsed and ramp in seconds, peak is client requests in flight, rps includes think time",
+  "scenario": "Public HTML only or authenticated API. One small note per synthetic user. Independent sessions. 1-3 seconds between actions. Timings exclude account creation, sign-in, assets, rendering, AI and collaboration. Sequential scenarios reuse the same database and process.",
+  "runs": [
+    {
+      "kind": "public",
+      "users": 1000,
+      "ramp": 0,
+      "elapsed": 6.86,
+      "peak": 1000,
+      "complete": 1000,
+      "rps": 437.5,
+      "all": {
+        "n": 3000,
+        "status": {
+          "200": 3000
+        },
+        "p50": 2,
+        "p95": 632,
+        "p99": 639,
+        "max": 643
+      },
+      "steps": {
+        "article": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 1,
+          "p95": 3,
+          "p99": 9,
+          "max": 26
+        },
+        "guide": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 1,
+          "p95": 8,
+          "p99": 20,
+          "max": 25
+        },
+        "home": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 613,
+          "p95": 637,
+          "p99": 642,
+          "max": 643
+        }
+      },
+      "cycles": 1
+    },
+    {
+      "kind": "notes",
+      "users": 100,
+      "ramp": 0,
+      "elapsed": 10.86,
+      "peak": 100,
+      "complete": 100,
+      "rps": 46.0,
+      "all": {
+        "n": 500,
+        "status": {
+          "200": 500
+        },
+        "p50": 5,
+        "p95": 150,
+        "p99": 156,
+        "max": 168
+      },
+      "steps": {
+        "list": {
+          "n": 100,
+          "status": {
+            "200": 100
+          },
+          "p50": 136,
+          "p95": 156,
+          "p99": 164,
+          "max": 168
+        },
+        "open": {
+          "n": 100,
+          "status": {
+            "200": 100
+          },
+          "p50": 4,
+          "p95": 7,
+          "p99": 9,
+          "max": 14
+        },
+        "save": {
+          "n": 100,
+          "status": {
+            "200": 100
+          },
+          "p50": 5,
+          "p95": 7,
+          "p99": 9,
+          "max": 12
+        },
+        "search": {
+          "n": 100,
+          "status": {
+            "200": 100
+          },
+          "p50": 4,
+          "p95": 8,
+          "p99": 9,
+          "max": 21
+        },
+        "verify": {
+          "n": 100,
+          "status": {
+            "200": 100
+          },
+          "p50": 4,
+          "p95": 7,
+          "p99": 7,
+          "max": 8
+        }
+      },
+      "cycles": 1
+    },
+    {
+      "kind": "notes",
+      "users": 500,
+      "ramp": 0,
+      "elapsed": 12.02,
+      "peak": 500,
+      "complete": 500,
+      "rps": 207.9,
+      "all": {
+        "n": 2500,
+        "status": {
+          "200": 2500
+        },
+        "p50": 6,
+        "p95": 633,
+        "p99": 656,
+        "max": 706
+      },
+      "steps": {
+        "list": {
+          "n": 500,
+          "status": {
+            "200": 500
+          },
+          "p50": 579,
+          "p95": 656,
+          "p99": 685,
+          "max": 706
+        },
+        "open": {
+          "n": 500,
+          "status": {
+            "200": 500
+          },
+          "p50": 2,
+          "p95": 8,
+          "p99": 19,
+          "max": 45
+        },
+        "save": {
+          "n": 500,
+          "status": {
+            "200": 500
+          },
+          "p50": 8,
+          "p95": 29,
+          "p99": 42,
+          "max": 50
+        },
+        "search": {
+          "n": 500,
+          "status": {
+            "200": 500
+          },
+          "p50": 5,
+          "p95": 30,
+          "p99": 44,
+          "max": 64
+        },
+        "verify": {
+          "n": 500,
+          "status": {
+            "200": 500
+          },
+          "p50": 4,
+          "p95": 13,
+          "p99": 30,
+          "max": 35
+        }
+      },
+      "cycles": 1
+    },
+    {
+      "kind": "notes",
+      "users": 1000,
+      "ramp": 0,
+      "elapsed": 13.11,
+      "peak": 1000,
+      "complete": 1000,
+      "rps": 381.5,
+      "all": {
+        "n": 5000,
+        "status": {
+          "200": 5000
+        },
+        "p50": 81,
+        "p95": 1255,
+        "p99": 1345,
+        "max": 1397
+      },
+      "steps": {
+        "list": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 1191,
+          "p95": 1345,
+          "p99": 1353,
+          "max": 1397
+        },
+        "open": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 5,
+          "p95": 38,
+          "p99": 49,
+          "max": 60
+        },
+        "save": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 166,
+          "p95": 255,
+          "p99": 298,
+          "max": 385
+        },
+        "search": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 69,
+          "p95": 144,
+          "p99": 190,
+          "max": 332
+        },
+        "verify": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 4,
+          "p95": 136,
+          "p99": 159,
+          "max": 242
+        }
+      },
+      "cycles": 1
+    },
+    {
+      "kind": "notes",
+      "users": 1000,
+      "ramp": 10,
+      "elapsed": 20.37,
+      "peak": 101,
+      "complete": 1000,
+      "rps": 245.4,
+      "all": {
+        "n": 5000,
+        "status": {
+          "200": 5000
+        },
+        "p50": 4,
+        "p95": 78,
+        "p99": 472,
+        "max": 666
+      },
+      "steps": {
+        "list": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 3,
+          "p95": 70,
+          "p99": 459,
+          "max": 639
+        },
+        "open": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 4,
+          "p95": 70,
+          "p99": 536,
+          "max": 624
+        },
+        "save": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 8,
+          "p95": 109,
+          "p99": 170,
+          "max": 663
+        },
+        "search": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 6,
+          "p95": 98,
+          "p99": 562,
+          "max": 666
+        },
+        "verify": {
+          "n": 1000,
+          "status": {
+            "200": 1000
+          },
+          "p50": 3,
+          "p95": 47,
+          "p99": 122,
+          "max": 556
+        }
+      },
+      "cycles": 1
+    },
+    {
+      "kind": "notes",
+      "users": 1000,
+      "ramp": 10,
+      "cycles": 3,
+      "elapsed": 42.92,
+      "peak": 55,
+      "complete": 1000,
+      "rps": 349.5,
+      "all": {
+        "n": 15000,
+        "status": {
+          "200": 15000
+        },
+        "p50": 5,
+        "p95": 35,
+        "p99": 62,
+        "max": 248
+      },
+      "steps": {
+        "list": {
+          "n": 3000,
+          "status": {
+            "200": 3000
+          },
+          "p50": 4,
+          "p95": 29,
+          "p99": 52,
+          "max": 209
+        },
+        "open": {
+          "n": 3000,
+          "status": {
+            "200": 3000
+          },
+          "p50": 4,
+          "p95": 28,
+          "p99": 49,
+          "max": 231
+        },
+        "save": {
+          "n": 3000,
+          "status": {
+            "200": 3000
+          },
+          "p50": 7,
+          "p95": 49,
+          "p99": 74,
+          "max": 248
+        },
+        "search": {
+          "n": 3000,
+          "status": {
+            "200": 3000
+          },
+          "p50": 6,
+          "p95": 39,
+          "p99": 64,
+          "max": 224
+        },
+        "verify": {
+          "n": 3000,
+          "status": {
+            "200": 3000
+          },
+          "p50": 4,
+          "p95": 28,
+          "p99": 46,
+          "max": 201
+        }
+      }
+    }
+  ]
+}
