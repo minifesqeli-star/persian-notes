@@ -50,6 +50,8 @@ export function guideMeta(path: string, site: string) {
         '@type': 'CollectionPage', '@id': `${site}/help#page`, name: 'راهنمای سمپا نوت',
         hasPart: WIKI_ARTICLES.map(a => ({ '@id': site + guidePath(a.id) + '#article' })),
       }),
+      url: site + path,
+      breadcrumb: { '@id': site + path + '#breadcrumb' },
       description, inLanguage: 'fa-IR', isPartOf: { '@id': `${site}/#website` },
     },
     {

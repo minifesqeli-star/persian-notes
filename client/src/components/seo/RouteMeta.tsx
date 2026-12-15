@@ -76,6 +76,7 @@ function routeJsonLd(pathname: string, meta: PageMeta): object | null {
     return {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
+      '@id': `${SITE}/#faq`,
       inLanguage: 'fa-IR',
       mainEntity: LANDING_FAQS.map(({ q, a }) => ({
         '@type': 'Question',
@@ -112,8 +113,13 @@ export function RouteMeta() {
     const socialTitle = pathname === '/' ? 'از صدای کلاس تا جزوهٔ آمادهٔ مرور | سمپا نوت' : meta.title;
     const socialDescription = pathname === '/' ? 'صدای کلاس را به سمپا نوت بده تا با هوش مصنوعی پیش‌نویس جزوه‌ات را بسازی. با هم‌کلاسی‌هایت کاملش کن و PDF بگیر.' : meta.description;
     document.title = meta.title;
+    if (pathname === '/') {
+      upsertMeta('name', 'keywords', 'سمپا نوت، جزوه‌نویسی فارسی، تبدیل صدای کلاس به جزوه، جزوه‌نویسی با هوش مصنوعی');
+    } else {
+      document.head.querySelector('meta[name="keywords"]')?.remove();
+    }
     upsertMeta('name', 'description', meta.description);
-    upsertMeta('name', 'robots', meta.indexable ? 'index, follow, max-image-preview:large, max-snippet:-1' : meta.follow ? 'noindex, follow, max-image-preview:large' : 'noindex, nofollow');
+    upsertMeta('name', 'robots', meta.indexable ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : meta.follow ? 'noindex, follow, max-image-preview:large' : 'noindex, nofollow');
     upsertMeta('property', 'og:type', pathname.startsWith('/help/') && meta.indexable ? 'article' : 'website');
     upsertMeta('property', 'og:title', socialTitle);
     upsertMeta('property', 'og:description', socialDescription);

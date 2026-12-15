@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server.js';
 import { IconProvider } from '@/components/icons/provider';
 import { GuideExperience } from '@/components/guide/GuideExperience';
+import { renderRobots, renderSitemap } from '../../server/src/seo/feeds';
 import { guidePath, WIKI_ARTICLES } from '@/wiki/articles';
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
@@ -32,3 +33,7 @@ const pages = Object.fromEntries([undefined, ...WIKI_ARTICLES.map(a => a.id)].ma
   return [path, html];
 }));
 writeFileSync('dist/.vite/guide.json', JSON.stringify({ head, pages }));
+
+// Serve the same discovery files behind a static proxy and Express.
+writeFileSync('dist/robots.txt', renderRobots());
+writeFileSync('dist/sitemap.xml', renderSitemap());

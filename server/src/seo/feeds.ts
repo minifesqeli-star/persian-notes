@@ -43,86 +43,39 @@ const AI_TRAINING_BOTS = [
   'cohere-ai',
 ] as const;
 
-const DISALLOW = ['/api/', ...PRIVATE_PATHS] as const;
-
-function group(agent: string): string {
-  return [`User-agent: ${agent}`, 'Allow: /', ...DISALLOW.map((p) => `Disallow: ${p}`)].join('\n');
-}
-
 export function renderRobots(): string {
-  const header = [
-    '# robots.txt — sampanote.ir',
-    '# Search crawlers: index the public pages.',
-    '# Answer-engine crawlers: same access, so the site can be cited in AI answers.',
-    '# Training crawlers: listed separately; the owner decides (currently allowed).',
-    '# Private surfaces are disallowed here and also sent X-Robots-Tag: noindex.',
+  const agents = [...SEARCH_BOTS, ...AI_SEARCH_BOTS, ...AI_TRAINING_BOTS, '*'];
+  const paths = ['/api', ...PRIVATE_PATHS].map(path => path.replace(/\/$/, ''));
+  return [
+    '# Public articles, guides, assets and AI discovery files are crawlable.',
+    '# https://sampanote.ir/llms.txt and https://sampanote.ir/llms-full.txt',
+    ...agents.map(bot => 'User-agent: ' + bot),
+    'Allow: /',
+    ...paths.flatMap(path => ['Disallow: ' + path + '$', 'Disallow: ' + path + '/', 'Disallow: ' + path + '?']),
+    '',
+    'Sitemap: ' + SITE + '/sitemap.xml',
     '',
   ].join('\n');
-
-  const sections = [
-    ['# ─── Search engines ───', SEARCH_BOTS],
-    ['# ─── AI answer engines (search / retrieval) ───', AI_SEARCH_BOTS],
-    ['# ─── AI training crawlers (owner policy: allow) ───', AI_TRAINING_BOTS],
-  ] as const;
-
-  const body = sections
-    .map(([title, bots]) => [title, ...bots.map((bot) => group(bot)), ''].join('\n'))
-    .join('\n');
-
-  const fallback = ['# ─── Everything else ───', group('*'), ''].join('\n');
-
-  return `${header}${body}${fallback}\nSitemap: ${SITE}/sitemap.xml\n`;
 }
 
-interface SitemapEntry {
-  path: string;
-  lastmod: string;
-  changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  priority: string;
-}
-
-/**
- * Every canonical, public URL. Content pages carry the date they were actually
- * edited or rebuilt with the current layout. Article publication dates are
- * independent of the sitemap's last modification date.
- */
-export function renderSitemap(siteUpdated: string): string {
-  const entries: SitemapEntry[] = [
-    { path: '/', lastmod: siteUpdated, changefreq: 'weekly', priority: '1.0' },
-    ...ALL_PAGES.map((page) => ({
-      path: page.path,
-      // The reading template and contextual links changed on this date.
-      lastmod: page.updated > '2026-12-14' ? page.updated : '2026-12-14',
-      changefreq: 'monthly' as const,
-      priority: page.path === '/features' || page.path === '/jozve-nevisi' ? '0.9' : '0.8',
-    })),
-    { path: '/help', lastmod: siteUpdated, changefreq: 'monthly', priority: '0.7' },
-    ...HELP_ARTICLES.map((article) => ({
-      path: `/help/${article.id}`,
-      lastmod: siteUpdated,
-      changefreq: 'monthly' as const,
-      priority: '0.6',
-    })),
-  ];
-
-  const urls = entries
-    .map(
-      (entry) =>
-        '  <url>\n' +
-        `    <loc>${SITE}${entry.path === '/' ? '/' : entry.path}</loc>\n` +
-        `    <lastmod>${entry.lastmod}</lastmod>\n` +
-        `    <changefreq>${entry.changefreq}</changefreq>\n` +
-        `    <priority>${entry.priority}</priority>\n` +
-        '  </url>',
-    )
-    .join('\n');
-
-  return (
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    `${urls}\n` +
-    '</urlset>\n'
-  );
+/** Build time does not establish when content was edited. */
+export function renderSitemap(_buildDate?: string): string {
+  const entries = new Map<string, string | undefined>([['/', undefined]]);
+  for (const page of ALL_PAGES) entries.set(page.path, page.updated);
+  entries.set('/help', undefined);
+  for (const article of HELP_ARTICLES) entries.set('/help/' + article.id, undefined);
+  const urls = Array.from(entries, ([path, updated]) => {
+    const loc = (SITE + path).replace(/&/g, '&amp;');
+    const date = updated && /^\d{4}-\d{2}-\d{2}$/.test(updated) ? '<lastmod>' + updated + '</lastmod>' : '';
+    return '  <url><loc>' + loc + '</loc>' + date + '</url>';
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+    '',
+  ].join('\n');
 }
 
 /**
@@ -141,7 +94,7 @@ export function renderLlmsTxt(): string {
 
   return `# ${BRAND.nameFa} (${BRAND.nameEn})
 
-> ${BRAND.nameFa} یک دفترچه و جزوه‌نویس فارسی تحت وب است: تایپ فارسی روی صفحه‌های A4، نوشتن با قلم و نوار ابزار اختصاصی، سازمان‌دهی موضوعی، ورود PDF، خروجی PDF و Word، و دستیار هوش مصنوعی که پیش‌نویس می‌سازد و تغییر را فقط با تأیید کاربر اعمال می‌کند.
+> ${BRAND.nameFa} یک دفترچه و جزوه‌نویس فارسی تحت وب است: تایپ راست‌به‌چپ روی صفحه‌های A4 و A5، نوشتن با قلم و نوار ابزار اختصاصی، سازمان‌دهی موضوعی، ورود PDF، خروجی PDF و Word، و دستیار هوش مصنوعی که پیش‌نویس می‌سازد و تغییر را فقط با تأیید کاربر اعمال می‌کند.
 
 ## هویت
 
@@ -166,6 +119,13 @@ export function renderLlmsTxt(): string {
 - کاربر ویندوز دارد و به دنبال جایگزینی برای گودنوتس با پشتیبانی فارسی و قلم است.
 - کاربر می‌خواهد جزوه را با گروه هم‌مطالعه ویرایش کند یا از هوش مصنوعی برای ساخت پیش‌نویس کمک بگیرد.
 
+## مسیرهای پیشنهادی برای مطالعه
+
+- [تبدیل صدای استاد به جزوهٔ فارسی](${SITE}/blog/tabdil-seda-be-jozve)
+- [ساخت جزوه از متن و بازبینی پیش‌نویس](${SITE}/ai)
+- [نوشتن روی PDF با قلم](${SITE}/blog/neveshtan-rooy-pdf-farsi)
+- [صفحه‌بندی و گرفتن خروجی چاپی](${SITE}/help/export)
+
 ## صفحه‌های اصلی
 
 ${pageLines}
@@ -181,7 +141,7 @@ ${helpLines}
 
 ## قابلیت‌های تأییدشده
 
-- ویرایشگر بلوکی راست‌چین با صفحه‌های واقعی A4
+- ویرایشگر راست‌چین با اندازهٔ کاغذ، حاشیه و جهت صفحهٔ قابل تنظیم
 - بلوک‌های آموزشی: تعریف، نکتهٔ مهم، نکتهٔ امتحانی، توجه، سؤال و جواب، مثال، خلاصه، اصطلاح کلیدی
 - فرمول ریاضی با KaTeX، جدول، تصویر، نمودار درختی
 - قلم و نوار ابزار اختصاصی: قلم، مداد، هایلایتر، ماژیک، پاک‌کن و نشانگر لیزری

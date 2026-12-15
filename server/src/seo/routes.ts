@@ -50,15 +50,6 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
     if (body) return { body, head: guides.head };
   }
 
-  /** Date the served markup last changed — the honest lastmod for SPA routes. */
-  const siteUpdated = (): string => {
-    try {
-      return statSync(indexPath).mtime.toISOString().slice(0, 10);
-    } catch {
-      return new Date().toISOString().slice(0, 10);
-    }
-  };
-
   app.get('/robots.txt', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.type('text/plain; charset=utf-8').send(renderRobots());
@@ -66,7 +57,7 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
 
   app.get('/sitemap.xml', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.type('application/xml; charset=utf-8').send(renderSitemap(siteUpdated()));
+    res.type('application/xml; charset=utf-8').send(renderSitemap());
   });
 
   app.get('/llms.txt', (_req: Request, res: Response) => {
@@ -90,6 +81,8 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
     const pathname = req.path.replace(/\/+$/, '') || '/';
     const queryIndex = req.originalUrl.indexOf('?');
     const suffix = queryIndex === -1 ? '' : req.originalUrl.slice(queryIndex);
+    if (pathname.startsWith('//')) return res.sendStatus(404);
+    if (pathname === '/index.html') return res.redirect(301, '/' + suffix);
     const target = legacyGuideTarget(pathname, new URLSearchParams(suffix));
     if (target) return res.redirect(301, target);
 
@@ -97,6 +90,7 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
     const normalized = pathname.replace(/(?:\/index)?\.html$/, '').replace(/^\/(guide|wiki)(?=\/|$)/, '/help');
     if (normalized !== pathname && (normalized === '/help' ||
         (normalized.startsWith('/help/') && findArticle(normalized.slice(6))) ||
+        CONTENT_PAGES.some(page => page.path === normalized) ||
         normalized === BLOG_INDEX.path || ARTICLES.some(article => article.path === normalized))) {
       return res.redirect(301, normalized + suffix);
     }
@@ -112,6 +106,18 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
       res.type('text/html; charset=utf-8').send(html);
     });
   }
+
+  // Missing public documents must not return a 200 shell that redirects home.
+  app.use((req, res, next) => {
+    if (!['GET', 'HEAD'].includes(req.method)) return next();
+    const p = req.path;
+    if (/^\/(blog|help)\//.test(p) && !(p.startsWith('/help/') && findArticle(p.slice(6)))) {
+      return res.status(404).set('X-Robots-Tag', 'noindex').type('html').send(
+        '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>صفحه پیدا نشد | سمپا نوت</title>' +
+        '<h1>این صفحه پیدا نشد</h1><a href="/help">راهنما</a> · <a href="/blog">وبلاگ</a> · <a href="/">خانه</a></html>');
+    }
+    next();
+  });
 
   /* SPA navigations: serve the built shell with this URL's real <head>. */
   app.get(/^\/(?!api\/|assets\/|brand\/|vendor\/).*/, (req: Request, res: Response, next: NextFunction) => {

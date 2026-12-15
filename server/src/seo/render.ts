@@ -106,7 +106,7 @@ export function metaForPath(rawPath: string): PageMeta {
  * the shell, so replacing the region never drops them.
  */
 function headBlock(meta: PageMeta): string {
-  const url = abs(meta.path);
+  const url = escapeHtml(abs(meta.path));
   const socialTitle = meta.path === '/' ? 'از صدای کلاس تا جزوهٔ آمادهٔ مرور | سمپا نوت' : meta.title;
   const socialDescription = meta.path === '/' ? 'صدای کلاس را به سمپا نوت بده تا با هوش مصنوعی پیش‌نویس جزوه‌ات را بسازی. با هم‌کلاسی‌هایت کاملش کن و PDF بگیر.' : meta.description;
   const tags = [
@@ -114,6 +114,7 @@ function headBlock(meta: PageMeta): string {
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
     `<meta name="robots" content="${meta.robots}" />`,
     `<meta name="author" content="${BRAND.publisher}" />`,
+    ...(meta.path === '/' ? ['<meta name="keywords" content="سمپا نوت، جزوه‌نویسی فارسی، تبدیل صدای کلاس به جزوه، جزوه‌نویسی با هوش مصنوعی" />'] : []),
     `<link rel="canonical" href="${url}" />`,
     `<link rel="alternate" hreflang="fa-IR" href="${url}" />`,
     `<link rel="alternate" hreflang="x-default" href="${url}" />`,
@@ -193,11 +194,11 @@ export function injectSsrRootFallback(html: string, meta: PageMeta): string {
       '<p>سمپا نوت یک برنامهٔ وب فارسی برای نوشتن، سازمان‌دهی و مرور جزوه‌های درسی است: صفحه‌بندی واقعی A4، قلم و هایلایتر دست‌نویس، ورود و خروجی PDF فارسی، Word و .pnote، استودیوی تبدیل صدا به جزوه، همکاری گروهی زنده و دستیار هوش مصنوعی با پیش‌نمایش و تأیید کاربر.</p>' +
       '<h2>قابلیت‌های اصلی سمپا نوت</h2>' +
       '<ul>' +
-      '<li>ویرایشگر جزوه راست‌به‌چپ با صفحهٔ A4، حاشیه، سربرگ و شمارهٔ صفحه</li>' +
+      '<li>ویرایشگر جزوه راست‌به‌چپ با صفحه‌های A4 و A5، حاشیه، سربرگ و شمارهٔ صفحه</li>' +
       '<li>بلوک‌های آموزشی (تعریف، نکتهٔ مهم، نکتهٔ امتحانی، سؤال و جواب، فرمول KaTeX و نمودار درختی)</li>' +
       '<li>قلم، مداد، هایلایتر و پاک‌کن روی جزوه و فایل PDF بدون نیاز به نصب</li>' +
       '<li>ساخت جزوه از متن خام و تبدیل صدای استاد به جزوهٔ مرتب با هوش مصنوعی</li>' +
-      '<li>خروجی یکسان PDF، Word، HTML و فایل پشتیبان .pnote</li>' +
+      '<li>خروجی PDF، Word، HTML و فایل پشتیبان .pnote</li>' +
       '</ul>' +
       `<h2>سوالات متداول</h2><dl>${faqHtml}</dl>` +
       '<nav aria-label="صفحه‌های معرفی"><p>' +
@@ -206,7 +207,9 @@ export function injectSsrRootFallback(html: string, meta: PageMeta): string {
       '<a href="/notebook">دفتر دیجیتال</a> · <a href="/blog">وبلاگ و آموزش‌ها</a> · ' +
       '<a href="/help">راهنما</a> · <a href="/faq">پرسش‌ها</a> · <a href="/signup">ثبت‌نام رایگان</a>' +
       '</p></nav></main></div>';
-    return html.replace('<div id="root"></div>', ssr);
+    if (!html.includes('<div id="root"></div>')) return html;
+    return html.replace(/<noscript>[\s\S]*?<\/noscript>/, '')
+      .replace('<div id="root"></div>', () => ssr);
   }
   return html;
 }
@@ -354,7 +357,17 @@ export function renderContentPage(page: ContentPage): string {
   };
   const graph = [
     {
-      '@type': 'WebPage',
+      '@type': page.path === BLOG_INDEX.path ? 'CollectionPage' : page.path === '/about' ? 'AboutPage' : 'WebPage',
+      ...(page.path === BLOG_INDEX.path ? {
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: ARTICLES.map((item, index) => ({
+            '@type': 'ListItem', position: index + 1, url: abs(item.path), name: item.h1,
+          })),
+        },
+      } : {}),
+      keywords: page.keywords,
+      breadcrumb: { '@id': `${url}#breadcrumb` },
       '@id': `${url}#webpage`,
       url,
       name: page.title,
@@ -364,6 +377,11 @@ export function renderContentPage(page: ContentPage): string {
       about: { '@id': `${SITE}/#app` },
       publisher: { '@id': `${SITE}/#organization` },
       dateModified: page.updated,
+    },
+    {
+      '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE + '/',
+      name: BRAND.nameFa, alternateName: BRAND.nameEn, inLanguage: 'fa-IR',
+      publisher: { '@id': `${SITE}/#organization` },
     },
     organizationJsonLd,
     appJsonLd,
@@ -446,13 +464,13 @@ export function renderContentPage(page: ContentPage): string {
     '<meta name="twitter:card" content="summary" />',
     `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`,
-    `<meta property="article:modified_time" content="${page.updated}" />`,
+    ...(page.keywords?.length ? [`<meta name="keywords" content="${escapeHtml(page.keywords.join('، '))}" />`] : []),
     ...(isArticle
       ? [
+          `<meta property="article:modified_time" content="${page.updated}" />`,
           `<meta property="article:published_time" content="${page.published ?? page.updated}" />`,
           `<meta property="article:section" content="${escapeHtml(page.section ?? '')}" />`,
           `<meta name="author" content="${escapeHtml(page.author ?? BRAND.nameFa)}" />`,
-          `<meta name="keywords" content="${escapeHtml(page.keywords?.join('، ') ?? '')}" />`,
         ]
       : []),
     `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>`,
