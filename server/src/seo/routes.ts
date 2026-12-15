@@ -133,6 +133,7 @@ export function registerSeoRoutes(app: Express, clientDist: string): void {
     if (meta.robots.startsWith('noindex')) {
       // Defense in depth: keep X-Robots-Tag aligned with HTML robots meta
       // (noindex, follow for /login & /signup; noindex, nofollow for private routes).
+      res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('X-Robots-Tag', meta.robots.includes('nofollow') ? 'noindex, nofollow' : 'noindex, follow');
     }
     res.setHeader('Vary', 'Accept');

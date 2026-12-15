@@ -28,11 +28,7 @@ import { Awareness, encodeAwarenessUpdate, applyAwarenessUpdate } from 'y-protoc
    aliases so it stays directly unit-testable from the server suite */
 import { colorForUser } from './presenceColor';
 
-/** the SAME token source as api/client.ts (pn_token in localStorage) —
- *  inlined instead of imported so this module stays dependency-free of the
- *  '@/…' path aliases and is directly unit-testable from the server suite */
-const getToken = (): string | null =>
-  (typeof localStorage !== 'undefined' ? localStorage.getItem('pn_token') : null);
+import { getToken } from '../api/client';
 
 /* ── shared constants (mirrored from server/src/collab/constants.ts) ────── */
 export const MAX_ACTIVE_EDITORS = 4;

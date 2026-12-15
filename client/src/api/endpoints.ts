@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, getToken } from './client';
 import type {
   AppSettings,
   AIActionId,
@@ -345,7 +345,7 @@ export const exportApi = {
 };
 
 async function apiBlob(path: string, body: unknown): Promise<Blob> {
-  const token = localStorage.getItem('pn_token');
+  const token = getToken();
   const res = await fetch(`/api${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -561,7 +561,7 @@ export const aiVoiceApi = {
     if (opts.durationSec) q.set('durationSec', String(opts.durationSec));
     if (opts.prompt) q.set('prompt', opts.prompt);
     if (opts.provider) q.set('provider', opts.provider);
-    const token = localStorage.getItem('pn_token');
+    const token = getToken();
     let lastErr: Error | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       let res: Response;

@@ -56,6 +56,18 @@ export function createApp(opts: CreateAppOptions = {}): express.Express {
   const serveClient = opts.serveClient ?? true;
 
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.set('X-Frame-Options', 'SAMEORIGIN');
+    res.set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+    next();
+  });
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+  });
   /* CORS: the client is served by THIS server (same origin) and the dev
      server proxies /api, so browsers never need cross-origin access.
      Restrict origins to an explicit allowlist (CORS_ORIGINS) — the old

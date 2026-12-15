@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getToken, setToken, setUnauthorizedHandler, api } from '@/api/client';
+import { getToken, sessionChanged, setToken, setUnauthorizedHandler, api } from '@/api/client';
 import { authApi, subjectsApi, tagsApi, templatesApi, settingsApi } from '@/api/endpoints';
 import type { AppSettings, Subject, Tag, Template, User } from '@/types';
 import { DEFAULT_BORDER_SETTINGS, type EduBlocksSettings } from '@/types';
@@ -167,6 +167,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
      showing a loader until an effect flips this. That also keeps the first
      client render identical to the prerendered HTML (hydration). A stored
      session still waits for /api/auth/me. */
+  // Unmount private views on external logout/account switch. Do not call
+  // logout here: the current browser session may already belong to someone else.
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => {
+    const check = () => { if (sessionChanged()) setSessionEnded(true); };
+    window.addEventListener('storage', check);
+    window.addEventListener('pageshow', check);
+    document.addEventListener('visibilitychange', check);
+    check();
+    return () => {
+      window.removeEventListener('storage', check);
+      window.removeEventListener('pageshow', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
   const [authReady, setAuthReady] = useState(() => !getToken());
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -404,5 +419,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ]
   );
 
+  if (sessionEnded) {
+    return (
+      <main dir="rtl" className="grid min-h-screen place-content-center gap-4 p-6 text-center">
+        <h1 className="text-xl font-bold" role="status">نشست این برگه تغییر کرده است</h1>
+        <p>برای حفظ حریم خصوصی، جزوه‌ها در این برگه بسته شدند.</p>
+        <a className="btn-primary mx-auto rounded-xl px-5 py-3 underline" href="/">بازگشت به سمپا نوت</a>
+      </main>
+    );
+  }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

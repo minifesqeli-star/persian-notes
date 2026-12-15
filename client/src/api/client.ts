@@ -7,17 +7,26 @@
 
 const TOKEN_KEY = 'pn_token';
 
-/* Both helpers are guarded for the prerender pass (scripts/prerender.mjs
-   renders the landing in Node, where localStorage does not exist). */
+// A tab must never attach another tab's new session to its pending work.
+function storedToken() {
+  return typeof localStorage === 'undefined' ? null : localStorage.getItem(TOKEN_KEY);
+}
+
+let tabToken = storedToken();
+
+export function sessionChanged(): boolean {
+  return tabToken !== storedToken();
+}
+
 export function getToken(): string | null {
-  if (typeof localStorage === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
+  return sessionChanged() ? null : tabToken;
 }
 
 export function setToken(token: string | null) {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined' || sessionChanged()) return;
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+  tabToken = token;
 }
 
 export class ApiRequestError extends Error {
@@ -44,6 +53,7 @@ export async function api<T = unknown>(
   options: { method?: string; body?: unknown; signal?: AbortSignal; silent401?: boolean } = {}
 ): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (sessionChanged()) throw new DOMException('Session changed', 'AbortError');
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -61,6 +71,8 @@ export async function api<T = unknown>(
     throw new ApiRequestError('اتصال به سرور برقرار نشد. تغییرات به‌صورت محلی ذخیره می‌شود.', 0, true);
   }
 
+  // A late 401 must not sign out a newly authenticated account.
+  if (sessionChanged() || token !== getToken()) throw new DOMException('Session changed', 'AbortError');
   window.dispatchEvent(new CustomEvent('pn:online'));
 
   if (res.status === 401 && !options.silent401) {
