@@ -45,3 +45,19 @@ test("AI proposal is data, never overwrites a planned part or holiday", async ()
   p.blocked = [0];
   assert.throws(() => applyProposal(p, src));
 });
+test("school hours prevent publishing and catch-up skips occupied times", async () => {
+  const { catchUp } = await import("../plan");
+  const p = blank();
+  p.busy = [{ day: 0, start: "08:15", end: "09:15" }];
+  const task = {
+    subject: "شیمی",
+    topic: "مرور",
+    categoryId: "review_book",
+    testCount: "0",
+  };
+  const q = catchUp(p, [task], 0);
+  assert.equal(q.plan.cells["0_1"].subject, task.subject);
+  assert.equal(publishable(q.plan), "");
+  p.cells["0_0"] = task;
+  assert.match(publishable(p), /تداخل/);
+});

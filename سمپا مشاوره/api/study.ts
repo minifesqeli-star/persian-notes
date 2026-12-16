@@ -1,3 +1,4 @@
+import { feature } from "./billing";
 import { Router } from "express";
 import { z } from "zod";
 import { db, access, oid, Req, handle, ApiError, line, text } from "./db";
@@ -91,10 +92,19 @@ study.post(
         coach,
         at,
         title: plan.meta.title,
-        plan: { ...plan, meta: { ...plan.meta, student: "", notes: "" } },
+        plan: {
+          ...plan,
+          busy: [],
+          meta: { ...plan.meta, student: "", notes: "" },
+        },
       });
       return res.json({ ok: true });
     }
+    if (
+      mode === "publish" &&
+      process.env.CONSULT_REQUIRE_BASE_SUBSCRIPTION === "true"
+    )
+      await feature(student, 1);
     if (mode === "publish" && publishable(plan))
       throw new ApiError(400, publishable(plan));
     const result = await db("drafts").updateOne(

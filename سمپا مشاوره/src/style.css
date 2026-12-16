@@ -943,3 +943,62 @@ tr.focusDay th {
     width: 18px;
   }
 }
+.mobile-tabs {
+  display: none;
+}
+@media screen and (max-width: 760px) {
+  .body aside > button {
+    display: none;
+  }
+  aside label {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  .mobile-tabs {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    gap: 4px;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .mobile-tabs > button {
+    background: none;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    padding: 8px 0;
+  }
+  .mobile-tabs > button[aria-current] {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  .toast {
+    bottom: 88px;
+    width: max-content;
+    max-width: 94%;
+  }
+  .desk {
+    padding-bottom: calc(95px + env(safe-area-inset-bottom));
+  }
+  .sheet td input {
+    width: 22px !important;
+    height: 22px !important;
+  }
+}
+td.busy {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--soft),
+    var(--soft) 6px,
+    var(--bg) 6px,
+    var(--bg) 12px
+  );
+}

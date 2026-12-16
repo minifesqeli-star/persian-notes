@@ -83,6 +83,18 @@ export const schema = z.object({
     .array(z.object({ id: label, label, color: label, hasTest: z.boolean() }))
     .max(80),
   cells: z.record(z.string().regex(/^([0-9]|1[0-3])_([0-9]|1[0-3])$/), cell),
+  busy: z
+    .array(
+      z
+        .object({
+          day: z.number().int().min(0).max(13),
+          start: clock,
+          end: clock,
+        })
+        .refine((v) => v.start < v.end, "پایان باید بعد از شروع باشد"),
+    )
+    .max(60)
+    .default([]),
   blocked: z.array(z.number().int().min(0).max(13)).default([]),
 });
 export type Plan = z.infer<typeof schema>;
@@ -143,6 +155,7 @@ export function blank(student = "", grade = "", counselor = ""): Plan {
     })),
     cells: {},
     blocked: [],
+    busy: [],
   };
 }
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(-2));
@@ -192,5 +205,37 @@ export function publishable(p: Plan) {
   if (times(p).some((t) => t.end > 1440))
     return "پایان پارت‌ها از نیمه‌شب گذشته. زمان‌ها را اصلاح کن.";
   if (!sessions(p).length) return "حداقل یک پارت وارد کن.";
+  const collision = sessions(p).find((t) => conflicts(p, t.day, t.part));
+  if (collision)
+    return (
+      "تداخل با کلاس یا مدرسه در " +
+      when(p.startDate, collision.day).caption +
+      "، پارت " +
+      (collision.part + 1)
+    );
   return "";
+}
+export function conflicts(p: Plan, day: number, part: number) {
+  const slot = times(p)[part];
+  return (
+    p.busy?.some(
+      (b) =>
+        b.day === day &&
+        minutes(b.start) < slot.end &&
+        minutes(b.end) > slot.start,
+    ) ?? false
+  );
+}
+export function catchUp(p: Plan, tasks: Cell[], from: number) {
+  const next = structuredClone(p);
+  let added = 0;
+  for (let day = from; day < p.weeksCount * 7 && added < tasks.length; day++) {
+    if (p.blocked.includes(day)) continue;
+    for (let i = 0; i < p.parts.length && added < tasks.length; i++) {
+      const k = day + "_" + i;
+      if (!next.cells[k] && !conflicts(p, day, i))
+        next.cells[k] = cell.parse(tasks[added++]);
+    }
+  }
+  return { plan: next, added };
 }

@@ -1,3 +1,4 @@
+import { MobileNav } from "./MobileNav";
 import { Alerts, Summary, usePulse, Trends, Management } from "./Insights";
 import { Exams, Library } from "./Exams";
 import { Finance } from "./Finance";
@@ -108,6 +109,7 @@ export default function Desk() {
           <button onClick={logout}>خروج</button>
         </div>
       </header>
+      <MobileNav items={items} page={page} go={go} />
       <div className="body">
         <aside>
           {coach && s && (

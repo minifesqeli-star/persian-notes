@@ -1,3 +1,4 @@
+import { catchUp, conflicts } from "../plan";
 import { useEffect, useRef, useState } from "react";
 import {
   blank,
@@ -44,8 +45,8 @@ function download(href: string, name: string) {
   a.click();
 }
 export function Planner({ s, data, name, base, notify, reload }: Context) {
-  const [p, set] = useState<Plan>(
-    () => data.draft?.plan || blank(s.name, s.grade, name),
+  const [p, set] = useState<Plan>(() =>
+    data.draft ? schema.parse(data.draft.plan) : blank(s.name, s.grade, name),
   );
   const [day, select] = useState(0),
     [key, edit] = useState(""),
@@ -65,6 +66,14 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     dates = Array.from({ length: p.weeksCount * 7 }, (_, i) =>
       when(p.startDate, i),
     );
+  const backlog = data.current
+    ? sessions(data.current.plan).filter((task) =>
+        data.reports.some(
+          (r) =>
+            r.version === data.current?._id && r.key === task.key && !r.done,
+        ),
+      )
+    : [];
   function change(fn: (x: Plan) => void) {
     const next = structuredClone(p);
     fn(next);
@@ -268,6 +277,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           >
             {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
           </button>
+          <button onClick={() => open("زمان کلاس")}>زمان کلاس</button>
           <button onClick={() => open("کپی روز")}>کپی روز</button>
           {p.weeksCount === 2 && (
             <button
@@ -334,7 +344,13 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                       return (
                         <td
                           key={k}
-                          className={selected.includes(k) ? "chosen" : ""}
+                          className={
+                            selected.includes(k)
+                              ? "chosen"
+                              : conflicts(p, i, j)
+                                ? "busy"
+                                : ""
+                          }
                         >
                           {!preview && (
                             <input
@@ -483,6 +499,40 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </button>
             </>
           )}
+          {modal === "زمان کلاس" && (
+            <>
+              <p>
+                {dates[day].caption} • {s.availability}
+              </p>
+              <Form
+                label="ثبت محدودیت"
+                save={async (v) => {
+                  if (v.start >= v.end)
+                    throw Error("زمان پایان باید بعد از شروع باشد.");
+                  if (p.busy.length >= 60)
+                    throw Error("ظرفیت بازه‌ها تکمیل است.");
+                  change((x) =>
+                    x.busy.push({ day, start: v.start, end: v.end }),
+                  );
+                  open("");
+                }}
+              >
+                <Field name="start" label="شروع" type="time" />
+                <Field name="end" label="پایان" type="time" />
+              </Form>
+              {p.busy.map(
+                (b, i) =>
+                  b.day === day && (
+                    <button
+                      key={i}
+                      onClick={() => change((x) => x.busy.splice(i, 1))}
+                    >
+                      حذف محدودیت {b.start} تا {b.end}
+                    </button>
+                  ),
+              )}
+            </>
+          )}
           {modal === "کپی روز" && (
             <Form
               save={async (v) => {
@@ -528,6 +578,20 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
           {modal === "ابزارها" && (
             <>
+              {backlog.length > 0 && (
+                <button
+                  onClick={() => {
+                    const result = catchUp(p, backlog, day);
+                    if (result.added) replace(result.plan);
+                    notify(
+                      fa(result.added) + " پارت جبرانی در پیش‌نویس قرار گرفت",
+                    );
+                    open("");
+                  }}
+                >
+                  پیشنهاد جبران {fa(backlog.length)} پارت ناتمام از روز انتخابی
+                </button>
+              )}
               <Form
                 label="پیشنهاد پارت‌های خالی با دستیار"
                 save={async (v) => {

@@ -48,6 +48,10 @@ app.use((req, res, next) => {
     res.set("Cache-Control", "private, no-store");
   next();
 });
+app.use("/api", (_, res, next) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
 app.use("/api", express.json({ limit: "1mb" }), publicInput);
 app.get("/api/health", (_, res) => res.json({ ok: true }));
 app.use("/api/auth", auth);

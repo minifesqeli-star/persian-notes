@@ -80,6 +80,8 @@ advisor.post(
         "دانش‌آموز باید ارسال داده‌های درسی به دستیار را تأیید کند.",
       );
     await feature(student, 2);
+    if (process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY)
+      throw new ApiError(503, "ارائه‌دهندهٔ دستیار هنوز تنظیم نشده است.");
     if (operation === "plan" && !plan)
       throw new ApiError(400, "برنامه لازم است.");
     const scope = { student, coach };
@@ -123,6 +125,7 @@ advisor.post(
       ? {
           days: plan.weeksCount * 7,
           blocked: plan.blocked,
+          busy: plan.busy,
           durations: plan.parts.map((t) => t.duration),
           taken: Object.keys(plan.cells),
         }
