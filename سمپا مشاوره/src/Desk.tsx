@@ -1,6 +1,7 @@
+import { Admin } from "./Admin";
 import { MobileNav } from "./MobileNav";
-import { Alerts, Summary, usePulse, Trends, Management } from "./Insights";
-import { Exams, Library } from "./Exams";
+import { Alerts, Summary, usePulse, Trends } from "./Insights";
+import { Exams } from "./Exams";
 import { Finance } from "./Finance";
 import { useEffect, useState } from "react";
 import {
@@ -9,12 +10,11 @@ import {
   GraphUpIcon,
   Book2Icon,
   UsersGroupRoundedIcon,
-  PenIcon,
   StarsIcon,
   ShieldCheckIcon,
   ClockCircleIcon,
 } from "@solar-icons/react/bold-duotone";
-import { api, token, fa, digits, Modal, Brand, Theme, Form, Field } from "./ui";
+import { api, token, fa, Modal, Brand, Theme, Form, Field } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { sessions, times, serial, today, when } from "../plan";
 import { Planner } from "./Planner";
@@ -37,6 +37,7 @@ export default function Desk() {
   const load = async () => {
     const { user } = await api("auth/me");
     login(user);
+    if (user.role === "admin" && !info) go("مدیریت");
     desk(await api("desk"));
     refresh((v) => v + 1);
     fail("");
@@ -72,6 +73,20 @@ export default function Desk() {
     );
   const coach = !!info.coach,
     s = info.cases.find((c) => c.student === sid) || info.cases[0];
+  if (user.role === "admin" && page === "مدیریت")
+    return (
+      <div className="wrap desk">
+        <header>
+          <Brand />
+          <div className="row">
+            <Theme />
+            <button onClick={() => go("خانه")}>پنل شخصی</button>
+            <button onClick={logout}>خروج</button>
+          </div>
+        </header>
+        <Admin />
+      </div>
+    );
   const items = [
     ["خانه", Book2Icon],
     ...(s
@@ -139,8 +154,6 @@ export default function Desk() {
           {error && <p role="alert">{error}</p>}
           {page === "امور مالی" ? (
             <Finance coach={coach} />
-          ) : page === "مدیریت" ? (
-            <Admin />
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
               pulse={pulse}
@@ -301,107 +314,6 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
           با دسترسی مشاور تعیین‌شده به این پرونده و گزارش‌های درسی موافقم.
         </label>
       </Form>
-    </div>
-  );
-}
-function Admin() {
-  const [data, set] = useState<{ coaches: Coach[]; cases: Student[] }>(),
-    [error, err] = useState(""),
-    [factor, ask] = useState(false);
-  const load = async () => {
-    const f = await api("auth/admin-session");
-    if (!f.verified) {
-      ask(true);
-      if (!f.configured) err("کلید مدیر روی سرور تنظیم نشده است.");
-      return;
-    }
-    set(await api("admin/overview"));
-    err("");
-  };
-  useEffect(() => {
-    load().catch((e) => err(e.message));
-  }, []);
-  if (!data)
-    return (
-      <div className="panel">
-        <p>{error}</p>
-        {factor && !error && (
-          <Form
-            label="تأیید"
-            save={async (v) => {
-              await api("auth/admin-session", { code: digits(v.code) });
-              await load();
-            }}
-          >
-            <Field name="code" label="کد دومرحله‌ای" />
-          </Form>
-        )}
-      </div>
-    );
-  return (
-    <div className="stack">
-      <h2>مدیریت مجموعه</h2>
-      <Management />
-      <Library admin />
-      <details className="panel">
-        <summary>امور مالی و طرح‌ها</summary>
-        <Finance admin={data} />
-      </details>
-      <details className="panel">
-        <summary>افزودن یا ویرایش مشاور</summary>
-        <Form
-          save={async (v) => {
-            await api("admin/coach", {
-              ...v,
-              capacity: +v.capacity,
-              active: v.active === "yes",
-            });
-            await load();
-          }}
-        >
-          <Field name="email" label="ایمیل حساب مشاور" type="email" />
-          <Field name="bio" label="معرفی عمومی" />
-          <Field name="capacity" label="ظرفیت" type="number" value={20} />
-          <label className="row">
-            <input name="active" value="yes" type="checkbox" defaultChecked />
-            فعال و قابل نمایش در سایت
-          </label>
-        </Form>
-      </details>
-      {data.coaches.map((c) => (
-        <div key={c.uid} className="panel">
-          {c.name} • {c.email} • {c.active ? "فعال" : "غیرفعال"} •{" "}
-          {fa(data.cases.filter((s) => s.coach === c.uid).length)} از{" "}
-          {fa(c.capacity)}
-        </div>
-      ))}
-      <h3>تخصیص مشاور</h3>
-      {data.cases.map((s) => (
-        <div key={s.student + s.coach} className="panel">
-          <Form
-            label="ثبت تخصیص"
-            save={async (v) => {
-              await api("admin/assign", { student: s.student, coach: v.coach });
-              await load();
-            }}
-          >
-            <label>
-              {s.name} • {s.grade} • درخواست{" "}
-              {data.coaches.find((c) => c.uid === s.preferred)?.name || "آزاد"}
-              <select name="coach" defaultValue={s.coach}>
-                <option value="">بدون مشاور</option>
-                {data.coaches
-                  .filter((c) => c.active)
-                  .map((c) => (
-                    <option value={c.uid} key={c.uid}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          </Form>
-        </div>
-      ))}
     </div>
   );
 }

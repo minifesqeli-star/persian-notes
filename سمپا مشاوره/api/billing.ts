@@ -134,16 +134,19 @@ billing.post(
 );
 finance.get(
   "/",
-  handle(async (_, res) =>
+  handle(async (req, res) => {
+    const before = req.query.before ? oid(req.query.before) : undefined;
+    const orders = await db("orders")
+      .find(before ? { _id: { $lt: before } } : {}, { projection: { by: 0 } })
+      .sort({ _id: -1 })
+      .limit(501)
+      .toArray();
     res.json({
       offers: await db("offers").find().toArray(),
-      orders: await db("orders")
-        .find({ paid: true })
-        .sort({ at: -1 })
-        .limit(500)
-        .toArray(),
-    }),
-  ),
+      orders: orders.slice(0, 500),
+      next: orders.length > 500 ? orders[499]._id : null,
+    });
+  }),
 );
 finance.post(
   "/offer",

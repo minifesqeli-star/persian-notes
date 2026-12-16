@@ -158,6 +158,14 @@ app.post(
         "یک حساب ثبت‌شده بدون پروندهٔ دانش‌آموز انتخاب کنید.",
       );
     const uid = String(user._id);
+    const assigned = await db("cases").countDocuments({ coach: uid });
+    if (assigned > capacity)
+      throw new ApiError(409, "ظرفیت از تعداد دانش‌آموزان فعلی کمتر است.");
+    if (!active && assigned)
+      throw new ApiError(
+        409,
+        "قبل از غیرفعال‌سازی، دانش‌آموزان را به مشاور دیگری منتقل کنید.",
+      );
     await db("coaches").updateOne(
       { uid },
       { $set: { email: user.email, name: user.name, bio, capacity, active } },
@@ -169,11 +177,20 @@ app.post(
 app.post(
   "/api/admin/assign",
   handle(async (req, res) => {
-    const { student, coach } = z
-      .object({ student: id, coach: id.or(z.literal("")) })
+    const { student, coach, expected } = z
+      .object({
+        student: id,
+        coach: id.or(z.literal("")),
+        expected: id.or(z.literal("")).optional(),
+      })
       .parse(req.body);
     const previous = await db("cases").findOne({ student });
     if (!previous) throw new ApiError(404, "پرونده پیدا نشد.");
+    if (expected !== undefined && expected !== previous.coach)
+      throw new ApiError(
+        409,
+        "این پرونده در پنل دیگری تغییر کرده. فهرست را تازه کن.",
+      );
     if (previous.coach !== coach) {
       let slot: number | null = null;
       if (coach) {

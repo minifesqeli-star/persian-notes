@@ -165,34 +165,3 @@ export function Trends({ rows }: { rows: Report[] }) {
     </article>
   );
 }
-export function Management() {
-  const [values, set] = useState<number[]>([]);
-  useEffect(() => {
-    api("admin/insights")
-      .then(set)
-      .catch(() => set([]));
-  }, []);
-  return (
-    <div className="panel">
-      <h3>عملکرد ۳۰ روز گذشته</h3>
-      <div className="row">
-        {values.map((n, i) => (
-          <span className="tag" key={i}>
-            {
-              [
-                "برنامه",
-                "آزمون",
-                "گزارش",
-                "درآمد (تومان)",
-                "سهم مشاورها",
-                "درخواست دستیار",
-                "توکن",
-              ][i]
-            }{" "}
-            • {fa(n)}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}

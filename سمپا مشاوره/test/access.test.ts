@@ -135,6 +135,26 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal(finance.level, 3);
   assert.equal(finance.orders.length, 1);
   assert.equal(finance.orders[0].payout, 40);
+  const receipt = { order: finance.orders[0]._id, receipt: "ABC-001" };
+  await other.get("admin/finance").expect(403);
+  await coach.post("admin/finance/settle", receipt).expect(403);
+  await manager.post("admin/finance/settle", receipt).expect(200);
+  await manager.post("admin/finance/settle", receipt).expect(409);
+  assert.equal(
+    (await manager.get("admin/finance")).body.orders[0].receipt,
+    receipt.receipt,
+  );
+  await manager
+    .post("admin/coach", {
+      email: "coach@example.org",
+      capacity: 1,
+      active: false,
+      bio: "تجربی",
+    })
+    .expect(409);
+  await manager
+    .post("admin/assign", { student: student.id, coach: "", expected: "" })
+    .expect(409);
   const exam = "exams/" + student.id;
   const { sheet } = await import("../academic");
   const items = sheet.parse([
