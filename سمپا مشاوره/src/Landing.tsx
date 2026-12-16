@@ -21,7 +21,8 @@ import {
   DiplomaIcon,
   FireIcon,
 } from "@solar-icons/react/bold-duotone";
-import { Brand, Theme, Modal, Form, Field, api, digits, token, fa } from "./ui";
+import { Brand, Theme, Modal, api, fa } from "./ui";
+import AuthPage from "./AuthPage";
 const Sample = lazy(() => import("./Sample"));
 
 const tools = [
@@ -213,125 +214,6 @@ const authFromHash = (): AuthMode =>
       ? "login"
       : "";
 
-function Auth({
-  signup,
-  onSwitch,
-}: {
-  signup: boolean;
-  onSwitch: (signup: boolean) => void;
-}) {
-  const [mode, set] = useState(signup ? "ثبت‌نام" : "ورود"),
-    [mail, enable] = useState<boolean>(),
-    [email, setEmail] = useState(""),
-    [proof, verify] = useState(""),
-    [failed, fail] = useState(false);
-  useEffect(() => {
-    api("auth/features")
-      .then((x) => enable(x.emailVerification))
-      .catch(() => fail(true));
-  }, []);
-  const reg = mode === "ثبت‌نام",
-    reset = mode === "رمز جدید",
-    forgot = mode === "فراموشی رمز",
-    confirm = mode === "تأیید ایمیل",
-    start = reg && mail && !proof;
-  if (mail === undefined)
-    return <p>{failed ? "سرویس ورود در دسترس نیست." : "چند لحظه صبر کن…"}</p>;
-  return (
-    <>
-      <Form
-        key={mode + !!proof}
-        label={start || forgot ? "ارسال کد" : mode}
-        save={async (v) => {
-          if (start || forgot) {
-            await api(forgot ? "auth/password/forgot" : "auth/email/start", {
-              email: v.email,
-            });
-            setEmail(v.email);
-            set(forgot ? "رمز جدید" : "تأیید ایمیل");
-            return;
-          }
-          if (confirm) {
-            verify(
-              (await api("auth/email/confirm", { email, code: digits(v.code) }))
-                .emailProof,
-            );
-            set("ثبت‌نام");
-            return;
-          }
-          if (reset) {
-            await api("auth/password/reset", {
-              email,
-              password: v.password,
-              code: digits(v.code),
-            });
-            set("ورود");
-            return;
-          }
-          const data = await api(reg ? "auth/register" : "auth/login", {
-            ...v,
-            emailProof: proof || undefined,
-            acceptTerms: reg || undefined,
-            email: proof ? email : v.email,
-          });
-          sessionStorage.setItem(token, data.token);
-          location.reload();
-        }}
-      >
-        {reg && !start && <Field name="name" label="نام و نام خانوادگی" />}
-        {confirm || reset || proof ? (
-          <p>{email}</p>
-        ) : (
-          <Field name="email" label="ایمیل" type="email" value={email} />
-        )}
-        {(confirm || reset) && (
-          <label>
-            کد شش‌رقمی ایمیل
-            <input
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              required
-            />
-          </label>
-        )}
-        {!confirm && !start && !forgot && (
-          <Field
-            name="password"
-            label={reset ? "رمز تازه" : "رمز عبور"}
-            type="password"
-          />
-        )}
-        {reg && !start && (
-          <label className="row">
-            <input type="checkbox" required />
-            با ایجاد حساب و ذخیرهٔ اطلاعات برای خدمات مشاوره موافقم.
-          </label>
-        )}
-      </Form>
-      <div className="row split">
-        <button
-          className="ghost"
-          onClick={() => {
-            verify("");
-            const next = mode === "ورود";
-            set(next ? "ثبت‌نام" : "ورود");
-            onSwitch(next);
-          }}
-        >
-          {mode === "ورود" ? "ساخت حساب" : "بازگشت به ورود"}
-        </button>
-        {mail && mode === "ورود" && (
-          <button className="ghost" onClick={() => set("فراموشی رمز")}>
-            رمزم یادم نیست
-          </button>
-        )}
-      </div>
-    </>
-  );
-}
-
 export function Landing() {
   const [modal, setModal] = useState(""),
     [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
@@ -382,70 +264,12 @@ export function Landing() {
   const go = () => showAuth("signup");
   if (auth)
     return (
-      <div className="landing">
-        <header className="lp-header">
-          <div className="wrap lp-header-in">
-            <Brand />
-            <button className="ghost lp-header-back" onClick={closeAuth}>
-              بازگشت به صفحه اصلی
-            </button>
-            <div className="row">
-              <Theme />
-            </div>
-          </div>
-        </header>
-        <main className="wrap auth-page">
-          <section className="panel auth-card">
-            <span className="kicker">
-              <ShieldCheckIcon />
-              {auth === "signup" ? "ساخت حساب" : "ورود به حساب"}
-            </span>
-            <h2>
-              {auth === "signup"
-                ? "حساب جدید بساز"
-                : "به سمپا مشاوره خوش برگشتی"}
-            </h2>
-            <p>
-              {auth === "signup"
-                ? "اطلاعاتت رو وارد کن تا پروندهٔ مشاوره‌ات ساخته بشه."
-                : "ایمیل و رمزت رو وارد کن تا وارد پنل شخصی‌ات بشی."}
-            </p>
-            <Auth
-              key={auth}
-              signup={auth === "signup"}
-              onSwitch={switchAuth}
-            />
-          </section>
-          <section className="auth-side">
-            <span className="kicker">
-              <StarsIcon />
-              سمپا مشاوره
-            </span>
-            <h1>مسیرت رو از همین امروز منظم کن</h1>
-            <p>
-              با ساختن حساب، برنامهٔ هفتگی شخصی‌ات رو می‌بینی، هر روز گزارش
-              می‌دی و مشاورت مسیرت رو پیگیری می‌کنه.
-            </p>
-            <ul className="lp-trust auth-benefits">
-              <li>
-                <CheckCircleIcon /> برنامهٔ هفتگی اختصاصی
-              </li>
-              <li>
-                <CheckCircleIcon /> پیگیری روزانه با مشاور
-              </li>
-              <li>
-                <CheckCircleIcon /> تحلیل آزمون و گزارش پیشرفت
-              </li>
-            </ul>
-            <figure className="panel auth-review">
-              <blockquote>
-                «حالا برنامهٔ هفته‌ام مشخصه و می‌دونم هر روز دقیقاً چی کار کنم.»
-              </blockquote>
-              <figcaption>نگار • دوازدهم تجربی</figcaption>
-            </figure>
-          </section>
-        </main>
-      </div>
+      <AuthPage
+        key={auth}
+        mode={auth}
+        onSwitch={switchAuth}
+        onHome={closeAuth}
+      />
     );
   return (
     <div className="landing">
