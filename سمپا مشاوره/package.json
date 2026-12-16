@@ -9,8 +9,9 @@
     "start": "tsx api/start.ts"
   },
   "dependencies": {
+    "html-to-image": "1.11.13",
     "jalaali-js": "1.2.8",
-    "html-to-image": "1.11.13"
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@types/jalaali-js": "1.2.0"

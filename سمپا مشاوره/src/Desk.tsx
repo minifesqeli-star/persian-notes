@@ -1,3 +1,4 @@
+import { PdfButton } from "./PdfButton";
 import { Admin } from "./Admin";
 import { MobileNav } from "./MobileNav";
 import { Alerts, Summary, usePulse, Trends } from "./Insights";
@@ -451,6 +452,7 @@ function Timeline({
       <div className="panel">
         <div className="row split">
           <h3>{p.meta.title}</h3>
+          <PdfButton plan={p} />
           <span>
             {fa(done)} از {fa(list.length)} پارت
           </span>

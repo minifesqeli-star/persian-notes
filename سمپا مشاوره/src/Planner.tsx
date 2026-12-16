@@ -1,3 +1,4 @@
+import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -214,12 +215,13 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </button>
             </>
           )}
+          <PdfButton plan={p} />
           <button onClick={() => display(!preview)}>
             {preview ? "ویرایش" : "پیش‌نمایش"}
           </button>
           {preview ? (
             <>
-              <button onClick={() => window.print()}>چاپ و PDF</button>
+              <button onClick={() => window.print()}>چاپ</button>
               <button onClick={png}>تصویر PNG</button>
             </>
           ) : (
