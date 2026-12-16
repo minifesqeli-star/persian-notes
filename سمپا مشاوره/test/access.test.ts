@@ -95,4 +95,43 @@ test("registration, counselor assignment and isolation", async (t) => {
   await coach.post(base + "/plan", { ...payload, rev: 1 }).expect(200);
   await student.post(base + "/report", report).expect(409);
   assert.equal((await coach.get(base)).body.reports.length, 1);
+  await student
+    .post("admin/finance/grant", { student: student.id, days: 1, tier: "all" })
+    .expect(403);
+  await manager
+    .post("admin/finance/offer", {
+      tier: "all",
+      amount: 100,
+      days: 30,
+      share: 40,
+      enabled: true,
+    })
+    .expect(200);
+  await student.post("billing/order", { tier: "all" }).expect(503);
+  process.env.CONSULT_CHECKOUT_URL = "https://example.invalid/pay";
+  process.env.CONSULT_PAYMENT_SECRET = randomUUID();
+  const link = new URL(
+    (
+      await student
+        .post("billing/order", { tier: "all", amount: 1 })
+        .expect(200)
+    ).body.url,
+  );
+  const number = link.searchParams.get("number");
+  const payload2 = { number, ref: "test", amount: 100 };
+  const { createHmac } = await import("node:crypto");
+  const sign = createHmac("sha256", process.env.CONSULT_PAYMENT_SECRET)
+    .update("paid." + number + ".100.test")
+    .digest("hex");
+  await api.post("/api/payments/callback").send(payload2).expect(403);
+  for (let i = 0; i < 2; i++)
+    await api
+      .post("/api/payments/callback")
+      .set("x-sampa-signature", sign)
+      .send(payload2)
+      .expect(200);
+  const finance = (await student.get("billing")).body;
+  assert.equal(finance.level, 3);
+  assert.equal(finance.orders.length, 1);
+  assert.equal(finance.orders[0].payout, 40);
 });

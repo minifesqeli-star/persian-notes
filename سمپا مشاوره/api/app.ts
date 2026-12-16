@@ -1,3 +1,4 @@
+import { financeIndexes, billing, finance, callback } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,7 @@ import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
   await indexes();
+  await financeIndexes();
   for (const [table, key] of [
     ["coaches", "uid"],
     ["cases", "student"],
@@ -51,6 +53,7 @@ app.get(
     ),
   ),
 );
+app.post("/api/payments/callback", callback);
 app.use("/api", requireAuth);
 app.get(
   "/api/desk",
@@ -93,6 +96,8 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin);
+app.use("/api/admin/finance", finance);
+app.use("/api/billing", billing);
 app.get(
   "/api/admin/overview",
   handle(async (_, res) =>

@@ -1,3 +1,4 @@
+import { Finance } from "./Finance";
 import { useEffect, useState } from "react";
 import {
   CalendarIcon,
@@ -74,6 +75,7 @@ export default function Desk() {
         ]
       : []),
     [coach ? "دانش‌آموزان" : "پرونده", UsersGroupRoundedIcon],
+    ["امور مالی", ClockCircleIcon],
     ...(user.role === "admin" ? [["مدیریت", ShieldCheckIcon]] : []),
   ] as [string, typeof Book2Icon][];
   const pick = (id: string) => {
@@ -117,7 +119,9 @@ export default function Desk() {
         </aside>
         <main>
           {error && <p role="alert">{error}</p>}
-          {page === "مدیریت" ? (
+          {page === "امور مالی" ? (
+            <Finance coach={coach} />
+          ) : page === "مدیریت" ? (
             <Admin />
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster students={info.cases} pick={pick} load={load} />
@@ -291,6 +295,10 @@ function Admin() {
   return (
     <div className="stack">
       <h2>مدیریت مجموعه</h2>
+      <details className="panel">
+        <summary>امور مالی و طرح‌ها</summary>
+        <Finance admin={data} />
+      </details>
       <details className="panel">
         <summary>افزودن یا ویرایش مشاور</summary>
         <Form
