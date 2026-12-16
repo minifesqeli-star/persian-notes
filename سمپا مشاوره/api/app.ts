@@ -1,3 +1,4 @@
+import { study, indexes } from "./study";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import { errorHandler, notFound } from "../../server/src/middleware/error.js";
 import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
+  await indexes();
   for (const [table, key] of [
     ["coaches", "uid"],
     ["cases", "student"],
@@ -171,6 +173,7 @@ app.post(
     res.json({ ok: true });
   }),
 );
+app.use("/api/study", study);
 app.use("/api", notFound);
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
 app.use(express.static(root));

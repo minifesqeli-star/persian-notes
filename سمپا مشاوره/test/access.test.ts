@@ -63,4 +63,36 @@ test("registration, counselor assignment and isolation", async (t) => {
     .expect(200);
   assert.equal((await coach.get("desk")).body.cases.length, 1);
   assert.equal((await other.get("desk")).body.cases.length, 0);
+  const base = "study/" + student.id;
+  const { blank } = await import("../plan");
+  const plan = blank();
+  plan.cells["0_0"] = {
+    subject: "شیمی",
+    topic: "محلول",
+    categoryId: "",
+    testCount: "15",
+  };
+  const payload = { plan, rev: 0, mode: "publish" };
+  await other.get(base).expect(403);
+  await student.post(base + "/plan", payload).expect(403);
+  await coach.post(base + "/plan", payload).expect(200);
+  await coach.post(base + "/plan", payload).expect(409);
+  await coach
+    .post(base + "/event", { kind: "private", body: "یادداشت" })
+    .expect(200);
+  const record = (await student.get(base)).body;
+  assert.equal(record.events.length, 0);
+  assert.equal(record.draft, null);
+  const report = {
+    version: record.current._id,
+    key: "0_0",
+    minutes: 30,
+    tests: 10,
+    note: "",
+    done: true,
+  };
+  await student.post(base + "/report", report).expect(200);
+  await coach.post(base + "/plan", { ...payload, rev: 1 }).expect(200);
+  await student.post(base + "/report", report).expect(409);
+  assert.equal((await coach.get(base)).body.reports.length, 1);
 });

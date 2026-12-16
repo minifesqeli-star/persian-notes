@@ -597,3 +597,280 @@ dialog::backdrop {
 .sample progress {
   margin: 6px 0;
 }
+.desk {
+  width: min(1480px, 94%);
+  padding-bottom: 80px;
+}
+.desk header {
+  height: 82px;
+}
+.body {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  gap: 30px;
+  margin: 26px 0;
+}
+.body main {
+  min-width: 0;
+}
+.body aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: start;
+  position: sticky;
+  top: 14px;
+}
+aside button {
+  justify-content: start;
+  background: transparent;
+  color: var(--muted);
+}
+aside button.active {
+  background: var(--soft);
+  color: var(--accent);
+}
+aside label {
+  margin-bottom: 20px;
+}
+.welcome {
+  margin: 0;
+  position: relative;
+  padding: 26px;
+  overflow: hidden;
+}
+.welcome img {
+  width: 190px;
+  position: absolute;
+  left: 2%;
+  bottom: -22px;
+}
+.welcome button {
+  margin-top: 12px;
+}
+.welcome > div {
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}
+.panel p,
+.sheet p {
+  white-space: pre-wrap;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tag {
+  background: var(--soft);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+select.mini {
+  width: auto;
+}
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--card);
+  padding: 10px 24px;
+  border-radius: 14px;
+  z-index: 10;
+}
+.tableBox {
+  overflow: auto;
+  max-height: 73vh;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.sheet {
+  background: var(--card);
+  padding: 15px;
+  width: max-content;
+  min-width: 100%;
+}
+table {
+  width: 100%;
+  border-spacing: 4px;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: center;
+  background: var(--bg);
+  border-radius: 10px;
+  min-width: 132px;
+  padding: 4px;
+}
+th {
+  background: var(--soft);
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  min-width: 102px;
+}
+thead th {
+  top: 0;
+  z-index: 2;
+  right: auto;
+}
+thead th:first-child {
+  right: 0;
+  z-index: 3;
+}
+table button {
+  background: transparent;
+  padding: 4px;
+  font-size: 14px;
+}
+td {
+  position: relative;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+td button {
+  display: grid;
+  width: 100%;
+  min-height: 84px;
+  gap: 1px;
+}
+td button b {
+  color: var(--accent);
+}
+td button span {
+  font-weight: 400;
+}
+td input {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 15px !important;
+  height: 15px !important;
+  z-index: 1;
+}
+td.chosen {
+  outline: 2px solid var(--accent);
+}
+tr.focusDay th {
+  background: var(--lime);
+  color: #32203e;
+}
+.sheet button:disabled {
+  opacity: 1;
+}
+.phoneTime {
+  display: none;
+}
+@media (max-width: 900px) {
+  .body {
+    display: block;
+    margin: 10px 0;
+  }
+  .body aside {
+    flex-direction: row;
+    overflow-x: auto;
+    position: static;
+    margin-bottom: 16px;
+    padding-bottom: 6px;
+  }
+  aside button {
+    flex: none;
+    padding: 8px 11px;
+    font-size: 14px;
+  }
+  aside label {
+    margin: 0;
+    min-width: 155px;
+    font-size: 0;
+    gap: 0;
+  }
+  .welcome img {
+    width: 36%;
+    max-width: 160px;
+    bottom: -6px;
+  }
+  .welcome {
+    padding: 18px;
+  }
+  .welcome h2 {
+    font-size: 18px;
+  }
+  .planner button {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  .sheet:not(.preview) {
+    width: 100%;
+  }
+  .sheet:not(.preview) :is(table, tbody, th, td, tr.focusDay) {
+    display: block;
+    max-width: none;
+    position: relative;
+  }
+  .sheet:not(.preview) :is(thead, tr:not(.focusDay)) {
+    display: none;
+  }
+  .sheet:not(.preview) td {
+    margin-top: 6px;
+  }
+  .sheet:not(.preview) .phoneTime {
+    display: block;
+  }
+}
+@media print {
+  @page {
+    size: A3 landscape;
+    margin: 6mm;
+  }
+  :root,
+  .dark {
+    --card: white;
+    --ink: #221628;
+    --muted: #423947;
+    --accent: #592077;
+    --soft: #efe2ff;
+    --bg: white;
+  }
+  .desk header,
+  .desk aside,
+  .planner > :not(.tableBox),
+  .toast {
+    display: none;
+  }
+  .desk,
+  .body,
+  .planner,
+  .tableBox,
+  .sheet {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+  }
+  table {
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 10px;
+  }
+  table :is(th, td, button) {
+    padding: 1px;
+    min-width: 0;
+    min-height: 0;
+    font-size: 10px;
+    position: static;
+    line-height: 1.4;
+  }
+  th,
+  td {
+    border: 1px solid #bbb;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
