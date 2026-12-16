@@ -24,6 +24,41 @@ export async function api(path: string, body?: object) {
   }
   return j;
 }
+export function Preloader() {
+  return (
+    <div
+      className="wrap sk-page"
+      role="status"
+      aria-live="polite"
+      aria-label="در حال بارگذاری"
+    >
+      <span className="sr-only">در حال بارگذاری…</span>
+      <div className="sk-head" aria-hidden="true">
+        <span className="sk-bar sk-logo" />
+        <span className="sk-bar sk-nav" />
+        <span className="sk-bar sk-btn" />
+      </div>
+      <div className="sk-hero" aria-hidden="true">
+        <div className="sk-lines">
+          <span className="sk-bar sk-title" />
+          <span className="sk-bar sk-title short" />
+          <span className="sk-bar sk-text" />
+          <span className="sk-bar sk-text short" />
+          <div className="sk-actions">
+            <span className="sk-bar sk-btn" />
+            <span className="sk-bar sk-btn" />
+          </div>
+        </div>
+        <span className="sk-bar sk-art" />
+      </div>
+      <div className="sk-cards" aria-hidden="true">
+        <span className="sk-bar sk-card" />
+        <span className="sk-bar sk-card" />
+        <span className="sk-bar sk-card" />
+      </div>
+    </div>
+  );
+}
 export function Brand() {
   return (
     <a className="brand" aria-label="سمپا مشاوره" href="/">

@@ -15,7 +15,7 @@ import {
   ShieldCheckIcon,
   ClockCircleIcon,
 } from "@solar-icons/react/bold-duotone";
-import { api, token, fa, Modal, Brand, Theme, Form, Field } from "./ui";
+import { api, token, fa, Modal, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { sessions, times, serial, today, when } from "../plan";
 import { Planner } from "./Planner";
@@ -66,11 +66,13 @@ export default function Desk() {
     }
   }
   if (!user || !info)
-    return (
+    return error ? (
       <div className="wrap">
-        <p>{error || "در حال دریافت اطلاعات…"}</p>
-        {error && <button onClick={logout}>بازگشت به ورود</button>}
+        <p>{error}</p>
+        <button onClick={logout}>بازگشت به ورود</button>
       </div>
+    ) : (
+      <Preloader />
     );
   const coach = !!info.coach,
     s = info.cases.find((c) => c.student === sid) || info.cases[0];
@@ -338,7 +340,19 @@ function Case(props: Props) {
     reload().catch((e) => fail(e.message));
   }, [page, revision]);
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p>در حال دریافت اطلاعات…</p>;
+  if (!data)
+    return (
+      <div
+        className="panel stack sk-panel"
+        role="status"
+        aria-label="در حال بارگذاری"
+      >
+        <span className="sk-bar sk-title" />
+        <span className="sk-bar sk-text" />
+        <span className="sk-bar sk-text short" />
+        <span className="sk-bar sk-card" />
+      </div>
+    );
   if (!s.coach)
     return (
       <div className="panel stack">

@@ -26,9 +26,180 @@
     />
     <link rel="canonical" href="https://my.sampanote.ir/" />
     <link rel="icon" href="/mark.svg" />
+    <style>
+      html {
+        color-scheme: light;
+      }
+      html.dark {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #faf9fc;
+      }
+      html.dark body {
+        background: #1e1228;
+      }
+      .wrap {
+        width: min(1160px, 91%);
+        margin: 0 auto;
+      }
+      .sk-head {
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        border-bottom: 1px solid #e9e4ed;
+        margin-bottom: 34px;
+      }
+      html.dark .sk-head {
+        border-color: #4c3657;
+      }
+      .sk-bar {
+        display: block;
+        border-radius: 14px;
+        background: linear-gradient(90deg, #f1eafa 25%, #e3d9ee 50%, #f1eafa 75%);
+        background-size: 200% 100%;
+        animation: sk-shimmer 1.5s linear infinite;
+      }
+      html.dark .sk-bar {
+        background: linear-gradient(90deg, #40294e 25%, #573a68 50%, #40294e 75%);
+        background-size: 200% 100%;
+      }
+      .sk-logo {
+        width: 102px;
+        height: 46px;
+        border-radius: 10px;
+      }
+      .sk-nav {
+        width: min(300px, 30vw);
+        height: 18px;
+        border-radius: 8px;
+      }
+      .sk-btn {
+        width: 120px;
+        height: 44px;
+      }
+      .sk-hero {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 40px;
+        align-items: center;
+      }
+      .sk-lines {
+        display: grid;
+        gap: 14px;
+      }
+      .sk-title {
+        height: 46px;
+        width: 92%;
+      }
+      .sk-title.short {
+        width: 64%;
+      }
+      .sk-text {
+        height: 16px;
+        width: 100%;
+        border-radius: 8px;
+      }
+      .sk-text.short {
+        width: 72%;
+      }
+      .sk-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .sk-art {
+        width: 100%;
+        height: 320px;
+        border-radius: 28px;
+      }
+      .sk-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 48px;
+      }
+      .sk-card {
+        height: 150px;
+        border-radius: 22px;
+      }
+      @keyframes sk-shimmer {
+        from {
+          background-position: 200% 0;
+        }
+        to {
+          background-position: -200% 0;
+        }
+      }
+      @media (max-width: 760px) {
+        .sk-head {
+          height: 78px;
+          margin-bottom: 24px;
+        }
+        .sk-nav {
+          display: none;
+        }
+        .sk-hero {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .sk-art {
+          height: 220px;
+        }
+        .sk-cards {
+          grid-template-columns: 1fr;
+          margin-top: 28px;
+        }
+        .sk-card {
+          height: 110px;
+        }
+        .sk-title {
+          height: 34px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sk-bar {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        class="wrap sk-page"
+        role="status"
+        aria-live="polite"
+        aria-label="در حال بارگذاری"
+      >
+        <div class="sk-head" aria-hidden="true">
+          <span class="sk-bar sk-logo"></span>
+          <span class="sk-bar sk-nav"></span>
+          <span class="sk-bar sk-btn"></span>
+        </div>
+        <div class="sk-hero" aria-hidden="true">
+          <div class="sk-lines">
+            <span class="sk-bar sk-title"></span>
+            <span class="sk-bar sk-title short"></span>
+            <span class="sk-bar sk-text"></span>
+            <span class="sk-bar sk-text short"></span>
+            <div class="sk-actions">
+              <span class="sk-bar sk-btn"></span>
+              <span class="sk-bar sk-btn"></span>
+            </div>
+          </div>
+          <span class="sk-bar sk-art"></span>
+        </div>
+        <div class="sk-cards" aria-hidden="true">
+          <span class="sk-bar sk-card"></span>
+          <span class="sk-bar sk-card"></span>
+          <span class="sk-bar sk-card"></span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
