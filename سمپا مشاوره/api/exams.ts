@@ -1,0 +1,234 @@
+import { Router, raw } from "express";
+import { z } from "zod";
+import { access, ApiError, db, handle, line, oid, Req, text } from "./db";
+import { feature, level } from "./billing";
+import { score, sheet } from "../academic";
+export const exams = Router(),
+  library = Router();
+export async function examIndexes() {
+  await db("results").createIndex({ student: 1, coach: 1, at: -1 });
+  await db("results").createIndex(
+    { student: 1, paper: 1 },
+    { unique: true, partialFilterExpression: { paper: { $type: "objectId" } } },
+  );
+  await db("files").createIndex({ student: 1, coach: 1, at: -1 });
+}
+const resource = z.object({
+  kind: z.enum(["منبع", "بودجه‌بندی", "آزمون"]),
+  title: line,
+  date: z.string().max(40),
+  body: text,
+  items: sheet.optional(),
+});
+library.post(
+  "/",
+  handle(async (req: Req, res) => {
+    const entry = resource.parse(req.body);
+    if ((entry.kind === "آزمون") !== !!entry.items)
+      throw new ApiError(400, "سؤالات آزمون را بررسی کن.");
+    await db("resources").insertOne({
+      ...entry,
+      at: new Date(),
+      createdBy: req.user!.id,
+    });
+    res.json({ ok: true });
+  }),
+);
+library.post(
+  "/archive",
+  handle(async (req, res) => {
+    await db("resources").updateOne(
+      { _id: oid(req.body.key) },
+      { $set: { hidden: true } },
+    );
+    res.json({ ok: true });
+  }),
+);
+export const catalog = handle(async (_, res) =>
+  res.json(
+    await db("resources")
+      .find(
+        { hidden: { $ne: true } },
+        { projection: { items: 0, createdBy: 0 } },
+      )
+      .sort({ at: -1 })
+      .limit(150)
+      .toArray(),
+  ),
+);
+exams.get(
+  "/:sid",
+  handle(async (req: Req, res) => {
+    const { student, coach } = await access(req.user!.id, req.params.sid);
+    const query = { student, coach };
+    const results = await db("results")
+      .find(query, { projection: { answers: 0 } })
+      .sort({ at: -1 })
+      .limit(30)
+      .toArray();
+    const files = await db("files")
+      .find(query, { projection: { bytes: 0 } })
+      .sort({ at: -1 })
+      .limit(20)
+      .toArray();
+    res.json({ results, files, level: await level(student) });
+  }),
+);
+exams.get(
+  "/:sid/test/:paper",
+  handle(async (req: Req, res) => {
+    const { student } = await access(req.user!.id, req.params.sid, "student");
+    await feature(student, 3);
+    const paper = await db("resources").findOne(
+      { _id: oid(req.params.paper), hidden: { $ne: true }, kind: "آزمون" },
+      { projection: { "items.answer": 0, "items.explanation": 0 } },
+    );
+    if (!paper) throw new ApiError(404, "آزمون در دسترس نیست.");
+    res.json({ title: paper.title, items: paper.items });
+  }),
+);
+exams.post(
+  "/:sid/submit",
+  handle(async (req: Req, res) => {
+    const { student, coach } = await access(
+      req.user!.id,
+      req.params.sid,
+      "student",
+    );
+    await feature(student, 3);
+    const paper = oid(req.body.paper);
+    const test = await db("resources").findOne({
+      _id: paper,
+      hidden: { $ne: true },
+      kind: "آزمون",
+    });
+    if (!test) throw new ApiError(404, "آزمون در دسترس نیست.");
+    const answers = z
+      .array(z.number().int().min(0).max(4))
+      .length(test.items.length)
+      .parse(req.body.answers);
+    const result = score(test.items, answers);
+    await db("results").insertOne({
+      student,
+      coach,
+      at: new Date(),
+      title: test.title,
+      paper,
+      answers,
+      ...result,
+    });
+    res.json(result);
+  }),
+);
+exams.get(
+  "/:sid/review/:key",
+  handle(async (req: Req, res) => {
+    const { student, coach } = await access(req.user!.id, req.params.sid);
+    const result = await db("results").findOne({
+      student,
+      coach,
+      _id: oid(req.params.key),
+    });
+    if (!result?.paper) throw new ApiError(404, "پاسخ‌نامه پیدا نشد.");
+    const paper = await db("resources").findOne({ _id: result.paper });
+    res.json({ items: paper!.items, answers: result.answers });
+  }),
+);
+// External answer sheets require an explicit answer key. No difficulty or timing is inferred.
+exams.post(
+  "/:sid/external",
+  handle(async (req: Req, res) => {
+    const { student, coach } = await access(req.user!.id, req.params.sid);
+    const { title, subject, topic, difficulty, answers, key } = z
+      .object({
+        title: line,
+        subject: line,
+        topic: line,
+        difficulty: z.enum(["آسان", "متوسط", "سخت"]),
+        answers: z.string().regex(/^[0-4]{1,200}$/),
+        key: z.string().regex(/^[1-4]{1,200}$/),
+      })
+      .parse(req.body);
+    if (key.length !== answers.length)
+      throw new ApiError(400, "تعداد پاسخ‌ها با کلید برابر نیست.");
+    const result = score(
+      [...key].map((k) => ({
+        subject,
+        topic,
+        difficulty,
+        prompt: "",
+        explanation: "",
+        options: [],
+        answer: +k,
+      })),
+      [...answers].map(Number),
+    );
+    await db("results").insertOne({
+      student,
+      coach,
+      at: new Date(),
+      title,
+      ...result,
+    });
+    res.json(result);
+  }),
+);
+exams.post(
+  "/:sid/file",
+  raw({ limit: "5mb", type: ["application/pdf", "image/jpeg", "image/png"] }),
+  handle(async (req: Req, res) => {
+    const { student, coach } = await access(
+      req.user!.id,
+      req.params.sid,
+      "student",
+    );
+    const bytes = req.body,
+      mime = req.get("Content-Type");
+    if (
+      !Buffer.isBuffer(bytes) ||
+      !(
+        (mime === "application/pdf" &&
+          bytes.subarray(0, 5).toString() === "%PDF-") ||
+        (mime === "image/png" &&
+          bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") ||
+        (mime === "image/jpeg" &&
+          bytes.subarray(0, 3).toString("hex") === "ffd8ff")
+      )
+    )
+      throw new ApiError(400, "فایل کارنامه معتبر نیست.");
+    if (!coach || (await db("files").countDocuments({ student })) >= 20)
+      throw new ApiError(409, "سقف کارنامه‌ها پر شده یا مشاور مشخص نیست.");
+    await db("files").insertOne({
+      student,
+      coach,
+      at: new Date(),
+      bytes,
+      mime,
+    });
+    res.json({ ok: true });
+  }),
+);
+exams.get(
+  "/:sid/file/:key",
+  handle(async (req: Req, res) => {
+    const { student, coach } = await access(req.user!.id, req.params.sid);
+    const f = await db("files").findOne({
+      _id: oid(req.params.key),
+      student,
+      coach,
+    });
+    if (!f) throw new ApiError(404, "کارنامه در دسترس نیست.");
+    res
+      .set("Content-Security-Policy", "sandbox; default-src 'none'")
+      .attachment("report." + f.mime.split("/")[1])
+      .send(Buffer.from(f.bytes.buffer));
+  }),
+);
+exams.post(
+  "/:sid/remove",
+  handle(async (req: Req, res) => {
+    const { student } = await access(req.user!.id, req.params.sid, "student");
+    await db("files").deleteOne({ _id: oid(req.body.key), student });
+    res.json({ ok: true });
+  }),
+);

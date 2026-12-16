@@ -1,0 +1,212 @@
+import { Router } from "express";
+import { z } from "zod";
+import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
+import { db, access, oid, id, Req, handle, ApiError, line } from "./db";
+const tier = z.enum(["base", "smart", "all"]);
+const format = z.object({
+  tier,
+  amount: z.number().int().positive().max(1000000000),
+  share: z.number().int().min(0).max(100),
+  days: z.number().int().min(1).max(366),
+  enabled: z.boolean(),
+});
+export const billing = Router(),
+  finance = Router();
+export async function financeIndexes() {
+  await db("offers").createIndex({ tier: 1 }, { unique: true });
+  await db("orders").createIndex({ number: 1 }, { unique: true });
+  await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
+  await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
+}
+export async function level(student: string) {
+  const live = await db("orders")
+    .find({ student, paid: true, until: { $gt: new Date() } })
+    .toArray();
+  return live.some((d) => d.tier === "all")
+    ? 3
+    : live.some((d) => d.tier === "smart")
+      ? 2
+      : live.length
+        ? 1
+        : 0;
+}
+export async function feature(student: string, n: number) {
+  if ((await level(student)) < n)
+    throw new ApiError(403, "اشتراک مناسب این قابلیت فعال نیست.");
+}
+const signature = (s: string) =>
+  createHmac("sha256", process.env.CONSULT_PAYMENT_SECRET!)
+    .update(s)
+    .digest("hex");
+const gateway = () =>
+  !!(
+    process.env.CONSULT_PAYMENT_SECRET &&
+    process.env.CONSULT_PAYMENT_SECRET.length >= 32 &&
+    process.env.CONSULT_CHECKOUT_URL?.startsWith("https://")
+  );
+export const callback = handle(async (req, res) => {
+  if (!gateway()) throw new ApiError(503, "درگاه فعال نیست.");
+  const { number, amount, ref } = z
+    .object({
+      number: z.string().uuid(),
+      amount: z.number().int().positive(),
+      ref: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+    })
+    .parse(req.body);
+  const mac = Buffer.from(signature(["paid", number, amount, ref].join(".")));
+  const header = Buffer.from(req.get("x-sampa-signature") || "");
+  if (header.length !== mac.length || !timingSafeEqual(mac, header))
+    throw new ApiError(403, "امضای نامعتبر");
+  const order = await db("orders").findOne({ number, amount });
+  if (!order) throw new ApiError(400, "مغایرت سفارش");
+  if (!order.paid)
+    await db("orders").updateOne(
+      { number, paid: false },
+      {
+        $set: {
+          paid: true,
+          at: new Date(),
+          ref,
+          until: new Date(Date.now() + order.days * 86400000),
+        },
+      },
+    );
+  if (!(await db("orders").findOne({ number, ref, paid: true })))
+    throw new ApiError(409, "سفارش قبلاً پردازش شده است.");
+  res.json({ ok: true });
+});
+billing.get(
+  "/",
+  handle(async (req: Req, res) => {
+    const uid = req.user!.id;
+    const offers = await db("offers")
+      .find({ enabled: true }, { projection: { share: 0 } })
+      .toArray();
+    const orders = await db("orders")
+      .find(
+        { $or: [{ student: uid }, { coach: uid, paid: true }] },
+        { projection: { ref: 0, number: 0 } },
+      )
+      .sort({ at: -1 })
+      .limit(100)
+      .toArray();
+    res.json({ offers, orders, on: gateway(), level: await level(uid) });
+  }),
+);
+billing.post(
+  "/order",
+  handle(async (req: Req, res) => {
+    if (!gateway()) throw new ApiError(503, "درگاه فعال نیست.");
+    const student = req.user!.id,
+      { coach } = await access(student, student, "student");
+    const offer = await db("offers").findOne({
+      tier: tier.parse(req.body.tier),
+      enabled: true,
+    });
+    if (!coach || !offer) throw new ApiError(400, "مشاور و طرح فعال لازم است.");
+    if (await level(student))
+      throw new ApiError(
+        409,
+        "تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.",
+      );
+    const { days, amount, share, tier: plan } = offer;
+    const number = randomUUID();
+    await db("orders").insertOne({
+      student,
+      coach,
+      at: new Date(),
+      tier: plan,
+      days,
+      amount,
+      payout: Math.floor((amount * share) / 100),
+      number,
+      paid: false,
+    });
+    const target = new URL(process.env.CONSULT_CHECKOUT_URL!);
+    target.searchParams.set("number", number);
+    target.searchParams.set("amount", String(amount));
+    target.searchParams.set(
+      "signature",
+      signature("order." + number + "." + amount),
+    );
+    res.json({ url: target.href });
+  }),
+);
+finance.get(
+  "/",
+  handle(async (req, res) => {
+    const before = req.query.before ? oid(req.query.before) : undefined;
+    const orders = await db("orders")
+      .find(before ? { _id: { $lt: before } } : {}, { projection: { by: 0 } })
+      .sort({ _id: -1 })
+      .limit(501)
+      .toArray();
+    res.json({
+      offers: await db("offers").find().toArray(),
+      orders: orders.slice(0, 500),
+      next: orders.length > 500 ? orders[499]._id : null,
+    });
+  }),
+);
+finance.post(
+  "/offer",
+  handle(async (req, res) => {
+    const data = format.parse(req.body);
+    await db("offers").updateOne(
+      { tier: data.tier },
+      { $set: data },
+      { upsert: true },
+    );
+    res.json({ ok: true });
+  }),
+);
+finance.post(
+  "/grant",
+  handle(async (req: Req, res) => {
+    const {
+      student,
+      days,
+      tier: t,
+    } = z
+      .object({ student: id, days: format.shape.days, tier })
+      .parse(req.body);
+    const record = await db("cases").findOne({ student });
+    if (!record?.coach) throw new ApiError(400, "ابتدا مشاور تعیین شود.");
+    await db("orders").insertOne({
+      student,
+      coach: record.coach,
+      number: randomUUID(),
+      by: req.user!.id,
+      tier: t,
+      days,
+      paid: true,
+      amount: 0,
+      payout: 0,
+      at: new Date(),
+      until: new Date(Date.now() + days * 86400000),
+    });
+    res.json({ ok: true });
+  }),
+);
+finance.post(
+  "/settle",
+  handle(async (req: Req, res) => {
+    const { matchedCount } = await db("orders").updateOne(
+      {
+        _id: oid(req.body.order),
+        paid: true,
+        payout: { $gt: 0 },
+        settled: { $exists: false },
+      },
+      {
+        $set: {
+          settled: new Date(),
+          receipt: line.parse(req.body.receipt),
+          by: req.user!.id,
+        },
+      },
+    );
+    if (!matchedCount) throw new ApiError(409, "وضعیت تسویه را بررسی کنید.");
+    res.json({ ok: true });
+  }),
+);

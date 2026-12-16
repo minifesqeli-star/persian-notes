@@ -1,0 +1,371 @@
+import { useEffect, useState } from "react";
+import { api, fa, Field, Form, Modal, digits, token } from "./ui";
+import { Context } from "./types";
+import { Question, Result, sheet } from "../academic";
+type Resource = {
+  title: string;
+  kind: string;
+  body: string;
+  date: string;
+  _id: string;
+};
+type Scores = {
+  results: Result[];
+  files: { at: string; _id: string }[];
+  level: number;
+};
+type Review = { items: Question[]; answers: number[] };
+export function Library({
+  admin = false,
+  start,
+}: {
+  admin?: boolean;
+  start?: (r: Resource) => void;
+}) {
+  const [entries, set] = useState<Resource[]>([]),
+    [error, fail] = useState(""),
+    [mode, pick] = useState("منبع");
+  const load = async () => set(await api("catalog"));
+  useEffect(() => {
+    load().catch((e) => fail(e.message));
+  }, []);
+  return (
+    <details className="panel">
+      <summary>منابع، بودجه‌بندی و بانک آزمون</summary>
+      {admin && (
+        <Form
+          label="انتشار"
+          save={async (v, f) => {
+            const items =
+              mode === "آزمون" ? sheet.parse(JSON.parse(v.items)) : undefined;
+            await api("admin/library", { ...v, kind: mode, items });
+            await load();
+            f.reset();
+            pick("منبع");
+          }}
+        >
+          <label>
+            نوع
+            <select value={mode} onChange={(e) => pick(e.target.value)}>
+              {["منبع", "بودجه‌بندی", "آزمون"].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+          <Field name="title" label="عنوان" />
+          <Field name="date" label="تاریخ شمسی" optional max={40} />
+          <Field name="body" label="توضیحات و سرفصل‌ها" type="area" optional />
+          {mode === "آزمون" && (
+            <label>
+              سؤالات دارای مجوز، آرایه JSON
+              <textarea
+                required
+                name="items"
+                dir="ltr"
+                placeholder={
+                  '[{"prompt":"...","options":["الف","ب","ج","د"],"subject":"زیست","topic":"ژنتیک","difficulty":"متوسط","answer":2,"explanation":"..."}]'
+                }
+              />
+            </label>
+          )}
+        </Form>
+      )}
+      {error && <p>{error}</p>}
+      {!entries.length && <p>هنوز محتوایی منتشر نشده.</p>}
+      {entries.map((r) => (
+        <details key={r._id}>
+          <summary>
+            {r.kind} • {r.title} {r.date}
+          </summary>
+          <p>{r.body}</p>
+          {admin ? (
+            <button
+              onClick={async () => {
+                try {
+                  await api("admin/library/archive", { key: r._id });
+                  await load();
+                } catch (e) {
+                  fail(String(e));
+                }
+              }}
+            >
+              بایگانی
+            </button>
+          ) : (
+            start &&
+            r.kind === "آزمون" && (
+              <button onClick={() => start(r)}>شروع آزمون جامع</button>
+            )
+          )}
+        </details>
+      ))}
+    </details>
+  );
+}
+export function Exams({ ctx }: { ctx: Context }) {
+  const { s, coach, base, reload, notify } = ctx,
+    path = "exams/" + s.student,
+    advisor = "advisor/" + s.student;
+  const [data, set] = useState<Scores>(),
+    [error, fail] = useState(""),
+    [ai, answer] = useState(""),
+    [allowed, allow] = useState(!!s.ai),
+    [paper, test] = useState<{
+      title: string;
+      key: string;
+      items: Question[];
+    }>(),
+    [review, show] = useState<Review>();
+  const load = async () => set(await api(path));
+  useEffect(() => {
+    load().catch((e) => fail(e.message));
+  }, []);
+  if (!data) return <p>{error || "دریافت آزمون‌ها…"}</p>;
+  async function start(r: Resource) {
+    try {
+      test({ ...(await api(path + "/test/" + r._id)), key: r._id });
+    } catch (e) {
+      notify(String(e));
+    }
+  }
+  return (
+    <>
+      <Library start={coach ? undefined : start} />
+      {paper && (
+        <Modal title={paper.title} close={() => test(undefined)}>
+          <Form
+            label="ثبت نهایی پاسخ‌ها"
+            save={async (v) => {
+              await api(path + "/submit", {
+                paper: paper.key,
+                answers: paper.items.map((_, i) => +v[i]),
+              });
+              test(undefined);
+              await load();
+            }}
+          >
+            {paper.items.map((q, i) => (
+              <label key={i}>
+                {fa(i + 1)}. {q.prompt}
+                <select name={String(i)}>
+                  <option value="0">بدون پاسخ</option>
+                  {q.options.map((o, j) => (
+                    <option value={j + 1} key={j}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </Form>
+        </Modal>
+      )}
+      {review && (
+        <Modal title="بررسی پاسخ‌ها" close={() => show(undefined)}>
+          {review.items.map((q, i) => (
+            <div key={i}>
+              <b>{q.prompt}</b>
+              <p>پاسخ من • {q.options[review.answers[i] - 1] || "نزده"}</p>
+              <p>پاسخ صحیح • {q.options[q.answer - 1]}</p>
+              <p>{q.explanation}</p>
+            </div>
+          ))}
+        </Modal>
+      )}
+      <details className="panel">
+        <summary>ثبت پاسخ‌نامه و کلید یک مبحث</summary>
+        <p>
+          گزینه‌های ۱ تا ۴ را به‌ترتیب بنویس. برای سؤال نزده صفر بگذار. این
+          تحلیل با نمرهٔ منفی یک‌سوم انجام می‌شود.
+        </p>
+        <Form
+          label="محاسبه و ثبت"
+          save={async (v, f) => {
+            await api(path + "/external", {
+              ...v,
+              answers: digits(v.answers).replace(/\s/g, ""),
+              key: digits(v.key).replace(/\s/g, ""),
+            });
+            f.reset();
+            await load();
+          }}
+        >
+          <Field name="title" label="نام آزمون و تاریخ" />
+          <div className="pair">
+            <Field name="subject" label="درس" />
+            <Field name="topic" label="مبحث" />
+          </div>
+          <label>
+            سطح اعلام‌شده برای مجموعه
+            <select name="difficulty">
+              <option>آسان</option>
+              <option>متوسط</option>
+              <option>سخت</option>
+            </select>
+          </label>
+          <Field name="answers" label="گزینه‌های انتخابی" max={200} />
+          <Field name="key" label="کلید صحیح" max={200} />
+        </Form>
+      </details>
+      <details className="panel">
+        <summary>فایل کارنامه • {fa(data.files.length)}</summary>
+        <p>
+          فایل برای بررسی مشاور نگهداری می‌شود. برای تحلیل عددی، پاسخ‌ها را هم
+          ثبت کن.
+        </p>
+        {!coach && (
+          <Form
+            label="ارسال برای مشاور"
+            save={async (_, f) => {
+              const file = new FormData(f).get("file") as File;
+              if (file.size > 5 * 1024 ** 2) throw Error("حداکثر ۵ مگابایت");
+              const r = await fetch("/api/" + path + "/file", {
+                method: "POST",
+                headers: {
+                  Authorization: "Bearer " + sessionStorage.getItem(token),
+                },
+                body: file,
+              });
+              if (!r.ok) throw Error((await r.json()).error);
+              f.reset();
+              await load();
+            }}
+          >
+            <input
+              type="file"
+              name="file"
+              required
+              accept="image/jpeg,image/png,application/pdf"
+            />
+          </Form>
+        )}
+        {data.files.map((f) => (
+          <div className="row" key={f._id}>
+            <button
+              onClick={async () => {
+                try {
+                  const r = await fetch("/api/" + path + "/file/" + f._id, {
+                    headers: {
+                      Authorization: "Bearer " + sessionStorage.getItem(token),
+                    },
+                  });
+                  if (!r.ok) throw Error("دریافت نشد");
+                  const b = await r.blob();
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(b);
+                  a.download = "report." + b.type.split("/")[1];
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+                } catch (e) {
+                  notify(String(e));
+                }
+              }}
+            >
+              دریافت {new Date(f.at).toLocaleDateString("fa-IR")}
+            </button>
+            {!coach && (
+              <button
+                onClick={async () => {
+                  if (confirm("فایل حذف شود؟")) {
+                    await api(path + "/remove", { key: f._id });
+                    await load();
+                  }
+                }}
+              >
+                حذف
+              </button>
+            )}
+          </div>
+        ))}
+      </details>
+      {data.results.map((r) => (
+        <details className="panel" key={r._id}>
+          <summary>
+            {r.title} • {fa(r.percent)}٪
+          </summary>
+          <p>
+            {fa(r.correct)} درست • {fa(r.wrong)} غلط • {fa(r.blank)} نزده
+          </p>
+          {r.rows.map((row) => (
+            <p key={row.number}>
+              {fa(row.number)} • {row.subject}، {row.topic} • {row.difficulty} •{" "}
+              {row.status}
+            </p>
+          ))}
+          {r.paper && (
+            <button
+              onClick={async () => {
+                try {
+                  show(await api(path + "/review/" + r._id));
+                } catch (e) {
+                  notify(String(e));
+                }
+              }}
+            >
+              پاسخ تشریحی
+            </button>
+          )}
+        </details>
+      ))}
+      <details className="panel">
+        <summary>دستیار تحصیلی سمپا</summary>
+        {!coach && (
+          <>
+            <p>
+              با اجازهٔ تو، خلاصه گزارش‌ها، مباحث، نتیجهٔ سؤال‌ها و متن درخواست
+              برای ارائه‌دهندهٔ هوش مصنوعی ارسال می‌شود. اطلاعات شخصی را در متن
+              وارد نکن.
+            </p>
+            <button
+              onClick={async () => {
+                try {
+                  await api(advisor + "/consent", { allow: !allowed });
+                  allow(!allowed);
+                } catch (e) {
+                  notify(String(e));
+                }
+              }}
+            >
+              {allowed ? "لغو اجازه" : "اجازهٔ تحلیل داده‌های درسی"}
+            </button>
+          </>
+        )}
+        {data.level < 2 ? (
+          <p>این قابلیت با طرح هوشمند یا جامع فعال می‌شود.</p>
+        ) : (
+          <Form
+            label={coach ? "پیش‌نویس تحلیل" : "پرسش از دستیار"}
+            save={async (v) =>
+              answer(
+                (
+                  await api(advisor, {
+                    operation: coach ? "analysis" : "help",
+                    prompt: v.prompt,
+                  })
+                ).body,
+              )
+            }
+          >
+            <Field name="prompt" label="درخواست" type="area" optional={coach} />
+          </Form>
+        )}
+        {ai &&
+          (coach ? (
+            <Form
+              key={ai}
+              label="تأیید و ارسال برای دانش‌آموز"
+              save={async (v) => {
+                await api(base + "/event", { kind: "analysis", body: v.body });
+                answer("");
+                await reload();
+              }}
+            >
+              <Field name="body" label="بازبینی مشاور" type="area" value={ai} />
+            </Form>
+          ) : (
+            <p>{ai}</p>
+          ))}
+      </details>
+    </>
+  );
+}

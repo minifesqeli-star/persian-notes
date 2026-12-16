@@ -1,0 +1,802 @@
+import { PdfButton } from "./PdfButton";
+import { catchUp, conflicts } from "../plan";
+import { useEffect, useRef, useState } from "react";
+import {
+  blank,
+  dayString,
+  parseDate,
+  when,
+  sessions,
+  times,
+  Plan,
+  schema,
+  Cell,
+  publishable,
+  cell,
+} from "../plan";
+import { Modal, Form, Field, api, fa } from "./ui";
+import { Context } from "./types";
+const subjects = [
+  "زیست‌شناسی",
+  "شیمی",
+  "فیزیک",
+  "ریاضی",
+  "زمین‌شناسی",
+  "حسابان",
+  "هندسه",
+  "گسسته",
+  "آمار",
+  "فارسی",
+  "عربی",
+  "دینی",
+  "زبان انگلیسی",
+  "تاریخ",
+  "جغرافیا",
+  "اقتصاد",
+  "فلسفه",
+  "منطق",
+  "جامعه‌شناسی",
+  "روان‌شناسی",
+  "سلامت",
+];
+function download(href: string, name: string) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  a.click();
+}
+export function Planner({ s, data, name, base, notify, reload }: Context) {
+  const [p, set] = useState<Plan>(() =>
+    data.draft ? schema.parse(data.draft.plan) : blank(s.name, s.grade, name),
+  );
+  const [day, select] = useState(0),
+    [key, edit] = useState(""),
+    [modal, open] = useState(""),
+    [status, statusText] = useState(""),
+    [preview, display] = useState(false),
+    [selected, choose] = useState<string[]>([]),
+    [clip, copy] = useState<Cell>();
+  const rev = useRef(data.draft?.rev || 0),
+    saved = useRef(p),
+    undo = useRef<Plan[]>([]),
+    redo = useRef<Plan[]>([]),
+    queue = useRef(Promise.resolve()),
+    active = useRef(true);
+  const ts = times(p),
+    all = sessions(p),
+    dates = Array.from({ length: p.weeksCount * 7 }, (_, i) =>
+      when(p.startDate, i),
+    );
+  const backlog = data.current
+    ? sessions(data.current.plan).filter((task) =>
+        data.reports.some(
+          (r) =>
+            r.version === data.current?._id && r.key === task.key && !r.done,
+        ),
+      )
+    : [];
+  function change(fn: (x: Plan) => void) {
+    const next = structuredClone(p);
+    fn(next);
+    undo.current = [...undo.current.slice(-39), p];
+    redo.current = [];
+    set(next);
+    statusText("ذخیره نشده");
+  }
+  function replace(v: Plan) {
+    change((x) => Object.assign(x, v));
+    select(0);
+    choose([]);
+  }
+  function move(a: Plan[], b: Plan[]) {
+    const v = a.pop();
+    if (v) {
+      b.push(p);
+      set(v);
+      select(0);
+      choose([]);
+    }
+  }
+  function save(mode: "draft" | "publish" | "template") {
+    queue.current = queue.current
+      .then(async () => {
+        if (mode === "draft" && saved.current === p) return;
+        statusText("در حال ذخیره…");
+        const r = await api(base + "/plan", {
+          plan: p,
+          rev: rev.current,
+          mode,
+        });
+        if (mode !== "template") {
+          rev.current = r.rev;
+          saved.current = p;
+        }
+        if (active.current) {
+          statusText(
+            mode === "publish"
+              ? "منتشر شد"
+              : mode === "draft"
+                ? "ذخیره شد"
+                : "قالب ذخیره شد",
+          );
+          if (mode !== "draft") await reload();
+        }
+      })
+      .catch((e) => statusText(e.message));
+    return queue.current;
+  }
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (saved.current === p) return;
+    const timer = setTimeout(() => save("draft"), 600);
+    const warn = (e: BeforeUnloadEvent) => {
+      if (saved.current !== p) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [p]);
+  useEffect(
+    () => () => {
+      if (!active.current && saved.current !== p) void save("draft");
+    },
+    [p],
+  );
+  const current = p.cells[key] || cell.parse({});
+  function apply(v?: Cell) {
+    change((x) => {
+      for (const k of new Set([...selected, key]))
+        if (v) x.cells[k] = v;
+        else delete x.cells[k];
+    });
+    edit("");
+    choose([]);
+  }
+  function copyDay(a: number, b: number, x: Plan) {
+    p.parts.forEach((_, i) => {
+      const v = p.cells[a + "_" + i];
+      if (v) x.cells[b + "_" + i] = v;
+      else delete x.cells[b + "_" + i];
+    });
+  }
+  function load(v: Plan) {
+    replace({
+      ...v,
+      meta: { ...v.meta, student: s.name, grade: s.grade, counselor: name },
+    });
+  }
+  async function png() {
+    const el = document.querySelector<HTMLElement>(".sheet")!;
+    el.classList.add("capture");
+    try {
+      await document.fonts.ready;
+      const { toPng } = await import("html-to-image");
+      download(
+        await toPng(el, {
+          pixelRatio: 1.5,
+          backgroundColor: getComputedStyle(el).backgroundColor,
+        }),
+        "sampa.png",
+      );
+    } catch {
+      notify("ساخت تصویر ممکن نشد. خروجی چاپ را امتحان کن.");
+    } finally {
+      el.classList.remove("capture");
+    }
+  }
+  return (
+    <div className="stack planner">
+      <div className="row split">
+        <h2>برنامه‌ساز</h2>
+        <small role="status">{status}</small>
+        <div className="row">
+          {!preview && (
+            <>
+              <button onClick={() => open("تنظیم برنامه")}>تنظیم برنامه</button>
+              <button onClick={() => open("ابزارها")}>ابزارها</button>
+              <button
+                disabled={!undo.current.length}
+                onClick={() => move(undo.current, redo.current)}
+              >
+                واگرد
+              </button>
+              <button
+                disabled={!redo.current.length}
+                onClick={() => move(redo.current, undo.current)}
+              >
+                بازانجام
+              </button>
+            </>
+          )}
+          <PdfButton plan={p} />
+          <button onClick={() => display(!preview)}>
+            {preview ? "ویرایش" : "پیش‌نمایش"}
+          </button>
+          {preview ? (
+            <>
+              <button onClick={() => window.print()}>چاپ</button>
+              <button onClick={png}>تصویر PNG</button>
+            </>
+          ) : (
+            <button className="primary" onClick={() => open("انتشار برنامه")}>
+              انتشار
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="row">
+        <b>{fa(all.length)} پارت</b>·{" "}
+        {fa(
+          all
+            .filter((v) => v.categoryId !== "rest")
+            .reduce((a, c) => a + c.duration, 0),
+        )}{" "}
+        دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
+        {Array.from(new Set(all.map((v) => v.subject)))
+          .filter(Boolean)
+          .map((sub) => (
+            <small className="tag" key={sub}>
+              {sub}{" "}
+              {fa(
+                all
+                  .filter((v) => v.subject === sub)
+                  .reduce((a, c) => a + c.duration, 0),
+              )}{" "}
+              دقیقه
+            </small>
+          ))}
+      </div>
+      {publishable(p) && <small>{publishable(p)}</small>}
+      {!preview && (
+        <div className="row">
+          <select
+            className="mini"
+            aria-label="روز"
+            value={day}
+            onChange={(e) => select(+e.target.value)}
+          >
+            {dates.map((d, i) => (
+              <option value={i} key={i}>
+                {d.caption}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() =>
+              change((x) => {
+                x.blocked = p.blocked.includes(day)
+                  ? p.blocked.filter((d) => d !== day)
+                  : [...p.blocked, day];
+              })
+            }
+          >
+            {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
+          </button>
+          <button onClick={() => open("زمان کلاس")}>زمان کلاس</button>
+          <button onClick={() => open("کپی روز")}>کپی روز</button>
+          {p.weeksCount === 2 && (
+            <button
+              onClick={() => {
+                if (confirm("هفته دوم با هفته اول جایگزین شود؟"))
+                  change((x) => {
+                    for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
+                  });
+              }}
+            >
+              تکرار هفته
+            </button>
+          )}
+          {selected.length > 0 && (
+            <button onClick={() => choose([])}>
+              لغو انتخاب ({fa(selected.length)})
+            </button>
+          )}
+          {clip && (
+            <button onClick={() => copy(undefined)}>پاک‌کردن حافظهٔ کپی</button>
+          )}
+        </div>
+      )}
+      <div className="tableBox">
+        <div className={"sheet " + (preview ? "preview" : "")}>
+          <h3>
+            {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
+            {p.meta.counselor}
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>روز</th>
+                {ts.map((t, i) => (
+                  <th key={i}>
+                    پارت {fa(i + 1)}
+                    <br />
+                    <bdi>{t.range}</bdi>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dates.map((d, i) => (
+                <tr className={day === i ? "focusDay" : ""} key={i}>
+                  <th>
+                    <button
+                      disabled={preview}
+                      onClick={() => {
+                        select(i);
+                        open("اصلاح تاریخ");
+                      }}
+                    >
+                      {d.caption}
+                    </button>
+                  </th>
+                  {p.blocked.includes(i) ? (
+                    <td colSpan={p.parts.length}>تعطیل</td>
+                  ) : (
+                    ts.map((t, j) => {
+                      const k = i + "_" + j,
+                        c = p.cells[k],
+                        cat = p.categories.find((a) => a.id === c?.categoryId);
+                      return (
+                        <td
+                          key={k}
+                          className={
+                            selected.includes(k)
+                              ? "chosen"
+                              : conflicts(p, i, j)
+                                ? "busy"
+                                : ""
+                          }
+                        >
+                          {!preview && (
+                            <input
+                              type="checkbox"
+                              aria-label={"انتخاب " + k}
+                              checked={selected.includes(k)}
+                              onChange={() =>
+                                choose(
+                                  selected.includes(k)
+                                    ? selected.filter((v) => v !== k)
+                                    : [...selected, k],
+                                )
+                              }
+                            />
+                          )}
+                          <button
+                            disabled={preview}
+                            draggable={!!c && !preview}
+                            onDragStart={(e) =>
+                              e.dataTransfer.setData("text/plain", k)
+                            }
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              const from = e.dataTransfer.getData("text/plain");
+                              if (!preview && p.cells[from] && from !== k)
+                                change((x) => {
+                                  x.cells[k] = p.cells[from];
+                                  if (c) x.cells[from] = c;
+                                  else delete x.cells[from];
+                                });
+                            }}
+                            aria-label={"پارت " + (j + 1) + " " + d.caption}
+                            onClick={() => edit(k)}
+                          >
+                            <small className="phoneTime" dir="ltr">
+                              {t.range}
+                            </small>
+                            {c ? (
+                              <>
+                                <b>{c.subject}</b>
+                                <span>{c.topic}</span>
+                                <small>
+                                  {cat?.label}{" "}
+                                  {c.testCount && " · " + c.testCount + " تست"}
+                                </small>
+                              </>
+                            ) : !preview ? (
+                              "＋"
+                            ) : (
+                              ""
+                            )}
+                          </button>
+                        </td>
+                      );
+                    })
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>{p.meta.notes}</p>
+        </div>
+      </div>
+      {key && (
+        <Modal
+          title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
+          close={() => edit("")}
+        >
+          <Form
+            save={async (v) => {
+              apply(cell.parse(v));
+            }}
+          >
+            <label>
+              درس
+              <input
+                list="subjects"
+                name="subject"
+                defaultValue={current.subject}
+              />
+              <datalist id="subjects">
+                {subjects.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </datalist>
+            </label>
+            <Field
+              name="topic"
+              label="مبحث یا صفحه"
+              value={current.topic}
+              optional
+              max={500}
+            />
+            <label>
+              نوع فعالیت
+              <select name="categoryId" defaultValue={current.categoryId}>
+                <option value="">انتخاب فعالیت</option>
+                {p.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Field
+              name="testCount"
+              label="تعداد تست"
+              value={current.testCount}
+              optional
+              max={40}
+            />
+          </Form>
+          <div className="row">
+            <button
+              onClick={() => {
+                copy(current);
+                edit("");
+              }}
+            >
+              کپی
+            </button>
+            <button disabled={!clip} onClick={() => apply(clip)}>
+              چسباندن
+            </button>
+            <button onClick={() => apply()}>پاک کردن</button>
+          </div>
+        </Modal>
+      )}
+      {modal && (
+        <Modal title={modal} close={() => open("")}>
+          {modal === "انتشار برنامه" && (
+            <>
+              <p>
+                {publishable(p) ||
+                  "این نسخه برای دانش‌آموز ارسال می‌شود. گزارش‌های قبلی در تاریخچه می‌مانند."}
+              </p>
+              <button
+                className="primary"
+                disabled={!!publishable(p)}
+                onClick={() => {
+                  open("");
+                  save("publish");
+                }}
+              >
+                تأیید انتشار
+              </button>
+            </>
+          )}
+          {modal === "زمان کلاس" && (
+            <>
+              <p>
+                {dates[day].caption} • {s.availability}
+              </p>
+              <Form
+                label="ثبت محدودیت"
+                save={async (v) => {
+                  if (v.start >= v.end)
+                    throw Error("زمان پایان باید بعد از شروع باشد.");
+                  if (p.busy.length >= 60)
+                    throw Error("ظرفیت بازه‌ها تکمیل است.");
+                  change((x) =>
+                    x.busy.push({ day, start: v.start, end: v.end }),
+                  );
+                  open("");
+                }}
+              >
+                <Field name="start" label="شروع" type="time" />
+                <Field name="end" label="پایان" type="time" />
+              </Form>
+              {p.busy.map(
+                (b, i) =>
+                  b.day === day && (
+                    <button
+                      key={i}
+                      onClick={() => change((x) => x.busy.splice(i, 1))}
+                    >
+                      حذف محدودیت {b.start} تا {b.end}
+                    </button>
+                  ),
+              )}
+            </>
+          )}
+          {modal === "کپی روز" && (
+            <Form
+              save={async (v) => {
+                change((x) => copyDay(day, Number(v.target), x));
+                open("");
+              }}
+            >
+              <label>
+                جایگزینی روز مقصد
+                <select name="target">
+                  {dates.map((d, i) => (
+                    <option value={i} key={i}>
+                      {d.caption}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </Form>
+          )}
+          {modal === "اصلاح تاریخ" && (
+            <Form
+              save={async (v) => {
+                const d = when(parseDate(v.date), -day);
+                change((x) => (x.startDate = d));
+                open("");
+              }}
+            >
+              <Field
+                name="date"
+                label="تاریخ شمسی این روز"
+                value={dayString(dates[day])}
+              />
+            </Form>
+          )}
+          {modal === "تنظیم برنامه" && (
+            <Settings
+              p={p}
+              done={(v) => {
+                replace(v);
+                open("");
+              }}
+            />
+          )}
+          {modal === "ابزارها" && (
+            <>
+              {backlog.length > 0 && (
+                <button
+                  onClick={() => {
+                    const result = catchUp(p, backlog, day);
+                    if (result.added) replace(result.plan);
+                    notify(
+                      fa(result.added) + " پارت جبرانی در پیش‌نویس قرار گرفت",
+                    );
+                    open("");
+                  }}
+                >
+                  پیشنهاد جبران {fa(backlog.length)} پارت ناتمام از روز انتخابی
+                </button>
+              )}
+              <Form
+                label="پیشنهاد پارت‌های خالی با دستیار"
+                save={async (v) => {
+                  const r = await api("advisor/" + s.student, {
+                    operation: "plan",
+                    plan: p,
+                    prompt: v.prompt,
+                  });
+                  load(schema.parse(r.plan));
+                  open("");
+                }}
+              >
+                <Field
+                  name="prompt"
+                  type="area"
+                  label="مباحث و محدودیت‌ها، بدون اطلاعات هویتی"
+                />
+              </Form>
+              <button
+                onClick={() => {
+                  save("template");
+                  open("");
+                }}
+              >
+                ذخیره قالب بدون نام دانش‌آموز
+              </button>
+              {data.templates.map((t) => (
+                <button
+                  key={t._id}
+                  onClick={async () => {
+                    try {
+                      load(await api(base + "/template/" + t._id));
+                      open("");
+                    } catch (e) {
+                      notify(String(e));
+                    }
+                  }}
+                >
+                  قالب {t.title}
+                </button>
+              ))}
+              <button
+                onClick={() =>
+                  download(
+                    "data:application/json;charset=utf-8," +
+                      encodeURIComponent(JSON.stringify(p)),
+                    "plan.json",
+                  )
+                }
+              >
+                خروجی JSON
+              </button>
+              <label>
+                ورود برنامهٔ قدیمی یا JSON
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      if (file.size > 900000) throw Error();
+                      load(schema.parse(JSON.parse(await file.text())));
+                      open("");
+                    } catch {
+                      alert("فایل برنامه معتبر نیست.");
+                    }
+                  }}
+                />
+              </label>
+              <Form
+                label="افزودن فعالیت"
+                save={async (v) => {
+                  change((x) =>
+                    x.categories.push({
+                      id: crypto.randomUUID(),
+                      label: v.cat,
+                      color: "purple",
+                      hasTest: true,
+                    }),
+                  );
+                  open("");
+                }}
+              >
+                <Field name="cat" label="دسته‌بندی جدید" />
+              </Form>
+              {p.categories.slice(11).map((c) => (
+                <button
+                  key={c.id}
+                  disabled={Object.values(p.cells).some(
+                    (a) => a.categoryId === c.id,
+                  )}
+                  onClick={() =>
+                    change(
+                      (x) =>
+                        (x.categories = x.categories.filter(
+                          (a) => a.id !== c.id,
+                        )),
+                    )
+                  }
+                >
+                  حذف {c.label}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  if (confirm("خانه‌ها پاک شوند؟"))
+                    change((x) => (x.cells = {}));
+                  open("");
+                }}
+              >
+                پاک کردن همهٔ خانه‌ها
+              </button>
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
+  const [n, set] = useState(p.parts.length);
+  return (
+    <Form
+      save={async (v) =>
+        done(
+          schema.parse({
+            ...p,
+            meta: { ...p.meta, title: v.title, notes: v.notes },
+            startDate: parseDate(v.date),
+            weeksCount: +v.weeks,
+            morningStart: v.morning,
+            eveningStart: v.evening,
+            breakMinutes: +v.gap,
+            parts: Array.from({ length: n }, (_, i) => ({
+              id: "p" + (i + 1),
+              duration: +v["part" + i],
+            })),
+          }),
+        )
+      }
+    >
+      <Field name="title" label="عنوان برنامه" value={p.meta.title} />
+      <Field
+        name="date"
+        label="تاریخ شروع شمسی (سال/ماه/روز)"
+        value={dayString(p.startDate)}
+      />
+      <label>
+        طول برنامه
+        <select name="weeks" defaultValue={p.weeksCount}>
+          <option value="1">یک هفته</option>
+          <option value="2">دو هفته</option>
+        </select>
+      </label>
+      <div className="pair">
+        <Field
+          type="time"
+          name="morning"
+          label="شروع صبح"
+          value={p.morningStart}
+        />
+        <Field
+          type="time"
+          name="evening"
+          label="شروع پارت ششم"
+          value={p.eveningStart}
+        />
+      </div>
+      <Field
+        name="gap"
+        type="number"
+        label="استراحت (دقیقه)"
+        value={p.breakMinutes}
+      />
+      <label>
+        تعداد پارت‌ها {fa(n)}
+        <input
+          type="range"
+          min="1"
+          max="14"
+          value={n}
+          onChange={(e) => set(+e.target.value)}
+        />
+      </label>
+      <div className="pair">
+        {Array.from({ length: n }, (_, i) => (
+          <Field
+            key={i}
+            name={"part" + i}
+            label={"پارت " + fa(i + 1) + " (دقیقه)"}
+            type="number"
+            value={p.parts[i]?.duration || 60}
+          />
+        ))}
+      </div>
+      <Field
+        name="notes"
+        type="area"
+        label="توصیه و اهداف"
+        value={p.meta.notes}
+        optional
+      />
+    </Form>
+  );
+}

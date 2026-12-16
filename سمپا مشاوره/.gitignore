@@ -1,0 +1,3 @@
+local-smoke.ts
+*.env
+!.env.example

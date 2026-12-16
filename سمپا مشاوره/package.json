@@ -1,0 +1,19 @@
+{
+  "name": "sampa-consulting",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k \"tsx watch api/start.ts\" \"vite\"",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test test/*.test.ts",
+    "start": "tsx api/start.ts"
+  },
+  "dependencies": {
+    "html-to-image": "1.11.13",
+    "jalaali-js": "1.2.8",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@types/jalaali-js": "1.2.0"
+  }
+}

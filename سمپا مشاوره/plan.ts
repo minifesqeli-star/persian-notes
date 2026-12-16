@@ -1,0 +1,241 @@
+import { z } from "zod";
+import jalali from "jalaali-js";
+export const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const label = z.string().max(160);
+const date = z
+  .object({
+    year: z.number().int().min(1300).max(1550),
+    month: z.number().int(),
+    day: z.number().int(),
+  })
+  .refine(
+    (d) => jalali.isValidJalaaliDate(d.year, d.month, d.day),
+    "تاریخ شمسی معتبر نیست",
+  );
+type Day = z.infer<typeof date>;
+export function today() {
+  const s = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Tehran",
+  }).format(new Date());
+  const {
+    jy: year,
+    jm: month,
+    jd: day,
+  } = jalali.toJalaali(new Date(s + "T12:00:00"));
+  return { year, month, day };
+}
+export const serial = (d: Day) => jalali.j2d(d.year, d.month, d.day);
+export function when(d: Day, i = 0) {
+  const n = serial(d) + i,
+    { jy, jm, jd } = jalali.d2j(n);
+  return {
+    year: jy,
+    month: jm,
+    day: jd,
+    caption:
+      ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"][
+        n % 7
+      ] +
+      " " +
+      jm +
+      "/" +
+      jd,
+  };
+}
+export function parseDate(s: string) {
+  const [year, month, day] = s
+    .trim()
+    .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
+    .split("/")
+    .map(Number);
+  return date.parse({ year, month, day });
+}
+export const dayString = (d: Day) => [d.year, d.month, d.day].join("/");
+export const cell = z.object({
+  subject: label.default(""),
+  categoryId: label.default(""),
+  topic: z.string().max(500).default(""),
+  testCount: z
+    .union([z.number(), z.string().max(40)])
+    .transform((v) => String(v))
+    .default(""),
+  isCustomSubject: z.boolean().optional(),
+});
+export type Cell = z.infer<typeof cell>;
+export const schema = z.object({
+  meta: z.object({
+    student: label,
+    grade: label,
+    counselor: label,
+    title: label,
+    notes: z.string().max(4000),
+  }),
+  weeksCount: z.union([z.literal(1), z.literal(2)]),
+  startDate: date,
+  morningStart: clock,
+  eveningStart: clock,
+  breakMinutes: z.number().int().min(0).max(180),
+  parts: z
+    .array(z.object({ id: label, duration: z.number().int().min(1).max(360) }))
+    .min(1)
+    .max(14),
+  categories: z
+    .array(z.object({ id: label, label, color: label, hasTest: z.boolean() }))
+    .max(80),
+  cells: z.record(z.string().regex(/^([0-9]|1[0-3])_([0-9]|1[0-3])$/), cell),
+  busy: z
+    .array(
+      z
+        .object({
+          day: z.number().int().min(0).max(13),
+          start: clock,
+          end: clock,
+        })
+        .refine((v) => v.start < v.end, "پایان باید بعد از شروع باشد"),
+    )
+    .max(60)
+    .default([]),
+  blocked: z.array(z.number().int().min(0).max(13)).default([]),
+});
+export type Plan = z.infer<typeof schema>;
+export function blank(student = "", grade = "", counselor = ""): Plan {
+  const ids = [
+    "video",
+    "textbook",
+    "handout",
+    "edu_test",
+    "mastery_test",
+    "timed_test",
+    "review_book",
+    "review_test",
+    "exam_time",
+    "exam_analysis",
+    "rest",
+  ];
+  return {
+    meta: { student, grade, counselor, title: "برنامهٔ مطالعاتی", notes: "" },
+    weeksCount: 2,
+    startDate: today(),
+    morningStart: "08:00",
+    eveningStart: "16:00",
+    breakMinutes: 15,
+    parts: Array.from({ length: 10 }, (_, i) => ({
+      id: "p" + (i + 1),
+      duration: 60,
+    })),
+    categories: [
+      "ویدیو",
+      "کتاب درسی",
+      "درسنامه",
+      "تست آموزشی",
+      "تست تسلطی",
+      "تست زمان‌دار",
+      "مرور متنی",
+      "مرور تستی",
+      "آزمون",
+      "تحلیل آزمون",
+      "استراحت",
+    ].map((label, i) => ({
+      label,
+      id: ids[i],
+      color: [
+        "purple",
+        "blue",
+        "cyan",
+        "emerald",
+        "teal",
+        "amber",
+        "indigo",
+        "orange",
+        "rose",
+        "rose",
+        "slate",
+      ][i],
+      hasTest: [3, 4, 5, 7].includes(i),
+    })),
+    cells: {},
+    blocked: [],
+    busy: [],
+  };
+}
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(-2));
+export function times(p: Plan) {
+  let m = minutes(p.morningStart);
+  const time = (v: number) =>
+    String(Math.floor(v / 60)).padStart(2, "0") +
+    ":" +
+    String(v % 60).padStart(2, "0");
+  return p.parts.map(({ duration }, i) => {
+    if (i === 5) m = Math.max(m, minutes(p.eveningStart));
+    const start = m,
+      end = m + duration;
+    m = end + p.breakMinutes;
+    return { start, end, range: time(start) + " – " + time(end) };
+  });
+}
+export const count = (c: Cell) =>
+  Number(
+    c.testCount
+      .replace(/[۰-۹]/g, (v) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(v)))
+      .match(/\d+/)?.[0] || 0,
+  );
+export function sessions(p: Plan) {
+  return Object.entries(p.cells)
+    .flatMap(([key, c]) => {
+      const [day, part] = key.split("_").map(Number);
+      return day >= p.weeksCount * 7 ||
+        !p.parts[part] ||
+        p.blocked.includes(day) ||
+        !(c.subject || c.categoryId || c.topic)
+        ? []
+        : [
+            {
+              ...c,
+              key,
+              day,
+              part,
+              duration: p.parts[part].duration,
+              tests: count(c),
+            },
+          ];
+    })
+    .sort((a, b) => a.day - b.day || a.part - b.part);
+}
+export function publishable(p: Plan) {
+  if (times(p).some((t) => t.end > 1440))
+    return "پایان پارت‌ها از نیمه‌شب گذشته. زمان‌ها را اصلاح کن.";
+  if (!sessions(p).length) return "حداقل یک پارت وارد کن.";
+  const collision = sessions(p).find((t) => conflicts(p, t.day, t.part));
+  if (collision)
+    return (
+      "تداخل با کلاس یا مدرسه در " +
+      when(p.startDate, collision.day).caption +
+      "، پارت " +
+      (collision.part + 1)
+    );
+  return "";
+}
+export function conflicts(p: Plan, day: number, part: number) {
+  const slot = times(p)[part];
+  return (
+    p.busy?.some(
+      (b) =>
+        b.day === day &&
+        minutes(b.start) < slot.end &&
+        minutes(b.end) > slot.start,
+    ) ?? false
+  );
+}
+export function catchUp(p: Plan, tasks: Cell[], from: number) {
+  const next = structuredClone(p);
+  let added = 0;
+  for (let day = from; day < p.weeksCount * 7 && added < tasks.length; day++) {
+    if (p.blocked.includes(day)) continue;
+    for (let i = 0; i < p.parts.length && added < tasks.length; i++) {
+      const k = day + "_" + i;
+      if (!next.cells[k] && !conflicts(p, day, i))
+        next.cells[k] = cell.parse(tasks[added++]);
+    }
+  }
+  return { plan: next, added };
+}
