@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import request from "supertest";
+import { randomUUID } from "node:crypto";
+test("registration, counselor assignment and isolation", async (t) => {
+  process.env.ADMIN_EMAILS = "manager@example.org";
+  const { app, init } = await import("../api/app");
+  const mongo = await MongoMemoryServer.create();
+  t.after(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+  });
+  await mongoose.connect(mongo.getUri());
+  await init();
+  const api = request(app);
+  const register = async (name: string) => {
+    const { body } = await api
+      .post("/api/auth/register")
+      .send({ name, email: name + "@example.org", password: randomUUID() })
+      .expect(201);
+    const auth = "Bearer " + body.token;
+    return {
+      id: body.user.id as string,
+      get: (p: string) => api.get("/api/" + p).set("Authorization", auth),
+      post: (p: string, b: object) =>
+        api
+          .post("/api/" + p)
+          .set("Authorization", auth)
+          .send(b),
+    };
+  };
+  const manager = await register("manager"),
+    coach = await register("coach"),
+    student = await register("student"),
+    other = await register("other");
+  await api.get("/api/desk").expect(401);
+  await other.get("admin/overview").expect(403);
+  await manager
+    .post("admin/coach", {
+      email: "coach@example.org",
+      bio: "تجربی",
+      capacity: 1,
+      active: true,
+    })
+    .expect(200);
+  await student
+    .post("profile", {
+      grade: "یازدهم",
+      goal: "پزشکی",
+      availability: "",
+      resources: "",
+      level: "",
+      consent: true,
+      preferred: coach.id,
+      coach: other.id,
+    })
+    .expect(200);
+  assert.equal((await student.get("desk")).body.cases[0].coach, "");
+  await manager
+    .post("admin/assign", { student: student.id, coach: coach.id })
+    .expect(200);
+  assert.equal((await coach.get("desk")).body.cases.length, 1);
+  assert.equal((await other.get("desk")).body.cases.length, 0);
+});

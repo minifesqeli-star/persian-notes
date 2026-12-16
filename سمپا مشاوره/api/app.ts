@@ -1,0 +1,178 @@
+import express from "express";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+import auth from "../../server/src/routes/auth.js";
+import { User } from "../../server/src/models/User.js";
+import { publicInput } from "../../server/src/middleware/publicInput.js";
+import { requireAuth, requireAdmin } from "../../server/src/middleware/auth.js";
+import { errorHandler, notFound } from "../../server/src/middleware/error.js";
+import { db, handle, Req, id, ApiError, line, text } from "./db";
+export const app = express();
+export async function init() {
+  for (const [table, key] of [
+    ["coaches", "uid"],
+    ["cases", "student"],
+  ])
+    await db(table).createIndex({ [key]: 1 }, { unique: true });
+  await db("cases").createIndex({ coach: 1 });
+}
+app.disable("x-powered-by");
+app.set("query parser", "simple");
+if (process.env.TRUSTED_PROXY_CIDRS)
+  app.set(
+    "trust proxy",
+    process.env.TRUSTED_PROXY_CIDRS.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+app.use((req, res, next) => {
+  res.set({
+    "Content-Security-Policy":
+      "default-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  if (req.path.startsWith("/api/"))
+    res.set("Cache-Control", "private, no-store");
+  next();
+});
+app.use("/api", express.json({ limit: "1mb" }), publicInput);
+app.get("/api/health", (_, res) => res.json({ ok: true }));
+app.use("/api/auth", auth);
+app.get(
+  "/api/coaches",
+  handle(async (_, res) =>
+    res.json(
+      await db("coaches")
+        .find({ active: true }, { projection: { name: 1, bio: 1, uid: 1 } })
+        .toArray(),
+    ),
+  ),
+);
+app.use("/api", requireAuth);
+app.get(
+  "/api/desk",
+  handle(async (req: Req, res) => {
+    const uid = req.user!.id;
+    const coach = await db("coaches").findOne({ uid, active: true });
+    const cases = await db("cases")
+      .find(coach ? { coach: uid } : { student: uid })
+      .sort({ updated: -1 })
+      .toArray();
+    res.json({ coach, cases });
+  }),
+);
+const profile = z.object({
+  grade: line,
+  goal: line,
+  resources: text,
+  availability: text,
+  level: text,
+  preferred: id.or(z.literal("")),
+  consent: z.literal(true),
+});
+app.post(
+  "/api/profile",
+  handle(async (req: Req, res) => {
+    const student = req.user!.id,
+      p = profile.parse(req.body);
+    if (await db("coaches").findOne({ uid: student }))
+      throw new ApiError(409, "حساب مشاور است.");
+    const user = await User.findById(student).select("name");
+    await db("cases").updateOne(
+      { student },
+      {
+        $set: { name: user!.name, ...p, updated: new Date() },
+        $setOnInsert: { coach: "", created: new Date() },
+      },
+      { upsert: true },
+    );
+    res.json({ ok: true });
+  }),
+);
+app.use("/api/admin", requireAdmin);
+app.get(
+  "/api/admin/overview",
+  handle(async (_, res) =>
+    res.json({
+      cases: await db("cases")
+        .find(
+          {},
+          {
+            projection: {
+              student: 1,
+              name: 1,
+              coach: 1,
+              grade: 1,
+              preferred: 1,
+            },
+          },
+        )
+        .toArray(),
+      coaches: await db("coaches").find().toArray(),
+    }),
+  ),
+);
+app.post(
+  "/api/admin/coach",
+  handle(async (req, res) => {
+    const { email, bio, capacity, active } = z
+      .object({
+        email: z.string().email(),
+        bio: line,
+        capacity: z.number().int().min(1).max(500),
+        active: z.boolean(),
+      })
+      .parse(req.body);
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+      blocked: { $ne: true },
+    }).select("name email");
+    if (!user || (await db("cases").findOne({ student: String(user._id) })))
+      throw new ApiError(
+        400,
+        "یک حساب ثبت‌شده بدون پروندهٔ دانش‌آموز انتخاب کنید.",
+      );
+    const uid = String(user._id);
+    await db("coaches").updateOne(
+      { uid },
+      { $set: { email: user.email, name: user.name, bio, capacity, active } },
+      { upsert: true },
+    );
+    res.json({ ok: true });
+  }),
+);
+app.post(
+  "/api/admin/assign",
+  handle(async (req, res) => {
+    const { student, coach } = z
+      .object({ student: id, coach: id.or(z.literal("")) })
+      .parse(req.body);
+    if (coach) {
+      const c = await db("coaches").findOne({ uid: coach, active: true });
+      if (
+        !c ||
+        (await db("cases").countDocuments({
+          coach,
+          student: { $ne: student },
+        })) >= c.capacity
+      )
+        throw new ApiError(409, "مشاور در دسترس نیست یا ظرفیت تکمیل شده.");
+    }
+    if (
+      !(
+        await db("cases").updateOne(
+          { student },
+          { $set: { coach, updated: new Date() } },
+        )
+      ).matchedCount
+    )
+      throw new ApiError(404, "پرونده پیدا نشد.");
+    res.json({ ok: true });
+  }),
+);
+app.use("/api", notFound);
+const root = fileURLToPath(new URL("../dist/", import.meta.url));
+app.use(express.static(root));
+app.get("*", (_, res) => res.sendFile(root + "index.html"));
+app.use(errorHandler);
