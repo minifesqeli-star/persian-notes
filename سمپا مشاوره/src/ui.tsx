@@ -1,0 +1,185 @@
+import { useEffect, useRef, ReactNode, FormEvent, useState } from "react";
+import { CloseIcon, SunIcon, MoonIcon } from "@solar-icons/react/bold-duotone";
+export const fa = (n: number) => n.toLocaleString("fa-IR");
+export const digits = (s: string) =>
+  s.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+export const token = "sampa.consult.token";
+export async function api(path: string, body?: object) {
+  const t = sessionStorage.getItem(token);
+  const r = await fetch("/api/" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      ...(t ? { Authorization: "Bearer " + t } : {}),
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json();
+  if (!r.ok) {
+    if (r.status === 401 && t && !path.startsWith("auth/")) {
+      sessionStorage.removeItem(token);
+      location.reload();
+    }
+    throw Error(j.error || "عملیات انجام نشد");
+  }
+  return j;
+}
+export function Brand() {
+  return (
+    <a className="brand" aria-label="سمپا مشاوره" href="/">
+      <svg viewBox="0 0 187 105" fill="currentColor">
+        <path d="M1 44C1 26 5 18 15 5C20 -2 25 0 24 6L23 31Q22 41 28 41Q40 41 47 35Q51 32 52 37Q53 41 58 41H62L71 24C80 28 93 23 107 41Q126 41 132 35Q136 32 138 37Q139 42 144 41Q148 41 152 36Q156 33 157 38Q159 42 163 41Q168 41 167 33Q167 27 173 29C180 33 186 51 185 60C184 77 165 80 157 71Q142 81 131 69Q120 78 109 68Q97 77 84 75H65Q56 75 55 65C38 81 1 82 1 44" />
+        <rect
+          x="17"
+          y="81"
+          rx="2.5"
+          width="10"
+          height="9"
+          fill="var(--accent)"
+        />
+        <rect x="30" y="87" rx="2" width="10" height="9" />
+        <rect x="43" y="93" rx="2" width="10" height="9" />
+        <text
+          x="185"
+          y="96"
+          fontSize="18"
+          fontWeight="950"
+          stroke="currentColor"
+          strokeWidth="1.1"
+        >
+          مشاوره
+        </text>
+      </svg>
+    </a>
+  );
+}
+export function Theme() {
+  const [dark, toggle] = useState(
+    localStorage.getItem("consult.theme") === "dark",
+  );
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem("consult.theme", dark ? "dark" : "light");
+  }, [dark]);
+  return (
+    <button
+      className="icon"
+      aria-label="تغییر پوسته"
+      onClick={() => toggle(!dark)}
+    >
+      {dark ? <SunIcon /> : <MoonIcon />}
+    </button>
+  );
+}
+export function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <section className="stack">
+        <div className="row split">
+          <h2>{title}</h2>
+          <button className="icon" onClick={close} aria-label="بستن">
+            <CloseIcon />
+          </button>
+        </div>
+        {children}
+      </section>
+    </dialog>
+  );
+}
+export function Form({
+  children,
+  save,
+  label = "ذخیره",
+}: {
+  children: ReactNode;
+  save: (v: Record<string, string>, form: HTMLFormElement) => Promise<unknown>;
+  label?: string;
+}) {
+  const [pending, set] = useState(false),
+    [error, err] = useState("");
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = e.currentTarget;
+    set(true);
+    err("");
+    try {
+      await save(
+        Object.fromEntries(new FormData(f)) as Record<string, string>,
+        f,
+      );
+    } catch (x) {
+      err((x as Error).message);
+    } finally {
+      set(false);
+    }
+  }
+  return (
+    <form className="stack" onSubmit={submit}>
+      {children}
+      {error && <small role="alert">{error}</small>}
+      <button disabled={pending} className="primary">
+        {pending ? "در حال ارسال…" : label}
+      </button>
+    </form>
+  );
+}
+export function Field({
+  name,
+  label,
+  type = "text",
+  value = "",
+  optional = false,
+  max = 140,
+}: {
+  name: string;
+  label: string;
+  type?: string;
+  value?: string | number;
+  optional?: boolean;
+  max?: number;
+}) {
+  return (
+    <label>
+      {label}
+      {type === "area" ? (
+        <textarea
+          name={name}
+          defaultValue={value}
+          maxLength={2000}
+          required={!optional}
+        />
+      ) : (
+        <input
+          name={name}
+          defaultValue={value}
+          type={type}
+          required={!optional}
+          min={type === "number" ? 0 : undefined}
+          minLength={type === "password" ? 8 : undefined}
+          maxLength={max}
+        />
+      )}
+    </label>
+  );
+}
