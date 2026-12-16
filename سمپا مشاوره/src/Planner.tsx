@@ -528,6 +528,24 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
           {modal === "ابزارها" && (
             <>
+              <Form
+                label="پیشنهاد پارت‌های خالی با دستیار"
+                save={async (v) => {
+                  const r = await api("advisor/" + s.student, {
+                    operation: "plan",
+                    plan: p,
+                    prompt: v.prompt,
+                  });
+                  load(schema.parse(r.plan));
+                  open("");
+                }}
+              >
+                <Field
+                  name="prompt"
+                  type="area"
+                  label="مباحث و محدودیت‌ها، بدون اطلاعات هویتی"
+                />
+              </Form>
               <button
                 onClick={() => {
                   save("template");

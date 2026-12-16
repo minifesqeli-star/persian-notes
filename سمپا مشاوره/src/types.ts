@@ -8,6 +8,7 @@ export type Coach = {
   email: string;
 };
 export type Student = {
+  ai?: boolean;
   name: string;
   grade: string;
   goal: string;

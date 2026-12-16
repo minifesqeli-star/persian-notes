@@ -1,3 +1,5 @@
+import { advisor, advisorIndexes } from "./advisor";
+import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
@@ -12,6 +14,8 @@ import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
   await indexes();
+  await advisorIndexes();
+  await examIndexes();
   await financeIndexes();
   for (const [table, key] of [
     ["coaches", "uid"],
@@ -96,6 +100,9 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin);
+app.use("/api/admin/library", library);
+app.get("/api/catalog", catalog);
+app.use("/api/exams", exams);
 app.use("/api/admin/finance", finance);
 app.use("/api/billing", billing);
 app.get(
@@ -178,6 +185,7 @@ app.post(
     res.json({ ok: true });
   }),
 );
+app.use("/api/advisor", advisor);
 app.use("/api/study", study);
 app.use("/api", notFound);
 const root = fileURLToPath(new URL("../dist/", import.meta.url));

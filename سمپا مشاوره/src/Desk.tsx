@@ -1,3 +1,4 @@
+import { Exams, Library } from "./Exams";
 import { Finance } from "./Finance";
 import { useEffect, useState } from "react";
 import {
@@ -295,6 +296,7 @@ function Admin() {
   return (
     <div className="stack">
       <h2>مدیریت مجموعه</h2>
+      <Library admin />
       <details className="panel">
         <summary>امور مالی و طرح‌ها</summary>
         <Finance admin={data} />
@@ -629,6 +631,7 @@ function Events(ctx: Context & { exam: boolean }) {
   return (
     <div className="stack">
       <h2>{exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}</h2>
+      {exam && <Exams ctx={ctx} />}
       <article className="panel">
         <Form
           label="ارسال"

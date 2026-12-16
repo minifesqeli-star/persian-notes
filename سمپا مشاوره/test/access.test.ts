@@ -23,6 +23,7 @@ test("registration, counselor assignment and isolation", async (t) => {
     const auth = "Bearer " + body.token;
     return {
       id: body.user.id as string,
+      auth,
       get: (p: string) => api.get("/api/" + p).set("Authorization", auth),
       post: (p: string, b: object) =>
         api
@@ -134,4 +135,65 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal(finance.level, 3);
   assert.equal(finance.orders.length, 1);
   assert.equal(finance.orders[0].payout, 40);
+  const exam = "exams/" + student.id;
+  const { sheet } = await import("../academic");
+  const items = sheet.parse([
+    {
+      prompt: "ضرب دو در دو",
+      options: ["دو", "سه", "چهار", "پنج"],
+      subject: "ریاضی",
+      topic: "ضرب",
+      answer: 3,
+      difficulty: "آسان",
+      explanation: "دو به اضافه دو",
+    },
+  ]);
+  await manager
+    .post("admin/library", {
+      title: "آزمون تستی",
+      kind: "آزمون",
+      items,
+      body: "",
+      date: "",
+    })
+    .expect(200);
+  const entry = (await student.get("catalog")).body[0];
+  assert.equal(entry.items, undefined);
+  const paper = entry._id;
+  assert.equal(
+    (await student.get(exam + "/test/" + paper).expect(200)).body.items[0]
+      .answer,
+    undefined,
+  );
+  await other.get(exam).expect(403);
+  await student.post(exam + "/submit", { paper, answers: [3] }).expect(200);
+  await student.post(exam + "/submit", { paper, answers: [3] }).expect(409);
+  const data = (await coach.get(exam)).body;
+  assert.equal(data.results[0].percent, 100);
+  await coach
+    .post("advisor/" + student.id, { operation: "analysis", prompt: "" })
+    .expect(403);
+  await student
+    .post(exam + "/external", {
+      title: "ماز",
+      subject: "زیست",
+      topic: "سلول",
+      key: "123",
+      answers: "113",
+      difficulty: "متوسط",
+    })
+    .expect(200);
+  const pdf = Buffer.from("%PDF-1.6 test");
+  await api
+    .post("/api/" + exam + "/file")
+    .set("Authorization", student.auth)
+    .type("application/pdf")
+    .send(pdf)
+    .expect(200);
+  const file = (await coach.get(exam)).body.files[0];
+  assert.equal(file.bytes, undefined);
+  assert.deepEqual(
+    (await coach.get(exam + "/file/" + file._id).expect(200)).body,
+    pdf,
+  );
 });
