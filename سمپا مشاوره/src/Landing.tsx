@@ -205,7 +205,21 @@ const tabs: [Tab, string][] = [
   ["report", "گزارش مطالعه"],
 ];
 
-function Auth({ signup }: { signup: boolean }) {
+type AuthMode = "" | "login" | "signup";
+const authFromHash = (): AuthMode =>
+  location.hash === "#/signup"
+    ? "signup"
+    : location.hash === "#/login"
+      ? "login"
+      : "";
+
+function Auth({
+  signup,
+  onSwitch,
+}: {
+  signup: boolean;
+  onSwitch: (signup: boolean) => void;
+}) {
   const [mode, set] = useState(signup ? "ثبت‌نام" : "ورود"),
     [mail, enable] = useState<boolean>(),
     [email, setEmail] = useState(""),
@@ -301,7 +315,9 @@ function Auth({ signup }: { signup: boolean }) {
           className="ghost"
           onClick={() => {
             verify("");
-            set(mode === "ورود" ? "ثبت‌نام" : "ورود");
+            const next = mode === "ورود";
+            set(next ? "ثبت‌نام" : "ورود");
+            onSwitch(next);
           }}
         >
           {mode === "ورود" ? "ساخت حساب" : "بازگشت به ورود"}
@@ -317,12 +333,40 @@ function Auth({ signup }: { signup: boolean }) {
 }
 
 export function Landing() {
-  const [modal, open] = useState(""),
+  const [modal, setModal] = useState(""),
+    [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
     [tab, setTab] = useState<Tab>("week"),
     [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>(
       [],
     ),
     [unavailable, fail] = useState(false);
+  useEffect(() => {
+    const sync = () => setAuth(authFromHash());
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, []);
+  const showAuth = (mode: "login" | "signup") => {
+    setModal("");
+    setAuth(mode);
+    const hash = mode === "signup" ? "#/signup" : "#/login";
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    window.scrollTo(0, 0);
+  };
+  const switchAuth = (signup: boolean) => {
+    const mode = signup ? "signup" : "login";
+    setAuth(mode);
+    const hash = mode === "signup" ? "#/signup" : "#/login";
+    if (location.hash !== hash) history.replaceState(null, "", hash);
+  };
+  const closeAuth = () => {
+    setAuth("");
+    history.pushState(null, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
+  };
   useEffect(() => {
     api("coaches")
       .then((rows) => {
@@ -330,12 +374,79 @@ export function Landing() {
         const coach = new URLSearchParams(location.search).get("coach");
         if (coach && rows.some((c: { uid: string }) => c.uid === coach)) {
           sessionStorage.setItem("preferred", coach);
-          open("ثبت‌نام");
+          showAuth("signup");
         }
       })
       .catch(() => fail(true));
   }, []);
-  const go = () => open("ثبت‌نام");
+  const go = () => showAuth("signup");
+  if (auth)
+    return (
+      <div className="landing">
+        <header className="lp-header">
+          <div className="wrap lp-header-in">
+            <Brand />
+            <button className="ghost lp-header-back" onClick={closeAuth}>
+              بازگشت به صفحه اصلی
+            </button>
+            <div className="row">
+              <Theme />
+            </div>
+          </div>
+        </header>
+        <main className="wrap auth-page">
+          <section className="panel auth-card">
+            <span className="kicker">
+              <ShieldCheckIcon />
+              {auth === "signup" ? "ساخت حساب" : "ورود به حساب"}
+            </span>
+            <h2>
+              {auth === "signup"
+                ? "حساب جدید بساز"
+                : "به سمپا مشاوره خوش برگشتی"}
+            </h2>
+            <p>
+              {auth === "signup"
+                ? "اطلاعاتت رو وارد کن تا پروندهٔ مشاوره‌ات ساخته بشه."
+                : "ایمیل و رمزت رو وارد کن تا وارد پنل شخصی‌ات بشی."}
+            </p>
+            <Auth
+              key={auth}
+              signup={auth === "signup"}
+              onSwitch={switchAuth}
+            />
+          </section>
+          <section className="auth-side">
+            <span className="kicker">
+              <StarsIcon />
+              سمپا مشاوره
+            </span>
+            <h1>مسیرت رو از همین امروز منظم کن</h1>
+            <p>
+              با ساختن حساب، برنامهٔ هفتگی شخصی‌ات رو می‌بینی، هر روز گزارش
+              می‌دی و مشاورت مسیرت رو پیگیری می‌کنه.
+            </p>
+            <ul className="lp-trust auth-benefits">
+              <li>
+                <CheckCircleIcon /> برنامهٔ هفتگی اختصاصی
+              </li>
+              <li>
+                <CheckCircleIcon /> پیگیری روزانه با مشاور
+              </li>
+              <li>
+                <CheckCircleIcon /> تحلیل آزمون و گزارش پیشرفت
+              </li>
+            </ul>
+            <figure className="panel auth-review">
+              <blockquote>
+                «حالا برنامهٔ هفته‌ام مشخصه و می‌دونم هر روز دقیقاً چی کار کنم.»
+              </blockquote>
+              <figcaption>نگار • دوازدهم تجربی</figcaption>
+            </figure>
+          </section>
+        </main>
+      </div>
+    );
   return (
     <div className="landing">
       <header className="lp-header">
@@ -350,7 +461,7 @@ export function Landing() {
           </nav>
           <div className="row">
             <Theme />
-            <button className="ink" onClick={() => open("ورود")}>
+            <button className="ink" onClick={() => showAuth("login")}>
               ورود و ثبت‌نام
             </button>
           </div>
@@ -377,7 +488,7 @@ export function Landing() {
               <button className="primary" onClick={go}>
                 درخواست مشاوره <ArrowLeftIcon />
               </button>
-              <button className="ghost" onClick={() => open("نمونه برنامه")}>
+              <button className="ghost" onClick={() => setModal("نمونه برنامه")}>
                 <Book2Icon />
                 دیدن نمونه برنامه
               </button>
@@ -716,7 +827,7 @@ export function Landing() {
             </p>
           </div>
           <div className="row">
-            <button onClick={() => open("نمونه برنامه")}>
+            <button onClick={() => setModal("نمونه برنامه")}>
               دیدن نمونه برنامه <ArrowLeftIcon />
             </button>
             <button className="lp-ghost-light" onClick={go}>
@@ -832,13 +943,13 @@ export function Landing() {
             </div>
             <div>
               <h3>دسترسی</h3>
-              <button className="lp-link" onClick={() => open("ورود")}>
+              <button className="lp-link" onClick={() => showAuth("login")}>
                 ورود به پنل
               </button>
               <button className="lp-link" onClick={go}>
                 ثبت‌نام و درخواست
               </button>
-              <button className="lp-link" onClick={() => open("نمونه برنامه")}>
+              <button className="lp-link" onClick={() => setModal("نمونه برنامه")}>
                 نمونه برنامه
               </button>
               <a href="https://sampanote.ir">سمپا نوت ↗</a>
@@ -867,19 +978,13 @@ export function Landing() {
       </footer>
 
       {modal && (
-        <Modal title={modal} close={() => open("")}>
-          {modal === "نمونه برنامه" ? (
-            <>
-              <Suspense fallback={<p>دریافت برنامه…</p>}>
-                <Sample />
-              </Suspense>
-              <button className="primary" onClick={go}>
-                برنامهٔ شخصی می‌خوام
-              </button>
-            </>
-          ) : (
-            <Auth signup={modal === "ثبت‌نام"} />
-          )}
+        <Modal title={modal} close={() => setModal("")}>
+          <Suspense fallback={<p>دریافت برنامه…</p>}>
+            <Sample />
+          </Suspense>
+          <button className="primary" onClick={go}>
+            برنامهٔ شخصی می‌خوام
+          </button>
         </Modal>
       )}
     </div>

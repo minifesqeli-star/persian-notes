@@ -1946,3 +1946,99 @@ header,
     font-size: 0.8rem;
   }
 }
+/* ===== Auth page ===== */
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  padding: 52px 0 70px;
+  min-height: calc(100vh - 86px);
+}
+.auth-card {
+  padding: 30px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.auth-card .kicker {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+.auth-card h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.5;
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.auth-card > p {
+  font-size: 0.93rem;
+  line-height: 1.9;
+  margin-bottom: 14px;
+}
+.auth-card form .primary {
+  min-height: 50px;
+  margin-top: 4px;
+}
+.auth-side h1 {
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.45;
+  font-weight: 400;
+  margin: 16px 0 10px;
+}
+.auth-side > p {
+  font-size: 1rem;
+  line-height: 2;
+  max-width: 460px;
+}
+.auth-benefits {
+  margin-top: 22px;
+}
+.auth-review {
+  margin: 26px 0 0;
+  padding: 20px;
+  max-width: 430px;
+  border-radius: 20px;
+}
+.auth-review blockquote {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.95;
+  color: var(--ink);
+}
+.auth-review figcaption {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.lp-header-back {
+  font-size: 0.88rem;
+}
+@media (max-width: 900px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 26px 0 50px;
+    min-height: 0;
+  }
+  .auth-side {
+    text-align: center;
+    order: 2;
+  }
+  .auth-side > p {
+    margin: 0 auto;
+  }
+  .auth-benefits {
+    justify-content: center;
+  }
+  .auth-review {
+    margin: 20px auto 0;
+  }
+  .auth-card {
+    padding: 20px;
+  }
+  .lp-header-back {
+    font-size: 0.78rem;
+    padding: 7px 10px;
+  }
+}
