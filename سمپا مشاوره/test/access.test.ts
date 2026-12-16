@@ -196,4 +196,15 @@ test("registration, counselor assignment and isolation", async (t) => {
     (await coach.get(exam + "/file/" + file._id).expect(200)).body,
     pdf,
   );
+  const pulse = (await coach.get("pulse").expect(200)).body;
+  assert.equal(pulse[0].student, student.id);
+  assert.equal(pulse[0].pending, 1);
+  await manager.get("admin/insights").expect(200);
+  await other.get("admin/insights").expect(403);
+  await manager
+    .post("admin/assign", { student: student.id, coach: "" })
+    .expect(200);
+  await coach.get(base).expect(403);
+  await coach.get(exam + "/file/" + file._id).expect(403);
+  assert.equal((await coach.get("pulse")).body.length, 0);
 });

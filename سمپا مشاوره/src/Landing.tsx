@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const Sample = lazy(() => import("./Sample"));
 import { useState, useEffect } from "react";
 import {
   ArrowLeftIcon,
@@ -159,7 +161,14 @@ export function Landing() {
     [unavailable, fail] = useState(false);
   useEffect(() => {
     api("coaches")
-      .then(list)
+      .then((rows) => {
+        list(rows);
+        const coach = new URLSearchParams(location.search).get("coach");
+        if (coach && rows.some((c: { uid: string }) => c.uid === coach)) {
+          sessionStorage.setItem("preferred", coach);
+          open("ثبت‌نام");
+        }
+      })
       .catch(() => fail(true));
   }, []);
   const go = () => open("ثبت‌نام");
@@ -317,16 +326,9 @@ export function Landing() {
         <Modal title={modal} close={() => open("")}>
           {modal === "نمونه برنامه" ? (
             <>
-              <p>نمونهٔ روز اول از برنامهٔ مرور قبل از آزمون</p>
-              {[
-                "زیست‌شناسی • مرور ژنتیک • ۱۵ تست",
-                "شیمی • تمرین محلول‌ها • ۱۰ تست",
-                "ریاضی • تحلیل اشتباهات تابع",
-              ].map((s, i) => (
-                <div className="panel" key={s}>
-                  {fa(8 + i * 2)}:۰۰ — {s}
-                </div>
-              ))}
+              <Suspense fallback={<p>دریافت برنامه…</p>}>
+                <Sample />
+              </Suspense>
               <button className="primary" onClick={go}>
                 برنامهٔ شخصی می‌خوام
               </button>

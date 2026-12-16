@@ -874,3 +874,72 @@ tr.focusDay th {
     break-inside: avoid;
   }
 }
+.bars {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 4px;
+  padding-top: 16px;
+  direction: ltr;
+}
+.bars div {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  flex: 1;
+}
+.bars i {
+  background: var(--accent);
+  border-radius: 8px;
+  width: 75%;
+  max-width: 52px;
+}
+.bars small {
+  font-size: clamp(10px, 2.6vw, 14px);
+}
+.identity {
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 580px) {
+  .identity {
+    display: none;
+  }
+  .desk header .row {
+    gap: 4px;
+  }
+  .desk .brand svg {
+    width: 72px;
+  }
+}
+@media (max-width: 580px) {
+  .hero .row {
+    column-gap: 5px;
+  }
+  .hero .sample .row {
+    gap: 0.4em;
+  }
+  .hero .bubble {
+    bottom: 8%;
+  }
+  .hero .sample {
+    font-size: 0.89em;
+  }
+  .hero .scene img {
+    left: 15%;
+    width: 77%;
+  }
+  .panel button {
+    white-space: normal;
+  }
+}
+@media (max-width: 360px) {
+  .hero button {
+    font-size: 13px;
+  }
+  .hero button svg {
+    width: 18px;
+  }
+}

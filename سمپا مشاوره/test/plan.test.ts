@@ -33,3 +33,15 @@ test("legacy import ignores hidden cells in computed totals", () => {
   p.blocked = [0];
   assert.equal(sessions(p).length, 0);
 });
+test("AI proposal is data, never overwrites a planned part or holiday", async () => {
+  const { applyProposal } = await import("../api/advisor");
+  const p = blank();
+  const item = { day: 0, part: 0, subject: "زیست", topic: "مرور", tests: 15 };
+  const src = JSON.stringify([item]);
+  const q = applyProposal(p, src);
+  assert.equal(q.cells["0_0"].testCount, "15");
+  assert.deepEqual(p.cells, {});
+  assert.throws(() => applyProposal(q, src));
+  p.blocked = [0];
+  assert.throws(() => applyProposal(p, src));
+});

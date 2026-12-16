@@ -1,3 +1,4 @@
+import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
 import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback } from "./billing";
@@ -22,7 +23,10 @@ export async function init() {
     ["cases", "student"],
   ])
     await db(table).createIndex({ [key]: 1 }, { unique: true });
-  await db("cases").createIndex({ coach: 1 });
+  await db("cases").createIndex(
+    { coach: 1, slot: 1 },
+    { unique: true, partialFilterExpression: { slot: { $type: "number" } } },
+  );
 }
 app.disable("x-powered-by");
 app.set("query parser", "simple");
@@ -100,6 +104,8 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin);
+app.get("/api/admin/insights", insights);
+app.get("/api/pulse", pulse);
 app.use("/api/admin/library", library);
 app.get("/api/catalog", catalog);
 app.use("/api/exams", exams);
@@ -162,26 +168,25 @@ app.post(
     const { student, coach } = z
       .object({ student: id, coach: id.or(z.literal("")) })
       .parse(req.body);
-    if (coach) {
-      const c = await db("coaches").findOne({ uid: coach, active: true });
-      if (
-        !c ||
-        (await db("cases").countDocuments({
-          coach,
-          student: { $ne: student },
-        })) >= c.capacity
-      )
-        throw new ApiError(409, "مشاور در دسترس نیست یا ظرفیت تکمیل شده.");
+    const previous = await db("cases").findOne({ student });
+    if (!previous) throw new ApiError(404, "پرونده پیدا نشد.");
+    if (previous.coach !== coach) {
+      let slot: number | null = null;
+      if (coach) {
+        const c = await db("coaches").findOne({ uid: coach, active: true });
+        const occupied = new Set(await db("cases").distinct("slot", { coach }));
+        if (!c || occupied.size >= c.capacity)
+          throw new ApiError(409, "ظرفیت تکمیل شده یا مشاور در دسترس نیست.");
+        slot = 0;
+        while (occupied.has(slot)) slot++;
+      }
+      const result = await db("cases").updateOne(
+        { student, coach: previous.coach },
+        { $set: { coach, slot, updated: new Date() } },
+      );
+      if (!result.matchedCount)
+        throw new ApiError(409, "تخصیص هم‌زمان تغییر کرد.");
     }
-    if (
-      !(
-        await db("cases").updateOne(
-          { student },
-          { $set: { coach, updated: new Date() } },
-        )
-      ).matchedCount
-    )
-      throw new ApiError(404, "پرونده پیدا نشد.");
     res.json({ ok: true });
   }),
 );
@@ -190,5 +195,5 @@ app.use("/api/study", study);
 app.use("/api", notFound);
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
 app.use(express.static(root));
-app.get("*", (_, res) => res.sendFile(root + "index.html"));
+app.get("*", (_, res) => res.status(404).send("صفحه پیدا نشد."));
 app.use(errorHandler);

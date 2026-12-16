@@ -41,6 +41,7 @@ const signature = (s: string) =>
 const gateway = () =>
   !!(
     process.env.CONSULT_PAYMENT_SECRET &&
+    process.env.CONSULT_PAYMENT_SECRET.length >= 32 &&
     process.env.CONSULT_CHECKOUT_URL?.startsWith("https://")
   );
 export const callback = handle(async (req, res) => {

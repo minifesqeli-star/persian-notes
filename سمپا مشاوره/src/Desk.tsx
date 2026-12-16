@@ -1,3 +1,4 @@
+import { Alerts, Summary, usePulse, Trends, Management } from "./Insights";
 import { Exams, Library } from "./Exams";
 import { Finance } from "./Finance";
 import { useEffect, useState } from "react";
@@ -48,11 +49,16 @@ export default function Desk() {
       return () => clearTimeout(t);
     }
   }, [notice]);
+  const pulse = usePulse(user?.id, revision);
+  useEffect(() => {
+    if (info?.coach && !sid && page === "خانه") go("دانش‌آموزان");
+  }, [info?.coach?.uid]);
   async function logout() {
     try {
       await api("auth/logout", {});
     } finally {
       sessionStorage.removeItem(token);
+      sessionStorage.removeItem("preferred");
       location.href = "/";
     }
   }
@@ -88,8 +94,17 @@ export default function Desk() {
       <header>
         <Brand />
         <div className="row">
+          <Alerts
+            rows={pulse}
+            coach={coach}
+            visit={(id, p) => {
+              select(id);
+              go(p);
+              refresh((v) => v + 1);
+            }}
+          />
           <Theme />
-          <b>{coach ? "مشاور" : user.name}</b>
+          <b className="identity">{coach ? "مشاور" : user.name}</b>
           <button onClick={logout}>خروج</button>
         </div>
       </header>
@@ -125,7 +140,13 @@ export default function Desk() {
           ) : page === "مدیریت" ? (
             <Admin />
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
-            <Roster students={info.cases} pick={pick} load={load} />
+            <Roster
+              pulse={pulse}
+              uid={user.id}
+              students={info.cases}
+              pick={pick}
+              load={load}
+            />
           ) : page === "پرونده" || !s ? (
             <Profile
               s={s}
@@ -152,10 +173,14 @@ export default function Desk() {
   );
 }
 function Roster({
+  pulse,
+  uid,
   students,
   pick,
   load,
 }: {
+  pulse: ReturnType<typeof usePulse>;
+  uid: string;
   students: Student[];
   pick: (id: string) => void;
   load: () => Promise<void>;
@@ -165,7 +190,24 @@ function Roster({
     <div className="stack">
       <div className="row split">
         <h2>دانش‌آموزان من</h2>
-        <button onClick={load}>به‌روزرسانی</button>
+        <button
+          onClick={async () => {
+            const link = location.origin + "/?coach=" + uid;
+            try {
+              await navigator.clipboard.writeText(link);
+              alert("لینک درخواست مشاوره کپی شد.");
+            } catch {
+              prompt("لینک درخواست مشاوره", link);
+            }
+          }}
+        >
+          کپی لینک دعوت
+        </button>
+        <button
+          onClick={() => load().catch(() => alert("به‌روزرسانی انجام نشد."))}
+        >
+          به‌روزرسانی
+        </button>
       </div>
       {!students.length ? (
         <p>پس از تخصیص مدیر، پرونده‌های دانش‌آموزان اینجا دیده می‌شوند.</p>
@@ -188,6 +230,7 @@ function Roster({
           >
             {s.name} • {s.grade}
             <small>{s.goal}</small>
+            <Summary v={pulse.find((r) => r.student === s.student)} />
           </button>
         ))}
     </div>
@@ -296,6 +339,7 @@ function Admin() {
   return (
     <div className="stack">
       <h2>مدیریت مجموعه</h2>
+      <Management />
       <Library admin />
       <details className="panel">
         <summary>امور مالی و طرح‌ها</summary>
@@ -396,6 +440,7 @@ function Case(props: Props) {
     return (
       <div className="stack">
         <h2>گزارش مطالعه و نسخه‌های برنامه</h2>
+        <Trends rows={data.reports} />
         <select
           aria-label="تاریخچه برنامه"
           value={history?._id || data.current?._id || ""}
