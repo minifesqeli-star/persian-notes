@@ -1,3 +1,5 @@
+import { verify } from "./zarin";
+import { office, service, audit } from "./office";
 import { live } from "./live";
 import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
@@ -17,6 +19,8 @@ import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
   await indexes();
+  await db("coupons").createIndex({ code: 1 }, { unique: true });
+  await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
   await db("push").createIndex({ endpoint: 1 }, { unique: true });
   await db("media").createIndex({ author: 1, at: -1 });
   await db("events").createIndex({ kind: 1, date: 1 });
@@ -72,6 +76,7 @@ app.get(
   ),
 );
 app.post("/api/payments/callback", callback);
+app.get("/api/payments/zarin", verify);
 app.use("/api", requireAuth);
 app.get(
   "/api/desk",
@@ -116,7 +121,9 @@ app.post(
     res.json({ ok: true });
   }),
 );
-app.use("/api/admin", requireAdmin);
+app.use("/api/admin", requireAdmin, audit);
+app.use("/api/admin/office", office);
+app.use("/api/service", service);
 app.post("/api/admin/template", addTemplate);
 app.get("/api/admin/insights", insights);
 app.use("/api/live", live);
@@ -152,12 +159,13 @@ app.get(
 app.post(
   "/api/admin/coach",
   handle(async (req, res) => {
-    const { email, bio, capacity, active } = z
+    const { email, bio, capacity, active, commission } = z
       .object({
         email: z.string().email(),
         bio: line,
         capacity: z.number().int().min(1).max(500),
         active: z.boolean(),
+        commission: z.number().int().min(0).max(100).nullable().default(null),
       })
       .parse(req.body);
     const user = await User.findOne({
@@ -180,7 +188,16 @@ app.post(
       );
     await db("coaches").updateOne(
       { uid },
-      { $set: { email: user.email, name: user.name, bio, capacity, active } },
+      {
+        $set: {
+          email: user.email,
+          name: user.name,
+          bio,
+          capacity,
+          active,
+          commission,
+        },
+      },
       { upsert: true },
     );
     res.json({ ok: true });

@@ -1,5 +1,6 @@
 import { Plan } from "../plan";
 export type Coach = {
+  commission?: number | null;
   uid: string;
   bio: string;
   name: string;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, fa, Form } from "./ui";
+import { api, fa, Form, Field } from "./ui";
 import { tiers, Offer, Order, date } from "./adminData";
 type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
 export function Finance({ coach }: { coach: boolean }) {
@@ -32,13 +32,37 @@ export function Finance({ coach }: { coach: boolean }) {
               {account.on && !account.level && (
                 <Form
                   label="رفتن به درگاه"
-                  save={async () => {
+                  save={async (v) => {
                     location.assign(
-                      (await api("billing/order", { tier: o.tier })).url,
+                      (
+                        await api("billing/order", {
+                          tier: o.tier,
+                          code: v.code,
+                          installments: +v.installments,
+                        })
+                      ).url,
                     );
                   }}
                 >
-                  {null}
+                  <Field name="code" optional label="کد تخفیف" />
+                  <label>
+                    دوره پرداخت
+                    <select name="installments">
+                      {[1, 2, 3]
+                        .filter((n) => o.days % n === 0 && o.amount >= n)
+                        .map((n) => (
+                          <option key={n} value={n}>
+                            {n === 1 ? "کامل" : "پرداخت مرحله‌ای"} •{" "}
+                            {fa(o.days / n)} روز، {fa(Math.ceil(o.amount / n))}{" "}
+                            تومان
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <small>
+                    هر پرداخت فقط همان دوره را فعال می‌کند. تمدید دستی با تعرفه
+                    روز است.
+                  </small>
                 </Form>
               )}
             </div>
@@ -56,6 +80,51 @@ export function Finance({ coach }: { coach: boolean }) {
               ? "فعال‌سازی تا " + date(o.until)
               : "در انتظار پرداخت"}
           </p>
+          {o.paid && (
+            <button
+              onClick={() => {
+                const el = document.createElement("a");
+                el.href = URL.createObjectURL(
+                  new Blob(
+                    [
+                      "سمپا مشاوره • رسید پرداخت\n" +
+                        o._id +
+                        "\n" +
+                        tiers[o.tier] +
+                        " • " +
+                        date(o.at) +
+                        " • " +
+                        fa(o.amount) +
+                        " تومان",
+                    ],
+                    { type: "text/plain;charset=utf-8" },
+                  ),
+                );
+                el.download = "invoice-" + o._id + ".txt";
+                el.click();
+                setTimeout(() => URL.revokeObjectURL(el.href), 5000);
+              }}
+            >
+              دریافت رسید
+            </button>
+          )}
+          {coach &&
+            o.paid &&
+            o.payout > 0 &&
+            !o.settled &&
+            (o.requested ? (
+              <small>درخواست تسویه ثبت شد</small>
+            ) : (
+              <Form
+                label="درخواست تسویه"
+                save={async () => {
+                  await api("service/settlement", { order: o._id });
+                  set(await api("billing"));
+                }}
+              >
+                {null}
+              </Form>
+            ))}
           {coach && (
             <p>
               سهم {fa(o.payout)} تومان {o.settled ? " • تسویه شده" : ""}

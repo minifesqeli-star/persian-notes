@@ -10,6 +10,7 @@ import {
   ShieldCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { api, fa, digits, Field, Form, Modal } from "./ui";
+import { Office } from "./Office";
 import { Library } from "./Exams";
 import { Student, Coach } from "./types";
 import {
@@ -336,7 +337,7 @@ function Console({
             "chip " + (o.paid && (!o.payout || o.settled) ? "ok" : "warn")
           }
         >
-          {orderState(o)}
+          {o.requested && !o.settled ? "درخواست تسویه" : orderState(o)}
         </span>
         <ArrowLeftIcon />
       </button>
@@ -395,6 +396,7 @@ function Console({
           );
         })}
       </div>
+      <Office data={data} tab={tab} />
       {tab === 4 ? (
         <>
           <Library admin />
@@ -747,6 +749,7 @@ function Console({
                 bio: v.bio,
                 capacity: +v.capacity,
                 active: !!v.active,
+                commission: v.commission ? +v.commission : null,
               })
             }
           >
@@ -755,6 +758,13 @@ function Console({
             ) : (
               <Field name="email" label="ایمیل حساب ثبت‌شده" type="email" />
             )}
+            <Field
+              name="commission"
+              type="number"
+              optional
+              label="درصد سهم اختصاصی (خالی برای تعرفهٔ عادی)"
+              value={action.c?.commission ?? ""}
+            />
             <Field name="bio" label="معرفی عمومی" value={action.c?.bio} />
             <Field
               name="capacity"

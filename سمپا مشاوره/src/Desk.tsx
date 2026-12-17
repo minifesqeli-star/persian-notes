@@ -1,3 +1,4 @@
+import { Requests } from "./Office";
 import { useLive, Attachment, Media } from "./Chat";
 import { Progress } from "./Progress";
 import { ReportFields, useClock } from "./Focus";
@@ -61,6 +62,10 @@ export default function Desk() {
     const { user } = await api("auth/me");
     login(user);
     if (user.role === "admin" && !info) go("مدیریت");
+    else if (!info && new URLSearchParams(location.search).has("payment")) {
+      go("امور مالی");
+      history.replaceState(null, "", "/");
+    }
     desk(await api("desk"));
     refresh((v) => v + 1);
     fail("");
@@ -409,6 +414,7 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
   return (
     <div className="panel stack">
       <h2>{s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
+      {s && <Requests />}
       <Form
         label={s ? "ذخیره تغییرات" : "ثبت درخواست"}
         save={async (v) => {

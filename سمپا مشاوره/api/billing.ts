@@ -1,3 +1,5 @@
+import { direct, begin } from "./zarin";
+import { code } from "./office";
 import { Router } from "express";
 import { z } from "zod";
 import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
@@ -45,7 +47,7 @@ const gateway = () =>
     process.env.CONSULT_CHECKOUT_URL?.startsWith("https://")
   );
 export const callback = handle(async (req, res) => {
-  if (!gateway()) throw new ApiError(503, "درگاه فعال نیست.");
+  if (!gateway() || direct()) throw new ApiError(503, "درگاه فعال نیست.");
   const { number, amount, ref } = z
     .object({
       number: z.string().uuid(),
@@ -90,13 +92,18 @@ billing.get(
       .sort({ at: -1 })
       .limit(100)
       .toArray();
-    res.json({ offers, orders, on: gateway(), level: await level(uid) });
+    res.json({
+      offers,
+      orders,
+      on: gateway() || direct(),
+      level: await level(uid),
+    });
   }),
 );
 billing.post(
   "/order",
   handle(async (req: Req, res) => {
-    if (!gateway()) throw new ApiError(503, "درگاه فعال نیست.");
+    if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
     const offer = await db("offers").findOne({
@@ -109,19 +116,44 @@ billing.post(
         409,
         "تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.",
       );
-    const { days, amount, share, tier: plan } = offer;
+    const discount = req.body.code
+      ? await db("coupons").findOne({
+          code: code.parse(req.body.code),
+          expires: { $gt: new Date() },
+        })
+      : null;
+    if (req.body.code && !discount)
+      throw new ApiError(400, "کد تخفیف معتبر نیست.");
+    const owner = await db("coaches").findOne({ uid: coach, active: true });
+    if (!owner) throw new ApiError(409, "مشاور غیرفعال است.");
+    const installments = z
+      .union([z.literal(1), z.literal(2), z.literal(3)])
+      .default(1)
+      .parse(req.body.installments);
+    if (offer.days % installments !== 0 || offer.amount < installments)
+      throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
+    const share = owner.commission ?? offer.share,
+      plan = offer.tier,
+      days = offer.days / installments,
+      amount = Math.ceil(
+        (offer.amount * (100 - (discount?.percent || 0))) /
+          (100 * installments),
+      );
     const number = randomUUID();
     await db("orders").insertOne({
       student,
       coach,
       at: new Date(),
       tier: plan,
+      installments,
+      coupon: discount?.code,
       days,
       amount,
       payout: Math.floor((amount * share) / 100),
       number,
       paid: false,
     });
+    if (direct()) return res.json({ url: await begin(number, amount) });
     const target = new URL(process.env.CONSULT_CHECKOUT_URL!);
     target.searchParams.set("number", number);
     target.searchParams.set("amount", String(amount));
