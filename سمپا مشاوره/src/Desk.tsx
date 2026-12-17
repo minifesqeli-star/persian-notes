@@ -1,3 +1,4 @@
+import { ReportFields, useClock } from "./Focus";
 import { GroupTools, issues } from "./GroupTools";
 import "./workspace.css";
 import { PdfButton } from "./PdfButton";
@@ -603,6 +604,7 @@ function Timeline({
     now = p ? serial(today()) - serial(p.startDate) : 0;
   const [day, pick] = useState(now),
     [key, edit] = useState("");
+  const timer = useClock(base);
   if (!p || !version)
     return <div className="panel">هنوز برنامه‌ای منتشر نشده.</div>;
   const report = (k: string) =>
@@ -613,6 +615,16 @@ function Timeline({
   const tasks = list.filter((t) => archive || t.day === shown),
     ts = times(p),
     r = report(key);
+  const studying = tasks.filter((t) => t.categoryId !== "rest");
+  const current = studying.find((t) => !report(t.key)?.done);
+  const left = studying.reduce(
+    (n, t) =>
+      n +
+      (report(t.key)?.done
+        ? 0
+        : Math.max(0, t.tests - (report(t.key)?.tests || 0))),
+    0,
+  );
   const total = tasks.reduce((a, t) => a + (report(t.key)?.minutes || 0), 0);
   return (
     <div className="stack">
@@ -652,6 +664,26 @@ function Timeline({
           انجام شده
         </small>
       </div>
+      {daily && !!studying.length && (
+        <div className="panel stack">
+          <div className="row split">
+            <b>
+              {current
+                ? "پارت پیش رو • " + current.subject
+                : "برنامهٔ امروز کامل شد!"}
+            </b>
+            <small>{fa(left)} تست باقی‌مانده</small>
+          </div>
+          <progress
+            max={studying.length}
+            value={studying.filter((t) => report(t.key)?.done).length}
+          />
+          <small>
+            {fa(studying.filter((t) => report(t.key)?.done).length)} از{" "}
+            {fa(studying.length)} پارت امروز
+          </small>
+        </div>
+      )}
       {!tasks.length && <p>برای این روز فعالیتی ثبت نشده.</p>}
       {tasks.map((t) => {
         const r = report(t.key);
@@ -672,15 +704,31 @@ function Timeline({
                 </span>
               </div>
               {!coach && !archive && (
-                <button onClick={() => edit(t.key)}>
-                  {r ? "ویرایش گزارش" : "ثبت گزارش"}
-                </button>
+                <div className="row">
+                  {t.categoryId !== "rest" &&
+                    !r?.done &&
+                    timer.control(version._id + t.key)}
+                  <button onClick={() => edit(t.key)}>
+                    {r ? "ویرایش گزارش" : "ثبت گزارش"}
+                  </button>
+                </div>
               )}
             </div>
             {r && (
               <p>
                 {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
-                {fa(r.tests)} تست • {r.note}
+                {fa(r.tests)} تست{" "}
+                {r.correct != null || r.wrong != null
+                  ? " • درست " +
+                    fa(r.correct || 0) +
+                    "، غلط " +
+                    fa(r.wrong || 0) +
+                    "، نزده " +
+                    fa(r.tests - (r.correct || 0) - (r.wrong || 0))
+                  : ""}{" "}
+                {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
+                {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
+                {r.note}
               </p>
             )}
           </article>
@@ -696,8 +744,14 @@ function Timeline({
                 minutes: +v.minutes,
                 tests: +v.tests,
                 note: v.note,
+                correct: v.correct ? +v.correct : null,
+                wrong: v.wrong ? +v.wrong : null,
+                mastery: +v.mastery,
+                focus: +v.focus,
+                reason: v.done ? "" : v.reason,
                 done: !!v.done,
               });
+              timer.reset(version._id + key);
               await reload();
               edit("");
             }}
@@ -706,14 +760,15 @@ function Timeline({
               name="minutes"
               label="زمان واقعی (دقیقه)"
               type="number"
-              value={r?.minutes}
+              value={timer.minutes(version._id + key) ?? r?.minutes}
             />
             <Field
               name="tests"
-              label="تست انجام‌شده"
+              label="کل تست‌ها با نزده‌ها"
               type="number"
               value={r?.tests || 0}
             />
+            <ReportFields r={r} />
             <Field
               name="note"
               label="توضیحات"

@@ -145,6 +145,23 @@ study.post(
         key: line,
         minutes: z.number().int().min(0).max(1440),
         tests: z.number().int().min(0).max(9999),
+        correct: z
+          .number()
+          .int()
+          .nonnegative()
+          .max(9999)
+          .nullable()
+          .default(null),
+        wrong: z
+          .number()
+          .int()
+          .nonnegative()
+          .max(9999)
+          .nullable()
+          .default(null),
+        mastery: z.number().int().min(0).max(5).default(0),
+        focus: z.number().int().min(0).max(5).default(0),
+        reason: text.max(140).default(""),
         note: text,
         done: z.boolean(),
       })
@@ -153,12 +170,15 @@ study.post(
       { student, coach },
       { sort: { at: -1 } },
     );
+    if ((data.correct ?? 0) + (data.wrong ?? 0) > data.tests)
+      throw new ApiError(400, "جمع درست و غلط بیشتر از کل تست‌هاست.");
     const task = current && sessions(current.plan).find((t) => t.key === key);
     if (!task || String(current!._id) !== version)
       throw new ApiError(409, "برنامه تغییر کرده. دوباره بررسی کن.");
     await db("reports").updateOne(
       { version, key },
       {
+        $setOnInsert: { recorded: new Date() },
         $set: {
           student,
           coach,

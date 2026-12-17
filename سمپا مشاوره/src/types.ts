@@ -24,6 +24,12 @@ export type Student = {
 };
 export type Version = { _id: string; plan: Plan; at: string };
 export type Report = {
+  recorded?: string;
+  correct?: number | null;
+  wrong?: number | null;
+  mastery?: number;
+  focus?: number;
+  reason?: string;
   key: string;
   version: string;
   note: string;
