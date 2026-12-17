@@ -156,12 +156,6 @@
   width: 17px;
   color: var(--muted);
 }
-.mentorDesk .planner > .row:first-child {
-  background: var(--card);
-  border-radius: 18px;
-  padding: 14px;
-  border: 1px solid var(--line);
-}
 .mentorDesk .planner button:disabled {
   opacity: 0.55;
 }

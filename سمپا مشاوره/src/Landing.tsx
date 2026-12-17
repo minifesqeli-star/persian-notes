@@ -32,37 +32,31 @@ const tools = [
     CalendarIcon,
     "برنامهٔ شخصی هفتگی",
     "ساعت کلاس، زمان استراحت و هدفت رو کنار هم می‌ذاریم تا برنامه‌ات واقع‌بینانه و قابل اجرا باشه.",
-    "برنامه‌ریزی",
   ],
   [
     ChatSquareIcon,
     "پیگیری روزانه",
     "زمان مطالعه و تعداد تست‌هات رو ثبت کن. مشاورت گزارش رو می‌بینه و هر روز باهات در ارتباطه.",
-    "پیگیری",
   ],
   [
     GraphUpIcon,
     "تحلیل آزمون",
     "با بررسی پاسخ‌ها و مبحث‌های هر آزمون، برای مرور و تمرین هفتهٔ بعد تصمیم درست بگیر.",
-    "تحلیل",
   ],
   [
     StarsIcon,
     "آزمون‌های آمادگی",
     "با آزمون‌های زمان‌دار و شبیه‌ساز کنکور، نقاط ضعفت رو قبل از آزمون اصلی پیدا کن.",
-    "ارزیابی",
   ],
   [
     Book2Icon,
     "مرور و جمع‌بندی",
     "برای هر مبحث، زمان مرور مشخص می‌کنیم تا مطالب مهم قبل از آزمون از ذهنت نرن.",
-    "مرور",
   ],
   [
     ChartSquareIcon,
     "گزارش پیشرفت",
     "روند مطالعه، درصد اجرای برنامه و رشدت رو در یک نگاه ببین و هدف هفتهٔ بعد رو مشخص کن.",
-    "گزارش",
   ],
 ] as const;
 
@@ -460,18 +454,17 @@ export function Landing() {
               می‌گیره.
             </p>
           </div>
-          <div className="lp-services">
-            {tools.map(([Icon, t, p, tag]) => (
-              <article key={t} className="panel lp-service">
+          <ul className="lp-services">
+            {tools.map(([Icon, t, p]) => (
+              <li key={t} className="lp-service">
                 <span className="lp-ico">
                   <Icon />
                 </span>
                 <h3>{t}</h3>
                 <p>{p}</p>
-                <span className="lp-tag">{tag}</span>
-              </article>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <section className="lp-sec" id="how">
@@ -488,7 +481,7 @@ export function Landing() {
           </div>
           <ol className="lp-steps">
             {steps.map(([t, p], i) => (
-              <li key={t} className="panel">
+              <li key={t}>
                 <span className="lp-num">{fa(i + 1)}</span>
                 <h3>{t}</h3>
                 <p>{p}</p>
@@ -663,7 +656,7 @@ export function Landing() {
           ) : coaches.length ? (
             <div className="lp-coaches">
               {coaches.map((c) => (
-                <article key={c.uid} className="panel lp-coach">
+                <article key={c.uid} className="lp-coach">
                   <div className="lp-avatar">{c.name.slice(0, 1)}</div>
                   <h3>{c.name}</h3>
                   <p>{c.bio}</p>
@@ -775,7 +768,7 @@ export function Landing() {
           </div>
           <div className="lp-reviews">
             {reviews.map(([text, name, grade]) => (
-              <figure key={name} className="panel lp-review">
+              <figure key={name} className="lp-review">
                 <StarsIcon className="lp-quote" />
                 <blockquote>{text}</blockquote>
                 <figcaption>
@@ -823,7 +816,7 @@ export function Landing() {
           </div>
           <div className="lp-read">
             {posts.map(([t, p]) => (
-              <details key={t} className="panel">
+              <details key={t}>
                 <summary>{t}</summary>
                 <p>{p}</p>
               </details>

@@ -373,7 +373,7 @@ function Roster({
       (!issue || issues(find(s)).includes(issue)),
   );
   return (
-    <section className="stack roster">
+    <section className="flow roster">
       <div className="rosterHero">
         <small>
           {new Date().toLocaleDateString("fa-IR", {
@@ -399,7 +399,11 @@ function Roster({
         </button>
         <img src="/mentor.webp" alt="" />
       </div>
-      <div className="rosterFilters">
+      <div
+        className="rosterFilters"
+        role="group"
+        aria-label="فیلتر دانش‌آموزان"
+      >
         {[
           "همهٔ دانش‌آموزان",
           "نیاز به برنامه",
@@ -425,7 +429,7 @@ function Roster({
           );
         })}
       </div>
-      <div className="panel">
+      <div className="rosterList">
         <div className="row split">
           <h2>دانش‌آموزان من</h2>
           <div className="row">
@@ -525,7 +529,7 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
       .catch(() => set([]));
   }, []);
   return (
-    <div className="panel stack profileForm">
+    <div className="stack profileForm">
       <PageIntro
         title={s ? "پروندهٔ من" : "درخواست مشاوره"}
         icon={UserRoundedIcon}
@@ -672,7 +676,7 @@ function Case(props: Props) {
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
   if (page === "گزارش‌ها")
     return (
-      <div className="stack reportsPage">
+      <div className="flow reportsPage">
         <PageIntro
           title="گزارش مطالعه"
           icon={ChartSquareIcon}
@@ -713,7 +717,7 @@ function Case(props: Props) {
     (e) => e.kind === "message" || e.kind === "analysis",
   );
   return (
-    <div className="stack">
+    <div className="flow overview">
       <div className="band welcome">
         <div>
           <small className="dayCaption">
@@ -767,17 +771,25 @@ function Case(props: Props) {
         </details>
       )}
       {next && (
-        <button onClick={() => go("گفت‌وگو")}>
-          جلسه بعدی • {stamp(next.date!)} • {next.body}
+        <button className="updateLine" onClick={() => go("گفت‌وگو")}>
+          <CalendarDateIcon />
+          <span>جلسهٔ بعدی • {next.body}</span>
+          <small>{stamp(next.date!)}</small>
+          <AltArrowLeftIcon />
         </button>
       )}
       {latest && (
         <button
-          className="row split"
+          className="updateLine"
           onClick={() => go(latest.kind === "analysis" ? "آزمون" : "گفت‌وگو")}
         >
-          آخرین پیام • {latest.body.slice(0, 90)}
+          <ChatSquareIcon />
+          <span>
+            آخرین پیام • {latest.body.slice(0, 90)}
+            {latest.body.length > 90 ? "…" : ""}
+          </span>
           <small>{stamp(latest.at)}</small>
+          <AltArrowLeftIcon />
         </button>
       )}
       {!coach && <Countdown open={() => go("آزمون")} />}
@@ -815,7 +827,7 @@ function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
     },
   ];
   return (
-    <div className="studyStats">
+    <div className="studyStats" role="group" aria-label="خلاصهٔ عملکرد">
       {entries.map(({ label, value, icon: Icon }) => (
         <button
           key={label}
@@ -888,8 +900,11 @@ function Timeline({
     fa(+n),
   );
   return (
-    <div className="stack schedule">
-      <section className="panel scheduleHead">
+    <section
+      className="schedule"
+      aria-label={daily ? "برنامهٔ امروز" : p.meta.title}
+    >
+      <div className="scheduleHead">
         <div className="row split">
           <div>
             <h2>{daily ? "برنامهٔ امروز" : p.meta.title}</h2>
@@ -989,7 +1004,7 @@ function Timeline({
             </div>
           </div>
         )}
-      </section>
+      </div>
       {!tasks.length && (
         <Feedback
           title={
@@ -1015,114 +1030,123 @@ function Timeline({
             : "فقط پارت‌های باقی‌مانده"}
         </button>
       )}
-      {tasks
-        .filter((t) => !(daily && unfinished && current && report(t.key)?.done))
-        .map((t) => {
-          const r = report(t.key);
-          return (
-            <article
-              className={
-                "panel lesson " +
-                (r?.done
-                  ? "completed"
-                  : next?.key === t.key && !archive
-                    ? "upcoming"
-                    : "")
-              }
-              key={t.key}
-            >
-              <div className="lessonGrid">
-                <div className="lessonTime">
-                  <span className="symbol">
-                    {r?.done ? <CheckCircleIcon /> : <BookBookmarkIcon />}
-                  </span>
-                  <div>
-                    <bdi>
-                      {ts[t.part].range.replace(/[0-9]/g, (n) => fa(+n))}
-                    </bdi>
-                    <small>
-                      {archive
-                        ? when(p.startDate, t.day).caption
-                        : fa(t.duration) + " دقیقه"}
-                    </small>
-                  </div>
-                </div>
-                <div className="lessonTitle">
-                  <div className="row">
-                    <h3>{t.subject || "فعالیت"}</h3>
-                    {next?.key === t.key && !archive && (
-                      <small className="nextLabel">پارت پیش رو</small>
+      {!!tasks.length && (
+        <ol className="agenda" aria-label="پارت‌های برنامه">
+          {tasks
+            .filter(
+              (t) => !(daily && unfinished && current && report(t.key)?.done),
+            )
+            .map((t) => {
+              const r = report(t.key);
+              return (
+                <li
+                  className={
+                    "lesson " +
+                    (r?.done
+                      ? "completed"
+                      : next?.key === t.key && !archive
+                        ? "upcoming"
+                        : "")
+                  }
+                  key={t.key}
+                >
+                  <div className="lessonGrid">
+                    <div className="lessonTime">
+                      <span className="symbol">
+                        {r?.done ? <CheckCircleIcon /> : <BookBookmarkIcon />}
+                      </span>
+                      <div>
+                        <bdi>
+                          {ts[t.part].range.replace(/[0-9]/g, (n) => fa(+n))}
+                        </bdi>
+                        <small>
+                          {archive
+                            ? when(p.startDate, t.day).caption
+                            : fa(t.duration) + " دقیقه"}
+                        </small>
+                      </div>
+                    </div>
+                    <div className="lessonTitle">
+                      <div className="row">
+                        <h3>{t.subject || "فعالیت"}</h3>
+                        {next?.key === t.key && !archive && (
+                          <small className="nextLabel">پارت پیش رو</small>
+                        )}
+                        {r?.done && (
+                          <small className="nextLabel">انجام شده</small>
+                        )}
+                      </div>
+                      {t.topic && <p>{t.topic}</p>}
+                      <small>
+                        {[
+                          p.categories.find((c) => c.id === t.categoryId)
+                            ?.label,
+                          t.testCount && fa(t.tests) + " تست",
+                        ]
+                          .filter(Boolean)
+                          .join(" • ")}
+                      </small>
+                    </div>
+                    {!coach && !archive && (
+                      <div className="lessonActions">
+                        {t.categoryId !== "rest" &&
+                          !r?.done &&
+                          timer.control(version._id + t.key)}
+                        <button onClick={() => edit(t.key)}>
+                          <ClipboardCheckIcon />
+                          {r ? "ویرایش گزارش" : "ثبت گزارش"}
+                        </button>
+                      </div>
                     )}
-                    {r?.done && <small className="nextLabel">انجام شده</small>}
                   </div>
-                  {t.topic && <p>{t.topic}</p>}
-                  <small>
-                    {[
-                      p.categories.find((c) => c.id === t.categoryId)?.label,
-                      t.testCount && fa(t.tests) + " تست",
-                    ]
-                      .filter(Boolean)
-                      .join(" • ")}
-                  </small>
-                </div>
-                {!coach && !archive && (
-                  <div className="lessonActions">
-                    {t.categoryId !== "rest" &&
-                      !r?.done &&
-                      timer.control(version._id + t.key)}
-                    <button onClick={() => edit(t.key)}>
-                      <ClipboardCheckIcon />
-                      {r ? "ویرایش گزارش" : "ثبت گزارش"}
-                    </button>
-                  </div>
-                )}
-              </div>
-              {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
-                <details className="lessonNotes">
-                  <summary>جزوه‌های این پارت</summary>
-                  {t.noteUrl && (
-                    <a
-                      href={t.noteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      باز کردن جزوه در سمپا نوت ↗
-                    </a>
+                  {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
+                    <details className="lessonNotes">
+                      <summary>جزوه‌های این پارت</summary>
+                      {t.noteUrl && (
+                        <a
+                          href={t.noteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          باز کردن جزوه در سمپا نوت ↗
+                        </a>
+                      )}
+                      {!coach && t.categoryId !== "rest" && (
+                        <a
+                          href={
+                            "https://sampanote.ir/ai-notes#consult-topic=" +
+                            encodeURIComponent(t.subject + " • " + t.topic)
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          ساخت جزوه با این عنوان ↗
+                        </a>
+                      )}
+                    </details>
                   )}
-                  {!coach && t.categoryId !== "rest" && (
-                    <a
-                      href={
-                        "https://sampanote.ir/ai-notes#consult-topic=" +
-                        encodeURIComponent(t.subject + " • " + t.topic)
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      ساخت جزوه با این عنوان ↗
-                    </a>
+                  {r && (
+                    <p>
+                      {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
+                      {fa(r.tests)} تست{" "}
+                      {r.correct != null || r.wrong != null
+                        ? " • درست " +
+                          fa(r.correct || 0) +
+                          "، غلط " +
+                          fa(r.wrong || 0) +
+                          "، نزده " +
+                          fa(r.tests - (r.correct || 0) - (r.wrong || 0))
+                        : ""}{" "}
+                      {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
+                      {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""}{" "}
+                      {r.reason} {r.note}
+                    </p>
                   )}
-                </details>
-              )}
-              {r && (
-                <p>
-                  {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
-                  {fa(r.tests)} تست{" "}
-                  {r.correct != null || r.wrong != null
-                    ? " • درست " +
-                      fa(r.correct || 0) +
-                      "، غلط " +
-                      fa(r.wrong || 0) +
-                      "، نزده " +
-                      fa(r.tests - (r.correct || 0) - (r.wrong || 0))
-                    : ""}{" "}
-                  {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
-                  {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
-                  {r.note}
-                </p>
-              )}
-            </article>
-          );
-        })}
+                </li>
+              );
+            })}
+        </ol>
+      )}
       {key && (
         <Modal title="گزارش این پارت" close={() => edit("")}>
           <Form
@@ -1176,7 +1200,7 @@ function Timeline({
           </Form>
         </Modal>
       )}
-    </div>
+    </section>
   );
 }
 function Events(ctx: Context & { exam: boolean }) {
@@ -1204,7 +1228,7 @@ function Events(ctx: Context & { exam: boolean }) {
     .filter((e) => normalize(e.body || "").includes(normalize(query)))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   return (
-    <div className={"stack " + (exam ? "examsPage" : "chatPage")}>
+    <div className={"flow " + (exam ? "examsPage" : "chatPage")}>
       <PageIntro
         title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
         icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
@@ -1217,9 +1241,7 @@ function Events(ctx: Context & { exam: boolean }) {
         }
       />
       {exam && <Exams ctx={ctx} />}
-      <article
-        className={"panel compose " + (kind === "private" ? "private" : "")}
-      >
+      <article className={"compose " + (kind === "private" ? "private" : "")}>
         <Form
           label={
             kind === "private"

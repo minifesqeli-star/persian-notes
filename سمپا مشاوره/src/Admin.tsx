@@ -411,7 +411,7 @@ function Console({
           ["سهم تسویه‌نشده", sum.due],
         ] as const);
   return (
-    <div className="admin stack">
+    <div className="admin flow">
       <div className="row split adminHero">
         <div>
           <h1>
@@ -478,7 +478,7 @@ function Console({
       ) : (
         <>
           {tab === 0 || tab === 3 ? (
-            <div className="metrics">
+            <div className="metrics" role="group" aria-label="خلاصهٔ آمار">
               {metrics.map(([label, value], i) => (
                 <article className="panel" key={label}>
                   <div className="row split">

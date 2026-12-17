@@ -1602,23 +1602,6 @@ progress::-moz-progress-bar {
   font-size: 1.04rem;
   line-height: 2.05;
 }
-.lp-stats,
-.lp-service,
-.lp-coach,
-.lp-faq details,
-.lp-plan {
-  box-shadow: var(--shadow);
-}
-.lp-services .lp-service {
-  position: relative;
-}
-.lp-service .lp-tag {
-  position: absolute;
-  inset: 23px auto auto 20px;
-  margin-top: 8px;
-  background: var(--bg);
-  color: var(--muted);
-}
 .lp-service p,
 .lp-plan p,
 .lp-plan li,

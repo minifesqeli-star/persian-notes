@@ -1,0 +1,847 @@
+/* A single workspace. The navigation and reading pane share their edges. */
+@media screen {
+  body:has(.desk),
+  .landing {
+    background: var(--card);
+  }
+  .desk {
+    --inset: clamp(20px, 2.4vw, 36px);
+    --block: 24px;
+  }
+  .desk .body {
+    margin: 0;
+    gap: 0;
+    min-height: calc(100dvh - 96px);
+  }
+  .desk .body main {
+    border-inline-start: 1px solid var(--line);
+    min-width: 0;
+  }
+  .desk .body aside,
+  .desk.mentorDesk .body aside {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    padding: 24px 0 24px 16px;
+    top: 0;
+  }
+  .desk .body aside button.active {
+    border-radius: 14px;
+  }
+  .desk .body aside label {
+    margin-inline: 8px;
+    min-width: 0;
+  }
+  .desk .admin {
+    max-width: none;
+    margin: 0;
+  }
+  .desk .flow {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .flow > *,
+  .schedule > * {
+    min-width: 0;
+  }
+  .desk .flow > .panel,
+  .desk .flow .adminPair > .panel,
+  .desk .flow > .thread,
+  .desk .flow > .toolHead,
+  .desk .schedule > .feedback {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    padding: var(--block) var(--inset);
+  }
+  .desk
+    .flow
+    > :is(
+      .panel,
+      .thread,
+      .toolHead,
+      .pageIntro,
+      .compose,
+      .metrics,
+      .adminPair,
+      .examStats,
+      .rosterFilters,
+      .studyStats,
+      .adminTabs
+    ),
+  .desk .flow > .panel.receipt {
+    border-bottom: 1px solid var(--line);
+  }
+  .desk .flow > details.panel {
+    padding-block: 8px;
+  }
+  .flow > details.panel > summary {
+    min-height: 50px;
+  }
+  .flow > details.panel[open] {
+    padding-bottom: var(--block);
+  }
+  .flow > details[open] > summary {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .desk .flow > :is(.welcome, .rosterHero, .adminHero, .balance) {
+    border-radius: 0;
+    padding-inline: var(--inset);
+  }
+  .flow > :is(.pageIntro, .compose, .rosterList),
+  .desk .profileForm,
+  .desk .scheduleHead,
+  .flow > label {
+    padding: var(--block) var(--inset);
+  }
+  .desk .profileForm {
+    max-width: 860px;
+    overflow-wrap: anywhere;
+  }
+  .desk .profileForm form {
+    max-width: 100%;
+  }
+  .desk .flow > .feedback,
+  .desk .schedule > .feedback {
+    border-bottom: 0;
+  }
+  .desk .flow > small:not(.sr-only) {
+    padding: 12px var(--inset);
+  }
+  /* Summaries read across one continuous strip, with a single active filter. */
+  .desk :is(.studyStats, .rosterFilters, .examStats, .metrics, .adminTabs) {
+    gap: 0;
+  }
+  .desk :is(.studyStats, .rosterFilters) button,
+  .desk .metrics article.panel,
+  .desk .examStats > div {
+    background: none;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    color: var(--ink);
+    min-width: 0;
+    padding: 18px var(--inset);
+  }
+  .desk .flow .metrics article.panel small,
+  .desk .examStats > div small {
+    color: var(--muted);
+  }
+  .desk .flow .metrics article:first-child b,
+  .desk .examStats > div:nth-child(2) b {
+    color: var(--accent);
+  }
+  .desk .flow .metrics article:first-child .symbol {
+    color: var(--accent);
+    background: var(--soft);
+  }
+  .desk
+    .flow
+    :is(.studyStats, .rosterFilters, .examStats, .metrics)
+    > :nth-child(n + 2) {
+    border-inline-start: 1px solid var(--line);
+  }
+  .desk .rosterFilters button {
+    padding-inline: 14px;
+    gap: 0 10px;
+  }
+  .desk .rosterFilters button svg {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: none;
+    color: var(--accent);
+  }
+  .desk .rosterFilters button[aria-pressed="true"],
+  .desk .admin .adminTabs button[aria-current] {
+    background: linear-gradient(transparent, var(--soft));
+    color: var(--accent);
+    box-shadow: inset 0 -3px var(--accent);
+  }
+  .desk .admin .adminTabs button[aria-current] svg {
+    color: var(--accent);
+  }
+  .desk :is(.studyStats, .rosterFilters, .adminTabs) button:hover {
+    transform: none;
+    background-color: var(--bg);
+  }
+  .desk
+    :is(.studyStats, .rosterFilters, .adminTabs, .dayStrip)
+    button:focus-visible {
+    outline-offset: -4px;
+  }
+  .desk .updateLine {
+    width: 100%;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--soft) 42%, var(--card));
+    text-align: start;
+    padding: 13px var(--inset);
+    justify-content: flex-start;
+    line-height: 1.9;
+    gap: 12px;
+  }
+  .updateLine > span {
+    min-width: 0;
+  }
+  .updateLine small {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+  }
+  .updateLine svg {
+    color: var(--accent);
+    flex: none;
+    width: 20px;
+  }
+  .updateLine svg:last-child {
+    width: 16px;
+  }
+  .updateLine:hover {
+    transform: none;
+    color: var(--accent);
+  }
+  /* Daily agenda: a connected reading order with a marker at each time. */
+  .schedule {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .desk .scheduleHead {
+    padding-bottom: 15px;
+  }
+  .desk .schedule .doneToggle {
+    margin: 0 var(--inset) 10px;
+  }
+  .schedule .weekChoice {
+    border: 0;
+    margin: 6px 0 0;
+    padding-top: 8px;
+  }
+  .dayStrip button:not([aria-pressed="true"]) {
+    background: none;
+  }
+  .dayStrip button:hover {
+    background: var(--soft);
+  }
+  .dailyBar {
+    padding-top: 12px;
+  }
+  .schedule .agenda {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .desk .agenda .lesson {
+    position: relative;
+    padding: 22px var(--inset);
+    border-top: 1px solid var(--line);
+    min-width: 0;
+    box-shadow: none;
+  }
+  .agenda .lesson.upcoming {
+    background: linear-gradient(
+      to left,
+      color-mix(in srgb, var(--soft) 52%, transparent),
+      transparent
+    );
+  }
+  .agenda .lesson.upcoming:before {
+    content: "";
+    position: absolute;
+    inset-block: 17px;
+    inset-inline-start: 0;
+    background: var(--accent);
+    width: 4px;
+    border-radius: 8px;
+  }
+  .agenda .lesson .lessonNotes {
+    border: 0;
+    padding: 0;
+    margin-top: 8px;
+  }
+  .agenda .lesson .lessonNotes summary {
+    color: var(--accent);
+  }
+  .agenda .lesson p {
+    white-space: pre-wrap;
+  }
+  .agenda .lessonTitle small {
+    color: var(--muted);
+  }
+  /* Directory, ledger, messages and charts use dividers in the shared pane. */
+  .desk .adminTabs {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .desk .adminTabs button {
+    border-radius: 0;
+    min-height: 58px;
+  }
+  .desk .adminPair {
+    gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk .adminPair > .panel + .panel {
+    border-inline-start: 1px solid var(--line);
+  }
+  .desk .adminPair > .panel {
+    align-content: start;
+  }
+  .desk .moneyPage > h3 {
+    margin: var(--block) var(--inset) 0;
+  }
+  .desk .moneyPage .receipt {
+    padding-block: 16px;
+  }
+  .desk .compose.private {
+    background: color-mix(in srgb, var(--soft) 55%, transparent);
+  }
+  .desk .bubbleMsg {
+    border: 0;
+  }
+  .desk .flow > .thread {
+    border-bottom: 0;
+  }
+  .desk .flow > .toolHead {
+    padding-block: 18px;
+    position: relative;
+    top: auto;
+  }
+  .desk .planner .loadDetail {
+    padding-block: 2px;
+  }
+  .desk .planner .dayTools {
+    padding: 10px var(--inset);
+  }
+  .desk .planner .tableBox {
+    border: 0;
+    border-radius: 0;
+  }
+  .desk .reportsPage > label {
+    border-block: 1px solid var(--line);
+    background: var(--bg);
+  }
+  @media (min-width: 1050px) {
+    .desk .chatPage {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .desk .chatPage > .compose {
+      border: 0;
+    }
+    .desk .chatPage > .thread {
+      border-inline-start: 1px solid var(--line);
+      min-height: 55vh;
+    }
+    .desk .reportsPage {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .desk .reportsPage > .panel:first-of-type {
+      align-self: stretch;
+      border-inline-end: 1px solid var(--line);
+    }
+    .desk .reportsPage .schedule {
+      display: block;
+    }
+    .desk .reportsPage .agenda {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .desk .reportsPage .lesson:nth-child(even) {
+      border-inline-start: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 1049px) {
+    .desk .flow .weekReport {
+      border-radius: 0;
+      margin: calc(-1 * var(--block)) calc(-1 * var(--inset)) 0;
+    }
+  }
+  @media (min-width: 901px) {
+    .desk .planner .tableBox .sheet:not(.preview) {
+      padding: 0;
+    }
+    .desk .planner .sheet:not(.preview) h3 {
+      padding: 14px var(--inset);
+      border-block: 1px solid var(--line);
+    }
+    .desk .planner .sheet:not(.preview) table {
+      border-spacing: 0;
+    }
+    .desk .planner .sheet:not(.preview) :is(td, th) {
+      border: 0;
+      border-inline-end: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      outline-offset: -2px;
+    }
+    .desk .planner .sheet:not(.preview) td:not(.busy, .chosen) {
+      background: var(--card);
+    }
+    .desk .planner .sheet:not(.preview) td:not(.busy, .chosen):hover {
+      background: var(--bg);
+    }
+  }
+  @media (max-width: 900px) {
+    .desk .planner .tableBox .sheet:not(.preview) {
+      padding: 0;
+    }
+    .desk .planner .sheet:not(.preview) table {
+      border-spacing: 0;
+    }
+    .desk .planner .sheet:not(.preview) :is(td, th) {
+      margin: 0;
+      border-radius: 0;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .desk .planner .sheet:not(.preview) td:not(.busy, .chosen) {
+      background: var(--card);
+    }
+    .desk .planner .sheet:not(.preview) td button {
+      padding-inline: var(--inset) 44px;
+    }
+
+    .desk .body main {
+      border: 0;
+    }
+    .desk .body aside,
+    .desk.mentorDesk .body aside {
+      padding: 8px 0;
+      margin: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .desk .adminPair {
+      grid-template-columns: 100%;
+    }
+    .desk .adminPair > .panel + .panel {
+      border-inline-start: none;
+      border-top: 1px solid var(--line);
+    }
+    .desk .flow .metrics > article:nth-child(odd) {
+      border-inline-start: 0;
+    }
+    .desk .flow .metrics > article:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 760px) {
+    .rosterList > .row:first-child > .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px;
+      width: 100%;
+    }
+    .rosterList .lookup,
+    .rosterList .lookup input {
+      min-width: 0;
+      width: 100%;
+    }
+    body .desk {
+      width: 100%;
+      --inset: clamp(14px, 4.6vw, 24px);
+      --block: 18px;
+    }
+    .desk > header {
+      padding-inline: var(--inset);
+    }
+    .desk .body aside,
+    .desk.mentorDesk .body aside {
+      padding-inline: var(--inset);
+    }
+    .desk .body aside label {
+      margin: 0;
+    }
+    .desk .flow > .rosterFilters > button:nth-child(odd) {
+      border-inline-start: none;
+    }
+    .desk .flow > .rosterFilters > *:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+    .desk .flow :is(.studyStats, .examStats) > * {
+      padding: 14px 5px;
+    }
+    .desk .studyStats .symbol {
+      background: none;
+      width: 22px;
+      min-width: 22px;
+      height: 22px;
+    }
+    .desk .studyStats button {
+      gap: 4px;
+    }
+    .desk .rosterFilters button {
+      padding: 13px var(--inset);
+      gap: 0 9px;
+    }
+    .desk .agenda .lesson {
+      padding-block: 17px;
+    }
+    .desk .updateLine:has(span) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 2px 10px;
+      font-size: 0.86rem;
+    }
+    .desk .updateLine small {
+      margin: 0;
+      grid-column: 2;
+    }
+    .updateLine svg:last-child {
+      grid-column: 3;
+      grid-row: 1/3;
+    }
+    .desk .admin .adminTabs button {
+      padding-inline: 1px;
+      line-height: 1.6;
+    }
+    .desk .flow .metrics article.panel {
+      padding: 14px var(--inset);
+    }
+    .desk .planner .dayTools {
+      padding-inline: 12px;
+    }
+    .desk .flow > .toolHead {
+      padding: 12px;
+    }
+    .desk .dayStrip {
+      gap: 3px;
+    }
+    .desk .mobile-tabs {
+      box-shadow: 0 -4px 18px #301c4205;
+    }
+    .desk .flow > .welcome img,
+    .desk .flow > .rosterHero img {
+      left: 3%;
+    }
+  }
+}
+
+/* The public page uses one reading surface, a connected process and comparison rows. */
+.landing .lp-header {
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+}
+.landing .lp-hero-cta .ghost {
+  background: var(--bg);
+}
+.landing .lp-stats {
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  gap: 0;
+  background: none;
+}
+.landing .lp-stat + .lp-stat {
+  border-inline-start: 1px solid var(--line);
+}
+.landing .lp-sec-head .kicker {
+  background: none;
+  padding: 0;
+  gap: 8px;
+  font-weight: bold;
+}
+.landing .lp-services {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 0 40px;
+}
+.landing .lp-service {
+  padding: 24px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: 14px;
+}
+.lp-service .lp-ico {
+  grid-row: span 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  margin: 0;
+}
+.lp-service .lp-ico svg {
+  width: 24px;
+  height: 24px;
+}
+.landing .lp-service p {
+  margin: 0;
+}
+.landing .lp-service h3 {
+  line-height: 1.75;
+  font-weight: 400;
+  margin: 4px 0 8px;
+}
+.landing .lp-steps {
+  gap: 0;
+}
+.landing .lp-steps li {
+  position: relative;
+  padding: 0 0 0 24px;
+}
+.landing .lp-steps li:not(:last-child):before {
+  content: "";
+  position: absolute;
+  inset-inline: 44px 0;
+  top: 21px;
+  height: 2px;
+  background: var(--line);
+}
+.landing .lp-num {
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--card);
+  position: relative;
+}
+.landing .lp-steps h3 {
+  font-weight: 400;
+  line-height: 1.65;
+}
+.landing .lp-steps li p {
+  line-height: 2;
+  font-size: 0.95rem;
+}
+.landing
+  :is(
+    .lp-week,
+    .lp-faq,
+    .lp-read,
+    .lp-coaches,
+    .lp-metrics,
+    .lp-reviews,
+    .lp-plans
+  ) {
+  gap: 0;
+}
+.landing
+  :is(
+    .lp-week-row,
+    .lp-metric,
+    .lp-faq details,
+    .lp-read details,
+    .lp-coach,
+    .lp-review,
+    .lp-empty
+  ) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.landing
+  :is(.lp-week-row, .lp-faq details, .lp-read details, .lp-coach, .lp-empty) {
+  border-bottom: 1px solid var(--line);
+  padding-inline: 0;
+}
+.landing :is(.lp-faq, .lp-read, .lp-coaches, .lp-empty) {
+  border-top: 1px solid var(--line);
+}
+.landing :is(.lp-read, .lp-coaches) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.landing .lp-coach {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 18px;
+  align-items: center;
+}
+.lp-coach :is(.lp-avatar, button) {
+  grid-row: span 2;
+}
+.landing .lp-coach p {
+  margin: 0;
+  grid-column: 2;
+}
+.landing .lp-coach button {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+.landing .lp-read details {
+  padding-block: 12px;
+}
+.landing .lp-read summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--ink);
+}
+.landing .lp-faq summary:after {
+  line-height: 1;
+  background: none;
+}
+.landing .lp-faq details[open] summary:after {
+  content: "−";
+  transform: none;
+}
+.landing .lp-faq details[open] summary,
+.lp-read details[open] summary {
+  color: var(--accent);
+}
+.landing .lp-review {
+  padding: 14px 26px;
+}
+.landing .lp-review + .lp-review,
+.lp-metric + .lp-metric {
+  border-inline-start: 1px solid var(--line);
+}
+.landing .lp-plans {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.landing .lp-plans .lp-plan {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  background-color: transparent;
+  padding: 36px 26px 26px;
+}
+.landing .lp-plans .lp-plan.featured {
+  border-radius: 0;
+}
+.landing .lp-coaches .lp-coach:only-child {
+  grid-column: 1/-1;
+}
+.landing .lp-week-row:last-child {
+  border-bottom: 0;
+}
+.landing .lp-metric {
+  text-align: center;
+}
+.landing .lp-metric b {
+  font-size: 1.15rem;
+}
+.landing .lp-metrics {
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.landing .lp-metric {
+  padding: 6px;
+}
+.landing .lp-preview {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.landing .lp-tabs {
+  padding: 12px 18px;
+  margin: 0;
+}
+.landing .lp-dash {
+  border-radius: 0;
+}
+.landing .lp-dash:focus-visible {
+  outline-offset: -4px;
+}
+.auth-shell .auth-feature,
+.auth-aside .auth-feature .tile {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.auth-aside .auth-feature .tile {
+  width: 30px;
+  height: 30px;
+  color: var(--lime);
+}
+.auth-aside .auth-features {
+  gap: 0;
+  border-top: 1px solid #ffffff30;
+  padding-top: 20px;
+}
+.auth-aside .auth-feature + .auth-feature {
+  border-inline-start: 1px solid #ffffff30;
+}
+@media (min-width: 981px) {
+  .landing .lp-service:nth-child(n + 4) {
+    border-top: 1px solid var(--line);
+  }
+  .landing :is(#faq, #read, #coaches) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 64px;
+    align-items: start;
+  }
+  .landing :is(#read, #faq, #coaches) .lp-sec-head {
+    margin: 0;
+  }
+  .landing .lp-coach {
+    padding-block: 20px;
+  }
+}
+@media (max-width: 980px) {
+  .landing .lp-steps {
+    grid-template-columns: 1fr;
+  }
+  .landing .lp-steps li {
+    padding: 0 62px 24px 0;
+    min-height: 80px;
+  }
+  .landing .lp-steps li .lp-num {
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+  .landing .lp-steps li:not(:last-child):before {
+    inset-inline: 21px auto;
+    inset-block: 44px 0;
+    height: auto;
+    width: 2px;
+  }
+  .landing .lp-steps li:last-child {
+    padding-bottom: 0;
+  }
+  .landing .lp-review {
+    padding: 20px 0;
+  }
+  .landing .lp-review + .lp-review {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .landing .lp-plans .lp-plan {
+    padding: 26px 22px;
+  }
+  .landing .lp-plans .lp-plan:first-child {
+    padding-bottom: 36px;
+  }
+  .landing .lp-services {
+    column-gap: 24px;
+  }
+  .landing .lp-service:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 760px) {
+  .landing .lp-service {
+    padding-block: 16px;
+  }
+  .landing .lp-service:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
+  .landing .lp-service h3 {
+    margin-top: 5px;
+  }
+  .landing .lp-stat:nth-child(odd) {
+    border-inline-start: none;
+  }
+  .landing .lp-stat:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .landing .lp-tabs {
+    padding: 10px;
+  }
+  .landing .lp-metric b {
+    font-size: 0.98rem;
+  }
+  .landing .lp-coach {
+    column-gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .landing .lp-coach button {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+  }
+}
