@@ -11,6 +11,7 @@ type Ticket = {
   at: string;
 };
 type Info = {
+  health?: { count: number; errors: number; slow: number; meanMs: number };
   costs: { title: string; amount: number; at: string }[];
   coupons: { code: string; percent: number; expires: string }[];
   logs: {
@@ -171,6 +172,13 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
       {tab === 0 && (
         <details className="panel">
           <summary>تاریخچهٔ ۱۰۰ عملیات اخیر مدیران</summary>
+          {info.health && (
+            <p>
+              از شروع سرویس • {fa(info.health.count)} درخواست •{" "}
+              {fa(info.health.errors)} خطای سرور • {fa(info.health.slow)} کند •
+              میانگین {fa(info.health.meanMs)} میلی‌ثانیه
+            </p>
+          )}
           {info.logs.map((l, i) => (
             <p key={i}>
               {date(l.at)} • {l.actor} • {l.path} • {l.status} {l.target}

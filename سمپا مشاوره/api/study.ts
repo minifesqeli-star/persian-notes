@@ -18,44 +18,49 @@ study.get(
       { student, coach } = await access(uid, req.params.sid);
     const scope = { student, coach },
       owner = coach === uid;
-    const [versions, draft, events, reports, templates] = await Promise.all([
-      db("versions")
-        .find(scope, { projection: { "plan.meta": 1, at: 1 } })
-        .sort({ at: -1 })
-        .limit(100)
-        .toArray(),
-      owner ? db("drafts").findOne(scope) : null,
-      db("events")
-        .find({
-          ...scope,
-          ...(owner ? {} : { kind: { $nin: ["private", "analysisDraft"] } }),
-        })
-        .sort({ at: -1 })
-        .limit(200)
-        .toArray(),
-      db("reports").find(scope).sort({ at: -1 }).limit(1000).toArray(),
-      owner
-        ? db("templates")
-            .find(
-              { $or: [{ coach }, { coach: "organization" }] },
-              { projection: { title: 1 } },
+    const [linked, paid, versions, draft, events, reports, templates] =
+      await Promise.all([
+        owner
+          ? db("links").findOne({
+              uid: student,
+              coach,
+              at: { $gte: new Date(Date.now() - 604800000) },
+            })
+          : null,
+        owner
+          ? db("orders").findOne(
+              { student, paid: true, until: { $gt: new Date() } },
+              { sort: { until: -1 }, projection: { until: 1 } },
             )
-            .limit(100)
-            .toArray()
-        : [],
-    ]);
+          : null,
+        db("versions")
+          .find(scope, { projection: { "plan.meta": 1, at: 1 } })
+          .sort({ at: -1 })
+          .limit(100)
+          .toArray(),
+        owner ? db("drafts").findOne(scope) : null,
+        db("events")
+          .find({
+            ...scope,
+            ...(owner ? {} : { kind: { $nin: ["private", "analysisDraft"] } }),
+          })
+          .sort({ at: -1 })
+          .limit(200)
+          .toArray(),
+        db("reports").find(scope).sort({ at: -1 }).limit(1000).toArray(),
+        owner
+          ? db("templates")
+              .find(
+                { $or: [{ coach }, { coach: "organization" }] },
+                { projection: { title: 1 } },
+              )
+              .limit(100)
+              .toArray()
+          : [],
+      ]);
     const current = versions.length
       ? await db("versions").findOne({ ...scope, _id: versions[0]._id })
       : null;
-    const linked = await db("links").findOne({
-      uid: student,
-      coach,
-      at: { $gte: new Date(Date.now() - 604800000) },
-    });
-    const paid = await db("orders").findOne(
-      { student, paid: true, until: { $gt: new Date() } },
-      { sort: { until: -1 } },
-    );
     res.json({
       noteEdits: linked?.edits,
       noteSync: linked?.at,
@@ -110,6 +115,14 @@ study.post(
       })
       .parse(req.body);
     const at = new Date();
+    if (
+      mode === "publish" &&
+      (await db("coaches").findOne({ uid: coach, limited: true }))
+    )
+      throw new ApiError(
+        403,
+        "مدیر دسترسی انتشار برنامه را برای این حساب فعال نکرده است.",
+      );
     if (mode === "template") {
       await db("templates").insertOne({
         coach,

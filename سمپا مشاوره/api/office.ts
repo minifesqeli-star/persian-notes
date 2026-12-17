@@ -1,3 +1,4 @@
+import { stats } from "./health";
 import { Router, type RequestHandler } from "express";
 import { db, access, ApiError, handle, Req, id, text, line, oid } from "./db";
 import { z } from "zod";
@@ -159,6 +160,7 @@ office.get(
     res.json({
       costs,
       coupons,
+      health: stats(),
       logs,
       tickets,
       plans,

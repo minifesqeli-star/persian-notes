@@ -71,12 +71,40 @@ try {
             : data.current;
       if (!response.ok || record.student !== cases[i].student)
         throw Error("Unexpected response");
+      if (process.argv.includes("--journey")) {
+        const load = async (path: string, body?: object) => {
+          const r = await fetch(
+            "http://127.0.0.1:" + addr.port + "/api/" + path,
+            {
+              headers: { ...h, "Content-Type": "application/json" },
+              signal: AbortSignal.timeout(60000),
+              method: body ? "POST" : "GET",
+              body: body ? JSON.stringify(body) : undefined,
+            },
+          );
+          if (!r.ok) throw Error(path + " " + r.status);
+          return await r.json();
+        };
+        const base = "study/" + cases[i].student;
+        const current = await load(base);
+        await load(base + "/report", {
+          version: current.current._id,
+          key: "0_0",
+          minutes: 55,
+          tests: 15,
+          note: "",
+          done: true,
+        });
+        const pulse = await load("pulse");
+        if (pulse[0].pending !== 4) throw Error("wrong workload");
+      }
       return Math.round(performance.now() - t);
     }),
   );
   stats.sort((a, b) => a - b);
   console.log({
-    requests: stats.length,
+    users: stats.length,
+    requests: stats.length * (process.argv.includes("--journey") ? 4 : 1),
     totalMs: Math.round(performance.now() - start),
     p50: stats[499],
     p95: stats[949],

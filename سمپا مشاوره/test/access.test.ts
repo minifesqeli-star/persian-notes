@@ -111,6 +111,19 @@ test("registration, counselor assignment and isolation", async (t) => {
   await student.post("billing/order", { tier: "all" }).expect(503);
   process.env.CONSULT_CHECKOUT_URL = "https://example.invalid/pay";
   process.env.CONSULT_PAYMENT_SECRET = randomUUID();
+  await manager
+    .post("admin/office/coupon", { code: "SALE", percent: 20, days: 2 })
+    .expect(200);
+  const discounted = await student
+    .post("billing/order", { tier: "all", code: "sale", installments: 2 })
+    .expect(200);
+  assert.equal(new URL(discounted.body.url).searchParams.get("amount"), "40");
+  await dbForTest();
+  async function dbForTest() {
+    await mongoose.connection
+      .collection("consult_orders")
+      .deleteOne({ amount: 40, paid: false });
+  }
   const link = new URL(
     (
       await student
@@ -219,6 +232,138 @@ test("registration, counselor assignment and isolation", async (t) => {
   const pulse = (await coach.get("pulse").expect(200)).body;
   assert.equal(pulse[0].student, student.id);
   assert.equal(pulse[0].pending, 1);
+  // Pair isolation, bulk operations and media
+  const limited = {
+    email: "coach@example.org",
+    bio: "تجربی",
+    capacity: 1,
+    active: true,
+    limited: true,
+  };
+  await manager.post("admin/coach", limited).expect(200);
+  await coach.post(base + "/plan", { ...payload, rev: 2 }).expect(403);
+  await manager.post("admin/coach", { ...limited, limited: false }).expect(200);
+  const group = { kind: "tag", value: "هدف", students: [student.id] };
+  await other.post("groups", group).expect(403);
+  await coach
+    .post("groups", { ...group, students: [student.id, other.id] })
+    .expect(403);
+  await coach.post("groups", group).expect(200);
+  assert.equal((await coach.get("pulse")).body[0].tag, "هدف");
+  assert.equal((await student.get("pulse")).body[0].tag, undefined);
+  await coach
+    .post("groups", { ...group, kind: "exam", value: paper })
+    .expect(200);
+  await coach
+    .post("groups", { ...group, kind: "message", value: "پیام گروهی" })
+    .expect(200);
+  const incoming = (await student.get(base)).body.events.find(
+    (e: { kind: string }) => e.kind === "message",
+  );
+  const live = "live/" + student.id;
+  await student.post(live + "/seen", { ids: [incoming._id] }).expect(200);
+  await student
+    .post(live + "/pin", { key: incoming._id, pinned: true })
+    .expect(403);
+  await coach
+    .post(live + "/pin", { key: incoming._id, pinned: true })
+    .expect(200);
+  const received = (await coach.get(base)).body.events.find(
+    (e: { kind: string }) => e.kind === "message",
+  );
+  assert.ok(received.seen && received.pinned);
+  await student
+    .post(base + "/event", {
+      kind: "message",
+      body: "پاسخ",
+      reply: incoming._id,
+    })
+    .expect(200);
+  assert.equal((await coach.get("pulse")).body[0].unanswered, true);
+  await api
+    .post("/api/" + live + "/media")
+    .set("Authorization", student.auth)
+    .type("application/pdf")
+    .send(pdf)
+    .expect(200);
+  const fileId = (await coach.get(base)).body.events.find(
+    (e: { media: string }) => e.media,
+  ).media;
+  await other.get(live + "/media/" + fileId).expect(403);
+  assert.deepEqual((await coach.get(live + "/media/" + fileId)).body, pdf);
+  const v = (await student.get(base)).body.current._id;
+  await student
+    .post(base + "/report", { ...report, version: v, correct: 10, wrong: 1 })
+    .expect(400);
+  await student
+    .post(base + "/report", {
+      ...report,
+      version: v,
+      correct: 8,
+      wrong: 1,
+      mastery: 4,
+      focus: 5,
+    })
+    .expect(200);
+  const { db } = await import("../api/db");
+  await db("reports").updateOne(
+    { version: v },
+    { $set: { at: new Date(Date.now() - 20 * 86400000) } },
+  );
+  assert.equal((await coach.get("pulse")).body[0].pending, 0);
+  await other.get("admin/office").expect(403);
+  await student.post("service/rating", { rating: 5 }).expect(200);
+  await student
+    .post("service/request", { kind: "تغییر مشاور", reason: "زمان" })
+    .expect(200);
+  await manager
+    .post("admin/office/cost", { title: "هزینه", amount: 10 })
+    .expect(200);
+  const office = (await manager.get("admin/office").expect(200)).body;
+  assert.equal(office.expenses[0].cost, 10);
+  assert.equal(office.reviews[0].rating, 5);
+  await manager
+    .post("admin/office/resolve", {
+      key: office.tickets[0]._id,
+      result: "بررسی شد",
+    })
+    .expect(200);
+  assert.equal((await student.get("service")).body[0].result, "بررسی شد");
+  assert.ok(office.logs.length);
+  // Two independent identities are linked only after a signed, short-lived proof.
+  const jwt = (await import("jsonwebtoken")).default;
+  process.env.SAMPA_BRIDGE_SECRET = randomUUID() + randomUUID();
+  const state = randomUUID();
+  const prove = () =>
+    jwt.sign({ state, edits: 2 }, process.env.SAMPA_BRIDGE_SECRET!, {
+      issuer: "sampanote.ir",
+      audience: "my.sampanote.ir",
+      subject: other.id,
+      jwtid: randomUUID(),
+      expiresIn: 90,
+    });
+  const proof = prove();
+  await student.post("bridge/link", { state, proof }).expect(200);
+  await other.post("bridge/link", { state, proof: prove() }).expect(403);
+  const replay = await api.post("/api/bridge/login").send({ state, proof });
+  assert.equal(replay.status, 409);
+  const login = await api
+    .post("/api/bridge/login")
+    .send({ state, proof: prove() })
+    .expect(200);
+  assert.equal(
+    (
+      await api
+        .get("/api/auth/me")
+        .set("Authorization", "Bearer " + login.body.token)
+    ).body.user.id,
+    student.id,
+  );
+  await student.post("bridge/unlink", {}).expect(200);
+  await api
+    .post("/api/bridge/login")
+    .send({ state, proof: prove() })
+    .expect(403);
   await manager.get("admin/insights").expect(200);
   await other.get("admin/insights").expect(403);
   await manager

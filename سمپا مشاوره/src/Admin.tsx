@@ -1,3 +1,4 @@
+import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import {
   GraphUpIcon,
@@ -169,12 +170,14 @@ function Console({
   const who = (id: string) => coach.get(id)?.name || "بدون مشاور";
   const count = (c: Coach) => cases.filter((s) => s.coach === c.uid).length;
   const state = (s: Student) =>
-    !s.coach
-      ? "بدون مشاور"
-      : coach.get(s.coach)?.active
-        ? "تخصیص‌یافته"
-        : "نیازمند پیگیری";
-  const intake = cases.filter((s) => state(s) !== "تخصیص‌یافته");
+    s.closed
+      ? "بایگانی"
+      : !s.coach
+        ? "بدون مشاور"
+        : coach.get(s.coach)?.active
+          ? "تخصیص‌یافته"
+          : "نیازمند پیگیری";
+  const intake = cases.filter((s) => !s.closed && state(s) !== "تخصیص‌یافته");
   const free = (c: Coach) =>
     c.active ? Math.max(0, c.capacity - count(c)) : 0;
   const enabled = coaches.filter((c) => c.active);
@@ -182,10 +185,25 @@ function Console({
   const since = Date.now() - period * 86400000;
   const matches = (...parts: string[]) =>
     normalize(parts.join(" ")).includes(normalize(q));
+  const lastExpiry = new Map<string, number>();
+  for (const o of orders)
+    if (o.paid && o.until)
+      lastExpiry.set(
+        o.student,
+        Math.max(Date.parse(o.until), lastExpiry.get(o.student) || 0),
+      );
+  const renew = new Set(
+    [...lastExpiry.entries()]
+      .filter(([, at]) => at > Date.now() && at <= Date.now() + 7 * 86400000)
+      .map(([id]) => id),
+  );
   const roster = cases.filter(
     (s) =>
       matches(s.name, s.grade, who(s.coach), s.student) &&
-      (!filter || state(s) === filter || s.coach === filter),
+      (!filter ||
+        state(s) === filter ||
+        s.coach === filter ||
+        (filter === "نزدیک تمدید" && renew.has(s.student))),
   );
   const staff = coaches.filter(
     (c) =>
@@ -345,7 +363,13 @@ function Console({
   }
   const filters =
     tab === 1
-      ? ["بدون مشاور", "تخصیص‌یافته", "نیازمند پیگیری"]
+      ? [
+          "بدون مشاور",
+          "تخصیص‌یافته",
+          "نیازمند پیگیری",
+          "نزدیک تمدید",
+          "بایگانی",
+        ]
       : tab === 2
         ? ["فعال", "غیرفعال", "دارای ظرفیت"]
         : states;
@@ -671,6 +695,7 @@ function Console({
                 student: action.s.student,
                 coach: v.coach,
                 expected: action.s.coach,
+                closed: !!v.closed,
               })
             }
           >
@@ -690,6 +715,14 @@ function Console({
                     </option>
                   ))}
               </select>
+            </label>
+            <label className="row">
+              <input
+                type="checkbox"
+                name="closed"
+                defaultChecked={action.s.closed}
+              />{" "}
+              بایگانی پروندهٔ بدون مشاور
             </label>
             {action.s.coach && (
               <small>
@@ -749,6 +782,7 @@ function Console({
                 bio: v.bio,
                 capacity: +v.capacity,
                 active: !!v.active,
+                limited: !!v.limited,
                 commission: v.commission ? +v.commission : null,
               })
             }
@@ -758,6 +792,14 @@ function Console({
             ) : (
               <Field name="email" label="ایمیل حساب ثبت‌شده" type="email" />
             )}
+            <label className="row">
+              <input
+                type="checkbox"
+                name="limited"
+                defaultChecked={action.c?.limited}
+              />{" "}
+              محدودیت انتشار برنامه و عملیات گروهی
+            </label>
             <Field
               name="commission"
               type="number"
@@ -854,6 +896,7 @@ function Console({
             {money(action.o.paid ? action.o.payout : 0)}
           </span>
           <small>شمارهٔ سفارش {action.o.number}</small>
+          {action.o.paid && <Invoice order={action.o} />}
           {action.o.ref && <small>کد پیگیری {action.o.ref}</small>}
           {action.o.paid && action.o.payout > 0 && !action.o.settled ? (
             <Form

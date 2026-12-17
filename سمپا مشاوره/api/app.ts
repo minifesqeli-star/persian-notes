@@ -1,3 +1,4 @@
+import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify } from "./zarin";
 import { office, service, audit } from "./office";
@@ -25,6 +26,7 @@ export async function init() {
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
   await db("push").createIndex({ endpoint: 1 }, { unique: true });
   await db("media").createIndex({ author: 1, at: -1 });
+  await db("events").createIndex({ student: 1, coach: 1, kind: 1, at: -1 });
   await db("events").createIndex({ kind: 1, date: 1 });
   await db("tags").createIndex({ coach: 1, student: 1 }, { unique: true });
   await advisorIndexes();
@@ -65,7 +67,8 @@ app.use("/api", (_, res, next) => {
   next();
 });
 app.use("/api", express.json({ limit: "1mb" }), publicInput);
-app.get("/api/health", (_, res) => res.json({ ok: true }));
+app.use("/api", monitor);
+app.get("/api/health", health);
 app.use("/api/auth", auth);
 app.get(
   "/api/coaches",
@@ -163,6 +166,7 @@ app.get(
               coach: 1,
               grade: 1,
               preferred: 1,
+              closed: 1,
             },
           },
         )
@@ -174,12 +178,13 @@ app.get(
 app.post(
   "/api/admin/coach",
   handle(async (req, res) => {
-    const { email, bio, capacity, active, commission } = z
+    const { email, bio, capacity, active, commission, limited } = z
       .object({
         email: z.string().email(),
         bio: line,
         capacity: z.number().int().min(1).max(500),
         active: z.boolean(),
+        limited: z.boolean().default(false),
         commission: z.number().int().min(0).max(100).nullable().default(null),
       })
       .parse(req.body);
@@ -211,6 +216,7 @@ app.post(
           capacity,
           active,
           commission,
+          limited,
         },
       },
       { upsert: true },
@@ -221,10 +227,11 @@ app.post(
 app.post(
   "/api/admin/assign",
   handle(async (req, res) => {
-    const { student, coach, expected } = z
+    const { student, coach, expected, closed } = z
       .object({
         student: id,
         coach: id.or(z.literal("")),
+        closed: z.boolean().default(false),
         expected: id.or(z.literal("")).optional(),
       })
       .parse(req.body);
@@ -235,7 +242,12 @@ app.post(
         409,
         "این پرونده در پنل دیگری تغییر کرده. فهرست را تازه کن.",
       );
-    if (previous.coach !== coach) {
+    if (closed && coach)
+      throw new ApiError(
+        400,
+        "برای بایگانی، ابتدا گزینهٔ بدون مشاور را انتخاب کن.",
+      );
+    if (previous.coach !== coach || !!previous.closed !== closed) {
       let slot: number | null = null;
       if (coach) {
         const c = await db("coaches").findOne({ uid: coach, active: true });
@@ -247,7 +259,7 @@ app.post(
       }
       const result = await db("cases").updateOne(
         { student, coach: previous.coach },
-        { $set: { coach, slot, updated: new Date() } },
+        { $set: { coach, slot, closed, updated: new Date() } },
       );
       if (!result.matchedCount)
         throw new ApiError(409, "تخصیص هم‌زمان تغییر کرد.");

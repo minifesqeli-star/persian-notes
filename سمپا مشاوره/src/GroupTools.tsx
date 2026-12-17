@@ -77,16 +77,20 @@ export function GroupTools({
   return (
     <div className="stack toolsGroup">
       <div className="row">
-        {labels.map((l) => (
-          <button
-            key={l}
-            className={issue === l ? "active" : ""}
-            aria-pressed={issue === l}
-            onClick={() => setIssue(issue === l ? "" : l)}
-          >
-            {l} • {fa(pulse.filter((p) => issues(p).includes(l)).length)}
-          </button>
-        ))}
+        {labels
+          .filter(
+            (l) => issue === l || pulse.some((p) => issues(p).includes(l)),
+          )
+          .map((l) => (
+            <button
+              key={l}
+              className={issue === l ? "active" : ""}
+              aria-pressed={issue === l}
+              onClick={() => setIssue(issue === l ? "" : l)}
+            >
+              {l} • {fa(pulse.filter((p) => issues(p).includes(l)).length)}
+            </button>
+          ))}
       </div>
       <div className="row split">
         <small role="status">{status || fa(visible.length) + " پرونده"}</small>

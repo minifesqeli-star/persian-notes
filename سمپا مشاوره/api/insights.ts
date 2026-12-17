@@ -3,98 +3,107 @@ import { sessions, today, serial } from "../plan";
 export const pulse = handle(async (req: Req, res) => {
   const uid = req.user!.id;
   const coach = !!(await db("coaches").findOne({ uid, active: true }));
-  const cases = await db("cases")
-    .find(coach ? { coach: uid } : { student: uid }, {
-      projection: { student: 1, coach: 1, name: 1 },
-    })
-    .toArray();
-  const scope = coach
-    ? { coach: uid, student: { $in: cases.map((c) => c.student) } }
-    : { student: uid, coach: cases[0]?.coach || "" };
-  const [plans, events, reports, meetings, results, tags, lastEvents] =
-    await Promise.all([
-      db("versions")
-        .aggregate([
-          { $match: scope },
-          { $sort: { at: -1 } },
-          {
-            $group: {
-              _id: "$student",
-              plan: { $first: "$plan" },
-              version: { $first: "$_id" },
-              at: { $first: "$at" },
-            },
-          },
-        ])
-        .toArray(),
-      db("events")
-        .find(
-          {
-            ...scope,
-            author: { $ne: uid },
-            kind: { $in: ["message", "analysis", "exam", "meeting"] },
-          },
-          { projection: { student: 1, at: 1, kind: 1 } },
-        )
-        .sort({ at: -1 })
-        .limit(5000)
-        .toArray(),
-      db("reports")
-        .aggregate([
-          {
-            $match: scope,
-          },
-          {
-            $group: {
-              _id: "$version",
-              at: { $max: "$at" },
-              done: { $addToSet: { $cond: ["$done", "$key", null] } },
-            },
-          },
-        ])
-        .toArray(),
-      db("events")
-        .find(
-          {
-            ...scope,
-            kind: "meeting",
-            date: { $gte: new Date().toISOString() },
-          },
-          { projection: { student: 1, date: 1 } },
-        )
-        .sort({ date: 1 })
-        .limit(5000)
-        .toArray(),
-      db("results")
-        .find(scope, { projection: { student: 1, at: 1, percent: 1 } })
-        .sort({ at: -1 })
-        .limit(150)
-        .toArray(),
-      coach ? db("tags").find(scope).toArray() : [],
-      db("events")
-        .aggregate([
+  // Each lookup is restricted to the current student/coach pair before limiting.
+  function join(
+    collection: string,
+    as: string,
+    pipeline: object[],
+    extra: object = {},
+  ) {
+    return {
+      $lookup: {
+        from: "consult_" + collection,
+        as,
+        let: { sid: "$student", cid: "$coach" },
+        pipeline: [
           {
             $match: {
-              ...scope,
-              kind: { $in: ["message", "exam", "analysis"] },
+              ...extra,
+              $expr: {
+                $and: [
+                  { $eq: ["$student", "$$sid"] },
+                  { $eq: ["$coach", "$$cid"] },
+                ],
+              },
             },
           },
-          { $sort: { at: -1 } },
-          {
-            $group: {
-              _id: { student: "$student", kind: "$kind" },
-              at: { $first: "$at" },
-              author: { $first: "$author" },
+          ...pipeline,
+        ],
+      },
+    };
+  }
+  const recent = [{ $sort: { at: -1 } }, { $limit: 1 }];
+  const cases = await db("cases")
+    .aggregate([
+      { $match: coach ? { coach: uid } : { student: uid } },
+      { $project: { name: 1, student: 1, coach: 1 } },
+      join("versions", "plans", [...recent, { $project: { at: 1, plan: 1 } }]),
+      { $set: { version: { $toString: { $first: "$plans._id" } } } },
+      {
+        $lookup: {
+          from: "consult_reports",
+          as: "reports",
+          let: { version: "$version", sid: "$student", cid: "$coach" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$version", "$$version"] },
+                    { $eq: ["$student", "$$sid"] },
+                    { $eq: ["$coach", "$$cid"] },
+                  ],
+                },
+              },
             },
-          },
-        ])
-        .toArray(),
-    ]);
+            {
+              $group: {
+                _id: null,
+                at: { $max: "$at" },
+                done: { $addToSet: { $cond: ["$done", "$key", null] } },
+              },
+            },
+          ],
+        },
+      },
+      join("events", "events", [...recent, { $project: { at: 1, kind: 1 } }], {
+        author: { $ne: uid },
+        kind: { $in: ["message", "analysis", "exam", "meeting"] },
+      }),
+      join(
+        "events",
+        "meetings",
+        [{ $sort: { date: 1 } }, { $limit: 1 }, { $project: { date: 1 } }],
+        { kind: "meeting", date: { $gte: new Date().toISOString() } },
+      ),
+      join("results", "scores", [
+        { $sort: { at: -1 } },
+        { $limit: 2 },
+        { $project: { at: 1, percent: 1 } },
+      ]),
+      ...(coach
+        ? [
+            join("tags", "tags", [{ $limit: 1 }]),
+            ...["message", "analysis", "exam"].map((kind) =>
+              join(
+                "events",
+                kind,
+                [...recent, { $project: { at: 1, author: 1 } }],
+                {
+                  kind,
+                  ...(kind === "analysis" ? { paper: { $exists: false } } : {}),
+                },
+              ),
+            ),
+          ]
+        : []),
+    ])
+    .toArray();
   const now = serial(today());
   res.json(
     cases.map((c) => {
-      const plan = plans.find((p) => p._id === c.student),
-        report = reports.find((r) => r._id === String(plan?.version));
+      const plan = c.plans[0],
+        report = c.reports[0];
       const day = plan ? now - serial(plan.plan.startDate) : 0;
       const due = plan
         ? sessions(plan.plan).filter(
@@ -104,14 +113,11 @@ export const pulse = handle(async (req: Req, res) => {
               !report?.done.includes(t.key),
           )
         : [];
-      const last = (kind: string) =>
-        lastEvents.find(
-          (e) => e._id.student === c.student && e._id.kind === kind,
-        );
-      const scores = results.filter((v) => v.student === c.student);
+      const last = (kind: string) => c[kind]?.[0];
+      const scores = c.scores;
       const analysis = last("analysis")?.at;
       return {
-        tag: tags.find((t) => t.student === c.student)?.tag,
+        tag: c.tags?.[0]?.tag,
         unanswered: last("message")?.author === c.student,
         review: [last("exam")?.at, scores[0]?.at].some(
           (t) => t && (!analysis || t > analysis),
@@ -124,9 +130,9 @@ export const pulse = handle(async (req: Req, res) => {
         pending: due.length,
         latest: report?.at,
         published: plan?.at,
-        event: events.find((e) => e.student === c.student),
-        meeting: meetings.find((m) => m.student === c.student)?.date,
-        score: results.find((r) => r.student === c.student),
+        event: c.events[0],
+        meeting: c.meetings[0]?.date,
+        score: scores[0],
       };
     }),
   );

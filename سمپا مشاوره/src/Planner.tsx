@@ -142,12 +142,17 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
   useEffect(() => {
     if (saved.current === p) return;
     const timer = setTimeout(() => save("draft"), 600);
+    const retry = () => {
+      if (saved.current !== p) void save("draft");
+    };
+    window.addEventListener("online", retry);
     const warn = (e: BeforeUnloadEvent) => {
       if (saved.current !== p) e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("online", retry);
       window.removeEventListener("beforeunload", warn);
     };
   }, [p]);

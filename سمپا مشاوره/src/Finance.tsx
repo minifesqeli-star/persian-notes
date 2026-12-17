@@ -1,3 +1,4 @@
+import { Invoice } from "./Invoice";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
 import { tiers, Offer, Order, date } from "./adminData";
@@ -80,34 +81,7 @@ export function Finance({ coach }: { coach: boolean }) {
               ? "فعال‌سازی تا " + date(o.until)
               : "در انتظار پرداخت"}
           </p>
-          {o.paid && (
-            <button
-              onClick={() => {
-                const el = document.createElement("a");
-                el.href = URL.createObjectURL(
-                  new Blob(
-                    [
-                      "سمپا مشاوره • رسید پرداخت\n" +
-                        o._id +
-                        "\n" +
-                        tiers[o.tier] +
-                        " • " +
-                        date(o.at) +
-                        " • " +
-                        fa(o.amount) +
-                        " تومان",
-                    ],
-                    { type: "text/plain;charset=utf-8" },
-                  ),
-                );
-                el.download = "invoice-" + o._id + ".txt";
-                el.click();
-                setTimeout(() => URL.revokeObjectURL(el.href), 5000);
-              }}
-            >
-              دریافت رسید
-            </button>
-          )}
+          {o.paid && !coach && <Invoice order={o} />}
           {coach &&
             o.paid &&
             o.payout > 0 &&

@@ -1,5 +1,6 @@
 import { Plan } from "../plan";
 export type Coach = {
+  limited?: boolean;
   commission?: number | null;
   uid: string;
   bio: string;
@@ -9,6 +10,7 @@ export type Coach = {
   email: string;
 };
 export type Student = {
+  closed?: boolean;
   ai?: boolean;
   school?: string;
   average?: string;

@@ -9,6 +9,7 @@ export type Offer = {
   enabled: boolean;
 };
 export type Order = {
+  coupon?: string;
   requested?: string;
   installments?: number;
   _id: string;

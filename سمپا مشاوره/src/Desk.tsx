@@ -1,3 +1,4 @@
+import { Countdown } from "./Countdown";
 import { Bridge } from "./Bridge";
 import { Requests } from "./Office";
 import { useLive, Attachment, Media } from "./Chat";
@@ -199,6 +200,9 @@ export default function Desk() {
           ))}
         </aside>
         <main>
+          {info.coach?.limited && (
+            <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
+          )}
           {error && <p role="alert">{error}</p>}
           {page === "امور مالی" ? (
             <Finance coach={coach} />
@@ -484,6 +488,9 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
         </label>
         <label className="row">
           <input type="checkbox" required />
+          <a target="_blank" rel="noopener" href="/privacy.html">
+            حریم خصوصی
+          </a>
           با دسترسی مشاور تعیین‌شده به این پرونده و گزارش‌های درسی موافقم.
         </label>
       </Form>
@@ -522,6 +529,12 @@ function Case(props: Props) {
         <span className="sk-bar sk-text short" />
         <span className="sk-bar sk-card" />
       </div>
+    );
+  if (s.closed)
+    return (
+      <p className="panel">
+        پرونده بایگانی شده. از بخش پرونده با مدیر در ارتباط باش.
+      </p>
     );
   if (!s.coach)
     return (
@@ -618,6 +631,7 @@ function Case(props: Props) {
           <small>{stamp(latest.at)}</small>
         </button>
       )}
+      {!coach && <Countdown open={() => go("آزمون")} />}
       <Progress ctx={ctx} mini />
       <Timeline {...ctx} version={data.current} daily />
     </div>
@@ -748,10 +762,10 @@ function Timeline({
                     ساخت جزوه با این عنوان
                   </a>
                 )}
-                <span>
+                <div>
                   {p.categories.find((c) => c.id === t.categoryId)?.label}{" "}
                   {t.testCount && " · " + t.testCount + " تست"}
-                </span>
+                </div>
               </div>
               {!coach && !archive && (
                 <div className="row">
@@ -887,7 +901,12 @@ function Events(ctx: Context & { exam: boolean }) {
             <select
               aria-label="نوع پیام"
               value={kind}
-              onChange={(e) => pick(e.target.value)}
+              onChange={(e) => {
+                if (kind === "private" || e.target.value === "private")
+                  write("");
+                pick(e.target.value);
+                respond("");
+              }}
             >
               {["message", "meeting", "private"].map((k) => (
                 <option key={k} value={k}>

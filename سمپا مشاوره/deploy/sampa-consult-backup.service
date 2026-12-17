@@ -1,0 +1,12 @@
+[Unit]
+Description=Encrypted Sampa Consulting MongoDB backup
+[Service]
+Type=oneshot
+User=sampa-backup
+EnvironmentFile=/etc/sampa-consult-backup.env
+ExecStart="/srv/sampa-consulting/current/سمپا مشاوره/deploy/backup.sh"
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/sampa-consulting

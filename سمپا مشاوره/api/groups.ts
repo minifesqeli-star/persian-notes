@@ -42,6 +42,8 @@ groups.post(
     if (!owner || cases.length !== ids.length)
       throw new ApiError(403, "ابتدا فهرست پرونده‌ها را تازه کن.");
     const { kind, value } = data;
+    if (owner.limited)
+      throw new ApiError(403, "عملیات گروهی برای این مشاور فعال نیست.");
     if (kind === "template") {
       const doc = await db("templates").findOne({
         _id: oid(value),
