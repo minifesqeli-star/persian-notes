@@ -1,5 +1,12 @@
 import { PdfButton } from "./PdfButton";
 import { Admin } from "./Admin";
+import "./coach.css";
+import {
+  ArrowLeftIcon,
+  MagnifierIcon,
+  LinkIcon,
+  RefreshIcon,
+} from "@solar-icons/react/bold-duotone";
 import { MobileNav } from "./MobileNav";
 import { Alerts, Summary, usePulse, Trends } from "./Insights";
 import { Exams } from "./Exams";
@@ -104,12 +111,19 @@ export default function Desk() {
     ["امور مالی", ClockCircleIcon],
     ...(user.role === "admin" ? [["مدیریت", ShieldCheckIcon]] : []),
   ] as [string, typeof Book2Icon][];
+  if (coach)
+    items.unshift(
+      ...items.splice(
+        items.findIndex(([n]) => n === "دانش‌آموزان"),
+        1,
+      ),
+    );
   const pick = (id: string) => {
     select(id);
     go("خانه");
   };
   return (
-    <div className="wrap desk">
+    <div className={"wrap desk " + (coach ? "mentorDesk" : "")}>
       <header>
         <Brand />
         <div className="row">
@@ -130,7 +144,7 @@ export default function Desk() {
       <MobileNav items={items} page={page} go={go} />
       <div className="body">
         <aside>
-          {coach && s && (
+          {coach && s && page !== "دانش‌آموزان" && (
             <label>
               دانش‌آموز
               <select value={s.student} onChange={(e) => pick(e.target.value)}>
@@ -159,6 +173,10 @@ export default function Desk() {
             <Finance coach={coach} />
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
+              plan={(id) => {
+                select(id);
+                go("برنامه");
+              }}
               pulse={pulse}
               uid={user.id}
               students={info.cases}
@@ -191,67 +209,164 @@ export default function Desk() {
   );
 }
 function Roster({
+  plan,
   pulse,
   uid,
   students,
   pick,
   load,
 }: {
+  plan: (id: string) => void;
   pulse: ReturnType<typeof usePulse>;
   uid: string;
   students: Student[];
   pick: (id: string) => void;
   load: () => Promise<void>;
 }) {
-  const [q, set] = useState("");
+  const [q, set] = useState(""),
+    [filter, choose] = useState(0),
+    [copied, mark] = useState(false);
+  const find = (s: Student) => pulse.find((v) => v.student === s.student);
+  const groups = [
+    students,
+    students.filter((s) => {
+      const n = find(s)?.remaining;
+      return n === null || (typeof n === "number" && n <= 2);
+    }),
+    students.filter((s) => find(s)?.pending),
+    students.filter((s) => find(s)?.meeting),
+  ];
+  const visible = groups[filter].filter((s) =>
+    (s.name + s.grade + s.goal).includes(q.trim()),
+  );
   return (
-    <div className="stack">
-      <div className="row split">
-        <h2>دانش‌آموزان من</h2>
+    <section className="stack roster">
+      <div className="rosterHero">
+        <small>
+          {new Date().toLocaleDateString("fa-IR", {
+            dateStyle: "full",
+            timeZone: "Asia/Tehran",
+          })}
+        </small>
+        <h2>میز کار مشاور</h2>
         <button
           onClick={async () => {
             const link = location.origin + "/?coach=" + uid;
             try {
               await navigator.clipboard.writeText(link);
-              alert("لینک درخواست مشاوره کپی شد.");
+              mark(true);
+              setTimeout(() => mark(false), 2500);
             } catch {
               prompt("لینک درخواست مشاوره", link);
             }
           }}
         >
-          کپی لینک دعوت
+          <LinkIcon />
+          {copied ? "لینک کپی شد" : "دعوت دانش‌آموز"}
         </button>
-        <button
-          onClick={() => load().catch(() => alert("به‌روزرسانی انجام نشد."))}
-        >
-          به‌روزرسانی
-        </button>
+        <img src="/mentor.webp" alt="" />
       </div>
-      {!students.length ? (
-        <p>پس از تخصیص مدیر، پرونده‌های دانش‌آموزان اینجا دیده می‌شوند.</p>
-      ) : (
-        <input
-          type="search"
-          aria-label="جست‌وجو"
-          placeholder="نام یا پایه"
-          value={q}
-          onChange={(e) => set(e.target.value)}
-        />
-      )}
-      {students
-        .filter((s) => (s.name + s.grade).includes(q))
-        .map((s) => (
-          <button
-            className="panel row split"
-            key={s.student}
-            onClick={() => pick(s.student)}
-          >
-            {s.name} • {s.grade}
-            <small>{s.goal}</small>
-            <Summary v={pulse.find((r) => r.student === s.student)} />
-          </button>
-        ))}
-    </div>
+      <div className="rosterFilters">
+        {[
+          "همهٔ دانش‌آموزان",
+          "نیاز به برنامه",
+          "پارت‌های باز",
+          "جلسهٔ پیش رو",
+        ].map((t, i) => {
+          const Icon = [
+            UsersGroupRoundedIcon,
+            CalendarIcon,
+            GraphUpIcon,
+            ClockCircleIcon,
+          ][i];
+          return (
+            <button
+              key={t}
+              aria-pressed={i === filter}
+              onClick={() => choose(i)}
+            >
+              <Icon />
+              <strong>{fa(groups[i].length)}</strong>
+              <span>{t}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="panel">
+        <div className="row split">
+          <h2>دانش‌آموزان من</h2>
+          <div className="row">
+            <label className="lookup">
+              <MagnifierIcon />
+              <input
+                type="search"
+                aria-label="جست‌وجو"
+                placeholder="نام، پایه یا هدف"
+                value={q}
+                onChange={(e) => set(e.target.value)}
+              />
+            </label>
+            <button
+              className="icon"
+              aria-label="به‌روزرسانی"
+              onClick={() =>
+                load().catch(() => alert("به‌روزرسانی انجام نشد."))
+              }
+            >
+              <RefreshIcon />
+            </button>
+          </div>
+        </div>
+        {!visible.length && (
+          <p>
+            {students.length
+              ? "دانش‌آموزی با این مشخصات پیدا نشد."
+              : "پس از تخصیص مدیر، پرونده‌ها اینجا دیده می‌شوند."}
+          </p>
+        )}
+        {visible.map((s) => {
+          const v = find(s);
+          return (
+            <article className="pupil" key={s.student}>
+              <button className="profileLink" onClick={() => pick(s.student)}>
+                <i>{s.name[0]}</i>
+                <span>
+                  {s.name}
+                  <small>
+                    {s.grade} • {s.goal}
+                  </small>
+                </span>
+                <ArrowLeftIcon />
+              </button>
+              <div className="pupilStatus">
+                <span>
+                  {!v
+                    ? "…"
+                    : v.remaining === null
+                      ? "بدون برنامه"
+                      : v.remaining <= 0
+                        ? "برنامه تمام شده"
+                        : fa(v.remaining) + " روز تا پایان"}
+                </span>
+                <small>{v ? fa(v.pending) + " پارت باز" : ""}</small>
+              </div>
+              <div className="pupilTime">
+                <small>{v?.meeting ? "جلسه بعدی" : "آخرین گزارش"}</small>
+                {v?.meeting
+                  ? stamp(v.meeting)
+                  : v?.latest
+                    ? stamp(v.latest)
+                    : "ثبت نشده"}
+              </div>
+              <button onClick={() => plan(s.student)}>
+                <CalendarIcon />
+                برنامه‌ساز
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {

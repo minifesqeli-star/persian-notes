@@ -1,0 +1,235 @@
+.desk.mentorDesk {
+  max-width: 1330px;
+}
+.mentorDesk .body aside {
+  padding: 15px;
+  background: var(--card);
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.mentorDesk aside button.active {
+  background: #342044;
+  color: white;
+}
+.mentorDesk aside button.active svg {
+  color: var(--lime);
+}
+.rosterHero {
+  isolation: isolate;
+  position: relative;
+  border-radius: 26px;
+  padding: 26px 34px;
+  background: radial-gradient(
+    circle at 18% 120%,
+    #82489a 0,
+    #452451 32%,
+    #2d193c 70%
+  );
+  color: white;
+  overflow: hidden;
+}
+.rosterHero:before {
+  content: "";
+  position: absolute;
+  left: 2%;
+  top: 24px;
+  width: 300px;
+  height: 300px;
+  border: 1px solid #ffffff36;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 36px #ffffff08,
+    0 0 0 74px #ffffff08;
+  z-index: -1;
+}
+.rosterHero img {
+  position: absolute;
+  width: 222px;
+  left: 6%;
+  bottom: -27px;
+  z-index: -1;
+  transform: rotate(-6deg);
+}
+.rosterHero small {
+  color: #ebd9f6;
+}
+.rosterHero h2 {
+  font-size: 30px;
+  margin: 2px 0 12px;
+}
+.rosterHero button {
+  background: var(--lime);
+  color: #32203f;
+}
+.rosterFilters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.rosterFilters button {
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 14px;
+  text-align: right;
+  padding: 17px;
+  border-radius: 19px;
+}
+.rosterFilters button[aria-pressed="true"] {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.rosterFilters svg {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+  padding: 7px;
+  background: var(--soft);
+  border-radius: 13px;
+}
+.rosterFilters strong {
+  font-size: 24px;
+  line-height: 1.4;
+}
+.rosterFilters span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.lookup {
+  position: relative;
+}
+.lookup svg {
+  position: absolute;
+  right: 11px;
+  top: 12px;
+  color: var(--muted);
+}
+.roster .lookup input[type="search"] {
+  padding-right: 42px;
+}
+.pupil {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr 1fr auto;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 20px 0 5px;
+  margin-top: 16px;
+}
+.pupil .profileLink {
+  padding: 0;
+  text-align: right;
+  background: transparent;
+  justify-content: start;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.profileLink i {
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 16px;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-style: normal;
+}
+.pupil small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+}
+.pupilTime,
+.pupilStatus {
+  font-size: 14px;
+}
+.pupilStatus span {
+  font-weight: bold;
+  color: var(--accent);
+}
+.profileLink svg {
+  width: 17px;
+  color: var(--muted);
+}
+.mentorDesk .planner > .row:first-child {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+}
+.mentorDesk .planner button:disabled {
+  opacity: 0.55;
+}
+.mentorDesk .sheet button:disabled {
+  opacity: 1;
+}
+@media (max-width: 1050px) {
+  .rosterFilters button {
+    padding: 10px;
+    gap: 6px;
+  }
+  .rosterFilters svg {
+    width: 30px;
+    height: 30px;
+    padding: 4px;
+  }
+}
+@media (max-width: 760px) {
+  .mentorDesk .body aside:not(:has(label)) {
+    display: none;
+  }
+  .mentorDesk .body aside {
+    padding: 6px;
+  }
+  .rosterHero {
+    padding: 18px;
+  }
+  .rosterHero img {
+    width: 43%;
+    bottom: -4px;
+    left: 1%;
+  }
+  .rosterHero h2 {
+    font-size: 23px;
+  }
+  .rosterHero button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .rosterFilters {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .rosterFilters span {
+    font-size: 12px;
+  }
+  .pupil {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .pupil .profileLink {
+    grid-column: span 2;
+  }
+  .profileLink svg {
+    margin-right: auto;
+  }
+  .pupil > button:last-child {
+    grid-column: span 2;
+  }
+  .pupilTime {
+    text-align: left;
+  }
+  .roster .panel > .row > .row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr auto;
+  }
+  .roster .panel > .row > .row label {
+    min-width: 0;
+  }
+}
