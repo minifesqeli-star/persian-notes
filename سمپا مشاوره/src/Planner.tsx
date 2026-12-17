@@ -250,7 +250,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     }
   }
   return (
-    <div className="flow planner">
+    <div className="stack planner">
       <div className="row split toolHead">
         <div className="row">
           <h2>برنامه‌ساز</h2>

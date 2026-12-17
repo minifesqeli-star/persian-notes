@@ -34,7 +34,7 @@ export function Finance({ coach }: { coach: boolean }) {
     .reduce((a, o) => a + o.payout, 0);
 
   return (
-    <div className="flow moneyPage">
+    <div className="stack moneyPage">
       <PageIntro
         icon={WalletIcon}
         title={coach ? "درآمد من" : "اشتراک من"}

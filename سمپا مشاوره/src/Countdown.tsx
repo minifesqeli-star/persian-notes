@@ -27,7 +27,7 @@ export function Countdown({ open }: { open: () => void }) {
     };
   }, []);
   return next ? (
-    <button className="updateLine" onClick={open}>
+    <button className="row split" onClick={open}>
       <b>آزمون پیش رو • {next.title}</b>
       <small>{next.days ? fa(next.days) + " روز دیگر" : "امروز"}</small>
     </button>
