@@ -131,6 +131,27 @@ export function Exams({ ctx }: { ctx: Context }) {
   return (
     <>
       <Library start={coach ? undefined : start} />
+      {!coach &&
+        ctx.data.events
+          .filter(
+            (e) => e.paper && !data.results.some((r) => r.paper === e.paper),
+          )
+          .map((e) => (
+            <button
+              key={e._id}
+              onClick={() =>
+                start({
+                  _id: e.paper!,
+                  title: e.body,
+                  kind: "آزمون",
+                  date: "",
+                  body: "",
+                })
+              }
+            >
+              {e.body} • شروع
+            </button>
+          ))}
       {paper && (
         <Modal title={paper.title} close={() => test(undefined)}>
           <Form

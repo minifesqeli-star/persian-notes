@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { BellIcon } from "@solar-icons/react/bold-duotone";
 import { Modal, api, fa } from "./ui";
 import { Report } from "./types";
-type Pulse = {
+export type Pulse = {
+  tag?: string;
+  unanswered?: boolean;
+  review?: boolean;
+  drop?: boolean;
   name: string;
   student: string;
   assigned: boolean;

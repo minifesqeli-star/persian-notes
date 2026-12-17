@@ -9,6 +9,9 @@ export type Coach = {
 };
 export type Student = {
   ai?: boolean;
+  school?: string;
+  average?: string;
+  weekly?: number;
   name: string;
   grade: string;
   goal: string;
@@ -37,6 +40,7 @@ export type Activity = {
   author: string;
   at: string;
   date?: string;
+  paper?: string;
   kind: string;
 };
 export type RecordData = {

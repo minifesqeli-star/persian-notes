@@ -1,0 +1,26 @@
+.toolsGroup {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.toolsGroup .row button,
+.detailStrip button {
+  font-size: 0.83rem;
+  padding: 6px 12px;
+  min-height: 40px;
+}
+.toolsGroup button.active {
+  background: var(--action);
+  color: white;
+}
+.recipientList {
+  max-height: 28dvh;
+  overflow: auto;
+}
+.recipientList label {
+  min-height: 44px;
+}
+.mentorDesk .profileLink .focusLabel {
+  color: var(--accent);
+  white-space: normal;
+}

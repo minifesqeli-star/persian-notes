@@ -1,3 +1,4 @@
+import { groups } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
 import { exams, library, catalog, examIndexes } from "./exams";
@@ -15,6 +16,7 @@ import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
   await indexes();
+  await db("tags").createIndex({ coach: 1, student: 1 }, { unique: true });
   await advisorIndexes();
   await examIndexes();
   await financeIndexes();
@@ -82,6 +84,9 @@ app.get(
 const profile = z.object({
   grade: line,
   goal: line,
+  school: text.max(140).optional(),
+  average: text.max(20).optional(),
+  weekly: z.coerce.number().int().min(0).max(168).optional(),
   resources: text,
   availability: text,
   level: text,
@@ -109,6 +114,7 @@ app.post(
 );
 app.use("/api/admin", requireAdmin);
 app.get("/api/admin/insights", insights);
+app.use("/api/groups", groups);
 app.get("/api/pulse", pulse);
 app.use("/api/admin/library", library);
 app.get("/api/catalog", catalog);

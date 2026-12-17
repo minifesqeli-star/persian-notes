@@ -11,9 +11,16 @@
   "dependencies": {
     "html-to-image": "1.11.13",
     "jalaali-js": "1.2.8",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "web-push": "^4.0.0",
+    "write-excel-file": "^4.1.17"
   },
   "devDependencies": {
-    "@types/jalaali-js": "1.2.0"
+    "@types/jalaali-js": "1.2.0",
+    "@types/web-push": "^3.6.4",
+    "prettier": "^3.10.3"
+  },
+  "overrides": {
+    "minimatch": "11.0.13"
   }
 }

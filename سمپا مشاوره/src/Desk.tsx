@@ -1,3 +1,5 @@
+import { GroupTools, issues } from "./GroupTools";
+import "./workspace.css";
 import { PdfButton } from "./PdfButton";
 import { Admin } from "./Admin";
 import "./coach.css";
@@ -22,7 +24,17 @@ import {
   ShieldCheckIcon,
   ClockCircleIcon,
 } from "@solar-icons/react/bold-duotone";
-import { api, token, fa, Modal, Brand, Theme, Form, Field, Preloader } from "./ui";
+import {
+  api,
+  token,
+  fa,
+  Modal,
+  Brand,
+  Theme,
+  Form,
+  Field,
+  Preloader,
+} from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { sessions, times, serial, today, when } from "../plan";
 import { Planner } from "./Planner";
@@ -225,6 +237,7 @@ function Roster({
 }) {
   const [q, set] = useState(""),
     [filter, choose] = useState(0),
+    [issue, setIssue] = useState(""),
     [copied, mark] = useState(false);
   const find = (s: Student) => pulse.find((v) => v.student === s.student);
   const groups = [
@@ -236,8 +249,10 @@ function Roster({
     students.filter((s) => find(s)?.pending),
     students.filter((s) => find(s)?.meeting),
   ];
-  const visible = groups[filter].filter((s) =>
-    (s.name + s.grade + s.goal).includes(q.trim()),
+  const visible = groups[filter].filter(
+    (s) =>
+      [s.name, s.grade, s.goal, find(s)?.tag].join(" ").includes(q.trim()) &&
+      (!issue || issues(find(s)).includes(issue)),
   );
   return (
     <section className="stack roster">
@@ -301,7 +316,7 @@ function Roster({
               <input
                 type="search"
                 aria-label="جست‌وجو"
-                placeholder="نام، پایه یا هدف"
+                placeholder="نام، پایه، هدف یا برچسب"
                 value={q}
                 onChange={(e) => set(e.target.value)}
               />
@@ -317,6 +332,7 @@ function Roster({
             </button>
           </div>
         </div>
+        <GroupTools {...{ visible, issue, setIssue, load, pulse }} />
         {!visible.length && (
           <p>
             {students.length
@@ -333,8 +349,9 @@ function Roster({
                 <span>
                   {s.name}
                   <small>
-                    {s.grade} • {s.goal}
+                    {[s.grade, s.goal, v?.tag].filter(Boolean).join(" • ")}
                   </small>
+                  <small className="focusLabel">{issues(v).join(" · ")}</small>
                 </span>
                 <ArrowLeftIcon />
               </button>
@@ -390,6 +407,23 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
           <Field name="grade" label="پایه و رشته" value={s?.grade} />
           <Field name="goal" label="هدف و سال کنکور" value={s?.goal} />
         </div>
+        <div className="pair">
+          <Field optional name="school" label="مدرسه" value={s?.school} />
+          <Field
+            optional
+            name="average"
+            label="معدل"
+            value={s?.average}
+            max={20}
+          />
+        </div>
+        <Field
+          type="number"
+          optional
+          name="weekly"
+          label="هدف ساعت مطالعه در هفته"
+          value={s?.weekly}
+        />
         <Field
           name="level"
           label="سطح درس‌ها، نقاط قوت و ضعف"
@@ -529,6 +563,10 @@ function Case(props: Props) {
       {coach && (
         <details className="panel">
           <summary>مشخصات و محدودیت‌ها</summary>
+          <p>
+            {s.school} • معدل {s.average || "ثبت نشده"} • هدف هفتگی{" "}
+            {fa(s.weekly || 0)} ساعت
+          </p>
           <p>سطح درس‌ها • {s.level}</p>
           <p>منابع • {s.resources}</p>
           <p>زمان آزاد • {s.availability}</p>

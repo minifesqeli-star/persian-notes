@@ -11,64 +11,85 @@ export const pulse = handle(async (req: Req, res) => {
   const scope = coach
     ? { coach: uid, student: { $in: cases.map((c) => c.student) } }
     : { student: uid, coach: cases[0]?.coach || "" };
-  const [plans, events, reports, meetings, results] = await Promise.all([
-    db("versions")
-      .aggregate([
-        { $match: scope },
-        { $sort: { at: -1 } },
-        {
-          $group: {
-            _id: "$student",
-            plan: { $first: "$plan" },
-            version: { $first: "$_id" },
-            at: { $first: "$at" },
+  const [plans, events, reports, meetings, results, tags, lastEvents] =
+    await Promise.all([
+      db("versions")
+        .aggregate([
+          { $match: scope },
+          { $sort: { at: -1 } },
+          {
+            $group: {
+              _id: "$student",
+              plan: { $first: "$plan" },
+              version: { $first: "$_id" },
+              at: { $first: "$at" },
+            },
           },
-        },
-      ])
-      .toArray(),
-    db("events")
-      .find(
-        {
-          ...scope,
-          author: { $ne: uid },
-          kind: { $in: ["message", "analysis", "exam", "meeting"] },
-        },
-        { projection: { student: 1, at: 1, kind: 1 } },
-      )
-      .sort({ at: -1 })
-      .limit(150)
-      .toArray(),
-    db("reports")
-      .aggregate([
-        {
-          $match: {
+        ])
+        .toArray(),
+      db("events")
+        .find(
+          {
             ...scope,
-            at: { $gt: new Date(Date.now() - 86400000 * 15) },
+            author: { $ne: uid },
+            kind: { $in: ["message", "analysis", "exam", "meeting"] },
           },
-        },
-        {
-          $group: {
-            _id: "$version",
-            at: { $max: "$at" },
-            done: { $addToSet: { $cond: ["$done", "$key", null] } },
+          { projection: { student: 1, at: 1, kind: 1 } },
+        )
+        .sort({ at: -1 })
+        .limit(5000)
+        .toArray(),
+      db("reports")
+        .aggregate([
+          {
+            $match: scope,
           },
-        },
-      ])
-      .toArray(),
-    db("events")
-      .find(
-        { ...scope, kind: "meeting", date: { $gte: new Date().toISOString() } },
-        { projection: { student: 1, date: 1 } },
-      )
-      .sort({ date: 1 })
-      .limit(300)
-      .toArray(),
-    db("results")
-      .find(scope, { projection: { student: 1, at: 1, percent: 1 } })
-      .sort({ at: -1 })
-      .limit(150)
-      .toArray(),
-  ]);
+          {
+            $group: {
+              _id: "$version",
+              at: { $max: "$at" },
+              done: { $addToSet: { $cond: ["$done", "$key", null] } },
+            },
+          },
+        ])
+        .toArray(),
+      db("events")
+        .find(
+          {
+            ...scope,
+            kind: "meeting",
+            date: { $gte: new Date().toISOString() },
+          },
+          { projection: { student: 1, date: 1 } },
+        )
+        .sort({ date: 1 })
+        .limit(5000)
+        .toArray(),
+      db("results")
+        .find(scope, { projection: { student: 1, at: 1, percent: 1 } })
+        .sort({ at: -1 })
+        .limit(150)
+        .toArray(),
+      coach ? db("tags").find(scope).toArray() : [],
+      db("events")
+        .aggregate([
+          {
+            $match: {
+              ...scope,
+              kind: { $in: ["message", "exam", "analysis"] },
+            },
+          },
+          { $sort: { at: -1 } },
+          {
+            $group: {
+              _id: { student: "$student", kind: "$kind" },
+              at: { $first: "$at" },
+              author: { $first: "$author" },
+            },
+          },
+        ])
+        .toArray(),
+    ]);
   const now = serial(today());
   res.json(
     cases.map((c) => {
@@ -83,7 +104,19 @@ export const pulse = handle(async (req: Req, res) => {
               !report?.done.includes(t.key),
           )
         : [];
+      const last = (kind: string) =>
+        lastEvents.find(
+          (e) => e._id.student === c.student && e._id.kind === kind,
+        );
+      const scores = results.filter((v) => v.student === c.student);
+      const analysis = last("analysis")?.at;
       return {
+        tag: tags.find((t) => t.student === c.student)?.tag,
+        unanswered: last("message")?.author === c.student,
+        review: [last("exam")?.at, scores[0]?.at].some(
+          (t) => t && (!analysis || t > analysis),
+        ),
+        drop: scores.length >= 2 && scores[0].percent + 10 <= scores[1].percent,
         student: c.student,
         name: c.name,
         assigned: !!c.coach,
