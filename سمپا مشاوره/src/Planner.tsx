@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   blank,
   dayString,
+  serial,
+  today,
   parseDate,
   when,
   sessions,
@@ -68,12 +70,17 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
       when(p.startDate, i),
     );
   const backlog = data.current
-    ? sessions(data.current.plan).filter((task) =>
-        data.reports.some(
-          (r) =>
-            r.version === data.current?._id && r.key === task.key && !r.done,
-        ),
-      )
+    ? sessions(data.current.plan).filter((task) => {
+        const report = data.reports.find(
+          (r) => r.version === data.current?._id && r.key === task.key,
+        );
+        return (
+          task.categoryId !== "rest" &&
+          (report
+            ? !report.done
+            : task.day < serial(today()) - serial(data.current!.plan.startDate))
+        );
+      })
     : [];
   function change(fn: (x: Plan) => void) {
     const next = structuredClone(p);
@@ -149,6 +156,39 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     },
     [p],
   );
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        preview ||
+        modal ||
+        key ||
+        e.altKey ||
+        !(e.metaKey || e.ctrlKey) ||
+        e.repeat ||
+        (e.target instanceof HTMLElement &&
+          e.target.matches("input,textarea,select,[contenteditable]"))
+      )
+        return;
+      if (e.code === "KeyS") {
+        e.preventDefault();
+        void save("draft");
+      }
+      if (e.code === "KeyZ" || e.code === "KeyY") {
+        e.preventDefault();
+        if (e.shiftKey || e.code === "KeyY") move(redo.current, undo.current);
+        else move(undo.current, redo.current);
+      }
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  });
+  const workload = (w: number) =>
+    all
+      .filter((x) => x.categoryId !== "rest" && Math.floor(x.day / 7) === w)
+      .reduce((a, t) => a + t.duration, 0);
+  const previous = data.reports
+    .filter((r) => Date.parse(r.at) > Date.now() - 604800000)
+    .reduce((a, t) => a + t.minutes, 0);
   const current = p.cells[key] || cell.parse({});
   function apply(v?: Cell) {
     change((x) => {
@@ -253,6 +293,38 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             </small>
           ))}
       </div>
+      {!preview && (
+        <details className="panel">
+          <summary>
+            تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
+          </summary>
+          {Array.from({ length: p.weeksCount }, (_, i) => (
+            <div key={i}>
+              <b>
+                هفته {fa(i + 1)} • {fa(workload(i))} دقیقه
+              </b>
+              {!!s.weekly && (
+                <>
+                  <progress max={s.weekly * 60} value={workload(i)} />
+                  <small>
+                    {workload(i) > s.weekly * 60
+                      ? "بیشتر از هدف هفتگی"
+                      : "هدف هفتگی"}{" "}
+                    • {fa(s.weekly)} ساعت
+                  </small>
+                </>
+              )}
+              {previous > 0 && workload(i) > previous * 1.3 && (
+                <p>
+                  حجم برنامه بیش از ۳۰٪ بالاتر از گزارش هفتهٔ اخیر است. کامل بودن
+                  گزارش‌ها را بررسی کن.
+                </p>
+              )}
+            </div>
+          ))}
+          <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
+        </details>
+      )}
       {publishable(p) && <small>{publishable(p)}</small>}
       {!preview && (
         <div className="row">
