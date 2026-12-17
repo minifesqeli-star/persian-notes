@@ -302,7 +302,7 @@ export default function AINotesPage() {
   const [studioMode, setStudioMode] = useState<'voice' | 'text'>('text');
   const [phase, setPhase] = useState<Phase>('input');
   const [text, setText] = useState('');
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(() => new URLSearchParams(location.hash.slice(1)).get('consult-topic')?.slice(0,120) || '');
   const [subjectId, setSubjectId] = useState('');
   const [noteType, setNoteType] = useState<AINoteType>('full');
   const [draft, setDraft] = useState<AINoteDraft | null>(null);

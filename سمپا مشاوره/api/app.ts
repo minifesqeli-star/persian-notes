@@ -1,3 +1,4 @@
+import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify } from "./zarin";
 import { office, service, audit } from "./office";
 import { live } from "./live";
@@ -19,6 +20,7 @@ import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
   await indexes();
+  await bridgeIndexes();
   await db("coupons").createIndex({ code: 1 }, { unique: true });
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
   await db("push").createIndex({ endpoint: 1 }, { unique: true });
@@ -77,7 +79,20 @@ app.get(
 );
 app.post("/api/payments/callback", callback);
 app.get("/api/payments/zarin", verify);
+app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
+app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.get(
+  "/api/bridge/status",
+  handle(async (req: Req, res) =>
+    res.json({
+      enabled: enabled(),
+      linked: !!(await db("links").findOne({ uid: req.user!.id })),
+    }),
+  ),
+);
+app.post("/api/bridge/link", redeem);
+app.post("/api/bridge/unlink", unlink);
 app.get(
   "/api/desk",
   handle(async (req: Req, res) => {

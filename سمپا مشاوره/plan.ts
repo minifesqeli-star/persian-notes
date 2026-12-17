@@ -53,6 +53,14 @@ export function parseDate(s: string) {
 export const dayString = (d: Day) => [d.year, d.month, d.day].join("/");
 export const cell = z.object({
   subject: label.default(""),
+  noteUrl: z
+    .string()
+    .regex(
+      /^https:\/\/sampanote\.ir\/editor\/[a-f0-9]{24}$/,
+      "لینک ویرایشگر سمپا نوت معتبر نیست",
+    )
+    .or(z.literal(""))
+    .optional(),
   categoryId: label.default(""),
   topic: z.string().max(500).default(""),
   testCount: z

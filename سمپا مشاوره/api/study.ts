@@ -47,7 +47,26 @@ study.get(
     const current = versions.length
       ? await db("versions").findOne({ ...scope, _id: versions[0]._id })
       : null;
-    res.json({ versions, draft, events, reports, templates, current });
+    const linked = await db("links").findOne({
+      uid: student,
+      coach,
+      at: { $gte: new Date(Date.now() - 604800000) },
+    });
+    const paid = await db("orders").findOne(
+      { student, paid: true, until: { $gt: new Date() } },
+      { sort: { until: -1 } },
+    );
+    res.json({
+      noteEdits: linked?.edits,
+      noteSync: linked?.at,
+      expires: paid?.until,
+      versions,
+      draft,
+      events,
+      reports,
+      templates,
+      current,
+    });
   }),
 );
 study.get(

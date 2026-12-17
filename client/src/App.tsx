@@ -45,6 +45,7 @@ const JoinGroupPage = lazy(() =>
 const HelpPage = lazy(() =>
   import('@/pages/HelpPage').then((m) => ({ default: m.HelpPage })),
 );
+const ConsultBridge = lazy(() => import("@/pages/ConsultBridge"));
 const AINotesPage = lazy(() => import('@/pages/AiNotesPage'));
 const AdminPage = lazy(() =>
   import('@/pages/AdminPage').then((m) => ({ default: m.AdminPage })),
@@ -131,6 +132,7 @@ function SettingsRoute() {
 function AppRoutes() {
   return (
     <Routes>
+      <Route path="/consult-link" element={<LazyRoute><ConsultBridge /></LazyRoute>} />
       <Route path="/login" element={<LazyRoute><LoginPage /></LazyRoute>} />
       <Route path="/signup" element={<LazyRoute><LoginPage initialMode="register" /></LazyRoute>} />
       <Route path="/help" element={<LazyRoute><HelpPage /></LazyRoute>} />

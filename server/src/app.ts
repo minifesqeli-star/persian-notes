@@ -1,3 +1,4 @@
+import {consultProof} from "./routes/consultBridge.js";import {requireAuth as bridgeAuth} from "./middleware/auth.js";
 import { publicInput } from './middleware/publicInput.js';
 import express from 'express';
 import cors from 'cors';
@@ -92,6 +93,7 @@ export function createApp(opts: CreateAppOptions = {}): express.Express {
   app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
   app.use('/api/auth', authRoutes);
+  app.post('/api/consult-proof',bridgeAuth,consultProof);
   app.use('/api/notes', noteRoutes);
   app.use('/api/subjects', subjectRoutes);
   app.use('/api/tags', tagRoutes);

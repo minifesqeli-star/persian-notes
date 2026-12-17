@@ -532,6 +532,12 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </select>
             </label>
             <Field
+              name="noteUrl"
+              label="پیوند جزوهٔ سمپا نوت (دسترسی باید از قبل برقرار باشد)"
+              value={current.noteUrl}
+              optional
+            />
+            <Field
               name="testCount"
               label="تعداد تست"
               value={current.testCount}

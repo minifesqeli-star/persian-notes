@@ -56,6 +56,9 @@ export type Activity = {
   kind: string;
 };
 export type RecordData = {
+  noteEdits?: number | null;
+  noteSync?: string;
+  expires?: string;
   versions: Version[];
   draft: { rev: number; plan: Plan } | null;
   current: Version | null;

@@ -1,3 +1,4 @@
+import { Bridge } from "./Bridge";
 import { Requests } from "./Office";
 import { useLive, Attachment, Media } from "./Chat";
 import { Progress } from "./Progress";
@@ -414,6 +415,7 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
   return (
     <div className="panel stack">
       <h2>{s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
+      <Bridge />
       {s && <Requests />}
       <Form
         label={s ? "ذخیره تغییرات" : "ثبت درخواست"}
@@ -588,6 +590,16 @@ function Case(props: Props) {
             {fa(s.weekly || 0)} ساعت
           </p>
           <p>سطح درس‌ها • {s.level}</p>
+          <p>
+            اشتراک •{" "}
+            {data.expires ? stamp(data.expires) : "بدون اشتراک مالی فعال"}
+          </p>
+          {data.noteEdits != null && (
+            <p>
+              سمپا نوت • {fa(data.noteEdits)} جزوه به‌روزشده در هفت روز منتهی به{" "}
+              {stamp(data.noteSync!)}
+            </p>
+          )}
           <p>منابع • {s.resources}</p>
           <p>زمان آزاد • {s.availability}</p>
         </details>
@@ -718,6 +730,24 @@ function Timeline({
                 <h3>
                   {t.subject} • {t.topic}
                 </h3>
+                {t.noteUrl && (
+                  <a href={t.noteUrl} target="_blank" rel="noopener noreferrer">
+                    باز کردن جزوه در سمپا نوت
+                  </a>
+                )}
+                {!coach && t.categoryId !== "rest" && (
+                  <a
+                    className="tag"
+                    href={
+                      "https://sampanote.ir/ai-notes#consult-topic=" +
+                      encodeURIComponent(t.subject + " • " + t.topic)
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    ساخت جزوه با این عنوان
+                  </a>
+                )}
                 <span>
                   {p.categories.find((c) => c.id === t.categoryId)?.label}{" "}
                   {t.testCount && " · " + t.testCount + " تست"}

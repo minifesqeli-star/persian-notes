@@ -10,12 +10,17 @@ if (
 )
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 const Desk = lazy(() => import("./Desk"));
-createRoot(document.getElementById("root")!).render(
-  sessionStorage.getItem(token) ? (
-    <Suspense fallback={<Preloader />}>
-      <Desk />
-    </Suspense>
-  ) : (
-    <Landing />
-  ),
-);
+import { finish } from "./Bridge";
+finish()
+  .catch((e) => alert(e.message))
+  .finally(() => {
+    createRoot(document.getElementById("root")!).render(
+      sessionStorage.getItem(token) ? (
+        <Suspense fallback={<Preloader />}>
+          <Desk />
+        </Suspense>
+      ) : (
+        <Landing />
+      ),
+    );
+  });

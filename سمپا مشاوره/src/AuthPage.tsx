@@ -1,3 +1,4 @@
+import { Bridge } from "./Bridge";
 import {
   useEffect,
   useRef,
@@ -47,11 +48,7 @@ const normalizeDigit = (d: string) => {
   return d;
 };
 const onlyDigits = (text: string) =>
-  text
-    .split("")
-    .map(normalizeDigit)
-    .join("")
-    .replace(/\D/g, "");
+  text.split("").map(normalizeDigit).join("").replace(/\D/g, "");
 
 function passwordScore(value: string) {
   if (!value) return 0;
@@ -152,13 +149,7 @@ function AuthField({
   );
 }
 
-function EyeButton({
-  shown,
-  toggle,
-}: {
-  shown: boolean;
-  toggle: () => void;
-}) {
+function EyeButton({ shown, toggle }: { shown: boolean; toggle: () => void }) {
   return (
     <button
       type="button"
@@ -237,7 +228,10 @@ function CodeBoxes({
     if (index < 5) focusBox(index + 1);
   };
 
-  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (
+    index: number,
+    event: KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key === "Backspace") {
       if (!chars[index].trim() && index > 0) {
         event.preventDefault();
@@ -514,8 +508,7 @@ export default function AuthPage({
       errs.password = "رمز عبور باید حداقل ۸ کاراکتر باشد.";
     if (confirm !== password)
       errs.confirm = "تکرار رمز عبور با رمز عبور یکسان نیست.";
-    if (!acceptTerms)
-      errs.terms = "برای ساخت حساب باید قوانین را بپذیری.";
+    if (!acceptTerms) errs.terms = "برای ساخت حساب باید قوانین را بپذیری.";
     if (verify && !emailProof) {
       setErrors(errs);
       setStep("verify");
@@ -773,26 +766,26 @@ export default function AuthPage({
               </div>
             )}
 
-            {screen === "signup" &&
-              verification === "unavailable" && (
-                <div className="auth-banner" role="alert">
-                  <DangerCircleIcon />
-                  <span>
-                    سرویس ثبت‌نام در دسترس نیست.{" "}
-                    <button
-                      type="button"
-                      className="auth-link inline"
-                      onClick={() => {
-                        setVerification("loading");
-                        setVerifyTry((t) => t + 1);
-                      }}
-                    >
-                      تلاش دوباره
-                    </button>
-                  </span>
-                </div>
-              )}
+            {screen === "signup" && verification === "unavailable" && (
+              <div className="auth-banner" role="alert">
+                <DangerCircleIcon />
+                <span>
+                  سرویس ثبت‌نام در دسترس نیست.{" "}
+                  <button
+                    type="button"
+                    className="auth-link inline"
+                    onClick={() => {
+                      setVerification("loading");
+                      setVerifyTry((t) => t + 1);
+                    }}
+                  >
+                    تلاش دوباره
+                  </button>
+                </span>
+              </div>
+            )}
 
+            {screen === "login" && <Bridge login />}
             <form className="auth-form" noValidate onSubmit={onSubmit}>
               {screen === "login" && (
                 <>
@@ -1157,10 +1150,7 @@ export default function AuthPage({
                   <button
                     type="submit"
                     className="primary auth-submit"
-                    disabled={
-                      busy ||
-                      onlyDigits(resetCode).length !== 6
-                    }
+                    disabled={busy || onlyDigits(resetCode).length !== 6}
                   >
                     ادامه
                   </button>

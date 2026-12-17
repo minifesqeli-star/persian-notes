@@ -1,3 +1,4 @@
+import { enabled } from "./bridge";
 import { direct, begin } from "./zarin";
 import { code } from "./office";
 import { Router } from "express";
@@ -26,7 +27,12 @@ export async function level(student: string) {
     .toArray();
   return live.some((d) => d.tier === "all")
     ? 3
-    : live.some((d) => d.tier === "smart")
+    : live.some((d) => d.tier === "smart") ||
+        (enabled() &&
+          (await db("links").findOne({
+            uid: student,
+            until: { $gt: new Date() },
+          })))
       ? 2
       : live.length
         ? 1
