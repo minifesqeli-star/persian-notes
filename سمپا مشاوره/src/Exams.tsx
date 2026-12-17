@@ -367,9 +367,9 @@ export function Exams({ ctx }: { ctx: Context }) {
         {!coach && (
           <>
             <p>
-              با اجازهٔ تو، خلاصه گزارش‌ها، مباحث، نتیجهٔ سؤال‌ها و متن درخواست
-              برای ارائه‌دهندهٔ هوش مصنوعی ارسال می‌شود. اطلاعات شخصی را در متن
-              وارد نکن.
+              با اجازهٔ تو، پایه، هدف هفتگی، خلاصه گزارش‌ها، تمرکز و تسلط، مباحث،
+              نتیجهٔ سؤال‌ها و متن درخواست برای ارائه‌دهندهٔ هوش مصنوعی ارسال
+              می‌شود. اطلاعات شخصی را در متن وارد نکن.
             </p>
             <button
               onClick={async () => {
@@ -394,13 +394,28 @@ export function Exams({ ctx }: { ctx: Context }) {
               answer(
                 (
                   await api(advisor, {
-                    operation: coach ? "analysis" : "help",
+                    operation: coach ? v.operation : "help",
                     prompt: v.prompt,
                   })
                 ).body,
               )
             }
           >
+            {coach ? (
+              <label>
+                نوع تحلیل
+                <select name="operation">
+                  <option value="analysis">تحلیل آزمون</option>
+                  <option value="weekly">عملکرد هفته و تنظیم حجم</option>
+                  <option value="meeting">آمادگی پیش از جلسه</option>
+                  <option value="recovery">پیشنهاد جبران</option>
+                </select>
+              </label>
+            ) : (
+              <small>
+                می‌توانی از برنامهٔ فعلی، روش مطالعه و عادت‌های درسی‌ات بپرسی.
+              </small>
+            )}
             <Field name="prompt" label="درخواست" type="area" optional={coach} />
           </Form>
         )}
