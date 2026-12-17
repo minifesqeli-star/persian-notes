@@ -41,6 +41,11 @@ export type Report = {
   topic: string;
 };
 export type Activity = {
+  media?: string;
+  mime?: string;
+  seen?: string;
+  pinned?: boolean;
+  reply?: string;
   _id: string;
   body: string;
   author: string;

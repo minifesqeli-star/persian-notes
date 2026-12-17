@@ -1,3 +1,4 @@
+import { Push } from "./Chat";
 import { useEffect, useState } from "react";
 import { BellIcon } from "@solar-icons/react/bold-duotone";
 import { Modal, api, fa } from "./ui";
@@ -125,6 +126,7 @@ export function Alerts({
       </button>
       {visible && (
         <Modal title="رویدادها و یادآوری‌ها" close={() => open(false)}>
+          <Push />
           {!notices.length && <p>رویدادی ثبت نشده.</p>}
           {notices.map((e, i) => (
             <button

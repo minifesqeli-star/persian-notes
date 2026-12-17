@@ -1,3 +1,4 @@
+import { live } from "./live";
 import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
@@ -16,6 +17,9 @@ import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 export async function init() {
   await indexes();
+  await db("push").createIndex({ endpoint: 1 }, { unique: true });
+  await db("media").createIndex({ author: 1, at: -1 });
+  await db("events").createIndex({ kind: 1, date: 1 });
   await db("tags").createIndex({ coach: 1, student: 1 }, { unique: true });
   await advisorIndexes();
   await examIndexes();
@@ -42,7 +46,7 @@ if (process.env.TRUSTED_PROXY_CIDRS)
 app.use((req, res, next) => {
   res.set({
     "Content-Security-Policy":
-      "default-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+      "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
   });
@@ -115,6 +119,7 @@ app.post(
 app.use("/api/admin", requireAdmin);
 app.post("/api/admin/template", addTemplate);
 app.get("/api/admin/insights", insights);
+app.use("/api/live", live);
 app.use("/api/groups", groups);
 app.get("/api/pulse", pulse);
 app.use("/api/admin/library", library);

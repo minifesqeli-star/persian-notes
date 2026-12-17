@@ -1,3 +1,4 @@
+import { useLive, Attachment, Media } from "./Chat";
 import { Progress } from "./Progress";
 import { ReportFields, useClock } from "./Focus";
 import { GroupTools, issues } from "./GroupTools";
@@ -79,6 +80,16 @@ export default function Desk() {
   }, [info?.coach?.uid]);
   async function logout() {
     try {
+      if ("serviceWorker" in navigator)
+        try {
+          const sub = await (
+            await navigator.serviceWorker.getRegistration()
+          )?.pushManager?.getSubscription();
+          if (sub) {
+            await api("live/push", { remove: true, endpoint: sub.endpoint });
+            await sub.unsubscribe();
+          }
+        } catch {}
       await api("auth/logout", {});
     } finally {
       sessionStorage.removeItem(token);
@@ -805,15 +816,15 @@ function Events(ctx: Context & { exam: boolean }) {
     exam: "نتیجه آزمون",
     analysis: "تحلیل مشاور",
   };
+  const [query, search] = useState(""),
+    [reply, respond] = useState(""),
+    [body, write] = useState("");
   const list = data.events.filter(
     (e) => ["analysis", "exam"].includes(e.kind) === exam,
   );
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) reload().catch(() => {});
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useLive(ctx, list);
+  const excerpt = (id: string) =>
+    data.events.find((e) => e._id === id)?.body.slice(0, 90) || "پیام قبلی";
   return (
     <div className="stack">
       <h2>{exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}</h2>
@@ -825,11 +836,14 @@ function Events(ctx: Context & { exam: boolean }) {
             await api(base + "/event", {
               kind,
               body: v.body,
+              reply: kind === "message" && reply ? reply : undefined,
               ...(v.date
                 ? { date: new Date(v.date + ":00+03:30").toISOString() }
                 : {}),
             });
             f.reset();
+            respond("");
+            write("");
             await reload();
           }}
         >
@@ -853,19 +867,90 @@ function Events(ctx: Context & { exam: boolean }) {
               label="تاریخ و ساعت به وقت ایران"
             />
           )}
-          <Field name="body" type="area" label={kinds[kind]} />
+          {kind === "message" && reply && (
+            <button type="button" onClick={() => respond("")}>
+              × پاسخ به {excerpt(reply)}
+            </button>
+          )}
+          {coach && kind === "message" && (
+            <div className="row">
+              {[
+                "گزارشت رو دیدم، خسته نباشی!",
+                "لطفاً گزارش امروز رو تکمیل کن.",
+                "برای جلسه چه ساعتی آزادی؟",
+              ].map((x) => (
+                <button type="button" key={x} onClick={() => write(x)}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          )}
+          <label>
+            {kinds[kind]}
+            <textarea
+              id="composer"
+              name="body"
+              value={body}
+              onChange={(e) => write(e.target.value)}
+              required
+              maxLength={2000}
+            />
+          </label>
         </Form>
       </article>
-      {list.map((e) => (
-        <article className="panel" key={e._id}>
-          <b>
-            {kinds[e.kind]} •{" "}
-            {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
-          </b>{" "}
-          <small>{stamp(e.date || e.at)}</small>
-          <p>{e.body}</p>
-        </article>
-      ))}
+      {!exam && <Media ctx={ctx} />}
+      <input
+        type="search"
+        aria-label="جست‌وجو در پیام‌ها"
+        placeholder="جست‌وجو در پیام‌های اخیر"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      {list
+        .filter((e) => e.body.includes(query))
+        .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
+        .map((e) => (
+          <article className="panel" key={e._id}>
+            <b>
+              {kinds[e.kind]} •{" "}
+              {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
+            </b>{" "}
+            <small>{stamp(e.date || e.at)}</small>
+            {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
+            <p>{e.body}</p>
+            {e.media && <Attachment e={e} ctx={ctx} />}
+            {e.kind === "message" && (
+              <div className="row">
+                <button
+                  onClick={() => {
+                    pick("message");
+                    respond(e._id);
+                    document.getElementById("composer")?.focus();
+                  }}
+                >
+                  پاسخ
+                </button>
+                {coach ? (
+                  <button
+                    onClick={() =>
+                      api("live/" + ctx.s.student + "/pin", {
+                        key: e._id,
+                        pinned: !e.pinned,
+                      })
+                        .then(reload)
+                        .catch((e) => ctx.notify(e.message))
+                    }
+                  >
+                    {e.pinned ? "لغو سنجاق" : "سنجاق"}
+                  </button>
+                ) : (
+                  e.pinned && <small>سنجاق‌شده</small>
+                )}
+                {e.seen && <small>خوانده شده</small>}
+              </div>
+            )}
+          </article>
+        ))}
     </div>
   );
 }

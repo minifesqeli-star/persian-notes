@@ -3,6 +3,12 @@ import { lazy, Suspense } from "react";
 import { Landing } from "./Landing";
 import { token, Preloader } from "./ui";
 import "./style.css";
+if (
+  import.meta.env.PROD &&
+  "serviceWorker" in navigator &&
+  !document.querySelector('script[src="/demo.js"]')
+)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
 const Desk = lazy(() => import("./Desk"));
 createRoot(document.getElementById("root")!).render(
   sessionStorage.getItem(token) ? (

@@ -1,3 +1,4 @@
+import { signal } from "./live";
 import { Router } from "express";
 import { z } from "zod";
 import { db, Req, handle, id, oid, ApiError, text } from "./db";
@@ -110,6 +111,8 @@ groups.post(
         })),
       );
     }
+    if (kind !== "tag")
+      ids.forEach((student) => signal(student, coach, student));
     res.json({ count: ids.length });
   }),
 );

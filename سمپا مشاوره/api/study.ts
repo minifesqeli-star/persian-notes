@@ -1,3 +1,4 @@
+import { signal } from "./live";
 import { feature } from "./billing";
 import { Router } from "express";
 import { z } from "zod";
@@ -128,6 +129,7 @@ study.post(
         plan,
         rev: rev + 1,
       });
+    if (mode === "publish") signal(student, coach, student);
     res.json({ rev: rev + 1 });
   }),
 );
@@ -203,6 +205,7 @@ study.post(
       .object({
         kind: z.enum(["message", "private", "meeting", "analysis", "exam"]),
         body: text.min(1),
+        reply: z.string().optional(),
         date: z.string().datetime().optional(),
       })
       .parse(req.body);
@@ -210,6 +213,16 @@ study.post(
       throw new ApiError(403, "اجازه ثبت نداری.");
     if (event.kind === "meeting" && !event.date)
       throw new ApiError(400, "زمان جلسه لازم است.");
+    if (
+      event.reply &&
+      !(await db("events").findOne({
+        student,
+        coach,
+        _id: oid(event.reply),
+        kind: "message",
+      }))
+    )
+      throw new ApiError(400, "پیام معتبر نیست.");
     await db("events").insertOne({
       student,
       coach,
@@ -217,6 +230,8 @@ study.post(
       at: new Date(),
       ...event,
     });
+    if (event.kind !== "private")
+      signal(student, coach, uid === student ? coach : student);
     res.json({ ok: true });
   }),
 );
