@@ -396,7 +396,31 @@ function Console({
         })}
       </div>
       {tab === 4 ? (
-        <Library admin />
+        <>
+          <Library admin />
+          <details className="panel">
+            <summary>افزودن قالب سازمانی</summary>
+            <Form
+              label="انتشار برای همه مشاوران"
+              save={async (v, f) => {
+                const file = new FormData(f).get("plan") as File;
+                if (file.size > 900000) throw Error("حجم زیاد است");
+                await api("admin/template", {
+                  title: v.title,
+                  plan: JSON.parse(await file.text()),
+                });
+                f.reset();
+                alert("قالب به ابزارهای برنامه‌ساز اضافه شد.");
+              }}
+            >
+              <Field name="title" label="عنوان" />
+              <label>
+                فایل JSON برنامه‌ساز بدون محتوای شخصی
+                <input required type="file" name="plan" accept=".json" />
+              </label>
+            </Form>
+          </details>
+        </>
       ) : (
         <>
           {tab === 0 || tab === 3 ? (

@@ -35,7 +35,10 @@ study.get(
       db("reports").find(scope).sort({ at: -1 }).limit(1000).toArray(),
       owner
         ? db("templates")
-            .find({ coach }, { projection: { title: 1 } })
+            .find(
+              { $or: [{ coach }, { coach: "organization" }] },
+              { projection: { title: 1 } },
+            )
             .limit(100)
             .toArray()
         : [],
@@ -64,7 +67,7 @@ study.get(
   handle(async (req: Req, res) => {
     const { coach } = await access(req.user!.id, req.params.sid, "coach");
     const doc = await db("templates").findOne({
-      coach,
+      $or: [{ coach }, { coach: "organization" }],
       _id: oid(req.params.key),
     });
     if (!doc) throw new ApiError(404, "قالب پیدا نشد.");

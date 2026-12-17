@@ -1,3 +1,4 @@
+import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
 import { useEffect, useRef, useState } from "react";
@@ -493,6 +494,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
           close={() => edit("")}
         >
+          <Bank plan={p} rows={data.reports} apply={apply} />
           <Form
             save={async (v) => {
               apply(cell.parse(v));
@@ -652,6 +654,14 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
           {modal === "ابزارها" && (
             <>
+              <Bank
+                plan={p}
+                rows={data.reports}
+                replace={(v) => {
+                  replace(v);
+                  open("");
+                }}
+              />
               {backlog.length > 0 && (
                 <button
                   onClick={() => {

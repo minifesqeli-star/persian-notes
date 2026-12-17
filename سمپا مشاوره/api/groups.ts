@@ -11,7 +11,10 @@ groups.get(
       throw new ApiError(403, "فقط مشاور");
     res.json(
       await db("templates")
-        .find({ coach }, { projection: { title: 1 } })
+        .find(
+          { $or: [{ coach }, { coach: "organization" }] },
+          { projection: { title: 1 } },
+        )
         .sort({ at: -1 })
         .limit(100)
         .toArray(),
@@ -39,7 +42,10 @@ groups.post(
       throw new ApiError(403, "ابتدا فهرست پرونده‌ها را تازه کن.");
     const { kind, value } = data;
     if (kind === "template") {
-      const doc = await db("templates").findOne({ _id: oid(value), coach });
+      const doc = await db("templates").findOne({
+        _id: oid(value),
+        $or: [{ coach }, { coach: "organization" }],
+      });
       if (!doc) throw new ApiError(404, "قالب پیدا نشد");
       const plan = schema.parse(doc.plan);
       const result = await db("drafts").bulkWrite(
@@ -107,3 +113,20 @@ groups.post(
     res.json({ count: ids.length });
   }),
 );
+import { handle as wrap } from "./db";
+export const addTemplate = wrap(async (req, res) => {
+  const plan = schema.parse(req.body.plan);
+  const title =
+    "مجموعه • " + z.string().trim().min(1).max(125).parse(req.body.title);
+  await db("templates").insertOne({
+    coach: "organization",
+    at: new Date(),
+    title,
+    plan: {
+      ...plan,
+      busy: [],
+      meta: { student: "", grade: "", counselor: "", title, notes: "" },
+    },
+  });
+  res.json({ ok: true });
+});

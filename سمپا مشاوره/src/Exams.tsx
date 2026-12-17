@@ -52,6 +52,12 @@ export function Library({
               ))}
             </select>
           </label>
+          {mode !== "آزمون" && (
+            <small>
+              برای برنامه‌ساز، عنوان را به صورت «درس | پایه | فصل» و هر مبحث را
+              در یک خط جدا وارد کن.
+            </small>
+          )}
           <Field name="title" label="عنوان" />
           <Field name="date" label="تاریخ شمسی" optional max={40} />
           <Field name="body" label="توضیحات و سرفصل‌ها" type="area" optional />

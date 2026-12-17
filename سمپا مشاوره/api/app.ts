@@ -1,4 +1,4 @@
-import { groups } from "./groups";
+import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
 import { exams, library, catalog, examIndexes } from "./exams";
@@ -113,6 +113,7 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin);
+app.post("/api/admin/template", addTemplate);
 app.get("/api/admin/insights", insights);
 app.use("/api/groups", groups);
 app.get("/api/pulse", pulse);
