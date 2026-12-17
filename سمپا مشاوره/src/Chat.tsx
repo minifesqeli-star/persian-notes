@@ -1,5 +1,7 @@
+import { askUser } from "./Prompt";
+import { AddCircleIcon, PlayCircleIcon } from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState } from "react";
-import { api, token } from "./ui";
+import { api, token, Modal } from "./ui";
 import { Activity, Context } from "./types";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
@@ -53,6 +55,7 @@ export function useLive(ctx: Context, events: Activity[]) {
 }
 export function Media({ ctx }: { ctx: Context }) {
   const ref = useRef<MediaRecorder | null>(null),
+    [draft, preview] = useState<Blob>(),
     [recording, set] = useState(false),
     [busy, wait] = useState(false);
   useEffect(
@@ -83,8 +86,19 @@ export function Media({ ctx }: { ctx: Context }) {
     }
   }
   return (
-    <div className="row">
-      <label>
+    <div className="row mediaTools">
+      {draft && (
+        <VoicePreview
+          clip={draft}
+          cancel={() => preview(undefined)}
+          post={() => {
+            preview(undefined);
+            void send(draft);
+          }}
+        />
+      )}
+      <label className="attach">
+        <AddCircleIcon />
         تصویر یا PDF تا ۵ مگابایت
         <input
           disabled={busy || recording}
@@ -113,8 +127,8 @@ export function Media({ ctx }: { ctx: Context }) {
               const r = new MediaRecorder(stream);
               ref.current = r;
               r.ondataavailable = (e) => {
-                if (e.data.size && confirm("پیام صوتی ارسال شود؟"))
-                  send(e.data);
+                if (e.data.size) preview(e.data);
+                else ctx.notify("صدایی ضبط نشد. دوباره تلاش کن.");
               };
               r.onstop = () => {
                 r.stream.getTracks().forEach((t) => t.stop());
@@ -131,10 +145,38 @@ export function Media({ ctx }: { ctx: Context }) {
             }
           }}
         >
+          <PlayCircleIcon />
           {recording ? "پایان ضبط" : "ضبط صدا"}
         </button>
       )}
     </div>
+  );
+}
+function VoicePreview({
+  clip,
+  cancel,
+  post,
+}: {
+  clip: Blob;
+  cancel: () => void;
+  post: () => void;
+}) {
+  const [url, set] = useState("");
+  useEffect(() => {
+    const src = URL.createObjectURL(clip);
+    set(src);
+    return () => URL.revokeObjectURL(src);
+  }, [clip]);
+  return (
+    <Modal title="بررسی پیام صوتی" close={cancel}>
+      {url && <audio aria-label="پخش پیام ضبط‌شده" controls src={url} />}
+      <div className="promptActions">
+        <button onClick={cancel}>حذف ضبط</button>
+        <button className="primary" onClick={post}>
+          ارسال صدا
+        </button>
+      </div>
+    </Modal>
   );
 }
 export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {
@@ -186,7 +228,13 @@ export function Push() {
             const sw = await navigator.serviceWorker.ready;
             const old = await sw.pushManager.getSubscription();
             if (old) {
-              if (confirm("اعلان این دستگاه غیرفعال شود؟")) {
+              if (
+                await askUser(
+                  "غیرفعال کردن اعلان‌ها",
+                  "دیگه اعلان‌های سمپا رو روی این دستگاه دریافت نمی‌کنی.",
+                  "غیرفعال کردن",
+                )
+              ) {
                 await api("live/push", {
                   remove: true,
                   endpoint: old.endpoint,

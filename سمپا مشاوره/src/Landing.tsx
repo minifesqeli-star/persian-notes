@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   ArrowLeftIcon,
+  HamburgerMenuIcon,
   CalendarIcon,
   ChatSquareIcon,
   GraphUpIcon,
@@ -22,6 +23,7 @@ import {
   FireIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, Modal, api, fa } from "./ui";
+import { useTitle } from "./Experience";
 import AuthPage from "./AuthPage";
 const Sample = lazy(() => import("./Sample"));
 
@@ -214,7 +216,24 @@ const authFromHash = (): AuthMode =>
       ? "login"
       : "";
 
+const sections = [
+  ["services", "خدمات"],
+  ["how", "مسیر مشاوره"],
+  ["preview", "پنل دانش‌آموز"],
+  ["coaches", "انتخاب مشاور"],
+  ["plans", "طرح‌ها"],
+  ["faq", "سوال‌ها"],
+];
 export function Landing() {
+  const [menu, toggle] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const links = sections.map(([key, text]) => (
+    <a key={key} href={"#" + key} onClick={() => toggle(false)}>
+      {text}
+      <ArrowLeftIcon aria-hidden="true" />
+    </a>
+  ));
   const [modal, setModal] = useState(""),
     [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
     [tab, setTab] = useState<Tab>("week"),
@@ -222,6 +241,13 @@ export function Landing() {
       [],
     ),
     [unavailable, fail] = useState(false);
+  useTitle(
+    auth === "login"
+      ? "ورود"
+      : auth === "signup"
+        ? "ثبت‌نام"
+        : "مشاوره و برنامه‌ریزی کنکور",
+  );
   useEffect(() => {
     const sync = () => setAuth(authFromHash());
     window.addEventListener("hashchange", sync);
@@ -250,8 +276,12 @@ export function Landing() {
     window.scrollTo(0, 0);
   };
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    fail(false);
     api("coaches")
       .then((rows) => {
+        if (!active) return;
         list(rows);
         const coach = new URLSearchParams(location.search).get("coach");
         if (coach && rows.some((c: { uid: string }) => c.uid === coach)) {
@@ -259,8 +289,16 @@ export function Landing() {
           showAuth("signup");
         }
       })
-      .catch(() => fail(true));
-  }, []);
+      .catch(() => {
+        if (active) fail(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
   const go = () => showAuth("signup");
   if (auth)
     return (
@@ -273,25 +311,49 @@ export function Landing() {
     );
   return (
     <div className="landing">
-      <header className="lp-header">
+      <header id="site-header" className="lp-header">
         <div className="wrap lp-header-in">
           <Brand />
-          <nav aria-label="منوی اصلی">
-            <a href="#services">خدمات</a>
-            <a href="#how">مسیر مشاوره</a>
-            <a href="#preview">پنل دانش‌آموز</a>
-            <a href="#plans">طرح‌ها</a>
-            <a href="#faq">سوال‌ها</a>
-          </nav>
+          <nav aria-label="منوی اصلی">{links} </nav>
           <div className="row">
             <Theme />
+            <button
+              type="button"
+              className="menuOpen icon"
+              aria-label="منوی اصلی"
+              aria-expanded={menu}
+              aria-haspopup="dialog"
+              onClick={() => toggle(true)}
+            >
+              <HamburgerMenuIcon />
+            </button>
             <button className="ink" onClick={() => showAuth("login")}>
               ورود و ثبت‌نام
             </button>
           </div>
         </div>
       </header>
-      <main className="wrap">
+      {menu && (
+        <Modal title="منوی اصلی" close={() => toggle(false)}>
+          <div className="sectionLinks">
+            {links}
+            <a href="#read" onClick={() => toggle(false)}>
+              مجلهٔ سمپا
+              <ArrowLeftIcon aria-hidden="true" />
+            </a>
+          </div>
+          <button
+            className="primary"
+            onClick={() => {
+              toggle(false);
+              showAuth("signup");
+            }}
+          >
+            درخواست مشاوره <ArrowLeftIcon />
+          </button>
+        </Modal>
+      )}
+      <main className="wrap" id="content" tabIndex={-1}>
         <section className="hero lp-hero">
           <article>
             <span className="kicker">
@@ -312,7 +374,10 @@ export function Landing() {
               <button className="primary" onClick={go}>
                 درخواست مشاوره <ArrowLeftIcon />
               </button>
-              <button className="ghost" onClick={() => setModal("نمونه برنامه")}>
+              <button
+                className="ghost"
+                onClick={() => setModal("نمونه برنامه")}
+              >
                 <Book2Icon />
                 دیدن نمونه برنامه
               </button>
@@ -391,8 +456,8 @@ export function Landing() {
             <h2>همه‌چیز برای یک مسیر منظم</h2>
             <p>
               سمپا فقط یک برنامهٔ درسی نیست. از برنامه‌ریزی و پیگیری روزانه تا
-              تحلیل آزمون و گزارش پیشرفت، همه‌چیز در یک پروندهٔ شخصی کنار هم
-              قرار می‌گیره.
+              تحلیل آزمون و گزارش پیشرفت، همه‌چیز در یک پروندهٔ شخصی کنار هم قرار
+              می‌گیره.
             </p>
           </div>
           <div className="lp-services">
@@ -445,12 +510,35 @@ export function Landing() {
             </p>
           </div>
           <div className="lp-preview panel">
-            <div className="lp-tabs" role="tablist" aria-label="نمای پنل دانش‌آموز">
+            <div
+              className="lp-tabs"
+              role="tablist"
+              aria-label="نمای پنل دانش‌آموز"
+            >
               {tabs.map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
                   role="tab"
+                  id={"lp-" + key}
+                  aria-controls="lp-pane"
+                  tabIndex={tab === key ? 0 : -1}
+                  onKeyDown={(e) => {
+                    const i = tabs.findIndex(([id]) => id === key);
+                    const next = (
+                      {
+                        ArrowLeft: i + 1,
+                        ArrowRight: i - 1,
+                        Home: 0,
+                        End: tabs.length - 1,
+                      } as Record<string, number>
+                    )[e.key];
+                    if (typeof next !== "number") return;
+                    e.preventDefault();
+                    const target = tabs[(next + tabs.length) % tabs.length][0];
+                    setTab(target);
+                    document.getElementById("lp-" + target)?.focus();
+                  }}
                   aria-selected={tab === key}
                   className={tab === key ? "on" : ""}
                   onClick={() => setTab(key)}
@@ -459,7 +547,13 @@ export function Landing() {
                 </button>
               ))}
             </div>
-            <div className="lp-dash">
+            <div
+              className="lp-dash"
+              role="tabpanel"
+              id="lp-pane"
+              aria-labelledby={"lp-" + tab}
+              tabIndex={0}
+            >
               {tab === "week" && (
                 <>
                   <div className="lp-dash-head">
@@ -562,7 +656,11 @@ export function Landing() {
                   : "با ثبت پایه، رشته و هدفت، برای انتخاب مشاور درخواست بده."}
             </p>
           </div>
-          {coaches.length ? (
+          {loading ? (
+            <div className="panel" role="status">
+              در حال دریافت فهرست مشاورها…
+            </div>
+          ) : coaches.length ? (
             <div className="lp-coaches">
               {coaches.map((c) => (
                 <article key={c.uid} className="panel lp-coach">
@@ -590,10 +688,13 @@ export function Landing() {
                 </h3>
                 <p>
                   {unavailable
-                    ? "چند دقیقهٔ دیگه دوباره صفحه رو باز کن یا درخواستت رو ثبت کن."
+                    ? "دوباره تلاش کن یا بدون انتخاب مشاور درخواستت رو بفرست."
                     : "درخواستت رو ثبت کن؛ با دونستن پایه، رشته و هدفت، مشاور مناسب برات معرفی می‌شه."}
                 </p>
               </div>
+              {unavailable && (
+                <button onClick={() => retry((n) => n + 1)}>تلاش دوباره</button>
+              )}
               <button className="primary" onClick={go}>
                 ثبت درخواست <ArrowLeftIcon />
               </button>
@@ -646,8 +747,8 @@ export function Landing() {
             </span>
             <h2>قبل از شروع، یک هفته نمونه رو ببین</h2>
             <p>
-              نمونهٔ برنامهٔ یک هفته مرور کنکور تجربی رو باز کن، روزها رو عوض کن
-              و ببین برنامهٔ سمپا چطور چیده می‌شه.
+              نمونهٔ برنامهٔ یک هفته مرور کنکور تجربی رو باز کن، روزها رو عوض کن و
+              ببین برنامهٔ سمپا چطور چیده می‌شه.
             </p>
           </div>
           <div className="row">
@@ -694,8 +795,8 @@ export function Landing() {
             </span>
             <h2>هر چیزی که قبل از شروع خوبه بدونی</h2>
             <p>
-              اگر جواب سوالت رو اینجا پیدا نکردی، حساب بساز و در پنل با مشاور
-              در میون بذار.
+              اگر جواب سوالت رو اینجا پیدا نکردی، حساب بساز و در پنل با مشاور در
+              میون بذار.
             </p>
           </div>
           <div className="lp-faq">
@@ -738,8 +839,8 @@ export function Landing() {
             </span>
             <h2>آماده‌ای مسیرت رو منظم کنی؟</h2>
             <p>
-              همین امروز درخواستت رو ثبت کن؛ مشاور مناسب پایه و رشته‌ات
-              درخواستت رو بررسی می‌کنه و برنامه‌ات از همین هفته شروع می‌شه.
+              همین امروز درخواستت رو ثبت کن؛ مشاور مناسب پایه و رشته‌ات درخواستت
+              رو بررسی می‌کنه و برنامه‌ات از همین هفته شروع می‌شه.
             </p>
           </div>
           <button onClick={go}>
@@ -773,9 +874,13 @@ export function Landing() {
               <button className="lp-link" onClick={go}>
                 ثبت‌نام و درخواست
               </button>
-              <button className="lp-link" onClick={() => setModal("نمونه برنامه")}>
+              <button
+                className="lp-link"
+                onClick={() => setModal("نمونه برنامه")}
+              >
                 نمونه برنامه
               </button>
+              <a href="/privacy.html">حریم خصوصی</a>
               <a href="https://sampanote.ir">سمپا نوت ↗</a>
             </div>
             <div>
@@ -788,6 +893,9 @@ export function Landing() {
           </div>
           <div className="row split lp-foot-bottom">
             <small>© {fa(1405)} سمپا مشاوره</small>
+            <a className="footerUp" href="#site-header">
+              بازگشت به بالای صفحه ↑
+            </a>
             <small dir="ltr">
               <a href="https://www.figma.com/community/file/1166831539721848736">
                 Solar Icons by 480 Design

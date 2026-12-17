@@ -1,0 +1,288 @@
+import { Component, ReactNode, useEffect, useState } from "react";
+import {
+  AltArrowDownIcon,
+  Book2Icon,
+  ClockCircleIcon,
+  LogoutIcon,
+  QuestionCircleIcon,
+  ShieldCheckIcon,
+  UserRoundedIcon,
+  StarsIcon,
+  ArrowUpIcon,
+  RefreshIcon,
+} from "@solar-icons/react/bold-duotone";
+import { Modal } from "./ui";
+
+export function useTitle(title: string) {
+  useEffect(() => {
+    const old = document.title;
+    document.title = title + " | سمپا مشاوره";
+    return () => {
+      document.title = old;
+    };
+  }, [title]);
+}
+export function Feedback({
+  title,
+  body,
+  action = "تلاش دوباره",
+  onClick,
+}: {
+  title: string;
+  body?: string;
+  action?: string;
+  onClick?: () => void;
+}) {
+  return (
+    <section
+      className="feedback panel"
+      role={onClick && action === "تلاش دوباره" ? "alert" : "status"}
+    >
+      <span className="symbol">
+        {onClick ? <RefreshIcon /> : <Book2Icon />}
+      </span>
+      <div>
+        <h3>{title}</h3>
+        {body && <p>{body}</p>}
+      </div>
+      {onClick && <button onClick={onClick}>{action}</button>}
+    </section>
+  );
+}
+export class Recovery extends Component<
+  { children: ReactNode },
+  { error: boolean }
+> {
+  state = { error: false };
+  static getDerivedStateFromError() {
+    return { error: true };
+  }
+  render() {
+    return this.state.error ? (
+      <main className="wrap">
+        <Feedback
+          title="نمایش صفحه ممکن نشد"
+          body="پیش از بارگذاری دوباره، اتصال اینترنت را بررسی کن."
+          action="بارگذاری دوباره"
+          onClick={() => location.reload()}
+        />
+      </main>
+    ) : (
+      this.props.children
+    );
+  }
+}
+export function Utilities() {
+  const [online, set] = useState(navigator.onLine),
+    [top, show] = useState(false);
+  useEffect(() => {
+    const sync = () => set(navigator.onLine);
+    const scroll = () =>
+      show(scrollY > 850 && !!document.querySelector(".landing"));
+    window.addEventListener("offline", sync);
+    window.addEventListener("online", sync);
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, []);
+  return (
+    <>
+      <a
+        className="skip"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("content")?.focus();
+        }}
+      >
+        رفتن به محتوای اصلی
+      </a>
+      {!online && (
+        <div className="offline" role="alert">
+          اتصال قطع شده. تا تأیید ذخیره، صفحه را نبند.
+        </div>
+      )}
+      {top && (
+        <button
+          className="toTop"
+          aria-label="بازگشت به بالای صفحه"
+          onClick={() => {
+            window.scrollTo({ top: 0 });
+            document
+              .querySelector<HTMLElement>("header a")
+              ?.focus({ preventScroll: true });
+          }}
+        >
+          <ArrowUpIcon />
+        </button>
+      )}
+    </>
+  );
+}
+const helpText: Record<string, string> = {
+  دانش‌آموزان:
+    "نام، پایه یا برچسب را جست‌وجو کن. با انتخاب نام، پرونده باز می‌شود. برای ارسال پیام به چند نفر از عملیات گروهی استفاده کن.",
+  برنامه‌ساز:
+    "یک پارت را انتخاب کن تا درس و مبحث را بنویسی. برای ویرایش چند خانه، تیک آن‌ها را بزن. پیش‌نویس خودکار ذخیره می‌شود و فقط پس از انتشار برای دانش‌آموز دیده می‌شود.",
+  خانه: "از اولین پارت باز شروع کن. وقتی مطالعه تمام شد، زمان و تعداد تست‌ها را در گزارش همان پارت ثبت کن.",
+  برنامه:
+    "برای دیدن تکلیف‌های هر روز از نوار روزها استفاده کن. از بالای برنامه می‌توانی فایل PDF بگیری.",
+  آزمون:
+    "از بانک آزمون یک آزمون انتخاب کن یا پاسخ‌نامه و کلید را وارد کن تا درصد و موارد نیازمند مرور مشخص شود.",
+  گزارش‌ها:
+    "درصد اجرای هر درس مربوط به آخرین برنامه است. برای مرور برنامه‌های قبلی، نسخه را از تاریخچه انتخاب کن.",
+  گفت‌وگو:
+    "برای پاسخ به یک پیام از دکمهٔ پاسخ استفاده کن. دریافت پیام‌های تازه به اینترنت نیاز دارد.",
+  مدیریت:
+    "درخواست‌های باز را از نمای کلی بررسی کن. برای تخصیص، دانش‌آموز را انتخاب کن و ظرفیت مشاور را بررسی کن.",
+  پرونده:
+    "هدف و ساعت‌های آزاد را مشخص کن. از همین‌جا می‌توانی پرونده‌ات را به‌روز کنی یا درخواستت را برای مدیر بفرستی.",
+  "امور مالی":
+    "روی هر پرداخت موفق، امکان دریافت صورتحساب وجود دارد. اگر پرداختی تأیید نشد، قبل از پرداخت مجدد سابقه را بررسی کن.",
+};
+export function Account({
+  name,
+  role,
+  page,
+  logout,
+  switchPanel,
+}: {
+  name: string;
+  role: string;
+  page: string;
+  logout: () => void;
+  switchPanel?: () => void;
+}) {
+  const [view, set] = useState("");
+  const [large, zoom] = useState(
+    document.documentElement.classList.contains("readable"),
+  );
+  const [contrast, boost] = useState(
+    document.documentElement.classList.contains("contrast"),
+  );
+  const change = (key: string, value: boolean) => {
+    document.documentElement.classList.toggle(key, value);
+    localStorage.setItem("consult." + key, String(value));
+  };
+  return (
+    <>
+      <button
+        className="account"
+        title="حساب و تنظیمات"
+        aria-haspopup="dialog"
+        onClick={() => set("حساب و تنظیمات")}
+      >
+        <span aria-hidden="true" className="avatar">
+          {name.trim().slice(0, 1) || <UserRoundedIcon />}
+        </span>
+        <span className="identity">
+          {name}
+          <small>{role}</small>
+        </span>
+        <span className="sr-only">حساب و تنظیمات</span>
+        <AltArrowDownIcon />
+      </button>
+      {view && (
+        <Modal title={view} close={() => set("")}>
+          {view === "خروج از حساب" ? (
+            <>
+              <p>
+                پیش از خروج مطمئن شو تغییراتت ذخیره شده. برای دسترسی دوباره به
+                پنل باید وارد حسابت بشی.
+              </p>
+              <div className="pair">
+                <button onClick={() => set("")}>انصراف</button>
+                <button className="primary" onClick={logout}>
+                  خروج
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="accountInfo">
+                <b>{name}</b>
+                <small>{role}</small>
+              </div>
+              {switchPanel && (
+                <button
+                  onClick={() => {
+                    set("");
+                    switchPanel();
+                  }}
+                >
+                  پنل شخصی
+                </button>
+              )}
+              <label className="aSwitch">
+                نوشته‌های درشت‌تر
+                <input
+                  type="checkbox"
+                  checked={large}
+                  onChange={() => {
+                    change("readable", !large);
+                    zoom(!large);
+                  }}
+                />
+              </label>
+              <label className="aSwitch">
+                کنتراست بیشتر
+                <input
+                  type="checkbox"
+                  checked={contrast}
+                  onChange={() => {
+                    change("contrast", !contrast);
+                    boost(!contrast);
+                  }}
+                />
+              </label>
+              <details className="helpBox">
+                <summary>
+                  <QuestionCircleIcon /> راهنمای {page}
+                </summary>
+                <p>
+                  {helpText[page] || "از منوی پنل بخش مورد نظر را انتخاب کن."}
+                </p>
+              </details>
+              <a
+                className="legal"
+                target="_blank"
+                rel="noopener"
+                href="/privacy.html"
+              >
+                <ShieldCheckIcon /> حریم خصوصی
+              </a>
+              <button onClick={() => set("خروج از حساب")}>
+                <LogoutIcon />
+                خروج از حساب
+              </button>
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
+export function PageIntro({
+  title,
+  hint,
+  icon: Icon = StarsIcon,
+}: {
+  title: string;
+  hint: string;
+  icon?: typeof ClockCircleIcon;
+}) {
+  return (
+    <div className="pageIntro">
+      <span className="symbol">
+        <Icon />
+      </span>
+      <div>
+        <h2>{title}</h2>
+        <p>{hint}</p>
+      </div>
+    </div>
+  );
+}

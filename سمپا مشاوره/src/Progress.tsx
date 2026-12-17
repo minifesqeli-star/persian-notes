@@ -131,6 +131,9 @@ export function Progress({
       </div>
       <div className="panel stack">
         <h3>اجرای آخرین برنامه</h3>
+        {!bySubject.length && (
+          <p>با انتشار اولین برنامه، وضعیت هر درس را اینجا می‌بینی.</p>
+        )}
         {bySubject.map((subject) => {
           const tasks = active.filter((t) => t.subject === subject),
             reports = tasks
@@ -153,7 +156,11 @@ export function Progress({
                   {fa(actual)} از {fa(planned)} دقیقه
                 </span>
               </div>
-              <progress max={tasks.length} value={done} />
+              <progress
+                aria-label={"اجرای " + subject}
+                max={tasks.length}
+                value={done}
+              />
               <small>
                 {fa(tests)} تست{" "}
                 {answered

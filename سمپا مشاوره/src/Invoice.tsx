@@ -1,3 +1,4 @@
+import { inform } from "./Prompt";
 import { useState } from "react";
 import { Order, tiers, date } from "./adminData";
 import { fa } from "./ui";
@@ -77,7 +78,7 @@ export function Invoice({ order: o }: { order: Order }) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch {
-      alert("ساخت رسید ممکن نشد. دوباره تلاش کن.");
+      await inform("ساخت رسید ممکن نشد. دوباره تلاش کن.");
     } finally {
       set(false);
     }

@@ -135,12 +135,13 @@ function AuthField({
           maxLength={maxLength}
           autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? id + "-error" : undefined}
           dir={type === "email" || type === "password" ? "ltr" : undefined}
         />
         {trailing}
       </div>
       {error && (
-        <p className="auth-err" role="alert">
+        <p className="auth-err" id={id + "-error"} role="alert">
           <DangerCircleIcon />
           <span>{error}</span>
         </p>
@@ -273,6 +274,8 @@ function CodeBoxes({
           maxLength={1}
           disabled={disabled}
           className={invalid ? "invalid" : ""}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? "otp-error" : undefined}
           aria-label={`رقم ${faNum(index + 1)} کد تأیید`}
         />
       ))}
@@ -653,7 +656,11 @@ export default function AuthPage({
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     submit();
+    requestAnimationFrame(() =>
+      form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus(),
+    );
   };
 
   const goStep = (target: SignupStep) => {
@@ -711,8 +718,18 @@ export default function AuthPage({
         </div>
       </header>
 
-      <main className="auth-main">
+      <main className="auth-main" id="content" tabIndex={-1}>
         <div className="auth-box">
+          <div className="authMini" aria-hidden="true">
+            <img alt="" src="/mentor.webp" />
+            <span>
+              {screen === "signup"
+                ? "شروع مسیر مشاوره"
+                : screen === "reset"
+                  ? "بازیابی حساب"
+                  : "پنل سمپا مشاوره"}
+            </span>
+          </div>
           <section className="auth-pane">
             {screen === "signup" && (
               <div className="auth-steps">
@@ -749,7 +766,7 @@ export default function AuthPage({
               </div>
             )}
 
-            <h1>{title}</h1>
+            <h1 aria-live="polite">{title}</h1>
             <p className="auth-sub">{subtitle}</p>
 
             {banner && (
@@ -786,7 +803,12 @@ export default function AuthPage({
             )}
 
             {screen === "login" && <Bridge login />}
-            <form className="auth-form" noValidate onSubmit={onSubmit}>
+            <form
+              className="auth-form"
+              aria-busy={busy}
+              noValidate
+              onSubmit={onSubmit}
+            >
               {screen === "login" && (
                 <>
                   <AuthField
@@ -928,7 +950,7 @@ export default function AuthPage({
                     disabled={busy}
                   />
                   {codeErr && (
-                    <p className="auth-err center" role="alert">
+                    <p className="auth-err center" id="otp-error" role="alert">
                       <DangerCircleIcon />
                       <span>{codeErr}</span>
                     </p>
@@ -1020,6 +1042,10 @@ export default function AuthPage({
                       <input
                         type="checkbox"
                         checked={acceptTerms}
+                        aria-invalid={!!errors.terms || undefined}
+                        aria-describedby={
+                          errors.terms ? "terms-error" : undefined
+                        }
                         onChange={(e) => {
                           setAcceptTerms(e.target.checked);
                           clearField("terms");
@@ -1030,7 +1056,7 @@ export default function AuthPage({
                       </span>
                     </label>
                     {errors.terms && (
-                      <p className="auth-err" role="alert">
+                      <p className="auth-err" id="terms-error" role="alert">
                         <DangerCircleIcon />
                         <span>{errors.terms}</span>
                       </p>
@@ -1121,7 +1147,7 @@ export default function AuthPage({
                     disabled={busy}
                   />
                   {errors.resetCode && (
-                    <p className="auth-err center" role="alert">
+                    <p className="auth-err center" id="otp-error" role="alert">
                       <DangerCircleIcon />
                       <span>{errors.resetCode}</span>
                     </p>
@@ -1258,6 +1284,14 @@ export default function AuthPage({
                 </button>
               </p>
             )}
+            <a
+              className="privacyLink"
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener"
+            >
+              حریم خصوصی و نگهداری اطلاعات ↗
+            </a>
           </section>
 
           <aside className="auth-aside">

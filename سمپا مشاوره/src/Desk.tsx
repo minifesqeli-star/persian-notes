@@ -1,3 +1,21 @@
+import { inform, showInvite } from "./Prompt";
+import { Account, PageIntro, Feedback, useTitle } from "./Experience";
+import {
+  HomeSmileIcon,
+  WalletIcon,
+  UserRoundedIcon,
+  ClipboardCheckIcon,
+  CalendarDateIcon,
+  FireIcon,
+  ChartSquareIcon,
+  CheckCircleIcon,
+  BookBookmarkIcon,
+  SendSquareIcon,
+  AltArrowRightIcon,
+  AltArrowLeftIcon,
+} from "@solar-icons/react/bold-duotone";
+import { metrics } from "./Progress";
+import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Bridge } from "./Bridge";
 import { Requests } from "./Office";
@@ -60,15 +78,58 @@ export default function Desk() {
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
+  const displayName =
+    info?.coach && page === "برنامه"
+      ? "برنامه‌ساز"
+      : info?.coach && page === "خانه"
+        ? "پروندهٔ دانش‌آموز"
+        : page;
+  useTitle(displayName);
+  useEffect(() => {
+    if (!info || !user) return;
+    const state = { desk: user.id, page, sid };
+    const previous = history.state;
+    if (previous?.desk !== user.id) history.replaceState(state, "");
+    else if (previous.page !== page || previous.sid !== sid)
+      history.pushState(state, "");
+    const back = (e: PopStateEvent) => {
+      if (e.state?.desk === user.id) {
+        const valid =
+          !e.state.sid || info.cases.some((s) => s.student === e.state.sid);
+        select(valid ? e.state.sid : "");
+        go(valid ? e.state.page : info.coach ? "دانش‌آموزان" : "خانه");
+      }
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [user?.id, info, page, sid]);
+  useEffect(() => {
+    if (!user) return;
+    const id = requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      document.getElementById("content")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [user?.id, page, sid]);
   const load = async () => {
     const { user } = await api("auth/me");
     login(user);
+    const overview: Overview = await api("desk");
     if (user.role === "admin" && !info) go("مدیریت");
     else if (!info && new URLSearchParams(location.search).has("payment")) {
       go("امور مالی");
       history.replaceState(null, "", "/");
-    }
-    desk(await api("desk"));
+    } else if (
+      !info &&
+      history.state?.desk === user.id &&
+      (!history.state.sid ||
+        overview.cases.some((c) => c.student === history.state.sid))
+    ) {
+      select(history.state.sid || "");
+      go(history.state.page);
+    } else if (!info && overview.coach) go("دانش‌آموزان");
+    else if (!info && !overview.cases.length) go("پرونده");
+    desk(overview);
     refresh((v) => v + 1);
     fail("");
   };
@@ -82,9 +143,6 @@ export default function Desk() {
     }
   }, [notice]);
   const pulse = usePulse(user?.id, revision);
-  useEffect(() => {
-    if (info?.coach && !sid && page === "خانه") go("دانش‌آموزان");
-  }, [info?.coach?.uid]);
   async function logout() {
     try {
       if ("serviceWorker" in navigator)
@@ -107,7 +165,11 @@ export default function Desk() {
   if (!user || !info)
     return error ? (
       <div className="wrap">
-        <p>{error}</p>
+        <Feedback
+          title="پنل بارگذاری نشد"
+          body={error}
+          onClick={() => load().catch((e) => fail(e.message))}
+        />
         <button onClick={logout}>بازگشت به ورود</button>
       </div>
     ) : (
@@ -117,21 +179,36 @@ export default function Desk() {
     s = info.cases.find((c) => c.student === sid) || info.cases[0];
   if (user.role === "admin" && page === "مدیریت")
     return (
-      <div className="wrap desk">
+      <div className="wrap desk adminDesk">
         <header>
           <Brand />
           <div className="row">
             <Theme />
-            <button onClick={() => go("خانه")}>پنل شخصی</button>
-            <button onClick={logout}>خروج</button>
+            <Account
+              name={user.name}
+              role="مدیر مجموعه"
+              page={page}
+              logout={logout}
+              switchPanel={() =>
+                go(
+                  info.coach
+                    ? "دانش‌آموزان"
+                    : info.cases.length
+                      ? "خانه"
+                      : "پرونده",
+                )
+              }
+            />
           </div>
         </header>
-        <Admin />
+        <main id="content" tabIndex={-1} aria-label="مدیریت">
+          <Admin />
+        </main>
       </div>
     );
   const items = [
-    ["خانه", Book2Icon],
-    ...(s
+    ...(s ? [["خانه", coach ? UserRoundedIcon : HomeSmileIcon]] : []),
+    ...(s && s.coach && !s.closed
       ? [
           ["برنامه", CalendarIcon],
           ["گزارش‌ها", GraphUpIcon],
@@ -140,7 +217,7 @@ export default function Desk() {
         ]
       : []),
     [coach ? "دانش‌آموزان" : "پرونده", UsersGroupRoundedIcon],
-    ["امور مالی", ClockCircleIcon],
+    ["امور مالی", WalletIcon],
     ...(user.role === "admin" ? [["مدیریت", ShieldCheckIcon]] : []),
   ] as [string, typeof Book2Icon][];
   if (coach)
@@ -157,7 +234,10 @@ export default function Desk() {
   return (
     <div className={"wrap desk " + (coach ? "mentorDesk" : "")}>
       <header>
-        <Brand />
+        <div className="row brandLine">
+          <Brand />
+          <span>{displayName}</span>
+        </div>
         <div className="row">
           <Alerts
             rows={pulse}
@@ -169,13 +249,20 @@ export default function Desk() {
             }}
           />
           <Theme />
-          <b className="identity">{coach ? "مشاور" : user.name}</b>
-          <button onClick={logout}>خروج</button>
+          <Account
+            name={user.name}
+            role={
+              coach ? "مشاور" : user.role === "admin" ? "مدیر" : "دانش‌آموز"
+            }
+            page={displayName}
+            logout={logout}
+          />
         </div>
       </header>
       <MobileNav items={items} page={page} go={go} />
       <div className="body">
-        <aside>
+        <aside aria-label="منوی پنل">
+          <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach && s && page !== "دانش‌آموزان" && (
             <label>
               دانش‌آموز
@@ -193,13 +280,19 @@ export default function Desk() {
               key={t}
               onClick={() => go(t)}
               className={page === t ? "active" : ""}
+              aria-current={page === t ? "page" : undefined}
             >
               <Icon />
-              {t}
+              {coach && t === "خانه"
+                ? "پروندهٔ دانش‌آموز"
+                : coach && t === "برنامه"
+                  ? "برنامه‌ساز"
+                  : t}
             </button>
           ))}
         </aside>
-        <main>
+        <main id="content" tabIndex={-1} aria-label={displayName}>
+          <h1 className="sr-only">{displayName}</h1>
           {info.coach?.limited && (
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
           )}
@@ -274,7 +367,9 @@ function Roster({
   ];
   const visible = groups[filter].filter(
     (s) =>
-      [s.name, s.grade, s.goal, find(s)?.tag].join(" ").includes(q.trim()) &&
+      normalize([s.name, s.grade, s.goal, find(s)?.tag].join(" ")).includes(
+        normalize(q),
+      ) &&
       (!issue || issues(find(s)).includes(issue)),
   );
   return (
@@ -295,7 +390,7 @@ function Roster({
               mark(true);
               setTimeout(() => mark(false), 2500);
             } catch {
-              prompt("لینک درخواست مشاوره", link);
+              await showInvite(link);
             }
           }}
         >
@@ -348,7 +443,7 @@ function Roster({
               className="icon"
               aria-label="به‌روزرسانی"
               onClick={() =>
-                load().catch(() => alert("به‌روزرسانی انجام نشد."))
+                load().catch(() => inform("به‌روزرسانی انجام نشد."))
               }
             >
               <RefreshIcon />
@@ -357,11 +452,24 @@ function Roster({
         </div>
         <GroupTools {...{ visible, issue, setIssue, load, pulse }} />
         {!visible.length && (
-          <p>
-            {students.length
-              ? "دانش‌آموزی با این مشخصات پیدا نشد."
-              : "پس از تخصیص مدیر، پرونده‌ها اینجا دیده می‌شوند."}
-          </p>
+          <div className="emptyResults" role="status">
+            <p>
+              {students.length
+                ? "دانش‌آموزی با این مشخصات پیدا نشد."
+                : "پس از تخصیص مدیر، پرونده‌ها اینجا دیده می‌شن."}
+            </p>
+            {!!(q || issue || filter) && (
+              <button
+                onClick={() => {
+                  set("");
+                  setIssue("");
+                  choose(0);
+                }}
+              >
+                پاک کردن فیلترها
+              </button>
+            )}
+          </div>
         )}
         {visible.map((s) => {
           const v = find(s);
@@ -417,8 +525,12 @@ function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
       .catch(() => set([]));
   }, []);
   return (
-    <div className="panel stack">
-      <h2>{s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
+    <div className="panel stack profileForm">
+      <PageIntro
+        title={s ? "پروندهٔ من" : "درخواست مشاوره"}
+        icon={UserRoundedIcon}
+        hint="پایه و هدفت را بنویس تا مشاور برنامه را متناسب با زمان آزادت تنظیم کند."
+      />
       <Bridge />
       {s && <Requests />}
       <Form
@@ -516,7 +628,14 @@ function Case(props: Props) {
     show(undefined);
     reload().catch((e) => fail(e.message));
   }, [page, revision]);
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <Feedback
+        title="پرونده بارگذاری نشد"
+        body={error}
+        onClick={() => reload().catch((e) => fail(e.message))}
+      />
+    );
   if (!data)
     return (
       <div
@@ -532,17 +651,20 @@ function Case(props: Props) {
     );
   if (s.closed)
     return (
-      <p className="panel">
-        پرونده بایگانی شده. از بخش پرونده با مدیر در ارتباط باش.
-      </p>
+      <Feedback
+        title="پرونده بایگانی شده"
+        action={coach ? "دانش‌آموزان" : "مشاهدهٔ پرونده"}
+        onClick={() => go(coach ? "دانش‌آموزان" : "پرونده")}
+      />
     );
   if (!s.coach)
     return (
-      <div className="panel stack">
-        <h2>{s.name}، درخواستت ثبت شد</h2>
-        <p>بعد از تعیین مشاور، برنامه و گفت‌وگو اینجا فعال می‌شن.</p>
-        <button onClick={() => location.reload()}>بررسی وضعیت</button>
-      </div>
+      <Feedback
+        title={s.name + "، درخواستت ثبت شد"}
+        body="بعد از تعیین مشاور، برنامه و گفت‌وگو اینجا فعال می‌شن."
+        action="بررسی وضعیت"
+        onClick={() => location.reload()}
+      />
     );
   const ctx = { ...props, base, data, reload };
   if (page === "برنامه" && coach) return <Planner {...ctx} />;
@@ -550,27 +672,36 @@ function Case(props: Props) {
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
   if (page === "گزارش‌ها")
     return (
-      <div className="stack">
-        <h2>گزارش مطالعه و نسخه‌های برنامه</h2>
+      <div className="stack reportsPage">
+        <PageIntro
+          title="گزارش مطالعه"
+          icon={ChartSquareIcon}
+          hint="روند مطالعه، عملکرد هر درس و نسخه‌های قبلی برنامه"
+        />
         <Progress ctx={ctx} />
         <Trends rows={data.reports} />
-        <select
-          aria-label="تاریخچه برنامه"
-          value={history?._id || data.current?._id || ""}
-          onChange={async (e) => {
-            try {
-              show(await api(base + "/history/" + e.target.value));
-            } catch (e) {
-              notify(String(e));
-            }
-          }}
-        >
-          {data.versions.map((v) => (
-            <option key={v._id} value={v._id}>
-              {v.plan.meta.title} • {stamp(v.at)}
-            </option>
-          ))}
-        </select>
+        {data.versions.length > 0 && (
+          <label>
+            تاریخچهٔ برنامه
+            <select
+              aria-label="تاریخچه برنامه"
+              value={history?._id || data.current?._id || ""}
+              onChange={async (e) => {
+                try {
+                  show(await api(base + "/history/" + e.target.value));
+                } catch (e) {
+                  notify(String(e));
+                }
+              }}
+            >
+              {data.versions.map((v) => (
+                <option key={v._id} value={v._id}>
+                  {v.plan.meta.title} • {stamp(v.at)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <Timeline {...ctx} version={history || data.current} archive />
       </div>
     );
@@ -585,7 +716,24 @@ function Case(props: Props) {
     <div className="stack">
       <div className="band welcome">
         <div>
-          <h2>{coach ? "پروندهٔ " + s.name : s.name + "، سلام!"}</h2>
+          <small className="dayCaption">
+            <CalendarDateIcon />
+            {new Date().toLocaleDateString("fa-IR", {
+              dateStyle: "full",
+              timeZone: "Asia/Tehran",
+            })}
+          </small>
+          <h2>
+            {coach ? (
+              <>
+                پروندهٔ <bdi>{s.name}</bdi>
+              </>
+            ) : (
+              <>
+                سلام <bdi>{s.name}</bdi>!
+              </>
+            )}
+          </h2>
           <p>
             {s.grade} • {s.goal}
           </p>
@@ -595,6 +743,7 @@ function Case(props: Props) {
         </div>
         <img src="/mentor.webp" alt="" />
       </div>
+      <Highlights ctx={ctx} go={go} />
       {coach && (
         <details className="panel">
           <summary>مشخصات و محدودیت‌ها</summary>
@@ -632,8 +781,57 @@ function Case(props: Props) {
         </button>
       )}
       {!coach && <Countdown open={() => go("آزمون")} />}
-      <Progress ctx={ctx} mini />
       <Timeline {...ctx} version={data.current} daily />
+    </div>
+  );
+}
+function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
+  const { reports, current } = ctx.data,
+    m = metrics(reports),
+    total = current
+      ? sessions(current.plan).filter((t) => t.categoryId !== "rest")
+      : [];
+  const done = total.filter((t) =>
+    reports.some(
+      (r) => r.version === current?._id && r.key === t.key && r.done,
+    ),
+  ).length;
+  const entries = [
+    {
+      label: "مطالعهٔ ۷ روز",
+      value:
+        m.week >= 60
+          ? fa(Math.floor(m.week / 60)) + " س " + fa(m.week % 60) + " د"
+          : fa(m.week) + " دقیقه",
+      icon: ClockCircleIcon,
+    },
+    { label: "تداوم مطالعه", value: fa(m.streak) + " روز", icon: FireIcon },
+    {
+      label: "اجرای برنامه",
+      value: total.length
+        ? fa(Math.round((done / total.length) * 100)) + "٪"
+        : "—",
+      icon: ChartSquareIcon,
+    },
+  ];
+  return (
+    <div className="studyStats">
+      {entries.map(({ label, value, icon: Icon }) => (
+        <button
+          key={label}
+          onClick={() => go("گزارش‌ها")}
+          title="مشاهدهٔ گزارش‌ها"
+        >
+          <span className="symbol">
+            <Icon />
+          </span>
+          <span>
+            <b>{value}</b>
+            <small>{label}</small>
+          </span>
+          <AltArrowLeftIcon />
+        </button>
+      ))}
     </div>
   );
 }
@@ -651,13 +849,24 @@ function Timeline({
   const [day, pick] = useState(now),
     [key, edit] = useState("");
   const timer = useClock(base);
+  const [unfinished, filterTasks] = useState(!!daily);
   if (!p || !version)
-    return <div className="panel">هنوز برنامه‌ای منتشر نشده.</div>;
+    return (
+      <Feedback
+        title="هنوز برنامه‌ای منتشر نشده"
+        body={
+          coach
+            ? "برای ساخت اولین برنامه، وارد برنامه‌ساز شو."
+            : "بعد از انتشار مشاور، برنامه و گزارش هر روز را اینجا می‌بینی."
+        }
+      />
+    );
   const report = (k: string) =>
     data.reports.find((r) => r.version === version._id && r.key === k);
   const list = sessions(p),
     shown = daily ? now : day >= 0 && day < p.weeksCount * 7 ? day : 0;
-  const done = list.filter((t) => report(t.key)?.done).length;
+  const active = list.filter((t) => t.categoryId !== "rest"),
+    done = active.filter((t) => report(t.key)?.done).length;
   const tasks = list.filter((t) => archive || t.day === shown),
     ts = times(p),
     r = report(key);
@@ -672,132 +881,248 @@ function Timeline({
     0,
   );
   const total = tasks.reduce((a, t) => a + (report(t.key)?.minutes || 0), 0);
+  const firstDay = Math.floor(shown / 7) * 7;
+  const complete = studying.filter((t) => report(t.key)?.done).length;
+  const next = current;
+  const dateTitle = when(p.startDate, shown).caption.replace(/[0-9]/g, (n) =>
+    fa(+n),
+  );
   return (
-    <div className="stack">
-      <div className="panel">
+    <div className="stack schedule">
+      <section className="panel scheduleHead">
         <div className="row split">
-          <h3>{p.meta.title}</h3>
-          <PdfButton plan={p} />
-          <span>
-            {fa(done)} از {fa(list.length)} پارت
-          </span>
-        </div>
-        <progress value={done} max={list.length} />
-        <p>{p.meta.notes}</p>
-      </div>
-      <div className="row split">
-        {daily ? (
-          <h2>امروز • {when(today()).caption}</h2>
-        ) : !archive ? (
-          <select
-            aria-label="انتخاب روز"
-            className="mini"
-            value={shown}
-            onChange={(e) => pick(+e.target.value)}
-          >
-            {Array.from({ length: p.weeksCount * 7 }, (_, i) => (
-              <option value={i} key={i}>
-                {when(p.startDate, i).caption}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <h3>تمام روزها</h3>
-        )}
-        <small>
-          {fa(total)} دقیقه •{" "}
-          {fa(tasks.reduce((a, t) => a + (report(t.key)?.tests || 0), 0))} تست
-          انجام شده
-        </small>
-      </div>
-      {daily && !!studying.length && (
-        <div className="panel stack">
-          <div className="row split">
-            <b>
-              {current
-                ? "پارت پیش رو • " + current.subject
-                : "برنامهٔ امروز کامل شد!"}
-            </b>
-            <small>{fa(left)} تست باقی‌مانده</small>
+          <div>
+            <h2>{daily ? "برنامهٔ امروز" : p.meta.title}</h2>
+            <small>
+              {daily
+                ? p.meta.title
+                : fa(done) + " از " + fa(active.length) + " پارت انجام شده"}
+            </small>
           </div>
-          <progress
-            max={studying.length}
-            value={studying.filter((t) => report(t.key)?.done).length}
-          />
-          <small>
-            {fa(studying.filter((t) => report(t.key)?.done).length)} از{" "}
-            {fa(studying.length)} پارت امروز
-          </small>
+          <PdfButton plan={p} />
         </div>
-      )}
-      {!tasks.length && <p>برای این روز فعالیتی ثبت نشده.</p>}
-      {tasks.map((t) => {
-        const r = report(t.key);
-        return (
-          <article className="panel" key={t.key}>
-            <div className="row split">
-              <div>
-                <small>
-                  {when(p.startDate, t.day).caption} •{" "}
-                  <bdi>{ts[t.part].range}</bdi>
-                </small>
-                <h3>
-                  {t.subject} • {t.topic}
-                </h3>
-                {t.noteUrl && (
-                  <a href={t.noteUrl} target="_blank" rel="noopener noreferrer">
-                    باز کردن جزوه در سمپا نوت
-                  </a>
-                )}
-                {!coach && t.categoryId !== "rest" && (
-                  <a
-                    className="tag"
-                    href={
-                      "https://sampanote.ir/ai-notes#consult-topic=" +
-                      encodeURIComponent(t.subject + " • " + t.topic)
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
+        {!daily && (
+          <progress
+            aria-label="پیشرفت کل برنامه"
+            value={done}
+            max={Math.max(1, active.length)}
+          />
+        )}
+        {p.meta.notes && <p>{p.meta.notes}</p>}
+        {!daily && !archive && (
+          <>
+            <div className="row split weekChoice">
+              <div className="row">
+                {Array.from({ length: p.weeksCount }, (_, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={i === firstDay / 7}
+                    onClick={() => pick(i * 7)}
                   >
-                    ساخت جزوه با این عنوان
-                  </a>
-                )}
-                <div>
-                  {p.categories.find((c) => c.id === t.categoryId)?.label}{" "}
-                  {t.testCount && " · " + t.testCount + " تست"}
-                </div>
-              </div>
-              {!coach && !archive && (
-                <div className="row">
-                  {t.categoryId !== "rest" &&
-                    !r?.done &&
-                    timer.control(version._id + t.key)}
-                  <button onClick={() => edit(t.key)}>
-                    {r ? "ویرایش گزارش" : "ثبت گزارش"}
+                    هفتهٔ {fa(i + 1)}
                   </button>
-                </div>
+                ))}
+              </div>
+              {now >= 0 && now < p.weeksCount * 7 && (
+                <button className="ghost" onClick={() => pick(now)}>
+                  امروز
+                </button>
               )}
             </div>
-            {r && (
-              <p>
-                {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
-                {fa(r.tests)} تست{" "}
-                {r.correct != null || r.wrong != null
-                  ? " • درست " +
-                    fa(r.correct || 0) +
-                    "، غلط " +
-                    fa(r.wrong || 0) +
-                    "، نزده " +
-                    fa(r.tests - (r.correct || 0) - (r.wrong || 0))
-                  : ""}{" "}
-                {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
-                {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
-                {r.note}
-              </p>
+            <div className="dayStrip" role="group" aria-label="انتخاب روز">
+              {Array.from({ length: 7 }, (_, i) => {
+                const index = i + firstDay,
+                  d = when(p.startDate, index),
+                  items = active.filter((t) => t.day === index);
+                const label = d.caption.split(" ")[0];
+                return (
+                  <button
+                    key={index}
+                    onClick={() => pick(index)}
+                    aria-pressed={shown === index}
+                    title={d.caption}
+                    aria-current={index === now ? "date" : undefined}
+                  >
+                    <small>{label.slice(0, 1)}</small>
+                    <b>{fa(d.day)}</b>
+                    <span className="sr-only">
+                      {d.caption}{" "}
+                      {p.blocked.includes(index)
+                        ? "تعطیل"
+                        : fa(items.length) + " پارت"}
+                    </span>
+                    <i className={items.length ? "hasTasks" : ""} />
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+        {!archive && (
+          <div className="dailyBar" aria-live="polite">
+            <div className="row split">
+              <b>{dateTitle}</b>
+              <small>
+                {fa(complete)} از {fa(studying.length)} پارت
+              </small>
+            </div>
+            {!!studying.length && (
+              <progress
+                value={complete}
+                max={studying.length}
+                aria-label="پیشرفت روز"
+              />
             )}
-          </article>
-        );
-      })}
+            <div className="row split">
+              <small>
+                {fa(total)} دقیقه •{" "}
+                {fa(tasks.reduce((a, t) => a + (report(t.key)?.tests || 0), 0))}{" "}
+                تست ثبت شده
+              </small>
+              {!!studying.length && (
+                <small>
+                  {current
+                    ? fa(left) + " تست باقی‌مانده"
+                    : "همهٔ پارت‌ها انجام شد"}
+                </small>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+      {!tasks.length && (
+        <Feedback
+          title={
+            shown < 0
+              ? "برنامه هنوز شروع نشده"
+              : shown >= p.weeksCount * 7
+                ? "این برنامه تمام شده"
+                : p.blocked.includes(shown)
+                  ? "روز تعطیل"
+                  : "برای این روز فعالیتی ثبت نشده"
+          }
+          body={shown < 0 ? "شروع از " + when(p.startDate).caption : undefined}
+        />
+      )}
+      {daily && complete > 0 && current && (
+        <button
+          className="doneToggle"
+          aria-pressed={!unfinished}
+          onClick={() => filterTasks(!unfinished)}
+        >
+          {unfinished
+            ? "نمایش " + fa(complete) + " پارت انجام‌شده"
+            : "فقط پارت‌های باقی‌مانده"}
+        </button>
+      )}
+      {tasks
+        .filter((t) => !(daily && unfinished && current && report(t.key)?.done))
+        .map((t) => {
+          const r = report(t.key);
+          return (
+            <article
+              className={
+                "panel lesson " +
+                (r?.done
+                  ? "completed"
+                  : next?.key === t.key && !archive
+                    ? "upcoming"
+                    : "")
+              }
+              key={t.key}
+            >
+              <div className="lessonGrid">
+                <div className="lessonTime">
+                  <span className="symbol">
+                    {r?.done ? <CheckCircleIcon /> : <BookBookmarkIcon />}
+                  </span>
+                  <div>
+                    <bdi>
+                      {ts[t.part].range.replace(/[0-9]/g, (n) => fa(+n))}
+                    </bdi>
+                    <small>
+                      {archive
+                        ? when(p.startDate, t.day).caption
+                        : fa(t.duration) + " دقیقه"}
+                    </small>
+                  </div>
+                </div>
+                <div className="lessonTitle">
+                  <div className="row">
+                    <h3>{t.subject || "فعالیت"}</h3>
+                    {next?.key === t.key && !archive && (
+                      <small className="nextLabel">پارت پیش رو</small>
+                    )}
+                    {r?.done && <small className="nextLabel">انجام شده</small>}
+                  </div>
+                  {t.topic && <p>{t.topic}</p>}
+                  <small>
+                    {[
+                      p.categories.find((c) => c.id === t.categoryId)?.label,
+                      t.testCount && fa(t.tests) + " تست",
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
+                  </small>
+                </div>
+                {!coach && !archive && (
+                  <div className="lessonActions">
+                    {t.categoryId !== "rest" &&
+                      !r?.done &&
+                      timer.control(version._id + t.key)}
+                    <button onClick={() => edit(t.key)}>
+                      <ClipboardCheckIcon />
+                      {r ? "ویرایش گزارش" : "ثبت گزارش"}
+                    </button>
+                  </div>
+                )}
+              </div>
+              {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
+                <details className="lessonNotes">
+                  <summary>جزوه‌های این پارت</summary>
+                  {t.noteUrl && (
+                    <a
+                      href={t.noteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      باز کردن جزوه در سمپا نوت ↗
+                    </a>
+                  )}
+                  {!coach && t.categoryId !== "rest" && (
+                    <a
+                      href={
+                        "https://sampanote.ir/ai-notes#consult-topic=" +
+                        encodeURIComponent(t.subject + " • " + t.topic)
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      ساخت جزوه با این عنوان ↗
+                    </a>
+                  )}
+                </details>
+              )}
+              {r && (
+                <p>
+                  {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
+                  {fa(r.tests)} تست{" "}
+                  {r.correct != null || r.wrong != null
+                    ? " • درست " +
+                      fa(r.correct || 0) +
+                      "، غلط " +
+                      fa(r.wrong || 0) +
+                      "، نزده " +
+                      fa(r.tests - (r.correct || 0) - (r.wrong || 0))
+                    : ""}{" "}
+                  {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
+                  {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
+                  {r.note}
+                </p>
+              )}
+            </article>
+          );
+        })}
       {key && (
         <Modal title="گزارش این پارت" close={() => edit("")}>
           <Form
@@ -875,13 +1200,34 @@ function Events(ctx: Context & { exam: boolean }) {
   useLive(ctx, list);
   const excerpt = (id: string) =>
     data.events.find((e) => e._id === id)?.body.slice(0, 90) || "پیام قبلی";
+  const filtered = list
+    .filter((e) => normalize(e.body || "").includes(normalize(query)))
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   return (
-    <div className="stack">
-      <h2>{exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}</h2>
+    <div className={"stack " + (exam ? "examsPage" : "chatPage")}>
+      <PageIntro
+        title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
+        icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
+        hint={
+          exam
+            ? "آزمون بده، پاسخ‌ها را بررسی کن یا کارنامه بفرست."
+            : coach
+              ? "گفت‌وگو با " + ctx.s.name
+              : "پیام‌ها و زمان جلساتت با مشاور"
+        }
+      />
       {exam && <Exams ctx={ctx} />}
-      <article className="panel">
+      <article
+        className={"panel compose " + (kind === "private" ? "private" : "")}
+      >
         <Form
-          label="ارسال"
+          label={
+            kind === "private"
+              ? "ذخیرهٔ یادداشت"
+              : kind === "meeting"
+                ? "ثبت جلسه"
+                : "ارسال"
+          }
           save={async (v, f) => {
             await api(base + "/event", {
               kind,
@@ -892,6 +1238,10 @@ function Events(ctx: Context & { exam: boolean }) {
                 : {}),
             });
             f.reset();
+            search("");
+            ctx.notify(
+              kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",
+            );
             respond("");
             write("");
             await reload();
@@ -928,21 +1278,40 @@ function Events(ctx: Context & { exam: boolean }) {
             </button>
           )}
           {coach && kind === "message" && (
-            <div className="row">
-              {[
-                "گزارشت رو دیدم، خسته نباشی!",
-                "لطفاً گزارش امروز رو تکمیل کن.",
-                "برای جلسه چه ساعتی آزادی؟",
-              ].map((x) => (
-                <button type="button" key={x} onClick={() => write(x)}>
-                  {x}
-                </button>
-              ))}
-            </div>
+            <details className="canned">
+              <summary>پاسخ‌های آماده</summary>
+              <div className="row">
+                {[
+                  "گزارشت رو دیدم، خسته نباشی!",
+                  "لطفاً گزارش امروز رو تکمیل کن.",
+                  "برای جلسه چه ساعتی آزادی؟",
+                ].map((x) => (
+                  <button
+                    type="button"
+                    key={x}
+                    onClick={(e) => {
+                      write(x);
+                      e.currentTarget.closest("details")!.open = false;
+                      document.getElementById("composer")?.focus();
+                    }}
+                  >
+                    {x}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+          {kind === "private" && (
+            <small>فقط خودت این یادداشت را می‌بینی.</small>
           )}
           <label>
             {kinds[kind]}
             <textarea
+              placeholder={kind === "message" ? "پیامت را بنویس…" : kinds[kind]}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                  e.currentTarget.form?.requestSubmit();
+              }}
               id="composer"
               name="body"
               value={body}
@@ -952,20 +1321,39 @@ function Events(ctx: Context & { exam: boolean }) {
             />
           </label>
         </Form>
+        {kind === "message" && <Media ctx={ctx} />}
       </article>
-      {!exam && <Media ctx={ctx} />}
-      <input
-        type="search"
-        aria-label="جست‌وجو در پیام‌ها"
-        placeholder="جست‌وجو در پیام‌های اخیر"
-        value={query}
-        onChange={(e) => search(e.target.value)}
-      />
-      {list
-        .filter((e) => e.body.includes(query))
-        .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
-        .map((e) => (
-          <article className="panel" key={e._id}>
+      <div className="thread stack">
+        <h3>{exam ? "گفت‌وگوهای آزمون" : "پیام‌های اخیر"}</h3>
+        <input
+          type="search"
+          aria-label="جست‌وجو در پیام‌ها"
+          placeholder="جست‌وجو در پیام‌های اخیر"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        {filtered.length === 0 && (
+          <Feedback
+            title={query ? "پیامی پیدا نشد" : "هنوز پیامی ثبت نشده"}
+            body={
+              query
+                ? "واژهٔ کوتاه‌تری را امتحان کن."
+                : "اولین پیام را از همین صفحه بفرست."
+            }
+          />
+        )}
+        {filtered.map((e) => (
+          <article
+            className={
+              "panel bubbleMsg " +
+              (e.author === (coach ? ctx.s.coach : ctx.s.student)
+                ? "own "
+                : "") +
+              (e.pinned ? "pinned " : "") +
+              e.kind
+            }
+            key={e._id}
+          >
             <b>
               {kinds[e.kind]} •{" "}
               {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
@@ -1006,6 +1394,7 @@ function Events(ctx: Context & { exam: boolean }) {
             )}
           </article>
         ))}
+      </div>
     </div>
   );
 }

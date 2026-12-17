@@ -26,13 +26,15 @@ export function MobileNav({
     </button>
   ));
   return (
-    <div className="mobile-tabs">
+    <nav className="mobile-tabs" aria-label="بخش‌های پنل">
       {buttons.slice(0, 4)}
       {items.length > 4 && (
         <button
           aria-current={
             items.slice(4).some(([t]) => t === page) ? "page" : undefined
           }
+          aria-haspopup="dialog"
+          aria-expanded={more}
           onClick={() => show(true)}
         >
           <MenuDotsIcon />
@@ -44,6 +46,6 @@ export function MobileNav({
           {buttons.slice(4)}
         </Modal>
       )}
-    </div>
+    </nav>
   );
 }

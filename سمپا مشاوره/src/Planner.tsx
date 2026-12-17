@@ -1,3 +1,15 @@
+import { askUser, inform } from "./Prompt";
+import {
+  SettingsIcon,
+  CalendarIcon,
+  UndoLeftIcon,
+  UndoRightIcon,
+  WidgetIcon,
+  EyeIcon,
+  AltArrowLeftIcon,
+  AltArrowRightIcon,
+  CheckCircleIcon,
+} from "@solar-icons/react/bold-duotone";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -239,30 +251,45 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
   }
   return (
     <div className="stack planner">
-      <div className="row split">
-        <h2>برنامه‌ساز</h2>
-        <small role="status">{status}</small>
+      <div className="row split toolHead">
         <div className="row">
+          <h2>برنامه‌ساز</h2>
+          <small role="status">{status || "ذخیرهٔ خودکار"}</small>
+        </div>
+        <div className="row toolButtons">
           {!preview && (
             <>
-              <button onClick={() => open("تنظیم برنامه")}>تنظیم برنامه</button>
-              <button onClick={() => open("ابزارها")}>ابزارها</button>
+              <button onClick={() => open("تنظیم برنامه")}>
+                <SettingsIcon />
+                تنظیم برنامه
+              </button>
+              <button onClick={() => open("ابزارها")}>
+                <WidgetIcon />
+                ابزارها
+              </button>
               <button
+                aria-label="واگرد"
+                title="واگرد (Ctrl+Z)"
+                className="undo"
                 disabled={!undo.current.length}
                 onClick={() => move(undo.current, redo.current)}
               >
-                واگرد
+                <UndoRightIcon />
               </button>
               <button
+                aria-label="بازانجام"
+                title="بازانجام (Ctrl+Y)"
+                className="undo"
                 disabled={!redo.current.length}
                 onClick={() => move(redo.current, undo.current)}
               >
-                بازانجام
+                <UndoLeftIcon />
               </button>
             </>
           )}
           <PdfButton plan={p} />
           <button onClick={() => display(!preview)}>
+            <EyeIcon />
             {preview ? "ویرایش" : "پیش‌نمایش"}
           </button>
           {preview ? (
@@ -277,33 +304,36 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
         </div>
       </div>
-      <div className="row">
-        <b>{fa(all.length)} پارت</b>·{" "}
-        {fa(
-          all
-            .filter((v) => v.categoryId !== "rest")
-            .reduce((a, c) => a + c.duration, 0),
-        )}{" "}
-        دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
-        {Array.from(new Set(all.map((v) => v.subject)))
-          .filter(Boolean)
-          .map((sub) => (
-            <small className="tag" key={sub}>
-              {sub}{" "}
-              {fa(
-                all
-                  .filter((v) => v.subject === sub)
-                  .reduce((a, c) => a + c.duration, 0),
-              )}{" "}
-              دقیقه
-            </small>
-          ))}
-      </div>
       {!preview && (
-        <details className="panel">
+        <details className="panel loadDetail">
           <summary>
-            تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
+            <b>{fa(all.length)} پارت</b> ·{" "}
+            {fa(
+              all
+                .filter((v) => v.categoryId !== "rest")
+                .reduce((a, c) => a + c.duration, 0),
+            )}{" "}
+            دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
           </summary>
+          <div className="row">
+            {" "}
+            {Array.from(new Set(all.map((v) => v.subject)))
+              .filter(Boolean)
+              .map((sub) => (
+                <small className="tag" key={sub}>
+                  {sub}{" "}
+                  {fa(
+                    all
+                      .filter((v) => v.subject === sub)
+                      .reduce((a, c) => a + c.duration, 0),
+                  )}{" "}
+                  دقیقه
+                </small>
+              ))}
+          </div>
+          <p>
+            تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
+          </p>
           {Array.from({ length: p.weeksCount }, (_, i) => (
             <div key={i}>
               <b>
@@ -311,7 +341,11 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </b>
               {!!s.weekly && (
                 <>
-                  <progress max={s.weekly * 60} value={workload(i)} />
+                  <progress
+                    aria-label={"بار هفته " + fa(i + 1)}
+                    max={s.weekly * 60}
+                    value={workload(i)}
+                  />
                   <small>
                     {workload(i) > s.weekly * 60
                       ? "بیشتر از هدف هفتگی"
@@ -331,9 +365,19 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
         </details>
       )}
-      {publishable(p) && <small>{publishable(p)}</small>}
+      {publishable(p) && (
+        <small className="plannerHint">{publishable(p)}</small>
+      )}
       {!preview && (
-        <div className="row">
+        <div className="row dayTools">
+          <button
+            className="icon"
+            aria-label="روز قبل"
+            disabled={day === 0}
+            onClick={() => select(day - 1)}
+          >
+            <AltArrowRightIcon />
+          </button>
           <select
             className="mini"
             aria-label="روز"
@@ -342,35 +386,58 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           >
             {dates.map((d, i) => (
               <option value={i} key={i}>
-                {d.caption}
+                {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
               </option>
             ))}
           </select>
           <button
-            onClick={() =>
-              change((x) => {
-                x.blocked = p.blocked.includes(day)
-                  ? p.blocked.filter((d) => d !== day)
-                  : [...p.blocked, day];
-              })
-            }
+            className="icon"
+            aria-label="روز بعد"
+            disabled={day === dates.length - 1}
+            onClick={() => select(day + 1)}
           >
-            {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
+            <AltArrowLeftIcon />
           </button>
-          <button onClick={() => open("زمان کلاس")}>زمان کلاس</button>
-          <button onClick={() => open("کپی روز")}>کپی روز</button>
-          {p.weeksCount === 2 && (
-            <button
-              onClick={() => {
-                if (confirm("هفته دوم با هفته اول جایگزین شود؟"))
+          <details className="dayOptions">
+            <summary>
+              <CalendarIcon />
+              عملیات روز
+            </summary>
+            <div className="row">
+              {" "}
+              <button
+                onClick={() =>
                   change((x) => {
-                    for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
-                  });
-              }}
-            >
-              تکرار هفته
-            </button>
-          )}
+                    x.blocked = p.blocked.includes(day)
+                      ? p.blocked.filter((d) => d !== day)
+                      : [...p.blocked, day];
+                  })
+                }
+              >
+                {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
+              </button>
+              <button onClick={() => open("زمان کلاس")}>زمان کلاس</button>
+              <button onClick={() => open("کپی روز")}>کپی روز</button>
+              {p.weeksCount === 2 && (
+                <button
+                  onClick={async () => {
+                    if (
+                      await askUser(
+                        "تکرار هفته",
+                        "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
+                        "جایگزینی",
+                      )
+                    )
+                      change((x) => {
+                        for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
+                      });
+                  }}
+                >
+                  تکرار هفته
+                </button>
+              )}
+            </div>
+          </details>
           {selected.length > 0 && (
             <button onClick={() => choose([])}>
               لغو انتخاب ({fa(selected.length)})
@@ -381,7 +448,12 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
         </div>
       )}
-      <div className="tableBox">
+      <div
+        className="tableBox"
+        tabIndex={0}
+        role="region"
+        aria-label="جدول برنامهٔ درسی"
+      >
         <div className={"sheet " + (preview ? "preview" : "")}>
           <h3>
             {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
@@ -390,9 +462,9 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           <table>
             <thead>
               <tr>
-                <th>روز</th>
+                <th scope="col">روز</th>
                 {ts.map((t, i) => (
-                  <th key={i}>
+                  <th scope="col" key={i}>
                     پارت {fa(i + 1)}
                     <br />
                     <bdi>{t.range}</bdi>
@@ -403,7 +475,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             <tbody>
               {dates.map((d, i) => (
                 <tr className={day === i ? "focusDay" : ""} key={i}>
-                  <th>
+                  <th scope="row">
                     <button
                       disabled={preview}
                       onClick={() => {
@@ -435,7 +507,9 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                           {!preview && (
                             <input
                               type="checkbox"
-                              aria-label={"انتخاب " + k}
+                              aria-label={
+                                "انتخاب پارت " + fa(j + 1) + "، " + d.caption
+                              }
                               checked={selected.includes(k)}
                               onChange={() =>
                                 choose(
@@ -462,9 +536,13 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                   else delete x.cells[from];
                                 });
                             }}
-                            aria-label={"پارت " + (j + 1) + " " + d.caption}
+                            title={"پارت " + fa(j + 1) + " " + d.caption}
                             onClick={() => edit(k)}
                           >
+                            <span className="sr-only">
+                              پارت {fa(j + 1)} • {d.caption} •{" "}
+                              {conflicts(p, i, j) ? "تداخل با کلاس" : ""}
+                            </span>
                             <small className="phoneTime" dir="ltr">
                               {t.range}
                             </small>
@@ -478,7 +556,9 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                 </small>
                               </>
                             ) : !preview ? (
-                              "＋"
+                              <span aria-hidden="true" className="addPart">
+                                ＋
+                              </span>
                             ) : (
                               ""
                             )}
@@ -752,7 +832,9 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                       load(schema.parse(JSON.parse(await file.text())));
                       open("");
                     } catch {
-                      alert("فایل برنامه معتبر نیست.");
+                      await inform(
+                        "فایل برنامه معتبر نیست. فایل JSON خروجی برنامه‌ساز رو انتخاب کن.",
+                      );
                     }
                   }}
                 />
@@ -792,9 +874,16 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                 </button>
               ))}
               <button
-                onClick={() => {
-                  if (confirm("خانه‌ها پاک شوند؟"))
-                    change((x) => (x.cells = {}));
+                onClick={async () => {
+                  if (
+                    !(await askUser(
+                      "پاک کردن برنامه",
+                      "محتوای همهٔ خانه‌های برنامه پاک می‌شه. برنامهٔ منتشرشده تا انتشار بعدی تغییر نمی‌کنه.",
+                      "پاک کردن خانه‌ها",
+                    ))
+                  )
+                    return;
+                  change((x) => (x.cells = {}));
                   open("");
                 }}
               >

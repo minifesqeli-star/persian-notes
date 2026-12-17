@@ -1,3 +1,4 @@
+import { inform } from "./Prompt";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
 import { AdminData, date, orderState } from "./adminData";
@@ -63,7 +64,7 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
                 o.payout,
                 orderState(o),
               ]),
-            ]).catch((e) => alert(e.message))
+            ]).catch((e) => inform(e.message))
           }
         >
           اکسل تراکنش‌ها

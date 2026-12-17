@@ -1,3 +1,4 @@
+import { askUser, inform } from "./Prompt";
 import { useState, useEffect } from "react";
 import { api, token } from "./ui";
 export function Bridge({ login = false }: { login?: boolean }) {
@@ -33,13 +34,19 @@ export function Bridge({ login = false }: { login?: boolean }) {
         <button
           type="button"
           onClick={async () => {
-            if (confirm("اتصال و نشست‌های فعلی لغو شوند؟"))
+            if (
+              await askUser(
+                "قطع اتصال سمپا نوت",
+                "اتصال به حساب سمپا نوت و نشست‌های فعلی لغو می‌شن.",
+                "قطع اتصال",
+              )
+            )
               try {
                 await api("bridge/unlink", {});
                 sessionStorage.removeItem(token);
                 location.replace("/");
               } catch (e) {
-                alert(String(e));
+                await inform(String(e));
               }
           }}
         >
@@ -57,7 +64,15 @@ export async function finish() {
   sessionStorage.removeItem("consult.bridge");
   if (!pending) throw Error("درخواست اتصال پیدا نشد");
   const { state, login } = JSON.parse(pending);
-  if (!login && !confirm("اجازهٔ ورود با این حساب سمپا نوت را می‌دهی؟")) return;
+  if (
+    !login &&
+    !(await askUser(
+      "اتصال حساب",
+      "اجازهٔ ورود با این حساب سمپا نوت رو می‌دی؟",
+      "اتصال حساب",
+    ))
+  )
+    return;
   const r = await api(login ? "bridge/login" : "bridge/link", { proof, state });
   if (r.token) sessionStorage.setItem(token, r.token);
 }

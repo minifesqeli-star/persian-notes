@@ -13,8 +13,14 @@ export async function api(path: string, body?: object) {
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => {
+    throw Error(
+      "ارتباط با سرور برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.",
+    );
   });
-  const j = await r.json();
+  const j = await r.json().catch(() => {
+    throw Error("پاسخ سرور قابل خواندن نیست. دوباره تلاش کن.");
+  });
   if (!r.ok) {
     if (r.status === 401 && t && !path.startsWith("auth/")) {
       sessionStorage.removeItem(token);
@@ -99,7 +105,9 @@ export function Theme() {
   return (
     <button
       className="icon"
-      aria-label="تغییر پوسته"
+      aria-label="پوستهٔ تیره"
+      aria-pressed={dark}
+      title={dark ? "تغییر به حالت روشن" : "تغییر به حالت تیره"}
       onClick={() => toggle(!dark)}
     >
       {dark ? <SunIcon /> : <MoonIcon />}
@@ -118,8 +126,13 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
+    const trigger = document.activeElement;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
@@ -131,7 +144,7 @@ export function Modal({
       }}
     >
       <section className="stack">
-        <div className="row split">
+        <div className="row split modalTitle">
           <h2>{title}</h2>
           <button className="icon" onClick={close} aria-label="بستن">
             <CloseIcon />
@@ -155,6 +168,7 @@ export function Form({
     [error, err] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const f = e.currentTarget;
     set(true);
     err("");
@@ -170,9 +184,18 @@ export function Form({
     }
   }
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack" aria-busy={pending} onSubmit={submit}>
       {children}
-      {error && <small role="alert">{error}</small>}
+      {error && (
+        <small
+          role="alert"
+          ref={(el) => {
+            if (el) el.scrollIntoView({ block: "nearest" });
+          }}
+        >
+          {error}
+        </small>
+      )}
       <button disabled={pending} className="primary">
         {pending ? "در حال ارسال…" : label}
       </button>

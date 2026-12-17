@@ -1,3 +1,8 @@
+import { askUser } from "./Prompt";
+import {
+  PlayCircleIcon,
+  PauseCircleIcon,
+} from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
 import { Field, fa } from "./ui";
 import { Report } from "./types";
@@ -33,11 +38,17 @@ export function useClock(uid: string) {
     },
     control: (slot: string) => (
       <button
-        onClick={() => {
+        className="startClock"
+        aria-pressed={c.slot === slot && !!c.started}
+        onClick={async () => {
           if (
             c.slot &&
             c.slot !== slot &&
-            !confirm("زمان‌سنج پارت قبلی پاک شود؟")
+            !(await askUser(
+              "تغییر زمان‌سنج",
+              "با شروع این پارت، زمان ثبت‌نشدهٔ پارت قبلی پاک می‌شه.",
+              "شروع پارت جدید",
+            ))
           )
             return;
           save({
@@ -47,6 +58,11 @@ export function useClock(uid: string) {
           });
         }}
       >
+        {c.slot === slot && c.started ? (
+          <PauseCircleIcon />
+        ) : (
+          <PlayCircleIcon />
+        )}
         {c.slot !== slot
           ? "شروع مطالعه"
           : (c.started ? "توقف" : "ادامه") +

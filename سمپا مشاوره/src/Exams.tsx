@@ -1,3 +1,10 @@
+import { askUser } from "./Prompt";
+import {
+  Book2Icon,
+  StarsIcon,
+  ClipboardCheckIcon,
+  DocumentTextIcon,
+} from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
 import { api, fa, Field, Form, Modal, digits, token } from "./ui";
 import { Context } from "./types";
@@ -31,7 +38,10 @@ export function Library({
   }, []);
   return (
     <details className="panel">
-      <summary>منابع، بودجه‌بندی و بانک آزمون</summary>
+      <summary>
+        <Book2Icon />
+        منابع، بودجه‌بندی و بانک آزمون
+      </summary>
       {admin && (
         <Form
           label="انتشار"
@@ -136,6 +146,20 @@ export function Exams({ ctx }: { ctx: Context }) {
   }
   return (
     <>
+      <div className="examStats">
+        <div>
+          <small>آزمون‌های اخیر</small>
+          <b>{fa(data.results.length)}</b>
+        </div>
+        <div>
+          <small>آخرین درصد</small>
+          <b>{data.results.length ? fa(data.results[0].percent) + "٪" : "—"}</b>
+        </div>
+        <div>
+          <small>کارنامه‌ها</small>
+          <b>{fa(data.files.length)}</b>
+        </div>
+      </div>
       <Library start={coach ? undefined : start} />
       {!coach &&
         ctx.data.events
@@ -200,7 +224,10 @@ export function Exams({ ctx }: { ctx: Context }) {
         </Modal>
       )}
       <details className="panel">
-        <summary>ثبت پاسخ‌نامه و کلید یک مبحث</summary>
+        <summary>
+          <ClipboardCheckIcon />
+          ثبت پاسخ‌نامه و کلید یک مبحث
+        </summary>
         <p>
           گزینه‌های ۱ تا ۴ را به‌ترتیب بنویس. برای سؤال نزده صفر بگذار. این
           تحلیل با نمرهٔ منفی یک‌سوم انجام می‌شود.
@@ -246,7 +273,10 @@ export function Exams({ ctx }: { ctx: Context }) {
         </Form>
       </details>
       <details className="panel">
-        <summary>فایل کارنامه • {fa(data.files.length)}</summary>
+        <summary>
+          <DocumentTextIcon />
+          فایل کارنامه • {fa(data.files.length)}
+        </summary>
         <p>
           فایل برای بررسی مشاور نگهداری می‌شود. برای تحلیل عددی، پاسخ‌ها را هم
           ثبت کن.
@@ -304,9 +334,20 @@ export function Exams({ ctx }: { ctx: Context }) {
             {!coach && (
               <button
                 onClick={async () => {
-                  if (confirm("فایل حذف شود؟")) {
-                    await api(path + "/remove", { key: f._id });
-                    await load();
+                  if (
+                    await askUser(
+                      "حذف فایل کارنامه",
+                      "بعد از حذف، برای مشاهدهٔ دوباره باید فایل رو بارگذاری کنی.",
+                      "حذف فایل",
+                    )
+                  ) {
+                    try {
+                      await api(path + "/remove", { key: f._id });
+                      await load();
+                      notify("فایل حذف شد.");
+                    } catch (e) {
+                      notify((e as Error).message);
+                    }
                   }
                 }}
               >
@@ -324,7 +365,11 @@ export function Exams({ ctx }: { ctx: Context }) {
               <b>
                 {r.title} • {fa(r.percent)}٪
               </b>
-              <progress max={100} value={Math.max(0, r.percent)} />
+              <progress
+                aria-label={r.title}
+                max={100}
+                value={Math.max(0, r.percent)}
+              />
               <small>
                 {r.scaled != null ? "تراز " + fa(r.scaled) : ""}{" "}
                 {r.rank ? " رتبه " + fa(r.rank) : ""}
@@ -363,7 +408,10 @@ export function Exams({ ctx }: { ctx: Context }) {
         </details>
       ))}
       <details className="panel">
-        <summary>دستیار تحصیلی سمپا</summary>
+        <summary>
+          <StarsIcon />
+          دستیار تحصیلی سمپا
+        </summary>
         {!coach && (
           <>
             <p>

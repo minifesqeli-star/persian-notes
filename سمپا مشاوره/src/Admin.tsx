@@ -1,3 +1,8 @@
+import {
+  RefreshIcon,
+  ClockCircleIcon,
+  ChartSquareIcon,
+} from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -131,7 +136,7 @@ export function Admin() {
             <button onClick={load}>تلاش مجدد</button>
           </>
         ) : (
-          <p>دریافت اطلاعات…</p>
+          <p role="status">دریافت اطلاعات…</p>
         )}
       </section>
     );
@@ -158,7 +163,7 @@ function Console({
   notify: (msg: string) => void;
 }) {
   const { cases, coaches, orders, offers, stats } = data;
-  const [tab, go] = useState(0),
+  const [tab, go] = useState<number>(() => history.state?.section ?? 0),
     [filter, setFilter] = useState(""),
     [q, search] = useState(""),
     [action, edit] = useState<Action>(),
@@ -244,7 +249,9 @@ function Console({
           Date.parse(o.until) > Date.now(),
       )
       .sort((a, b) => names.indexOf(b.tier) - names.indexOf(a.tier))[0];
-  const nav = (i: number, f = "") => {
+  const nav = (i: number, f = "", push = true) => {
+    if (push && i !== tab)
+      history.pushState({ ...history.state, section: i }, "");
     go(i);
     search("");
     setFilter(f);
@@ -252,6 +259,20 @@ function Console({
     more(20);
     edit(undefined);
   };
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      if (e.state?.page === "مدیریت") nav(e.state.section ?? 0, "", false);
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [tab]);
+  useEffect(() => {
+    const button = document.querySelector<HTMLElement>(
+      ".adminTabs button[aria-current]",
+    );
+    if (button && button.getBoundingClientRect().top < 0)
+      button.scrollIntoView({ block: "start" });
+  }, [tab]);
   const close = () => edit(undefined);
   async function save(path: string, v: object) {
     await api("admin/" + path, v);
@@ -391,9 +412,15 @@ function Console({
         ] as const);
   return (
     <div className="admin stack">
-      <div className="row split">
+      <div className="row split adminHero">
         <div>
-          <h1>مدیریت مجموعه</h1>
+          <h1>
+            مدیریت مجموعه
+            <span className="sr-only" aria-live="polite">
+              {" "}
+              • {tabs[tab]}
+            </span>
+          </h1>
           <small>
             {new Date().toLocaleDateString("fa-IR", {
               dateStyle: "full",
@@ -402,10 +429,11 @@ function Console({
           </small>
         </div>
         <button onClick={reload} disabled={busy}>
+          <RefreshIcon />
           {busy ? "در حال دریافت…" : "به‌روزرسانی"}
         </button>
       </div>
-      <div className="adminTabs">
+      <div className="adminTabs" role="navigation" aria-label="بخش‌های مدیریت">
         {tabs.map((t, i) => {
           const Icon = icons[i];
           return (
@@ -420,7 +448,7 @@ function Console({
           );
         })}
       </div>
-      <Office data={data} tab={tab} />
+      {tab !== 0 && <Office data={data} tab={tab} />}
       {tab === 4 ? (
         <>
           <Library admin />
@@ -436,7 +464,7 @@ function Console({
                   plan: JSON.parse(await file.text()),
                 });
                 f.reset();
-                alert("قالب به ابزارهای برنامه‌ساز اضافه شد.");
+                notify("قالب به ابزارهای برنامه‌ساز اضافه شد.");
               }}
             >
               <Field name="title" label="عنوان" />
@@ -453,7 +481,22 @@ function Console({
             <div className="metrics">
               {metrics.map(([label, value], i) => (
                 <article className="panel" key={label}>
-                  <small>{label}</small>
+                  <div className="row split">
+                    <small>{label}</small>
+                    <span className="symbol">
+                      {tab === 3 ? (
+                        <WalletIcon />
+                      ) : i === 0 ? (
+                        <UsersGroupRoundedIcon />
+                      ) : i === 1 ? (
+                        <ShieldCheckIcon />
+                      ) : i === 2 ? (
+                        <ClockCircleIcon />
+                      ) : (
+                        <WalletIcon />
+                      )}
+                    </span>
+                  </div>
                   <b>
                     {fa(value)} {(tab === 3 || i === 3) && <small>تومان</small>}
                   </b>
@@ -463,6 +506,7 @@ function Console({
           ) : null}
           {tab === 0 ? (
             <>
+              <Office data={data} tab={tab} />
               <div className="adminPair">
                 <article className="panel stack">
                   <div className="row split">
@@ -484,7 +528,11 @@ function Console({
                           <span>{tiers[t]}</span>
                           <b>{money(amount)}</b>
                         </div>
-                        <progress max={max} value={amount} />
+                        <progress
+                          aria-label="درآمد طرح"
+                          max={max}
+                          value={amount}
+                        />
                       </div>
                     );
                   })}
@@ -510,7 +558,11 @@ function Console({
                       onClick={() => nav(1, c.uid)}
                     >
                       <span>{c.name}</span>
-                      <progress max={c.capacity} value={count(c)} />
+                      <progress
+                        aria-label={"ظرفیت " + c.name}
+                        max={c.capacity}
+                        value={count(c)}
+                      />
                       <small>
                         {fa(count(c))} از {fa(c.capacity)}
                       </small>

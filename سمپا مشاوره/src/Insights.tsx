@@ -118,11 +118,17 @@ export function Alerts({
     <>
       <button
         className="icon"
+        aria-haspopup="dialog"
         title="رویدادها"
         aria-label="رویدادها"
         onClick={() => open(true)}
       >
         <BellIcon />
+        {notices.length > 0 && (
+          <span className="eventCount" aria-hidden="true">
+            {fa(notices.length)}
+          </span>
+        )}
       </button>
       {visible && (
         <Modal title="رویدادها و یادآوری‌ها" close={() => open(false)}>
