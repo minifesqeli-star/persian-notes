@@ -1,0 +1,21 @@
+[Unit]
+Description=Sampa Consulting
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sampa-consult
+WorkingDirectory=/srv/sampa-consulting/current
+EnvironmentFile=/etc/sampa-consulting.env
+ExecStart=/usr/bin/env node api/start.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

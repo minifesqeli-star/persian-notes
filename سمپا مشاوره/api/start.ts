@@ -2,10 +2,22 @@ import { reminders } from "./live";
 import mongoose from "mongoose";
 import { app, init } from "./app";
 import { env } from "../../server/src/config/env.js";
+if (env.nodeEnv === "production") {
+  if (
+    process.env.CONSULT_ZARIN_SANDBOX === "true" ||
+    process.env.SEED_ON_START === "true" ||
+    process.env.ALLOW_DB_FALLBACK === "true"
+  )
+    throw Error(
+      "Disable payment sandbox, account seeding and database fallback in production.",
+    );
+  if (env.mail.verificationEnabled && !env.mail.resendKey && !env.mail.brevoKey)
+    throw Error("Email verification needs RESEND_API_KEY or BREVO_API_KEY.");
+}
 if (
   env.nodeEnv === "production" &&
-  (!process.env.CONSULT_MONGO_URI ||
-    env.jwtSecret.length < 32 ||
+  (!process.env.CONSULT_MONGO_URI?.trim() ||
+    env.jwtSecret.trim().length < 32 ||
     process.env.MAIL_DEBUG === "true")
 )
   throw Error(

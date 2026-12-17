@@ -22,10 +22,13 @@ const envDir = path.resolve(
   '..',
   '..',
 ); // …/server
-for (const candidate of [path.join(envDir, '.env'), path.join(path.resolve(envDir, '..'), '.env')]) {
-  if (existsSync(candidate)) dotenv.config({ path: candidate });
+// An isolated service can supply its complete configuration via its service manager.
+if (process.env.SAMPA_ENV_ONLY !== 'true') {
+  for (const candidate of [path.join(envDir, '.env'), path.join(path.resolve(envDir, '..'), '.env')]) {
+    if (existsSync(candidate)) dotenv.config({ path: candidate });
+  }
+  dotenv.config();
 }
-dotenv.config();
 
 
 function required(name: string, fallback?: string): string {

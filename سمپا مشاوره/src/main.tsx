@@ -16,11 +16,7 @@ document.documentElement.classList.toggle(
   localStorage.getItem("consult.theme") === "dark",
 );
 
-if (
-  import.meta.env.PROD &&
-  "serviceWorker" in navigator &&
-  !document.querySelector('script[src="/demo.js"]')
-)
+if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 const Desk = lazy(() => import("./Desk"));
 import { finish } from "./Bridge";

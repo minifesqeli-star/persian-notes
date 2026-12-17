@@ -22,7 +22,11 @@ export async function api(path: string, body?: object) {
     throw Error("پاسخ سرور قابل خواندن نیست. دوباره تلاش کن.");
   });
   if (!r.ok) {
-    if (r.status === 401 && t && !path.startsWith("auth/")) {
+    if (
+      r.status === 401 &&
+      t &&
+      (path === "auth/me" || !path.startsWith("auth/"))
+    ) {
       sessionStorage.removeItem(token);
       location.reload();
     }

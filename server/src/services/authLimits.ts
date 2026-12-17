@@ -40,7 +40,11 @@ async function increment(id: string) {
   const update = () => Bucket.findOneAndUpdate({ _id: id }, [{ $set: {
     count: { $cond: [expired, 1, { $add: ['$count', 1] }] },
     until: { $cond: [expired, new Date(+now + windowMs), '$until'] },
-  } }], { upsert: true, new: true }).lean();
+  } }], {
+    upsert: true, returnDocument: 'after',
+    // Opt in only for this server-defined pipeline in the Mongoose 9 runtime.
+    ...(mongoose.version.startsWith('9.') ? { updatePipeline: true } : {}),
+  }).lean();
   const row = await update().catch(err => {
     if (err?.code === 11000) return update();
     throw err;

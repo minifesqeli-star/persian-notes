@@ -1,0 +1,217 @@
+import { Secret, TOTP } from "otpauth";
+import { blank } from "../plan.ts";
+import assert from "node:assert/strict";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { once } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { MongoMemoryServer } from "mongodb-memory-server";
+
+const dir = await mkdtemp(join(tmpdir(), "sampa-release-"));
+const cwd = join(dir, "sampa-consulting");
+let mongo;
+let child;
+async function stop() {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const exit = once(child, "exit");
+  const limit = setTimeout(() => child.kill("SIGKILL"), 6000);
+  child.kill();
+  try {
+    await exit;
+  } finally {
+    clearTimeout(limit);
+  }
+}
+
+try {
+  execFileSync("sha256sum", ["-c", "sampa-consulting.tar.gz.sha256"], {
+    cwd: "build",
+    stdio: "inherit",
+  });
+  execFileSync("tar", ["-xzf", "build/sampa-consulting.tar.gz", "-C", dir]);
+  // Use only an isolated local database and synthetic accounts. Never inherit provider credentials.
+  mongo = await MongoMemoryServer.create();
+  const socket = createServer();
+  socket.listen(0, "127.0.0.1");
+  await once(socket, "listening");
+  const port = socket.address().port;
+  await new Promise((resolve) => socket.close(resolve));
+  const env = {
+    PATH: process.env.PATH,
+    CONSULT_PORT: String(port),
+    CONSULT_MONGO_URI: mongo.getUri("consult_release"),
+    JWT_SECRET: randomBytes(48).toString("hex"),
+    EMAIL_VERIFICATION: "false",
+  };
+  const base = "http://127.0.0.1:" + port;
+  const entry = ["api/start.mjs"];
+  await writeFile(join(cwd, ".env"), "MAIL_DEBUG=true\n");
+  for (const [override, expected] of [
+    [{ CONSULT_MONGO_URI: "" }, /CONSULT_MONGO_URI/],
+    [{ CONSULT_ZARIN_SANDBOX: "true" }, /sandbox/],
+    [{ EMAIL_VERIFICATION: "true" }, /RESEND_API_KEY/],
+  ]) {
+    const res = spawnSync(process.execPath, entry, {
+      cwd,
+      env: { ...env, ...override },
+      encoding: "utf8",
+      timeout: 10000,
+    });
+    assert.equal(res.status, 1, res.stderr);
+    assert.match(res.stderr, expected);
+  }
+  async function start() {
+    child = spawn(process.execPath, entry, {
+      env,
+      cwd,
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    for (let i = 0; i < 120; i++) {
+      if (child.exitCode !== null) throw Error("Server failed to start");
+      const res = await fetch(base + "/api/health", {
+        signal: AbortSignal.timeout(2000),
+      }).catch(() => null);
+      if (res?.ok && (await res.json()).ok) return;
+      await sleep(100);
+    }
+    throw Error("Health endpoint not ready");
+  }
+  await start();
+  const html = await (await fetch(base)).text();
+  assert.doesNotMatch(html, /demoSwitcher|demo\.(css|js)/);
+  assert.match(html, /src="\/assets\/index-.*\.js"/);
+  for (const [, asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+    assert.equal((await fetch(base + asset)).status, 200, asset);
+  }
+  for (const path of ["/demo.js", "/demo.css", "/.env", "/api/start.mjs"]) {
+    assert.ok([401, 404].includes((await fetch(base + path)).status), path);
+  }
+  let grant = "";
+  let managerToken;
+  async function api(path, expected, body, token) {
+    const response = await fetch(base + "/api/" + path, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(grant && token === managerToken ? { cookie: grant } : {}),
+      },
+      method: body ? "POST" : "GET",
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.equal(response.status, expected, path);
+    if (expected >= 400) return;
+    if (path === "auth/admin-session") {
+      const session = response.headers.get("set-cookie");
+      assert.ok(session?.includes("Secure") && session.includes("HttpOnly"));
+      grant = session.split(";")[0];
+    }
+    return response.json();
+  }
+  await api("desk", 401);
+  assert.deepEqual(await api("coaches", 200), []);
+  const creds = {
+    email: "release-test@example.org",
+    password: randomBytes(24).toString("hex"),
+  };
+  const user = await api("auth/register", 201, {
+    ...creds,
+    name: "کاربر آزمون",
+    acceptTerms: true,
+  });
+  assert.equal(user.user.role, "user");
+  await api("admin/overview", 403, undefined, user.token);
+  const profile = {
+    grade: "دوازدهم",
+    goal: "پزشکی",
+    availability: "",
+    resources: "",
+    level: "",
+    consent: true,
+    preferred: "",
+  };
+  await api("profile", 200, profile, user.token);
+  const managerEmail = "release-manager@example.org";
+  const coachEmail = "release-coach@example.org";
+  const register = (email, name) =>
+    api("auth/register", 201, {
+      email,
+      name,
+      password: randomBytes(24).toString("hex"),
+      acceptTerms: true,
+    });
+  managerToken = (await register(managerEmail, "مدیر آزمون")).token;
+  const coach = await register(coachEmail, "مشاور آزمون");
+  await stop();
+  // Configure a temporary operator for this isolated database only.
+  const secret = new Secret({ size: 20 });
+  env.ADMIN_EMAILS = managerEmail;
+  env.ADMIN_TOTP_SECRETS = JSON.stringify({ [managerEmail]: secret.base32 });
+  await start();
+  const { token } = await api("auth/login", 200, creds);
+  const desk = await api("desk", 200, undefined, token);
+  assert.equal(desk.cases.length, 1);
+  assert.equal(desk.cases[0].goal, profile.goal);
+  assert.equal(desk.cases[0].student, user.user.id);
+  await api("admin/overview", 403, undefined, managerToken);
+  await api(
+    "auth/admin-session",
+    200,
+    { code: new TOTP({ secret }).generate() },
+    managerToken,
+  );
+  await api("admin/overview", 200, undefined, managerToken);
+  await api(
+    "admin/coach",
+    200,
+    { email: coachEmail, bio: "تجربی", capacity: 3, active: true },
+    managerToken,
+  );
+  await api(
+    "admin/assign",
+    200,
+    { student: user.user.id, coach: coach.user.id },
+    managerToken,
+  );
+  const study = "study/" + user.user.id;
+  const plan = blank();
+  plan.cells["0_0"] = {
+    subject: "شیمی",
+    topic: "محلول",
+    categoryId: "",
+    testCount: "15",
+  };
+  const request = { plan, rev: 0, mode: "publish" };
+  await api(study + "/plan", 403, request, token);
+  await api(study + "/plan", 200, request, coach.token);
+  const studentCopy = await api(study, 200, undefined, token);
+  assert.equal(studentCopy.current.plan.cells["0_0"].topic, "محلول");
+  await api(
+    study + "/report",
+    200,
+    {
+      version: studentCopy.current._id,
+      key: "0_0",
+      minutes: 30,
+      tests: 10,
+      note: "",
+      done: true,
+    },
+    token,
+  );
+  const coachCopy = await api(study, 200, undefined, coach.token);
+  assert.equal(coachCopy.reports[0].minutes, 30);
+  await api("admin/finance", 200, undefined, managerToken);
+  await api("auth/logout", 200, {}, token);
+  await api("desk", 401, undefined, token);
+  console.log(
+    "Release passed: standalone server, static assets, account creation, authorization, persistent profile, login, admin factor, assignments, plan publishing, reports, finance access and logout.",
+  );
+} finally {
+  await stop();
+  await mongo?.stop();
+  await rm(dir, { recursive: true, force: true });
+}

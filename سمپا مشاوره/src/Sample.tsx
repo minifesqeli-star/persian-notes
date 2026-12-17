@@ -67,7 +67,7 @@ export default function Sample() {
             {v.subject} • {v.topic} {v.tests > 0 && fa(v.tests) + " تست"}
           </label>
         ))}
-      <small>پیشرفت آزمایشی این هفته • {fa(checks.length)} از ۲۱ پارت</small>
+      <small>پیشرفت در برنامهٔ نمونه • {fa(checks.length)} از ۲۱ پارت</small>
       <a
         className="btn"
         download="sampa-week.json"

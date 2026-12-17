@@ -20,7 +20,6 @@ import {
   ShieldCheckIcon,
   BoltIcon,
   DiplomaIcon,
-  FireIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, Modal, api, fa } from "./ui";
 import { useTitle } from "./Experience";
@@ -141,28 +140,10 @@ const plans = [
   },
 ];
 
-const reviews = [
-  [
-    "قبلاً نمی‌دونستم از کجا شروع کنم. حالا برنامهٔ هفته‌ام مشخصه و هر شب با خیال راحت می‌خوابم که کارهای امروزم رو انجام دادم.",
-    "نگار",
-    "دوازدهم تجربی",
-  ],
-  [
-    "گزارش روزانه باعث شد دیگه الکی وقتم هدر نره. مشاورم هر هفته با توجه به آزمون، برنامه‌م رو تغییر می‌ده.",
-    "امیرعلی",
-    "یازدهم ریاضی",
-  ],
-  [
-    "تحلیل آزمون‌ها بهترین بخششه. فهمیدم اشتباه‌هام از بی‌دقتی بوده و برای مرورش وقت مشخص گرفتم.",
-    "سارا",
-    "دوازدهم انسانی",
-  ],
-];
-
 const faqs = [
   [
     "مشاورم رو چطور انتخاب می‌کنم؟",
-    "در فرم درخواست، پایه، رشته و هدف‌ت رو می‌نویسی. مشاور مناسب درخواستت رو بررسی می‌کنه و اگر مشاور مشخصی رو از قبل انتخاب کرده باشی، همون مشاور پرونده‌ات رو می‌گیره.",
+    "در فرم درخواست، پایه، رشته و هدف‌ت رو می‌نویسی. اگر مشاور خاصی مدنظرته، موقع درخواست انتخابش کن. مدیر با توجه به ظرفیت مشاورها، تخصیص نهایی رو انجام می‌ده.",
   ],
   [
     "اگه برنامه با شرایطم جور نباشه چی؟",
@@ -761,32 +742,6 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="lp-sec" id="reviews">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <FireIcon />
-              تجربهٔ دانش‌آموزان
-            </span>
-            <h2>وقتی برنامه منظم می‌شه، همه‌چیز عوض می‌شه</h2>
-            <p>
-              نظراتی از دانش‌آموزهایی که مسیر مطالعه‌شون رو با سمپا منظم‌تر
-              کردن.
-            </p>
-          </div>
-          <div className="lp-reviews">
-            {reviews.map(([text, name, grade]) => (
-              <figure key={name} className="panel lp-review">
-                <StarsIcon className="lp-quote" />
-                <blockquote>{text}</blockquote>
-                <figcaption>
-                  <b>{name}</b>
-                  <small>{grade}</small>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-
         <section className="lp-sec" id="faq">
           <div className="lp-sec-head">
             <span className="kicker">
@@ -888,7 +843,6 @@ export function Landing() {
               <a href="#read">مجلهٔ سمپا</a>
               <a href="#coaches">انتخاب مشاور</a>
               <a href="#preview">پنل دانش‌آموز</a>
-              <a href="#reviews">تجربهٔ دانش‌آموزان</a>
             </div>
           </div>
           <div className="row split lp-foot-bottom">
