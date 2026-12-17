@@ -150,7 +150,9 @@ export function Trends({ rows }: { rows: Report[] }) {
       new Date(t).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
   const week = Array.from({ length: 7 }, (_, i) => {
     const label = short(now - (6 - i) * 86400000);
-    const items = rows.filter((r) => short(+new Date(r.at)) === label);
+    const items = rows.filter(
+      (r) => short(+new Date(r.recorded || r.at)) === label,
+    );
     return { label, time: items.reduce((a, r) => a + r.minutes, 0) };
   });
   const max = Math.max(1, ...week.map((d) => d.time));

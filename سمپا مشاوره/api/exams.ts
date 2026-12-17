@@ -139,10 +139,12 @@ exams.post(
   "/:sid/external",
   handle(async (req: Req, res) => {
     const { student, coach } = await access(req.user!.id, req.params.sid);
-    const { title, subject, topic, difficulty, answers, key } = z
+    const { title, subject, topic, difficulty, answers, key, rank, scaled } = z
       .object({
         title: line,
         subject: line,
+        rank: z.coerce.number().int().positive().max(9999999).optional(),
+        scaled: z.coerce.number().int().min(0).max(99999).optional(),
         topic: line,
         difficulty: z.enum(["آسان", "متوسط", "سخت"]),
         answers: z.string().regex(/^[0-4]{1,200}$/),
@@ -168,6 +170,8 @@ exams.post(
       coach,
       at: new Date(),
       title,
+      rank,
+      scaled,
       ...result,
     });
     res.json(result);

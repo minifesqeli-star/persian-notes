@@ -32,6 +32,8 @@ export function score(items: Question[], answers: number[]) {
   };
 }
 export type Result = ReturnType<typeof score> & {
+  rank?: number;
+  scaled?: number;
   paper?: string;
   title: string;
   _id: string;

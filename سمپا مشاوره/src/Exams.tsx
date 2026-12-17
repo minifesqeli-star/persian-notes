@@ -210,6 +210,8 @@ export function Exams({ ctx }: { ctx: Context }) {
           save={async (v, f) => {
             await api(path + "/external", {
               ...v,
+              scaled: v.scaled || undefined,
+              rank: v.rank || undefined,
               answers: digits(v.answers).replace(/\s/g, ""),
               key: digits(v.key).replace(/\s/g, ""),
             });
@@ -218,6 +220,15 @@ export function Exams({ ctx }: { ctx: Context }) {
           }}
         >
           <Field name="title" label="نام آزمون و تاریخ" />
+          <div className="pair">
+            <Field
+              type="number"
+              optional
+              label="تراز اعلام‌شده"
+              name="scaled"
+            />
+            <Field type="number" optional label="رتبه" name="rank" />
+          </div>
           <div className="pair">
             <Field name="subject" label="درس" />
             <Field name="topic" label="مبحث" />
@@ -305,6 +316,23 @@ export function Exams({ ctx }: { ctx: Context }) {
           </div>
         ))}
       </details>
+      {!!data.results.length && (
+        <div className="panel stack">
+          <h3>روند آزمون‌ها • جدیدترین ابتدا</h3>
+          {data.results.slice(0, 8).map((r) => (
+            <div key={r._id}>
+              <b>
+                {r.title} • {fa(r.percent)}٪
+              </b>
+              <progress max={100} value={Math.max(0, r.percent)} />
+              <small>
+                {r.scaled != null ? "تراز " + fa(r.scaled) : ""}{" "}
+                {r.rank ? " رتبه " + fa(r.rank) : ""}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
       {data.results.map((r) => (
         <details className="panel" key={r._id}>
           <summary>

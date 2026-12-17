@@ -24,3 +24,42 @@
   color: var(--accent);
   white-space: normal;
 }
+.weekReport {
+  background: linear-gradient(120deg, #552e69, #24132f);
+  color: #fff8ff;
+  padding: 22px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.weekReport img {
+  width: 26%;
+  max-width: 125px;
+}
+.weekReport small,
+.weekReport strong,
+.weekReport h2 {
+  color: var(--lime);
+}
+.weekReport p {
+  color: white;
+  font-size: 0.88rem;
+}
+.heat {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: 4px;
+}
+.heat i {
+  border-radius: 4px;
+  background: var(--accent);
+  aspect-ratio: 1;
+}
+.detailStrip {
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 12px 18px;
+  justify-content: space-between;
+}

@@ -1,3 +1,4 @@
+import { Progress } from "./Progress";
 import { ReportFields, useClock } from "./Focus";
 import { GroupTools, issues } from "./GroupTools";
 import "./workspace.css";
@@ -519,6 +520,7 @@ function Case(props: Props) {
     return (
       <div className="stack">
         <h2>گزارش مطالعه و نسخه‌های برنامه</h2>
+        <Progress ctx={ctx} />
         <Trends rows={data.reports} />
         <select
           aria-label="تاریخچه برنامه"
@@ -587,6 +589,7 @@ function Case(props: Props) {
           <small>{stamp(latest.at)}</small>
         </button>
       )}
+      <Progress ctx={ctx} mini />
       <Timeline {...ctx} version={data.current} daily />
     </div>
   );
