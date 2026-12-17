@@ -89,7 +89,12 @@ test('email state transitions, administrator grant, replay protection and sessio
   const cookie = grant.headers['set-cookie'][0].split(';')[0];
   await confirm().expect(400);
   await panel().set('Cookie', cookie).expect(200);
+  // A Consulting-only preference must never change the Notes administrator gate.
+  await mongoose.connection.collection('users').updateOne({ email }, { $set: { consultPasswordOnlyFor: email } });
   const second = await post('login', { email, password }).expect(200);
+  const status = await api.get('/api/auth/admin-session')
+    .set('Authorization', 'Bearer ' + second.body.token).expect(200);
+  assert.equal(status.body.verified, false);
   await api.get('/api/admin/billing/plans').set('Cookie', cookie)
     .set('Authorization', 'Bearer ' + second.body.token).expect(403);
   await post('password/forgot', { email }).expect(200);

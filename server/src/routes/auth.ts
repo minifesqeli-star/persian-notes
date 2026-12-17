@@ -66,12 +66,13 @@ const registerSchema = z.object({
 
 const BCRYPT_COST = 12;
 
-function signToken(user: { _id: unknown; email: string; tokenVersion: number }) {
+function signToken(user: { _id: unknown; email: string; tokenVersion: number }, passwordLogin = false) {
   /* `jti` (unique token id) + `ver` (tokenVersion): the middleware rejects
      tokens whose ver no longer matches the user record, so logout and
      password change invalidate the session on the SERVER, not just client. */
   return jwt.sign(
-    { sub: String(user._id), email: user.email, ver: user.tokenVersion, jti: randomUUID() },
+    { sub: String(user._id), email: user.email, ver: user.tokenVersion, jti: randomUUID(),
+      ...(passwordLogin ? { amr: ['pwd'] } : {}) },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn, algorithm: 'HS256' } as jwt.SignOptions,
   );
@@ -199,7 +200,8 @@ router.post(
 
     user.lastLoginAt = new Date();
     await user.save();
-    res.json({ token: signToken(user), user: publicUser(user) });
+    const passwordLogin = user.role === 'admin' && req.app.enabled('consulting password admin');
+    res.json({ token: signToken(user, passwordLogin), user: publicUser(user) });
   })
 );
 

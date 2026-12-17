@@ -9,6 +9,8 @@ export interface IUser extends Document {
   /** 'admin' unlocks /api/admin (user + resource management). Everyone else
    *  is 'user'; unknown/legacy documents default to it, so no migration. */
   role: UserRole;
+  /** Set only by the consulting operator CLI, bound to this account and address. */
+  consultPasswordOnlyFor?: string;
   /** admin-imposed block: requireAuth rejects every request from a blocked
    *  account (its tokens die too — the admin action also bumps tokenVersion). */
   blocked: boolean;
@@ -56,6 +58,7 @@ const UserSchema = new Schema<IUser>(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ['user', 'admin'], default: 'user', index: true },
+    consultPasswordOnlyFor: { type: String, select: false },
     blocked: { type: Boolean, default: false, index: true },
     tokenVersion: { type: Number, required: true, default: 0 },
     lastLoginAt: { type: Date, default: null },

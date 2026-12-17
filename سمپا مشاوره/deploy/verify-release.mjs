@@ -87,7 +87,13 @@ try {
   for (const [, asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
     assert.equal((await fetch(base + asset)).status, 200, asset);
   }
-  for (const path of ["/demo.js", "/demo.css", "/.env", "/api/start.mjs"]) {
+  for (const path of [
+    "/demo.js",
+    "/demo.css",
+    "/.env",
+    "/api/start.mjs",
+    "/api/admin.mjs",
+  ]) {
     assert.ok([401, 404].includes((await fetch(base + path)).status), path);
   }
   let grant = "";
@@ -104,7 +110,7 @@ try {
     });
     assert.equal(response.status, expected, path);
     if (expected >= 400) return;
-    if (path === "auth/admin-session") {
+    if (path === "auth/admin-session" && body) {
       const session = response.headers.get("set-cookie");
       assert.ok(session?.includes("Secure") && session.includes("HttpOnly"));
       grant = session.split(";")[0];
@@ -156,6 +162,49 @@ try {
   assert.equal(desk.cases.length, 1);
   assert.equal(desk.cases[0].goal, profile.goal);
   assert.equal(desk.cases[0].student, user.user.id);
+  // The local command only affects the requested administrator. Other users
+  // and the usual TOTP flow must still work on the same server.
+  function configure(mode, email, input = "", status = 0) {
+    const res = spawnSync(process.execPath, ["api/admin.mjs", mode, email], {
+      env,
+      cwd,
+      encoding: "utf8",
+      input,
+      timeout: 20000,
+    });
+    if (input) assert.ok(!(res.stdout + res.stderr).includes(input));
+    assert.equal(res.status, status, res.stderr);
+  }
+  const owner = {
+    email: "release-owner@example.org",
+    password: randomBytes(20).toString("hex"),
+  };
+  configure("password-only", creds.email, owner.password, 1);
+  configure("password-only", owner.email, "short", 1);
+  configure("password-only", owner.email, owner.password);
+  const initial = await api("auth/login", 200, owner);
+  assert.equal(initial.user.role, "admin");
+  assert.deepEqual(
+    await api("auth/admin-session", 200, undefined, initial.token),
+    { verified: true, remaining: null },
+  );
+  await api("admin/overview", 200, undefined, initial.token);
+  await api("admin/finance", 200, undefined, initial.token);
+  await api("admin/overview", 403, undefined, token);
+  const changed = { ...owner, password: randomBytes(20).toString("hex") };
+  configure("password-only", owner.email, changed.password);
+  await api("admin/overview", 401, undefined, initial.token);
+  await api("auth/login", 401, owner);
+  const renewed = await api("auth/login", 200, changed);
+  await api("admin/overview", 200, undefined, renewed.token);
+  configure("require-totp", owner.email);
+  await api("admin/overview", 401, undefined, renewed.token);
+  const restored = await api("auth/login", 200, changed);
+  await api("admin/overview", 403, undefined, restored.token);
+  assert.equal(
+    (await api("auth/admin-session", 200, undefined, restored.token)).verified,
+    false,
+  );
   await api("admin/overview", 403, undefined, managerToken);
   await api(
     "auth/admin-session",
@@ -208,7 +257,7 @@ try {
   await api("auth/logout", 200, {}, token);
   await api("desk", 401, undefined, token);
   console.log(
-    "Release passed: standalone server, static assets, account creation, authorization, persistent profile, login, admin factor, assignments, plan publishing, reports, finance access and logout.",
+    "Release passed: standalone server, static assets, account creation, authorization, persistent profile, login, scoped password-only admin, revocation, admin factor, assignments, plan publishing, reports, finance access and logout.",
   );
 } finally {
   await stop();

@@ -19,6 +19,7 @@ import { requireAuth, requireAdmin } from "../../server/src/middleware/auth.js";
 import { errorHandler, notFound } from "../../server/src/middleware/error.js";
 import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
+app.enable("consulting password admin");
 export async function init() {
   await indexes();
   await bridgeIndexes();

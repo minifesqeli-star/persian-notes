@@ -5,7 +5,7 @@ import { env } from '../config/env.js';
 import { User, type UserRole } from '../models/User.js';
 
 export interface AuthRequest extends Request {
-  user?: { id: string; email: string; role: UserRole };
+  user?: { id: string; email: string; role: UserRole; passwordOnly?: boolean };
 }
 
 /* The token payload — `ver` carries the user's tokenVersion so sessions can
@@ -14,6 +14,7 @@ interface TokenPayload {
   sub: string;
   email: string;
   ver: number;
+  amr?: string[];
 }
 
 export function verifyToken(token: string): TokenPayload | null {
@@ -43,7 +44,11 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     return res.status(401).json({ error: SESSION_DEAD });
   }
   try {
-    const user = await User.findById(payload.sub).select('email tokenVersion role blocked');
+    const passwordLogin = req.app.enabled('consulting password admin') &&
+      Array.isArray(payload.amr) && payload.amr.includes('pwd');
+    const query = User.findById(payload.sub).select('email tokenVersion role blocked');
+    if (passwordLogin) query.select('+consultPasswordOnlyFor emailVerified');
+    const user = await query;
     if (!user || user.tokenVersion !== payload.ver) {
       /* unknown user OR a token issued before a logout/password change —
          same generic message, session is truly dead */
@@ -55,6 +60,10 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       return res.status(403).json({ error: 'حساب شما توسط مدیر مسدود شده است.' });
     }
     req.user = { id: String(user._id), email: user.email, role: user.role };
+    if (passwordLogin && user.role === 'admin' && user.emailVerified &&
+        user.email === payload.email && user.consultPasswordOnlyFor === user.email) {
+      req.user.passwordOnly = true;
+    }
     next();
   } catch {
     return res.status(401).json({ error: SESSION_DEAD });

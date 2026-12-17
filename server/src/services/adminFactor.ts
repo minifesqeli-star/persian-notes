@@ -15,7 +15,7 @@ const required = production || process.env.ADMIN_TOTP_REQUIRED === 'true' || !!p
 const cookie = production ? '__Host-pn_admin' : 'pn_admin';
 const duration = 15 * 60;
 const options = { httpOnly: true, secure: production, sameSite: 'strict' as const, path: '/' };
-type Actor = { id: string; email: string; role: string };
+type Actor = { id: string; email: string; role: string; passwordOnly?: boolean };
 
 export function isOperator(me: Actor) {
   return me.role === 'admin' || env.adminEmails.includes(me.email.toLowerCase());
@@ -34,7 +34,9 @@ function binding(req: Request, secret: string) {
 }
 
 export function factorStatus(req: Request, me: Actor) {
-  if (!required) return { verified: true, remaining: null };
+  if (!required || (me.role === 'admin' && me.passwordOnly === true)) {
+    return { verified: true, remaining: null };
+  }
   const secret = key(me);
   if (!secret) return { verified: false, configured: false };
   const grant = req.headers.cookie?.split(';').map(x => x.trim())
