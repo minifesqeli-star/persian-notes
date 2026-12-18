@@ -275,6 +275,11 @@ export async function planPdf(p: Plan, onProgress: (i: number) => void) {
           p.categories.find((a) => a.id === c.categoryId)?.label || "";
         const subject = c.subject || activity || "مطالعه";
         const meta = [
+          times(p, d)[j].range !== slots[j].range ? times(p, d)[j].range : "",
+          c.source,
+          c.pages,
+          c.testsRange,
+          c.instruction,
           c.subject ? activity : "",
           c.testCount
             ? c.testCount + (/تست/.test(c.testCount) ? "" : " تست")

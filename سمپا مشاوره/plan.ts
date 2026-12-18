@@ -67,6 +67,8 @@ export const cell = z.object({
     .union([z.number(), z.string().max(40)])
     .transform((v) => String(v))
     .default(""),
+  fixed: clock.or(z.literal("")).optional(),
+  floating: z.boolean().optional(),
   locked: z.boolean().optional(),
   source: label.optional(),
   grade: label.optional(),
@@ -104,11 +106,23 @@ export const schema = z.object({
     .array(z.object({ id: label, label, color: label, hasTest: z.boolean() }))
     .max(80),
   cells: z.record(z.string().regex(/^([0-9]|1[0-3])_([0-9]|1[0-3])$/), cell),
+  days: z
+    .record(
+      z.string().regex(/^([0-9]|1[0-3])$/),
+      z.object({
+        start: clock,
+        limit: z.number().int().min(1).max(14),
+        capacity: z.number().int().min(1).max(1440),
+        gap: z.number().int().min(0).max(180),
+      }),
+    )
+    .optional(),
   busy: z
     .array(
       z
         .object({
           day: z.number().int().min(0).max(13),
+          kind: label.optional(),
           start: clock,
           end: clock,
         })
@@ -180,17 +194,25 @@ export function blank(student = "", grade = "", counselor = ""): Plan {
   };
 }
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(-2));
-export function times(p: Plan) {
-  let m = minutes(p.morningStart);
+export function limit(p: Plan, d: number) {
+  return Math.min(p.parts.length, p.days?.[d]?.limit ?? 14);
+}
+export function times(p: Plan, day = -1) {
+  const settings = p.days?.[day];
+  let m = minutes(settings?.start ?? p.morningStart);
   const time = (v: number) =>
     String(Math.floor(v / 60)).padStart(2, "0") +
     ":" +
     String(v % 60).padStart(2, "0");
-  return p.parts.map(({ duration }, i) => {
-    if (i === 5) m = Math.max(m, minutes(p.eveningStart));
-    const start = m,
+  return p.parts.map((part, i) => {
+    const c = p.cells[day + "_" + i],
+      duration = c?.duration ?? part.duration;
+    if (c?.floating)
+      return { start: -1, end: -1, range: "شناور · " + duration + " دقیقه" };
+    if (!settings && i === 5) m = Math.max(m, minutes(p.eveningStart));
+    const start = c?.fixed ? minutes(c.fixed) : m,
       end = m + duration;
-    m = end + p.breakMinutes;
+    m = Math.max(m, end + (settings?.gap ?? p.breakMinutes));
     return { start, end, range: time(start) + " – " + time(end) };
   });
 }
@@ -205,7 +227,7 @@ export function sessions(p: Plan) {
     .flatMap(([key, c]) => {
       const [day, part] = key.split("_").map(Number);
       return day >= p.weeksCount * 7 ||
-        !p.parts[part] ||
+        part >= limit(p, day) ||
         p.blocked.includes(day) ||
         !(c.subject || c.categoryId || c.topic)
         ? []
@@ -223,13 +245,26 @@ export function sessions(p: Plan) {
     .sort((a, b) => a.day - b.day || a.part - b.part);
 }
 export function publishable(p: Plan) {
-  if (times(p).some((t) => t.end > 1440))
+  if (
+    Array.from(
+      { length: p.weeksCount * 7 },
+      (_, d) =>
+        !p.blocked.includes(d) &&
+        times(p, d)
+          .slice(0, limit(p, d))
+          .some(
+            (t, i) =>
+              t.end > 1440 &&
+              (p.cells[d + "_" + i] || !Object.keys(p.cells).length),
+          ),
+    ).some(Boolean)
+  )
     return "پایان پارت‌ها از نیمه‌شب گذشته. زمان‌ها را اصلاح کن.";
   if (!sessions(p).length) return "حداقل یک پارت وارد کن.";
   const collision = sessions(p).find((t) => conflicts(p, t.day, t.part));
   if (collision)
     return (
-      "تداخل با کلاس یا مدرسه در " +
+      "تداخل زمان پارت‌ها یا کلاس در " +
       when(p.startDate, collision.day).caption +
       "، پارت " +
       (collision.part + 1)
@@ -237,7 +272,21 @@ export function publishable(p: Plan) {
   return "";
 }
 export function conflicts(p: Plan, day: number, part: number) {
-  const slot = times(p)[part];
+  if (part >= limit(p, day)) return true;
+  const slots = times(p, day),
+    slot = slots[part];
+  if (slot.start < 0) return false;
+  if (
+    slots.some(
+      (v, i) =>
+        i !== part &&
+        i < limit(p, day) &&
+        p.cells[day + "_" + i] &&
+        v.start < slot.end &&
+        v.end > slot.start,
+    )
+  )
+    return true;
   return (
     p.busy?.some(
       (b) =>

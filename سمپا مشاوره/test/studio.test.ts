@@ -27,3 +27,14 @@ test("rectangle, locked moves, ranges and split totals", () => {
     31,
   );
 });
+import { times, conflicts } from "../plan";
+test("per-day limits, fixed collisions and floating tasks", () => {
+  const p = blank();
+  p.days = { 0: { start: "09:00", limit: 2, gap: 5, capacity: 180 } };
+  p.cells["0_0"] = cell.parse({ duration: 90, subject: "a" });
+  p.cells["0_1"] = cell.parse({ fixed: "10:00", subject: "b" });
+  assert.equal(times(p, 0)[0].end, 630);
+  assert.ok(conflicts(p, 0, 1) && conflicts(p, 0, 2));
+  p.cells["0_1"].floating = true;
+  assert.ok(!conflicts(p, 0, 1));
+});

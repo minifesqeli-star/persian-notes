@@ -949,7 +949,9 @@ function Timeline({
                   </span>
                   <div>
                     <bdi>
-                      {ts[t.part].range.replace(/[0-9]/g, (n) => fa(+n))}
+                      {times(p, t.day)[t.part].range.replace(/[0-9]/g, (n) =>
+                        fa(+n),
+                      )}
                     </bdi>
                     <small>
                       {archive
@@ -967,6 +969,20 @@ function Timeline({
                     {r?.done && <small className="nextLabel">انجام شده</small>}
                   </div>
                   {t.topic && <p>{t.topic}</p>}
+                  <small>
+                    {[
+                      t.grade,
+                      t.chapter,
+                      t.source,
+                      t.pages && "صفحه " + t.pages,
+                      t.testsRange && "تست " + t.testsRange,
+                      t.priority,
+                      t.difficulty,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  {t.instruction && <p>{t.instruction}</p>}
                   <small>
                     {[
                       p.categories.find((c) => c.id === t.categoryId)?.label,

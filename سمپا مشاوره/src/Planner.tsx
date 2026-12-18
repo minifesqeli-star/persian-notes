@@ -1,3 +1,4 @@
+import { limit } from "../plan";
 import { Batch } from "./Batch";
 import { rectangle, lockedChange } from "../editing";
 import "./studio.css";
@@ -439,7 +440,9 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               >
                 {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
               </button>
-              <button onClick={() => open("زمان کلاس")}>زمان کلاس</button>
+              <button onClick={() => open("زمان و ظرفیت روز")}>
+                زمان و ظرفیت روز
+              </button>
               <button onClick={() => open("کپی روز")}>کپی روز</button>
               {p.weeksCount === 2 && (
                 <button
@@ -573,7 +576,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                       .filter((b) => b.day === i)
                       .map((b, j) => (
                         <small key={j}>
-                          کلاس {b.start} تا {b.end}
+                          {b.kind || "کلاس"} {b.start} تا {b.end}
                         </small>
                       ))}
                     {all
@@ -587,7 +590,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                             edit(a.key);
                           }}
                         >
-                          <bdi>{ts[a.part].range}</bdi>
+                          <bdi>{times(p, i)[a.part].range}</bdi>
                           {a.subject} {a.topic}
                         </button>
                       ))}
@@ -646,7 +649,13 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                       {p.blocked.includes(i) ? (
                         <td colSpan={p.parts.length}>تعطیل</td>
                       ) : (
-                        ts.map((t, j) => {
+                        times(p, i).map((t, j) => {
+                          if (j >= limit(p, i))
+                            return (
+                              <td key={j} aria-label="خارج از ظرفیت">
+                                —
+                              </td>
+                            );
                           const k = i + "_" + j,
                             c = p.cells[k],
                             cat = p.categories.find(
@@ -713,7 +722,14 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                   پارت {fa(j + 1)} • {d.caption} •{" "}
                                   {conflicts(p, i, j) ? "تداخل با کلاس" : ""}
                                 </span>
-                                <small className="phoneTime" dir="ltr">
+                                <small
+                                  className={
+                                    t.range !== ts[j].range
+                                      ? "customTime"
+                                      : "phoneTime"
+                                  }
+                                  dir="ltr"
+                                >
                                   {t.range}
                                 </small>
                                 {c ? (
@@ -768,7 +784,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           <Bank plan={p} rows={data.reports} apply={apply} />
           <Form
             save={async (v) => {
-              apply(cell.parse({ ...current, ...v }));
+              apply(cell.parse({ ...current, ...v, floating: !!v.floating }));
             }}
           >
             <label>
@@ -804,6 +820,18 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             </label>
             <details>
               <summary>جزئیات پارت</summary>
+              <label>
+                شروع ثابت (خالی برای زمان پیش‌فرض)
+                <input type="time" name="fixed" defaultValue={current.fixed} />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="floating"
+                  defaultChecked={current.floating}
+                />
+                شناور، انتخاب ساعت با دانش‌آموز
+              </label>
               {Object.entries({
                 grade: "پایه",
                 chapter: "فصل",
@@ -878,11 +906,89 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </button>
             </>
           )}
-          {modal === "زمان کلاس" && (
+          {modal === "زمان و ظرفیت روز" && (
             <>
               <p>
                 {dates[day].caption} • {s.availability}
               </p>
+              <Form
+                label="تنظیم همین روز"
+                save={async (v) => {
+                  if (
+                    Object.keys(p.cells).some(
+                      (k) =>
+                        k.startsWith(day + "_") && +k.split("_")[1] >= +v.limit,
+                    )
+                  )
+                    throw Error("ابتدا پارت‌های اضافی را منتقل کن");
+                  change((x) => {
+                    x.days = {
+                      ...x.days,
+                      [day]: {
+                        start: v.start,
+                        limit: +v.limit,
+                        capacity: +v.capacity,
+                        gap: +v.gap,
+                      },
+                    };
+                  });
+                  open("");
+                }}
+              >
+                <label>
+                  شروع پیوسته
+                  <input
+                    required
+                    type="time"
+                    name="start"
+                    defaultValue={p.days?.[day]?.start ?? p.morningStart}
+                  />
+                </label>
+                <label>
+                  تعداد پارت
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={p.parts.length}
+                    name="limit"
+                    defaultValue={limit(p, day)}
+                  />
+                </label>
+                <label>
+                  ظرفیت مطالعه به دقیقه
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={1440}
+                    name="capacity"
+                    defaultValue={
+                      p.days?.[day]?.capacity || s.dailyMinutes || 360
+                    }
+                  />
+                </label>
+                <label>
+                  فاصله به دقیقه
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    max={180}
+                    name="gap"
+                    defaultValue={p.days?.[day]?.gap ?? p.breakMinutes}
+                  />
+                </label>
+              </Form>
+              <button
+                onClick={() =>
+                  change((x) => {
+                    if (x.days) delete x.days[day];
+                  })
+                }
+              >
+                بازگشت به ساعت‌های عمومی
+              </button>
               <Form
                 label="ثبت محدودیت"
                 save={async (v) => {
@@ -891,11 +997,33 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                   if (p.busy.length >= 60)
                     throw Error("ظرفیت بازه‌ها تکمیل است.");
                   change((x) =>
-                    x.busy.push({ day, start: v.start, end: v.end }),
+                    x.busy.push({
+                      kind: v.kind,
+                      day,
+                      start: v.start,
+                      end: v.end,
+                    }),
                   );
                   open("");
                 }}
               >
+                <label>
+                  محدودیت
+                  <select name="kind">
+                    {[
+                      "کلاس",
+                      "مدرسه",
+                      "رفت‌وآمد",
+                      "خواب",
+                      "غذا",
+                      "ورزش",
+                      "آزمون",
+                      "شخصی",
+                    ].map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
                 <Field name="start" label="شروع" type="time" />
                 <Field name="end" label="پایان" type="time" />
               </Form>
