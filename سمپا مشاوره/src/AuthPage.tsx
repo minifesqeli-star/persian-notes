@@ -360,6 +360,14 @@ export default function AuthPage({
         { id: "password", label: "رمز عبور", icon: LockIcon },
       ];
 
+  const recoverySteps = [
+    { id: "email", label: "ایمیل", icon: LetterIcon },
+    { id: "code", label: "کد بازیابی", icon: ChatSquareIcon },
+    { id: "password", label: "رمز جدید", icon: LockIcon },
+  ] as const;
+  const recoveryIndex = recoverySteps.findIndex(
+    (item) => item.id === resetStep,
+  );
   let title = "";
   let subtitle = "";
   if (screen === "login") {
@@ -381,7 +389,7 @@ export default function AuthPage({
     subtitle = "کد بازیابی رو به ایمیل حسابت می‌فرستیم.";
   } else if (resetStep === "code") {
     title = "کد بازیابی رو وارد کن";
-    subtitle = "";
+    subtitle = "کد ۶ رقمی رو از ایمیلت بردار.";
   } else {
     title = "رمز تازه انتخاب کن";
     subtitle = "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
@@ -558,6 +566,11 @@ export default function AuthPage({
   const cancelReset = () => {
     if (busy) return;
     setScreen("login");
+    setResetCode("");
+    setResetPw("");
+    setResetConfirm("");
+    setShowPw(false);
+    setShowConfirm(false);
     setResetStep("email");
     setErrors({});
     setBanner(null);
@@ -623,6 +636,7 @@ export default function AuthPage({
         code: onlyDigits(resetCode),
         password: resetPw,
       });
+      setResetCode("");
       setEmail(resetEmail.trim());
       setPassword("");
       setResetPw("");
@@ -691,9 +705,24 @@ export default function AuthPage({
     setErrors({});
   };
 
+  const editResetCode = () => {
+    if (busy) return;
+    setResetStep("code");
+    setResetPw("");
+    setResetConfirm("");
+    setShowPw(false);
+    setShowConfirm(false);
+    setErrors({});
+    setBanner(null);
+  };
+
   const changeResetEmail = () => {
     if (busy) return;
     setResetStep("email");
+    setResetPw("");
+    setResetConfirm("");
+    setShowPw(false);
+    setShowConfirm(false);
     setResetCode("");
     setResendIn(0);
     setBanner(null);
@@ -739,24 +768,36 @@ export default function AuthPage({
                 : "")
             }
           >
-            {screen === "reset" ? (
-              <header className="auth-box-head">
-                <h1 aria-live="polite">{title}</h1>
-                {subtitle && <p className="auth-sub">{subtitle}</p>}
-              </header>
-            ) : (
-              <>
-                <h1
-                  aria-live="polite"
-                  className={
-                    screen === "signup" ? "auth-title-center" : undefined
-                  }
-                >
-                  {title}
-                </h1>
-                {subtitle && <p className="auth-sub">{subtitle}</p>}
-              </>
+            <h1
+              aria-live="polite"
+              className={screen !== "login" ? "auth-title-center" : undefined}
+            >
+              {title}
+            </h1>
+            {screen === "reset" && (
+              <div className="auth-steps">
+                <ol aria-label="مراحل بازیابی رمز عبور">
+                  {recoverySteps.map(({ id, label, icon: Icon }, i) => (
+                    <li key={id} className="auth-step">
+                      <button
+                        type="button"
+                        aria-label={label}
+                        aria-current={resetStep === id ? "step" : undefined}
+                        className={i < recoveryIndex ? "done" : ""}
+                        disabled={busy || i >= recoveryIndex}
+                        onClick={
+                          id === "email" ? changeResetEmail : editResetCode
+                        }
+                      >
+                        <Icon />
+                      </button>
+                      <span>{label}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             )}
+            {subtitle && <p className="auth-sub">{subtitle}</p>}
 
             {screen === "signup" && (
               <div className="auth-steps">
@@ -994,7 +1035,7 @@ export default function AuthPage({
                     >
                       <RefreshIcon />
                       {resendIn > 0
-                        ? `ارسال دوباره تا ${mmss(resendIn)}`
+                        ? `ارسال مجدد تا ${mmss(resendIn)}`
                         : "ارسال دوباره کد"}
                     </button>
                   </div>
@@ -1142,18 +1183,22 @@ export default function AuthPage({
 
               {screen === "reset" && resetStep === "code" && (
                 <>
+                  <div className="reset-address">
+                    <bdi dir="ltr">{resetEmail.trim()}</bdi>
+                    <button
+                      type="button"
+                      className="auth-link"
+                      onClick={changeResetEmail}
+                      disabled={busy}
+                    >
+                      تغییر ایمیل
+                    </button>
+                  </div>
                   <CodeBoxes
                     value={resetCode}
                     onChange={(v) => {
                       setResetCode(v);
                       clearField("resetCode");
-                    }}
-                    onComplete={(v) => {
-                      if (onlyDigits(v).length === 6) {
-                        setErrors({});
-                        setBanner(null);
-                        setResetStep("password");
-                      }
                     }}
                     invalid={Boolean(errors.resetCode)}
                     autoFocus
@@ -1169,20 +1214,12 @@ export default function AuthPage({
                     <button
                       type="button"
                       className="auth-link"
-                      onClick={changeResetEmail}
-                      disabled={busy}
-                    >
-                      <LetterIcon /> تغییر ایمیل
-                    </button>
-                    <button
-                      type="button"
-                      className="auth-link"
                       onClick={() => void sendResetCode(false)}
                       disabled={busy || resendIn > 0}
                     >
                       <RefreshIcon />
                       {resendIn > 0
-                        ? `ارسال دوباره تا ${mmss(resendIn)}`
+                        ? `ارسال مجدد تا ${mmss(resendIn)}`
                         : "ارسال دوباره کد"}
                     </button>
                   </div>
@@ -1235,6 +1272,40 @@ export default function AuthPage({
                   />
                 </>
               )}
+              {screen === "reset" && (
+                <>
+                  {resetStep === "password" && (
+                    <button
+                      className="auth-link reset-edit"
+                      type="button"
+                      disabled={busy}
+                      onClick={editResetCode}
+                    >
+                      ویرایش کد بازیابی
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="primary auth-submit"
+                    disabled={
+                      busy ||
+                      (resetStep === "code" &&
+                        onlyDigits(resetCode).length !== 6)
+                    }
+                  >
+                    {busy && <span className="auth-spin" aria-hidden="true" />}
+                    {resetStep === "email"
+                      ? busy
+                        ? "در حال ارسال…"
+                        : "ارسال کد بازیابی"
+                      : resetStep === "code"
+                        ? "ادامه"
+                        : busy
+                          ? "در حال تغییر رمز…"
+                          : "ثبت رمز جدید"}
+                  </button>
+                </>
+              )}
             </form>
 
             {screen === "login" && (
@@ -1255,57 +1326,10 @@ export default function AuthPage({
             )}
             {screen === "reset" && (
               <p className="auth-alt">
-                {resetStep === "password" && (
-                  <>
-                    کد درست نیست؟{" "}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetStep("code");
-                        setErrors({});
-                        setBanner(null);
-                      }}
-                    >
-                      تغییر کد
-                    </button>
-                    {" · "}
-                  </>
-                )}
-                <button type="button" onClick={cancelReset}>
+                <button type="button" disabled={busy} onClick={cancelReset}>
                   بازگشت به ورود
                 </button>
               </p>
-            )}
-            {screen === "reset" && (
-              <footer className="auth-box-foot">
-                <button
-                  type="submit"
-                  form="auth-form"
-                  className="primary auth-submit"
-                  disabled={
-                    busy ||
-                    (resetStep === "code" &&
-                      onlyDigits(resetCode).length !== 6)
-                  }
-                >
-                  {busy ? (
-                    <>
-                      <span className="auth-spin" aria-hidden="true" />
-                      {resetStep === "email"
-                        ? "در حال ارسال…"
-                        : resetStep === "password"
-                          ? "در حال تغییر رمز…"
-                          : "کمی صبر کن…"}
-                    </>
-                  ) : resetStep === "email" ? (
-                    "ارسال کد بازیابی"
-                  ) : resetStep === "code" ? (
-                    "ادامه"
-                  ) : (
-                    "تغییر رمز"
-                  )}
-                </button>
-              </footer>
             )}
             {screen === "signup" && step === "password" && (
               <a
