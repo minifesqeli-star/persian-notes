@@ -368,10 +368,10 @@ export default function AuthPage({
   } else if (screen === "signup") {
     if (step === "profile") {
       title = "ثبت‌نام در سمپا مشاوره";
-      subtitle = "برای شروع، اسمت و ایمیلت رو بنویس.";
+      subtitle = "";
     } else if (step === "verify") {
       title = "ایمیلت رو تأیید کن";
-      subtitle = "کد ۶ رقمی رو به ایمیلت فرستادیم.";
+      subtitle = "";
     } else {
       title = "یک رمز انتخاب کن";
       subtitle = "این آخرین مرحلهٔ ساخت حسابه.";
@@ -381,7 +381,7 @@ export default function AuthPage({
     subtitle = "کد بازیابی رو به ایمیل حسابت می‌فرستیم.";
   } else if (resetStep === "code") {
     title = "کد بازیابی رو وارد کن";
-    subtitle = "کد ۶ رقمی به ایمیلت فرستادیم.";
+    subtitle = "";
   } else {
     title = "رمز تازه انتخاب کن";
     subtitle = "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
@@ -766,8 +766,18 @@ export default function AuthPage({
               </div>
             )}
 
-            <h1 aria-live="polite">{title}</h1>
-            <p className="auth-sub">{subtitle}</p>
+            <h1
+              aria-live="polite"
+              className={
+                screen === "signup" &&
+                (step === "profile" || step === "verify")
+                  ? "auth-title-center"
+                  : undefined
+              }
+            >
+              {title}
+            </h1>
+            {subtitle && <p className="auth-sub">{subtitle}</p>}
 
             {banner && (
               <div
@@ -935,9 +945,6 @@ export default function AuthPage({
 
               {screen === "signup" && step === "verify" && (
                 <>
-                  <p className="auth-code-hint">
-                    کد ۶ رقمی به <b dir="ltr">{email}</b> فرستادیم.
-                  </p>
                   <CodeBoxes
                     value={code}
                     onChange={(v) => {
@@ -1134,9 +1141,6 @@ export default function AuthPage({
 
               {screen === "reset" && resetStep === "code" && (
                 <>
-                  <p className="auth-code-hint">
-                    کد ۶ رقمی به <b dir="ltr">{resetEmail}</b> فرستادیم.
-                  </p>
                   <CodeBoxes
                     value={resetCode}
                     onChange={(v) => {
@@ -1263,7 +1267,7 @@ export default function AuthPage({
             )}
             {screen === "signup" && (
               <p className="auth-alt">
-                قبلاً حساب داری؟{" "}
+                قبلاً حساب ساختی؟{" "}
                 <button type="button" onClick={() => switchTo("login")}>
                   وارد شو
                 </button>
@@ -1292,14 +1296,16 @@ export default function AuthPage({
                 </button>
               </p>
             )}
-            <a
-              className="privacyLink"
-              href="/privacy.html"
-              target="_blank"
-              rel="noopener"
-            >
-              حریم خصوصی و نگهداری اطلاعات ↗
-            </a>
+            {screen === "signup" && step === "password" && (
+              <a
+                className="privacyLink"
+                href="/privacy.html"
+                target="_blank"
+                rel="noopener"
+              >
+                حریم خصوصی و نگهداری اطلاعات ↗
+              </a>
+            )}
           </section>
 
           <aside className="auth-aside">
