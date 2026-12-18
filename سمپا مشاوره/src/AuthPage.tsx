@@ -731,6 +731,14 @@ export default function AuthPage({
             </span>
           </div>
           <section className="auth-pane">
+            <h1
+              aria-live="polite"
+              className={screen === "signup" ? "auth-title-center" : undefined}
+            >
+              {title}
+            </h1>
+            {subtitle && <p className="auth-sub">{subtitle}</p>}
+
             {screen === "signup" && (
               <div className="auth-steps">
                 <ol style={{ "--n": steps.length } as CSSProperties}>
@@ -765,19 +773,6 @@ export default function AuthPage({
                 </ol>
               </div>
             )}
-
-            <h1
-              aria-live="polite"
-              className={
-                screen === "signup" &&
-                (step === "profile" || step === "verify")
-                  ? "auth-title-center"
-                  : undefined
-              }
-            >
-              {title}
-            </h1>
-            {subtitle && <p className="auth-sub">{subtitle}</p>}
 
             {banner && (
               <div

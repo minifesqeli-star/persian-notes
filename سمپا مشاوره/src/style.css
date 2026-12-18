@@ -2170,7 +2170,8 @@ header,
   font-weight: 400;
   margin: 0 0 4px;
 }
-.auth-pane h1.auth-title-center {
+.auth-pane h1.auth-title-center,
+.auth-title-center + .auth-sub {
   text-align: center;
 }
 .auth-sub {
@@ -2179,8 +2180,11 @@ header,
   line-height: 1.9;
   margin-bottom: 16px;
 }
+.auth-title-center + .auth-steps {
+  margin-top: clamp(8px, 2svh, 20px);
+}
 .auth-steps {
-  margin-bottom: 20px;
+  margin-bottom: clamp(14px, 3svh, 28px);
 }
 .auth-steps ol {
   --n: 3;
@@ -2255,7 +2259,7 @@ header,
 .auth-form {
   grid-template-columns: minmax(0, 1fr);
   display: grid;
-  gap: 12px;
+  gap: clamp(12px, 2.2svh, 20px);
 }
 .auth-field {
   display: grid;
@@ -2703,7 +2707,7 @@ header,
     padding: 26px 24px;
   }
   .auth-main {
-    align-items: flex-start;
+    align-items: center;
     padding-top: 4px;
   }
 }

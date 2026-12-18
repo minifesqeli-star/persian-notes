@@ -1767,7 +1767,7 @@ progress::-moz-progress-bar {
   font-size: 0.91rem;
 }
 .auth-shell .auth-alt {
-  margin-top: 11px;
+  margin-top: clamp(10px, 2svh, 20px);
 }
 .privacyLink {
   font-size: 0.8rem;
@@ -1818,10 +1818,7 @@ progress::-moz-progress-bar {
     color: var(--lime);
   }
   .auth-shell .auth-pane {
-    padding-block: 18px 14px;
-  }
-  .auth-shell .auth-steps {
-    margin-bottom: 10px;
+    padding-block: clamp(16px, 9svh - 44px, 38px) clamp(14px, 8svh - 42px, 30px);
   }
   .auth-shell .auth-sub {
     margin-bottom: 12px;
@@ -1905,9 +1902,6 @@ progress::-moz-progress-bar {
   }
   .auth-shell .auth-home {
     min-height: 44px;
-  }
-  .auth-shell .auth-form {
-    gap: 14px;
   }
   .auth-shell .auth-top {
     padding: 10px 14px;
