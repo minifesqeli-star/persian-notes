@@ -5,7 +5,7 @@ import { feature } from "./billing";
 import { Router } from "express";
 import { z } from "zod";
 import { db, access, oid, Req, handle, ApiError, line, text } from "./db";
-import { publishable, schema, sessions } from "../plan";
+import { publishable, schema, tasksFor } from "../plan";
 export const study = Router();
 export async function indexes() {
   await db("drafts").createIndex({ due: 1 }, { sparse: true });
@@ -222,7 +222,7 @@ study.post(
     );
     if ((data.correct ?? 0) + (data.wrong ?? 0) > data.tests)
       throw new ApiError(400, "جمع درست و غلط بیشتر از کل تست‌هاست.");
-    const task = current && sessions(current.plan).find((t) => t.key === key);
+    const task = current && tasksFor(current.plan).find((t) => t.key === key);
     if (!task || String(current!._id) !== version)
       throw new ApiError(409, "برنامه تغییر کرده. دوباره بررسی کن.");
     await db("reports").updateOne(
@@ -302,7 +302,7 @@ async function publish(
     const reports = await db("reports")
       .find({ student, coach, version: String(prev._id) })
       .toArray();
-    for (const t of sessions(plan))
+    for (const t of tasksFor(plan))
       if (!changes.some((c) => c.key === t.key)) {
         const source = reports.some((r) => r.key === t.key)
           ? String(prev._id)

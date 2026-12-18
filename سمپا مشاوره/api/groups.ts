@@ -2,7 +2,7 @@ import { signal } from "./live";
 import { Router } from "express";
 import { z } from "zod";
 import { db, Req, handle, id, oid, ApiError, text } from "./db";
-import { today, schema } from "../plan";
+import { saturday, today, schema } from "../plan";
 export const groups = Router();
 groups.get(
   "/",
@@ -61,7 +61,7 @@ groups.post(
                 at,
                 plan: {
                   ...plan,
-                  startDate: today(),
+                  startDate: saturday(),
                   meta: {
                     ...plan.meta,
                     student: s.name,

@@ -1,5 +1,5 @@
 import { handle, Req, db } from "./db";
-import { sessions, today, serial } from "../plan";
+import { tasksFor, today, serial } from "../plan";
 export const pulse = handle(async (req: Req, res) => {
   const uid = req.user!.id;
   const coach = !!(await db("coaches").findOne({ uid, active: true }));
@@ -131,7 +131,7 @@ export const pulse = handle(async (req: Req, res) => {
         report = c.reports[0];
       const day = plan ? now - serial(plan.plan.startDate) : 0;
       const due = plan
-        ? sessions(plan.plan).filter(
+        ? tasksFor(plan.plan).filter(
             (t) =>
               t.day <= day &&
               t.categoryId !== "rest" &&

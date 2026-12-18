@@ -131,3 +131,25 @@ test("fixed end follows its own start", () => {
   p.cells["0_0"] = cell.parse({ fixed: "16:00", duration: 45, subject: "a" });
   assert.equal(times(p, 0)[0].end, 1005);
 });
+import {
+  newWeek,
+  setGoals,
+  saturday,
+  when,
+  tasksFor,
+  schema,
+  publishable,
+} from "../plan";
+test("goals need no periods and preserve existing identifiers across edits", () => {
+  const p = newWeek();
+  assert.equal(p.parts.length, 0);
+  for (let d = 0; d < 7; d++)
+    assert.deepEqual(saturday(when(p.startDate, d)), p.startDate);
+  assert.ok(when(p.startDate).caption.startsWith("شنبه"));
+  assert.ok(when(p.startDate, 6).caption.startsWith("جمعه"));
+  setGoals(p, 1, "درس اول\nدرس دوم");
+  const key = tasksFor(p)[1].key;
+  setGoals(p, 1, "درس دوم\nدرس سوم");
+  assert.equal(tasksFor(schema.parse(p))[0].key, key);
+  assert.equal(publishable(p), "");
+});

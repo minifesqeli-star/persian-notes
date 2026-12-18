@@ -81,7 +81,7 @@ export function distribute(
       if (k) edge = d;
       return !!k;
     });
-    if (!placed) missing += item.duration || plan.parts[0].duration;
+    if (!placed) missing += item.duration || plan.parts[0]?.duration || 60;
   }
   return { p, missing };
 }

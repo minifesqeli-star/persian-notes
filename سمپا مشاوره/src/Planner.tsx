@@ -1,3 +1,5 @@
+import { Goals } from "./Goals";
+import { newWeek, saturday, tasksFor } from "../plan";
 import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
@@ -87,7 +89,7 @@ export function Planner({
   studentView,
 }: Context & { studentView: (p: Plan) => React.ReactNode }) {
   const [p, set] = useState<Plan>(() =>
-    data.draft ? schema.parse(data.draft.plan) : blank(s.name, s.grade, name),
+    data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
   );
   const [day, select] = useState(0),
     [key, edit] = useState(""),
@@ -97,7 +99,11 @@ export function Planner({
     [selected, choose] = useState<string[]>([]),
     [clip, copy] = useState<Cell>();
   const [view, setView] = useState(() =>
-      innerWidth <= 760 ? "daily" : "grid",
+      !p.parts.length || Object.keys(p.goals || {}).length
+        ? "goals"
+        : innerWidth <= 760
+          ? "daily"
+          : "grid",
     ),
     [side, panel] = useState("");
   const [focusMode, focus] = useState(false);
@@ -125,6 +131,13 @@ export function Planner({
         );
       })
     : [];
+  function startParts() {
+    if (!p.parts.length) {
+      open("انتخاب پارت‌بندی");
+      return;
+    }
+    setView(innerWidth <= 760 ? "daily" : "grid");
+  }
   function change(fn: (x: Plan) => void, unlock = false) {
     const next = structuredClone(p);
     try {
@@ -141,6 +154,12 @@ export function Planner({
         })
       )
         throw Error("پارت‌های خارج از محدوده را ابتدا منتقل کن");
+      if (
+        Object.entries(next.goals || {}).some(
+          ([d, v]) => +d >= 7 * next.weeksCount && v.some((t) => t.text.trim()),
+        )
+      )
+        throw Error("هفته دوم دارای هدف است");
       schema.parse(next);
     } catch (e) {
       notify(
@@ -158,6 +177,7 @@ export function Planner({
   function replace(v: Plan) {
     change((x) => {
       delete x.days;
+      delete x.goals;
       Object.assign(x, v);
     });
     select(0);
@@ -414,7 +434,16 @@ export function Planner({
           </button>
         </p>
       )}
-      {!preview && (
+      {!preview && (view === "goals" || !p.parts.length) && (
+        <Goals
+          p={p}
+          day={day}
+          select={select}
+          change={change}
+          start={startParts}
+        />
+      )}
+      {!preview && view !== "goals" && !!p.parts.length && (
         <section className="studioControls" aria-label="تنظیم نما و روز">
           <div className="row dayTools">
             <button
@@ -500,6 +529,7 @@ export function Planner({
           </div>
           <div className="studioBar" role="group" aria-label="نمای برنامه">
             {[
+              ["goals", "اهداف"],
               ["grid", "جدول"],
               ["calendar", "تقویم"],
               ["daily", "روزانه"],
@@ -550,7 +580,7 @@ export function Planner({
           </div>
         </section>
       )}
-      {!preview && (
+      {!preview && view !== "goals" && !!p.parts.length && (
         <Batch
           p={p}
           keys={selected}
@@ -560,330 +590,350 @@ export function Planner({
           }}
         />
       )}
-      <div className={"studioGrid " + (preview ? "" : view)}>
-        {!preview && side === "پرونده" && (
-          <section className="studioSide">
-            <b>
-              {s.name} · {s.grade}
-            </b>
-            <p>{s.goal}</p>هدف روزانه {fa(s.dailyMinutes || 0)} دقیقه
-            <p>{s.availability}</p>
-            {s.subjects?.map((a) => (
-              <p key={a.subject}>
-                {a.subject} · {a.rating}
-                <br />
-                {a.weak}
-              </p>
-            ))}
-            {s.exams}
-          </section>
-        )}
-        {!preview && view === "calendar" ? (
-          <div className="studioAgenda">
-            {dates.map((d, i) => (
-              <section key={i}>
-                <button
-                  onClick={() => {
-                    select(i);
-                    setView("daily");
-                  }}
-                >
-                  {d.caption}
-                </button>
-                {p.blocked.includes(i) ? (
-                  "تعطیل"
-                ) : (
-                  <>
-                    {p.busy
-                      .filter((b) => b.day === i)
-                      .map((b, j) => (
-                        <small key={j}>
-                          {b.kind || "کلاس"} {b.start} تا {b.end}
-                        </small>
+      {(preview || (view !== "goals" && !!p.parts.length)) && (
+        <div className={"studioGrid " + (preview ? "" : view)}>
+          {!preview && side === "پرونده" && (
+            <section className="studioSide">
+              <b>
+                {s.name} · {s.grade}
+              </b>
+              <p>{s.goal}</p>هدف روزانه {fa(s.dailyMinutes || 0)} دقیقه
+              <p>{s.availability}</p>
+              {s.subjects?.map((a) => (
+                <p key={a.subject}>
+                  {a.subject} · {a.rating}
+                  <br />
+                  {a.weak}
+                </p>
+              ))}
+              {s.exams}
+            </section>
+          )}
+          {!preview && view === "calendar" ? (
+            <div className="studioAgenda">
+              {dates.map((d, i) => (
+                <section key={i}>
+                  <button
+                    onClick={() => {
+                      select(i);
+                      setView("daily");
+                    }}
+                  >
+                    {d.caption}
+                  </button>
+                  {p.blocked.includes(i) ? (
+                    "تعطیل"
+                  ) : (
+                    <>
+                      {p.busy
+                        .filter((b) => b.day === i)
+                        .map((b, j) => (
+                          <small key={j}>
+                            {b.kind || "کلاس"} {b.start} تا {b.end}
+                          </small>
+                        ))}
+                      {all
+                        .filter((a) => a.day === i)
+                        .map((a) => (
+                          <button
+                            data-conflict={conflicts(p, i, a.part)}
+                            key={a.key}
+                            onClick={() => {
+                              select(i);
+                              edit(a.key);
+                            }}
+                          >
+                            <bdi>{times(p, i)[a.part].range}</bdi>
+                            {a.subject} {a.topic}
+                          </button>
+                        ))}
+                      <button
+                        onClick={() => {
+                          select(i);
+                          setView("daily");
+                        }}
+                      >
+                        ویرایش روز
+                      </button>
+                    </>
+                  )}
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div
+              className="tableBox"
+              tabIndex={0}
+              role="region"
+              aria-label="جدول برنامهٔ درسی"
+            >
+              <div className={"sheet " + (preview ? "preview" : "")}>
+                <h3>
+                  {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
+                  {p.meta.counselor}
+                </h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">روز</th>
+                      {(preview || !!Object.keys(p.goals || {}).length) && (
+                        <th scope="col">اهداف</th>
+                      )}
+                      {ts.map((t, i) => (
+                        <th scope="col" key={i}>
+                          پارت {fa(i + 1)}
+                          <br />
+                          <bdi>{t.range}</bdi>
+                        </th>
                       ))}
-                    {all
-                      .filter((a) => a.day === i)
-                      .map((a) => (
-                        <button
-                          data-conflict={conflicts(p, i, a.part)}
-                          key={a.key}
-                          onClick={() => {
-                            select(i);
-                            edit(a.key);
-                          }}
-                        >
-                          <bdi>{times(p, i)[a.part].range}</bdi>
-                          {a.subject} {a.topic}
-                        </button>
-                      ))}
-                    <button
-                      onClick={() => {
-                        select(i);
-                        setView("daily");
-                      }}
-                    >
-                      ویرایش روز
-                    </button>
-                  </>
-                )}
-              </section>
-            ))}
-          </div>
-        ) : (
-          <div
-            className="tableBox"
-            tabIndex={0}
-            role="region"
-            aria-label="جدول برنامهٔ درسی"
-          >
-            <div className={"sheet " + (preview ? "preview" : "")}>
-              <h3>
-                {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
-                {p.meta.counselor}
-              </h3>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">روز</th>
-                    {ts.map((t, i) => (
-                      <th scope="col" key={i}>
-                        پارت {fa(i + 1)}
-                        <br />
-                        <bdi>{t.range}</bdi>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {dates.map((d, i) => (
-                    <tr className={day === i ? "focusDay" : ""} key={i}>
-                      <th scope="row">
-                        <button
-                          disabled={preview}
-                          onClick={() => {
-                            select(i);
-                            open("اصلاح تاریخ");
-                          }}
-                        >
-                          {d.caption}
-                        </button>
-                      </th>
-                      {p.blocked.includes(i) ? (
-                        <td colSpan={p.parts.length}>تعطیل</td>
-                      ) : (
-                        times(p, i).map((t, j) => {
-                          if (j >= limit(p, i))
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dates.map((d, i) => (
+                      <tr className={day === i ? "focusDay" : ""} key={i}>
+                        <th scope="row">
+                          <button
+                            disabled={preview}
+                            onClick={() => {
+                              select(i);
+                              open("اصلاح تاریخ");
+                            }}
+                          >
+                            {d.caption}
+                          </button>
+                        </th>
+                        {(preview || !!Object.keys(p.goals || {}).length) && (
+                          <td>
+                            <div className="goalPreview">
+                              {!p.blocked.includes(i) &&
+                                p.goals?.[i]?.map((g) => (
+                                  <span key={g.id}>{g.text}</span>
+                                ))}
+                            </div>
+                          </td>
+                        )}
+                        {p.blocked.includes(i) ? (
+                          <td colSpan={p.parts.length}>تعطیل</td>
+                        ) : (
+                          times(p, i).map((t, j) => {
+                            if (j >= limit(p, i))
+                              return (
+                                <td key={j} aria-label="خارج از ظرفیت">
+                                  —
+                                </td>
+                              );
+                            const k = i + "_" + j,
+                              c = p.cells[k],
+                              cat = p.categories.find(
+                                (a) => a.id === c?.categoryId,
+                              );
                             return (
-                              <td key={j} aria-label="خارج از ظرفیت">
-                                —
+                              <td
+                                key={k}
+                                className={
+                                  selected.includes(k)
+                                    ? "chosen"
+                                    : conflicts(p, i, j)
+                                      ? "busy"
+                                      : ""
+                                }
+                              >
+                                {!preview && (
+                                  <input
+                                    type="checkbox"
+                                    aria-label={
+                                      "انتخاب پارت " +
+                                      fa(j + 1) +
+                                      "، " +
+                                      d.caption
+                                    }
+                                    checked={selected.includes(k)}
+                                    onChange={() =>
+                                      choose(
+                                        selected.includes(k)
+                                          ? selected.filter((v) => v !== k)
+                                          : [...selected, k],
+                                      )
+                                    }
+                                  />
+                                )}
+                                <button
+                                  disabled={preview}
+                                  onPointerDown={(e) => {
+                                    held.current = false;
+                                    if (e.pointerType === "touch") {
+                                      clearTimeout(hold.current);
+                                      hold.current = window.setTimeout(() => {
+                                        held.current = true;
+                                        choose((prev) =>
+                                          prev.includes(k)
+                                            ? prev.filter((t) => t !== k)
+                                            : [...prev, k],
+                                        );
+                                      }, 480);
+                                    }
+                                  }}
+                                  onPointerCancel={() =>
+                                    clearTimeout(hold.current)
+                                  }
+                                  onPointerMove={(e) => {
+                                    if (e.pointerType === "touch")
+                                      clearTimeout(hold.current);
+                                  }}
+                                  onPointerUp={() => clearTimeout(hold.current)}
+                                  draggable={!!c && !preview}
+                                  onDragStart={(e) =>
+                                    e.dataTransfer.setData("text/plain", k)
+                                  }
+                                  onDragOver={(e) => e.preventDefault()}
+                                  onDrop={(e) => {
+                                    const seed = e.dataTransfer.getData(
+                                      "application/x-sampa-fill",
+                                    );
+                                    if (seed && p.cells[seed] && !preview) {
+                                      e.preventDefault();
+                                      const cells = rectangle(seed, k, p);
+                                      if (
+                                        cells[0] !== seed ||
+                                        cells.slice(1).some((t) => p.cells[t])
+                                      )
+                                        return notify(
+                                          "از خانه اول به سمت خانه‌های خالی بعدی بکش",
+                                        );
+                                      change((x) =>
+                                        cells
+                                          .slice(1)
+                                          .forEach(
+                                            (t, index) =>
+                                              (x.cells[t] = advance(
+                                                p.cells[seed],
+                                                index + 1,
+                                              )),
+                                          ),
+                                      );
+                                      return;
+                                    }
+                                    const raw = e.dataTransfer.getData(
+                                      "application/x-sampa-topic",
+                                    );
+                                    if (raw && !preview) {
+                                      e.preventDefault();
+                                      try {
+                                        const entry = cell.parse(
+                                          JSON.parse(raw),
+                                        );
+                                        select(i);
+                                        edit(k);
+                                        fill(entry);
+                                      } catch {
+                                        notify("مبحث معتبر نیست");
+                                      }
+                                      return;
+                                    }
+                                    const from =
+                                      e.dataTransfer.getData("text/plain");
+                                    if (!preview && p.cells[from] && from !== k)
+                                      change((x) => {
+                                        x.cells[k] = p.cells[from];
+                                        if (c) x.cells[from] = c;
+                                        else delete x.cells[from];
+                                      });
+                                  }}
+                                  title={"پارت " + fa(j + 1) + " " + d.caption}
+                                  onClick={(e) => {
+                                    if (held.current && e.detail) {
+                                      held.current = false;
+                                      return;
+                                    }
+                                    if (e.shiftKey && selected.length) {
+                                      choose(rectangle(selected[0], k, p));
+                                      return;
+                                    }
+                                    select(i);
+                                    edit(k);
+                                  }}
+                                >
+                                  <span className="sr-only">
+                                    پارت {fa(j + 1)} • {d.caption} •{" "}
+                                    {conflicts(p, i, j) ? "تداخل با کلاس" : ""}
+                                  </span>
+                                  <small
+                                    className={
+                                      t.range !== ts[j].range
+                                        ? "customTime"
+                                        : "phoneTime"
+                                    }
+                                    dir="ltr"
+                                  >
+                                    {t.range}
+                                  </small>
+                                  {c ? (
+                                    <>
+                                      <b>
+                                        {c.locked ? "🔒 " : ""}
+                                        {c.subject}
+                                      </b>
+                                      <small>
+                                        {c.source} {c.pages} {c.testsRange}
+                                      </small>
+                                      <span>{c.topic}</span>
+                                      <small>
+                                        {cat?.label}{" "}
+                                        {c.testCount &&
+                                          " · " + c.testCount + " تست"}
+                                      </small>
+                                    </>
+                                  ) : !preview ? (
+                                    <span
+                                      aria-hidden="true"
+                                      className="addPart"
+                                    >
+                                      ＋
+                                    </span>
+                                  ) : (
+                                    ""
+                                  )}
+                                </button>
+                                {c && !preview && !c.locked && (
+                                  <span
+                                    className="fillGrip"
+                                    draggable
+                                    title="ادامهٔ بازه با کشیدن به خانه‌های بعد"
+                                    onDragStart={(e) =>
+                                      e.dataTransfer.setData(
+                                        "application/x-sampa-fill",
+                                        k,
+                                      )
+                                    }
+                                  />
+                                )}
                               </td>
                             );
-                          const k = i + "_" + j,
-                            c = p.cells[k],
-                            cat = p.categories.find(
-                              (a) => a.id === c?.categoryId,
-                            );
-                          return (
-                            <td
-                              key={k}
-                              className={
-                                selected.includes(k)
-                                  ? "chosen"
-                                  : conflicts(p, i, j)
-                                    ? "busy"
-                                    : ""
-                              }
-                            >
-                              {!preview && (
-                                <input
-                                  type="checkbox"
-                                  aria-label={
-                                    "انتخاب پارت " +
-                                    fa(j + 1) +
-                                    "، " +
-                                    d.caption
-                                  }
-                                  checked={selected.includes(k)}
-                                  onChange={() =>
-                                    choose(
-                                      selected.includes(k)
-                                        ? selected.filter((v) => v !== k)
-                                        : [...selected, k],
-                                    )
-                                  }
-                                />
-                              )}
-                              <button
-                                disabled={preview}
-                                onPointerDown={(e) => {
-                                  held.current = false;
-                                  if (e.pointerType === "touch") {
-                                    clearTimeout(hold.current);
-                                    hold.current = window.setTimeout(() => {
-                                      held.current = true;
-                                      choose((prev) =>
-                                        prev.includes(k)
-                                          ? prev.filter((t) => t !== k)
-                                          : [...prev, k],
-                                      );
-                                    }, 480);
-                                  }
-                                }}
-                                onPointerCancel={() =>
-                                  clearTimeout(hold.current)
-                                }
-                                onPointerMove={(e) => {
-                                  if (e.pointerType === "touch")
-                                    clearTimeout(hold.current);
-                                }}
-                                onPointerUp={() => clearTimeout(hold.current)}
-                                draggable={!!c && !preview}
-                                onDragStart={(e) =>
-                                  e.dataTransfer.setData("text/plain", k)
-                                }
-                                onDragOver={(e) => e.preventDefault()}
-                                onDrop={(e) => {
-                                  const seed = e.dataTransfer.getData(
-                                    "application/x-sampa-fill",
-                                  );
-                                  if (seed && p.cells[seed] && !preview) {
-                                    e.preventDefault();
-                                    const cells = rectangle(seed, k, p);
-                                    if (
-                                      cells[0] !== seed ||
-                                      cells.slice(1).some((t) => p.cells[t])
-                                    )
-                                      return notify(
-                                        "از خانه اول به سمت خانه‌های خالی بعدی بکش",
-                                      );
-                                    change((x) =>
-                                      cells
-                                        .slice(1)
-                                        .forEach(
-                                          (t, index) =>
-                                            (x.cells[t] = advance(
-                                              p.cells[seed],
-                                              index + 1,
-                                            )),
-                                        ),
-                                    );
-                                    return;
-                                  }
-                                  const raw = e.dataTransfer.getData(
-                                    "application/x-sampa-topic",
-                                  );
-                                  if (raw && !preview) {
-                                    e.preventDefault();
-                                    try {
-                                      const entry = cell.parse(JSON.parse(raw));
-                                      select(i);
-                                      edit(k);
-                                      fill(entry);
-                                    } catch {
-                                      notify("مبحث معتبر نیست");
-                                    }
-                                    return;
-                                  }
-                                  const from =
-                                    e.dataTransfer.getData("text/plain");
-                                  if (!preview && p.cells[from] && from !== k)
-                                    change((x) => {
-                                      x.cells[k] = p.cells[from];
-                                      if (c) x.cells[from] = c;
-                                      else delete x.cells[from];
-                                    });
-                                }}
-                                title={"پارت " + fa(j + 1) + " " + d.caption}
-                                onClick={(e) => {
-                                  if (held.current && e.detail) {
-                                    held.current = false;
-                                    return;
-                                  }
-                                  if (e.shiftKey && selected.length) {
-                                    choose(rectangle(selected[0], k, p));
-                                    return;
-                                  }
-                                  select(i);
-                                  edit(k);
-                                }}
-                              >
-                                <span className="sr-only">
-                                  پارت {fa(j + 1)} • {d.caption} •{" "}
-                                  {conflicts(p, i, j) ? "تداخل با کلاس" : ""}
-                                </span>
-                                <small
-                                  className={
-                                    t.range !== ts[j].range
-                                      ? "customTime"
-                                      : "phoneTime"
-                                  }
-                                  dir="ltr"
-                                >
-                                  {t.range}
-                                </small>
-                                {c ? (
-                                  <>
-                                    <b>
-                                      {c.locked ? "🔒 " : ""}
-                                      {c.subject}
-                                    </b>
-                                    <small>
-                                      {c.source} {c.pages} {c.testsRange}
-                                    </small>
-                                    <span>{c.topic}</span>
-                                    <small>
-                                      {cat?.label}{" "}
-                                      {c.testCount &&
-                                        " · " + c.testCount + " تست"}
-                                    </small>
-                                  </>
-                                ) : !preview ? (
-                                  <span aria-hidden="true" className="addPart">
-                                    ＋
-                                  </span>
-                                ) : (
-                                  ""
-                                )}
-                              </button>
-                              {c && !preview && !c.locked && (
-                                <span
-                                  className="fillGrip"
-                                  draggable
-                                  title="ادامهٔ بازه با کشیدن به خانه‌های بعد"
-                                  onDragStart={(e) =>
-                                    e.dataTransfer.setData(
-                                      "application/x-sampa-fill",
-                                      k,
-                                    )
-                                  }
-                                />
-                              )}
-                            </td>
-                          );
-                        })
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p>{p.meta.notes}</p>
+                          })
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p>{p.meta.notes}</p>
+              </div>
             </div>
-          </div>
-        )}
-        {!preview && side === "منابع" && (
-          <section className="studioSide">
-            <b>کتاب‌های دانش‌آموز</b>
-            <p>{s.books || s.resources || "ثبت نشده"}</p>
-            <Bank
-              booksForStudent={books}
-              plan={p}
-              rows={data.reports}
-              replace={replace}
-            />
-          </section>
-        )}
-      </div>
-      {!preview && (
+          )}
+          {!preview && side === "منابع" && (
+            <section className="studioSide">
+              <b>کتاب‌های دانش‌آموز</b>
+              <p>{s.books || s.resources || "ثبت نشده"}</p>
+              <Bank
+                booksForStudent={books}
+                plan={p}
+                rows={data.reports}
+                replace={replace}
+              />
+            </section>
+          )}
+        </div>
+      )}
+      {!preview && !!p.parts.length && (
         <details className="panel loadDetail">
           <summary>
             <b>{fa(all.length)} پارت</b> ·{" "}
@@ -944,7 +994,7 @@ export function Planner({
           <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
         </details>
       )}
-      {!preview && (
+      {!preview && !!p.parts.length && (
         <Quality
           p={p}
           data={data}
@@ -1121,6 +1171,40 @@ export function Planner({
       )}
       {modal && (
         <TaskPage title={modal} close={() => open("")}>
+          {modal === "انتخاب پارت‌بندی" && (
+            <Form
+              label="ساخت پارت‌ها"
+              save={async (v) => {
+                change((x) => {
+                  x.parts = Array.from({ length: +v.n }, (_, i) => ({
+                    id: "p" + i,
+                    duration: +v.minutes,
+                  }));
+                });
+                setView(innerWidth <= 760 ? "daily" : "grid");
+                open("");
+              }}
+            >
+              <p>
+                هدف‌ها حفظ می‌شوند. فقط اگر ساعت‌بندی می‌خواهی، تعداد و مدت را
+                انتخاب کن.
+              </p>
+              <label>
+                تعداد پارت در روز
+                <input name="n" type="number" min={1} max={14} required />
+              </label>
+              <label>
+                مدت هر پارت به دقیقه
+                <input
+                  name="minutes"
+                  type="number"
+                  min={1}
+                  max={360}
+                  required
+                />
+              </label>
+            </Form>
+          )}
           {modal === "نمای دانش‌آموز" && studentView(p)}
           {modal === "انتشار برنامه" && (
             <>
@@ -1318,7 +1402,7 @@ export function Planner({
           {modal === "اصلاح تاریخ" && (
             <Form
               save={async (v) => {
-                const d = when(parseDate(v.date), -day);
+                const d = saturday(when(parseDate(v.date), -day));
                 change((x) => (x.startDate = d));
                 open("");
               }}
@@ -1479,7 +1563,10 @@ export function Planner({
                     ))
                   )
                     return;
-                  change((x) => (x.cells = {}));
+                  change((x) => {
+                    x.cells = {};
+                    x.goals = {};
+                  });
                   open("");
                 }}
               >
@@ -1501,7 +1588,10 @@ function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
           schema.parse({
             ...p,
             meta: { ...p.meta, title: v.title, notes: v.notes },
-            startDate: parseDate(v.date),
+            startDate:
+              v.date === dayString(p.startDate)
+                ? p.startDate
+                : saturday(parseDate(v.date)),
             weeksCount: +v.weeks,
             morningStart: v.morning,
             eveningStart: v.evening,
@@ -1517,7 +1607,7 @@ function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
       <Field name="title" label="عنوان برنامه" value={p.meta.title} />
       <Field
         name="date"
-        label="تاریخ شروع شمسی (سال/ماه/روز)"
+        label="تاریخ شمسی (شروع از شنبهٔ هفتهٔ انتخابی)"
         value={dayString(p.startDate)}
       />
       <label>
@@ -1551,7 +1641,7 @@ function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
         تعداد پارت‌ها {fa(n)}
         <input
           type="range"
-          min="1"
+          min="0"
           max="14"
           value={n}
           onChange={(e) => set(+e.target.value)}

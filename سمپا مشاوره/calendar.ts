@@ -1,5 +1,5 @@
 import jalali from "jalaali-js";
-import { Plan, sessions, when, times } from "./plan";
+import { Plan, tasksFor, when, times } from "./plan";
 const escape = (s: string) =>
   s
     .replace(/\\/g, "\\\\")
@@ -27,7 +27,7 @@ export function calendar(p: Plan) {
     "PRODID:-//Sampa//Consulting//FA",
     "CALSCALE:GREGORIAN",
   ];
-  for (const t of sessions(p)) {
+  for (const t of tasksFor(p)) {
     const d = when(p.startDate, t.day),
       { gy, gm, gd } = jalali.toGregorian(d.year, d.month, d.day);
     const time = times(p, t.day)[t.part];
@@ -42,7 +42,7 @@ export function calendar(p: Plan) {
       "DESCRIPTION:" +
         escape(
           [
-            t.duration + " دقیقه",
+            t.duration ? t.duration + " دقیقه" : "",
             t.source,
             t.testsRange,
             t.instruction,

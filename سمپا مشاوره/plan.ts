@@ -110,9 +110,18 @@ export const schema = z.object({
   morningStart: clock,
   eveningStart: clock,
   breakMinutes: z.number().int().min(0).max(180),
+  goals: z
+    .record(
+      z.string().regex(/^([0-9]|1[0-3])$/),
+      z
+        .array(z.object({ id: z.string().uuid(), text: z.string().max(300) }))
+        .max(30)
+        .refine((a) => new Set(a.map((t) => t.id)).size === a.length),
+    )
+    .optional(),
   parts: z
     .array(z.object({ id: label, duration: z.number().int().min(1).max(360) }))
-    .min(1)
+    .min(0)
     .max(14),
   categories: z
     .array(z.object({ id: label, label, color: label, hasTest: z.boolean() }))
@@ -272,7 +281,7 @@ export function publishable(p: Plan) {
     ).some(Boolean)
   )
     return "پایان پارت‌ها از نیمه‌شب گذشته. زمان‌ها را اصلاح کن.";
-  if (!sessions(p).length) return "حداقل یک پارت وارد کن.";
+  if (!tasksFor(p).length) return "حداقل یک هدف یا پارت بنویس.";
   const collision = sessions(p).find((t) => conflicts(p, t.day, t.part));
   if (collision)
     return (
@@ -320,4 +329,51 @@ export function catchUp(p: Plan, tasks: Cell[], from: number) {
     }
   }
   return { plan: next, added };
+}
+export function saturday(date: Day = today()) {
+  const { year, month, day } = when(date, -((serial(date) + 2) % 7));
+  return { year, month, day };
+}
+export function newWeek(student = "", grade = "", coach = ""): Plan {
+  return {
+    ...blank(student, grade, coach),
+    startDate: saturday(),
+    parts: [],
+    weeksCount: 1,
+    goals: {},
+  };
+}
+export function setGoals(p: Plan, d: number, value: string) {
+  const old = [...(p.goals?.[d] || [])];
+  const lines = value.split("\n");
+  if (lines.length > 30 || lines.some((v) => v.length > 300))
+    throw Error("برای هر روز تا ۳۰ هدف و برای هر هدف تا ۳۰۰ نویسه بنویس");
+  p.goals ??= {};
+  p.goals[d] = lines.map((text) => {
+    const i = old.findIndex((a) => a.text === text);
+    return i < 0 ? { id: crypto.randomUUID(), text } : old.splice(i, 1)[0];
+  });
+}
+export function tasksFor(p: Plan): ReturnType<typeof sessions> {
+  const result = sessions(p);
+  for (let day = 0; day < p.weeksCount * 7; day++) {
+    if (p.blocked.includes(day)) continue;
+    for (const goal of p.goals?.[day] || []) {
+      if (!goal.text.trim()) continue;
+      result.push({
+        ...cell.parse({
+          subject: "هدف روزانه",
+          topic: goal.text,
+          categoryId: "daily_goal",
+          floating: true,
+        }),
+        key: day + "_g" + goal.id,
+        day,
+        part: -1,
+        duration: 0,
+        tests: 0,
+      });
+    }
+  }
+  return result.sort((a, b) => a.day - b.day || a.part - b.part);
 }

@@ -52,7 +52,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
-import { sessions, times, serial, today, when } from "../plan";
+import { tasksFor, times, serial, today, when } from "../plan";
 import { Planner } from "./Planner";
 type Identity = { id: string; name: string; role: string };
 type Overview = { coach: Coach | null; cases: Student[] };
@@ -424,7 +424,7 @@ function Roster({
         {[
           "همهٔ دانش‌آموزان",
           "نیاز به برنامه",
-          "پارت‌های باز",
+          "فعالیت‌های باز",
           "جلسهٔ پیش رو",
         ].map((t, i) => {
           const Icon = [
@@ -517,7 +517,7 @@ function Roster({
                         ? "برنامه تمام شده"
                         : fa(v.remaining) + " روز تا پایان"}
                 </span>
-                <small>{v ? fa(v.pending) + " پارت باز" : ""}</small>
+                <small>{v ? fa(v.pending) + " فعالیت باز" : ""}</small>
               </div>
               <div className="pupilTime">
                 <small>{v?.meeting ? "جلسه بعدی" : "آخرین گزارش"}</small>
@@ -725,7 +725,7 @@ function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
   const { reports, current } = ctx.data,
     m = metrics(reports),
     total = current
-      ? sessions(current.plan).filter((t) => t.categoryId !== "rest")
+      ? tasksFor(current.plan).filter((t) => t.categoryId !== "rest")
       : [];
   const done = total.filter(
     (t) => current && reportFor(reports, current, t.key)?.done,
@@ -796,7 +796,7 @@ function Timeline({
       />
     );
   const report = (k: string) => reportFor(data.reports, version, k);
-  const list = sessions(p),
+  const list = tasksFor(p),
     shown = daily ? now : day >= 0 && day < p.weeksCount * 7 ? day : 0;
   const active = list.filter((t) => t.categoryId !== "rest"),
     done = active.filter((t) => report(t.key)?.done).length;
@@ -826,12 +826,18 @@ function Timeline({
         {version.reason && <p>{version.reason}</p>}
         {!!version.changes?.length && (
           <details>
-            <summary>تغییرات مشاور · {fa(version.changes.length)} پارت</summary>
+            <summary>
+              تغییرات مشاور · {fa(version.changes.length)} فعالیت
+            </summary>
             {version.changes.map((k) => {
               const [d, i] = k.split("_").map(Number);
+              if (k.includes("_g"))
+                return (
+                  <p key={k}>{when(p.startDate, d).caption} · هدف روزانه</p>
+                );
               return (
                 <p key={k}>
-                  {when(p.startDate, d).caption} · پارت {fa(i + 1)} ·{" "}
+                  {when(p.startDate, d).caption} · فعالیت {fa(i + 1)} ·{" "}
                   {p.cells[k]?.subject || "حذف شده"}
                 </p>
               );
@@ -844,7 +850,7 @@ function Timeline({
             <small>
               {daily
                 ? p.meta.title
-                : fa(done) + " از " + fa(active.length) + " پارت انجام شده"}
+                : fa(done) + " از " + fa(active.length) + " فعالیت انجام شده"}
             </small>
           </div>
           <PdfButton plan={p} />
@@ -898,7 +904,7 @@ function Timeline({
                       {d.caption}{" "}
                       {p.blocked.includes(index)
                         ? "تعطیل"
-                        : fa(items.length) + " پارت"}
+                        : fa(items.length) + " فعالیت"}
                     </span>
                     <i className={items.length ? "hasTasks" : ""} />
                   </button>
@@ -912,7 +918,7 @@ function Timeline({
             <div className="row split">
               <b>{dateTitle}</b>
               <small>
-                {fa(complete)} از {fa(studying.length)} پارت
+                {fa(complete)} از {fa(studying.length)} فعالیت
               </small>
             </div>
             {!!studying.length && (
@@ -932,7 +938,7 @@ function Timeline({
                 <small>
                   {current
                     ? fa(left) + " تست باقی‌مانده"
-                    : "همهٔ پارت‌ها انجام شد"}
+                    : "همهٔ فعالیت‌ها انجام شد"}
                 </small>
               )}
             </div>
@@ -960,8 +966,8 @@ function Timeline({
           onClick={() => filterTasks(!unfinished)}
         >
           {unfinished
-            ? "نمایش " + fa(complete) + " پارت انجام‌شده"
-            : "فقط پارت‌های باقی‌مانده"}
+            ? "نمایش " + fa(complete) + " فعالیت انجام‌شده"
+            : "فقط فعالیت‌های باقی‌مانده"}
         </button>
       )}
       {tasks
@@ -987,26 +993,29 @@ function Timeline({
                   </span>
                   <div>
                     <bdi>
-                      {times(p, t.day)[t.part].range.replace(/[0-9]/g, (n) =>
-                        fa(+n),
-                      )}
+                      {(t.part < 0
+                        ? "هدف روزانه"
+                        : times(p, t.day)[t.part].range
+                      ).replace(/[0-9]/g, (n) => fa(+n))}
                     </bdi>
                     <small>
                       {archive
                         ? when(p.startDate, t.day).caption
-                        : fa(t.duration) + " دقیقه"}
+                        : t.part < 0
+                          ? "بدون ساعت"
+                          : fa(t.duration) + " دقیقه"}
                     </small>
                   </div>
                 </div>
                 <div className="lessonTitle">
                   <div className="row">
-                    <h3>{t.subject || "فعالیت"}</h3>
+                    <h3>{t.part < 0 ? t.topic : t.subject || "فعالیت"}</h3>
                     {next?.key === t.key && !archive && (
-                      <small className="nextLabel">پارت پیش رو</small>
+                      <small className="nextLabel">فعالیت پیش رو</small>
                     )}
                     {r?.done && <small className="nextLabel">انجام شده</small>}
                   </div>
-                  {t.topic && <p>{t.topic}</p>}
+                  {t.part >= 0 && t.topic && <p>{t.topic}</p>}
                   <small>
                     {[
                       t.grade,
@@ -1054,7 +1063,7 @@ function Timeline({
               {t.exercise && <p>تمرین جزوه · {t.exercise}</p>}
               {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
                 <details className="lessonNotes">
-                  <summary>جزوه‌های این پارت</summary>
+                  <summary>جزوه‌های این فعالیت</summary>
                   {t.noteUrl && (
                     <a
                       href={t.noteUrl}
@@ -1099,7 +1108,7 @@ function Timeline({
           );
         })}
       {key && (
-        <TaskPage title="گزارش این پارت" close={() => edit("")}>
+        <TaskPage title="گزارش این فعالیت" close={() => edit("")}>
           <Form
             save={async (v) => {
               await api(base + "/report", {

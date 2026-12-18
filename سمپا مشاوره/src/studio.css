@@ -306,3 +306,120 @@
     direction: ltr;
   }
 }
+.goalBook {
+  background: var(--card);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.goalBook .weekTop,
+.goalTabs,
+.goalFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+.goalBook .weekTop h3 {
+  margin: 0 0 4px;
+  font-size: 1.16rem;
+}
+.weekTop .row {
+  font-size: 0.87rem;
+}
+.weekTop button {
+  min-width: 42px;
+}
+.goalTabs {
+  justify-content: flex-start;
+  padding-block: 6px 12px;
+}
+.goalTabs button:last-child {
+  margin-inline-start: auto;
+}
+.desk .goalBook button {
+  font-size: 0.83rem;
+  min-height: 42px;
+  padding: 6px 12px;
+}
+.desk .goalTabs button[aria-pressed="true"] {
+  color: white;
+  background: var(--action);
+}
+.goalLine {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 64px;
+  align-items: center;
+  padding: 6px 20px;
+  gap: 12px;
+}
+.goalLine.writing {
+  background: color-mix(in srgb, var(--soft) 55%, var(--card));
+  box-shadow: inset -4px 0 var(--accent);
+}
+.goalLine label {
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  color: var(--ink);
+}
+.desk .goalLine textarea {
+  min-height: 62px;
+  padding: 7px 12px;
+  line-height: 1.85;
+  background: transparent;
+  border: 1px solid transparent;
+  resize: vertical;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+.desk .goalLine textarea:focus {
+  background: var(--card);
+  border-color: var(--accent);
+}
+.goalFoot {
+  border-top: 1px solid var(--line);
+}
+.goalPreview {
+  display: grid;
+  gap: 6px;
+  text-align: right;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 160px;
+}
+@media (max-width: 620px) {
+  .goalLine {
+    padding: 6px 9px;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 4px;
+  }
+  .goalLine > small {
+    display: none;
+  }
+  .goalLine label {
+    font-size: 0.83rem;
+  }
+  .goalBook .weekTop,
+  .goalTabs,
+  .goalFoot {
+    padding: 10px 12px;
+  }
+  .goalBook .weekTop .row {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .desk .goalTabs button {
+    font-size: 0.77rem;
+    padding-inline: 7px;
+  }
+  .goalTabs {
+    gap: 4px;
+  }
+  .goalLine textarea::placeholder {
+    font-size: 0.8rem;
+  }
+}

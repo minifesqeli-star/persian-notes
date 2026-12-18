@@ -1,4 +1,4 @@
-import { Plan, Cell, cell, serial, when, times, sessions } from "./plan";
+import { Plan, Cell, cell, serial, when, times, tasksFor } from "./plan";
 import type { Report, Version } from "./src/types";
 import { latin } from "./quick";
 export function reportFor(rows: Report[], v: Version, k: string) {
@@ -31,7 +31,7 @@ export function remaining(c: Cell, r?: Report) {
   return item;
 }
 export function diff(old: Plan, p: Plan) {
-  const list = (v: Plan) => new Map(sessions(v).map((t) => [t.key, t]));
+  const list = (v: Plan) => new Map(tasksFor(v).map((t) => [t.key, t]));
   const left = list(old),
     right = list(p);
   return [...new Set([...left.keys(), ...right.keys()])].flatMap((k) => {
@@ -41,8 +41,8 @@ export function diff(old: Plan, p: Plan) {
       t
         ? [
             when(v.startDate, t.day).caption,
-            "پارت " + (t.part + 1),
-            times(v, t.day)[t.part].range,
+            t.part < 0 ? "هدف" : "پارت " + (t.part + 1),
+            times(v, t.day)[t.part]?.range,
             t.subject,
             t.topic,
             t.source,
