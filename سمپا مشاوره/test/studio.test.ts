@@ -48,3 +48,14 @@ test("Persian dictation preserves inclusive ranges and topic", () => {
   assert.equal(c.duration, 90);
   assert.equal(c.topic, "گفتار 3");
 });
+import { distribute, volume } from "../scheduling";
+test("volume keeps inclusive ranges, skips holidays and reports missing minutes", () => {
+  const p = blank();
+  p.blocked = [0];
+  const items = volume(cell.parse({ subject: "a", duration: 60 }), 65, 30, 7);
+  assert.equal(items[2].testsRange, "67 تا 71");
+  const r = distribute(p, items, 0, 3, 60, "balanced");
+  assert.equal(r.missing, 60);
+  assert.equal(sessions(r.p).length, 2);
+  assert.equal(sessions(p).length, 0);
+});

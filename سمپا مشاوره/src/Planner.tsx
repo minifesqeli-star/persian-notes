@@ -1,3 +1,4 @@
+import { Distribution } from "./Distribution";
 import { Quick } from "./Quick";
 import { limit } from "../plan";
 import { Batch } from "./Batch";
@@ -1125,6 +1126,15 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
           {modal === "ابزارها" && (
             <>
+              <Distribution
+                p={p}
+                day={day}
+                capacity={s.dailyMinutes || 0}
+                apply={(v) => {
+                  replace(v);
+                  open("");
+                }}
+              />
               <Bank
                 plan={p}
                 rows={data.reports}
