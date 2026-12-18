@@ -1,0 +1,137 @@
+import { Plan, Cell, cell } from "../plan";
+import { advance, shift, splitMerge } from "../editing";
+import { fa, Form } from "./ui";
+let stack: Cell[] = [];
+export function Batch({
+  p,
+  keys,
+  change,
+}: {
+  p: Plan;
+  keys: string[];
+  change: (fn: (x: Plan) => void, unlock?: boolean) => void;
+}) {
+  const first = p.cells[keys[0]];
+  return (
+    <details className="panel">
+      <summary>ویرایش گروهی · {fa(keys.length)} انتخاب</summary>
+      <p>
+        برای انتخاب محدوده، پارت اول را تیک بزن و با Shift روی آخرین پارت بزن.
+        ترتیب انتخاب برای جابه‌جایی مهم است.
+      </p>
+      <Form
+        label="اعمال عملیات"
+        save={async (v) => {
+          const selected = keys.length ? keys : Object.keys(p.cells);
+          if (!keys.length && v.op !== "find")
+            throw Error("ابتدا خانه‌ها را انتخاب کن");
+          if (v.op === "copy") {
+            stack = keys
+              .map((k) => p.cells[k])
+              .filter(Boolean)
+              .map((c) => ({
+                ...c,
+                locked: false,
+                noteUrl: "",
+                instruction: "",
+              }));
+            if (!stack.length) throw Error("خانه‌ها خالی‌اند");
+            change(() => {});
+            return;
+          }
+          change((x) => {
+            if (["move", "duplicate"].includes(v.op)) {
+              if (keys.length < 2) throw Error("مقصد را آخر انتخاب کن");
+              return shift(x, keys.slice(0, -1), keys.at(-1)!, v.op === "move");
+            }
+            if (v.op === "split" || v.op === "merge")
+              return splitMerge(x, keys, v.op === "split");
+            if (v.op === "swap") {
+              if (keys.length !== 2) throw Error("دو خانه انتخاب کن");
+              keys.forEach((k, i) => {
+                const a = p.cells[keys[1 - i]];
+                if (a) x.cells[k] = a;
+                else delete x.cells[k];
+              });
+              return;
+            }
+            if (v.op === "paste" && !stack.length) throw Error("ابتدا کپی کن");
+            if (v.op === "find" && !v.q) throw Error("عبارت جست‌وجو را بنویس");
+            selected.forEach((k, i) => {
+              const c = x.cells[k];
+              if (v.op === "paste") x.cells[k] = stack[i % stack.length];
+              if (v.op === "fill" && first && i) x.cells[k] = advance(first, i);
+              if (!c) return;
+              if (v.op === "lock" || v.op === "unlock")
+                x.cells[k] = { ...c, locked: v.op === "lock" };
+              if (v.op === "find")
+                x.cells[k] = {
+                  ...c,
+                  topic: c.topic.replaceAll(v.q, v.text),
+                  subject: c.subject.replaceAll(v.q, v.text),
+                };
+              if (v.op === "update")
+                x.cells[k] = cell.parse({
+                  ...c,
+                  ...Object.fromEntries(
+                    ["source", "priority", "categoryId", "duration"]
+                      .filter((t) => v[t])
+                      .map((t) => [t, v[t]]),
+                  ),
+                });
+            });
+          }, v.op === "unlock");
+        }}
+      >
+        <label>
+          عملیات
+          <select name="op">
+            {Object.entries({
+              update: "تغییر ویژگی‌های پرشده",
+              lock: "قفل",
+              unlock: "باز کردن قفل",
+              swap: "تعویض دو خانه",
+              move: "انتقال به آخرین خانهٔ انتخابی",
+              duplicate: "تکثیر در مقصد خالی",
+              fill: "ادامهٔ بازه از خانهٔ اول",
+              split: "تقسیم بین خانه‌های متوالی",
+              merge: "ادغام مباحث و تعداد تست",
+              copy: "کپی محتوا بدون لینک و توصیه",
+              paste: "جایگذاری محتوا (" + fa(stack.length) + ")",
+              find: "جایگزینی در درس و مبحث · بدون انتخاب در کل برنامه",
+            }).map(([v, t]) => (
+              <option key={v} value={v}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="row">
+          <input aria-label="جست‌وجو" name="q" placeholder="جست‌وجو" />
+          <input aria-label="جایگزین" name="text" placeholder="جایگزین" />
+        </div>
+        <label>
+          فعالیت
+          <select name="categoryId">
+            <option value="">بدون تغییر</option>
+            {p.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <input aria-label="منبع" name="source" placeholder="منبع" />
+        <input aria-label="اولویت" name="priority" placeholder="اولویت" />
+        <input
+          aria-label="مدت"
+          type="number"
+          min="1"
+          max="360"
+          name="duration"
+          placeholder="دقیقه"
+        />
+      </Form>
+    </details>
+  );
+}

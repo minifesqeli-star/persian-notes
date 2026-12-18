@@ -1,3 +1,5 @@
+import { Batch } from "./Batch";
+import { rectangle, lockedChange } from "../editing";
 import "./studio.css";
 import { TaskPage } from "./Navigation";
 import { askUser, inform } from "./Prompt";
@@ -101,9 +103,21 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
         );
       })
     : [];
-  function change(fn: (x: Plan) => void) {
+  function change(fn: (x: Plan) => void, unlock = false) {
     const next = structuredClone(p);
-    fn(next);
+    try {
+      fn(next);
+      if (!unlock && lockedChange(p, next))
+        throw Error("ابتدا قفل پارت را باز کن");
+      schema.parse(next);
+    } catch (e) {
+      notify(
+        e instanceof Error && e.name === "Error"
+          ? e.message
+          : "اطلاعات پارت معتبر نیست",
+      );
+      return;
+    }
     undo.current = [...undo.current.slice(-39), p];
     redo.current = [];
     set(next);
@@ -511,6 +525,16 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           </div>
         </>
       )}
+      {!preview && (
+        <Batch
+          p={p}
+          keys={selected}
+          change={(f, u) => {
+            change(f, u);
+            choose([]);
+          }}
+        />
+      )}
       <div className={"studioGrid " + (preview ? "" : view)}>
         {!preview && side === "پرونده" && (
           <section className="studioSide">
@@ -676,7 +700,11 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                     });
                                 }}
                                 title={"پارت " + fa(j + 1) + " " + d.caption}
-                                onClick={() => {
+                                onClick={(e) => {
+                                  if (e.shiftKey && selected.length) {
+                                    choose(rectangle(selected[0], k, p));
+                                    return;
+                                  }
                                   select(i);
                                   edit(k);
                                 }}
@@ -690,7 +718,13 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                 </small>
                                 {c ? (
                                   <>
-                                    <b>{c.subject}</b>
+                                    <b>
+                                      {c.locked ? "🔒 " : ""}
+                                      {c.subject}
+                                    </b>
+                                    <small>
+                                      {c.source} {c.pages} {c.testsRange}
+                                    </small>
                                     <span>{c.topic}</span>
                                     <small>
                                       {cat?.label}{" "}
@@ -734,7 +768,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           <Bank plan={p} rows={data.reports} apply={apply} />
           <Form
             save={async (v) => {
-              apply(cell.parse(v));
+              apply(cell.parse({ ...current, ...v }));
             }}
           >
             <label>
@@ -768,6 +802,32 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                 ))}
               </select>
             </label>
+            <details>
+              <summary>جزئیات پارت</summary>
+              {Object.entries({
+                grade: "پایه",
+                chapter: "فصل",
+                source: "منبع",
+                pages: "صفحات",
+                testsRange: "بازه تست",
+                priority: "اولویت",
+                difficulty: "دشواری",
+                instruction: "توصیه مشاور",
+                duration: "مدت به دقیقه",
+              }).map(([k, t]) => (
+                <label key={k}>
+                  {t}
+                  <input
+                    name={k}
+                    type={k === "duration" ? "number" : "text"}
+                    defaultValue={String(current[k as keyof Cell] ?? "")}
+                    maxLength={160}
+                    min={1}
+                    max={360}
+                  />
+                </label>
+              ))}
+            </details>
             <Field
               name="noteUrl"
               label="پیوند جزوهٔ سمپا نوت (دسترسی باید از قبل برقرار باشد)"

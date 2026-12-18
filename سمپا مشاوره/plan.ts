@@ -67,6 +67,19 @@ export const cell = z.object({
     .union([z.number(), z.string().max(40)])
     .transform((v) => String(v))
     .default(""),
+  locked: z.boolean().optional(),
+  source: label.optional(),
+  grade: label.optional(),
+  chapter: label.optional(),
+  pages: label.optional(),
+  testsRange: label.optional(),
+  priority: label.optional(),
+  difficulty: label.optional(),
+  instruction: z.string().max(500).optional(),
+  duration: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(1).max(360).optional(),
+  ),
   isCustomSubject: z.boolean().optional(),
 });
 export type Cell = z.infer<typeof cell>;
@@ -202,7 +215,7 @@ export function sessions(p: Plan) {
               key,
               day,
               part,
-              duration: p.parts[part].duration,
+              duration: c.duration ?? p.parts[part].duration,
               tests: count(c),
             },
           ];
