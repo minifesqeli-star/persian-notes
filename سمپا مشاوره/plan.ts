@@ -223,7 +223,7 @@ export function times(p: Plan, day = -1) {
       return { start: -1, end: -1, range: "شناور · " + duration + " دقیقه" };
     if (!settings && i === 5) m = Math.max(m, minutes(p.eveningStart));
     const start = c?.fixed ? minutes(c.fixed) : m,
-      end = m + duration;
+      end = start + duration;
     m = Math.max(m, end + (settings?.gap ?? p.breakMinutes));
     return { start, end, range: time(start) + " – " + time(end) };
   });

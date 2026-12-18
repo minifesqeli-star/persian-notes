@@ -1,3 +1,4 @@
+import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
 import { Assistant } from "./Assistant";
@@ -91,6 +92,8 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
       innerWidth <= 760 ? "daily" : "grid",
     ),
     [side, panel] = useState("");
+  const hold = useRef<number>(),
+    held = useRef(false);
   const rev = useRef(data.draft?.rev || 0),
     saved = useRef(p),
     undo = useRef<Plan[]>([]),
@@ -119,6 +122,16 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
       fn(next);
       if (!unlock && lockedChange(p, next))
         throw Error("ابتدا قفل پارت را باز کن");
+      if (
+        Object.entries(next.cells).some(([k]) => {
+          const [d, i] = k.split("_").map(Number);
+          return (
+            (!p.cells[k] || (i < limit(p, d) && d < p.weeksCount * 7)) &&
+            (i >= limit(next, d) || d >= 7 * next.weeksCount)
+          );
+        })
+      )
+        throw Error("پارت‌های خارج از محدوده را ابتدا منتقل کن");
       schema.parse(next);
     } catch (e) {
       notify(
@@ -134,7 +147,10 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     statusText("ذخیره نشده");
   }
   function replace(v: Plan) {
-    change((x) => Object.assign(x, v));
+    change((x) => {
+      delete x.days;
+      Object.assign(x, v);
+    });
     select(0);
     choose([]);
   }
@@ -177,7 +193,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                 ? "ذخیره شد"
                 : "قالب ذخیره شد",
           );
-          if (mode !== "draft") await reload();
+          if (mode !== "draft" || data.draft?.due) await reload();
         }
       })
       .catch((e) => statusText(e.message));
@@ -754,12 +770,60 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                               )}
                               <button
                                 disabled={preview}
+                                onPointerDown={(e) => {
+                                  held.current = false;
+                                  if (e.pointerType === "touch") {
+                                    clearTimeout(hold.current);
+                                    hold.current = window.setTimeout(() => {
+                                      held.current = true;
+                                      choose((prev) =>
+                                        prev.includes(k)
+                                          ? prev.filter((t) => t !== k)
+                                          : [...prev, k],
+                                      );
+                                    }, 480);
+                                  }
+                                }}
+                                onPointerCancel={() =>
+                                  clearTimeout(hold.current)
+                                }
+                                onPointerMove={(e) => {
+                                  if (e.pointerType === "touch")
+                                    clearTimeout(hold.current);
+                                }}
+                                onPointerUp={() => clearTimeout(hold.current)}
                                 draggable={!!c && !preview}
                                 onDragStart={(e) =>
                                   e.dataTransfer.setData("text/plain", k)
                                 }
                                 onDragOver={(e) => e.preventDefault()}
                                 onDrop={(e) => {
+                                  const seed = e.dataTransfer.getData(
+                                    "application/x-sampa-fill",
+                                  );
+                                  if (seed && p.cells[seed] && !preview) {
+                                    e.preventDefault();
+                                    const cells = rectangle(seed, k, p);
+                                    if (
+                                      cells[0] !== seed ||
+                                      cells.slice(1).some((t) => p.cells[t])
+                                    )
+                                      return notify(
+                                        "از خانه اول به سمت خانه‌های خالی بعدی بکش",
+                                      );
+                                    change((x) =>
+                                      cells
+                                        .slice(1)
+                                        .forEach(
+                                          (t, index) =>
+                                            (x.cells[t] = advance(
+                                              p.cells[seed],
+                                              index + 1,
+                                            )),
+                                        ),
+                                    );
+                                    return;
+                                  }
                                   const raw = e.dataTransfer.getData(
                                     "application/x-sampa-topic",
                                   );
@@ -786,6 +850,10 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                 }}
                                 title={"پارت " + fa(j + 1) + " " + d.caption}
                                 onClick={(e) => {
+                                  if (held.current && e.detail) {
+                                    held.current = false;
+                                    return;
+                                  }
                                   if (e.shiftKey && selected.length) {
                                     choose(rectangle(selected[0], k, p));
                                     return;
@@ -832,6 +900,19 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                   ""
                                 )}
                               </button>
+                              {c && !preview && !c.locked && (
+                                <span
+                                  className="fillGrip"
+                                  draggable
+                                  title="ادامهٔ بازه با کشیدن به خانه‌های بعد"
+                                  onDragStart={(e) =>
+                                    e.dataTransfer.setData(
+                                      "application/x-sampa-fill",
+                                      k,
+                                    )
+                                  }
+                                />
+                              )}
                             </td>
                           );
                         })
@@ -1189,12 +1270,15 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           {modal === "کپی روز" && (
             <Form
               save={async (v) => {
-                change((x) => copyDay(day, Number(v.target), x));
+                change((x) => {
+                  copyDay(day, Number(v.target), x);
+                  if (v.swap) copyDay(Number(v.target), day, x);
+                });
                 open("");
               }}
             >
               <label>
-                جایگزینی روز مقصد
+                روز مقصد
                 <select name="target">
                   {dates.map((d, i) => (
                     <option value={i} key={i}>
@@ -1202,6 +1286,10 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                     </option>
                   ))}
                 </select>
+              </label>
+              <label>
+                <input type="checkbox" name="swap" />
+                تعویض محتوای دو روز به‌جای کپی
               </label>
             </Form>
           )}

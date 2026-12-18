@@ -1,3 +1,5 @@
+import { latin } from "./quick";
+import { limit } from "./plan";
 import { Plan, Cell, cell, count } from "./plan";
 export const position = (key: string) => key.split("_").map(Number);
 export function rectangle(a: string, b: string, p: Plan) {
@@ -7,7 +9,7 @@ export function rectangle(a: string, b: string, p: Plan) {
   for (let d = Math.min(x, i); d <= Math.max(x, i); d++)
     if (!p.blocked.includes(d))
       for (let n = Math.min(y, j); n <= Math.max(y, j); n++)
-        out.push(d + "_" + n);
+        if (n < limit(p, d)) out.push(d + "_" + n);
   return out;
 }
 export function lockedChange(p: Plan, n: Plan) {
@@ -24,10 +26,15 @@ export function lockedChange(p: Plan, n: Plan) {
 }
 export function advance(c: Cell, step: number) {
   const inc = (s: string) =>
-    s.replace(/(\d+)\s*(تا|-)\s*(\d+)/g, (_, a, sep, b) => {
-      const dx = step * (+b - a + 1);
-      return +a + dx + " تا " + (+b + dx);
-    });
+    latin(s)
+      .replace(/(\d+)\s*(تا|-)\s*(\d+)/g, (_, a, sep, b) => {
+        const dx = step * (+b - a + 1);
+        return +a + dx + " تا " + (+b + dx);
+      })
+      .replace(
+        /(جلسه|گفتار|فصل) (\d+)/g,
+        (_, name, n) => name + " " + (+n + step),
+      );
   return {
     ...c,
     topic: inc(c.topic),
@@ -48,6 +55,7 @@ export function shift(p: Plan, keys: string[], to: string, move: boolean) {
       r < 0 ||
       r >= p.weeksCount * 7 ||
       p.blocked.includes(r) ||
+      j >= limit(p, r) ||
       !p.parts[j] ||
       (p.cells[t] && !(move && keys.includes(t)))
     )
@@ -74,10 +82,27 @@ export function splitMerge(p: Plan, keys: string[], split: boolean) {
     if (rest.some((k) => p.cells[k]))
       throw Error("بعد از پارت اول خانه‌های خالی انتخاب کن");
     const total = count(c);
+    const duration = c.duration || p.parts[position(a)[1]].duration;
+    if (duration < keys.length) throw Error("مدت برای تقسیم کافی نیست");
+    const range = latin(c.testsRange || "")
+      .match(/\d+/g)
+      ?.map(Number);
+    const size = Math.floor(total / keys.length),
+      extra = total % keys.length;
+    const start = (i: number) =>
+      (range?.[0] || 1) + i * size + Math.min(i, extra);
     keys.forEach(
       (k, i) =>
         (p.cells[k] = {
           ...c,
+          fixed: i ? "" : c.fixed,
+          duration:
+            Math.floor(duration / keys.length) +
+            (i < duration % keys.length ? 1 : 0),
+          testsRange:
+            range?.length === 2 && start(i + 1) > start(i)
+              ? start(i) + " تا " + (start(i + 1) - 1)
+              : "",
           topic: c.topic + " · بخش " + (i + 1),
           testCount: String(
             Math.floor(total / keys.length) + (i < total % keys.length ? 1 : 0),
@@ -89,6 +114,14 @@ export function splitMerge(p: Plan, keys: string[], split: boolean) {
       throw Error("درس همهٔ پارت‌ها باید یکسان باشد");
     p.cells[a] = {
       ...c,
+      duration: keys.reduce(
+        (n, k) => n + (p.cells[k].duration || p.parts[position(k)[1]].duration),
+        0,
+      ),
+      testsRange: keys
+        .map((k) => p.cells[k].testsRange)
+        .filter(Boolean)
+        .join("، "),
       topic: keys.map((k) => p.cells[k].topic).join("، "),
       testCount: String(keys.reduce((n, k) => n + count(p.cells[k]), 0)),
     };

@@ -1,3 +1,4 @@
+import { reportFor } from "../revisions";
 import { useEffect, useState } from "react";
 import { warnings } from "../quality";
 import { Plan, sessions, when } from "../plan";
@@ -21,7 +22,9 @@ export function Quality({
       (w) => !ignored.includes(w.key + w.reason),
     );
   const old = data.current ? sessions(data.current.plan) : [];
-  const actual = data.reports.filter((r) => r.version === data.current?._id);
+  const actual = old.flatMap(
+    (t) => reportFor(data.reports, data.current!, t.key) ?? [],
+  );
   const subjects = [
     ...new Set(
       [...old, ...tasks, ...actual].map((t) => t.subject).filter(Boolean),

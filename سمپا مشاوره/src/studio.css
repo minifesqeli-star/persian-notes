@@ -136,3 +136,32 @@
     max-width: 140px;
   }
 }
+@media (pointer: fine) {
+  .planner .sheet td {
+    position: relative;
+  }
+  .fillGrip {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--card);
+    border-radius: 4px;
+    background: var(--accent);
+    cursor: crosshair;
+    opacity: 0;
+  }
+  .sheet td:hover .fillGrip {
+    opacity: 1;
+  }
+}
+@media print {
+  .planner > .studioGrid {
+    display: block;
+    width: 100%;
+  }
+  .planner > .studioGrid .tableBox {
+    overflow: visible;
+  }
+}

@@ -1,4 +1,4 @@
-import { Plan, Cell, cell } from "../plan";
+import { limit, Plan, Cell, cell } from "../plan";
 import { advance, shift, splitMerge } from "../editing";
 import { fa, Form } from "./ui";
 let stack: Cell[] = [];
@@ -32,6 +32,9 @@ export function Batch({
               .map((c) => ({
                 ...c,
                 locked: false,
+                chain: undefined,
+                reviewOf: undefined,
+                offsets: undefined,
                 noteUrl: "",
                 instruction: "",
                 exercise: "",
@@ -42,6 +45,18 @@ export function Batch({
             return;
           }
           change((x) => {
+            if (v.op === "insert") {
+              if (keys.length !== 1) throw Error("یک خانه برای درج انتخاب کن");
+              const [d, j] = keys[0].split("_").map(Number);
+              let end = j;
+              while (end < limit(p, d) && p.cells[d + "_" + end]) end++;
+              if (end === limit(p, d))
+                throw Error("بعد از این خانه فضای خالی نیست");
+              for (let i = end; i > j; i--)
+                x.cells[d + "_" + i] = p.cells[d + "_" + (i - 1)];
+              delete x.cells[keys[0]];
+              return;
+            }
             if (["move", "duplicate"].includes(v.op)) {
               if (keys.length < 2) throw Error("مقصد را آخر انتخاب کن");
               return shift(x, keys.slice(0, -1), keys.at(-1)!, v.op === "move");
@@ -61,7 +76,19 @@ export function Batch({
             if (v.op === "find" && !v.q) throw Error("عبارت جست‌وجو را بنویس");
             selected.forEach((k, i) => {
               const c = x.cells[k];
-              if (v.op === "paste") x.cells[k] = stack[i % stack.length];
+              if (["paste", "time", "content"].includes(v.op)) {
+                const source = stack[i % stack.length];
+                if (!source) throw Error("ابتدا کپی کن");
+                const timing = v.op === "content" ? c : source;
+                if (v.op === "time" && !c)
+                  throw Error("برای انتقال ساعت یک پارت پر انتخاب کن");
+                x.cells[k] = {
+                  ...(v.op === "time" ? c : source),
+                  duration: timing?.duration,
+                  fixed: timing?.fixed,
+                  floating: timing?.floating,
+                };
+              }
               if (v.op === "fill" && first && i) x.cells[k] = advance(first, i);
               if (!c) return;
               if (v.op === "lock" || v.op === "unlock")
@@ -92,6 +119,9 @@ export function Batch({
               update: "تغییر ویژگی‌های پرشده",
               lock: "قفل",
               unlock: "باز کردن قفل",
+              insert: "درج جای خالی قبل از پارت",
+              time: "چسباندن فقط ساعت و مدت",
+              content: "چسباندن فقط محتوا",
               swap: "تعویض دو خانه",
               move: "انتقال به آخرین خانهٔ انتخابی",
               duplicate: "تکثیر در مقصد خالی",

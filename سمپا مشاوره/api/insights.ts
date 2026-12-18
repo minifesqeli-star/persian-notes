@@ -37,23 +37,48 @@ export const pulse = handle(async (req: Req, res) => {
     .aggregate([
       { $match: coach ? { coach: uid } : { student: uid } },
       { $project: { name: 1, student: 1, coach: 1 } },
-      join("versions", "plans", [...recent, { $project: { at: 1, plan: 1 } }]),
+      join("versions", "plans", [
+        ...recent,
+        { $project: { at: 1, plan: 1, inherited: 1 } },
+      ]),
       { $set: { version: { $toString: { $first: "$plans._id" } } } },
       {
         $lookup: {
           from: "consult_reports",
           as: "reports",
-          let: { version: "$version", sid: "$student", cid: "$coach" },
+          let: {
+            refs: {
+              $objectToArray: { $ifNull: [{ $first: "$plans.inherited" }, {}] },
+            },
+            version: "$version",
+            sid: "$student",
+            cid: "$coach",
+          },
           pipeline: [
             {
               $match: {
                 $expr: {
                   $and: [
-                    { $eq: ["$version", "$$version"] },
+                    {
+                      $or: [
+                        { $eq: ["$version", "$$version"] },
+                        { $in: [{ k: "$key", v: "$version" }, "$$refs"] },
+                      ],
+                    },
                     { $eq: ["$student", "$$sid"] },
                     { $eq: ["$coach", "$$cid"] },
                   ],
                 },
+              },
+            },
+            { $set: { current: { $eq: ["$version", "$$version"] } } },
+            { $sort: { current: -1 } },
+            {
+              $group: {
+                _id: "$key",
+                key: { $first: "$key" },
+                done: { $first: "$done" },
+                at: { $first: "$at" },
               },
             },
             {

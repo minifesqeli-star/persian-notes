@@ -258,7 +258,11 @@ test("registration, counselor assignment and isolation", async (t) => {
   );
   const pulse = (await coach.get("pulse").expect(200)).body;
   assert.equal(pulse[0].student, student.id);
-  assert.equal(pulse[0].pending, 1);
+  assert.equal(pulse[0].pending, 0);
+  assert.equal(
+    (await student.get(base)).body.current.inherited["0_0"],
+    record.current._id,
+  );
   // Pair isolation, bulk operations and media
   const limited = {
     email: "coach@example.org",
@@ -357,6 +361,24 @@ test("registration, counselor assignment and isolation", async (t) => {
     .expect(200);
   assert.equal((await student.get("service")).body[0].result, "بررسی شد");
   assert.ok(office.logs.length);
+  const { publishDue } = await import("../api/study");
+  const due = new Date(Date.now() + 3600000).toISOString();
+  const draft = (await coach.get(base)).body.draft;
+  await coach
+    .post(base + "/plan", { ...payload, rev: draft.rev, due, reason: "اصلاح" })
+    .expect(200);
+  const before = (await student.get(base)).body.current._id;
+  await publishDue();
+  assert.equal((await student.get(base)).body.current._id, before);
+  await db("drafts").updateOne(
+    { student: student.id },
+    { $set: { due: new Date(1) } },
+  );
+  await Promise.all([publishDue(), publishDue()]);
+  const scheduled = (await student.get(base)).body.current;
+  assert.notEqual(scheduled._id, before);
+  assert.equal(scheduled.reason, "اصلاح");
+  assert.equal(await db("versions").countDocuments({ reason: "اصلاح" }), 1);
   // Two independent identities are linked only after a signed, short-lived proof.
   const jwt = (await import("jsonwebtoken")).default;
   process.env.SAMPA_BRIDGE_SECRET = randomUUID() + randomUUID();

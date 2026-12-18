@@ -126,3 +126,8 @@ test("calendar uses Tehran local time and floating dates without sensitive ident
   assert.match(ics, /VALUE=DATE:20250322/);
   assert.ok(!ics.includes("private"));
 });
+test("fixed end follows its own start", () => {
+  const p = blank();
+  p.cells["0_0"] = cell.parse({ fixed: "16:00", duration: 45, subject: "a" });
+  assert.equal(times(p, 0)[0].end, 1005);
+});

@@ -96,7 +96,9 @@ export async function dailyPdf(p: Plan, mode: number, url: string) {
       }
       await line(
         "□  " +
+          "\u2066" +
           times(p, d)[t.part].range +
+          "\u2069" +
           "   " +
           t.subject +
           "   " +
@@ -110,7 +112,7 @@ export async function dailyPdf(p: Plan, mode: number, url: string) {
           t.source,
           t.pages && "صفحه " + t.pages,
           t.testsRange && "تست " + t.testsRange,
-          t.testCount && t.testCount + " تست",
+          !t.testsRange && t.testCount && t.testCount + " تست",
           t.instruction,
           t.exercise,
         ]
