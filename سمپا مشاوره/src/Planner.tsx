@@ -1,3 +1,4 @@
+import { Quality, Evidence } from "./Quality";
 import { Reviews } from "./Reviews";
 import { latin } from "../quick";
 import { scheduleReviews } from "../scheduling";
@@ -409,6 +410,18 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           ))}
           <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
         </details>
+      )}
+      {!preview && (
+        <Quality
+          p={p}
+          data={data}
+          s={s}
+          jump={(k) => {
+            choose([]);
+            select(+k.split("_")[0]);
+            edit(k);
+          }}
+        />
       )}
       {publishable(p) && (
         <small className="plannerHint">{publishable(p)}</small>
@@ -828,6 +841,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             rows={data.reports}
             apply={apply}
           />
+          <Evidence s={s} data={data} subject={current.subject} />
           <Quick books={books} subjects={subjects} fill={fill} />
           <Form
             key={JSON.stringify(current)}

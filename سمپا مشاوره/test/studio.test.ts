@@ -71,3 +71,13 @@ test("review links are idempotent and out-of-range reminders stay pending", () =
   assert.equal(reviewQueue(q).length, 1);
   assert.equal(sessions(scheduleReviews(q, 100)).length, 3);
 });
+import { warnings } from "../quality";
+test("capacity, heavy blocks and overlapping ranges", () => {
+  const p = blank();
+  for (let i = 0; i < 3; i++)
+    p.cells["0_" + i] = cell.parse({
+      subject: "ریاضی",
+      testsRange: i ? "۲ تا ۸" : "1 تا 4",
+    });
+  assert.equal(warnings(p, 100, []).length, 4);
+});
