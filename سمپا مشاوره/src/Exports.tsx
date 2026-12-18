@@ -25,7 +25,7 @@ export function Exports({ p }: { p: Plan }) {
             try {
               await navigator.clipboard.writeText(programLink);
               inform("لینک برنامه کپی شد");
-            } catch {
+            } catch (e) {
               inform(programLink);
             }
           }}
@@ -42,7 +42,7 @@ export function Exports({ p }: { p: Plan }) {
         >
           تقویم Google و Apple · ICS
         </button>
-        {["روزانه عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
+        {["عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
           <button
             key={i}
             disabled={busy}
@@ -50,12 +50,9 @@ export function Exports({ p }: { p: Plan }) {
               set(true);
               try {
                 const { dailyPdf } = await import("./dailyPdf");
-                download(
-                  await dailyPdf(p, i, programLink),
-                  "sampa-" + i + ".pdf",
-                );
-              } catch {
-                inform("ساخت فایل ممکن نشد");
+                download(await dailyPdf(p, i), "sampa-" + i + ".pdf");
+              } catch (e) {
+                inform(e instanceof Error ? e.message : "ساخت فایل ممکن نشد");
               } finally {
                 set(false);
               }

@@ -1,31 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blank } from "../plan";
-import { gridPages } from "../src/planPdf";
-test("every visible part appears once per week in balanced PDF pages", () => {
-  for (const weeksCount of [1, 2] as const)
-    for (let n = 1; n <= 14; n++) {
-      const p = {
-        ...blank(),
-        weeksCount,
-        parts: Array.from({ length: n }, (_, i) => ({
-          duration: 45,
-          id: "p" + i,
-        })),
-      };
-      const pages = gridPages(p);
-      assert.equal(pages.length, weeksCount * Math.ceil(n / 7));
-      for (let i = 0; i < weeksCount; i++) {
-        const parts = pages
-          .filter((page) => page.week === i)
-          .flatMap(({ from, to }) =>
-            Array.from({ length: to - from }, (_, j) => j + from),
-          );
-        assert.deepEqual(
-          parts,
-          p.parts.map((_, j) => j),
-        );
-      }
-      assert.ok(pages.every((v) => v.to - v.from <= 7));
-    }
+import { printDays } from "../src/planPdf";
+import { newWeek, blank, setGoals, cell } from "../plan";
+test("single-sheet model includes goals and 196 distinct tasks in day order without empty placeholders", () => {
+  const p = newWeek();
+  setGoals(p, 0, "اول\nدوم");
+  assert.deepEqual(printDays(p)[0].entries, ["□  اول", "□  دوم"]);
+  assert.equal(printDays(p)[1].entries.length, 0);
+  p.parts = Array.from({ length: 14 }, (_, i) => ({
+    id: String(i),
+    duration: 35,
+  }));
+  p.weeksCount = 2;
+  for (let d = 0; d < 14; d++)
+    for (let j = 0; j < 14; j++)
+      p.cells[d + "_" + j] = cell.parse({
+        subject: "زیست",
+        topic: "درس " + d + "-" + j,
+      });
+  const days = printDays(p);
+  assert.equal(days.length, 14);
+  assert.equal(days.flatMap((d) => d.entries).length, 198);
+  assert.equal(new Set(days.flatMap((d) => d.entries)).size, 198);
 });

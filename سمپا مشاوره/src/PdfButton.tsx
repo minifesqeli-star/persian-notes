@@ -22,8 +22,8 @@ export function PdfButton({ plan }: { plan: Plan }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    } catch {
-      fail("دانلود PDF انجام نشد. دوباره تلاش کن.");
+    } catch (e) {
+      fail(e instanceof Error ? e.message : "دانلود PDF انجام نشد.");
     } finally {
       set(0);
     }

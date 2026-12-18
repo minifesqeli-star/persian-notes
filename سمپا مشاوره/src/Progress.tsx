@@ -1,5 +1,5 @@
 import { Report, Context } from "./types";
-import { sessions } from "../plan";
+import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
 import { useRef } from "react";
 export function metrics(rows: Report[], now = Date.now()) {
