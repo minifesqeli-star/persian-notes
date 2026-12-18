@@ -12,6 +12,7 @@ import { study, indexes } from "./study";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { ratings } from "../src/types";
 import auth from "../../server/src/routes/auth.js";
 import { User } from "../../server/src/models/User.js";
 import { publicInput } from "../../server/src/middleware/publicInput.js";
@@ -115,6 +116,22 @@ const profile = z.object({
   school: text.max(140).optional(),
   average: text.max(20).optional(),
   weekly: z.coerce.number().int().min(0).max(168).optional(),
+  dailyMinutes: z.number().int().min(0).max(1440).optional(),
+  subjects: z
+    .array(
+      z.object({
+        subject: text.max(80).min(1),
+        rating: z.enum(ratings).or(z.literal("")),
+        strong: text.max(400),
+        weak: text.max(400),
+      }),
+    )
+    .max(20)
+    .optional(),
+  books: text.max(500).optional(),
+  courses: text.max(500).optional(),
+  exams: text.max(500).optional(),
+  examResult: text.max(500).optional(),
   resources: text,
   availability: text,
   level: text,
@@ -126,6 +143,10 @@ app.post(
   handle(async (req: Req, res) => {
     const student = req.user!.id,
       p = profile.parse(req.body);
+    // Keep planner, analytics and advisor totals in weekly hours for older clients.
+    if (p.dailyMinutes !== undefined) p.weekly = (p.dailyMinutes * 7) / 60;
+    else if (p.weekly !== undefined)
+      p.dailyMinutes = Math.round((p.weekly * 60) / 7);
     if (await db("coaches").findOne({ uid: student }))
       throw new ApiError(409, "حساب مشاور است.");
     const user = await User.findById(student).select("name");

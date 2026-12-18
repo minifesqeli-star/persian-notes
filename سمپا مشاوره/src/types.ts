@@ -9,7 +9,26 @@ export type Coach = {
   active: boolean;
   email: string;
 };
+export const ratings = [
+  "شروع نکرده‌ام",
+  "نیاز به تمرین",
+  "متوسط",
+  "خوب",
+  "مسلط",
+] as const;
+export type SubjectReview = {
+  subject: string;
+  rating: (typeof ratings)[number] | "";
+  strong: string;
+  weak: string;
+};
 export type Student = {
+  dailyMinutes?: number;
+  subjects?: SubjectReview[];
+  books?: string;
+  courses?: string;
+  exams?: string;
+  examResult?: string;
   closed?: boolean;
   ai?: boolean;
   school?: string;

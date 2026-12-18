@@ -58,7 +58,34 @@ test("registration, counselor assignment and isolation", async (t) => {
       coach: other.id,
     })
     .expect(200);
-  assert.equal((await student.get("desk")).body.cases[0].coach, "");
+  const legacy = (await student.get("desk")).body.cases[0];
+  assert.equal(legacy.coach, "");
+  const intake = {
+    ...legacy,
+    weekly: 42,
+    level: "متن قبلی",
+    resources: "منبع قبلی",
+  };
+  await student.post("profile", intake).expect(200);
+  assert.equal((await student.get("desk")).body.cases[0].dailyMinutes, 360);
+  await student.post("profile", { ...intake, dailyMinutes: 1441 }).expect(400);
+  const subjects = [
+    { subject: "ریاضی", rating: "خوب", strong: "تابع", weak: "حد" },
+  ];
+  await student
+    .post("profile", {
+      ...intake,
+      dailyMinutes: 270,
+      subjects,
+      books: "کتاب تست",
+      exams: "قلم‌چی",
+    })
+    .expect(200);
+  const updated = (await student.get("desk")).body.cases[0];
+  assert.equal(updated.weekly, 31.5);
+  assert.deepEqual(updated.subjects, subjects);
+  assert.equal(updated.level, intake.level);
+  assert.equal(updated.exams, "قلم‌چی");
   await manager
     .post("admin/assign", { student: student.id, coach: coach.id })
     .expect(200);

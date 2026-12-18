@@ -17,8 +17,7 @@ import {
 import { metrics } from "./Progress";
 import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
-import { Bridge } from "./Bridge";
-import { Requests } from "./Office";
+import { Profile, StudyDetails, dailyLabel } from "./Profile";
 import { useLive, Attachment, Media } from "./Chat";
 import { Progress } from "./Progress";
 import { ReportFields, useClock } from "./Focus";
@@ -517,98 +516,6 @@ function Roster({
     </section>
   );
 }
-function Profile({ s, saved }: { s?: Student; saved: () => Promise<void> }) {
-  const [coaches, set] = useState<Coach[]>([]);
-  useEffect(() => {
-    api("coaches")
-      .then(set)
-      .catch(() => set([]));
-  }, []);
-  return (
-    <div className="panel stack profileForm">
-      <PageIntro
-        title={s ? "پروندهٔ من" : "درخواست مشاوره"}
-        icon={UserRoundedIcon}
-        hint="پایه و هدفت را بنویس تا مشاور برنامه را متناسب با زمان آزادت تنظیم کند."
-      />
-      <Bridge />
-      {s && <Requests />}
-      <Form
-        label={s ? "ذخیره تغییرات" : "ثبت درخواست"}
-        save={async (v) => {
-          await api("profile", { ...v, consent: true });
-          await saved();
-        }}
-      >
-        <div className="pair">
-          <Field name="grade" label="پایه و رشته" value={s?.grade} />
-          <Field name="goal" label="هدف و سال کنکور" value={s?.goal} />
-        </div>
-        <div className="pair">
-          <Field optional name="school" label="مدرسه" value={s?.school} />
-          <Field
-            optional
-            name="average"
-            label="معدل"
-            value={s?.average}
-            max={20}
-          />
-        </div>
-        <Field
-          type="number"
-          optional
-          name="weekly"
-          label="هدف ساعت مطالعه در هفته"
-          value={s?.weekly}
-        />
-        <Field
-          name="level"
-          label="سطح درس‌ها، نقاط قوت و ضعف"
-          type="area"
-          value={s?.level}
-          optional
-        />
-        <Field
-          name="resources"
-          label="منابع و آزمون‌ها"
-          value={s?.resources}
-          optional
-        />
-        <Field
-          name="availability"
-          label="ساعت‌های آزاد، مدرسه و کلاس"
-          value={s?.availability}
-          type="area"
-          optional
-        />
-        <label>
-          مشاور پیشنهادی
-          <select
-            key={coaches.length}
-            name="preferred"
-            defaultValue={
-              s?.preferred || sessionStorage.getItem("preferred") || ""
-            }
-          >
-            <option value="">انتخاب توسط مجموعه</option>
-            {coaches.map((c) => (
-              <option value={c.uid} key={c.uid}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="row">
-          <input type="checkbox" required />
-          <a target="_blank" rel="noopener" href="/privacy.html">
-            حریم خصوصی
-          </a>
-          با دسترسی مشاور تعیین‌شده به این پرونده و گزارش‌های درسی موافقم.
-        </label>
-      </Form>
-    </div>
-  );
-}
 type Props = Pick<Context, "coach" | "s" | "notify" | "name"> & {
   page: string;
   go: (p: string) => void;
@@ -748,10 +655,10 @@ function Case(props: Props) {
         <details className="panel">
           <summary>مشخصات و محدودیت‌ها</summary>
           <p>
-            {s.school} • معدل {s.average || "ثبت نشده"} • هدف هفتگی{" "}
-            {fa(s.weekly || 0)} ساعت
+            {s.school} • معدل {s.average || "ثبت نشده"} • هدف روزانه{" "}
+            {dailyLabel(s)}
           </p>
-          <p>سطح درس‌ها • {s.level}</p>
+          <StudyDetails data={s} />
           <p>
             اشتراک •{" "}
             {data.expires ? stamp(data.expires) : "بدون اشتراک مالی فعال"}
@@ -762,7 +669,6 @@ function Case(props: Props) {
               {stamp(data.noteSync!)}
             </p>
           )}
-          <p>منابع • {s.resources}</p>
           <p>زمان آزاد • {s.availability}</p>
         </details>
       )}

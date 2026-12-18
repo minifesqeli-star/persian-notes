@@ -1,0 +1,149 @@
+.profileForm .profileSteps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+}
+.profileSteps button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  background: none;
+  padding: 4px 0;
+  position: relative;
+  font-size: 0.86rem;
+}
+.profileSteps button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  right: calc(50% + 21px);
+  width: calc(100% - 42px);
+  height: 2px;
+  background: var(--line);
+}
+.profileSteps span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--accent);
+}
+.profileSteps [aria-current] {
+  color: var(--accent);
+}
+.profileSteps [aria-current] span {
+  color: white;
+  background: var(--action);
+  box-shadow: 0 0 0 4px var(--soft);
+}
+.profileSteps button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.profileSteps button:disabled span {
+  background: var(--bg);
+  color: inherit;
+}
+.profileForm form h3 {
+  margin: 0;
+  scroll-margin-block-start: 13rem;
+  outline: none;
+}
+.profileForm form h3 small {
+  display: block;
+  color: var(--accent);
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}
+.profileForm form > small,
+.profileForm .stack > small {
+  color: var(--muted);
+  line-height: 1.9;
+}
+.profileForm .timePair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.profileChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.profileChoices button {
+  flex: 1;
+  padding: 6px;
+  font-size: 0.81rem;
+  white-space: nowrap;
+}
+.profileChoices [aria-pressed="true"] {
+  background: var(--action);
+  color: white;
+}
+.profileForm .subjectEntry {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-inline-size: 0;
+}
+.subjectEntry legend {
+  font-weight: bold;
+  padding: 0 0 0 12px;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.subjectEntry button.ghost {
+  justify-self: end;
+}
+.profileReview {
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 16px;
+  line-height: 2;
+  font-size: 0.92rem;
+}
+.studyDetails > div {
+  border-top: 1px solid var(--line);
+  padding-block: 8px;
+  white-space: pre-line;
+}
+.profileForm .profileConsent {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.9;
+}
+.profileConsent input {
+  flex-shrink: 0;
+}
+.profileActions {
+  display: flex;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.profileActions .primary {
+  margin-inline-start: auto;
+  min-width: 145px;
+}
+@media (max-width: 600px) {
+  .profileForm.panel {
+    padding: 16px;
+  }
+  .profileForm .pair:not(.timePair) {
+    grid-template-columns: 1fr;
+  }
+  .profileSteps button {
+    font-size: 0.76rem;
+  }
+  .profileActions button {
+    padding-inline: 10px;
+  }
+  .profileActions .primary {
+    flex: 1;
+    min-width: 0;
+  }
+  .profileForm form h3 {
+    font-size: 1.05rem;
+  }
+}
