@@ -730,7 +730,15 @@ export default function AuthPage({
                   : "پنل سمپا مشاوره"}
             </span>
           </div>
-          <section className="auth-pane">
+          <section
+            className={
+              "auth-pane" +
+              (screen === "reset" ? " auth-pane-reset" : "") +
+              (screen === "signup" && step === "verify"
+                ? " auth-pane-verify"
+                : "")
+            }
+          >
             <h1
               aria-live="polite"
               className={screen === "signup" ? "auth-title-center" : undefined}

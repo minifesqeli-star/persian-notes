@@ -6,6 +6,7 @@ import {
   serial,
   when,
   dayString,
+  faDayString,
   sessions,
 } from "../plan";
 import { distribute, volume } from "../scheduling";
@@ -68,7 +69,7 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
             <input
               required
               name="date"
-              defaultValue={dayString(when(p.startDate, p.weeksCount * 7))}
+              defaultValue={faDayString(when(p.startDate, p.weeksCount * 7))}
             />
           </label>
           <label>

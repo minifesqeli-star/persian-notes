@@ -25,6 +25,8 @@ export function today() {
   return { year, month, day };
 }
 export const serial = (d: Day) => jalali.j2d(d.year, d.month, d.day);
+const persian = (v: string | number) =>
+  String(v).replace(/[0-9]/g, (n) => "۰۱۲۳۴۵۶۷۸۹"[+n]);
 export function when(d: Day, i = 0) {
   const n = serial(d) + i,
     { jy, jm, jd } = jalali.d2j(n);
@@ -37,9 +39,9 @@ export function when(d: Day, i = 0) {
         n % 7
       ] +
       " " +
-      jm +
+      persian(jm) +
       "/" +
-      jd,
+      persian(jd),
   };
 }
 export function parseDate(s: string) {
@@ -51,6 +53,7 @@ export function parseDate(s: string) {
   return date.parse({ year, month, day });
 }
 export const dayString = (d: Day) => [d.year, d.month, d.day].join("/");
+export const faDayString = (d: Day) => persian(dayString(d));
 export const cell = z.object({
   subject: label.default(""),
   noteUrl: z

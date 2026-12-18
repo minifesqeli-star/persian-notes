@@ -37,6 +37,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   blank,
   dayString,
+  faDayString,
   serial,
   today,
   parseDate,
@@ -1431,7 +1432,7 @@ export function Planner({
               <Field
                 name="date"
                 label="تاریخ شمسی این روز"
-                value={dayString(dates[day])}
+                value={faDayString(dates[day])}
               />
             </Form>
           )}
@@ -1640,7 +1641,7 @@ function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
       <Field
         name="date"
         label="تاریخ شمسی (شروع از شنبهٔ هفتهٔ انتخابی)"
-        value={dayString(p.startDate)}
+        value={faDayString(p.startDate)}
       />
       <label>
         طول برنامه

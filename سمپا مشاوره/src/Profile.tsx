@@ -4,24 +4,24 @@ import {
   AltArrowLeftIcon,
   AltArrowRightIcon,
   CheckCircleIcon,
+  ClockCircleIcon,
+  CalendarDateIcon,
 } from "@solar-icons/react/bold-duotone";
 import { api, digits, fa } from "./ui";
 import { PageIntro } from "./Experience";
 import { Bridge } from "./Bridge";
 import { Requests } from "./Office";
-import { Coach, Student, SubjectReview, ratings } from "./types";
+import { Coach, Student } from "./types";
 import "./profile.css";
 
-const steps = ["هدف", "زمان", "درس‌ها", "منابع", "تأیید"];
+const steps = ["هدف", "زمان", "منابع", "تأیید"];
 const titles = [
   "برای چه هدفی درس می‌خونی؟",
   "روزت رو چطور می‌گذرونی؟",
-  "توی هر درس کجای کاری؟",
   "با چه منابعی درس می‌خونی؟",
   "اطلاعاتت رو مرور کن",
 ];
 const resources = [
-  ["books", "کتاب‌ها و جزوه‌ها", "مثلاً زیست خیلی سبز و جزوهٔ دبیر شیمی"],
   ["courses", "کلاس‌ها و دوره‌ها", "مثلاً کلاس آنلاین فیزیک، دو جلسه در هفته"],
   ["exams", "آزمون‌های آزمایشی", "مثلاً قلم‌چی، هر دو هفته یک بار"],
   ["examResult", "نتیجهٔ آخرین آزمون", "مثلاً تراز ۵۸۰۰، زیست ۶۰٪ و شیمی ۴۵٪"],
@@ -40,6 +40,15 @@ export function dailyLabel(s: Partial<Student>) {
       .join(" و ") || "تعیین نشده"
   );
 }
+export function weeklyLabel(s: Partial<Student>) {
+  const total = minutes(s) * 7;
+  const h = Math.floor(total / 60);
+  return (
+    [h && fa(h) + " ساعت", total % 60 && fa(total % 60) + " دقیقه"]
+      .filter(Boolean)
+      .join(" و ") || "تعیین نشده"
+  );
+}
 export function StudyDetails({ data }: { data: Partial<Student> }) {
   return (
     <div className="studyDetails">
@@ -53,6 +62,7 @@ export function StudyDetails({ data }: { data: Partial<Student> }) {
         </div>
       ))}
       {data.level && <div>توضیحات درسی · {data.level}</div>}
+      {data.books && <div>کتاب‌ها و جزوه‌ها · {data.books}</div>}
       {resources.map(
         ([name, label]) =>
           data[name] && (
@@ -65,12 +75,6 @@ export function StudyDetails({ data }: { data: Partial<Student> }) {
     </div>
   );
 }
-const emptySubject: SubjectReview = {
-  subject: "",
-  rating: "",
-  strong: "",
-  weak: "",
-};
 const normalize = (value: string) =>
   digits(value).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632));
 export function Profile({
@@ -81,7 +85,7 @@ export function Profile({
   saved: () => Promise<void>;
 }) {
   const [step, setStep] = useState(0),
-    [visited, visit] = useState(s ? 4 : 0);
+    [visited, visit] = useState(s ? 3 : 0);
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
@@ -101,9 +105,6 @@ export function Profile({
     exams: s?.exams || "",
     examResult: s?.examResult || "",
   });
-  const [subjects, change] = useState<SubjectReview[]>(
-    s?.subjects?.length ? s.subjects : [emptySubject],
-  );
   const [hours, setHours] = useState(
     minutes(s) ? String(Math.floor(minutes(s) / 60)) : "",
   );
@@ -117,9 +118,9 @@ export function Profile({
     /^\d{0,2}$/.test(mins) &&
     Number(mins) < 60 &&
     dailyMinutes <= 1440;
-  const rows = subjects.filter((row) =>
-    Object.values(row).some((x) => x.trim()),
-  );
+  const rows =
+    s?.subjects?.filter((row) => Object.values(row).some((x) => x.trim())) ??
+    [];
   useEffect(() => {
     api("coaches")
       .then(setCoaches)
@@ -140,16 +141,13 @@ export function Profile({
         ? 0
         : !validTime
           ? 1
-          : rows.some((r) => !r.subject.trim())
-            ? 2
-            : -1;
+          : -1;
     if (issue >= 0 && issue < n) {
       go(issue);
       fail(
         [
           "پایه و هدف رو بنویس.",
           "زمان روزانه باید بین صفر و ۲۴ ساعت و دقیقه کمتر از ۶۰ باشه.",
-          "برای هر درسی که توضیح دادی، نام درس رو هم بنویس.",
         ][issue],
       );
       return false;
@@ -177,9 +175,6 @@ export function Profile({
       </label>
     );
   }
-  function update(i: number, patch: Partial<SubjectReview>) {
-    change(subjects.map((row, j) => (j === i ? { ...row, ...patch } : row)));
-  }
   return (
     <div className="panel stack profileForm">
       <PageIntro
@@ -196,6 +191,7 @@ export function Profile({
           <button
             type="button"
             key={label}
+            className={i < step ? "done" : undefined}
             disabled={i > visited || busy}
             aria-current={step === i ? "step" : undefined}
             onClick={() => {
@@ -212,7 +208,7 @@ export function Profile({
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy || !check(step + 1)) return;
-          if (step < 4) {
+          if (step < 3) {
             go(step + 1);
             return;
           }
@@ -235,7 +231,6 @@ export function Profile({
         }}
       >
         <h3 ref={title} tabIndex={-1} aria-live="polite">
-          <small>مرحلهٔ {fa(step + 1)} از ۵</small>
           {titles[step]}
         </h3>
         {step === 0 && (
@@ -257,33 +252,34 @@ export function Profile({
           </>
         )}
         {step === 1 && (
-          <>
-            <div className="stack">
-              <b>هدف مطالعهٔ روزانه (اختیاری)</b>
-              <small>زمان مطالعهٔ شخصی رو بدون ساعت مدرسه و کلاس وارد کن.</small>
-              <div className="pair timePair">
-                {(
-                  [
-                    ["ساعت", hours, setHours],
-                    ["دقیقه", mins, setMins],
-                  ] as const
-                ).map(([label, value, edit], i) => (
-                  <label key={label}>
-                    {label}
-                    <input
-                      name={i ? "minutes" : "hours"}
-                      inputMode="numeric"
-                      maxLength={2}
-                      placeholder="۰"
-                      value={value}
-                      onChange={(e) => {
-                        edit(normalize(e.target.value));
-                        fail("");
-                      }}
-                    />
-                  </label>
-                ))}
+          <div className="stack timeStep">
+            <div className="timeSummary">
+              <div>
+                <span className="timeSummaryIcon">
+                  <ClockCircleIcon />
+                </span>
+                <small>هدف مطالعهٔ روزانه</small>
+                <b>
+                  {dailyMinutes ? dailyLabel({ dailyMinutes }) : "تعیین نشده"}
+                </b>
               </div>
+              <div>
+                <span className="timeSummaryIcon">
+                  <CalendarDateIcon />
+                </span>
+                <small>جمع هفتگی</small>
+                <b>
+                  {dailyMinutes
+                    ? weeklyLabel({ dailyMinutes })
+                    : "تعیین نشده"}
+                </b>
+              </div>
+            </div>
+            <div className="stack timeGoal">
+              <label htmlFor="profileHours">هدف مطالعهٔ روزانه (اختیاری)</label>
+              <small>
+                زمان مطالعهٔ شخصی رو بدون ساعت مدرسه و کلاس وارد کن.
+              </small>
               <div className="profileChoices">
                 {[2, 4, 6, 8].map((n) => (
                   <button
@@ -296,9 +292,41 @@ export function Profile({
                       fail("");
                     }}
                   >
-                    {fa(n)} ساعت
+                    <b>{fa(n)}</b>
+                    <span>ساعت</span>
                   </button>
                 ))}
+              </div>
+              <div className="pair timePair">
+                <label>
+                  ساعت
+                  <input
+                    id="profileHours"
+                    name="hours"
+                    inputMode="numeric"
+                    maxLength={2}
+                    placeholder="۰"
+                    value={hours}
+                    onChange={(e) => {
+                      setHours(normalize(e.target.value));
+                      fail("");
+                    }}
+                  />
+                </label>
+                <label>
+                  دقیقه
+                  <input
+                    name="minutes"
+                    inputMode="numeric"
+                    maxLength={2}
+                    placeholder="۰"
+                    value={mins}
+                    onChange={(e) => {
+                      setMins(normalize(e.target.value));
+                      fail("");
+                    }}
+                  />
+                </label>
               </div>
             </div>
             <label>
@@ -311,107 +339,9 @@ export function Profile({
                 onChange={(e) => set({ ...data, availability: e.target.value })}
               />
             </label>
-          </>
+          </div>
         )}
         {step === 2 && (
-          <>
-            <small>
-              از درسی شروع کن که بیشتر به کمک نیاز داری. اگر هنوز مطمئن نیستی،
-              این مرحله اختیاریه.
-            </small>
-            {subjects.map((row, i) => (
-              <fieldset className="stack subjectEntry" key={i}>
-                <legend>درس {fa(i + 1)}</legend>
-                <div className="pair">
-                  <label>
-                    نام درس
-                    <input
-                      name="subject"
-                      maxLength={80}
-                      value={row.subject}
-                      placeholder="مثلاً ریاضی"
-                      onChange={(e) => update(i, { subject: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    سطحت در این درس
-                    <select
-                      name="rating"
-                      value={row.rating}
-                      onChange={(e) =>
-                        update(i, {
-                          rating: e.target.value as SubjectReview["rating"],
-                        })
-                      }
-                    >
-                      <option value="">هنوز نمی‌دونم</option>
-                      {ratings.map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <div className="pair">
-                  <label>
-                    کدوم مبحث رو خوب بلدی؟
-                    <input
-                      name="strong"
-                      maxLength={400}
-                      value={row.strong}
-                      placeholder="مثلاً معادله و تابع"
-                      onChange={(e) => update(i, { strong: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    کجا به تمرین نیاز داری؟
-                    <input
-                      name="weak"
-                      maxLength={400}
-                      value={row.weak}
-                      placeholder="مثلاً تست زمان‌دار مشتق"
-                      onChange={(e) => update(i, { weak: e.target.value })}
-                    />
-                  </label>
-                </div>
-                {(subjects.length > 1 || Object.values(row).some(Boolean)) && (
-                  <button
-                    type="button"
-                    className="ghost"
-                    onClick={() =>
-                      change(
-                        subjects.length === 1
-                          ? [emptySubject]
-                          : subjects.filter((_, j) => i !== j),
-                      )
-                    }
-                  >
-                    حذف درس {fa(i + 1)}
-                  </button>
-                )}
-              </fieldset>
-            ))}
-            {subjects.length < 20 && (
-              <button
-                type="button"
-                disabled={!subjects.at(-1)?.subject.trim()}
-                onClick={() => {
-                  change([...subjects, emptySubject]);
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelectorAll<HTMLInputElement>(
-                        ".subjectEntry input[name=subject]",
-                      )
-                      [subjects.length]?.focus(),
-                  );
-                }}
-              >
-                + افزودن درس دیگر
-              </button>
-            )}
-            {s?.level && field("level", "یادداشت قبلی دربارهٔ درس‌ها", "", 2000)}
-          </>
-        )}
-        {step === 3 && (
           <>
             <small>
               فقط مواردی رو بنویس که استفاده می‌کنی. اگر آزمون نمی‌دی، قسمت
@@ -424,7 +354,7 @@ export function Profile({
               field("resources", "یادداشت قبلی دربارهٔ منابع", "", 2000)}
           </>
         )}
-        {step === 4 && (
+        {step === 3 && (
           <>
             <div className="profileReview">
               <b>
@@ -484,14 +414,14 @@ export function Profile({
             </button>
           )}
           <button type="submit" className="primary" disabled={busy}>
-            {step === 4
+            {step === 3
               ? busy
                 ? "در حال ثبت…"
                 : s
                   ? "ذخیره تغییرات"
                   : "ثبت درخواست"
               : "ادامه"}
-            {step < 4 && <AltArrowLeftIcon />}
+            {step < 3 && <AltArrowLeftIcon />}
           </button>
         </div>
       </form>
