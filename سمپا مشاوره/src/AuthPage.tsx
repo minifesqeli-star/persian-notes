@@ -739,13 +739,24 @@ export default function AuthPage({
                 : "")
             }
           >
-            <h1
-              aria-live="polite"
-              className={screen === "signup" ? "auth-title-center" : undefined}
-            >
-              {title}
-            </h1>
-            {subtitle && <p className="auth-sub">{subtitle}</p>}
+            {screen === "reset" ? (
+              <header className="auth-box-head">
+                <h1 aria-live="polite">{title}</h1>
+                {subtitle && <p className="auth-sub">{subtitle}</p>}
+              </header>
+            ) : (
+              <>
+                <h1
+                  aria-live="polite"
+                  className={
+                    screen === "signup" ? "auth-title-center" : undefined
+                  }
+                >
+                  {title}
+                </h1>
+                {subtitle && <p className="auth-sub">{subtitle}</p>}
+              </>
+            )}
 
             {screen === "signup" && (
               <div className="auth-steps">
@@ -817,6 +828,7 @@ export default function AuthPage({
 
             {screen === "login" && <Bridge login />}
             <form
+              id="auth-form"
               className="auth-form"
               aria-busy={busy}
               noValidate
@@ -1125,20 +1137,6 @@ export default function AuthPage({
                     inputMode="email"
                     autoFocus
                   />
-                  <button
-                    type="submit"
-                    className="primary auth-submit"
-                    disabled={busy}
-                  >
-                    {busy ? (
-                      <>
-                        <span className="auth-spin" aria-hidden="true" />
-                        در حال ارسال…
-                      </>
-                    ) : (
-                      "ارسال کد بازیابی"
-                    )}
-                  </button>
                 </>
               )}
 
@@ -1188,13 +1186,6 @@ export default function AuthPage({
                         : "ارسال دوباره کد"}
                     </button>
                   </div>
-                  <button
-                    type="submit"
-                    className="primary auth-submit"
-                    disabled={busy || onlyDigits(resetCode).length !== 6}
-                  >
-                    ادامه
-                  </button>
                 </>
               )}
 
@@ -1242,20 +1233,6 @@ export default function AuthPage({
                       />
                     }
                   />
-                  <button
-                    type="submit"
-                    className="primary auth-submit"
-                    disabled={busy}
-                  >
-                    {busy ? (
-                      <>
-                        <span className="auth-spin" aria-hidden="true" />
-                        در حال تغییر رمز…
-                      </>
-                    ) : (
-                      "تغییر رمز"
-                    )}
-                  </button>
                 </>
               )}
             </form>
@@ -1298,6 +1275,37 @@ export default function AuthPage({
                   بازگشت به ورود
                 </button>
               </p>
+            )}
+            {screen === "reset" && (
+              <footer className="auth-box-foot">
+                <button
+                  type="submit"
+                  form="auth-form"
+                  className="primary auth-submit"
+                  disabled={
+                    busy ||
+                    (resetStep === "code" &&
+                      onlyDigits(resetCode).length !== 6)
+                  }
+                >
+                  {busy ? (
+                    <>
+                      <span className="auth-spin" aria-hidden="true" />
+                      {resetStep === "email"
+                        ? "در حال ارسال…"
+                        : resetStep === "password"
+                          ? "در حال تغییر رمز…"
+                          : "کمی صبر کن…"}
+                    </>
+                  ) : resetStep === "email" ? (
+                    "ارسال کد بازیابی"
+                  ) : resetStep === "code" ? (
+                    "ادامه"
+                  ) : (
+                    "تغییر رمز"
+                  )}
+                </button>
+              </footer>
             )}
             {screen === "signup" && step === "password" && (
               <a
