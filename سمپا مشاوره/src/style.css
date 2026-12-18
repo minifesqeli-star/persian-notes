@@ -2170,6 +2170,9 @@ header,
   font-weight: 400;
   margin: 0 0 4px;
 }
+.auth-pane h1.auth-title-center {
+  text-align: center;
+}
 .auth-sub {
   font-size: 0.88rem;
   color: var(--muted);
@@ -2369,8 +2372,8 @@ header,
 }
 .auth-submit {
   width: 100%;
-  justify-content: flex-start;
-  text-align: right;
+  justify-content: center;
+  text-align: center;
   min-height: 50px;
   border-radius: 13px;
   font-size: 0.95rem;
@@ -2414,13 +2417,13 @@ header,
   margin-top: -4px;
 }
 .auth-alt {
-  text-align: right;
+  text-align: center;
   font-size: 0.84rem;
   color: var(--muted);
   margin-top: 14px;
 }
 .auth-alt button {
-  text-align: right;
+  text-align: center;
   background: none;
   min-height: 0;
   padding: 2px 4px;
@@ -2476,10 +2479,15 @@ header,
 }
 .auth-code-meta {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: center;
-  gap: 8px 18px;
+  gap: 8px 14px;
   flex-wrap: wrap;
+}
+.auth-code-meta .auth-link {
+  flex: 1 1 42%;
+  justify-content: center;
+  text-align: center;
 }
 .pw-meter {
   display: grid;
