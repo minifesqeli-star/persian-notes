@@ -40,7 +40,7 @@ import { MobileNav } from "./MobileNav";
 import { Alerts, Summary, usePulse, Trends } from "./Insights";
 import { Exams } from "./Exams";
 import { Finance } from "./Finance";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, Fragment } from "react";
 import {
   CalendarIcon,
   ChatSquareIcon,
@@ -1175,204 +1175,354 @@ function Events(ctx: Context & { exam: boolean }) {
   const list = data.events.filter(
     (e) => ["analysis", "exam"].includes(e.kind) === exam,
   );
-  useLive(ctx, list);
+  const [channel, switchTo] = useState("all"),
+    [finding, find] = useState(false),
+    [away, mark] = useState(false);
+  const log = useRef<HTMLDivElement>(null),
+    near = useRef(true);
   const excerpt = (id: string) =>
-    data.events.find((e) => e._id === id)?.body.slice(0, 90) || "پیام قبلی";
+    data.events
+      .find((e) => e._id === id && e.kind === "message")
+      ?.body.slice(0, 90) || "پیام قبلی";
   const filtered = list
+    .filter(
+      (e) =>
+        exam ||
+        (channel === "all" && ["message", "meeting"].includes(e.kind)) ||
+        (channel === "pinned" && e.pinned && e.kind === "message") ||
+        (channel === "media" && e.media && e.kind === "message") ||
+        channel === e.kind,
+    )
     .filter((e) => normalize(e.body || "").includes(normalize(query)))
-    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+    .sort((a, b) =>
+      exam
+        ? Number(!!b.pinned) - Number(!!a.pinned)
+        : Date.parse(a.at) - Date.parse(b.at),
+    );
+  useLive(ctx, filtered);
+  const last = filtered.at(-1),
+    self = coach ? ctx.s.coach : ctx.s.student;
+  const bottom = () => {
+    const el = log.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+      near.current = true;
+      mark(false);
+    }
+  };
+  useEffect(() => {
+    if (exam) return;
+    near.current = true;
+    bottom();
+  }, [channel, query]);
+  useEffect(() => {
+    if (exam || !last) return;
+    if (near.current || last.author === self) bottom();
+    else mark(true);
+  }, [last?._id]);
+  const dayLabel = (s: string) =>
+    new Date(s).toLocaleDateString("fa-IR", {
+      timeZone: "Asia/Tehran",
+      day: "numeric",
+      month: "long",
+      weekday: "long",
+    });
+  const modes = [
+    ["all", "گفت‌وگو"],
+    ["meeting", "جلسه‌ها"],
+    ["pinned", "سنجاق‌ها"],
+    ["media", "فایل‌ها"],
+    ...(coach ? [["private", "یادداشت خصوصی"]] : []),
+  ];
+  const changeChannel = (id: string) => {
+    const next =
+      id === "private"
+        ? "private"
+        : id === "meeting" && coach
+          ? "meeting"
+          : "message";
+    if (kind !== next) {
+      write("");
+      respond("");
+    }
+    pick(next);
+    switchTo(id);
+    search("");
+    find(false);
+  };
   return (
-    <div className={"stack " + (exam ? "examsPage" : "chatPage")}>
-      <PageIntro
-        title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
-        icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
-        hint={
-          exam
-            ? "آزمون بده، پاسخ‌ها را بررسی کن یا کارنامه بفرست."
-            : coach
-              ? "گفت‌وگو با " + ctx.s.name
-              : "پیام‌ها و زمان جلساتت با مشاور"
-        }
-      />
-      {exam && <Exams ctx={ctx} />}
-      <article
-        className={"panel compose " + (kind === "private" ? "private" : "")}
-      >
-        <Form
-          label={
-            kind === "private"
-              ? "ذخیرهٔ یادداشت"
-              : kind === "meeting"
-                ? "ثبت جلسه"
-                : "ارسال"
-          }
-          save={async (v, f) => {
-            await api(base + "/event", {
-              kind,
-              body: v.body,
-              reply: kind === "message" && reply ? reply : undefined,
-              ...(v.date
-                ? { date: new Date(v.date + ":00+03:30").toISOString() }
-                : {}),
-            });
-            f.reset();
-            search("");
-            ctx.notify(
-              kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",
-            );
-            respond("");
-            write("");
-            await reload();
-          }}
-        >
-          {coach && !exam && (
-            <select
-              aria-label="نوع پیام"
-              value={kind}
-              onChange={(e) => {
-                if (kind === "private" || e.target.value === "private")
-                  write("");
-                pick(e.target.value);
-                respond("");
+    <div className={exam ? "stack examsPage" : "coachFlow conversation"}>
+      {!exam && (
+        <>
+          <div className="flowHead">
+            <div className="row">
+              <span className="chatAvatar">
+                {(coach ? ctx.s.name : "مشاور").slice(0, 1)}
+              </span>
+              <div>
+                <h3>{coach ? ctx.s.name : "مشاور من"}</h3>
+                <small>
+                  {channel === "private"
+                    ? "فقط برای مشاور"
+                    : fa(filtered.length) + " مورد"}
+                </small>
+              </div>
+            </div>
+            <button
+              aria-expanded={finding}
+              onClick={() => {
+                find(!finding);
+                search("");
               }}
             >
-              {["message", "meeting", "private"].map((k) => (
-                <option key={k} value={k}>
-                  {kinds[k]}
-                </option>
-              ))}
-            </select>
-          )}
-          {kind === "meeting" && (
-            <Field
-              name="date"
-              type="datetime-local"
-              label="تاریخ و ساعت به وقت ایران"
-            />
-          )}
-          {kind === "message" && reply && (
-            <button type="button" onClick={() => respond("")}>
-              × پاسخ به {excerpt(reply)}
+              {finding ? "بستن جست‌وجو" : "جست‌وجو"}
             </button>
-          )}
-          {coach && kind === "message" && (
-            <details className="canned">
-              <summary>پاسخ‌های آماده</summary>
-              <div className="row">
-                {[
-                  "گزارشت رو دیدم، خسته نباشی!",
-                  "لطفاً گزارش امروز رو تکمیل کن.",
-                  "برای جلسه چه ساعتی آزادی؟",
-                ].map((x) => (
-                  <button
-                    type="button"
-                    key={x}
-                    onClick={(e) => {
-                      write(x);
-                      e.currentTarget.closest("details")!.open = false;
-                      document.getElementById("composer")?.focus();
-                    }}
-                  >
-                    {x}
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
-          {kind === "private" && (
-            <small>فقط خودت این یادداشت را می‌بینی.</small>
-          )}
-          <label>
-            {kinds[kind]}
-            <textarea
-              placeholder={kind === "message" ? "پیامت را بنویس…" : kinds[kind]}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
-                  e.currentTarget.form?.requestSubmit();
-              }}
-              id="composer"
-              name="body"
-              value={body}
-              onChange={(e) => write(e.target.value)}
-              required
-              maxLength={2000}
+          </div>
+          <nav className="flowNav" aria-label="فیلتر پیام‌ها">
+            {modes.map(([id, t]) => (
+              <button
+                key={id}
+                aria-pressed={id === channel}
+                onClick={() => changeChannel(id)}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
+          {finding && (
+            <input
+              autoFocus
+              type="search"
+              aria-label="جست‌وجو در پیام‌ها"
+              placeholder="جست‌وجو در همین بخش"
+              value={query}
+              onChange={(e) => search(e.target.value)}
             />
-          </label>
-        </Form>
-        {kind === "message" && <Media ctx={ctx} />}
-      </article>
-      <div className="thread stack">
-        <h3>{exam ? "گفت‌وگوهای آزمون" : "پیام‌های اخیر"}</h3>
-        <input
-          type="search"
-          aria-label="جست‌وجو در پیام‌ها"
-          placeholder="جست‌وجو در پیام‌های اخیر"
-          value={query}
-          onChange={(e) => search(e.target.value)}
+          )}
+        </>
+      )}
+      {exam && (
+        <PageIntro
+          title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
+          icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
+          hint={
+            exam
+              ? "آزمون بده، پاسخ‌ها را بررسی کن یا کارنامه بفرست."
+              : coach
+                ? "گفت‌وگو با " + ctx.s.name
+                : "پیام‌ها و زمان جلساتت با مشاور"
+          }
         />
+      )}
+      {exam && <Exams ctx={ctx} />}
+      <div
+        className="thread stack"
+        ref={log}
+        role="log"
+        aria-label="پیام‌ها"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          if (near.current) mark(false);
+        }}
+      >
+        {exam && (
+          <>
+            <h3>{exam ? "گفت‌وگوهای آزمون" : "پیام‌های اخیر"}</h3>
+            <input
+              type="search"
+              aria-label="جست‌وجو در پیام‌ها"
+              placeholder="جست‌وجو در پیام‌های اخیر"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </>
+        )}
         {filtered.length === 0 && (
           <Feedback
-            title={query ? "پیامی پیدا نشد" : "هنوز پیامی ثبت نشده"}
+            title={
+              query
+                ? "پیامی پیدا نشد"
+                : channel === "pinned"
+                  ? "هنوز پیامی سنجاق نشده"
+                  : channel === "media"
+                    ? "فایلی ارسال نشده"
+                    : channel === "meeting"
+                      ? "جلسه‌ای ثبت نشده"
+                      : "هنوز پیامی ثبت نشده"
+            }
             body={
               query
                 ? "واژهٔ کوتاه‌تری را امتحان کن."
-                : "اولین پیام را از همین صفحه بفرست."
+                : channel === "private"
+                  ? "یادداشت برای دانش‌آموز ارسال نمی‌شود."
+                  : channel === "pinned"
+                    ? "پیام‌های سنجاق‌شده را اینجا می‌بینی."
+                    : "گفت‌وگو را از پایین صفحه ادامه بده."
             }
           />
         )}
-        {filtered.map((e) => (
-          <article
-            className={
-              "panel bubbleMsg " +
-              (e.author === (coach ? ctx.s.coach : ctx.s.student)
-                ? "own "
-                : "") +
-              (e.pinned ? "pinned " : "") +
-              e.kind
-            }
-            key={e._id}
-          >
-            <b>
-              {kinds[e.kind]} •{" "}
-              {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
-            </b>{" "}
-            <small>{stamp(e.date || e.at)}</small>
-            {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
-            <p>{e.body}</p>
-            {e.media && <Attachment e={e} ctx={ctx} />}
-            {e.kind === "message" && (
-              <div className="row">
-                <button
-                  onClick={() => {
-                    pick("message");
-                    respond(e._id);
-                    document.getElementById("composer")?.focus();
-                  }}
-                >
-                  پاسخ
-                </button>
-                {coach ? (
+        {filtered.map((e, i) => (
+          <Fragment key={e._id}>
+            {!exam &&
+              (!i || dayLabel(filtered[i - 1].at) !== dayLabel(e.at)) && (
+                <small className="chatDay">{dayLabel(e.at)}</small>
+              )}
+            <article
+              className={
+                "panel bubbleMsg " +
+                (e.author === (coach ? ctx.s.coach : ctx.s.student)
+                  ? "own "
+                  : "") +
+                (e.pinned ? "pinned " : "") +
+                e.kind
+              }
+              key={e._id}
+            >
+              <b>
+                {e.pinned ? "سنجاق‌شده · " : ""}
+                {kinds[e.kind]} •{" "}
+                {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
+              </b>{" "}
+              <small>{stamp(e.date || e.at)}</small>
+              {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
+              <p>{e.body}</p>
+              {e.media && <Attachment e={e} ctx={ctx} />}
+              {e.kind === "message" && (
+                <div className="row">
                   <button
-                    onClick={() =>
-                      api("live/" + ctx.s.student + "/pin", {
-                        key: e._id,
-                        pinned: !e.pinned,
-                      })
-                        .then(reload)
-                        .catch((e) => ctx.notify(e.message))
-                    }
+                    onClick={() => {
+                      changeChannel("all");
+                      respond(e._id);
+                      document.getElementById("composer")?.focus();
+                    }}
                   >
-                    {e.pinned ? "لغو سنجاق" : "سنجاق"}
+                    پاسخ
                   </button>
-                ) : (
-                  e.pinned && <small>سنجاق‌شده</small>
-                )}
-                {e.seen && <small>خوانده شده</small>}
-              </div>
-            )}
-          </article>
+                  {coach ? (
+                    <button
+                      onClick={() =>
+                        api("live/" + ctx.s.student + "/pin", {
+                          key: e._id,
+                          pinned: !e.pinned,
+                        })
+                          .then(reload)
+                          .catch((e) => ctx.notify(e.message))
+                      }
+                    >
+                      {e.pinned ? "لغو سنجاق" : "سنجاق"}
+                    </button>
+                  ) : (
+                    e.pinned && <small>سنجاق‌شده</small>
+                  )}
+                  {e.seen && <small>خوانده شده</small>}
+                </div>
+              )}
+            </article>
+          </Fragment>
         ))}
       </div>
+      {away && !exam && (
+        <button className="newMessages" onClick={bottom}>
+          پیام‌های جدید ↓
+        </button>
+      )}
+      {!(!coach && channel === "meeting") && (
+        <article
+          className={"panel compose " + (kind === "private" ? "private" : "")}
+        >
+          <Form
+            key={kind}
+            label={
+              kind === "private"
+                ? "ذخیرهٔ یادداشت"
+                : kind === "meeting"
+                  ? "ثبت جلسه"
+                  : "ارسال"
+            }
+            save={async (v, f) => {
+              if (!v.body.trim()) throw Error("متن را وارد کن");
+              await api(base + "/event", {
+                kind,
+                body: v.body,
+                reply: kind === "message" && reply ? reply : undefined,
+                ...(v.date
+                  ? { date: new Date(v.date + ":00+03:30").toISOString() }
+                  : {}),
+              });
+              f.reset();
+              search("");
+              if (!exam && kind === "message") switchTo("all");
+              ctx.notify(
+                kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",
+              );
+              respond("");
+              write("");
+              await reload();
+            }}
+          >
+            {kind === "meeting" && (
+              <Field
+                name="date"
+                type="datetime-local"
+                label="تاریخ و ساعت به وقت ایران"
+              />
+            )}
+            {kind === "message" && reply && (
+              <button type="button" onClick={() => respond("")}>
+                × پاسخ به {excerpt(reply)}
+              </button>
+            )}
+            {coach && kind === "message" && (
+              <details className="canned">
+                <summary>پاسخ‌های آماده</summary>
+                <div className="row">
+                  {[
+                    "گزارشت رو دیدم، خسته نباشی!",
+                    "لطفاً گزارش امروز رو تکمیل کن.",
+                    "برای جلسه چه ساعتی آزادی؟",
+                  ].map((x) => (
+                    <button
+                      type="button"
+                      key={x}
+                      onClick={(e) => {
+                        write(x);
+                        e.currentTarget.closest("details")!.open = false;
+                        document.getElementById("composer")?.focus();
+                      }}
+                    >
+                      {x}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
+            {kind === "private" && (
+              <small>فقط خودت این یادداشت را می‌بینی.</small>
+            )}
+            <label>
+              <span className="sr-only">{kinds[kind]}</span>
+              <textarea
+                placeholder={
+                  kind === "message" ? "پیامت را بنویس…" : kinds[kind]
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                    e.currentTarget.form?.requestSubmit();
+                }}
+                rows={2}
+                id="composer"
+                name="body"
+                value={body}
+                onChange={(e) => write(e.target.value)}
+                required
+                maxLength={2000}
+              />
+            </label>
+          </Form>
+          {kind === "message" && <Media ctx={ctx} />}
+        </article>
+      )}
     </div>
   );
 }
