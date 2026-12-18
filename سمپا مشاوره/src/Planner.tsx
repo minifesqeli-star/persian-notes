@@ -1,3 +1,4 @@
+import "./studio.css";
 import { TaskPage } from "./Navigation";
 import { askUser, inform } from "./Prompt";
 import {
@@ -72,6 +73,10 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     [preview, display] = useState(false),
     [selected, choose] = useState<string[]>([]),
     [clip, copy] = useState<Cell>();
+  const [view, setView] = useState(() =>
+      innerWidth <= 760 ? "daily" : "grid",
+    ),
+    [side, panel] = useState("");
   const rev = useRef(data.draft?.rev || 0),
     saved = useRef(p),
     undo = useRef<Plan[]>([]),
@@ -254,7 +259,10 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     <div className="stack planner">
       <div className="row split toolHead">
         <div className="row">
-          <h2>برنامه‌ساز</h2>
+          <h2>برنامه‌ساز · {s.name}</h2>
+          <small>
+            {dates[0].caption} تا {dates.at(-1)?.caption}
+          </small>
           <small role="status">{status || "ذخیرهٔ خودکار"}</small>
         </div>
         <div className="row toolButtons">
@@ -449,131 +457,274 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
         </div>
       )}
-      <div
-        className="tableBox"
-        tabIndex={0}
-        role="region"
-        aria-label="جدول برنامهٔ درسی"
-      >
-        <div className={"sheet " + (preview ? "preview" : "")}>
-          <h3>
-            {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
-            {p.meta.counselor}
-          </h3>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">روز</th>
-                {ts.map((t, i) => (
-                  <th scope="col" key={i}>
-                    پارت {fa(i + 1)}
-                    <br />
-                    <bdi>{t.range}</bdi>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {dates.map((d, i) => (
-                <tr className={day === i ? "focusDay" : ""} key={i}>
-                  <th scope="row">
+      {!preview && (
+        <>
+          <div className="studioBar" role="group" aria-label="نمای برنامه">
+            {[
+              ["grid", "جدول"],
+              ["calendar", "تقویم"],
+              ["daily", "روزانه"],
+            ].map(([v, title]) => (
+              <button
+                key={v}
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+              >
+                {title}
+              </button>
+            ))}
+            {["پرونده", "منابع"].map((t) => (
+              <button
+                key={t}
+                aria-pressed={side === t}
+                onClick={() => panel(side === t ? "" : t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="studioDays">
+            {dates.map((d, i) => (
+              <button
+                key={i}
+                aria-current={day === i}
+                onClick={() => {
+                  select(i);
+                  if (view === "grid")
+                    document
+                      .querySelectorAll(".sheet tbody tr")
+                      [i]?.scrollIntoView({ block: "nearest" });
+                }}
+              >
+                {d.caption}
+                <small>
+                  {p.blocked.includes(i)
+                    ? "تعطیل"
+                    : fa(
+                        all
+                          .filter((a) => a.day === i && a.categoryId !== "rest")
+                          .reduce((n, a) => n + a.duration, 0),
+                      ) + " دقیقه"}
+                </small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className={"studioGrid " + (preview ? "" : view)}>
+        {!preview && side === "پرونده" && (
+          <section className="studioSide">
+            <b>
+              {s.name} · {s.grade}
+            </b>
+            <p>{s.goal}</p>هدف روزانه {fa(s.dailyMinutes || 0)} دقیقه
+            <p>{s.availability}</p>
+            {s.subjects?.map((a) => (
+              <p key={a.subject}>
+                {a.subject} · {a.rating}
+                <br />
+                {a.weak}
+              </p>
+            ))}
+            {s.exams}
+          </section>
+        )}
+        {!preview && view === "calendar" ? (
+          <div className="studioAgenda">
+            {dates.map((d, i) => (
+              <section key={i}>
+                <button
+                  onClick={() => {
+                    select(i);
+                    setView("daily");
+                  }}
+                >
+                  {d.caption}
+                </button>
+                {p.blocked.includes(i) ? (
+                  "تعطیل"
+                ) : (
+                  <>
+                    {p.busy
+                      .filter((b) => b.day === i)
+                      .map((b, j) => (
+                        <small key={j}>
+                          کلاس {b.start} تا {b.end}
+                        </small>
+                      ))}
+                    {all
+                      .filter((a) => a.day === i)
+                      .map((a) => (
+                        <button
+                          data-conflict={conflicts(p, i, a.part)}
+                          key={a.key}
+                          onClick={() => {
+                            select(i);
+                            edit(a.key);
+                          }}
+                        >
+                          <bdi>{ts[a.part].range}</bdi>
+                          {a.subject} {a.topic}
+                        </button>
+                      ))}
                     <button
-                      disabled={preview}
                       onClick={() => {
                         select(i);
-                        open("اصلاح تاریخ");
+                        setView("daily");
                       }}
                     >
-                      {d.caption}
+                      ویرایش روز
                     </button>
-                  </th>
-                  {p.blocked.includes(i) ? (
-                    <td colSpan={p.parts.length}>تعطیل</td>
-                  ) : (
-                    ts.map((t, j) => {
-                      const k = i + "_" + j,
-                        c = p.cells[k],
-                        cat = p.categories.find((a) => a.id === c?.categoryId);
-                      return (
-                        <td
-                          key={k}
-                          className={
-                            selected.includes(k)
-                              ? "chosen"
-                              : conflicts(p, i, j)
-                                ? "busy"
-                                : ""
-                          }
+                  </>
+                )}
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="tableBox"
+            tabIndex={0}
+            role="region"
+            aria-label="جدول برنامهٔ درسی"
+          >
+            <div className={"sheet " + (preview ? "preview" : "")}>
+              <h3>
+                {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
+                {p.meta.counselor}
+              </h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">روز</th>
+                    {ts.map((t, i) => (
+                      <th scope="col" key={i}>
+                        پارت {fa(i + 1)}
+                        <br />
+                        <bdi>{t.range}</bdi>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {dates.map((d, i) => (
+                    <tr className={day === i ? "focusDay" : ""} key={i}>
+                      <th scope="row">
+                        <button
+                          disabled={preview}
+                          onClick={() => {
+                            select(i);
+                            open("اصلاح تاریخ");
+                          }}
                         >
-                          {!preview && (
-                            <input
-                              type="checkbox"
-                              aria-label={
-                                "انتخاب پارت " + fa(j + 1) + "، " + d.caption
+                          {d.caption}
+                        </button>
+                      </th>
+                      {p.blocked.includes(i) ? (
+                        <td colSpan={p.parts.length}>تعطیل</td>
+                      ) : (
+                        ts.map((t, j) => {
+                          const k = i + "_" + j,
+                            c = p.cells[k],
+                            cat = p.categories.find(
+                              (a) => a.id === c?.categoryId,
+                            );
+                          return (
+                            <td
+                              key={k}
+                              className={
+                                selected.includes(k)
+                                  ? "chosen"
+                                  : conflicts(p, i, j)
+                                    ? "busy"
+                                    : ""
                               }
-                              checked={selected.includes(k)}
-                              onChange={() =>
-                                choose(
-                                  selected.includes(k)
-                                    ? selected.filter((v) => v !== k)
-                                    : [...selected, k],
-                                )
-                              }
-                            />
-                          )}
-                          <button
-                            disabled={preview}
-                            draggable={!!c && !preview}
-                            onDragStart={(e) =>
-                              e.dataTransfer.setData("text/plain", k)
-                            }
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={(e) => {
-                              const from = e.dataTransfer.getData("text/plain");
-                              if (!preview && p.cells[from] && from !== k)
-                                change((x) => {
-                                  x.cells[k] = p.cells[from];
-                                  if (c) x.cells[from] = c;
-                                  else delete x.cells[from];
-                                });
-                            }}
-                            title={"پارت " + fa(j + 1) + " " + d.caption}
-                            onClick={() => edit(k)}
-                          >
-                            <span className="sr-only">
-                              پارت {fa(j + 1)} • {d.caption} •{" "}
-                              {conflicts(p, i, j) ? "تداخل با کلاس" : ""}
-                            </span>
-                            <small className="phoneTime" dir="ltr">
-                              {t.range}
-                            </small>
-                            {c ? (
-                              <>
-                                <b>{c.subject}</b>
-                                <span>{c.topic}</span>
-                                <small>
-                                  {cat?.label}{" "}
-                                  {c.testCount && " · " + c.testCount + " تست"}
+                            >
+                              {!preview && (
+                                <input
+                                  type="checkbox"
+                                  aria-label={
+                                    "انتخاب پارت " +
+                                    fa(j + 1) +
+                                    "، " +
+                                    d.caption
+                                  }
+                                  checked={selected.includes(k)}
+                                  onChange={() =>
+                                    choose(
+                                      selected.includes(k)
+                                        ? selected.filter((v) => v !== k)
+                                        : [...selected, k],
+                                    )
+                                  }
+                                />
+                              )}
+                              <button
+                                disabled={preview}
+                                draggable={!!c && !preview}
+                                onDragStart={(e) =>
+                                  e.dataTransfer.setData("text/plain", k)
+                                }
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={(e) => {
+                                  const from =
+                                    e.dataTransfer.getData("text/plain");
+                                  if (!preview && p.cells[from] && from !== k)
+                                    change((x) => {
+                                      x.cells[k] = p.cells[from];
+                                      if (c) x.cells[from] = c;
+                                      else delete x.cells[from];
+                                    });
+                                }}
+                                title={"پارت " + fa(j + 1) + " " + d.caption}
+                                onClick={() => {
+                                  select(i);
+                                  edit(k);
+                                }}
+                              >
+                                <span className="sr-only">
+                                  پارت {fa(j + 1)} • {d.caption} •{" "}
+                                  {conflicts(p, i, j) ? "تداخل با کلاس" : ""}
+                                </span>
+                                <small className="phoneTime" dir="ltr">
+                                  {t.range}
                                 </small>
-                              </>
-                            ) : !preview ? (
-                              <span aria-hidden="true" className="addPart">
-                                ＋
-                              </span>
-                            ) : (
-                              ""
-                            )}
-                          </button>
-                        </td>
-                      );
-                    })
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p>{p.meta.notes}</p>
-        </div>
+                                {c ? (
+                                  <>
+                                    <b>{c.subject}</b>
+                                    <span>{c.topic}</span>
+                                    <small>
+                                      {cat?.label}{" "}
+                                      {c.testCount &&
+                                        " · " + c.testCount + " تست"}
+                                    </small>
+                                  </>
+                                ) : !preview ? (
+                                  <span aria-hidden="true" className="addPart">
+                                    ＋
+                                  </span>
+                                ) : (
+                                  ""
+                                )}
+                              </button>
+                            </td>
+                          );
+                        })
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>{p.meta.notes}</p>
+            </div>
+          </div>
+        )}
+        {!preview && side === "منابع" && (
+          <section className="studioSide">
+            <b>کتاب‌های دانش‌آموز</b>
+            <p>{s.books || s.resources || "ثبت نشده"}</p>
+            <Bank plan={p} rows={data.reports} replace={replace} />
+          </section>
+        )}
       </div>
       {key && (
         <TaskPage

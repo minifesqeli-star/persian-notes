@@ -1,0 +1,138 @@
+.studioGrid {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.studioGrid > .tableBox {
+  flex: 1;
+  min-width: 0;
+}
+.studioSide {
+  flex: 0 0 230px;
+  max-height: 70vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--card);
+  border-radius: 14px;
+}
+.studioSide p {
+  margin: 6px 0 16px;
+}
+.studioBar,
+.studioDays {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: auto;
+  max-width: 100%;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+.studioBar button,
+.studioDays button {
+  flex: none;
+  min-height: 44px;
+}
+.studioBar button[aria-pressed="true"],
+.studioDays button[aria-current="true"] {
+  background: var(--action);
+  color: white;
+}
+.studioDays button {
+  display: grid;
+  gap: 1px;
+  text-align: right;
+}
+.studioDays button[aria-current="true"] small {
+  color: inherit;
+}
+.desk .studioGrid.daily .sheet:not(.preview) {
+  min-width: 0;
+  width: 100%;
+}
+.studioGrid.daily .sheet:not(.preview) :is(table, tbody, th, td, tr.focusDay) {
+  display: block;
+  width: 100%;
+  position: relative;
+}
+.studioGrid.daily .sheet:not(.preview) :is(thead, tr:not(.focusDay)) {
+  display: none;
+}
+.studioGrid.daily .phoneTime {
+  display: inline-block;
+}
+.studioGrid.daily td button {
+  padding-inline: 36px;
+  min-height: 60px;
+}
+.studioAgenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1px;
+  background: var(--line);
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.studioAgenda section {
+  background: var(--card);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.studioAgenda button {
+  display: grid;
+  text-align: start;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.studioAgenda button:first-child {
+  color: var(--accent);
+  background: var(--soft);
+}
+.studioAgenda button[data-conflict="true"] {
+  border: 2px solid #bc6543;
+}
+@media (max-width: 980px) {
+  .studioGrid {
+    flex-direction: column;
+  }
+  .studioGrid > * {
+    width: 100%;
+    flex: auto;
+  }
+  .studioSide {
+    flex-basis: auto;
+    max-height: 40vh;
+  }
+}
+@media (max-width: 760px) {
+  .desk .studioGrid.grid .sheet:not(.preview) {
+    min-width: max-content;
+  }
+  .desk .studioGrid.grid .sheet table {
+    display: table;
+  }
+  .desk .studioGrid.grid .sheet tbody {
+    display: table-row-group;
+  }
+  .desk .studioGrid.grid .sheet thead {
+    display: table-header-group;
+  }
+  .desk .studioGrid.grid .sheet tr {
+    display: table-row;
+  }
+  .desk .studioGrid.grid .sheet :is(th, td) {
+    display: table-cell;
+    width: 140px;
+    max-width: 140px;
+  }
+}
