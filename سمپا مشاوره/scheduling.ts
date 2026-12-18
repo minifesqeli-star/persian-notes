@@ -97,3 +97,41 @@ export function volume(c: Cell, total: number, size: number, start: number) {
     return { ...c, testCount: String(n), testsRange: a + " تا " + (a + n - 1) };
   });
 }
+export function reviewQueue(p: Plan, previous?: Plan) {
+  const known = new Set(sessions(p).map((t) => t.reviewOf + "_" + t.interval));
+  const seen = new Set<string>();
+  return [p, ...(previous ? [previous] : [])].flatMap((source) =>
+    sessions(source).flatMap((t) => {
+      if (!t.chain || !t.offsets || seen.has(t.chain)) return [];
+      seen.add(t.chain);
+      return t.offsets
+        .filter((n) => !known.has(t.chain + "_" + n))
+        .map((n) => ({
+          task: t,
+          n,
+          day: serial(source.startDate) + t.day + n - serial(p.startDate),
+          source,
+        }));
+    }),
+  );
+}
+export function scheduleReviews(p: Plan, capacity: number, previous?: Plan) {
+  const next = structuredClone(p);
+  for (const { task: t, day, n } of reviewQueue(p, previous)) {
+    if (day < 0) continue;
+    const c = cell.parse({
+      reviewOf: t.chain,
+      interval: n,
+      subject: t.subject,
+      source: t.source,
+      chapter: t.chapter,
+      topic: t.topic,
+      categoryId: "review_book",
+      duration: Math.min(t.duration, 30),
+      noteUrl: t.noteUrl,
+      pages: t.pages,
+    });
+    place(next, day, c, capacity);
+  }
+  return next;
+}

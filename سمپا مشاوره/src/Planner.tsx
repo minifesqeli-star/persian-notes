@@ -1,3 +1,6 @@
+import { Reviews } from "./Reviews";
+import { latin } from "../quick";
+import { scheduleReviews } from "../scheduling";
 import { Distribution } from "./Distribution";
 import { Quick } from "./Quick";
 import { limit } from "../plan";
@@ -235,13 +238,23 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     .map((t) => t.trim())
     .filter(Boolean);
   const [parsed, fill] = useState<Cell>();
-  useEffect(() => fill(undefined), [key]);
+  useEffect(() => {
+    if (!key) fill(undefined);
+  }, [key]);
   const current = parsed || p.cells[key] || cell.parse({});
   function apply(v?: Cell) {
     change((x) => {
       for (const k of new Set([...selected, key]))
-        if (v) x.cells[k] = v;
+        if (v)
+          x.cells[k] = {
+            ...v,
+            chain: v.offsets?.length
+              ? x.cells[k]?.chain || crypto.randomUUID()
+              : undefined,
+          };
         else delete x.cells[k];
+      if (v?.offsets?.length)
+        x.cells = scheduleReviews(x, s.dailyMinutes || 0).cells;
     });
     edit("");
     choose([]);
@@ -716,7 +729,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                       const entry = cell.parse(JSON.parse(raw));
                                       select(i);
                                       edit(k);
-                                      setTimeout(() => fill(entry), 50);
+                                      fill(entry);
                                     } catch {
                                       notify("مبحث معتبر نیست");
                                     }
@@ -819,7 +832,27 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           <Form
             key={JSON.stringify(current)}
             save={async (v) => {
-              apply(cell.parse({ ...current, ...v, floating: !!v.floating }));
+              const offsets = [
+                ...new Set(
+                  latin(v.intervals || "")
+                    .split(/[،,\s]+/)
+                    .filter(Boolean)
+                    .map(Number),
+                ),
+              ];
+              if (
+                offsets.some((n) => !Number.isInteger(n) || n < 1 || n > 90) ||
+                offsets.length > 8
+              )
+                throw Error("حداکثر ۸ فاصله بین ۱ تا ۹۰ روز وارد کن");
+              apply(
+                cell.parse({
+                  ...current,
+                  ...v,
+                  offsets,
+                  floating: !!v.floating,
+                }),
+              );
             }}
           >
             <label>
@@ -855,6 +888,20 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             </label>
             <details>
               <summary>جزئیات پارت</summary>
+              {!current.reviewOf && (
+                <label>
+                  مرور خودکار، فاصله از روز مطالعه
+                  <input
+                    name="intervals"
+                    placeholder="۱، ۳، ۷، ۱۴"
+                    defaultValue={current.offsets?.join("، ")}
+                  />
+                  <small>
+                    خالی برای غیرفعال کردن. مرورهای قبلاً درج‌شده را جداگانه
+                    بررسی کن.
+                  </small>
+                </label>
+              )}
               <datalist id="mybooks">
                 {books.map((b, i) => (
                   <option key={i}>{b}</option>
@@ -1126,6 +1173,17 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
           {modal === "ابزارها" && (
             <>
+              <Reviews
+                p={p}
+                previous={data.current}
+                rows={data.reports}
+                day={day}
+                capacity={s.dailyMinutes || 0}
+                apply={(v) => {
+                  replace(v);
+                  open("");
+                }}
+              />
               <Distribution
                 p={p}
                 day={day}

@@ -59,3 +59,15 @@ test("volume keeps inclusive ranges, skips holidays and reports missing minutes"
   assert.equal(sessions(r.p).length, 2);
   assert.equal(sessions(p).length, 0);
 });
+import { scheduleReviews, reviewQueue } from "../scheduling";
+test("review links are idempotent and out-of-range reminders stay pending", () => {
+  const p = blank();
+  p.cells["0_0"] = cell.parse({
+    subject: "a",
+    chain: "id",
+    offsets: [1, 3, 14],
+  });
+  const q = scheduleReviews(p, 100);
+  assert.equal(reviewQueue(q).length, 1);
+  assert.equal(sessions(scheduleReviews(q, 100)).length, 3);
+});
