@@ -13,7 +13,9 @@ export function Batch({
 }) {
   const first = p.cells[keys[0]];
   return (
-    <details className="panel">
+    <details
+      className={"panel batchEditor" + (keys.length ? " hasSelection" : "")}
+    >
       <summary>ویرایش گروهی · {fa(keys.length)} انتخاب</summary>
       <p>
         برای انتخاب محدوده، پارت اول را تیک بزن و با Shift روی آخرین پارت بزن.

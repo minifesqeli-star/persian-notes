@@ -165,3 +165,144 @@
     overflow: visible;
   }
 }
+.desk .planner {
+  gap: 10px;
+}
+.desk .planner .focusToggle {
+  min-height: 36px;
+  font-size: 0.81rem;
+  padding: 4px 12px;
+}
+.desk:has(.studioFocus) :is(header, .mobile-tabs, .body > aside) {
+  display: none;
+}
+.desk:has(.studioFocus) {
+  max-width: none;
+  padding: 10px;
+}
+.desk:has(.studioFocus) .body {
+  display: block;
+}
+.planner .studioControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.studioControls .studioDays {
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.desk
+  .studioControls
+  :is(.studioDays, .studioBar)
+  button:not([aria-pressed="true"], [aria-current="true"]) {
+  background: transparent;
+  color: var(--ink);
+}
+.desk .studioControls :is(.studioDays, .studioBar) button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.desk .studioControls .studioDays button {
+  padding: 5px 12px;
+  font-size: 0.87rem;
+}
+.desk .studioControls .studioBar button {
+  padding: 6px 12px;
+  font-size: 0.87rem;
+}
+.desk .planner .batchEditor:not(.hasSelection) {
+  order: 4;
+}
+.desk .planner > .panel,
+.desk .planner .batchEditor {
+  padding: 6px 16px;
+}
+.desk .planner > .panel summary {
+  font-size: 0.87rem;
+}
+.desk .planner .studioGrid .sheet:not(.preview) h3 {
+  display: none;
+}
+.desk .planner .studioGrid .sheet:not(.preview) {
+  padding: 6px;
+}
+.studioGrid .sheet:not(.preview) th button {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .desk .planner .toolHead {
+    padding: 8px;
+    gap: 4px;
+  }
+  .desk .planner .toolHead h2 {
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 49%;
+  }
+  .desk .planner .toolHead > .row:first-child {
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  .desk .planner .toolHead .row:first-child small:not([role]) {
+    display: none;
+  }
+  .desk .planner .toolHead small {
+    font-size: 0.73rem;
+  }
+  .desk .planner .studioControls {
+    padding: 4px;
+    gap: 0;
+  }
+  .desk .studioControls .dayTools {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    padding-inline: 4px;
+  }
+  .desk .studioControls .dayTools > :is(.mini, .icon) {
+    display: none;
+  }
+  .desk .studioControls .dayOptions {
+    margin: 0;
+    width: 100%;
+  }
+  .desk .studioControls .dayOptions summary {
+    justify-content: center;
+    min-height: 40px;
+  }
+  .desk .studioControls .studioBar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .desk .studioControls .studioBar button {
+    flex: auto;
+    padding-inline: 5px;
+    font-size: 0.81rem;
+  }
+  .desk .studioControls .studioDays button {
+    padding: 4px 10px;
+  }
+  .desk .planner .studioGrid.daily .sheet td button {
+    min-height: 62px;
+    padding-block: 6px;
+  }
+  .desk .planner .studioGrid.daily .sheet td input {
+    width: 23px !important;
+    height: 23px;
+    z-index: 2;
+  }
+  .desk .planner .studioGrid.daily .sheet td .customTime {
+    display: block;
+    direction: ltr;
+  }
+}

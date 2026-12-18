@@ -266,7 +266,14 @@ export default function Desk() {
           {coach && s && page !== "دانش‌آموزان" && (
             <label>
               دانش‌آموز
-              <select value={s.student} onChange={(e) => pick(e.target.value)}>
+              <select
+                value={s.student}
+                onChange={(e) =>
+                  page === "برنامه"
+                    ? select(e.target.value)
+                    : pick(e.target.value)
+                }
+              >
                 {info.cases.map((st) => (
                   <option key={st.student} value={st.student}>
                     {st.name} • {st.grade}
@@ -589,7 +596,15 @@ function Case(props: Props) {
       />
     );
   const ctx = { ...props, base, data, reload };
-  if (page === "برنامه" && coach) return <Planner {...ctx} />;
+  if (page === "برنامه" && coach)
+    return (
+      <Planner
+        {...ctx}
+        studentView={(plan) => (
+          <Timeline {...ctx} version={{ plan, _id: "preview", at: "" }} />
+        )}
+      />
+    );
   if (page === "گفت‌وگو" || page === "آزمون")
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
   if (page === "گزارش‌ها")

@@ -77,7 +77,15 @@ function download(href: string, name: string) {
   a.download = name;
   a.click();
 }
-export function Planner({ s, data, name, base, notify, reload }: Context) {
+export function Planner({
+  s,
+  data,
+  name,
+  base,
+  notify,
+  reload,
+  studentView,
+}: Context & { studentView: (p: Plan) => React.ReactNode }) {
   const [p, set] = useState<Plan>(() =>
     data.draft ? schema.parse(data.draft.plan) : blank(s.name, s.grade, name),
   );
@@ -92,6 +100,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
       innerWidth <= 760 ? "daily" : "grid",
     ),
     [side, panel] = useState("");
+  const [focusMode, focus] = useState(false);
   const hold = useRef<number>(),
     held = useRef(false);
   const rev = useRef(data.draft?.rev || 0),
@@ -320,10 +329,17 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     }
   }
   return (
-    <div className="stack planner">
+    <div className={"stack planner" + (focusMode ? " studioFocus" : "")}>
       <div className="row split toolHead">
         <div className="row">
           <h2>برنامه‌ساز · {s.name}</h2>
+          <button
+            className="focusToggle"
+            aria-pressed={focusMode}
+            onClick={() => focus(!focusMode)}
+          >
+            {focusMode ? "خروج از تمرکز" : "تمرکز"}
+          </button>
           <small>
             {dates[0].caption} تا {dates.at(-1)?.caption}
           </small>
@@ -377,7 +393,12 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
         </div>
       </div>
-      {preview && <Exports p={p} />}
+      {preview && (
+        <>
+          <button onClick={() => open("نمای دانش‌آموز")}>نمای دانش‌آموز</button>
+          <Exports p={p} />
+        </>
+      )}
       {data.draft?.due && (
         <p>
           انتشار زمان‌بندی‌شده ·{" "}
@@ -394,165 +415,89 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
         </p>
       )}
       {!preview && (
-        <details className="panel loadDetail">
-          <summary>
-            <b>{fa(all.length)} پارت</b> ·{" "}
-            {fa(
-              all
-                .filter((v) => v.categoryId !== "rest")
-                .reduce((a, c) => a + c.duration, 0),
-            )}{" "}
-            دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
-          </summary>
-          <div className="row">
-            {" "}
-            {Array.from(new Set(all.map((v) => v.subject)))
-              .filter(Boolean)
-              .map((sub) => (
-                <small className="tag" key={sub}>
-                  {sub}{" "}
-                  {fa(
-                    all
-                      .filter((v) => v.subject === sub)
-                      .reduce((a, c) => a + c.duration, 0),
-                  )}{" "}
-                  دقیقه
-                </small>
-              ))}
-          </div>
-          <p>
-            تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
-          </p>
-          {Array.from({ length: p.weeksCount }, (_, i) => (
-            <div key={i}>
-              <b>
-                هفته {fa(i + 1)} • {fa(workload(i))} دقیقه
-              </b>
-              {!!s.weekly && (
-                <>
-                  <progress
-                    aria-label={"بار هفته " + fa(i + 1)}
-                    max={s.weekly * 60}
-                    value={workload(i)}
-                  />
-                  <small>
-                    {workload(i) > s.weekly * 60
-                      ? "بیشتر از هدف هفتگی"
-                      : "هدف هفتگی"}{" "}
-                    • {fa(s.weekly)} ساعت
-                  </small>
-                </>
-              )}
-              {previous > 0 && workload(i) > previous * 1.3 && (
-                <p>
-                  حجم برنامه بیش از ۳۰٪ بالاتر از گزارش هفتهٔ اخیر است. کامل بودن
-                  گزارش‌ها را بررسی کن.
-                </p>
-              )}
-            </div>
-          ))}
-          <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
-        </details>
-      )}
-      {!preview && (
-        <Quality
-          p={p}
-          data={data}
-          s={s}
-          jump={(k) => {
-            choose([]);
-            select(+k.split("_")[0]);
-            edit(k);
-          }}
-        />
-      )}
-      {publishable(p) && (
-        <small className="plannerHint">{publishable(p)}</small>
-      )}
-      {!preview && (
-        <div className="row dayTools">
-          <button
-            className="icon"
-            aria-label="روز قبل"
-            disabled={day === 0}
-            onClick={() => select(day - 1)}
-          >
-            <AltArrowRightIcon />
-          </button>
-          <select
-            className="mini"
-            aria-label="روز"
-            value={day}
-            onChange={(e) => select(+e.target.value)}
-          >
-            {dates.map((d, i) => (
-              <option value={i} key={i}>
-                {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
-              </option>
-            ))}
-          </select>
-          <button
-            className="icon"
-            aria-label="روز بعد"
-            disabled={day === dates.length - 1}
-            onClick={() => select(day + 1)}
-          >
-            <AltArrowLeftIcon />
-          </button>
-          <details className="dayOptions">
-            <summary>
-              <CalendarIcon />
-              عملیات روز
-            </summary>
-            <div className="row">
-              {" "}
-              <button
-                onClick={() =>
-                  change((x) => {
-                    x.blocked = p.blocked.includes(day)
-                      ? p.blocked.filter((d) => d !== day)
-                      : [...p.blocked, day];
-                  })
-                }
-              >
-                {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
-              </button>
-              <button onClick={() => open("زمان و ظرفیت روز")}>
-                زمان و ظرفیت روز
-              </button>
-              <button onClick={() => open("کپی روز")}>کپی روز</button>
-              {p.weeksCount === 2 && (
-                <button
-                  onClick={async () => {
-                    if (
-                      await askUser(
-                        "تکرار هفته",
-                        "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
-                        "جایگزینی",
-                      )
-                    )
-                      change((x) => {
-                        for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
-                      });
-                  }}
-                >
-                  تکرار هفته
-                </button>
-              )}
-            </div>
-          </details>
-          {selected.length > 0 && (
-            <button onClick={() => choose([])}>
-              لغو انتخاب ({fa(selected.length)})
+        <section className="studioControls" aria-label="تنظیم نما و روز">
+          <div className="row dayTools">
+            <button
+              className="icon"
+              aria-label="روز قبل"
+              disabled={day === 0}
+              onClick={() => select(day - 1)}
+            >
+              <AltArrowRightIcon />
             </button>
-          )}
-          {clip && (
-            <button onClick={() => copy(undefined)}>پاک‌کردن حافظهٔ کپی</button>
-          )}
-        </div>
-      )}
-      {!preview && (
-        <>
+            <select
+              className="mini"
+              aria-label="روز"
+              value={day}
+              onChange={(e) => select(+e.target.value)}
+            >
+              {dates.map((d, i) => (
+                <option value={i} key={i}>
+                  {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
+                </option>
+              ))}
+            </select>
+            <button
+              className="icon"
+              aria-label="روز بعد"
+              disabled={day === dates.length - 1}
+              onClick={() => select(day + 1)}
+            >
+              <AltArrowLeftIcon />
+            </button>
+            <details className="dayOptions">
+              <summary>
+                <CalendarIcon />
+                عملیات روز
+              </summary>
+              <div className="row">
+                {" "}
+                <button
+                  onClick={() =>
+                    change((x) => {
+                      x.blocked = p.blocked.includes(day)
+                        ? p.blocked.filter((d) => d !== day)
+                        : [...p.blocked, day];
+                    })
+                  }
+                >
+                  {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
+                </button>
+                <button onClick={() => open("زمان و ظرفیت روز")}>
+                  زمان و ظرفیت روز
+                </button>
+                <button onClick={() => open("کپی روز")}>کپی روز</button>
+                {p.weeksCount === 2 && (
+                  <button
+                    onClick={async () => {
+                      if (
+                        await askUser(
+                          "تکرار هفته",
+                          "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
+                          "جایگزینی",
+                        )
+                      )
+                        change((x) => {
+                          for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
+                        });
+                    }}
+                  >
+                    تکرار هفته
+                  </button>
+                )}
+              </div>
+            </details>
+            {selected.length > 0 && (
+              <button onClick={() => choose([])}>
+                لغو انتخاب ({fa(selected.length)})
+              </button>
+            )}
+            {clip && (
+              <button onClick={() => copy(undefined)}>
+                پاک‌کردن حافظهٔ کپی
+              </button>
+            )}
+          </div>
           <div className="studioBar" role="group" aria-label="نمای برنامه">
             {[
               ["grid", "جدول"],
@@ -603,7 +548,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </button>
             ))}
           </div>
-        </>
+        </section>
       )}
       {!preview && (
         <Batch
@@ -938,6 +883,82 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           </section>
         )}
       </div>
+      {!preview && (
+        <details className="panel loadDetail">
+          <summary>
+            <b>{fa(all.length)} پارت</b> ·{" "}
+            {fa(
+              all
+                .filter((v) => v.categoryId !== "rest")
+                .reduce((a, c) => a + c.duration, 0),
+            )}{" "}
+            دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
+          </summary>
+          <div className="row">
+            {" "}
+            {Array.from(new Set(all.map((v) => v.subject)))
+              .filter(Boolean)
+              .map((sub) => (
+                <small className="tag" key={sub}>
+                  {sub}{" "}
+                  {fa(
+                    all
+                      .filter((v) => v.subject === sub)
+                      .reduce((a, c) => a + c.duration, 0),
+                  )}{" "}
+                  دقیقه
+                </small>
+              ))}
+          </div>
+          <p>
+            تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
+          </p>
+          {Array.from({ length: p.weeksCount }, (_, i) => (
+            <div key={i}>
+              <b>
+                هفته {fa(i + 1)} • {fa(workload(i))} دقیقه
+              </b>
+              {!!s.weekly && (
+                <>
+                  <progress
+                    aria-label={"بار هفته " + fa(i + 1)}
+                    max={s.weekly * 60}
+                    value={workload(i)}
+                  />
+                  <small>
+                    {workload(i) > s.weekly * 60
+                      ? "بیشتر از هدف هفتگی"
+                      : "هدف هفتگی"}{" "}
+                    • {fa(s.weekly)} ساعت
+                  </small>
+                </>
+              )}
+              {previous > 0 && workload(i) > previous * 1.3 && (
+                <p>
+                  حجم برنامه بیش از ۳۰٪ بالاتر از گزارش هفتهٔ اخیر است. کامل بودن
+                  گزارش‌ها را بررسی کن.
+                </p>
+              )}
+            </div>
+          ))}
+          <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
+        </details>
+      )}
+      {!preview && (
+        <Quality
+          p={p}
+          data={data}
+          s={s}
+          jump={(k) => {
+            choose([]);
+            select(+k.split("_")[0]);
+            edit(k);
+          }}
+        />
+      )}
+      {!!all.length && publishable(p) && (
+        <small className="plannerHint">{publishable(p)}</small>
+      )}
       {key && (
         <TaskPage
           title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
@@ -1100,6 +1121,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
       )}
       {modal && (
         <TaskPage title={modal} close={() => open("")}>
+          {modal === "نمای دانش‌آموز" && studentView(p)}
           {modal === "انتشار برنامه" && (
             <>
               <p>
