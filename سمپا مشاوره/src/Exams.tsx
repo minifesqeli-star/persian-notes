@@ -49,7 +49,15 @@ export function Library({
           save={async (v, f) => {
             const items =
               mode === "آزمون" ? sheet.parse(JSON.parse(v.items)) : undefined;
-            await api("admin/library", { ...v, kind: mode, items });
+            await api("admin/library", {
+              ...Object.fromEntries(
+                Object.entries(v).filter(
+                  ([k, t]) => t || k === "date" || k === "body",
+                ),
+              ),
+              kind: mode,
+              items,
+            });
             await load();
             f.reset();
             pick("منبع");
@@ -70,6 +78,21 @@ export function Library({
             </small>
           )}
           <Field name="title" label="عنوان" />
+          {mode !== "آزمون" && (
+            <details>
+              <summary>مشخصات مشترک مباحث</summary>
+              {Object.entries({
+                source: "کتاب",
+                edition: "سال چاپ",
+                pages: "صفحات",
+                duration: "دقیقه هر مبحث",
+                difficulty: "سطح",
+                prerequisite: "پیش‌نیاز",
+              }).map(([k, t]) => (
+                <Field optional key={k} name={k} label={t} />
+              ))}
+            </details>
+          )}
           <Field name="date" label="تاریخ شمسی" optional max={40} />
           <Field name="body" label="توضیحات و سرفصل‌ها" type="area" optional />
           {mode === "آزمون" && (

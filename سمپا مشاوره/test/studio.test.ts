@@ -38,3 +38,13 @@ test("per-day limits, fixed collisions and floating tasks", () => {
   p.cells["0_1"].floating = true;
   assert.ok(!conflicts(p, 0, 1));
 });
+import { quick } from "../quick";
+test("Persian dictation preserves inclusive ranges and topic", () => {
+  const c = quick(
+    "زیست دوازدهم فصل ۲ گفتار ۳ خیلی سبز تست ۱۲۰ تا ۱۵۰ ۹۰ دقیقه",
+    [],
+  );
+  assert.equal(c.testCount, "31");
+  assert.equal(c.duration, 90);
+  assert.equal(c.topic, "گفتار 3");
+});

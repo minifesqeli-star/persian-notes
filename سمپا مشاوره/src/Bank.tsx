@@ -3,6 +3,12 @@ import { api, fa, Form, Field } from "./ui";
 import { Plan, Cell, parseDate, serial, catchUp, sessions } from "../plan";
 import { Report } from "./types";
 type Book = {
+  source?: string;
+  edition?: string;
+  pages?: string;
+  difficulty?: string;
+  prerequisite?: string;
+  duration?: string;
   title: string;
   body: string;
   kind: string;
@@ -29,11 +35,13 @@ const starter = [
   ],
 ].map(([title, body]) => ({ title, body, date: "", _id: title, kind: "منبع" }));
 export function Bank({
+  booksForStudent = [],
   plan,
   apply,
   replace,
   rows,
 }: {
+  booksForStudent?: string[];
   plan: Plan;
   apply?: (v: Cell) => void;
   replace?: (p: Plan) => void;
@@ -63,29 +71,43 @@ export function Bank({
       />
       {error && <p role="alert">{error}</p>}
       {books
-        .filter((b) => (b.title + b.body).includes(q))
+        .filter((b) => (b.title + b.body + (b.source || "")).includes(q))
+        .sort(
+          (a, b) =>
+            Number(booksForStudent.some((t) => t.includes(b.source || "__"))) -
+            Number(booksForStudent.some((t) => t.includes(a.source || "__"))),
+        )
         .map((b) => {
           const subject = b.title.split("|")[0].trim(),
             topics = b.body
               .split("\n")
               .map((x) => x.trim())
               .filter(Boolean);
+          const [, grade, chapter] = b.title.split("|").map((t) => t.trim());
+          const info = {
+            subject,
+            grade,
+            chapter,
+            source: [b.source, b.edition].filter(Boolean).join(" "),
+            pages: b.pages,
+            difficulty: b.difficulty,
+            duration: b.duration ? Number(b.duration) : undefined,
+          };
           return (
             <details key={b._id}>
               <summary>
-                {b.title} {b.date}
+                {b.title} {b.date} {info.source}
               </summary>
+              {b.prerequisite && <small>پیش‌نیاز · {b.prerequisite}</small>}
               <Form
                 label={apply ? "درج در انتخاب فعلی" : "افزودن به پیش‌نویس"}
                 save={async (v, f) => {
-                  const items = new FormData(f)
-                    .getAll("topic")
-                    .map((t) => ({
-                      subject,
-                      topic: String(t),
-                      categoryId: v.kind,
-                      testCount: v.count,
-                    }));
+                  const items = new FormData(f).getAll("topic").map((t) => ({
+                    ...info,
+                    topic: String(t),
+                    categoryId: v.kind,
+                    testCount: v.count,
+                  }));
                   if (!items.length) throw Error("یک مبحث انتخاب کن.");
                   if (apply) return apply(items[0]);
                   const until =
@@ -110,7 +132,17 @@ export function Bank({
                   />
                 )}
                 {topics.map((topic, i) => (
-                  <label className="row" key={i}>
+                  <label
+                    className="row"
+                    key={i}
+                    draggable
+                    onDragStart={(e) =>
+                      e.dataTransfer.setData(
+                        "application/x-sampa-topic",
+                        JSON.stringify({ ...info, topic }),
+                      )
+                    }
+                  >
                     <input
                       type={apply ? "radio" : "checkbox"}
                       name="topic"

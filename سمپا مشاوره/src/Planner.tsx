@@ -1,3 +1,4 @@
+import { Quick } from "./Quick";
 import { limit } from "../plan";
 import { Batch } from "./Batch";
 import { rectangle, lockedChange } from "../editing";
@@ -228,7 +229,13 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
   const previous = data.reports
     .filter((r) => Date.parse(r.at) > Date.now() - 604800000)
     .reduce((a, t) => a + t.minutes, 0);
-  const current = p.cells[key] || cell.parse({});
+  const books = (s.books || s.resources || "")
+    .split(/[،,\n]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const [parsed, fill] = useState<Cell>();
+  useEffect(() => fill(undefined), [key]);
+  const current = parsed || p.cells[key] || cell.parse({});
   function apply(v?: Cell) {
     change((x) => {
       for (const k of new Set([...selected, key]))
@@ -699,6 +706,21 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                                 }
                                 onDragOver={(e) => e.preventDefault()}
                                 onDrop={(e) => {
+                                  const raw = e.dataTransfer.getData(
+                                    "application/x-sampa-topic",
+                                  );
+                                  if (raw && !preview) {
+                                    e.preventDefault();
+                                    try {
+                                      const entry = cell.parse(JSON.parse(raw));
+                                      select(i);
+                                      edit(k);
+                                      setTimeout(() => fill(entry), 50);
+                                    } catch {
+                                      notify("مبحث معتبر نیست");
+                                    }
+                                    return;
+                                  }
                                   const from =
                                     e.dataTransfer.getData("text/plain");
                                   if (!preview && p.cells[from] && from !== k)
@@ -772,7 +794,12 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           <section className="studioSide">
             <b>کتاب‌های دانش‌آموز</b>
             <p>{s.books || s.resources || "ثبت نشده"}</p>
-            <Bank plan={p} rows={data.reports} replace={replace} />
+            <Bank
+              booksForStudent={books}
+              plan={p}
+              rows={data.reports}
+              replace={replace}
+            />
           </section>
         )}
       </div>
@@ -781,8 +808,15 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
           close={() => edit("")}
         >
-          <Bank plan={p} rows={data.reports} apply={apply} />
+          <Bank
+            booksForStudent={books}
+            plan={p}
+            rows={data.reports}
+            apply={apply}
+          />
+          <Quick books={books} subjects={subjects} fill={fill} />
           <Form
+            key={JSON.stringify(current)}
             save={async (v) => {
               apply(cell.parse({ ...current, ...v, floating: !!v.floating }));
             }}
@@ -820,6 +854,11 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             </label>
             <details>
               <summary>جزئیات پارت</summary>
+              <datalist id="mybooks">
+                {books.map((b, i) => (
+                  <option key={i}>{b}</option>
+                ))}
+              </datalist>
               <label>
                 شروع ثابت (خالی برای زمان پیش‌فرض)
                 <input type="time" name="fixed" defaultValue={current.fixed} />
@@ -847,6 +886,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                   {t}
                   <input
                     name={k}
+                    list={k === "source" ? "mybooks" : undefined}
                     type={k === "duration" ? "number" : "text"}
                     defaultValue={String(current[k as keyof Cell] ?? "")}
                     maxLength={160}

@@ -18,6 +18,15 @@ const resource = z.object({
   title: line,
   date: z.string().max(40),
   body: text,
+  source: line.optional(),
+  edition: line.optional(),
+  pages: line.optional(),
+  difficulty: line.optional(),
+  prerequisite: line.optional(),
+  duration: z
+    .string()
+    .regex(/^(?:[1-9]\d?|[12]\d\d|3[0-5]\d|360)$/)
+    .optional(),
   items: sheet.optional(),
 });
 library.post(
