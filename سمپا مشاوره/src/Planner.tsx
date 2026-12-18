@@ -1,5 +1,12 @@
 import { DayWriter } from "./DayWriter";
-import { Goals } from "./Goals";
+import { PlanningEvidence } from "./PlanningEvidence";
+import { insertGoals } from "../goalEditing";
+import {
+  MenuDotsIcon,
+  GraphUpIcon,
+  MaximizeIcon,
+} from "@solar-icons/react/bold-duotone";
+import { Goals, stamp } from "./Goals";
 import { newWeek, saturday, tasksFor } from "../plan";
 import { advance } from "../editing";
 import { Templates } from "./Templates";
@@ -108,6 +115,7 @@ export function Planner({
           : "grid",
     ),
     [side, panel] = useState("");
+  const [evidence, setEvidence] = useState(false);
   const [focusMode, focus] = useState(false);
   const hold = useRef<number>(),
     held = useRef(false);
@@ -169,12 +177,13 @@ export function Planner({
           ? e.message
           : "اطلاعات پارت معتبر نیست",
       );
-      return;
+      return false;
     }
     undo.current = [...undo.current.slice(-39), p];
     redo.current = [];
     set(next);
     statusText("ذخیره نشده");
+    return true;
   }
   function replace(v: Plan) {
     change((x) => {
@@ -190,7 +199,8 @@ export function Planner({
     if (v) {
       b.push(p);
       set(v);
-      select(0);
+      select(Math.min(day, v.weeksCount * 7 - 1));
+      statusText(saved.current === v ? "ذخیره شد" : "ذخیره نشده");
       choose([]);
     }
   }
@@ -269,6 +279,7 @@ export function Planner({
         !(e.metaKey || e.ctrlKey) ||
         e.repeat ||
         (e.target instanceof HTMLElement &&
+          !e.target.matches("[data-goal]") &&
           e.target.matches("input,textarea,select,[contenteditable]"))
       )
         return;
@@ -351,70 +362,133 @@ export function Planner({
     }
   }
   return (
-    <div className={"stack planner" + (focusMode ? " studioFocus" : "")}>
-      <div className="row split toolHead">
-        <div className="row">
-          <h2>برنامه‌ساز · {s.name}</h2>
-          <button
-            className="focusToggle"
-            aria-pressed={focusMode}
-            onClick={() => focus(!focusMode)}
-          >
-            {focusMode ? "خروج از تمرکز" : "تمرکز"}
-          </button>
-          <small>
-            {dates[0].caption} تا {dates.at(-1)?.caption}
-          </small>
-          <small role="status">{status || "ذخیرهٔ خودکار"}</small>
+    <div
+      className={
+        "stack planner planStudio" +
+        (evidence && !preview ? " withEvidence" : "") +
+        (focusMode ? " studioFocus" : "")
+      }
+    >
+      <div className="planHeader">
+        <div className="planIdentity">
+          <h2>برنامه‌ریزی {s.name}</h2>
+          <div>
+            <span>
+              {stamp(dates[0])} تا {stamp(dates.at(-1)!)}
+            </span>
+            <span
+              role="status"
+              className={
+                status === "ذخیره شد" || status === "منتشر شد" ? "synced" : ""
+              }
+            >
+              {status || "ذخیرهٔ خودکار"}
+            </span>
+          </div>
         </div>
-        <div className="row toolButtons">
-          {!preview && (
+        <div className="planActions">
+          <button onClick={() => display(!preview)}>
+            <EyeIcon />
+            {preview ? "ویرایش" : "پیش‌نمایش"}
+          </button>
+          <button className="publishPlan" onClick={() => open("انتشار برنامه")}>
+            انتشار برنامه
+          </button>
+          <details
+            className="planMore"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget))
+                e.currentTarget.open = false;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary title="عملیات بیشتر" aria-label="عملیات بیشتر">
+              <MenuDotsIcon />
+            </summary>
+            <div>
+              <PdfButton plan={p} />
+              {preview && (
+                <>
+                  <button onClick={() => window.print()}>چاپ</button>
+                  <button onClick={png}>تصویر PNG</button>
+                </>
+              )}
+              {!preview && (
+                <button onClick={() => open("تنظیم برنامه")}>
+                  <SettingsIcon />
+                  تنظیم برنامه
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
+      </div>
+      {!preview && (
+        <div className="planTools">
+          {!focusMode && (
             <>
-              <button onClick={() => open("تنظیم برنامه")}>
-                <SettingsIcon />
-                تنظیم برنامه
-              </button>
               <button onClick={() => open("ابزارها")}>
                 <WidgetIcon />
                 ابزارها
               </button>
               <button
-                aria-label="واگرد"
-                title="واگرد (Ctrl+Z)"
-                className="undo"
-                disabled={!undo.current.length}
-                onClick={() => move(undo.current, redo.current)}
+                aria-pressed={evidence}
+                onClick={() => setEvidence(!evidence)}
               >
-                <UndoRightIcon />
-              </button>
-              <button
-                aria-label="بازانجام"
-                title="بازانجام (Ctrl+Y)"
-                className="undo"
-                disabled={!redo.current.length}
-                onClick={() => move(redo.current, undo.current)}
-              >
-                <UndoLeftIcon />
+                <GraphUpIcon />
+                عملکرد
               </button>
             </>
           )}
-          <PdfButton plan={p} />
-          <button onClick={() => display(!preview)}>
-            <EyeIcon />
-            {preview ? "ویرایش" : "پیش‌نمایش"}
+          <button
+            aria-pressed={focusMode}
+            onClick={() => {
+              focus(!focusMode);
+              setEvidence(false);
+            }}
+          >
+            <MaximizeIcon />
+            {focusMode ? "خروج از تمرکز" : "تمرکز"}
           </button>
-          {preview ? (
-            <>
-              <button onClick={() => window.print()}>چاپ</button>
-              <button onClick={png}>تصویر PNG</button>
-            </>
-          ) : (
-            <button className="primary" onClick={() => open("انتشار برنامه")}>
-              انتشار
-            </button>
-          )}
+          <button
+            aria-label="واگرد"
+            title="واگرد (Ctrl+Z)"
+            disabled={!undo.current.length}
+            onClick={() => move(undo.current, redo.current)}
+          >
+            <UndoRightIcon />
+          </button>
+          <button
+            aria-label="بازانجام"
+            title="بازانجام (Ctrl+Y)"
+            disabled={!redo.current.length}
+            onClick={() => move(redo.current, undo.current)}
+          >
+            <UndoLeftIcon />
+          </button>
         </div>
-      </div>
+      )}
+      {evidence && !preview && (
+        <PlanningEvidence
+          base={base}
+          key={s.student}
+          student={s.student}
+          data={data}
+          day={dates[day]}
+          close={() => setEvidence(false)}
+          add={(text) => {
+            if (change((x) => insertGoals(x, day, [text]))) {
+              setView("goals");
+              notify("هدف به " + dates[day].caption + " اضافه شد");
+            }
+          }}
+        />
+      )}
       {preview && (
         <>
           <button onClick={() => open("نمای دانش‌آموز")}>نمای دانش‌آموز</button>
@@ -442,6 +516,7 @@ export function Planner({
           day={day}
           select={select}
           change={change}
+          settings={() => open("تنظیم برنامه")}
           start={startParts}
         />
       )}

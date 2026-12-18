@@ -37,7 +37,7 @@ study.get(
             )
           : null,
         db("versions")
-          .find(scope, { projection: { "plan.meta": 1, at: 1 } })
+          .find(scope, { projection: { "plan.meta": 1, "plan.startDate": 1, "plan.weeksCount": 1, at: 1 } })
           .sort({ at: -1 })
           .limit(100)
           .toArray(),

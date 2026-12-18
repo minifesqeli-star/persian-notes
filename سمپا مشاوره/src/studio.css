@@ -306,83 +306,6 @@
     direction: ltr;
   }
 }
-.goalBook {
-  background: var(--card);
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-.goalBook .weekTop,
-.goalTabs,
-.goalFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 16px 20px;
-}
-.goalBook .weekTop h3 {
-  margin: 0 0 4px;
-  font-size: 1.16rem;
-}
-.weekTop .row {
-  font-size: 0.87rem;
-}
-.weekTop button {
-  min-width: 42px;
-}
-.goalTabs {
-  justify-content: flex-start;
-  padding-block: 6px 12px;
-}
-.goalTabs button:last-child {
-  margin-inline-start: auto;
-}
-.desk .goalBook button {
-  font-size: 0.83rem;
-  min-height: 42px;
-  padding: 6px 12px;
-}
-.desk .goalTabs button[aria-pressed="true"] {
-  color: white;
-  background: var(--action);
-}
-.goalLine {
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 64px;
-  align-items: center;
-  padding: 6px 20px;
-  gap: 12px;
-}
-.goalLine.writing {
-  background: color-mix(in srgb, var(--soft) 55%, var(--card));
-  box-shadow: inset -4px 0 var(--accent);
-}
-.goalLine label {
-  cursor: pointer;
-  display: grid;
-  gap: 2px;
-  color: var(--ink);
-}
-.desk .goalLine textarea {
-  min-height: 62px;
-  padding: 7px 12px;
-  line-height: 1.85;
-  background: transparent;
-  border: 1px solid transparent;
-  resize: vertical;
-  border-radius: 10px;
-  font-size: 1rem;
-}
-.desk .goalLine textarea:focus {
-  background: var(--card);
-  border-color: var(--accent);
-}
-.goalFoot {
-  border-top: 1px solid var(--line);
-}
 .goalPreview {
   display: grid;
   gap: 6px;
@@ -391,35 +314,448 @@
   overflow-wrap: anywhere;
   min-width: 160px;
 }
-@media (max-width: 620px) {
-  .goalLine {
-    padding: 6px 9px;
-    grid-template-columns: 58px minmax(0, 1fr);
+.desk .planStudio {
+  --brand: #35213f;
+  --violet: #8050a0;
+  --ok: #287a50;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root:not(.dark) .desk:not(.dark) .planStudio:not(.dark *) {
+  --bg: #f5f5f7;
+  --card: white;
+  --ink: #1d1d1f;
+  --muted: #6b6572;
+  --line: #e5e1e9;
+  color: var(--ink);
+}
+.dark .planStudio {
+  --brand: #553467;
+  --violet: #dfbaff;
+  --ok: #8de6b5;
+}
+.planStudio > * {
+  min-width: 0;
+}
+.planHeader,
+.planTools,
+.planActions,
+.planIdentity > div,
+.weekTools,
+.weekTools > div,
+.goalHeading,
+.goalActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.planStudio .planHeader {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  background: var(--card);
+  border-radius: 12px 12px 0 0;
+  padding: 12px 20px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.desk .planIdentity h2 {
+  font: 800 1.4rem/1.6 Vazir;
+  margin: 0;
+}
+.planIdentity > div {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  column-gap: 16px;
+}
+.planIdentity .synced {
+  color: var(--ok);
+  font-weight: bold;
+}
+.planStudio .planTools {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.planTools button:nth-last-child(2) {
+  margin-inline-start: auto;
+}
+.desk
+  .planStudio
+  :is(.planTools, .planActions, .goalDesk, .planningEvidence)
+  :is(button, summary),
+.desk .planStudio .goalActions select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 9px;
+  font: 600 0.9rem/1.65 Vazir;
+  white-space: normal;
+  transform: none;
+}
+.planStudio :is(.planTools, .planActions, .goalDesk) svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.desk .planStudio .planActions > button {
+  padding-inline: 16px;
+  border: 1px solid var(--line);
+}
+.desk
+  .planStudio
+  :is(.planTools, .planActions, .goalDesk, .planningEvidence)
+  :is(button, summary):hover,
+.desk .planStudio :is(.weekTools, .planTools) button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--violet);
+}
+.desk .planStudio .planActions .publishPlan,
+.desk .planStudio .planActions .publishPlan:hover {
+  background: var(--brand);
+  color: white;
+  border-color: transparent;
+}
+.desk .planStudio :is(button, textarea, summary, select):focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 1px;
+}
+.planStudio :is(button, textarea, summary, select),
+.planDay {
+  scroll-margin-block: 150px 100px;
+}
+.desk .planStudio .planMore {
+  padding: 0;
+  border: none;
+  margin: 0;
+  position: relative;
+}
+.planMore summary {
+  cursor: pointer;
+  list-style: none;
+}
+.planMore summary::after,
+.planMore summary::-webkit-details-marker {
+  display: none;
+}
+.planMore > div {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  width: min(220px, 70vw);
+  background: var(--card);
+  box-shadow: 0 10px 24px #25173220;
+  border: 1px solid var(--line);
+  padding: 6px;
+  border-radius: 12px;
+}
+.desk .planStudio .planMore button {
+  width: 100%;
+  justify-content: flex-start;
+}
+.weekTools,
+.goalHeading {
+  justify-content: space-between;
+  padding: 10px 18px;
+}
+.weekTools > div {
+  gap: 0;
+}
+.desk .planStudio .weekTools button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--violet);
+}
+.weekRail {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.desk .planStudio .goalDesk .weekRail button {
+  min-width: 0;
+  display: grid;
+  gap: 0;
+  align-content: start;
+  padding: 6px 2px;
+  font-size: 0.81rem;
+}
+.weekRail b {
+  font-size: 1.12rem;
+}
+.goalDesk small,
+.goalHelp {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+.desk .planStudio .weekRail button[aria-pressed="true"] {
+  background: var(--brand);
+  color: white;
+}
+.weekRail button[aria-pressed="true"] small {
+  color: white;
+}
+.planStudio :is(.goalHeading, .planningEvidence) h3 {
+  margin: 0;
+  font: 800 1.1rem/1.7 Vazir;
+}
+.desk .planStudio .goalHeading button,
+.desk .planStudio .goalStack .addGoal {
+  color: var(--violet);
+}
+.goalHeading {
+  padding-bottom: 0;
+}
+.goalHelp {
+  margin: 0;
+  padding: 0 18px 12px;
+}
+.planDay {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.planDay.chosen {
+  box-shadow: inset -3px 0 var(--violet);
+  background: color-mix(in srgb, var(--violet) 4%, var(--card));
+}
+.planDay.dropping {
+  outline: 2px dashed var(--violet);
+  outline-offset: -3px;
+}
+.desk .planStudio .goalDesk .dayLabel {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  font-size: 1rem;
+}
+.goalEntry {
+  display: flex;
+  align-items: flex-start;
+}
+.goalBlock + .goalBlock {
+  border-top: 1px dashed var(--line);
+}
+.desk .planStudio .goalEntry textarea {
+  font: 500 0.96rem/1.75 Vazir;
+  min-height: 44px;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: right;
+}
+.desk .planStudio .goalEntry textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.desk .planStudio .goalEntry textarea:is(:focus, :hover) {
+  background: var(--card);
+  border-color: var(--line);
+}
+@supports (field-sizing: content) {
+  .desk .planStudio .goalEntry textarea {
+    field-sizing: content;
+    height: auto !important;
+  }
+}
+.goalEntry button[draggable] {
+  cursor: grab;
+}
+.desk .planStudio .goalActions select {
+  width: auto;
+  background: var(--bg);
+}
+.goalActions {
+  padding: 6px;
+  gap: 4px;
+}
+.dayActions {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+.planningEvidence {
+  padding: 14px 16px;
+  max-height: 60dvh;
+  overflow: auto;
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+.desk .planStudio .planningEvidence :is(button, summary) {
+  text-align: right;
+  justify-content: start;
+  cursor: pointer;
+}
+.planningEvidence h4 {
+  margin: 18px 0 4px;
+}
+@media (min-width: 1120px) {
+  .desk .planStudio.withEvidence {
+    grid-template-columns: minmax(0, 1fr) 276px;
+  }
+  .withEvidence > * {
+    grid-column: 1;
+  }
+  .withEvidence :is(.planTools, .planHeader) {
+    grid-column: 1/-1;
+  }
+  .withEvidence .planningEvidence {
+    grid-column: 2;
+    grid-row: 3 / span 12;
+    position: sticky;
+    top: 108px;
+    max-height: calc(100dvh - 128px);
+  }
+  .desk:has(.planStudio) .body > aside button {
+    font-size: 0.95rem;
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .planStudio .planHeader {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .desk .planIdentity h2 {
+    font-size: 1.15rem;
+  }
+  .planIdentity > div {
+    font-size: 0.78rem;
+  }
+  .planActions {
+    width: 100%;
     gap: 4px;
   }
-  .goalLine > small {
+  .desk .planStudio .planActions > button {
+    padding-inline: 8px;
+    flex: auto;
+  }
+  .planStudio .planTools {
+    gap: 0;
+    padding: 4px;
+    justify-content: space-between;
+  }
+  .desk .planStudio .planTools button {
+    padding-inline: 6px;
+    gap: 3px;
+    font-size: 0.82rem;
+  }
+  .weekTools,
+  .goalHeading,
+  .dayActions {
+    padding: 6px 10px;
+    gap: 2px;
+  }
+  .weekTools {
+    justify-content: center;
+  }
+  .weekRail {
+    padding: 0 4px 8px;
+  }
+  .weekRail button span {
+    font-size: 0;
+  }
+  .weekRail button span::first-letter {
+    font-size: 0.85rem;
+  }
+  .weekRail small {
+    font-size: 0.75rem;
+  }
+  .planDay {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 4px 8px;
+  }
+  .desk .planStudio .goalDesk .dayLabel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .goalHelp {
+    padding-inline: 12px;
+  }
+  .goalEntry textarea {
+    font-size: 1rem;
+  }
+}
+@media (max-height: 520px) {
+  .planStudio .planHeader {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planDay,
+  .planStudio .weekRail button {
+    transition: background-color 0.15s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planStudio * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.desk .planStudio.studioFocus :is(.goalHelp, .loadDetail, .plannerHint) {
+  display: none;
+}
+.desk .planStudio.studioFocus .planTools {
+  padding-block: 0;
+}
+.desk .planStudio .planMore summary {
+  padding: 0;
+}
+@media (max-width: 760px) {
+  .planStudio .weekRail button small {
+    line-height: 1.55;
+  }
+  .planStudio .weekRail b {
+    font-size: 1rem;
+  }
+  .planStudio .goalHeading {
+    padding-bottom: 0;
+  }
+  .planStudio .goalHelp {
+    padding-bottom: 6px;
+  }
+  .planStudio .weekRail {
+    padding-bottom: 6px;
+  }
+  .planStudio .weekTools {
+    padding-block: 2px;
+  }
+  .planStudio .planHeader {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 340px) {
+  .planStudio .planActions > button svg,
+  .planStudio .planTools button[aria-pressed] svg {
     display: none;
   }
-  .goalLine label {
-    font-size: 0.83rem;
-  }
-  .goalBook .weekTop,
-  .goalTabs,
-  .goalFoot {
-    padding: 10px 12px;
-  }
-  .goalBook .weekTop .row {
-    justify-content: space-between;
-    width: 100%;
-  }
-  .desk .goalTabs button {
-    font-size: 0.77rem;
-    padding-inline: 7px;
-  }
-  .goalTabs {
-    gap: 4px;
-  }
-  .goalLine textarea::placeholder {
-    font-size: 0.8rem;
+  .desk .planStudio .planActions > button {
+    padding-inline: 4px;
   }
 }

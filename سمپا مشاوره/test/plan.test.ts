@@ -10,7 +10,7 @@ import {
   schema,
 } from "../plan";
 test("Jalali weekdays, leap dates and part limits", () => {
-  assert.equal(when(parseDate("۱۴۰۵/۹/۲۴")).caption, "سه‌شنبه 9/24");
+  assert.equal(when(parseDate("۱۴۰۵/۹/۲۴")).caption, "سه‌شنبه ۹/۲۴");
   assert.equal(when(parseDate("1403/12/30"), 1).year, 1404);
   assert.throws(() => parseDate("1405/12/30"));
   const p = blank();
