@@ -1,3 +1,4 @@
+import { reportFor } from "../revisions";
 import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
@@ -59,7 +60,7 @@ export function Progress({
     : [];
   const bySubject = [...new Set(active.map((a) => a.subject))];
   const match = (k: string) =>
-    rows.find((r) => r.version === data.current?._id && r.key === k);
+    data.current ? reportFor(rows, data.current, k) : undefined;
   const weak = Array.from(
     new Set(
       rows
@@ -100,7 +101,7 @@ export function Progress({
                   ? "یک هفته استمرار!"
                   : m.week
                     ? "به مسیرت ادامه بده"
-                    : "با اولین پارت شروع کن"}
+                    : "با اولین فعالیت شروع کن"}
             </strong>
           </div>
           <img
@@ -153,7 +154,7 @@ export function Progress({
                   {fa(Math.round((done * 100) / tasks.length))}٪
                 </b>
                 <span>
-                  {fa(actual)} از {fa(planned)} دقیقه
+                  {fa(actual)} {planned ? "از " + fa(planned) : ""} دقیقه
                 </span>
               </div>
               <progress

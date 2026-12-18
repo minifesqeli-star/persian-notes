@@ -1,3 +1,4 @@
+import { ReportDesk } from "./ReportDesk";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
 import { TaskPage } from "./Navigation";
@@ -609,14 +610,7 @@ function Case(props: Props) {
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
   if (page === "گزارش‌ها")
     return (
-      <div className="stack reportsPage">
-        <PageIntro
-          title="گزارش مطالعه"
-          icon={ChartSquareIcon}
-          hint="روند مطالعه، عملکرد هر درس و نسخه‌های قبلی برنامه"
-        />
-        <Progress ctx={ctx} />
-        <Trends rows={data.reports} />
+      <ReportDesk ctx={ctx}>
         {data.versions.length > 0 && (
           <label>
             تاریخچهٔ برنامه
@@ -640,7 +634,7 @@ function Case(props: Props) {
           </label>
         )}
         <Timeline {...ctx} version={history || data.current} archive />
-      </div>
+      </ReportDesk>
     );
   if (page === "برنامه") return <Timeline {...ctx} version={data.current} />;
   const next = data.events
