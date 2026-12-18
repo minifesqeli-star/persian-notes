@@ -1,7 +1,8 @@
+import { TaskPage } from "./Navigation";
 import { useState, useEffect } from "react";
 import type { Pulse } from "./Insights";
 import type { Student } from "./types";
-import { api, fa, Modal, Form, Field } from "./ui";
+import { api, fa, Form, Field } from "./ui";
 const labels = [
   "پیام بی‌پاسخ",
   "۲ روز بدون گزارش",
@@ -129,7 +130,7 @@ export function GroupTools({
         </div>
       </div>
       {open && (
-        <Modal title="عملیات گروهی" close={() => toggle(false)}>
+        <TaskPage title="عملیات گروهی" close={() => toggle(false)}>
           <Form
             label={"اعمال برای " + fa(selected.length) + " نفر"}
             save={async (v) => {
@@ -222,7 +223,7 @@ export function GroupTools({
               ))}
             </div>
           </Form>
-        </Modal>
+        </TaskPage>
       )}
     </div>
   );

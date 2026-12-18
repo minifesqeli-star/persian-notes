@@ -1,7 +1,7 @@
 import { askUser } from "./Prompt";
 import { AddCircleIcon, PlayCircleIcon } from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState } from "react";
-import { api, token, Modal } from "./ui";
+import { api, token } from "./ui";
 import { Activity, Context } from "./types";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
@@ -168,15 +168,18 @@ function VoicePreview({
     return () => URL.revokeObjectURL(src);
   }, [clip]);
   return (
-    <Modal title="بررسی پیام صوتی" close={cancel}>
+    <section className="voiceReview stack" aria-label="بررسی پیام صوتی">
+      <b>بررسی پیام صوتی</b>
       {url && <audio aria-label="پخش پیام ضبط‌شده" controls src={url} />}
       <div className="promptActions">
-        <button onClick={cancel}>حذف ضبط</button>
-        <button className="primary" onClick={post}>
+        <button type="button" onClick={cancel}>
+          حذف ضبط
+        </button>
+        <button type="button" className="primary" onClick={post}>
           ارسال صدا
         </button>
       </div>
-    </Modal>
+    </section>
   );
 }
 export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {

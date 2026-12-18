@@ -1,3 +1,4 @@
+import { TaskPage } from "./Navigation";
 import {
   RefreshIcon,
   ClockCircleIcon,
@@ -15,7 +16,7 @@ import {
   ArrowLeftIcon,
   ShieldCheckIcon,
 } from "@solar-icons/react/bold-duotone";
-import { api, fa, digits, Field, Form, Modal } from "./ui";
+import { api, fa, digits, Field, Form } from "./ui";
 import { Office } from "./Office";
 import { Library } from "./Exams";
 import { Student, Coach } from "./types";
@@ -735,7 +736,7 @@ function Console({
         </>
       )}
       {action?.kind === "student" && (
-        <Modal title={action.s.name} close={close}>
+        <TaskPage title={action.s.name} close={close}>
           <p>
             {action.s.grade} • مشاور فعلی {who(action.s.coach)}
           </p>
@@ -796,10 +797,10 @@ function Console({
           >
             سوابق مالی
           </button>
-        </Modal>
+        </TaskPage>
       )}
       {action?.kind === "grant" && (
-        <Modal title={"اشتراک رایگان • " + action.s.name} close={close}>
+        <TaskPage title={"اشتراک رایگان • " + action.s.name} close={close}>
           <Form
             label="تأیید فعال‌سازی"
             save={(v) =>
@@ -822,10 +823,10 @@ function Console({
             </label>
             <Field name="days" label="روز" type="number" value={30} />
           </Form>
-        </Modal>
+        </TaskPage>
       )}
       {action?.kind === "coach" && (
-        <Modal title={action.c?.name || "افزودن مشاور"} close={close}>
+        <TaskPage title={action.c?.name || "افزودن مشاور"} close={close}>
           <Form
             label="ذخیرهٔ مشاور"
             save={(v) =>
@@ -880,10 +881,10 @@ function Console({
               دانش‌آموزان این مشاور
             </button>
           )}
-        </Modal>
+        </TaskPage>
       )}
       {action?.kind === "offer" && (
-        <Modal title="تعرفهٔ طرح‌ها" close={close}>
+        <TaskPage title="تعرفهٔ طرح‌ها" close={close}>
           <label>
             طرح
             <select value={tier} onChange={(e) => plan(e.target.value as Tier)}>
@@ -933,10 +934,10 @@ function Console({
               فعال برای خرید
             </label>
           </Form>
-        </Modal>
+        </TaskPage>
       )}
       {action?.kind === "order" && (
-        <Modal title="جزئیات تراکنش" close={close}>
+        <TaskPage title="جزئیات تراکنش" close={close}>
           <b>
             {student.get(action.o.student)?.name} • {tiers[action.o.tier]}
           </b>
@@ -972,7 +973,7 @@ function Console({
               {action.o.settled && date(action.o.settled)} {action.o.receipt}
             </p>
           )}
-        </Modal>
+        </TaskPage>
       )}
     </div>
   );

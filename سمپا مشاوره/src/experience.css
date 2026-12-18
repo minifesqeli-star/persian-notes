@@ -780,7 +780,7 @@ progress::-moz-progress-bar {
   .desk .mobile-tabs button[aria-current] svg {
     color: var(--lime);
   }
-  .desk .mobile-tabs dialog section > button {
+  .desk .mobile-tabs .moreLinks > button {
     justify-content: flex-start;
     padding: 12px 16px;
   }
@@ -1949,7 +1949,7 @@ progress::-moz-progress-bar {
   line-height: 1.55;
   padding: 9px 5px;
 }
-dialog audio {
+.voiceReview audio {
   display: block;
   width: 100%;
 }

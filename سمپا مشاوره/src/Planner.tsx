@@ -1,3 +1,4 @@
+import { TaskPage } from "./Navigation";
 import { askUser, inform } from "./Prompt";
 import {
   SettingsIcon,
@@ -29,7 +30,7 @@ import {
   publishable,
   cell,
 } from "../plan";
-import { Modal, Form, Field, api, fa } from "./ui";
+import { Form, Field, api, fa } from "./ui";
 import { Context } from "./types";
 const subjects = [
   "زیست‌شناسی",
@@ -575,7 +576,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
         </div>
       </div>
       {key && (
-        <Modal
+        <TaskPage
           title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
           close={() => edit("")}
         >
@@ -644,10 +645,10 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
             </button>
             <button onClick={() => apply()}>پاک کردن</button>
           </div>
-        </Modal>
+        </TaskPage>
       )}
       {modal && (
-        <Modal title={modal} close={() => open("")}>
+        <TaskPage title={modal} close={() => open("")}>
           {modal === "انتشار برنامه" && (
             <>
               <p>
@@ -891,7 +892,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
               </button>
             </>
           )}
-        </Modal>
+        </TaskPage>
       )}
     </div>
   );

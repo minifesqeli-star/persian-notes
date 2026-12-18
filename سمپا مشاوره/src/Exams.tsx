@@ -1,3 +1,4 @@
+import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
   Book2Icon,
@@ -6,7 +7,7 @@ import {
   DocumentTextIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
-import { api, fa, Field, Form, Modal, digits, token } from "./ui";
+import { api, fa, Field, Form, digits, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
 type Resource = {
@@ -183,7 +184,7 @@ export function Exams({ ctx }: { ctx: Context }) {
             </button>
           ))}
       {paper && (
-        <Modal title={paper.title} close={() => test(undefined)}>
+        <TaskPage title={paper.title} close={() => test(undefined)}>
           <Form
             label="ثبت نهایی پاسخ‌ها"
             save={async (v) => {
@@ -209,10 +210,10 @@ export function Exams({ ctx }: { ctx: Context }) {
               </label>
             ))}
           </Form>
-        </Modal>
+        </TaskPage>
       )}
       {review && (
-        <Modal title="بررسی پاسخ‌ها" close={() => show(undefined)}>
+        <TaskPage title="بررسی پاسخ‌ها" close={() => show(undefined)}>
           {review.items.map((q, i) => (
             <div key={i}>
               <b>{q.prompt}</b>
@@ -221,7 +222,7 @@ export function Exams({ ctx }: { ctx: Context }) {
               <p>{q.explanation}</p>
             </div>
           ))}
-        </Modal>
+        </TaskPage>
       )}
       <details className="panel">
         <summary>

@@ -85,10 +85,16 @@ try {
   assert.ok(html.includes("<h1") && html.includes("application/ld+json"));
   assert.ok(!html.includes("google-site-verification"));
   const xml = await (await fetch(base + "/sitemap.xml")).text();
+  assert.ok(html.includes('href="/sample.html"'));
+  const sample = await (await fetch(base + "/sample.html")).text();
+  assert.ok(
+    sample.includes('download="sampa-week.json"') &&
+      sample.includes('href="/#/signup"'),
+  );
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => new URL(m[1]),
   );
-  assert.ok(urls.length >= 11);
+  assert.ok(urls.length >= 12);
   const titles = new Set();
   for (const url of urls) {
     assert.equal(url.origin, "https://my.sampanote.ir");

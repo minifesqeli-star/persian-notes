@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeftIcon,
   HamburgerMenuIcon,
@@ -21,10 +21,10 @@ import {
   BoltIcon,
   DiplomaIcon,
 } from "@solar-icons/react/bold-duotone";
-import { Brand, Theme, Modal, api, fa } from "./ui";
+import { Brand, Theme, api, fa } from "./ui";
 import { useTitle } from "./Experience";
 import AuthPage from "./AuthPage";
-const Sample = lazy(() => import("./Sample"));
+import { useDisclosure } from "./Navigation";
 
 const tools = [
   [
@@ -141,8 +141,8 @@ export function Landing() {
       <ArrowLeftIcon aria-hidden="true" />
     </a>
   ));
-  const [modal, setModal] = useState(""),
-    [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
+  const disclosure = useDisclosure(menu, () => toggle(false));
+  const [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
     [tab, setTab] = useState<Tab>("week"),
     [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>(
       [],
@@ -165,7 +165,7 @@ export function Landing() {
     };
   }, []);
   const showAuth = (mode: "login" | "signup") => {
-    setModal("");
+    toggle(false);
     setAuth(mode);
     const hash = mode === "signup" ? "#/signup" : "#/login";
     if (location.hash !== hash) history.pushState(null, "", hash);
@@ -228,38 +228,39 @@ export function Landing() {
               type="button"
               className="menuOpen icon"
               aria-label="منوی اصلی"
-              aria-expanded={menu}
-              aria-haspopup="dialog"
-              onClick={() => toggle(true)}
+              {...disclosure.button}
+              onClick={() => toggle(!menu)}
             >
               <HamburgerMenuIcon />
             </button>
+            {menu && (
+              <div
+                {...disclosure.panel}
+                className="sectionLinks siteLinks"
+                role="navigation"
+                aria-label="منوی اصلی"
+              >
+                {links}
+                <a href="/sample.html">
+                  نمونه برنامه <ArrowLeftIcon />
+                </a>
+                <a href="/guides.html">
+                  مجلهٔ سمپا <ArrowLeftIcon />
+                </a>
+                <a href="/about.html">
+                  پشتیبانی <ArrowLeftIcon />
+                </a>
+                <button type="button" className="primary" onClick={go}>
+                  درخواست مشاوره <ArrowLeftIcon />
+                </button>
+              </div>
+            )}
             <button className="ink" onClick={() => showAuth("login")}>
               ورود و ثبت‌نام
             </button>
           </div>
         </div>
       </header>
-      {menu && (
-        <Modal title="منوی اصلی" close={() => toggle(false)}>
-          <div className="sectionLinks">
-            {links}
-            <a href="#read" onClick={() => toggle(false)}>
-              مجلهٔ سمپا
-              <ArrowLeftIcon aria-hidden="true" />
-            </a>
-          </div>
-          <button
-            className="primary"
-            onClick={() => {
-              toggle(false);
-              showAuth("signup");
-            }}
-          >
-            درخواست مشاوره <ArrowLeftIcon />
-          </button>
-        </Modal>
-      )}
       <main className="wrap" id="content" tabIndex={-1}>
         <section className="hero lp-hero">
           <article>
@@ -288,13 +289,10 @@ export function Landing() {
               >
                 درخواست مشاوره <ArrowLeftIcon />
               </a>
-              <button
-                className="ghost"
-                onClick={() => setModal("نمونه برنامه")}
-              >
+              <a href="/sample.html" className="btn ghost">
                 <Book2Icon />
                 دیدن نمونه برنامه
-              </button>
+              </a>
             </div>
             <ul className="lp-trust">
               <li>
@@ -669,9 +667,9 @@ export function Landing() {
             </p>
           </div>
           <div className="row">
-            <button onClick={() => setModal("نمونه برنامه")}>
+            <a href="/sample.html" className="btn">
               دیدن نمونه برنامه <ArrowLeftIcon />
-            </button>
+            </a>
             <button className="lp-ghost-light" onClick={go}>
               درخواست مشاوره
             </button>
@@ -766,12 +764,9 @@ export function Landing() {
               <button className="lp-link" onClick={go}>
                 ثبت‌نام و درخواست
               </button>
-              <button
-                className="lp-link"
-                onClick={() => setModal("نمونه برنامه")}
-              >
+              <a href="/sample.html" className="lp-link">
                 نمونه برنامه
-              </button>
+              </a>
               <a href="/about.html">درباره و پشتیبانی</a>
               <a href="/terms.html">شرایط استفاده و انصراف</a>
               <a href="/privacy.html">حریم خصوصی</a>
@@ -803,17 +798,6 @@ export function Landing() {
           </div>
         </div>
       </footer>
-
-      {modal && (
-        <Modal title={modal} close={() => setModal("")}>
-          <Suspense fallback={<p>دریافت برنامه…</p>}>
-            <Sample />
-          </Suspense>
-          <button className="primary" onClick={go}>
-            برنامهٔ شخصی می‌خوام
-          </button>
-        </Modal>
-      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { inform, showInvite } from "./Prompt";
+import { TaskPage } from "./Navigation";
+import { inform } from "./Prompt";
 import { Account, PageIntro, Feedback, useTitle } from "./Experience";
 import {
   HomeSmileIcon,
@@ -47,17 +48,7 @@ import {
   ShieldCheckIcon,
   ClockCircleIcon,
 } from "@solar-icons/react/bold-duotone";
-import {
-  api,
-  token,
-  fa,
-  Modal,
-  Brand,
-  Theme,
-  Form,
-  Field,
-  Preloader,
-} from "./ui";
+import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { sessions, times, serial, today, when } from "../plan";
 import { Planner } from "./Planner";
@@ -353,7 +344,8 @@ function Roster({
   const [q, set] = useState(""),
     [filter, choose] = useState(0),
     [issue, setIssue] = useState(""),
-    [copied, mark] = useState(false);
+    [copied, mark] = useState(false),
+    [invite, setInvite] = useState("");
   const find = (s: Student) => pulse.find((v) => v.student === s.student);
   const groups = [
     students,
@@ -389,7 +381,7 @@ function Roster({
               mark(true);
               setTimeout(() => mark(false), 2500);
             } catch {
-              await showInvite(link);
+              setInvite(link);
             }
           }}
         >
@@ -398,6 +390,19 @@ function Roster({
         </button>
         <img src="/mentor.webp" alt="" />
       </div>
+      {invite && (
+        <label>
+          لینک دعوت دانش‌آموز را کپی کن
+          <input
+            type="url"
+            readOnly
+            dir="ltr"
+            value={invite}
+            onClick={(e) => e.currentTarget.select()}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </label>
+      )}
       <div className="rosterFilters">
         {[
           "همهٔ دانش‌آموزان",
@@ -1030,7 +1035,7 @@ function Timeline({
           );
         })}
       {key && (
-        <Modal title="گزارش این پارت" close={() => edit("")}>
+        <TaskPage title="گزارش این پارت" close={() => edit("")}>
           <Form
             save={async (v) => {
               await api(base + "/report", {
@@ -1080,7 +1085,7 @@ function Timeline({
               کامل انجام شد
             </label>
           </Form>
-        </Modal>
+        </TaskPage>
       )}
     </div>
   );

@@ -1,7 +1,8 @@
 import { Push } from "./Chat";
 import { useEffect, useState } from "react";
 import { BellIcon } from "@solar-icons/react/bold-duotone";
-import { Modal, api, fa } from "./ui";
+import { useDisclosure } from "./Navigation";
+import { api, fa } from "./ui";
 import { Report } from "./types";
 export type Pulse = {
   tag?: string;
@@ -81,6 +82,7 @@ export function Alerts({
   visit: (s: string, p: string) => void;
 }) {
   const [visible, open] = useState(false);
+  const menu = useDisclosure(visible, () => open(false));
   const notices = rows
     .flatMap((r) => {
       const events: Array<{
@@ -118,10 +120,10 @@ export function Alerts({
     <>
       <button
         className="icon"
-        aria-haspopup="dialog"
+        {...menu.button}
         title="رویدادها"
         aria-label="رویدادها"
-        onClick={() => open(true)}
+        onClick={() => open(!visible)}
       >
         <BellIcon />
         {notices.length > 0 && (
@@ -131,7 +133,13 @@ export function Alerts({
         )}
       </button>
       {visible && (
-        <Modal title="رویدادها و یادآوری‌ها" close={() => open(false)}>
+        <div
+          {...menu.panel}
+          role="region"
+          aria-label="رویدادها و یادآوری‌ها"
+          className="panel stack deskMenu"
+        >
+          <b>رویدادها و یادآوری‌ها</b>
           <Push />
           {!notices.length && <p>رویدادی ثبت نشده.</p>}
           {notices.map((e, i) => (
@@ -147,7 +155,7 @@ export function Alerts({
               <small>{date(e.at)}</small>
             </button>
           ))}
-        </Modal>
+        </div>
       )}
     </>
   );

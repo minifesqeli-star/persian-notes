@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { blank, when, times, sessions } from "../plan";
-import { fa } from "./ui";
+import { Brand, fa } from "./ui";
 const data = [
   ["ژنتیک", "محلول‌ها", "توابع"],
   ["گردش مواد", "حرکت‌شناسی", "معادله"],
@@ -79,5 +79,34 @@ export default function Sample() {
         دانلود قالب برنامه برای برنامه‌ساز
       </a>
     </>
+  );
+}
+
+export function SamplePage() {
+  return (
+    <div className="wrap samplePage">
+      <header>
+        <Brand />
+        <a href="/" className="btn">
+          بازگشت به خانه
+        </a>
+      </header>
+      <main id="content" className="stack">
+        <h1>نمونه برنامهٔ هفتگی کنکور تجربی</h1>
+        <p>
+          یک روز رو انتخاب کن و پارت‌های مرور و تمرین رو ببین. تیک‌های این نمونه
+          فقط تا وقتی این صفحه بازه باقی می‌مونن.
+        </p>
+        <section className="stack panel">
+          <Sample />
+        </section>
+        <div className="row split">
+          <a href="/study-plan.html">راهنمای تنظیم برنامه</a>
+          <a className="btn primary" href="/#/signup">
+            درخواست برنامهٔ شخصی
+          </a>
+        </div>
+      </main>
+    </div>
   );
 }

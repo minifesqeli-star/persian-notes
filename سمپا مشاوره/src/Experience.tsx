@@ -11,7 +11,7 @@ import {
   ArrowUpIcon,
   RefreshIcon,
 } from "@solar-icons/react/bold-duotone";
-import { Modal } from "./ui";
+import { useDisclosure } from "./Navigation";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -157,6 +157,7 @@ export function Account({
   switchPanel?: () => void;
 }) {
   const [view, set] = useState("");
+  const menu = useDisclosure(!!view, () => set(""));
   const [large, zoom] = useState(
     document.documentElement.classList.contains("readable"),
   );
@@ -172,8 +173,8 @@ export function Account({
       <button
         className="account"
         title="حساب و تنظیمات"
-        aria-haspopup="dialog"
-        onClick={() => set("حساب و تنظیمات")}
+        {...menu.button}
+        onClick={() => set(view ? "" : "حساب و تنظیمات")}
       >
         <span aria-hidden="true" className="avatar">
           {name.trim().slice(0, 1) || <UserRoundedIcon />}
@@ -186,7 +187,12 @@ export function Account({
         <AltArrowDownIcon />
       </button>
       {view && (
-        <Modal title={view} close={() => set("")}>
+        <div
+          {...menu.panel}
+          role="region"
+          aria-label={view}
+          className="panel stack deskMenu"
+        >
           {view === "خروج از حساب" ? (
             <>
               <p>
@@ -194,7 +200,7 @@ export function Account({
                 پنل باید وارد حسابت بشی.
               </p>
               <div className="pair">
-                <button onClick={() => set("")}>انصراف</button>
+                <button onClick={() => set("حساب و تنظیمات")}>انصراف</button>
                 <button className="primary" onClick={logout}>
                   خروج
                 </button>
@@ -260,7 +266,7 @@ export function Account({
               </button>
             </>
           )}
-        </Modal>
+        </div>
       )}
     </>
   );

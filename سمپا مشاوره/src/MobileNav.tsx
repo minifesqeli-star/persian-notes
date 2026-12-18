@@ -1,6 +1,6 @@
 import { MenuDotsIcon, Book2Icon } from "@solar-icons/react/bold-duotone";
 import { useState } from "react";
-import { Modal } from "./ui";
+import { useDisclosure } from "./Navigation";
 export function MobileNav({
   items,
   page,
@@ -11,6 +11,7 @@ export function MobileNav({
   go: (p: string) => void;
 }) {
   const [more, show] = useState(false);
+  const menu = useDisclosure(more, () => show(false));
   const buttons = items.map(([name, Icon]) => (
     <button
       key={name}
@@ -33,18 +34,22 @@ export function MobileNav({
           aria-current={
             items.slice(4).some(([t]) => t === page) ? "page" : undefined
           }
-          aria-haspopup="dialog"
-          aria-expanded={more}
-          onClick={() => show(true)}
+          {...menu.button}
+          onClick={() => show(!more)}
         >
           <MenuDotsIcon />
           بیشتر
         </button>
       )}
       {more && (
-        <Modal title="بخش‌های دیگر" close={() => show(false)}>
+        <div
+          {...menu.panel}
+          className="moreLinks"
+          role="group"
+          aria-label="بخش‌های دیگر"
+        >
           {buttons.slice(4)}
-        </Modal>
+        </div>
       )}
     </nav>
   );
