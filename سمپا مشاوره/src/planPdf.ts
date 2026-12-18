@@ -125,20 +125,54 @@ export async function planPdf(
     return lines;
   }
   function layout(size: number) {
-    const line = Math.ceil(size * 1.53);
+    const line = Math.ceil(size * (size < 20 ? 1.32 : 1.5));
     const notes = wrap(p.meta.notes, width - 130, size);
     const space = height - 324 - (notes.length ? notes.length * line + 42 : 0);
     const columns = Array.from({ length: cols }, (_, i) =>
       days
         .slice((i * days.length) / cols, ((i + 1) * days.length) / cols)
         .map((d) => {
-          const lines = d.entries.flatMap((e) => wrap(e, available, size));
+          const choices = [1, 2, 3, 4]
+            .filter(
+              (n) =>
+                n === 1 ||
+                (n <= d.entries.length && available / n >= size * 12),
+            )
+            .map((n) => {
+              const w = (available - (n - 1) * 18) / n;
+              const blocks = d.entries.map((e) => wrap(e, w, size));
+              const chunks = Array.from({ length: n }, () => [] as string[]);
+              let col = 0,
+                remaining = blocks.reduce((a, b) => a + b.length, 0);
+              for (const block of blocks) {
+                if (
+                  col < n - 1 &&
+                  chunks[col].length &&
+                  chunks[col].length + block.length >
+                    Math.ceil(remaining / (n - col))
+                ) {
+                  remaining -= chunks[col].length;
+                  col++;
+                }
+                chunks[col].push(...block);
+              }
+              return {
+                chunks,
+                w,
+                rows: Math.max(...chunks.map((c) => c.length)),
+              };
+            });
+          const { chunks, w, rows } = choices.sort(
+            (a, b) => a.rows - b.rows,
+          )[0];
           return {
             ...d,
-            lines,
+            chunks,
+            w,
+            rows,
             h: Math.max(
               cols === 1 && p.weeksCount === 2 ? 95 : 125,
-              lines.length * line + 26,
+              rows * line + 18,
             ),
           };
         }),
@@ -215,18 +249,22 @@ export async function planPdf(
         23,
       );
       if (r.minutes) text(r.minutes + " دقیقه", right, mid + 34, 19, purple);
-      r.lines.forEach((s, n) =>
-        text(
-          s,
-          right - dates,
-          mid + (n - (r.lines.length - 1) / 2) * line,
-          size,
-          ink,
-          false,
-          available,
-        ),
-      );
-      if (!r.lines.length) box(x + 30, mid + 10, available, 1, "#e3dfe6");
+      r.chunks.forEach((lines, column) => {
+        const rightEdge = right - dates - column * (r.w + 18);
+        if (column) box(rightEdge + 9, y + 8, 1, h - 22, "#ded5e4");
+        lines.forEach((s, n) =>
+          text(
+            s,
+            rightEdge,
+            mid + (n - (r.rows - 1) / 2) * line,
+            size,
+            ink,
+            false,
+            r.w,
+          ),
+        );
+      });
+      if (!r.rows) box(x + 30, mid + 10, available, 1, "#e3dfe6");
       y += h;
     });
   });
@@ -246,7 +284,7 @@ export async function planPdf(
   text("برنامهٔ آنلاین  ·  my.sampanote.ir", 495, height - 50, 22, purple, true);
   text("یادداشت", width - 58, height - 50, 22, purple, true);
   box(535, height - 39, width - 730, 2, "#ded5e4");
-  const large = mode !== 1 && (size < 23 || p.weeksCount === 2);
+  const large = size < 23 || p.weeksCount === 2;
   const [w, h] = large ? PageSizes.A3 : PageSizes.A4;
   const page = pdf.addPage(portrait ? [w, h] : [h, w]);
   const img = await pdf.embedPng(canvas.toDataURL());

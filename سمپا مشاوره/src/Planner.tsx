@@ -1425,34 +1425,43 @@ export function Planner({
           )}
           {modal === "ابزارها" && (
             <>
-              <Reviews
-                p={p}
-                previous={data.current}
-                rows={data.reports}
-                day={day}
-                capacity={s.dailyMinutes || 0}
-                apply={(v) => {
-                  replace(v);
-                  open("");
-                }}
-              />
-              <Distribution
-                p={p}
-                day={day}
-                capacity={s.dailyMinutes || 0}
-                apply={(v) => {
-                  replace(v);
-                  open("");
-                }}
-              />
-              <Bank
-                plan={p}
-                rows={data.reports}
-                replace={(v) => {
-                  replace(v);
-                  open("");
-                }}
-              />
+              {!p.parts.length && (
+                <button onClick={startParts}>
+                  فعال‌سازی ابزارهای پارت‌بندی
+                </button>
+              )}
+              {!!p.parts.length && (
+                <>
+                  <Reviews
+                    p={p}
+                    previous={data.current}
+                    rows={data.reports}
+                    day={day}
+                    capacity={s.dailyMinutes || 0}
+                    apply={(v) => {
+                      replace(v);
+                      open("");
+                    }}
+                  />
+                  <Distribution
+                    p={p}
+                    day={day}
+                    capacity={s.dailyMinutes || 0}
+                    apply={(v) => {
+                      replace(v);
+                      open("");
+                    }}
+                  />
+                  <Bank
+                    plan={p}
+                    rows={data.reports}
+                    replace={(v) => {
+                      replace(v);
+                      open("");
+                    }}
+                  />
+                </>
+              )}
               <Revisions
                 data={data}
                 p={p}
@@ -1465,15 +1474,17 @@ export function Planner({
                   open("");
                 }}
               />
-              <Assistant
-                p={p}
-                student={s.student}
-                capacity={s.dailyMinutes || 0}
-                apply={(v) => {
-                  replace(v);
-                  open("");
-                }}
-              />
+              {!!p.parts.length && (
+                <Assistant
+                  p={p}
+                  student={s.student}
+                  capacity={s.dailyMinutes || 0}
+                  apply={(v) => {
+                    replace(v);
+                    open("");
+                  }}
+                />
+              )}
               <Templates
                 data={data}
                 p={p}

@@ -38,7 +38,24 @@ export function Templates({
                   ? Math.floor(t.day / 7) === Math.floor(day / 7)
                   : true,
           );
-          if (!items.length)
+          draft.goals = {};
+          const firstDay =
+            v.kind === "روز"
+              ? day
+              : v.kind === "هفته"
+                ? Math.floor(day / 7) * 7
+                : 0;
+          for (const [d, goals] of Object.entries(p.goals || {})) {
+            if (
+              v.kind === "انتخاب" ||
+              (v.kind === "روز" && +d !== day) ||
+              (v.kind === "هفته" && Math.floor(+d / 7) !== Math.floor(day / 7))
+            )
+              continue;
+            if (goals.some((g) => g.text.trim()))
+              draft.goals[+d - firstDay] = goals;
+          }
+          if (!items.length && !Object.keys(draft.goals).length)
             throw Error("برای قالب انتخابی پارت‌ها را در جدول تیک بزن");
           draft.meta = {
             student: "",
@@ -75,7 +92,7 @@ export function Templates({
       >
         <label>
           نوع قالب
-          <select name="kind">
+          <select name="kind" defaultValue={keys.length ? "انتخاب" : "هفته"}>
             {["انتخاب", "روز", "هفته", "آزمون", "دوره", "شرایط خاص"].map(
               (k) => (
                 <option key={k}>{k}</option>
@@ -124,7 +141,17 @@ export function Templates({
             );
             if (result.missing)
               throw Error("ظرفیت کافی نیست. تعداد پارت‌های خالی را بررسی کن.");
-            set(result.p);
+            for (const [d, goals] of Object.entries(source.goals || {})) {
+              const dest = day + +d;
+              if (dest >= p.weeksCount * 7 || p.blocked.includes(dest))
+                throw Error("برای هدف‌های قالب روز کافی نیست");
+              result.p.goals ??= {};
+              result.p.goals[dest] = [
+                ...(result.p.goals[dest] || []),
+                ...goals.map((g) => ({ ...g, id: crypto.randomUUID() })),
+              ];
+            }
+            set(schema.parse(result.p));
           }}
         >
           <label>
