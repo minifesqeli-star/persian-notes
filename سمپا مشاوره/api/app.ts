@@ -10,6 +10,7 @@ import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { ratings } from "../src/types";
@@ -293,6 +294,44 @@ app.use("/api/advisor", advisor);
 app.use("/api/study", study);
 app.use("/api", notFound);
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
-app.use(express.static(root));
+app.get("/index.html", (_, res) => res.redirect(301, "/"));
+const verification = process.env.CONSULT_GOOGLE_SITE_VERIFICATION?.trim();
+if (verification) {
+  if (!/^[a-zA-Z0-9_-]{10,256}$/.test(verification))
+    throw Error("Use only the Search Console HTML tag content value");
+  app.get(
+    "/",
+    handle(async (_, res) => {
+      const html = await readFile(
+        new URL("../dist/index.html", import.meta.url),
+        "utf8",
+      );
+      res
+        .type("html")
+        .send(
+          html.replace(
+            "</head>",
+            '<meta name="google-site-verification" content="' +
+              verification +
+              '"></head>',
+          ),
+        );
+    }),
+  );
+}
+app.use(
+  express.static(root, {
+    setHeaders(res, file) {
+      if (
+        file.endsWith(".html") ||
+        file.endsWith("sitemap.xml") ||
+        file.endsWith("robots.txt")
+      )
+        res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      if (file.endsWith("offline.html"))
+        res.setHeader("X-Robots-Tag", "noindex, follow");
+    },
+  }),
+);
 app.get("*", (_, res) => res.status(404).send("صفحه پیدا نشد."));
 app.use(errorHandler);

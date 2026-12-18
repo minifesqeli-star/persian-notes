@@ -48,7 +48,7 @@ const tools = [
   [
     StarsIcon,
     "آزمون‌های آمادگی",
-    "با آزمون‌های زمان‌دار و شبیه‌ساز کنکور، نقاط ضعفت رو قبل از آزمون اصلی پیدا کن.",
+    "در طرح پیشنهادی همراه نزدیک، برگزاری آزمون به وضعیت مجوز و آماده شدن سؤال‌های مجاز بستگی داره.",
     "ارزیابی",
   ],
   [
@@ -105,83 +105,7 @@ const reportRows: [string, number][] = [
   ["تست هفته", 64],
 ];
 
-const plans = [
-  {
-    name: "پایه",
-    desc: "برای شروع منظم و ساختن عادت مطالعه روزانه.",
-    featured: false,
-    features: [
-      "برنامهٔ هفتگی شخصی",
-      "برنامه و گزارش روزانه",
-      "پیگیری گفت‌وگویی با مشاور",
-    ],
-  },
-  {
-    name: "هوشمند",
-    desc: "برای دانش‌آموزی که می‌خواد سریع‌تر و دقیق‌تر پیش بره.",
-    featured: true,
-    features: [
-      "همهٔ امکانات طرح پایه",
-      "دستیار و تحلیل هوشمند",
-      "تحلیل آزمون و پیشنهاد مرور",
-      "اولویت در پاسخ‌گویی مشاور",
-    ],
-  },
-  {
-    name: "جامع",
-    desc: "همراهی کامل تا کنکور، از برنامه تا آزمون‌های جمع‌بندی.",
-    featured: false,
-    features: [
-      "همهٔ امکانات طرح هوشمند",
-      "آزمون‌های آمادگی اختصاصی",
-      "جلسهٔ برنامه‌ریزی ماهانه",
-      "بررسی کامل کارنامه و جمع‌بندی",
-    ],
-  },
-];
-
-const faqs = [
-  [
-    "مشاورم رو چطور انتخاب می‌کنم؟",
-    "در فرم درخواست، پایه، رشته و هدف‌ت رو می‌نویسی. اگر مشاور خاصی مدنظرته، موقع درخواست انتخابش کن. مدیر با توجه به ظرفیت مشاورها، تخصیص نهایی رو انجام می‌ده.",
-  ],
-  [
-    "اگه برنامه با شرایطم جور نباشه چی؟",
-    "برنامه هر هفته با گزارش‌های تو به‌روز می‌شه. اگر زمان‌بندی یا حجم دروس با شرایطت نخونه، در گفت‌وگو با مشاور اصلاحش می‌کنی.",
-  ],
-  [
-    "تحلیل آزمون دقیقاً شامل چیه؟",
-    "بعد از هر آزمون، مبحث‌های غلط و نزده بررسی می‌شن. خروجی این بررسی چند تمرین مشخص برای هفتهٔ بعد و زمان مرور برای همون مبحث‌هاست.",
-  ],
-  [
-    "پشتیبانی و ارتباط با مشاور چطوریه؟",
-    "گفت‌وگو با مشاور در پنل شخصی انجام می‌شه. گزارش‌های روزانه‌ات رو ثبت می‌کنی و مشاور با دیدن اون‌ها راهنمایی‌ات می‌کنه.",
-  ],
-  [
-    "برای کدوم پایه‌ها و رشته‌هاست؟",
-    "سمپا مشاوره برای پایه‌های دهم، یازدهم و دوازدهم در رشته‌های تجربی، ریاضی و انسانی آماده شده. هدف‌گذاری هر دانش‌آموز بر اساس پایه و آزمون‌های خودش انجام می‌شه.",
-  ],
-  [
-    "چطور شروع کنم و هزینه چطور حساب می‌شه؟",
-    "از دکمهٔ «درخواست مشاوره» حساب بساز، فرم کوتاه رو پر کن و طرح مورد نظرت رو انتخاب کن. جزئیات هزینه بعد از بررسی درخواست و انتخاب طرح مشخص می‌شه.",
-  ],
-];
-
-const posts = [
-  [
-    "برای ریاضی چه کتابی بخرم؟",
-    "اگر در حل مثال‌های کتاب مشکل داری، با درسنامه و تمرین تشریحی شروع کن. وقتی تونستی یک تیپ سؤال رو بدون راهنمایی حل کنی، ده تست آموزشی از همون مبحث بزن. برای تثبیت، اشتباه‌ها رو دو روز بعد دوباره حل کن. وقتی دقتت پایدار شد، سراغ تست‌های ترکیبی و زمان‌دار برو.",
-  ],
-  [
-    "چطور آزمونم رو تحلیل کنم؟",
-    "اول پاسخ‌های غلط و نزده رو بدون محدودیت زمان حل کن. سؤال‌هایی که هنوز در اون‌ها گیر می‌کنی به مرور نیاز دارن. سؤال‌هایی که این بار درست حل کردی رو بررسی کن تا علت اشتباه رو پیدا کنی. برای دو مورد پرتکرار، در برنامه بعدی زمان مشخص بذار.",
-  ],
-  [
-    "چرا از برنامه عقب می‌افتم؟",
-    "سه روز زمان واقعی مطالعه رو یادداشت کن. زمان استراحت و رفت‌وآمد رو جدا حساب کن. اگر یک پارت همیشه نیمه‌کاره می‌مونه، اون رو کوتاه‌تر کن و برای آخر هفته یک بازهٔ جبرانی بذار.",
-  ],
-];
-
+import { posts, faqs, paths, plans } from "./publicContent";
 type Tab = "week" | "exam" | "report";
 const tabs: [Tab, string][] = [
   ["week", "برنامهٔ هفتگی"],
@@ -191,11 +115,13 @@ const tabs: [Tab, string][] = [
 
 type AuthMode = "" | "login" | "signup";
 const authFromHash = (): AuthMode =>
-  location.hash === "#/signup"
-    ? "signup"
-    : location.hash === "#/login"
-      ? "login"
-      : "";
+  typeof location === "undefined"
+    ? ""
+    : location.hash === "#/signup"
+      ? "signup"
+      : location.hash === "#/login"
+        ? "login"
+        : "";
 
 const sections = [
   ["services", "خدمات"],
@@ -208,7 +134,7 @@ const sections = [
 export function Landing() {
   const [menu, toggle] = useState(false);
   const [attempt, retry] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(typeof window !== "undefined");
   const links = sections.map(([key, text]) => (
     <a key={key} href={"#" + key} onClick={() => toggle(false)}>
       {text}
@@ -352,9 +278,16 @@ export function Landing() {
               روشن و منظم می‌مونه.
             </p>
             <div className="row lp-hero-cta">
-              <button className="primary" onClick={go}>
+              <a
+                className="btn primary"
+                href="/#/signup"
+                onClick={(event) => {
+                  event.preventDefault();
+                  go();
+                }}
+              >
                 درخواست مشاوره <ArrowLeftIcon />
-              </button>
+              </a>
               <button
                 className="ghost"
                 onClick={() => setModal("نمونه برنامه")}
@@ -378,7 +311,13 @@ export function Landing() {
           <div className="scene" aria-hidden="true">
             <div className="orbit"></div>
             <StarsIcon className="spark" />
-            <img src="/mentor.webp" alt="" fetchPriority="high" />
+            <img
+              src="/mentor.webp"
+              alt=""
+              width="800"
+              height="800"
+              style={{ height: "auto" }}
+            />
             <div className="hero-chip">
               <ClipboardCheckIcon /> برنامهٔ هفته آماده است
             </div>
@@ -424,7 +363,7 @@ export function Landing() {
           <div className="lp-stat">
             <strong>۱</strong>
             <span>مشاور اختصاصی</span>
-            <small>همراه تا روز کنکور</small>
+            <small>متناسب با دورهٔ انتخابی</small>
           </div>
         </section>
 
@@ -689,19 +628,16 @@ export function Landing() {
               <BoltIcon />
               طرح‌های مشاوره
             </span>
-            <h2>طرحی که به نیازت می‌خوره انتخاب کن</h2>
+            <h2>مقایسهٔ طرح‌های ماهانهٔ مشاوره</h2>
             <p>
-              هر سه طرح با مشاور اختصاصی و برنامهٔ شخصی شروع می‌شن. هرچی جلوتر
-              بری، امکانات بیشتری برای تحلیل و جمع‌بندی در اختیارت قرار می‌گیره.
+              هر طرح پیشنهادی یک ماه شمسی و هر هفته یک تماس داره. این مقایسه
+              پیش‌نویسه و قیمت نهایی هنوز اعلام نشده.{" "}
+              <a href="/plans.html">جزئیات طرح‌ها و شرایط شروع</a>
             </p>
           </div>
           <div className="lp-plans">
             {plans.map((p) => (
-              <article
-                key={p.name}
-                className={`panel lp-plan${p.featured ? " featured" : ""}`}
-              >
-                {p.featured && <span className="lp-badge">پیشنهاد سمپا</span>}
+              <article key={p.name} className="panel lp-plan">
                 <h3>{p.name}</h3>
                 <p>{p.desc}</p>
                 <ul>
@@ -712,9 +648,9 @@ export function Landing() {
                     </li>
                   ))}
                 </ul>
-                <button className={p.featured ? "primary" : ""} onClick={go}>
-                  شروع مشاوره <ArrowLeftIcon />
-                </button>
+                <a className="btn" href="/plans.html">
+                  جزئیات و شرایط <ArrowLeftIcon />
+                </a>
               </article>
             ))}
           </div>
@@ -777,10 +713,11 @@ export function Landing() {
             </p>
           </div>
           <div className="lp-read">
-            {posts.map(([t, p]) => (
+            {posts.map(([t, p], i) => (
               <details key={t} className="panel">
                 <summary>{t}</summary>
                 <p>{p}</p>
+                <a href={"/" + paths[i] + ".html"}>راهنمای کامل · {t}</a>
               </details>
             ))}
           </div>
@@ -794,8 +731,8 @@ export function Landing() {
             </span>
             <h2>آماده‌ای مسیرت رو منظم کنی؟</h2>
             <p>
-              همین امروز درخواستت رو ثبت کن؛ مشاور مناسب پایه و رشته‌ات درخواستت
-              رو بررسی می‌کنه و برنامه‌ات از همین هفته شروع می‌شه.
+              پایه، هدفت و ساعت‌های آزادت رو ثبت کن. بعد از تعیین مشاور، زمان
+              شروع و جزئیات برنامه رو با هم هماهنگ کنید.
             </p>
           </div>
           <button onClick={go}>
@@ -810,8 +747,8 @@ export function Landing() {
             <div className="lp-foot-about">
               <Brand />
               <p>
-                سمپا مشاوره، همراه دانش‌آموزهای کنکوری از برنامه‌ریزی روزانه تا
-                تحلیل آزمون و جمع‌بندی نهایی است.
+                سمپا مشاوره، سرویس مشاورهٔ تحصیلی مجموعهٔ سمپا به مالکیت سالار حقی
+                است.
               </p>
             </div>
             <div>
@@ -835,12 +772,16 @@ export function Landing() {
               >
                 نمونه برنامه
               </button>
+              <a href="/about.html">درباره و پشتیبانی</a>
+              <a href="/terms.html">شرایط استفاده و انصراف</a>
               <a href="/privacy.html">حریم خصوصی</a>
               <a href="https://sampanote.ir">سمپا نوت ↗</a>
             </div>
             <div>
               <h3>راهنما</h3>
-              <a href="#read">مجلهٔ سمپا</a>
+              <a href="/guides.html">مجلهٔ سمپا</a>
+              <a href="/consulting.html">راهنمای مشاوره تحصیلی</a>
+              <a href="/daily-study.html">هدف مطالعهٔ روزانه</a>
               <a href="#coaches">انتخاب مشاور</a>
               <a href="#preview">پنل دانش‌آموز</a>
             </div>

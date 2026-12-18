@@ -58,3 +58,9 @@ node --env-file=/etc/sampa-consulting.env api/admin.mjs password-only owner@exam
 ```bash
 node --env-file=/etc/sampa-consulting.env api/admin.mjs require-totp owner@example.org
 ```
+
+## اتصال به Google Search Console
+
+پس از انتشار روی دامنه، نشانی https://my.sampanote.ir/sitemap.xml را بررسی کنید. اگر قبلاً مالکیت Domain property برای sampanote.ir با DNS تأیید شده است، نقشهٔ همین زیردامنه را در بخش Sitemaps آن ثبت کنید. در غیر این صورت یک URL-prefix property دقیقاً با نشانی https://my.sampanote.ir/ بسازید. برای روش HTML tag فقط مقدار content را در CONSULT_GOOGLE_SITE_VERIFICATION در فایل محیط سرویس بگذارید و سرویس را راه‌اندازی مجدد کنید. صفحهٔ اصلی باید از همین سرویس ارائه شود. پس از تأیید، مقدار را نگه دارید.
+
+در URL Inspection صفحهٔ اصلی و مسیرهای /consulting.html و /guides.html را با Test live URL بررسی کنید. برای سنجش بازاریابی، کلیک، نمایش و نرخ کلیک عبارت‌ها و صفحات را هر ۲۸ روز مقایسه کنید. داده‌های شناسایی دانش‌آموزان را به سرویس‌های تحلیل یا پارامترهای تبلیغاتی منتقل نکنید.

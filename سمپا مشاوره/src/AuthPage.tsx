@@ -1052,7 +1052,15 @@ export default function AuthPage({
                         }}
                       />
                       <span>
-                        با ساخت حساب و ذخیرهٔ اطلاعات برای خدمات مشاوره موافقم.
+                        با{" "}
+                        <a href="/terms.html" target="_blank" rel="noopener">
+                          شرایط استفاده
+                        </a>{" "}
+                        و ذخیرهٔ اطلاعات مطابق{" "}
+                        <a href="/privacy.html" target="_blank" rel="noopener">
+                          سیاست حریم خصوصی
+                        </a>{" "}
+                        موافقم.
                       </span>
                     </label>
                     {errors.terms && (

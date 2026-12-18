@@ -82,6 +82,36 @@ try {
   }
   await start();
   const html = await (await fetch(base)).text();
+  assert.ok(html.includes("<h1") && html.includes("application/ld+json"));
+  assert.ok(!html.includes("google-site-verification"));
+  const xml = await (await fetch(base + "/sitemap.xml")).text();
+  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (m) => new URL(m[1]),
+  );
+  assert.ok(urls.length >= 11);
+  const titles = new Set();
+  for (const url of urls) {
+    assert.equal(url.origin, "https://my.sampanote.ir");
+    const page = await fetch(base + url.pathname);
+    assert.equal(page.status, 200);
+    const text = await page.text();
+    assert.equal((text.match(/<h1[> ]/g) || []).length, 1, url.pathname);
+    assert.ok(text.includes('rel="canonical" href="' + url.href + '"'));
+    assert.ok(
+      text.includes('name="twitter:card" content="summary_large_image"'),
+    );
+    const schema = JSON.parse(
+      text.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1],
+    );
+    assert.ok(schema["@graph"].some((item) => item.url === url.href));
+    titles.add(text.match(/<title>(.+?)<\/title>/)[1]);
+  }
+  assert.equal(titles.size, urls.length);
+  assert.equal(
+    (await fetch(base + "/sampa-consulting.jpg")).headers.get("content-type"),
+    "image/jpeg",
+  );
+  assert.equal((await fetch(base + "/missing-guide.html")).status, 404);
   assert.doesNotMatch(html, /demoSwitcher|demo\.(css|js)/);
   assert.match(html, /src="\/assets\/index-.*\.js"/);
   for (const [, asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
@@ -154,9 +184,15 @@ try {
   await stop();
   // Configure a temporary operator for this isolated database only.
   const secret = new Secret({ size: 20 });
+  env.CONSULT_GOOGLE_SITE_VERIFICATION = "test_owner_verification";
   env.ADMIN_EMAILS = managerEmail;
   env.ADMIN_TOTP_SECRETS = JSON.stringify({ [managerEmail]: secret.base32 });
   await start();
+  assert.ok(
+    (await (await fetch(base)).text()).includes(
+      'name="google-site-verification" content="test_owner_verification"',
+    ),
+  );
   const { token } = await api("auth/login", 200, creds);
   const desk = await api("desk", 200, undefined, token);
   assert.equal(desk.cases.length, 1);

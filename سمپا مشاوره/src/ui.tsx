@@ -100,7 +100,7 @@ export function Brand() {
 }
 export function Theme() {
   const [dark, toggle] = useState(
-    localStorage.getItem("consult.theme") === "dark",
+    typeof window !== "undefined" && localStorage.getItem("consult.theme") === "dark",
   );
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);

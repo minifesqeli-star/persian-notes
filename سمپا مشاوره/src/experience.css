@@ -1587,8 +1587,8 @@ progress::-moz-progress-bar {
   background: var(--card);
   border: 1px solid var(--line);
 }
-.lp-hero-cta > button,
-.lp-plan button {
+.lp-hero-cta > :is(button, .btn),
+.lp-plan .btn {
   min-height: 52px;
   padding-inline: 22px;
 }
@@ -1856,12 +1856,12 @@ progress::-moz-progress-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .lp-hero-cta > button {
+  .lp-hero-cta > :is(button, .btn) {
     padding: 8px 4px;
     font-size: 0.9rem;
     gap: 5px;
   }
-  .lp-hero-cta > button svg {
+  .lp-hero-cta > :is(button, .btn) svg {
     width: 18px;
   }
   .lp-hero .lp-trust {
@@ -1921,10 +1921,10 @@ progress::-moz-progress-bar {
   .lp-header .row {
     gap: 3px;
   }
-  .lp-hero-cta > button {
+  .lp-hero-cta > :is(button, .btn) {
     font-size: 0.81rem;
   }
-  .lp-hero-cta > button svg {
+  .lp-hero-cta > :is(button, .btn) svg {
     display: none;
   }
   .lp-header .brand svg {

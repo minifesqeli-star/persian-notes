@@ -1,4 +1,6 @@
+# Public pages are open to search engines and AI search crawlers.
 User-agent: *
 Allow: /
 Disallow: /api/
+
 Sitemap: https://my.sampanote.ir/sitemap.xml
