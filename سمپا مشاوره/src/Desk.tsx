@@ -1,3 +1,4 @@
+import { reportFor } from "../revisions";
 import { TaskPage } from "./Navigation";
 import { inform } from "./Prompt";
 import { Account, PageIntro, Feedback, useTitle } from "./Experience";
@@ -702,10 +703,8 @@ function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
     total = current
       ? sessions(current.plan).filter((t) => t.categoryId !== "rest")
       : [];
-  const done = total.filter((t) =>
-    reports.some(
-      (r) => r.version === current?._id && r.key === t.key && r.done,
-    ),
+  const done = total.filter(
+    (t) => current && reportFor(reports, current, t.key)?.done,
   ).length;
   const entries = [
     {
@@ -772,8 +771,7 @@ function Timeline({
         }
       />
     );
-  const report = (k: string) =>
-    data.reports.find((r) => r.version === version._id && r.key === k);
+  const report = (k: string) => reportFor(data.reports, version, k);
   const list = sessions(p),
     shown = daily ? now : day >= 0 && day < p.weeksCount * 7 ? day : 0;
   const active = list.filter((t) => t.categoryId !== "rest"),
@@ -801,6 +799,21 @@ function Timeline({
   return (
     <div className="stack schedule">
       <section className="panel scheduleHead">
+        {version.reason && <p>{version.reason}</p>}
+        {!!version.changes?.length && (
+          <details>
+            <summary>تغییرات مشاور · {fa(version.changes.length)} پارت</summary>
+            {version.changes.map((k) => {
+              const [d, i] = k.split("_").map(Number);
+              return (
+                <p key={k}>
+                  {when(p.startDate, d).caption} · پارت {fa(i + 1)} ·{" "}
+                  {p.cells[k]?.subject || "حذف شده"}
+                </p>
+              );
+            })}
+          </details>
+        )}
         <div className="row split">
           <div>
             <h2>{daily ? "برنامهٔ امروز" : p.meta.title}</h2>

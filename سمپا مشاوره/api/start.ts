@@ -1,3 +1,4 @@
+import { publishDue } from "./study";
 import { reminders } from "./live";
 import mongoose from "mongoose";
 import { app, init } from "./app";
@@ -27,6 +28,10 @@ await mongoose.connect(
   process.env.CONSULT_MONGO_URI || "mongodb://127.0.0.1:27017/sampa-consulting",
 );
 await init();
+setInterval(
+  () => publishDue().catch(() => console.warn("publication delayed")),
+  30000,
+).unref();
 setInterval(
   () => reminders().catch(() => console.warn("reminder unavailable")),
   60000,

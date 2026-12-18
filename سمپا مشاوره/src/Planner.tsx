@@ -1,3 +1,5 @@
+import { Changes, Revisions } from "./Revisions";
+import { reportFor } from "../revisions";
 import { Quality, Evidence } from "./Quality";
 import { Reviews } from "./Reviews";
 import { latin } from "../quick";
@@ -99,9 +101,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
     );
   const backlog = data.current
     ? sessions(data.current.plan).filter((task) => {
-        const report = data.reports.find(
-          (r) => r.version === data.current?._id && r.key === task.key,
-        );
+        const report = reportFor(data.reports, data.current!, task.key);
         return (
           task.categoryId !== "rest" &&
           (report
@@ -144,7 +144,11 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
       choose([]);
     }
   }
-  function save(mode: "draft" | "publish" | "template") {
+  function save(
+    mode: "draft" | "publish" | "template",
+    reason = "",
+    due?: string,
+  ) {
     queue.current = queue.current
       .then(async () => {
         if (mode === "draft" && saved.current === p) return;
@@ -153,6 +157,8 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           plan: p,
           rev: rev.current,
           mode,
+          reason,
+          due,
         });
         if (mode !== "template") {
           rev.current = r.rev;
@@ -161,7 +167,9 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
         if (active.current) {
           statusText(
             mode === "publish"
-              ? "منتشر شد"
+              ? due
+                ? "زمان‌بندی شد"
+                : "منتشر شد"
               : mode === "draft"
                 ? "ذخیره شد"
                 : "قالب ذخیره شد",
@@ -350,6 +358,21 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
         </div>
       </div>
+      {data.draft?.due && (
+        <p>
+          انتشار زمان‌بندی‌شده ·{" "}
+          {new Date(data.draft.due).toLocaleString("fa-IR")} · با ویرایش لغو
+          می‌شود{" "}
+          <button
+            onClick={() => {
+              saved.current = structuredClone(p);
+              save("draft").then(reload);
+            }}
+          >
+            لغو زمان‌بندی
+          </button>
+        </p>
+      )}
       {!preview && (
         <details className="panel loadDetail">
           <summary>
@@ -996,16 +1019,31 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                 {publishable(p) ||
                   "این نسخه برای دانش‌آموز ارسال می‌شود. گزارش‌های قبلی در تاریخچه می‌مانند."}
               </p>
-              <button
-                className="primary"
-                disabled={!!publishable(p)}
-                onClick={() => {
-                  open("");
-                  save("publish");
-                }}
-              >
-                تأیید انتشار
-              </button>
+              {data.current && <Changes before={data.current.plan} after={p} />}
+              {!publishable(p) && (
+                <Form
+                  label="تأیید انتشار"
+                  save={async (v) => {
+                    const due = v.due
+                      ? new Date(v.due).toISOString()
+                      : undefined;
+                    if (due && Date.parse(due) <= Date.now())
+                      throw Error("زمان آینده را انتخاب کن");
+                    open("");
+                    await save("publish", v.reason, due);
+                  }}
+                >
+                  <label>
+                    توضیح تغییرات برای دانش‌آموز
+                    <input name="reason" maxLength={300} />
+                  </label>
+                  <label>
+                    انتشار در ساعت محلی دستگاه، خالی برای همین حالا
+                    <input type="datetime-local" name="due" />
+                  </label>
+                  <small>ویرایش بعدی پیش‌نویس، زمان‌بندی را لغو می‌کند.</small>
+                </Form>
+              )}
             </>
           )}
           {modal === "زمان و ظرفیت روز" && (
@@ -1215,20 +1253,18 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                   open("");
                 }}
               />
-              {backlog.length > 0 && (
-                <button
-                  onClick={() => {
-                    const result = catchUp(p, backlog, day);
-                    if (result.added) replace(result.plan);
-                    notify(
-                      fa(result.added) + " پارت جبرانی در پیش‌نویس قرار گرفت",
-                    );
-                    open("");
-                  }}
-                >
-                  پیشنهاد جبران {fa(backlog.length)} پارت ناتمام از روز انتخابی
-                </button>
-              )}
+              <Revisions
+                data={data}
+                p={p}
+                day={day}
+                backlog={backlog}
+                base={base}
+                capacity={s.dailyMinutes || 0}
+                apply={(v) => {
+                  replace(v);
+                  open("");
+                }}
+              />
               <Form
                 label="پیشنهاد پارت‌های خالی با دستیار"
                 save={async (v) => {

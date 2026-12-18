@@ -81,3 +81,20 @@ test("capacity, heavy blocks and overlapping ranges", () => {
     });
   assert.equal(warnings(p, 100, []).length, 4);
 });
+import { diff, remaining } from "../revisions";
+test("partial catch-up and revision comparison", () => {
+  const p = blank();
+  p.cells["0_0"] = cell.parse({
+    subject: "a",
+    duration: 60,
+    testsRange: "۱ تا ۵۰",
+    testCount: 50,
+  });
+  const q = structuredClone(p);
+  q.cells["0_0"] = remaining(q.cells["0_0"], {
+    tests: 32,
+    minutes: 40,
+  } as import("../src/types").Report);
+  assert.equal(q.cells["0_0"].testsRange, "33 تا 50");
+  assert.equal(diff(p, q).length, 1);
+});

@@ -44,7 +44,14 @@ export type Student = {
   resources: string;
   preferred: string;
 };
-export type Version = { _id: string; plan: Plan; at: string };
+export type Version = {
+  reason?: string;
+  changes?: string[];
+  inherited?: Record<string, string>;
+  _id: string;
+  plan: Plan;
+  at: string;
+};
 export type Report = {
   recorded?: string;
   correct?: number | null;
@@ -81,7 +88,7 @@ export type RecordData = {
   noteSync?: string;
   expires?: string;
   versions: Version[];
-  draft: { rev: number; plan: Plan } | null;
+  draft: { due?: string; rev: number; plan: Plan } | null;
   current: Version | null;
   events: Activity[];
   reports: Report[];

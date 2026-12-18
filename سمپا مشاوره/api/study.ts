@@ -1,3 +1,5 @@
+import { diff } from "../revisions";
+import type { Plan } from "../plan";
 import { signal } from "./live";
 import { feature } from "./billing";
 import { Router } from "express";
@@ -6,6 +8,7 @@ import { db, access, oid, Req, handle, ApiError, line, text } from "./db";
 import { publishable, schema, sessions } from "../plan";
 export const study = Router();
 export async function indexes() {
+  await db("drafts").createIndex({ due: 1 }, { sparse: true });
   for (const table of ["versions", "events", "reports", "drafts"])
     await db(table).createIndex({ student: 1, coach: 1, at: -1 });
   await db("drafts").createIndex({ student: 1, coach: 1 }, { unique: true });
@@ -107,11 +110,13 @@ study.post(
       req.params.sid,
       "coach",
     );
-    const { plan, rev, mode } = z
+    const { plan, rev, mode, reason, due } = z
       .object({
         plan: schema,
         rev: z.number().int().nonnegative(),
         mode: z.enum(["draft", "publish", "template"]),
+        reason: z.string().max(300).default(""),
+        due: z.string().datetime().optional(),
       })
       .parse(req.body);
     const at = new Date();
@@ -143,9 +148,15 @@ study.post(
       await feature(student, 1);
     if (mode === "publish" && publishable(plan))
       throw new ApiError(400, publishable(plan));
+    if (due && (mode !== "publish" || Date.parse(due) <= Date.now()))
+      throw new ApiError(400, "زمان آینده را انتخاب کن");
     const result = await db("drafts").updateOne(
       { student, coach, rev },
-      { $set: { plan, at }, $inc: { rev: 1 } },
+      {
+        $set: { plan, at, reason, ...(due ? { due: new Date(due) } : {}) },
+        ...(!due ? { $unset: { due: 1 } } : {}),
+        $inc: { rev: 1 },
+      },
       { upsert: rev === 0 },
     );
     if (!result.matchedCount && !result.upsertedCount)
@@ -153,15 +164,8 @@ study.post(
         409,
         "نسخه تغییر کرده، قبل از ادامه یک خروجی بگیر و صفحه را تازه کن.",
       );
-    if (mode === "publish")
-      await db("versions").insertOne({
-        student,
-        coach,
-        at,
-        plan,
-        rev: rev + 1,
-      });
-    if (mode === "publish") signal(student, coach, student);
+    if (mode === "publish" && !due)
+      await publish(student, coach, plan, at, rev + 1, reason);
     res.json({ rev: rev + 1 });
   }),
 );
@@ -267,3 +271,77 @@ study.post(
     res.json({ ok: true });
   }),
 );
+
+async function publish(
+  student: string,
+  coach: string,
+  plan: Plan,
+  at: Date,
+  rev: number,
+  reason: string,
+) {
+  const prev = await db("versions").findOne(
+    { student, coach },
+    { sort: { at: -1 } },
+  );
+  const changes = prev ? diff(prev.plan, plan) : [];
+  const inherited: Record<string, string> = {};
+  if (prev) {
+    const reports = await db("reports")
+      .find({ student, coach, version: String(prev._id) })
+      .toArray();
+    for (const t of sessions(plan))
+      if (!changes.some((c) => c.key === t.key)) {
+        const source = reports.some((r) => r.key === t.key)
+          ? String(prev._id)
+          : prev.inherited?.[t.key];
+        if (source) inherited[t.key] = source;
+      }
+  }
+  await db("versions").insertOne({
+    student,
+    coach,
+    plan,
+    at,
+    rev,
+    reason,
+    inherited,
+    changes: changes.map((t) => t.key),
+  });
+  signal(student, coach, student);
+}
+export async function publishDue() {
+  const due = await db("drafts")
+    .find({ due: { $lte: new Date() } })
+    .sort({ due: 1 })
+    .limit(100)
+    .toArray();
+  for (const job of due) {
+    const { student, coach, rev } = job;
+    const filter = { _id: job._id, rev, due: job.due };
+    try {
+      await access(coach, student, "coach");
+      if (await db("coaches").findOne({ uid: coach, limited: true }))
+        throw new ApiError(403, "محدودیت انتشار");
+      if (process.env.CONSULT_REQUIRE_BASE_SUBSCRIPTION === "true")
+        await feature(student, 1);
+      if (publishable(job.plan)) throw new ApiError(400, "برنامه معتبر نیست");
+      const lease = new Date(Date.now() + 300000);
+      if (
+        !(await db("drafts").updateOne(filter, { $set: { due: lease } }))
+          .modifiedCount
+      )
+        continue;
+      if (!(await db("versions").findOne({ student, coach, rev })))
+        await publish(student, coach, job.plan, new Date(), rev, job.reason);
+      await db("drafts").updateOne(
+        { ...filter, due: lease },
+        { $unset: { due: 1 } },
+      );
+    } catch (e) {
+      if (e instanceof ApiError)
+        await db("drafts").updateOne(filter, { $unset: { due: 1 } });
+      else console.warn("scheduled publication retry");
+    }
+  }
+}
