@@ -1,3 +1,4 @@
+import { DayWriter } from "./DayWriter";
 import { Goals } from "./Goals";
 import { newWeek, saturday, tasksFor } from "../plan";
 import { advance } from "../editing";
@@ -473,6 +474,12 @@ export function Planner({
               onClick={() => select(day + 1)}
             >
               <AltArrowLeftIcon />
+            </button>
+            <button
+              disabled={p.blocked.includes(day)}
+              onClick={() => open("نوشتن گروهی روز")}
+            >
+              نوشتن گروهی روز
             </button>
             <details className="dayOptions">
               <summary>
@@ -1171,6 +1178,20 @@ export function Planner({
       )}
       {modal && (
         <TaskPage title={modal} close={() => open("")}>
+          {modal === "نوشتن گروهی روز" && (
+            <DayWriter
+              p={p}
+              day={day}
+              subjects={subjects}
+              books={books}
+              apply={(v) => {
+                change((x) => {
+                  x.cells = v.cells;
+                });
+                open("");
+              }}
+            />
+          )}
           {modal === "انتخاب پارت‌بندی" && (
             <Form
               label="ساخت پارت‌ها"

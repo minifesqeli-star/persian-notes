@@ -155,6 +155,7 @@ export function GroupTools({
             onClick={() => {
               select([]);
               stage(0);
+              pick("template");
               write("");
               search("");
               toggle(true);

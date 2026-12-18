@@ -24,7 +24,7 @@ export function Goals({
         </div>
         <div className="row">
           <button
-            aria-label="هفته قبل"
+            aria-label="انتقال برنامه به هفته قبل"
             onClick={() =>
               change((x) => {
                 x.startDate = saturday(when(x.startDate, -7));
@@ -38,7 +38,7 @@ export function Goals({
             {when(p.startDate, base + 6).caption}
           </b>
           <button
-            aria-label="هفته بعد"
+            aria-label="انتقال برنامه به هفته بعد"
             onClick={() =>
               change((x) => {
                 x.startDate = saturday(when(x.startDate, 7));
