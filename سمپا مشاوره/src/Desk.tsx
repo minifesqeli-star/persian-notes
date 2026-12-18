@@ -1,3 +1,4 @@
+import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
 import { TaskPage } from "./Navigation";
 import { inform } from "./Prompt";
@@ -107,7 +108,15 @@ export default function Desk() {
     login(user);
     const overview: Overview = await api("desk");
     if (user.role === "admin" && !info) go("مدیریت");
-    else if (!info && new URLSearchParams(location.search).has("payment")) {
+    else if (
+      !info &&
+      !overview.coach &&
+      overview.cases.length &&
+      new URLSearchParams(location.search).has("plan")
+    ) {
+      go("برنامه");
+      history.replaceState(null, "", "/");
+    } else if (!info && new URLSearchParams(location.search).has("payment")) {
       go("امور مالی");
       history.replaceState(null, "", "/");
     } else if (
@@ -825,6 +834,7 @@ function Timeline({
           </div>
           <PdfButton plan={p} />
         </div>
+        {!daily && <Exports p={p} />}
         {!daily && (
           <progress
             aria-label="پیشرفت کل برنامه"
@@ -1017,6 +1027,16 @@ function Timeline({
                   </div>
                 )}
               </div>
+              {t.attachment && (
+                <a
+                  href={t.attachment}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  فایل یا تدریس · {new URL(t.attachment).hostname} ↗
+                </a>
+              )}
+              {t.exercise && <p>تمرین جزوه · {t.exercise}</p>}
               {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
                 <details className="lessonNotes">
                   <summary>جزوه‌های این پارت</summary>

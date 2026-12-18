@@ -1,3 +1,5 @@
+import { Templates } from "./Templates";
+import { Exports } from "./Exports";
 import { Assistant } from "./Assistant";
 import { Changes, Revisions } from "./Revisions";
 import { reportFor } from "../revisions";
@@ -359,6 +361,7 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
           )}
         </div>
       </div>
+      {preview && <Exports p={p} />}
       {data.draft?.due && (
         <p>
           انتشار زمان‌بندی‌شده ·{" "}
@@ -966,6 +969,8 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                 priority: "اولویت",
                 difficulty: "دشواری",
                 instruction: "توصیه مشاور",
+                exercise: "تمرین جزوه و بخش تحویلی",
+                attachment: "پیوند HTTPS فایل یا تدریس",
                 duration: "مدت به دقیقه",
               }).map(([k, t]) => (
                 <label key={k}>
@@ -1275,29 +1280,20 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                   open("");
                 }}
               />
-              <button
-                onClick={() => {
-                  save("template");
+              <Templates
+                data={data}
+                p={p}
+                day={day}
+                keys={selected}
+                base={base}
+                reload={reload}
+                capacity={s.dailyMinutes || 0}
+                apply={(v) => {
+                  replace(v);
                   open("");
                 }}
-              >
-                ذخیره قالب بدون نام دانش‌آموز
-              </button>
-              {data.templates.map((t) => (
-                <button
-                  key={t._id}
-                  onClick={async () => {
-                    try {
-                      load(await api(base + "/template/" + t._id));
-                      open("");
-                    } catch (e) {
-                      notify(String(e));
-                    }
-                  }}
-                >
-                  قالب {t.title}
-                </button>
-              ))}
+              />
+              <Exports p={p} />
               <button
                 onClick={() =>
                   download(

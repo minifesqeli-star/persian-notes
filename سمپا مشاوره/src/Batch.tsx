@@ -34,6 +34,8 @@ export function Batch({
                 locked: false,
                 noteUrl: "",
                 instruction: "",
+                exercise: "",
+                attachment: "",
               }));
             if (!stack.length) throw Error("خانه‌ها خالی‌اند");
             change(() => {});

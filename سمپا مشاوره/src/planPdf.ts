@@ -280,6 +280,7 @@ export async function planPdf(p: Plan, onProgress: (i: number) => void) {
           c.pages,
           c.testsRange,
           c.instruction,
+          c.exercise,
           c.subject ? activity : "",
           c.testCount
             ? c.testCount + (/تست/.test(c.testCount) ? "" : " تست")

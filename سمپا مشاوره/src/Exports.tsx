@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { Plan } from "../plan";
+import { calendar } from "../calendar";
+import { inform } from "./Prompt";
+export const programLink = "https://my.sampanote.ir/?plan=1#/login";
+export function Exports({ p }: { p: Plan }) {
+  const [busy, set] = useState(false);
+  function download(blob: Blob, name: string) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  return (
+    <details className="panel">
+      <summary>خروجی موبایل، چاپ و تقویم</summary>
+      <p>
+        کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
+        می‌کند.
+      </p>
+      <div className="row">
+        <button
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(programLink);
+              inform("لینک برنامه کپی شد");
+            } catch {
+              inform(programLink);
+            }
+          }}
+        >
+          کپی لینک برنامه
+        </button>
+        <button
+          onClick={() =>
+            download(
+              new Blob([calendar(p)], { type: "text/calendar;charset=utf-8" }),
+              "sampa.ics",
+            )
+          }
+        >
+          تقویم Google و Apple · ICS
+        </button>
+        {["روزانه عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
+          <button
+            key={i}
+            disabled={busy}
+            onClick={async () => {
+              set(true);
+              try {
+                const { dailyPdf } = await import("./dailyPdf");
+                download(
+                  await dailyPdf(p, i, programLink),
+                  "sampa-" + i + ".pdf",
+                );
+              } catch {
+                inform("ساخت فایل ممکن نشد");
+              } finally {
+                set(false);
+              }
+            }}
+          >
+            PDF {t}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}

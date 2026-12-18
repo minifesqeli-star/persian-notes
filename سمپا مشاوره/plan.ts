@@ -74,6 +74,14 @@ export const cell = z.object({
   interval: z.number().int().positive().max(90).optional(),
   offsets: z.array(z.number().int().min(1).max(90)).max(8).optional(),
   locked: z.boolean().optional(),
+  exercise: label.optional(),
+  attachment: z
+    .string()
+    .url()
+    .startsWith("https://")
+    .max(500)
+    .or(z.literal(""))
+    .optional(),
   source: label.optional(),
   grade: label.optional(),
   chapter: label.optional(),

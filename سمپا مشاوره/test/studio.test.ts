@@ -114,3 +114,15 @@ test("assistant cannot move locked work or exceed daily limits", () => {
   assert.throws(() => propose(p, [item], 60));
   assert.equal(sessions(propose(p, [item], 100)).length, 2);
 });
+import { calendar } from "../calendar";
+import { parseDate } from "../plan";
+test("calendar uses Tehran local time and floating dates without sensitive identifiers", () => {
+  const p = blank("private");
+  p.startDate = parseDate("1404/1/1");
+  p.cells["0_0"] = cell.parse({ subject: "a", topic: "b\nc" });
+  p.cells["1_0"] = cell.parse({ subject: "d", floating: true });
+  const ics = calendar(p);
+  assert.match(ics, /DTSTART:20250321T043000Z/);
+  assert.match(ics, /VALUE=DATE:20250322/);
+  assert.ok(!ics.includes("private"));
+});

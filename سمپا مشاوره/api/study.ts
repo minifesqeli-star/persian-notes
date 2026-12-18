@@ -135,6 +135,18 @@ study.post(
         title: plan.meta.title,
         plan: {
           ...plan,
+          cells: Object.fromEntries(
+            Object.entries(plan.cells).map(([k, c]) => [
+              k,
+              {
+                ...c,
+                exercise: "",
+                instruction: "",
+                attachment: "",
+                noteUrl: "",
+              },
+            ]),
+          ),
           busy: [],
           meta: { ...plan.meta, student: "", notes: "" },
         },
