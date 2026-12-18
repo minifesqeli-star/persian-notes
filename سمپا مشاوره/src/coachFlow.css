@@ -1,0 +1,173 @@
+.coachFlow {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--card);
+  min-width: 0;
+}
+.flowNav,
+.flowActions,
+.flowHead,
+.flowLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  flex-wrap: wrap;
+}
+.flowHead,
+.flowNav {
+  border-bottom: 1px solid var(--line);
+}
+.flowHead,
+.flowActions,
+.flowLine {
+  justify-content: space-between;
+}
+.flowHead h3,
+.flowLine h3,
+.coachFlow p {
+  margin: 0;
+}
+.flowNav {
+  gap: 6px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+  padding-block: 9px;
+}
+.flowNav > * {
+  flex: none;
+}
+.desk .flowNav button,
+.desk .flowNav span {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px;
+}
+.desk .flowNav [aria-current="step"],
+.desk .flowNav button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  font-weight: bold;
+}
+.coachFlow .flowBody {
+  padding: 18px 22px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.flowActions {
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.flowLine {
+  border-bottom: 1px solid var(--line);
+  padding-inline: 0;
+}
+.desk .flowChoice {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: flex-start;
+  background: transparent;
+  text-align: right;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  height: auto;
+  white-space: normal;
+  line-height: 1.75;
+}
+.flowChoice svg {
+  color: var(--accent);
+  width: 29px;
+  height: 29px;
+  flex: none;
+}
+.flowChoice span,
+.flowLine span {
+  display: grid;
+  gap: 3px;
+}
+.flowChoice small,
+.flowLine small {
+  font-weight: 400;
+}
+.desk .flowChoice[aria-pressed="true"],
+.desk .flowChoice:hover {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.flowPeople {
+  max-height: 44dvh;
+  overflow: auto;
+  padding: 0 6px;
+}
+.flowPeople label.flowLine {
+  display: flex;
+  cursor: pointer;
+  min-height: 60px;
+}
+.flowPeople label:has(input:checked) {
+  background: var(--soft);
+}
+.flowPeople input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--action);
+}
+.flowPeople label span {
+  flex: 1;
+}
+.flowReview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 12px;
+}
+.desk .coachFlow .flowActions button {
+  min-height: 46px;
+}
+@media (min-width: 940px) {
+  .flowChoices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 939px) {
+  .flowChoices {
+    display: grid;
+    gap: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .flowHead,
+  .flowActions,
+  .coachFlow .flowBody {
+    padding: 12px;
+  }
+  .flowNav {
+    padding: 6px;
+  }
+  .desk .flowNav button,
+  .desk .flowNav span {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+  .desk .flowChoice {
+    padding: 12px;
+    gap: 10px;
+  }
+  .flowPeople .flowLine > small {
+    width: 100%;
+    padding-inline-start: 32px;
+  }
+}
