@@ -98,3 +98,19 @@ test("partial catch-up and revision comparison", () => {
   assert.equal(q.cells["0_0"].testsRange, "33 تا 50");
   assert.equal(diff(p, q).length, 1);
 });
+import { propose } from "../suggestions";
+test("assistant cannot move locked work or exceed daily limits", () => {
+  const p = blank();
+  p.cells["0_0"] = cell.parse({ subject: "a", locked: true });
+  assert.throws(() => propose(p, [{ op: "move", key: "0_0", to: "1_0" }], 180));
+  const item = {
+    op: "add" as const,
+    key: "1_0",
+    subject: "a",
+    topic: "b",
+    duration: 90,
+    tests: 10,
+  };
+  assert.throws(() => propose(p, [item], 60));
+  assert.equal(sessions(propose(p, [item], 100)).length, 2);
+});

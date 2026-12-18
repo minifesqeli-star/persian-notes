@@ -1,3 +1,5 @@
+import { proposals } from "../suggestions";
+import { limit } from "../plan";
 import { Router } from "express";
 import { z } from "zod";
 import { db, access, ApiError, handle, Req, text, line } from "./db";
@@ -29,7 +31,7 @@ export function applyProposal(p: Plan, s: string) {
     const k = t.day + "_" + t.part;
     if (
       t.day >= p.weeksCount * 7 ||
-      !p.parts[t.part] ||
+      t.part >= limit(p, t.day) ||
       p.blocked.includes(t.day) ||
       next.cells[k]
     )
@@ -65,6 +67,7 @@ advisor.post(
     const { operation, prompt, plan } = z
       .object({
         operation: z.enum([
+          "revise",
           "analysis",
           "plan",
           "help",
@@ -89,7 +92,7 @@ advisor.post(
     await feature(student, 2);
     if (process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY)
       throw new ApiError(503, "ارائه‌دهندهٔ دستیار هنوز تنظیم نشده است.");
-    if (operation === "plan" && !plan)
+    if ((operation === "plan" || operation === "revise") && !plan)
       throw new ApiError(400, "برنامه لازم است.");
     const scope = { student, coach };
     const results = await db("results")
@@ -145,10 +148,35 @@ advisor.post(
           busy: plan.busy,
           durations: plan.parts.map((t) => t.duration),
           taken: Object.keys(plan.cells),
+          daily: plan.days,
+          entries:
+            operation === "revise"
+              ? sessions(plan).map(
+                  ({
+                    key,
+                    subject,
+                    topic,
+                    duration,
+                    tests,
+                    locked,
+                    chain,
+                    reviewOf,
+                    priority,
+                  }) => ({
+                    key,
+                    subject,
+                    topic,
+                    duration,
+                    tests,
+                    locked,
+                    keep: !!chain || !!reviewOf || priority === "ضروری",
+                  }),
+                )
+              : undefined,
         }
       : undefined;
     const current =
-      operation !== "plan"
+      operation !== "plan" && operation !== "revise"
         ? await db("versions").findOne(scope, { sort: { at: -1 } })
         : null;
     const context = JSON.stringify({
@@ -189,23 +217,35 @@ advisor.post(
                   : operation === "recovery"
                     ? "برای پارت‌های ناتمام برنامه جبرانی متناسب با هدف هفتگی بده. "
                     : "") +
-              (operation === "plan"
-                ? "فقط آرایه JSON از {day,part,subject,topic,tests} برای خانه‌های خالی بده. روز و پارت از صفر شروع می‌شوند، خانه‌های taken به صورت day_part و روزهای blocked را استفاده نکن. حداکثر ۳۰ پیشنهاد."
-                : "پاسخ فارسی کوتاه و عملی بده. مباحث نیازمند مرور و یک اقدام برای فردا را با شواهد توضیح بده."),
+              (operation === "revise"
+                ? "فقط آرایه JSON حداکثر ۳۰ پیشنهاد مستقل بده. هر خانه فقط یک بار. key و to رشته day_part از صفر هستند. یکی از سه قالب {op:'move',key,to} از پارت موجود به خانه خالی، {op:'duration',key,duration} تغییر دقیقه یا {op:'add',key,subject,topic,tests,duration} برای خانه خالی. به موارد locked یا keep دست نزن. مدت عدد صحیح ۱ تا ۳۶۰ و تعداد تست ۰ تا ۵۰۰."
+                : operation === "plan"
+                  ? "فقط آرایه JSON از {day,part,subject,topic,tests} برای خانه‌های خالی بده. روز و پارت از صفر شروع می‌شوند، خانه‌های taken به صورت day_part و روزهای blocked را استفاده نکن. حداکثر ۳۰ پیشنهاد."
+                  : "پاسخ فارسی کوتاه و عملی بده. مباحث نیازمند مرور و یک اقدام برای فردا را با شواهد توضیح بده."),
           },
           { role: "user", content: context },
         ],
         temperature: 0.2,
-        maxTokens: operation === "plan" ? 2600 : 850,
+        maxTokens: operation === "plan" || operation === "revise" ? 2600 : 850,
       });
       await db("usage").updateOne(
         { student, day },
         { $inc: { tokens: result.usage.totalTokens || 0 } },
       );
       res.json(
-        operation === "plan"
-          ? { plan: applyProposal(plan!, result.content) }
-          : { body: result.content.slice(0, 2000) },
+        operation === "revise"
+          ? {
+              items: proposals.parse(
+                JSON.parse(
+                  result.content
+                    .replace(/^```(json)?\s*/, "")
+                    .replace(/\s*```$/, ""),
+                ),
+              ),
+            }
+          : operation === "plan"
+            ? { plan: applyProposal(plan!, result.content) }
+            : { body: result.content.slice(0, 2000) },
       );
     } catch (e) {
       if (e instanceof ApiError) throw e;

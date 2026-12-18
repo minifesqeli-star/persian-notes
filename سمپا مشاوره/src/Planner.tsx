@@ -1,3 +1,4 @@
+import { Assistant } from "./Assistant";
 import { Changes, Revisions } from "./Revisions";
 import { reportFor } from "../revisions";
 import { Quality, Evidence } from "./Quality";
@@ -1265,24 +1266,15 @@ export function Planner({ s, data, name, base, notify, reload }: Context) {
                   open("");
                 }}
               />
-              <Form
-                label="پیشنهاد پارت‌های خالی با دستیار"
-                save={async (v) => {
-                  const r = await api("advisor/" + s.student, {
-                    operation: "plan",
-                    plan: p,
-                    prompt: v.prompt,
-                  });
-                  load(schema.parse(r.plan));
+              <Assistant
+                p={p}
+                student={s.student}
+                capacity={s.dailyMinutes || 0}
+                apply={(v) => {
+                  replace(v);
                   open("");
                 }}
-              >
-                <Field
-                  name="prompt"
-                  type="area"
-                  label="مباحث و محدودیت‌ها، بدون اطلاعات هویتی"
-                />
-              </Form>
+              />
               <button
                 onClick={() => {
                   save("template");
