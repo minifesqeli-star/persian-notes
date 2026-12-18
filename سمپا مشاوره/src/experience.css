@@ -1772,9 +1772,9 @@ progress::-moz-progress-bar {
 .privacyLink {
   font-size: 0.8rem;
   color: var(--muted);
-  align-self: center;
+  align-self: flex-start;
   line-height: 2;
-  padding: 6px;
+  padding: 6px 0;
   text-decoration: underline;
   text-underline-offset: 4px;
 }

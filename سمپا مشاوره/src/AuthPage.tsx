@@ -136,7 +136,7 @@ function AuthField({
           autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + "-error" : undefined}
-          dir={type === "email" || type === "password" ? "ltr" : undefined}
+          dir={name === "name" || !value ? "rtl" : "ltr"}
         />
         {trailing}
       </div>
@@ -241,10 +241,10 @@ function CodeBoxes({
         onChange(nextChars.join("").replace(/\s+$/, ""));
         focusBox(index - 1);
       }
-    } else if (event.key === "ArrowLeft") {
+    } else if (event.key === "ArrowRight") {
       event.preventDefault();
       focusBox(index + 1);
-    } else if (event.key === "ArrowRight") {
+    } else if (event.key === "ArrowLeft") {
       event.preventDefault();
       focusBox(index - 1);
     }
@@ -950,7 +950,7 @@ export default function AuthPage({
                     disabled={busy}
                   />
                   {codeErr && (
-                    <p className="auth-err center" id="otp-error" role="alert">
+                    <p className="auth-err" id="otp-error" role="alert">
                       <DangerCircleIcon />
                       <span>{codeErr}</span>
                     </p>
@@ -1147,7 +1147,7 @@ export default function AuthPage({
                     disabled={busy}
                   />
                   {errors.resetCode && (
-                    <p className="auth-err center" id="otp-error" role="alert">
+                    <p className="auth-err" id="otp-error" role="alert">
                       <DangerCircleIcon />
                       <span>{errors.resetCode}</span>
                     </p>
