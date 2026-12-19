@@ -1,7 +1,7 @@
+import { UndoLeftIcon, UndoRightIcon } from "@solar-icons/react/linear";
 import "./widePlanner.css";
 import {
-  StudentPicker,
-  PhoneTop,
+  PlannerTop,
   useCompactPlanner,
   usePhonePlanner,
   type Picker,
@@ -11,15 +11,9 @@ import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
 import { insertGoals } from "../goalEditing";
 import {
-  MenuDotsIcon,
   PenNewSquareIcon,
-  SendSquareIcon,
   CalendarDateIcon,
-  ListCheckIcon,
-  ClockCircleIcon,
   LockKeyholeIcon,
-  GraphUpIcon,
-  MaximizeIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
 import { newWeek, saturday, tasksFor } from "../plan";
@@ -45,13 +39,11 @@ import { askUser, inform } from "./Prompt";
 import {
   SettingsIcon,
   CalendarIcon,
-  UndoLeftIcon,
-  UndoRightIcon,
-  WidgetIcon,
   EyeIcon,
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./writing.css";
+import "./plannerToolbar.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -104,7 +96,7 @@ export function Planner({
     [panelStack, navigate] = useState<string[]>([]),
     [query, search] = useState(""),
     [ignored, ignore] = useState<string[]>([]),
-    [status, statusText] = useState(""),
+    [status, statusText] = useState<string | Error>(""),
     [preview, display] = useState(false),
     [selected, choose] = useState<string[]>([]),
     [clip, copy] = useState<Cell>();
@@ -271,19 +263,20 @@ export function Planner({
           saved.current = p;
         }
         if (active.current) {
-          statusText(
+          const message =
             mode === "publish"
               ? due
                 ? "زمان‌بندی شد"
                 : "منتشر شد"
               : mode === "draft"
                 ? "ذخیره شد"
-                : "قالب ذخیره شد",
-          );
+                : "قالب ذخیره شد";
+          statusText(message);
+          if (mode !== "draft") notify(message);
           if (mode !== "draft" || data.draft?.due) await reload();
         }
       })
-      .catch((e) => statusText(e.message));
+      .catch((e) => statusText(e instanceof Error ? e : new Error(String(e))));
     return queue.current;
   }
   useEffect(() => {
@@ -452,11 +445,12 @@ export function Planner({
       />
     ) : null;
   const goals = view === "goals" || !p.parts.length;
-  const mobileHistory = (
-    <div role="group" aria-label="تاریخچهٔ ویرایش" className="mobileHistory">
+  const editHistory = (
+    <div role="group" aria-label="تاریخچهٔ ویرایش" className="editHistory">
       <button
         aria-label="واگرد"
-        title="واگرد"
+        data-tip="واگرد · Ctrl+Z"
+        aria-keyshortcuts="Control+z Meta+z"
         disabled={!undo.current.length}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => move(undo.current, redo.current)}
@@ -465,7 +459,8 @@ export function Planner({
       </button>
       <button
         aria-label="بازانجام"
-        title="بازانجام"
+        data-tip="بازانجام · Ctrl+Y"
+        aria-keyshortcuts="Control+y Meta+Shift+z"
         disabled={!redo.current.length}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => move(redo.current, undo.current)}
@@ -474,21 +469,32 @@ export function Planner({
       </button>
     </div>
   );
-  function phoneAction(id: string) {
+  const historyControls = !compact && !preview && (
+    <>
+      {!goals && selected.length > 0 && (
+        <strong className="editorCount">{fa(selected.length)} انتخاب</strong>
+      )}
+      {editHistory}
+    </>
+  );
+  function toolbarAction(id: string) {
     if (id === "preview") {
       open("");
       display(!preview);
-    } else if (id === "analysis") analyze();
+    } else if (id === "analysis") togglePanel("تحلیل و عملکرد");
+    else if (id === "ابزارها") togglePanel("ابزارها");
     else if (id === "mode") {
       if (goals) startParts();
       else setView("goals");
-    } else if (id === "focus") focus(!focusMode);
-    else if (id === "print") window.print();
+    } else if (id === "focus") {
+      focus(!focusMode);
+      open("");
+    } else if (id === "print") window.print();
     else if (id === "png") void png();
     else open(id);
   }
   const [goalMenu, setGoalMenu] = useState<HTMLDivElement | null>(null);
-  const [goalSummary, setGoalSummary] = useState<HTMLDivElement | null>(null);
+
   const dayCommand = compact ? open : visit;
   const scheduledNotice = data.draft?.due && (
     <p>
@@ -618,197 +624,82 @@ export function Planner({
             {compact ? "نوشتن گروهی" : "نوشتن گروهی روز"}
           </button>
         </div>
-        {compact && phone && mobileHistory}
+        {compact && editHistory}
         {!compact && <div className="partControls">{dayPanel}</div>}
       </section>
     );
   return (
     <div
+      onFocusCapture={(event) => {
+        if (event.target.matches("[data-tip]:focus-visible"))
+          event.currentTarget.dataset.keyboardTips = "";
+      }}
+      onPointerOverCapture={(event) => {
+        if (event.pointerType === "mouse")
+          delete event.currentTarget.dataset.keyboardTips;
+      }}
       className={
         "stack planner planStudio" +
         (compact ? " compactPlanner" : "") +
         (focusMode ? " studioFocus" : "")
       }
     >
-      {compact ? (
-        <PhoneTop
-          {...{ s, p, status, students, switchStudent, preview }}
+      <div className="editorBar">
+        <PlannerTop
+          {...{
+            s,
+            p,
+            status,
+            students,
+            switchStudent,
+            preview,
+            modal,
+            compact,
+            phone,
+          }}
+          period={stamp(dates[0]) + " تا " + stamp(dates.at(-1)!)}
+          scheduled={data.draft?.due}
           focus={focusMode}
           mode={goals ? "goals" : "parts"}
-          publish={() => open("انتشار برنامه")}
-          action={phoneAction}
-          dayView={compact}
-          phone={phone}
-          undo={
-            undo.current.length
-              ? () => move(undo.current, redo.current)
-              : undefined
-          }
-          redo={
-            redo.current.length
-              ? () => move(redo.current, undo.current)
-              : undefined
-          }
-        />
-      ) : (
-        <div className="writingBar">
-          <div className="planHeader">
-            <div className="planIdentity">
-              <h2>
-                <StudentPicker {...{ s, students, switchStudent }} />
-              </h2>
-              <div>
-                <span>
-                  {stamp(dates[0])} تا {stamp(dates.at(-1)!)}
-                </span>
-                <span
-                  role="status"
-                  className={
-                    status === "ذخیره شد" || status === "منتشر شد"
-                      ? "synced"
-                      : ""
-                  }
-                >
-                  {status || "ذخیرهٔ خودکار"}
-                  {data.draft?.due &&
-                    " · زمان‌بندی‌شده (ویرایش، زمان‌بندی را لغو می‌کند)"}
-                </span>
-              </div>
-            </div>
-            <div className="planActions">
-              {!preview && (
-                <div
-                  className="planUtilities"
-                  role="group"
-                  aria-label="ابزارهای برنامه"
-                >
-                  <button
-                    aria-label="تحلیل"
-                    title="تحلیل و عملکرد"
-                    aria-expanded={evidence}
-                    onClick={() => togglePanel("تحلیل و عملکرد")}
-                  >
-                    <GraphUpIcon />
-                    <span>تحلیل</span>
-                  </button>
-                  <button
-                    className="toolTrigger"
-                    aria-label="ابزارها"
-                    aria-expanded={modal === "ابزارها"}
-                    aria-keyshortcuts="Control+k Meta+k"
-                    title="ابزارها (Ctrl+K)"
-                    onClick={() => togglePanel("ابزارها")}
-                  >
-                    <WidgetIcon />
-                    <span>ابزارها</span>
-                  </button>
-                  <button
-                    aria-label={focusMode ? "خروج از تمرکز" : "تمرکز"}
-                    title={focusMode ? "خروج از تمرکز" : "تمرکز"}
-                    aria-pressed={focusMode}
-                    onClick={() => {
-                      focus(!focusMode);
-                      open("");
-                    }}
-                  >
-                    <MaximizeIcon />
-                    <span>{focusMode ? "خروج از تمرکز" : "تمرکز"}</span>
-                  </button>
-                </div>
-              )}
+          action={toolbarAction}
+        >
+          {focusMode && historyControls}
+        </PlannerTop>
+        {status instanceof Error && (
+          <p role="alert" className="editorNotice">
+            {status.message}
+          </p>
+        )}
+        {!compact && !preview && !focusMode && (
+          <div className="editorRow">
+            <div
+              className="modeSwitch"
+              role="group"
+              aria-label="حالت برنامه‌ریزی"
+            >
               <button
-                title={preview ? "ویرایش" : "پیش‌نمایش"}
-                aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
+                aria-pressed={goals}
                 onClick={() => {
                   open("");
-                  display(!preview);
+                  setView("goals");
                 }}
               >
-                {preview ? <PenNewSquareIcon /> : <EyeIcon />}
-                <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
+                اهداف روزانه
               </button>
               <button
-                className="publishPlan"
-                onClick={() => open("انتشار برنامه")}
+                aria-pressed={!goals}
+                onClick={() => {
+                  open("");
+                  startParts();
+                }}
               >
-                <SendSquareIcon /> انتشار برنامه
-              </button>
-              <button
-                title="عملیات بیشتر"
-                aria-label="عملیات بیشتر"
-                aria-haspopup="dialog"
-                onClick={() => open("عملیات بیشتر")}
-              >
-                <MenuDotsIcon />
+                پارت‌بندی
               </button>
             </div>
+            {historyControls}
           </div>
-          {!preview && (
-            <div className="planTools">
-              {!focusMode && (
-                <div
-                  className="modeSwitch"
-                  role="group"
-                  aria-label="حالت برنامه‌ریزی"
-                >
-                  <button
-                    aria-pressed={goals}
-                    onClick={() => {
-                      open("");
-                      setView("goals");
-                    }}
-                  >
-                    <ListCheckIcon /> اهداف روزانه
-                  </button>
-                  <button
-                    aria-pressed={!goals}
-                    onClick={() => {
-                      open("");
-                      startParts();
-                    }}
-                  >
-                    <ClockCircleIcon /> پارت‌بندی
-                  </button>
-                </div>
-              )}
-              {goals ? (
-                <div ref={setGoalSummary} className="planSummary" />
-              ) : (
-                <div className="planSummary">
-                  <strong>{dates[day].caption}</strong> ·{" "}
-                  {p.blocked.includes(day)
-                    ? "تعطیل"
-                    : fa(
-                        all
-                          .filter(
-                            (a) => a.day === day && a.categoryId !== "rest",
-                          )
-                          .reduce((n, a) => n + a.duration, 0),
-                      ) + " دقیقه"}
-                  {selected.length > 0 &&
-                    " · " + fa(selected.length) + " انتخاب"}
-                </div>
-              )}
-              <button
-                aria-label="واگرد"
-                title="واگرد (Ctrl+Z)"
-                disabled={!undo.current.length}
-                onClick={() => move(undo.current, redo.current)}
-              >
-                <UndoRightIcon />
-              </button>
-              <button
-                aria-label="بازانجام"
-                title="بازانجام (Ctrl+Y)"
-                disabled={!redo.current.length}
-                onClick={() => move(redo.current, undo.current)}
-              >
-                <UndoLeftIcon />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
       {compact && preview && (
         <>
           <div className="previewActions">
@@ -823,9 +714,8 @@ export function Planner({
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
           desktopMenu={goalMenu}
-          desktopSummary={goalSummary}
           closeMenu={() => open("")}
-          mobileHistory={mobileHistory}
+          editHistory={editHistory}
           compact={compact}
           analyze={analyze}
           books={books}
@@ -947,6 +837,22 @@ export function Planner({
                               <>
                                 <b>{d.caption.split(" ")[0]}</b>{" "}
                                 <small>{stamp(d)}</small>
+                                {i === day &&
+                                  !p.blocked.includes(i) &&
+                                  !compact && (
+                                    <small className="partMinutes">
+                                      {fa(
+                                        all
+                                          .filter(
+                                            (a) =>
+                                              a.day === i &&
+                                              a.categoryId !== "rest",
+                                          )
+                                          .reduce((n, t) => n + t.duration, 0),
+                                      )}{" "}
+                                      دقیقه
+                                    </small>
+                                  )}
                               </>
                             )}
                           </button>

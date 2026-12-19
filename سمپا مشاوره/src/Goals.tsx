@@ -34,10 +34,9 @@ export function stamp(v: ReturnType<typeof when>) {
 }
 export function Goals({
   desktopMenu,
-  desktopSummary,
   closeMenu,
   compact,
-  mobileHistory,
+  editHistory,
   analyze,
   p,
   day,
@@ -50,10 +49,9 @@ export function Goals({
   convert,
 }: {
   desktopMenu: HTMLDivElement | null;
-  desktopSummary: HTMLDivElement | null;
   closeMenu: () => void;
   compact: boolean;
-  mobileHistory: React.ReactNode;
+  editHistory: React.ReactNode;
   analyze: () => void;
   p: Plan;
   day: number;
@@ -286,7 +284,6 @@ export function Goals({
       }}
     >
       <div className="calendarPanel">
-        {" "}
         {compact ? (
           <div className="phoneDate">
             <button aria-haspopup="dialog" onClick={() => setCalendar(true)}>
@@ -306,7 +303,7 @@ export function Goals({
               {single ? <CalendarIcon /> : <CalendarDateIcon />}
               <span>{single ? "نمای هفته" : "نمای روز"}</span>
             </button>
-            {mobileHistory}
+            {editHistory}
           </div>
         ) : (
           <>
@@ -375,82 +372,83 @@ export function Goals({
           ))}
         </div>
         {!compact && (
-          <div className="railTotals">
-            <strong>جمع هفته</strong>
-            <span>
-              <ClockCircleIcon />
-              {fa(week.minutes)} دقیقه
-            </span>
-            <span>
-              <ListCheckIcon />
-              {fa(week.tests)} تست
-            </span>
-            {!!week.unknown && (
-              <small>{fa(week.unknown)} فعالیت بدون زمان</small>
-            )}
-          </div>
+          <>
+            <div className="railTotals dayTotals">
+              <strong>
+                {date(day).caption.split(" ")[0]} · {stamp(date(day))}
+              </strong>
+              {p.blocked.includes(day) ? (
+                <span>تعطیل</span>
+              ) : (
+                <>
+                  <span>
+                    <ClockCircleIcon />
+                    {fa(load.minutes)}
+                    {load.capacity > 0 && " از " + fa(load.capacity)} دقیقه
+                  </span>
+                  <span>
+                    <ListCheckIcon />
+                    {fa(load.tests)} تست
+                  </span>
+                  {load.capacity > 0 && (
+                    <progress
+                      aria-label="ظرفیت مطالعهٔ روز"
+                      max={load.capacity}
+                      value={Math.min(load.minutes, load.capacity)}
+                    />
+                  )}
+                  {load.unknown > 0 && (
+                    <small>{fa(load.unknown)} بدون زمان</small>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="railTotals">
+              <strong>جمع هفته</strong>
+              <span>
+                <ClockCircleIcon />
+                {fa(week.minutes)} دقیقه
+              </span>
+              <span>
+                <ListCheckIcon />
+                {fa(week.tests)} تست
+              </span>
+              {!!week.unknown && (
+                <small>{fa(week.unknown)} فعالیت بدون زمان</small>
+              )}
+            </div>
+          </>
         )}
       </div>
-      {compact ? (
-        load.capacity > 0 &&
-        load.minutes > load.capacity && (
-          <small className="phoneWarning">
-            {fa(load.minutes - load.capacity)} دقیقه بیشتر از ظرفیت روز
-          </small>
-        )
-      ) : (
-        <>
-          {desktopSummary &&
-            createPortal(
-              <div className="dayLoad">
-                <span>
-                  <span className="loadDate">{date(day).caption} · </span>
-                  {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
-                </span>
-                {load.capacity > 0 && (
-                  <small
-                    className={load.minutes > load.capacity ? "overLimit" : ""}
-                  >
-                    {load.minutes > load.capacity
-                      ? fa(load.minutes - load.capacity) +
-                        " دقیقه بیشتر از ظرفیت"
-                      : "ظرفیت " + fa(load.capacity) + " دقیقه"}
-                  </small>
-                )}
-                {load.unknown > 0 && (
-                  <small>{fa(load.unknown)} بدون زمان</small>
-                )}
-                {selected.length > 0 && (
-                  <strong>{fa(selected.length)} انتخاب</strong>
-                )}
-              </div>,
-              desktopSummary,
-            )}
-          {desktopMenu &&
-            createPortal(
-              <>
-                {batchControls}
-                <button
-                  onClick={() => {
-                    toggle(!single);
-                    closeMenu();
-                  }}
-                >
-                  {single ? <CalendarIcon /> : <CalendarDateIcon />}
-                  {single ? "نمای هفته" : "نمای روز"}
-                </button>
-                <details>
-                  <summary>
-                    <CalendarIcon />
-                    عملیات روز
-                  </summary>
-                  {dayActions}
-                </details>
-              </>,
-              desktopMenu,
-            )}
-        </>
+      {compact && load.capacity > 0 && load.minutes > load.capacity && (
+        <small className="phoneWarning">
+          {fa(load.minutes - load.capacity)} دقیقه بیشتر از ظرفیت روز
+        </small>
       )}
+      {!compact &&
+        desktopMenu &&
+        createPortal(
+          <>
+            {batchControls}
+            <button
+              onClick={() => {
+                toggle(!single);
+                closeMenu();
+              }}
+            >
+              {single ? <CalendarIcon /> : <CalendarDateIcon />}
+              {single ? "نمای هفته" : "نمای روز"}
+            </button>
+            <details>
+              <summary>
+                <CalendarIcon />
+                عملیات روز
+              </summary>
+              {dayActions}
+            </details>
+          </>,
+          desktopMenu,
+        )}
       {compact && batchControls}
       {(single ? [day] : days).map((d) => {
         const list = p.goals?.[d] || [],
@@ -494,6 +492,23 @@ export function Goals({
               <strong>{label.split(" ")[0]}</strong>
               <small>{stamp(date(d))}</small>
             </button>
+            {!compact &&
+              d === day &&
+              !blocked &&
+              ((load.minutes > load.capacity && load.capacity > 0) ||
+                selected.length > 0) && (
+                <div className="rowAlert" role="status">
+                  {selected.length > 0 && (
+                    <span>{fa(selected.length)} انتخاب</span>
+                  )}
+                  {load.minutes > load.capacity && load.capacity > 0 && (
+                    <span className="overLimit">
+                      {fa(load.minutes - load.capacity)} دقیقه بیشتر از ظرفیت
+                      روز
+                    </span>
+                  )}
+                </div>
+              )}
             {blocked ? (
               <button
                 onClick={() =>

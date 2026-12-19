@@ -43,45 +43,6 @@
   .desk.mentorDesk .planStudio {
     border-radius: 18px;
   }
-  .desk .planStudio .planHeader {
-    padding: 9px 18px;
-    border-radius: 18px 18px 0 0;
-  }
-  .desk .planStudio .planIdentity .phoneStudent {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    font: inherit;
-    background: transparent;
-    color: var(--ink);
-    box-shadow: none;
-    padding: 0;
-    border: none;
-  }
-  .planIdentity .phoneStudent svg {
-    width: 18px;
-    height: 18px;
-    color: var(--violet);
-  }
-  .desk .planIdentity .phoneStudent:hover {
-    color: var(--violet);
-  }
-  .desk .planStudio .planTools {
-    padding: 6px 12px;
-    gap: 4px;
-  }
-  .desk .planStudio .dayLoad {
-    padding: 3px 14px;
-    gap: 4px;
-    background: var(--card);
-  }
-  .desk .planStudio .dayLoad button + button {
-    margin-inline-start: 0;
-  }
-  .desk .planStudio .dayLoad button[aria-expanded="true"] {
-    background: var(--soft);
-  }
   .desk .planStudio .goalDesk .planDay {
     grid-template-columns: 88px minmax(0, 1fr);
     padding: 10px 12px;
@@ -152,12 +113,6 @@
     padding: 9px 2px;
     white-space: normal;
   }
-  .desk .planStudio .planActions > button {
-    padding-inline: 10px;
-  }
-  .desk .planStudio .planTools button {
-    padding-inline: 8px;
-  }
   .desk .planStudio .goalDesk .weekRail button {
     grid-template-columns: 1fr;
     gap: 0;
@@ -168,12 +123,6 @@
   }
   .desk .planStudio .goalDesk .weekRail button small {
     font-size: 0.75rem;
-  }
-  .desk .planStudio .dayLoad small {
-    margin: 0;
-  }
-  .desk .planStudio .dayLoad {
-    font-size: 0.81rem;
   }
 }
 @container coach (width > 0px) {
@@ -332,87 +281,6 @@
   padding: 5px;
   font-size: 0.86rem;
 }
-@media screen and (min-width: 761px) {
-  .desk .planStudio .planActions {
-    flex: none;
-    flex-wrap: nowrap;
-    margin-inline-start: auto;
-  }
-  .planUtilities {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding-inline-end: 8px;
-    border-inline-end: 1px solid var(--line);
-  }
-  .desk .planStudio .planHeader .planActions button {
-    white-space: nowrap;
-  }
-  .desk .planStudio .planUtilities button[aria-pressed="true"],
-  .desk .planStudio .tabletShortcuts button[aria-pressed="true"] {
-    color: var(--violet);
-    background: var(--soft);
-  }
-}
-@container coach (width < 1050px) {
-  .planUtilities button:not(.toolTrigger) span {
-    display: none;
-  }
-}
-@container coach (width < 900px) {
-  .planUtilities button span,
-  .desk .compactPlanner .phoneTop .phoneTools span {
-    display: none;
-  }
-  .desk .compactPlanner .phoneTop button.phoneTools {
-    padding-inline: 6px;
-  }
-  .desk .planStudio .planActions {
-    gap: 4px;
-  }
-}
-
-@container coach (width < 825px) {
-  .desk
-    .compactPlanner
-    .phoneTop:has(.phoneTools)
-    .tabletShortcuts
-    button:last-child
-    span {
-    display: none;
-  }
-}
-@media screen and (min-width: 761px) {
-  .desk .planStudio .writingBar :is(.planTools, .planHeader) {
-    flex-wrap: nowrap;
-  }
-  .desk .planStudio .planIdentity,
-  .desk .planStudio .planIdentity .phoneStudent {
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-  .desk .planStudio .planIdentity strong {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .desk .planStudio .planTools .planSummary {
-    flex: 1;
-    min-width: 0;
-    text-align: center;
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-  .desk .planStudio .planSummary .dayLoad {
-    justify-content: center;
-    gap: 4px 10px;
-    padding: 0 6px;
-  }
-  .planSummary .dayLoad strong {
-    color: var(--violet);
-  }
-}
 @container coach (width < 1050px) {
   .desk .planStudio:not(.compactPlanner) .goalDesk {
     grid-template-columns: minmax(0, 1fr) 156px;
@@ -424,11 +292,5 @@
   }
   .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button small {
     grid-column: 2;
-  }
-  .desk .planStudio .planIdentity > div {
-    gap: 0 6px;
-  }
-  .desk .planStudio .planHeader .planActions button {
-    padding-inline: 6px;
   }
 }

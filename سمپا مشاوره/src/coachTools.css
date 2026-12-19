@@ -1,40 +1,3 @@
-.planStudio .modeSwitch,
-.planStudio .dayLoad {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.planStudio .modeSwitch {
-  background: var(--bg);
-  padding: 3px;
-  border-radius: 12px;
-}
-.desk .planStudio .modeSwitch button[aria-pressed="true"] {
-  background: var(--card);
-  color: var(--violet);
-  box-shadow: 0 1px 5px #2517321a;
-}
-.desk .planStudio .modeSwitch button {
-  min-height: 40px;
-  padding-inline: 14px;
-}
-.dayLoad {
-  font-size: 0.875rem;
-  padding: 4px 18px;
-  background: var(--bg);
-}
-.dayLoad small {
-  margin-inline-start: 8px;
-}
-.dayLoad .overLimit {
-  font-weight: bold;
-  color: var(--alert);
-}
-.desk .planStudio .dayLoad button {
-  color: var(--violet);
-  margin-inline-start: auto;
-}
 .goalData {
   color: var(--violet);
   font-size: 0.82rem;
@@ -123,38 +86,6 @@
   }
 }
 @media (max-width: 760px) {
-  .desk .planStudio .modeSwitch {
-    flex: auto;
-    gap: 0;
-  }
-  .desk .planStudio .modeSwitch button {
-    padding: 2px 6px;
-    min-height: 44px;
-    flex: auto;
-  }
-  .desk .planStudio .modeSwitch button svg {
-    display: none;
-  }
-  .desk .planStudio .planTools {
-    padding: 3px;
-    gap: 1px;
-  }
-  .desk .planStudio .planTools > button:not([aria-label]) svg {
-    display: none;
-  }
-  .desk .planStudio .planTools > button {
-    padding: 2px 4px;
-    min-width: 40px;
-  }
-  .planStudio .dayLoad {
-    padding: 0 10px;
-    gap: 1px 7px;
-    font-size: 0.8rem;
-  }
-  .dayLoad small {
-    margin: 0;
-    font-size: 0.75rem;
-  }
   .planStudio .goalHelp {
     display: none;
   }
@@ -190,23 +121,9 @@
   .desk .planStudio .weekRail button small {
     font-size: 0.72rem;
   }
-  .desk .planStudio .planTools button:nth-last-child(2) {
-    margin-inline-start: 0;
-  }
-}
-@media (max-width: 380px) {
-  .desk .planStudio .modeSwitch button {
-    min-width: 0;
-    padding: 2px 4px;
-    font-size: 0.8rem;
-  }
-  .desk .planStudio .planTools > button {
-    min-width: 36px;
-  }
 }
 @media (max-height: 550px) {
-  .desk .goalDesk .multiGoals,
-  .desk .planStudio .planHeader {
+  .desk .goalDesk .multiGoals {
     position: static;
   }
 }
@@ -227,8 +144,7 @@
   display: none;
 }
 @media (max-width: 760px) {
-  .desk .planStudio .weekTools > div:nth-child(2),
-  .planStudio .loadDate {
+  .desk .planStudio .weekTools > div:nth-child(2) {
     display: none;
   }
   .desk .planStudio .weekTools {
@@ -253,17 +169,6 @@
   .desk .planStudio .singleDay .planDay {
     box-shadow: none;
     background: var(--card);
-  }
-  .desk .planStudio .dayLoad {
-    gap: 4px;
-    padding-inline: 6px;
-  }
-  .desk .planStudio .dayLoad button {
-    padding-inline: 4px;
-    font-size: 0.8rem;
-  }
-  .desk .planStudio .dayLoad small {
-    font-size: 0.77rem;
   }
   .desk:has(.planStudio) .body > aside:not(:has(.coachFinder)) {
     display: none;

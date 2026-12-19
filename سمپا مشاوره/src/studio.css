@@ -151,11 +151,6 @@
 .desk .planner {
   gap: 10px;
 }
-.desk .planner .focusToggle {
-  min-height: 36px;
-  font-size: 0.81rem;
-  padding: 4px 12px;
-}
 .desk:has(.studioFocus) :is(header, .mobile-tabs, .body > aside) {
   display: none;
 }
@@ -327,10 +322,6 @@
 .planStudio > * {
   min-width: 0;
 }
-.planHeader,
-.planTools,
-.planActions,
-.planIdentity > div,
 .weekTools,
 .weekTools > div,
 .goalHeading,
@@ -340,40 +331,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.planStudio .planHeader {
-  position: sticky;
-  top: 0;
-  z-index: 9;
-  background: var(--card);
-  border-radius: 12px 12px 0 0;
-  padding: 12px 20px;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-}
-.desk .planIdentity h2 {
-  font: 800 1.4rem/1.6 Vazir;
-  margin: 0;
-}
-.planIdentity > div {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  column-gap: 16px;
-}
-.planIdentity .synced {
-  color: var(--ok);
-  font-weight: bold;
-}
-.planStudio .planTools {
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.planTools button:nth-last-child(2) {
-  margin-inline-start: auto;
-}
-.desk
-  .planStudio
-  :is(.planTools, .planActions, .goalDesk, .planningEvidence)
-  :is(button, summary),
+.desk .planStudio :is(.goalDesk, .planningEvidence) :is(button, summary),
 .desk .planStudio .goalActions select {
   display: inline-flex;
   align-items: center;
@@ -391,28 +349,15 @@
   white-space: normal;
   transform: none;
 }
-.planStudio :is(.planTools, .planActions, .goalDesk) svg {
+.planStudio .goalDesk svg {
   width: 20px;
   height: 20px;
   flex: none;
 }
-.desk .planStudio .planActions > button {
-  padding-inline: 16px;
-  border: 1px solid var(--line);
-}
-.desk
-  .planStudio
-  :is(.planTools, .planActions, .goalDesk, .planningEvidence)
-  :is(button, summary):hover,
-.desk .planStudio :is(.weekTools, .planTools) button[aria-pressed="true"] {
+.desk .planStudio :is(.goalDesk, .planningEvidence) :is(button, summary):hover,
+.desk .planStudio .weekTools button[aria-pressed="true"] {
   background: var(--bg);
   color: var(--violet);
-}
-.desk .planStudio .planActions .publishPlan,
-.desk .planStudio .planActions .publishPlan:hover {
-  background: var(--brand);
-  color: white;
-  border-color: transparent;
 }
 .desk .planStudio :is(button, textarea, summary, select):focus-visible {
   outline: 2px solid var(--violet);
@@ -572,34 +517,6 @@
   }
 }
 @media (max-width: 760px) {
-  .planStudio .planHeader {
-    padding: 10px 12px;
-    gap: 6px;
-  }
-  .desk .planIdentity h2 {
-    font-size: 1.15rem;
-  }
-  .planIdentity > div {
-    font-size: 0.78rem;
-  }
-  .planActions {
-    width: 100%;
-    gap: 4px;
-  }
-  .desk .planStudio .planActions > button {
-    padding-inline: 8px;
-    flex: auto;
-  }
-  .planStudio .planTools {
-    gap: 0;
-    padding: 4px;
-    justify-content: space-between;
-  }
-  .desk .planStudio .planTools button {
-    padding-inline: 6px;
-    gap: 3px;
-    font-size: 0.82rem;
-  }
   .weekTools,
   .goalHeading,
   .dayActions {
@@ -638,11 +555,6 @@
     font-size: 1rem;
   }
 }
-@media (max-height: 520px) {
-  .planStudio .planHeader {
-    position: static;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .planDay,
   .planStudio .weekRail button {
@@ -658,9 +570,6 @@
 
 .desk .planStudio.studioFocus :is(.goalHelp, .loadDetail, .plannerHint) {
   display: none;
-}
-.desk .planStudio.studioFocus .planTools {
-  padding-block: 0;
 }
 @media (max-width: 760px) {
   .planStudio .weekRail button small {
@@ -680,17 +589,5 @@
   }
   .planStudio .weekTools {
     padding-block: 2px;
-  }
-  .planStudio .planHeader {
-    padding-block: 6px;
-  }
-}
-@media (max-width: 340px) {
-  .planStudio .planActions > button svg,
-  .planStudio .planTools button[aria-pressed] svg {
-    display: none;
-  }
-  .desk .planStudio .planActions > button {
-    padding-inline: 4px;
   }
 }

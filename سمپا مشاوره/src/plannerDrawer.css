@@ -321,19 +321,6 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
   z-index: 8;
   transform: none;
 }
-.desk .planStudio .planUtilities button[aria-expanded="true"],
-.desk .planStudio .planUtilities .toolTrigger {
-  color: var(--violet);
-  background: var(--soft);
-}
-.desk .planStudio .planUtilities .toolTrigger[aria-expanded="true"] {
-  background: var(--brand);
-  color: white;
-}
-.desk .planStudio .planActions button[aria-label="عملیات بیشتر"] {
-  border: 0;
-  padding: 4px;
-}
 .planDrawer .dayActions {
   display: grid;
   gap: 10px;
@@ -399,35 +386,7 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
 .desk .planStudio .previewActions button {
   flex: 1;
 }
-.planStudio .toolTrigger kbd {
-  display: none;
-  font: 500 0.72rem/1.5 system-ui;
-  border: 1px solid currentColor;
-  padding: 0 4px;
-  border-radius: 5px;
-}
-@container coach (width >= 1050px) {
-  .planStudio .toolTrigger kbd {
-    display: inline;
-  }
-}
 @media (min-height: 680px) and (min-width: 761px) {
-  .desk .planStudio .writingBar {
-    position: sticky;
-    top: 0;
-    z-index: 9;
-    background: var(--card);
-    border-radius: 18px 18px 0 0;
-  }
-  .desk .planStudio .writingBar .planHeader {
-    position: static;
-  }
-  .desk .planStudio .goalDesk .calendarPanel {
-    top: 146px;
-  }
-  .desk .planStudio .goalDesk .multiGoals {
-    top: 140px;
-  }
   .desk .planStudio .goalDesk:has(.multiGoals) :is(.planDay, textarea, button) {
     scroll-margin-top: 222px;
   }

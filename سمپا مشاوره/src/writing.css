@@ -3,136 +3,6 @@
   container: writer / inline-size;
   --mist: color-mix(in srgb, var(--soft) 42%, var(--card));
 }
-.desk .planStudio .writingBar .planHeader {
-  padding: 12px 20px;
-}
-.planIdentity > div [role="status"]::before {
-  content: "";
-  display: inline-block;
-  vertical-align: middle;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.planIdentity .phoneStudent strong {
-  color: var(--ink);
-}
-.desk .planStudio .writingBar .planActions button {
-  gap: 7px;
-  min-height: 44px;
-  border-radius: 12px;
-  padding-inline: 12px;
-  font-size: 0.88rem;
-  color: var(--ink);
-  box-shadow: none;
-}
-.desk .planStudio .writingBar .planActions button[aria-label="عملیات بیشتر"] {
-  border: none;
-  padding: 0;
-}
-.desk .planStudio .writingBar .planActions .toolTrigger {
-  color: var(--accent);
-  background: var(--soft);
-}
-.desk .planStudio .writingBar .planActions .publishPlan {
-  color: white;
-  background: var(--brand);
-  padding-inline: 17px;
-}
-.planActions .publishPlan svg {
-  color: var(--lime);
-}
-.desk
-  .planStudio
-  .writingBar
-  .planActions
-  button:is([aria-expanded="true"], [aria-pressed="true"]) {
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
-.desk .planStudio .writingBar .planActions button:hover {
-  background: var(--soft);
-  color: var(--accent);
-}
-.desk .planStudio .writingBar .planActions .publishPlan:hover {
-  background: var(--action);
-  color: white;
-}
-.desk .planStudio .writingBar .planTools {
-  padding: 8px 16px;
-  gap: 6px;
-}
-.desk .planStudio .writingBar .planSummary .dayLoad {
-  background: none;
-  line-height: 1.55;
-}
-.desk .planStudio .writingBar .modeSwitch {
-  flex-wrap: nowrap;
-}
-.desk .planStudio .writingBar .modeSwitch button {
-  gap: 6px;
-  white-space: nowrap;
-  font-size: 0.86rem;
-}
-.desk .planStudio .modeSwitch button svg {
-  width: 18px;
-  height: 18px;
-}
-.desk .planStudio .planTools > button:not(:disabled) {
-  color: var(--accent);
-}
-@container writer (width < 950px) {
-  .desk .writingBar .planActions .planUtilities button:not(.toolTrigger) span {
-    display: none;
-  }
-  .desk .planStudio .writingBar .planActions button {
-    padding-inline: 8px;
-  }
-  .desk .planStudio .writingBar .modeSwitch button {
-    padding-inline: 9px;
-  }
-}
-@container writer (width < 795px) {
-  .desk .writingBar .planActions button span,
-  .desk .writingBar .modeSwitch svg,
-  .desk .writingBar .planActions .publishPlan svg {
-    display: none;
-  }
-  .desk .planStudio .writingBar .planHeader {
-    padding: 8px 10px;
-  }
-  .desk .planStudio .writingBar .planTools {
-    padding: 6px 8px;
-    gap: 3px;
-  }
-  .desk .planStudio .writingBar .planActions {
-    gap: 3px;
-  }
-  .desk .planStudio .writingBar .planSummary .dayLoad {
-    gap: 2px 6px;
-    font-size: 0.8rem;
-  }
-}
-@container writer (width < 590px) {
-  .desk .planStudio .writingBar .planActions button {
-    min-width: 36px;
-    padding: 4px;
-  }
-  .desk .planStudio .writingBar .planActions .publishPlan {
-    padding: 6px 8px;
-  }
-  .desk .planStudio .writingBar .planTools > button {
-    min-width: 36px;
-  }
-  .desk .planStudio .writingBar .planSummary .loadDate {
-    display: none;
-  }
-  .desk .planStudio .planIdentity > div span:first-child {
-    display: none;
-  }
-}
 /* One continuous sheet, with stable columns while editing and reordering. */
 .desk .planStudio .goalDesk .goalEntry {
   align-items: flex-start;
@@ -298,22 +168,7 @@
 .goalDigest > i i {
   background: var(--accent);
 }
-.desk .planStudio.compactPlanner .phoneTop button.phonePublish {
-  background: var(--brand);
-  color: white;
-}
-.desk .planStudio.compactPlanner .phoneTop button.phonePublish:hover {
-  background: var(--action);
-}
 @media (max-width: 760px) {
-  .desk .planStudio.compactPlanner .phoneTop {
-    padding-block: 10px;
-  }
-  .desk .planStudio.compactPlanner .phoneTop .phoneSave {
-    bottom: 4px;
-    font-size: 0.72rem;
-    inset-inline-start: 11px;
-  }
   .desk .planStudio .goalDesk .goalEntry {
     gap: 4px;
   }
@@ -350,9 +205,6 @@
   }
   .desk .planStudio.compactPlanner .goalDesk .phoneDate button {
     font-size: 0.86rem;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .phoneDate .mobileHistory {
-    margin: 0;
   }
   .desk .planStudio .goalDesk .goalEntry {
     padding-block: 2px;
@@ -548,9 +400,6 @@
     width: 22px;
     height: 22px;
   }
-  .desk .compactPlanner .studioControls .mobileHistory {
-    margin: 0;
-  }
 }
 body
   .workDrawer
@@ -635,12 +484,6 @@ body
   .desk .compactPlanner .studioControls .partDate select {
     padding-inline-end: 5px;
   }
-}
-.desk
-  .compactPlanner
-  .phoneTop:has(.phoneTools:disabled)
-  :is(.tabletShortcuts, .phoneTools) {
-  display: none;
 }
 @media (forced-colors: active) {
   .desk .planStudio .sheet td input[type="checkbox"],

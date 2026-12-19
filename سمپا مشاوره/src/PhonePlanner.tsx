@@ -1,26 +1,31 @@
 import { useState, useSyncExternalStore } from "react";
 import { PlannerDrawer } from "./PlannerDrawer";
 import {
-  AltArrowDownIcon,
-  CheckCircleIcon,
+  CalendarIcon,
+  SettingsIcon,
+  WidgetIcon,
   MenuDotsIcon,
+} from "@solar-icons/react/bold-duotone";
+import {
+  AltArrowDownIcon,
+  Chart2Icon,
+  ClockCircleIcon,
+  CloudCheckIcon,
+  CloudCrossIcon,
+  CloudSyncIcon,
+  CloudIcon,
   EyeIcon,
   GraphUpIcon,
   MaximizeIcon,
-  SettingsIcon,
-  WidgetIcon,
+  MinimizeIcon,
   PenNewSquareIcon,
-  UndoRightIcon,
-  UndoLeftIcon,
-  CalendarIcon,
-} from "@solar-icons/react/bold-duotone";
+} from "@solar-icons/react/linear";
+import { useDisclosure } from "./Navigation";
 import { Student } from "./types";
 import { Plan } from "../plan";
 import { PdfButton } from "./PdfButton";
 import "./phonePlanner.css";
 const query = "(max-width:1119px), (max-width:1366px) and (pointer:coarse)";
-const tabletQuery =
-  "(min-width:761px) and (max-width:1119px), (min-width:761px) and (max-width:1366px) and (pointer:coarse)";
 const phoneQuery = "(max-width:760px)";
 function listenMedia(query: string) {
   return (update: () => void) => {
@@ -33,13 +38,6 @@ export function useCompactPlanner() {
   return useSyncExternalStore(
     listenMedia(query),
     () => window.matchMedia(query).matches,
-    () => false,
-  );
-}
-export function useTabletPlanner() {
-  return useSyncExternalStore(
-    listenMedia(tabletQuery),
-    () => window.matchMedia(tabletQuery).matches,
     () => false,
   );
 }
@@ -61,124 +59,197 @@ export type Picker = {
   students: Student[];
   switchStudent: (id: string) => void;
 };
-export function PhoneTop({
+function saveState(status: string | Error, scheduled?: string) {
+  if (status instanceof Error)
+    return { state: "failed", Icon: CloudCrossIcon, label: "ذخیره انجام نشد" };
+  if (status === "ذخیره نشده" || status === "در حال ذخیره…")
+    return { state: "pending", Icon: CloudSyncIcon, label: status };
+  if (scheduled)
+    return {
+      state: "scheduled",
+      Icon: ClockCircleIcon,
+      label: "انتشار زمان‌بندی‌شده",
+    };
+  if (status) return { state: "synced", Icon: CloudCheckIcon, label: status };
+  return { state: "idle", Icon: CloudIcon, label: "ذخیرهٔ خودکار" };
+}
+
+function SaveIndicator({
+  status,
+  period,
+  scheduled,
+}: {
+  status: string | Error;
+  period: string;
+  scheduled?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const disclosure = useDisclosure(open, () => setOpen(false));
+  const { state, Icon, label } = saveState(status, scheduled);
+  return (
+    <>
+      <button
+        {...disclosure.button}
+        type="button"
+        className="saveIndicator"
+        data-state={state}
+        data-tip={open ? undefined : label}
+        aria-label={"وضعیت برنامه، " + label}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon aria-hidden="true" />
+      </button>
+      <span className="sr-only" role="status">
+        {label}
+      </span>
+      {open && (
+        <div {...disclosure.panel} className="saveDetails">
+          <strong>{label}</strong>
+          <span>{period}</span>
+          {scheduled && (
+            <span>
+              {new Date(scheduled).toLocaleString("fa-IR")} · با ویرایش لغو
+              می‌شود.
+            </span>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function PlannerTop({
+  children,
   students,
   switchStudent,
   s,
   p,
   status,
+  period,
+  scheduled,
   preview,
   focus,
-  undo,
-  redo,
-  publish,
   mode,
   action,
-  dayView,
+  modal,
+  compact,
   phone,
 }: Picker & {
+  children?: React.ReactNode;
   s: Student;
   p: Plan;
-  status: string;
+  status: string | Error;
+  period: string;
+  scheduled?: string;
   preview: boolean;
   focus: boolean;
-  undo?: () => void;
-  redo?: () => void;
-  publish: () => void;
-  mode: string;
+  mode: "goals" | "parts";
   action: (id: string) => void;
-  dayView?: boolean;
-  phone?: boolean;
+  modal: string;
+  compact: boolean;
+  phone: boolean;
 }) {
   const [sheet, set] = useState("");
-  const close = () => {
-    set("");
-  };
+  const close = () => set("");
   function run(id: string) {
     close();
     action(id);
   }
+  const focusLabel = focus ? "خروج از تمرکز" : "تمرکز";
+  const viewLabel = preview ? "ویرایش" : "پیش‌نمایش";
+  const moreLabel = compact ? "گزینه‌های برنامه" : "عملیات بیشتر";
   return (
-    <div className="phoneTop">
-      <StudentPicker {...{ s, students, switchStudent }} />
-      <div className="tabletShortcuts">
-        <button
-          title="بازانجام"
-          aria-label="بازانجام"
-          disabled={preview || !redo}
-          onClick={redo}
-        >
-          <UndoLeftIcon />
-        </button>
-        <button
-          title="واگرد"
-          aria-label="واگرد"
-          disabled={preview || !undo}
-          onClick={undo}
-        >
-          <UndoRightIcon />
-        </button>
-        <button
-          title={focus ? "خروج از تمرکز" : "تمرکز"}
-          aria-label={focus ? "خروج از تمرکز" : "تمرکز"}
-          aria-pressed={focus}
-          disabled={preview}
-          onClick={() => run("focus")}
-        >
-          <MaximizeIcon />
-        </button>
-        <button
-          title="تحلیل و عملکرد"
-          aria-label="تحلیل"
-          disabled={preview}
-          onClick={() => run("analysis")}
-        >
-          <GraphUpIcon />
-        </button>
+    <div className="editorHeader">
+      <div className="editorStudent">
+        <StudentPicker {...{ s, students, switchStudent }} />
+        <SaveIndicator {...{ status, period, scheduled }} />
       </div>
-      {!phone && (
+      {children}
+      <div
+        className="editorCommands"
+        role="group"
+        aria-label="فرمان‌های برنامه"
+      >
+        {!preview && (
+          <div
+            className="editorUtilities"
+            role="group"
+            aria-label="ابزارهای برنامه"
+          >
+            {!phone && (
+              <>
+                <button
+                  data-tip={focusLabel}
+                  aria-label={focusLabel}
+                  aria-pressed={focus}
+                  onClick={() => run("focus")}
+                >
+                  {focus ? <MinimizeIcon /> : <MaximizeIcon />}
+                </button>
+                <button
+                  data-tip="تحلیل و عملکرد"
+                  aria-label="تحلیل"
+                  aria-expanded={modal === "تحلیل و عملکرد"}
+                  aria-haspopup="dialog"
+                  onClick={() => run("analysis")}
+                >
+                  <Chart2Icon />
+                </button>
+              </>
+            )}
+            <button
+              data-tip="ابزارها · Ctrl+K"
+              aria-label="ابزارها"
+              aria-keyshortcuts="Control+k Meta+k"
+              aria-expanded={modal === "ابزارها"}
+              aria-haspopup="dialog"
+              className="openTools"
+              onClick={() => run("ابزارها")}
+            >
+              <WidgetIcon />
+            </button>
+          </div>
+        )}
+        {(!phone || preview) && (
+          <button
+            data-tip={viewLabel}
+            aria-label={viewLabel}
+            onClick={() => run("preview")}
+          >
+            {preview ? (
+              <>
+                <PenNewSquareIcon />
+                <span>ویرایش</span>
+              </>
+            ) : (
+              <EyeIcon />
+            )}
+          </button>
+        )}
         <button
-          title={preview ? "ویرایش" : "پیش‌نمایش"}
-          aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
-          onClick={() => run("preview")}
+          className="publishPlan"
+          aria-haspopup="dialog"
+          aria-label="انتشار برنامه"
+          onClick={() => run("انتشار برنامه")}
         >
-          {preview ? <PenNewSquareIcon /> : <EyeIcon />}
-          <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
+          انتشار
         </button>
-      )}
-      <button
-        className="phoneTools"
-        title="ابزارها"
-        aria-label="ابزارها"
-        aria-haspopup="dialog"
-        disabled={preview}
-        onClick={() => run("ابزارها")}
-      >
-        <WidgetIcon />
-        <span>ابزارها</span>
-      </button>
-      <button className="phonePublish" onClick={publish}>
-        انتشار
-      </button>
-      <button
-        className="phoneMenu"
-        aria-label="گزینه‌های برنامه"
-        aria-haspopup="dialog"
-        onClick={() => set("گزینه‌های برنامه")}
-      >
-        <MenuDotsIcon />
-      </button>
-      <div role="status" className="phoneSave">
-        {status === "ذخیره شد" && <CheckCircleIcon />}
-        {status || "ذخیرهٔ خودکار"}
+        <button
+          className="morePlan"
+          data-tip={moreLabel}
+          aria-label={moreLabel}
+          aria-haspopup="dialog"
+          onClick={() => (compact ? set(moreLabel) : run(moreLabel))}
+        >
+          <MenuDotsIcon />
+        </button>
       </div>
       {sheet && (
         <Sheet title={sheet} close={close}>
           <>
-            {phone && (
+            {phone && !preview && (
               <button className="menuPreview" onClick={() => run("preview")}>
-                {preview ? <PenNewSquareIcon /> : <EyeIcon />}
-                {preview ? "بازگشت به ویرایش" : "پیش‌نمایش"}
+                <EyeIcon /> پیش‌نمایش
               </button>
             )}
             {!preview && (
@@ -187,7 +258,7 @@ export function PhoneTop({
                   <CalendarIcon />
                   {mode === "goals" ? "پارت‌بندی" : "بازگشت به اهداف روزانه"}
                 </button>
-                {dayView && mode !== "goals" && (
+                {mode !== "goals" && (
                   <button onClick={() => run("نما و عملیات روز")}>
                     <CalendarIcon />
                     نما و عملیات روز
@@ -246,9 +317,10 @@ export function StudentPicker({
   );
   return (
     <>
-      {" "}
       <button
-        className="phoneStudent"
+        className="chooseStudent"
+        title={s.name}
+        aria-label={"انتخاب دانش‌آموز، " + s.name}
         onClick={() => setVisible(true)}
         aria-haspopup="dialog"
       >

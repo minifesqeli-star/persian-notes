@@ -1,0 +1,387 @@
+/* One command row at every width. Mode/date and history share the row below. */
+.planStudio .editorBar {
+  --bar-inset: clamp(14px, 2.4cqw, 26px);
+  position: relative;
+  z-index: 9;
+  background: var(--card);
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (min-height: 600px) {
+  .planStudio .editorBar {
+    position: sticky;
+    top: 0;
+  }
+}
+.editorHeader,
+.editorStudent,
+.editorCommands,
+.editorUtilities,
+.editorRow,
+.editHistory,
+.editorRow .modeSwitch {
+  display: flex;
+  align-items: center;
+}
+.editorHeader,
+.editorRow {
+  justify-content: space-between;
+  padding-inline: var(--bar-inset) calc(var(--bar-inset) - 8px);
+  gap: 12px;
+}
+.editorHeader {
+  min-height: 76px;
+  padding-block: 12px;
+}
+.editorStudent {
+  min-width: 0;
+  gap: 6px;
+  position: relative;
+}
+.editorRow {
+  min-height: 52px;
+}
+.editorCommands,
+.editorUtilities,
+.editHistory {
+  gap: 4px;
+  flex-shrink: 0;
+}
+.editorUtilities {
+  margin-inline-end: 6px;
+  padding-inline-end: 10px;
+  position: relative;
+}
+.editorUtilities::after,
+.phoneDate .editHistory::before {
+  content: "";
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+}
+.editorUtilities::after {
+  position: absolute;
+  inset-inline-end: 0;
+}
+.editorRow .editHistory {
+  margin-inline-start: auto;
+}
+.desk .planStudio :is(.editorBar, .editHistory) button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font: 600 0.92rem/1.55 Vazir;
+  white-space: nowrap;
+  transform: none;
+}
+.desk .planStudio :is(.editorBar, .editHistory) button svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: inherit;
+}
+.desk
+  .planStudio
+  :is(.editorBar, .editHistory)
+  button:not(:disabled):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded="true"],
+    [aria-pressed="true"]
+  ) {
+  color: var(--accent);
+  background: var(--soft);
+}
+.desk .planStudio .editorStudent .chooseStudent {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 1.24rem;
+  color: var(--ink);
+  padding-inline: 8px;
+  margin-inline-start: -8px;
+  gap: 10px;
+}
+.chooseStudent strong {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk .planStudio .editorBar .chooseStudent svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.desk .planStudio .editorBar .saveIndicator {
+  min-width: 40px;
+}
+.desk .planStudio .editorBar .saveIndicator svg {
+  width: 20px;
+  height: 20px;
+}
+.desk .planStudio .saveIndicator[data-state="synced"] {
+  color: var(--ok);
+}
+.desk
+  .planStudio
+  .saveIndicator:is([data-state="pending"], [data-state="scheduled"]) {
+  color: var(--accent);
+}
+.desk .planStudio .saveIndicator[data-state="failed"],
+.editorNotice {
+  color: var(--alert);
+}
+.editorNotice {
+  font-size: 0.86rem;
+  padding: 6px var(--bar-inset);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.saveDetails {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  width: min(230px, 80cqw);
+  display: grid;
+  z-index: 4;
+  padding: 12px 16px;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 26px #260b351a;
+  border-radius: 14px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.saveDetails strong {
+  color: var(--ink);
+}
+.desk .planStudio .editorCommands .openTools {
+  color: var(--accent);
+}
+.desk .planStudio .editorCommands .publishPlan {
+  min-height: 42px;
+  padding: 0 23px;
+  margin-inline: 8px;
+  background: var(--brand);
+  color: white;
+}
+.desk
+  .planStudio
+  .editorCommands
+  .publishPlan:enabled:is(:hover, :focus-visible) {
+  color: white;
+  background: var(--action);
+}
+.editorRow .modeSwitch {
+  align-self: stretch;
+  gap: 30px;
+}
+.desk .planStudio .editorRow .modeSwitch button {
+  align-self: stretch;
+  font-size: 0.94rem;
+  border-radius: 0;
+  padding-inline: 3px;
+  background: transparent;
+}
+.desk .planStudio .editorRow .modeSwitch button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent);
+}
+.editorRow .modeSwitch button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 4px 4px 0 0;
+}
+.desk .planStudio .editHistory button:disabled {
+  opacity: 0.4;
+}
+.desk .planStudio .editHistory button svg {
+  width: 21px;
+  height: 21px;
+}
+.editorCount,
+.rowAlert {
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+.planDay .rowAlert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  grid-column: 2;
+  grid-row: 2;
+  padding-inline: 6px;
+}
+.singleDay .planDay .rowAlert {
+  grid-column: 1;
+}
+.planDay .rowAlert .overLimit {
+  color: var(--alert);
+}
+.planStudio .calendarPanel .railTotals {
+  gap: 4px 10px;
+  padding-block: 10px;
+}
+.planStudio .dayTotals progress {
+  width: 100%;
+  height: 4px;
+  margin: 6px 0 0;
+}
+.planStudio .studioGrid th button:has(.partMinutes) {
+  flex-direction: column;
+  gap: 0;
+}
+@media (min-height: 600px) and (min-width: 761px) {
+  .desk .planStudio:not(.compactPlanner) .goalDesk .calendarPanel {
+    top: 130px;
+  }
+  .desk .planStudio.studioFocus .goalDesk .calendarPanel {
+    top: 78px;
+  }
+  .desk .planStudio:not(.compactPlanner, .studioFocus) .goalDesk .planDay {
+    scroll-margin-top: 144px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .multiGoals {
+    top: 76px;
+  }
+}
+.desk .planStudio .phoneDate .editHistory {
+  margin-inline-start: 5px;
+}
+.phoneDate .editHistory::before {
+  margin-inline-end: 6px;
+}
+@container writer (width < 760px) {
+  .editorHeader {
+    min-height: 68px;
+    padding-block: 10px;
+  }
+  .editorCommands,
+  .editorUtilities,
+  .editHistory,
+  .editorStudent {
+    gap: 0;
+  }
+  .editorUtilities {
+    margin-inline-end: 5px;
+    padding-inline-end: 6px;
+  }
+  .desk .planStudio .editorStudent .chooseStudent {
+    font-size: 1.08rem;
+    gap: 6px;
+  }
+  .desk .planStudio .editorCommands .publishPlan {
+    margin-inline: 5px;
+    padding-inline: 16px;
+  }
+}
+@container writer (width < 505px) {
+  .editorHeader {
+    min-height: 62px;
+    padding-block: 8px;
+    gap: 3px;
+  }
+  .editorUtilities {
+    margin-inline-end: 0;
+    padding-inline-end: 0;
+  }
+  .editorUtilities::after {
+    display: none;
+  }
+  .desk .planStudio .editorCommands .publishPlan {
+    margin-inline: 2px;
+    padding-inline: 14px;
+  }
+  .desk .planStudio .editorBar .saveIndicator {
+    min-width: 34px;
+  }
+  .desk .planStudio .editorStudent .chooseStudent {
+    padding-inline-end: 3px;
+    font-size: 1rem;
+  }
+  .desk .planStudio .editorCommands button[aria-label="ویرایش"] span {
+    display: none;
+  }
+  .desk .planStudio .editorCommands :is(.openTools, .morePlan) {
+    min-width: 42px;
+  }
+  .desk .planStudio .phoneDate .editHistory {
+    margin-inline-start: 0;
+  }
+  .phoneDate .editHistory::before {
+    display: none;
+  }
+}
+@container writer (width < 345px) {
+  .desk .planStudio .editorCommands .publishPlan {
+    min-width: 56px;
+    padding-inline: 8px;
+    font-size: 0.84rem;
+    margin-inline: 0;
+  }
+  .desk .planStudio .editorStudent .chooseStudent {
+    gap: 2px;
+  }
+  .desk .planStudio .editorBar .saveIndicator {
+    min-width: 30px;
+  }
+}
+.planStudio [data-tip]::after {
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: #33203f;
+  border-radius: 9px;
+  font: 500 0.79rem/1.7 Vazir;
+  padding: 6px 11px;
+  white-space: nowrap;
+}
+.planStudio .morePlan[data-tip]::after,
+.editHistory [data-tip]:last-child::after {
+  left: 0;
+  transform: none;
+}
+.planStudio [data-tip]:focus-visible::after {
+  content: attr(data-tip);
+}
+@media (hover: hover) {
+  .planStudio:not([data-keyboard-tips]) [data-tip]:hover:enabled::after {
+    content: attr(data-tip);
+  }
+  .planStudio:not([data-keyboard-tips]):has([data-tip]:hover:enabled)
+    [data-tip]:focus-visible:not(:hover)::after {
+    content: none;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .planStudio [data-tip]:hover:enabled:not(:focus-visible)::after {
+    animation: plannerTip 0.12s 0.4s backwards;
+  }
+  @keyframes plannerTip {
+    from {
+      opacity: 0;
+    }
+  }
+}
