@@ -176,7 +176,7 @@
     font-size: 0.81rem;
   }
 }
-@container coach (width >= 1050px) {
+@container coach (width > 0px) {
   .desk .planStudio:not(.compactPlanner) .goalDesk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 238px;
@@ -334,6 +334,7 @@
 }
 @media screen and (min-width: 761px) {
   .desk .planStudio .planActions {
+    flex: none;
     flex-wrap: nowrap;
     margin-inline-start: auto;
   }
@@ -344,7 +345,7 @@
     padding-inline-end: 8px;
     border-inline-end: 1px solid var(--line);
   }
-  .desk .planStudio .planActions button {
+  .desk .planStudio .planHeader .planActions button {
     white-space: nowrap;
   }
   .desk .planStudio .planUtilities button[aria-pressed="true"],
@@ -379,5 +380,55 @@
     button:last-child
     span {
     display: none;
+  }
+}
+@media screen and (min-width: 761px) {
+  .desk .planStudio .writingBar :is(.planTools, .planHeader) {
+    flex-wrap: nowrap;
+  }
+  .desk .planStudio .planIdentity,
+  .desk .planStudio .planIdentity .phoneStudent {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .desk .planStudio .planIdentity strong {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .desk .planStudio .planTools .planSummary {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .desk .planStudio .planSummary .dayLoad {
+    justify-content: center;
+    gap: 4px 10px;
+    padding: 0 6px;
+  }
+  .planSummary .dayLoad strong {
+    color: var(--violet);
+  }
+}
+@container coach (width < 1050px) {
+  .desk .planStudio:not(.compactPlanner) .goalDesk {
+    grid-template-columns: minmax(0, 1fr) 156px;
+  }
+  .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button {
+    grid-template-columns: 24px 1fr;
+    gap: 0 4px;
+    padding: 5px;
+  }
+  .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button small {
+    grid-column: 2;
+  }
+  .desk .planStudio .planIdentity > div {
+    gap: 0 6px;
+  }
+  .desk .planStudio .planHeader .planActions button {
+    padding-inline: 6px;
   }
 }

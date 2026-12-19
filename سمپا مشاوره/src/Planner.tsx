@@ -475,6 +475,191 @@ export function Planner({
     else if (id === "png") void png();
     else open(id);
   }
+  const [goalMenu, setGoalMenu] = useState<HTMLDivElement | null>(null);
+  const [goalSummary, setGoalSummary] = useState<HTMLDivElement | null>(null);
+  const dayCommand = compact ? open : visit;
+  const scheduledNotice = data.draft?.due && (
+    <p>
+      انتشار زمان‌بندی‌شده · {new Date(data.draft.due).toLocaleString("fa-IR")}{" "}
+      · با ویرایش لغو می‌شود{" "}
+      <button
+        onClick={() => {
+          saved.current = structuredClone(p);
+          save("draft").then(reload);
+        }}
+      >
+        لغو زمان‌بندی
+      </button>
+    </p>
+  );
+  const partControls = !preview &&
+    !goals &&
+    (compact || modal === "عملیات بیشتر") && (
+      <section
+        className={compact ? "studioControls" : "partMenu"}
+        aria-label="تنظیم نما و روز"
+      >
+        {compact && (
+          <div className="partDate">
+            <select
+              aria-label="روز"
+              value={day}
+              onChange={(e) => select(+e.target.value)}
+            >
+              {dates.map((d, i) => (
+                <option key={i} value={i}>
+                  {d.caption} ·{" "}
+                  {p.blocked.includes(i)
+                    ? "تعطیل"
+                    : fa(
+                        all
+                          .filter((a) => a.day === i && a.categoryId !== "rest")
+                          .reduce((n, a) => n + a.duration, 0),
+                      ) + " دقیقه"}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => dayCommand("نوشتن گروهی روز")}
+              disabled={p.blocked.includes(day)}
+            >
+              نوشتن گروهی
+            </button>
+            {mobileHistory}
+          </div>
+        )}
+        <details className="partControls" open={!compact} key={String(compact)}>
+          <summary hidden={!compact}>نما و عملیات روز</summary>
+          <div className="row dayTools">
+            <button
+              className="icon"
+              aria-label="روز قبل"
+              disabled={day === 0}
+              onClick={() => select(day - 1)}
+            >
+              <AltArrowRightIcon />
+            </button>
+            <select
+              className="mini"
+              aria-label="روز"
+              value={day}
+              onChange={(e) => select(+e.target.value)}
+            >
+              {dates.map((d, i) => (
+                <option value={i} key={i}>
+                  {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
+                </option>
+              ))}
+            </select>
+            <button
+              className="icon"
+              aria-label="روز بعد"
+              disabled={day === dates.length - 1}
+              onClick={() => select(day + 1)}
+            >
+              <AltArrowLeftIcon />
+            </button>
+            <button
+              disabled={p.blocked.includes(day)}
+              onClick={() => dayCommand("نوشتن گروهی روز")}
+            >
+              نوشتن گروهی روز
+            </button>
+            <button
+              aria-haspopup="dialog"
+              onClick={() => dayCommand("عملیات روز")}
+            >
+              <CalendarIcon />
+              عملیات روز
+            </button>
+            {!compact && selected.length > 0 && (
+              <button onClick={() => visit("ویرایش گروهی")}>
+                ویرایش گروهی · {fa(selected.length)} انتخاب
+              </button>
+            )}
+            {selected.length > 0 && (
+              <button onClick={() => choose([])}>
+                لغو انتخاب ({fa(selected.length)})
+              </button>
+            )}
+            {clip && (
+              <button onClick={() => copy(undefined)}>
+                پاک‌کردن حافظهٔ کپی
+              </button>
+            )}
+          </div>
+          <div className="studioBar" role="group" aria-label="نمای برنامه">
+            {[
+              ...(compact ? [["goals", "اهداف"]] : []),
+              ["grid", "جدول"],
+              ["calendar", "تقویم"],
+              ["daily", "روزانه"],
+            ].map(([v, title]) => (
+              <button
+                key={v}
+                aria-pressed={view === v}
+                onClick={() => {
+                  setView(v);
+                  if (!compact) open("");
+                }}
+              >
+                {title}
+              </button>
+            ))}
+            {["پرونده", "منابع"].map((t) => (
+              <button
+                key={t}
+                aria-expanded={modal === t}
+                onClick={() => (compact ? togglePanel(t) : visit(t))}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </details>
+        <div className="studioDays">
+          {!compact && p.weeksCount === 2 && (
+            <select
+              aria-label="هفتهٔ پارت‌ها"
+              value={day >= 7 ? 7 : 0}
+              onChange={(e) => select(+e.target.value + (day % 7))}
+            >
+              <option value={0}>هفته اول</option>
+              <option value={7}>هفته دوم</option>
+            </select>
+          )}
+          {dates.map(
+            (d, i) =>
+              i >= 7 === day >= 7 && (
+                <button
+                  key={i}
+                  aria-current={day === i}
+                  onClick={() => {
+                    select(i);
+                    if (view === "grid")
+                      document
+                        .querySelectorAll(".sheet tbody tr")
+                        [i]?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  {d.caption}
+                  <small>
+                    {p.blocked.includes(i)
+                      ? "تعطیل"
+                      : fa(
+                          all
+                            .filter(
+                              (a) => a.day === i && a.categoryId !== "rest",
+                            )
+                            .reduce((n, a) => n + a.duration, 0),
+                        ) + " دقیقه"}
+                  </small>
+                </button>
+              ),
+          )}
+        </div>
+      </section>
+    );
   return (
     <div
       className={
@@ -521,6 +706,8 @@ export function Planner({
                   }
                 >
                   {status || "ذخیرهٔ خودکار"}
+                  {data.draft?.due &&
+                    " · زمان‌بندی‌شده (ویرایش، زمان‌بندی را لغو می‌کند)"}
                 </span>
               </div>
             </div>
@@ -618,6 +805,24 @@ export function Planner({
                   </button>
                 </div>
               )}
+              {goals ? (
+                <div ref={setGoalSummary} className="planSummary" />
+              ) : (
+                <div className="planSummary">
+                  <strong>{dates[day].caption}</strong> ·{" "}
+                  {p.blocked.includes(day)
+                    ? "تعطیل"
+                    : fa(
+                        all
+                          .filter(
+                            (a) => a.day === day && a.categoryId !== "rest",
+                          )
+                          .reduce((n, a) => n + a.duration, 0),
+                      ) + " دقیقه"}
+                  {selected.length > 0 &&
+                    " · " + fa(selected.length) + " انتخاب"}
+                </div>
+              )}
               <button
                 aria-label="واگرد"
                 title="واگرد (Ctrl+Z)"
@@ -638,7 +843,7 @@ export function Planner({
           )}
         </div>
       )}
-      {preview && (
+      {compact && preview && (
         <>
           <div className="previewActions">
             <button onClick={() => open("نمای دانش‌آموز")}>
@@ -648,23 +853,12 @@ export function Planner({
           </div>
         </>
       )}
-      {data.draft?.due && (
-        <p>
-          انتشار زمان‌بندی‌شده ·{" "}
-          {new Date(data.draft.due).toLocaleString("fa-IR")} · با ویرایش لغو
-          می‌شود{" "}
-          <button
-            onClick={() => {
-              saved.current = structuredClone(p);
-              save("draft").then(reload);
-            }}
-          >
-            لغو زمان‌بندی
-          </button>
-        </p>
-      )}
+      {compact && scheduledNotice}
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
+          desktopMenu={goalMenu}
+          desktopSummary={goalSummary}
+          closeMenu={() => open("")}
           mobileHistory={mobileHistory}
           compact={compact}
           analyze={analyze}
@@ -682,165 +876,8 @@ export function Planner({
           start={startParts}
         />
       )}
-      {!preview && view !== "goals" && !!p.parts.length && (
-        <section className="studioControls" aria-label="تنظیم نما و روز">
-          {compact && (
-            <div className="partDate">
-              <select
-                aria-label="روز"
-                value={day}
-                onChange={(e) => select(+e.target.value)}
-              >
-                {dates.map((d, i) => (
-                  <option key={i} value={i}>
-                    {d.caption} ·{" "}
-                    {p.blocked.includes(i)
-                      ? "تعطیل"
-                      : fa(
-                          all
-                            .filter(
-                              (a) => a.day === i && a.categoryId !== "rest",
-                            )
-                            .reduce((n, a) => n + a.duration, 0),
-                        ) + " دقیقه"}
-                  </option>
-                ))}
-              </select>
-              <button
-                onClick={() => open("نوشتن گروهی روز")}
-                disabled={p.blocked.includes(day)}
-              >
-                نوشتن گروهی
-              </button>
-              {mobileHistory}
-            </div>
-          )}
-          <details
-            className="partControls"
-            open={!compact}
-            key={String(compact)}
-          >
-            <summary>نما و عملیات روز</summary>
-            <div className="row dayTools">
-              <button
-                className="icon"
-                aria-label="روز قبل"
-                disabled={day === 0}
-                onClick={() => select(day - 1)}
-              >
-                <AltArrowRightIcon />
-              </button>
-              <select
-                className="mini"
-                aria-label="روز"
-                value={day}
-                onChange={(e) => select(+e.target.value)}
-              >
-                {dates.map((d, i) => (
-                  <option value={i} key={i}>
-                    {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="icon"
-                aria-label="روز بعد"
-                disabled={day === dates.length - 1}
-                onClick={() => select(day + 1)}
-              >
-                <AltArrowLeftIcon />
-              </button>
-              <button
-                disabled={p.blocked.includes(day)}
-                onClick={() => open("نوشتن گروهی روز")}
-              >
-                نوشتن گروهی روز
-              </button>
-              <button aria-haspopup="dialog" onClick={() => open("عملیات روز")}>
-                <CalendarIcon />
-                عملیات روز
-              </button>
-              {selected.length > 0 && (
-                <button onClick={() => choose([])}>
-                  لغو انتخاب ({fa(selected.length)})
-                </button>
-              )}
-              {clip && (
-                <button onClick={() => copy(undefined)}>
-                  پاک‌کردن حافظهٔ کپی
-                </button>
-              )}
-            </div>
-            <div className="studioBar" role="group" aria-label="نمای برنامه">
-              {[
-                ...(compact ? [["goals", "اهداف"]] : []),
-                ["grid", "جدول"],
-                ["calendar", "تقویم"],
-                ["daily", "روزانه"],
-              ].map(([v, title]) => (
-                <button
-                  key={v}
-                  aria-pressed={view === v}
-                  onClick={() => setView(v)}
-                >
-                  {title}
-                </button>
-              ))}
-              {["پرونده", "منابع"].map((t) => (
-                <button
-                  key={t}
-                  aria-expanded={modal === t}
-                  onClick={() => togglePanel(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </details>
-          <div className="studioDays">
-            {!compact && p.weeksCount === 2 && (
-              <select
-                aria-label="هفتهٔ پارت‌ها"
-                value={day >= 7 ? 7 : 0}
-                onChange={(e) => select(+e.target.value + (day % 7))}
-              >
-                <option value={0}>هفته اول</option>
-                <option value={7}>هفته دوم</option>
-              </select>
-            )}
-            {dates.map(
-              (d, i) =>
-                i >= 7 === day >= 7 && (
-                  <button
-                    key={i}
-                    aria-current={day === i}
-                    onClick={() => {
-                      select(i);
-                      if (view === "grid")
-                        document
-                          .querySelectorAll(".sheet tbody tr")
-                          [i]?.scrollIntoView({ block: "nearest" });
-                    }}
-                  >
-                    {d.caption}
-                    <small>
-                      {p.blocked.includes(i)
-                        ? "تعطیل"
-                        : fa(
-                            all
-                              .filter(
-                                (a) => a.day === i && a.categoryId !== "rest",
-                              )
-                              .reduce((n, a) => n + a.duration, 0),
-                          ) + " دقیقه"}
-                    </small>
-                  </button>
-                ),
-            )}
-          </div>
-        </section>
-      )}
-      {!preview && !goals && selected.length > 0 && (
+      {compact && partControls}
+      {compact && !preview && !goals && selected.length > 0 && (
         <button className="batchShortcut" onClick={() => open("ویرایش گروهی")}>
           ویرایش گروهی · {fa(selected.length)} انتخاب
         </button>
@@ -1375,6 +1412,23 @@ export function Planner({
           {analysis}
           {modal === "عملیات بیشتر" && (
             <div className="dayCommands">
+              {scheduledNotice}
+              {preview && (
+                <>
+                  <button onClick={() => visit("نمای دانش‌آموز")}>
+                    نمای دانش‌آموز
+                  </button>
+                  <button onClick={() => visit("دریافت خروجی")}>
+                    دریافت خروجی
+                  </button>
+                </>
+              )}
+              {!preview &&
+                (goals ? (
+                  <div className="goalMenu" ref={setGoalMenu} />
+                ) : (
+                  partControls
+                ))}
               <PdfButton plan={p} />
               {preview ? (
                 <>

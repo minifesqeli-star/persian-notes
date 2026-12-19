@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Sheet } from "./PhonePlanner";
 import { AltArrowDownIcon, GraphUpIcon } from "@solar-icons/react/bold-duotone";
 import { interpret, batchGoals, overview } from "../coaching";
@@ -28,6 +29,9 @@ export function stamp(v: ReturnType<typeof when>) {
   return fa(v.day) + " " + months[v.month - 1];
 }
 export function Goals({
+  desktopMenu,
+  desktopSummary,
+  closeMenu,
   compact,
   mobileHistory,
   analyze,
@@ -41,6 +45,9 @@ export function Goals({
   books,
   convert,
 }: {
+  desktopMenu: HTMLDivElement | null;
+  desktopSummary: HTMLDivElement | null;
+  closeMenu: () => void;
   compact: boolean;
   mobileHistory: React.ReactNode;
   analyze: () => void;
@@ -86,6 +93,7 @@ export function Goals({
     });
   }, [p, base, day, single]);
   function jump(d: number, index = -1) {
+    if (!compact && desktopMenu) closeMenu();
     setCalendar(false);
     setWeekOpen(false);
     select(d);
@@ -235,13 +243,38 @@ export function Goals({
       </button>
     </div>
   );
+  const batchControls = !!selected.length && (
+    <div
+      className="goalActions multiGoals"
+      role="group"
+      aria-label="ویرایش گروهی اهداف"
+    >
+      <b>{fa(selected.length)} انتخاب</b>
+      <select
+        aria-label="روز مقصد"
+        value={destination}
+        onChange={(e) => setDestination(e.target.value)}
+      >
+        <option value="">روز مقصد…</option>
+        {destinations(-1)}
+      </select>
+      <button disabled={!destination} onClick={() => batch("move")}>
+        انتقال
+      </button>
+      <button disabled={!destination} onClick={() => batch("copy")}>
+        کپی
+      </button>
+      <button onClick={() => batch("delete")}>حذف انتخاب‌ها</button>
+      <button onClick={() => pick([])}>لغو</button>
+    </div>
+  );
   return (
     <section
       ref={root}
       className={"goalDesk" + (single ? " singleDay" : "")}
       aria-label="اهداف روزانه"
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) {
           show("");
           pick([]);
         }
@@ -362,67 +395,54 @@ export function Goals({
         )
       ) : (
         <>
-          <div className="dayLoad">
-            <span>
-              <span className="loadDate">{date(day).caption} · </span>
-              {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
-            </span>
-            {load.capacity > 0 && (
-              <small
-                className={load.minutes > load.capacity ? "overLimit" : ""}
-              >
-                {load.minutes > load.capacity
-                  ? fa(load.minutes - load.capacity) + " دقیقه بیشتر از ظرفیت"
-                  : "ظرفیت " + fa(load.capacity) + " دقیقه"}
-              </small>
+          {desktopSummary &&
+            createPortal(
+              <div className="dayLoad">
+                <span>
+                  <span className="loadDate">{date(day).caption} · </span>
+                  {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
+                </span>
+                {load.capacity > 0 && (
+                  <small
+                    className={load.minutes > load.capacity ? "overLimit" : ""}
+                  >
+                    {load.minutes > load.capacity
+                      ? fa(load.minutes - load.capacity) +
+                        " دقیقه بیشتر از ظرفیت"
+                      : "ظرفیت " + fa(load.capacity) + " دقیقه"}
+                  </small>
+                )}
+                {load.unknown > 0 && (
+                  <small>{fa(load.unknown)} بدون زمان</small>
+                )}
+                {selected.length > 0 && (
+                  <strong>{fa(selected.length)} انتخاب</strong>
+                )}
+              </div>,
+              desktopSummary,
             )}
-            {load.unknown > 0 && <small>{fa(load.unknown)} بدون زمان</small>}
-            <button onClick={() => toggle(!single)}>
-              {single ? "نمای هفته" : "تک‌روز"}
-            </button>
-            <button
-              aria-haspopup="dialog"
-              aria-expanded={calendar}
-              onClick={() => setCalendar(!calendar)}
-            >
-              عملیات روز <AltArrowDownIcon />
-            </button>
-          </div>
-          {calendar && (
-            <Sheet
-              title={"عملیات " + date(day).caption}
-              close={() => setCalendar(false)}
-            >
-              {dayActions}
-            </Sheet>
-          )}
+          {desktopMenu &&
+            createPortal(
+              <>
+                {batchControls}
+                <button
+                  onClick={() => {
+                    toggle(!single);
+                    closeMenu();
+                  }}
+                >
+                  {single ? "نمای هفته" : "تک‌روز"}
+                </button>
+                <details>
+                  <summary>عملیات روز</summary>
+                  {dayActions}
+                </details>
+              </>,
+              desktopMenu,
+            )}
         </>
       )}
-      {!!selected.length && (
-        <div
-          className="goalActions multiGoals"
-          role="group"
-          aria-label="ویرایش گروهی اهداف"
-        >
-          <b>{fa(selected.length)} انتخاب</b>
-          <select
-            aria-label="روز مقصد"
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-          >
-            <option value="">روز مقصد…</option>
-            {destinations(-1)}
-          </select>
-          <button disabled={!destination} onClick={() => batch("move")}>
-            انتقال
-          </button>
-          <button disabled={!destination} onClick={() => batch("copy")}>
-            کپی
-          </button>
-          <button onClick={() => batch("delete")}>حذف انتخاب‌ها</button>
-          <button onClick={() => pick([])}>لغو</button>
-        </div>
-      )}
+      {compact && batchControls}
       {(single ? [day] : days).map((d) => {
         const list = p.goals?.[d] || [],
           blocked = p.blocked.includes(d),
