@@ -27,7 +27,7 @@ import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Profile, StudyDetails, dailyLabel } from "./Profile";
 import { useLive, Attachment, Media } from "./Chat";
-import { Progress } from "./Progress";
+import { DailyTrack, type TrackTarget } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
 import { GroupTools, issues } from "./GroupTools";
 import "./workspace.css";
@@ -77,15 +77,23 @@ export default function Desk() {
     [info, desk] = useState<Overview>(),
     [sid, select] = useState(""),
     [page, go] = useState("خانه"),
+    [homeVisit, revisitHome] = useState(0),
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
+  // Older history entries and report notifications open the reports tab of Home.
+  function navigate(destination: string) {
+    if (destination === "خانه" && page === destination)
+      revisitHome((n) => n + 1);
+    go(destination);
+  }
+  const navPage = page === "گزارش‌ها" ? "خانه" : page;
   const displayName =
     info?.coach && page === "برنامه"
       ? "برنامه‌ساز"
-      : info?.coach && page === "خانه"
+      : info?.coach && navPage === "خانه"
         ? "پروندهٔ دانش‌آموز"
-        : page;
+        : navPage;
   useTitle(displayName);
   useEffect(() => {
     if (!info || !user) return;
@@ -112,7 +120,7 @@ export default function Desk() {
       document.getElementById("content")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(id);
-  }, [user?.id, page, sid]);
+  }, [user?.id, page, sid, homeVisit]);
   const load = async () => {
     const { user } = await api("auth/me");
     login(user);
@@ -221,7 +229,6 @@ export default function Desk() {
     ...(s && s.coach && !s.closed
       ? [
           ["برنامه", CalendarIcon],
-          ["گزارش‌ها", GraphUpIcon],
           ["گفت‌وگو", ChatSquareIcon],
           ["آزمون", StarsIcon],
         ]
@@ -269,7 +276,7 @@ export default function Desk() {
           />
         </div>
       </header>
-      <MobileNav items={items} page={page} go={go} />
+      <MobileNav items={items} page={navPage} go={navigate} />
       <div className="body">
         <aside aria-label="منوی پنل">
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
@@ -300,9 +307,9 @@ export default function Desk() {
           {items.map(([t, Icon]) => (
             <button
               key={t}
-              onClick={() => go(t)}
-              className={page === t ? "active" : ""}
-              aria-current={page === t ? "page" : undefined}
+              onClick={() => navigate(t)}
+              className={navPage === t ? "active" : ""}
+              aria-current={navPage === t ? "page" : undefined}
             >
               <Icon />
               {coach && t === "خانه"
@@ -346,7 +353,7 @@ export default function Desk() {
               students={info.cases}
               switchStudent={select}
               key={s.student}
-              {...{ s, coach, page, go, notify, revision }}
+              {...{ s, coach, page, go, notify, revision, homeVisit }}
               name={user.name}
             />
           )}
@@ -561,6 +568,7 @@ type Props = Picker &
     page: string;
     go: (p: string) => void;
     revision: number;
+    homeVisit: number;
   };
 function Case(props: Props) {
   const { coach, s, page, go, notify, revision } = props,
@@ -626,9 +634,60 @@ function Case(props: Props) {
     );
   if (page === "گفت‌وگو" || page === "آزمون")
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
-  if (page === "گزارش‌ها")
-    return (
-      <ReportDesk ctx={ctx}>
+  if (page === "برنامه") return <Timeline {...ctx} version={data.current} />;
+  const next = data.events
+    .filter((e) => e.kind === "meeting" && Date.parse(e.date!) > Date.now())
+    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
+  const latest = data.events.find(
+    (e) => e.kind === "message" || e.kind === "analysis",
+  );
+  return (
+    <div className="stack studyHome">
+      <ReportDesk
+        ctx={ctx}
+        key={page + props.homeVisit}
+        startOnReports={page === "گزارش‌ها"}
+        header={
+          <div className="band welcome">
+            <div>
+              <small className="dayCaption">
+                <CalendarDateIcon />
+                {new Date().toLocaleDateString("fa-IR", {
+                  dateStyle: "full",
+                  timeZone: "Asia/Tehran",
+                })}
+              </small>
+              <h2>
+                {coach ? (
+                  <>
+                    پروندهٔ <bdi>{s.name}</bdi>
+                  </>
+                ) : (
+                  <>
+                    سلام <bdi>{s.name}</bdi>!
+                  </>
+                )}
+              </h2>
+              <p>
+                {s.grade} • {s.goal}
+              </p>
+              <button onClick={() => go("برنامه")}>
+                {coach ? "طراحی برنامه" : "برنامهٔ من"}
+              </button>
+            </div>
+            <img src="/mentor.webp" alt="" />
+          </div>
+        }
+        highlights={(openTab) => <Highlights ctx={ctx} openTab={openTab} />}
+        track={(target) => (
+          <Timeline
+            key={data.current?._id}
+            {...ctx}
+            version={data.current}
+            track={target}
+          />
+        )}
+      >
         {data.versions.length > 0 && (
           <label>
             تاریخچهٔ برنامه
@@ -653,46 +712,6 @@ function Case(props: Props) {
         )}
         <Timeline {...ctx} version={history || data.current} archive />
       </ReportDesk>
-    );
-  if (page === "برنامه") return <Timeline {...ctx} version={data.current} />;
-  const next = data.events
-    .filter((e) => e.kind === "meeting" && Date.parse(e.date!) > Date.now())
-    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
-  const latest = data.events.find(
-    (e) => e.kind === "message" || e.kind === "analysis",
-  );
-  return (
-    <div className="stack">
-      <div className="band welcome">
-        <div>
-          <small className="dayCaption">
-            <CalendarDateIcon />
-            {new Date().toLocaleDateString("fa-IR", {
-              dateStyle: "full",
-              timeZone: "Asia/Tehran",
-            })}
-          </small>
-          <h2>
-            {coach ? (
-              <>
-                پروندهٔ <bdi>{s.name}</bdi>
-              </>
-            ) : (
-              <>
-                سلام <bdi>{s.name}</bdi>!
-              </>
-            )}
-          </h2>
-          <p>
-            {s.grade} • {s.goal}
-          </p>
-          <button onClick={() => go("برنامه")}>
-            {coach ? "طراحی برنامه" : "برنامهٔ من"}
-          </button>
-        </div>
-        <img src="/mentor.webp" alt="" />
-      </div>
-      <Highlights ctx={ctx} go={go} />
       {coach && (
         <details className="panel">
           <summary>مشخصات و محدودیت‌ها</summary>
@@ -729,11 +748,16 @@ function Case(props: Props) {
         </button>
       )}
       {!coach && <Countdown open={() => go("آزمون")} />}
-      <Timeline {...ctx} version={data.current} daily />
     </div>
   );
 }
-function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
+function Highlights({
+  ctx,
+  openTab,
+}: {
+  ctx: Context;
+  openTab: (tab: "follow" | "subjects") => void;
+}) {
   const { reports, current } = ctx.data,
     m = metrics(reports),
     total = current
@@ -762,11 +786,11 @@ function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
   ];
   return (
     <div className="studyStats">
-      {entries.map(({ label, value, icon: Icon }) => (
+      {entries.map(({ label, value, icon: Icon }, index) => (
         <button
           key={label}
-          onClick={() => go("گزارش‌ها")}
-          title="مشاهدهٔ گزارش‌ها"
+          onClick={() => openTab(index === 2 ? "follow" : "subjects")}
+          title={index === 2 ? "پیگیری فعالیت‌ها" : "عملکرد مطالعه"}
         >
           <span className="symbol">
             <Icon />
@@ -784,18 +808,22 @@ function Highlights({ ctx, go }: { ctx: Context; go: (page: string) => void }) {
 function Timeline({
   version,
   archive,
-  daily,
+  track,
   data,
   coach,
   reload,
   base,
-}: Context & { version: Version | null; archive?: boolean; daily?: boolean }) {
+}: Context & {
+  version: Version | null;
+  archive?: boolean;
+  track?: TrackTarget;
+}) {
   const p = version?.plan,
     now = p ? serial(today()) - serial(p.startDate) : 0;
   const [day, pick] = useState(now),
     [key, edit] = useState("");
   const timer = useClock(base);
-  const [unfinished, filterTasks] = useState(!!daily);
+
   if (!p || !version)
     return (
       <Feedback
@@ -808,13 +836,146 @@ function Timeline({
       />
     );
   const report = (k: string) => reportFor(data.reports, version, k);
+  const r = report(key);
+  type Activity = ReturnType<typeof tasksFor>[number];
+  const actions = (t: Activity) => {
+    const r = report(t.key);
+    return (
+      !coach &&
+      !archive && (
+        <div className="lessonActions">
+          {t.categoryId !== "rest" &&
+            !r?.done &&
+            timer.control(version._id + t.key)}
+          <button onClick={() => edit(t.key)}>
+            <ClipboardCheckIcon />
+            {r ? "ویرایش گزارش" : "ثبت گزارش"}
+          </button>
+        </div>
+      )
+    );
+  };
+  const extras = (t: Activity) => {
+    const r = report(t.key);
+    return (
+      <>
+        {t.attachment && (
+          <a href={t.attachment} target="_blank" rel="noopener noreferrer">
+            فایل یا تدریس · {new URL(t.attachment).hostname} ↗
+          </a>
+        )}
+        {t.exercise && <p>تمرین جزوه · {t.exercise}</p>}
+        {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
+          <details className="lessonNotes">
+            <summary>جزوه‌های این فعالیت</summary>
+            {t.noteUrl && (
+              <a href={t.noteUrl} target="_blank" rel="noopener noreferrer">
+                باز کردن جزوه در سمپا نوت ↗
+              </a>
+            )}
+            {!coach && t.categoryId !== "rest" && (
+              <a
+                href={
+                  "https://sampanote.ir/ai-notes#consult-topic=" +
+                  encodeURIComponent(t.subject + " • " + t.topic)
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ساخت جزوه با این عنوان ↗
+              </a>
+            )}
+          </details>
+        )}
+        {r && (
+          <p>
+            {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
+            {fa(r.tests)} تست{" "}
+            {r.correct != null || r.wrong != null
+              ? " • درست " +
+                fa(r.correct || 0) +
+                "، غلط " +
+                fa(r.wrong || 0) +
+                "، نزده " +
+                fa(r.tests - (r.correct || 0) - (r.wrong || 0))
+              : ""}{" "}
+            {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
+            {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
+            {r.note}
+          </p>
+        )}
+      </>
+    );
+  };
+  const editor = key && (
+    <TaskPage title="گزارش این فعالیت" close={() => edit("")}>
+      <Form
+        save={async (v) => {
+          await api(base + "/report", {
+            key,
+            version: version._id,
+            minutes: +v.minutes,
+            tests: +v.tests,
+            note: v.note,
+            correct: v.correct ? +v.correct : null,
+            wrong: v.wrong ? +v.wrong : null,
+            mastery: +v.mastery,
+            focus: +v.focus,
+            reason: v.done ? "" : v.reason,
+            done: !!v.done,
+          });
+          timer.reset(version._id + key);
+          await reload();
+          edit("");
+        }}
+      >
+        <Field
+          name="minutes"
+          label="زمان واقعی (دقیقه)"
+          type="number"
+          value={timer.minutes(version._id + key) ?? r?.minutes}
+        />
+        <Field
+          name="tests"
+          label="کل تست‌ها با نزده‌ها"
+          type="number"
+          value={r?.tests || 0}
+        />
+        <ReportFields r={r} />
+        <Field
+          name="note"
+          label="توضیحات"
+          type="area"
+          value={r?.note}
+          optional
+        />
+        <label className="row">
+          <input type="checkbox" name="done" defaultChecked={r?.done ?? true} />
+          کامل انجام شد
+        </label>
+      </Form>
+    </TaskPage>
+  );
+  if (track)
+    return (
+      <>
+        <DailyTrack
+          version={version}
+          reports={data.reports}
+          target={track}
+          coach={coach}
+          actions={actions}
+          extras={extras}
+          clockSlot={timer.slot}
+        />
+        {editor}
+      </>
+    );
   const list = tasksFor(p),
-    shown = daily ? now : day >= 0 && day < p.weeksCount * 7 ? day : 0;
+    shown = day >= 0 && day < p.weeksCount * 7 ? day : 0;
   const active = list.filter((t) => t.categoryId !== "rest"),
     done = active.filter((t) => report(t.key)?.done).length;
-  const tasks = list.filter((t) => archive || t.day === shown),
-    ts = times(p),
-    r = report(key);
+  const tasks = list.filter((t) => archive || t.day === shown);
   const studying = tasks.filter((t) => t.categoryId !== "rest");
   const current = studying.find((t) => !report(t.key)?.done);
   const left = studying.reduce(
@@ -858,25 +1019,21 @@ function Timeline({
         )}
         <div className="row split">
           <div>
-            <h2>{daily ? "برنامهٔ امروز" : p.meta.title}</h2>
+            <h2>{p.meta.title}</h2>
             <small>
-              {daily
-                ? p.meta.title
-                : fa(done) + " از " + fa(active.length) + " فعالیت انجام شده"}
+              {fa(done) + " از " + fa(active.length) + " فعالیت انجام شده"}
             </small>
           </div>
           <PdfButton plan={p} />
         </div>
-        {!daily && <Exports p={p} />}
-        {!daily && (
-          <progress
-            aria-label="پیشرفت کل برنامه"
-            value={done}
-            max={Math.max(1, active.length)}
-          />
-        )}
+        <Exports p={p} />
+        <progress
+          aria-label="پیشرفت کل برنامه"
+          value={done}
+          max={Math.max(1, active.length)}
+        />
         {p.meta.notes && <p>{p.meta.notes}</p>}
-        {!daily && !archive && (
+        {!archive && (
           <>
             <div className="row split weekChoice">
               <div className="row">
@@ -971,207 +1128,80 @@ function Timeline({
           body={shown < 0 ? "شروع از " + when(p.startDate).caption : undefined}
         />
       )}
-      {daily && complete > 0 && current && (
-        <button
-          className="doneToggle"
-          aria-pressed={!unfinished}
-          onClick={() => filterTasks(!unfinished)}
-        >
-          {unfinished
-            ? "نمایش " + fa(complete) + " فعالیت انجام‌شده"
-            : "فقط فعالیت‌های باقی‌مانده"}
-        </button>
-      )}
-      {tasks
-        .filter((t) => !(daily && unfinished && current && report(t.key)?.done))
-        .map((t) => {
-          const r = report(t.key);
-          return (
-            <article
-              className={
-                "panel lesson " +
-                (r?.done
-                  ? "completed"
-                  : next?.key === t.key && !archive
-                    ? "upcoming"
-                    : "")
-              }
-              key={t.key}
-            >
-              <div className="lessonGrid">
-                <div className="lessonTime">
-                  <span className="symbol">
-                    {r?.done ? <CheckCircleIcon /> : <BookBookmarkIcon />}
-                  </span>
-                  <div>
-                    <bdi>
-                      {(t.part < 0
-                        ? "هدف روزانه"
-                        : times(p, t.day)[t.part].range
-                      ).replace(/[0-9]/g, (n) => fa(+n))}
-                    </bdi>
-                    <small>
-                      {archive
-                        ? when(p.startDate, t.day).caption
-                        : t.part < 0
-                          ? "بدون ساعت"
-                          : fa(t.duration) + " دقیقه"}
-                    </small>
-                  </div>
-                </div>
-                <div className="lessonTitle">
-                  <div className="row">
-                    <h3>{t.part < 0 ? t.topic : t.subject || "فعالیت"}</h3>
-                    {next?.key === t.key && !archive && (
-                      <small className="nextLabel">فعالیت پیش رو</small>
-                    )}
-                    {r?.done && <small className="nextLabel">انجام شده</small>}
-                  </div>
-                  {t.part >= 0 && t.topic && <p>{t.topic}</p>}
-                  <small>
-                    {[
-                      t.grade,
-                      t.chapter,
-                      t.source,
-                      t.pages && "صفحه " + t.pages,
-                      t.testsRange && "تست " + t.testsRange,
-                      t.priority,
-                      t.difficulty,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </small>
-                  {t.instruction && <p>{t.instruction}</p>}
-                  <small>
-                    {[
-                      p.categories.find((c) => c.id === t.categoryId)?.label,
-                      t.testCount && fa(t.tests) + " تست",
-                    ]
-                      .filter(Boolean)
-                      .join(" • ")}
-                  </small>
-                </div>
-                {!coach && !archive && (
-                  <div className="lessonActions">
-                    {t.categoryId !== "rest" &&
-                      !r?.done &&
-                      timer.control(version._id + t.key)}
-                    <button onClick={() => edit(t.key)}>
-                      <ClipboardCheckIcon />
-                      {r ? "ویرایش گزارش" : "ثبت گزارش"}
-                    </button>
-                  </div>
-                )}
-              </div>
-              {t.attachment && (
-                <a
-                  href={t.attachment}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  فایل یا تدریس · {new URL(t.attachment).hostname} ↗
-                </a>
-              )}
-              {t.exercise && <p>تمرین جزوه · {t.exercise}</p>}
-              {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
-                <details className="lessonNotes">
-                  <summary>جزوه‌های این فعالیت</summary>
-                  {t.noteUrl && (
-                    <a
-                      href={t.noteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      باز کردن جزوه در سمپا نوت ↗
-                    </a>
-                  )}
-                  {!coach && t.categoryId !== "rest" && (
-                    <a
-                      href={
-                        "https://sampanote.ir/ai-notes#consult-topic=" +
-                        encodeURIComponent(t.subject + " • " + t.topic)
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      ساخت جزوه با این عنوان ↗
-                    </a>
-                  )}
-                </details>
-              )}
-              {r && (
-                <p>
-                  {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
-                  {fa(r.tests)} تست{" "}
-                  {r.correct != null || r.wrong != null
-                    ? " • درست " +
-                      fa(r.correct || 0) +
-                      "، غلط " +
-                      fa(r.wrong || 0) +
-                      "، نزده " +
-                      fa(r.tests - (r.correct || 0) - (r.wrong || 0))
-                    : ""}{" "}
-                  {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
-                  {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
-                  {r.note}
-                </p>
-              )}
-            </article>
-          );
-        })}
-      {key && (
-        <TaskPage title="گزارش این فعالیت" close={() => edit("")}>
-          <Form
-            save={async (v) => {
-              await api(base + "/report", {
-                key,
-                version: version._id,
-                minutes: +v.minutes,
-                tests: +v.tests,
-                note: v.note,
-                correct: v.correct ? +v.correct : null,
-                wrong: v.wrong ? +v.wrong : null,
-                mastery: +v.mastery,
-                focus: +v.focus,
-                reason: v.done ? "" : v.reason,
-                done: !!v.done,
-              });
-              timer.reset(version._id + key);
-              await reload();
-              edit("");
-            }}
+      {tasks.map((t) => {
+        const r = report(t.key);
+        return (
+          <article
+            className={
+              "panel lesson " +
+              (r?.done
+                ? "completed"
+                : next?.key === t.key && !archive
+                  ? "upcoming"
+                  : "")
+            }
+            key={t.key}
           >
-            <Field
-              name="minutes"
-              label="زمان واقعی (دقیقه)"
-              type="number"
-              value={timer.minutes(version._id + key) ?? r?.minutes}
-            />
-            <Field
-              name="tests"
-              label="کل تست‌ها با نزده‌ها"
-              type="number"
-              value={r?.tests || 0}
-            />
-            <ReportFields r={r} />
-            <Field
-              name="note"
-              label="توضیحات"
-              type="area"
-              value={r?.note}
-              optional
-            />
-            <label className="row">
-              <input
-                type="checkbox"
-                name="done"
-                defaultChecked={r?.done ?? true}
-              />
-              کامل انجام شد
-            </label>
-          </Form>
-        </TaskPage>
-      )}
+            <div className="lessonGrid">
+              <div className="lessonTime">
+                <span className="symbol">
+                  {r?.done ? <CheckCircleIcon /> : <BookBookmarkIcon />}
+                </span>
+                <div>
+                  <bdi>
+                    {(t.part < 0
+                      ? "هدف روزانه"
+                      : times(p, t.day)[t.part].range
+                    ).replace(/[0-9]/g, (n) => fa(+n))}
+                  </bdi>
+                  <small>
+                    {archive
+                      ? when(p.startDate, t.day).caption
+                      : t.part < 0
+                        ? "بدون ساعت"
+                        : fa(t.duration) + " دقیقه"}
+                  </small>
+                </div>
+              </div>
+              <div className="lessonTitle">
+                <div className="row">
+                  <h3>{t.part < 0 ? t.topic : t.subject || "فعالیت"}</h3>
+                  {next?.key === t.key && !archive && (
+                    <small className="nextLabel">فعالیت پیش رو</small>
+                  )}
+                  {r?.done && <small className="nextLabel">انجام شده</small>}
+                </div>
+                {t.part >= 0 && t.topic && <p>{t.topic}</p>}
+                <small>
+                  {[
+                    t.grade,
+                    t.chapter,
+                    t.source,
+                    t.pages && "صفحه " + t.pages,
+                    t.testsRange && "تست " + t.testsRange,
+                    t.priority,
+                    t.difficulty,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+                {t.instruction && <p>{t.instruction}</p>}
+                <small>
+                  {[
+                    p.categories.find((c) => c.id === t.categoryId)?.label,
+                    t.testCount && fa(t.tests) + " تست",
+                  ]
+                    .filter(Boolean)
+                    .join(" • ")}
+                </small>
+              </div>
+              {actions(t)}
+            </div>
+            {extras(t)}
+          </article>
+        );
+      })}
+      {editor}
     </div>
   );
 }

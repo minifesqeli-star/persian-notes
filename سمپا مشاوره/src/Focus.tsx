@@ -29,6 +29,7 @@ export function useClock(uid: string) {
     sessionStorage.setItem(key, JSON.stringify(next));
   }
   return {
+    slot: c.slot,
     minutes: (slot: string) =>
       c.slot === slot && elapsed
         ? Math.min(1440, Math.ceil(elapsed / 60))

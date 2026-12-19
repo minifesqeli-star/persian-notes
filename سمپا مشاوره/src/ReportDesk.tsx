@@ -1,70 +1,102 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useRef } from "react";
+import {
+  CalendarDateIcon,
+  GraphUpIcon,
+  ListCheckIcon,
+  BookBookmarkIcon,
+  HistoryIcon,
+  AltArrowLeftIcon,
+} from "@solar-icons/react/bold-duotone";
+import type { TrackTarget } from "./DailyTrack";
+import "./studyHome.css";
 import { Context } from "./types";
 import { fa } from "./ui";
 import { tasksFor, when, today, serial, saturday } from "../plan";
 import { reportFor } from "../revisions";
 import { Progress } from "./Progress";
 import { excel } from "./GroupTools";
-const labels = [
-  "نمای کلی",
-  "پیگیری فعالیت‌ها",
-  "عملکرد درس‌ها",
-  "نسخه‌های قبلی",
-];
+const sections = [
+  { id: "day", title: "مسیر روز", icon: CalendarDateIcon },
+  { id: "reports", title: "گزارش‌ها", icon: GraphUpIcon },
+  { id: "follow", title: "پیگیری", icon: ListCheckIcon },
+  { id: "subjects", title: "درس‌ها", icon: BookBookmarkIcon },
+  { id: "history", title: "تاریخچه", icon: HistoryIcon },
+] as const;
+type Section = (typeof sections)[number]["id"];
 const dayNumber = (at: string) =>
   Math.floor((Date.parse(at) + 12600000) / 86400000);
 export function ReportDesk({
   ctx,
+  header,
+  track,
+  highlights,
+  startOnReports,
   children,
 }: {
   ctx: Context;
+  startOnReports: boolean;
+  header: ReactNode;
+  track: (target: TrackTarget) => ReactNode;
+  highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
 }) {
   const { data, s, coach } = ctx,
     version = data.current;
-  const [tab, go] = useState(0),
+  const navigation = useRef<HTMLElement>(null);
+  const [target, focusActivity] = useState<TrackTarget>({});
+  const [tab, go] = useState<Section>(startOnReports ? "reports" : "day"),
     [offset, shift] = useState(0),
     [filter, pick] = useState("همه"),
     [subject, choose] = useState(""),
     [date, set] = useState(-1);
   const start = when(saturday(), offset * 7),
-    delta = serial(start) - serial(today());
-  const entries = version
-    ? tasksFor(version.plan)
-        .filter((t) => t.categoryId !== "rest")
-        .map((t) => {
-          const r = reportFor(data.reports, version, t.key);
-          const d = when(version.plan.startDate, t.day);
-          return {
-            t,
-            r,
-            d,
-            status: r?.done
-              ? "انجام شده"
-              : r
-                ? "ناتمام"
-                : serial(d) < serial(today())
-                  ? "بدون گزارش"
-                  : "در انتظار",
-          };
-        })
-    : [];
-  const states = ["همه", "بدون گزارش", "ناتمام", "در انتظار", "انجام شده"];
+    todaySerial = serial(today()),
+    weekStart =
+      dayNumber(new Date().toISOString()) + serial(start) - todaySerial;
+  const entries =
+    version && (tab === "reports" || tab === "follow")
+      ? tasksFor(version.plan)
+          .filter((t) => t.categoryId !== "rest")
+          .map((t) => {
+            const r = reportFor(data.reports, version, t.key);
+            const d = when(version.plan.startDate, t.day);
+            return {
+              t,
+              r,
+              d,
+              status: r?.done
+                ? "انجام شده"
+                : r
+                  ? "ناتمام"
+                  : serial(d) < todaySerial
+                    ? "بدون گزارش"
+                    : "در انتظار",
+            };
+          })
+      : [];
+  const states = [
+    "همه",
+    "نیاز به پیگیری",
+    "بدون گزارش",
+    "ناتمام",
+    "در انتظار",
+    "انجام شده",
+  ];
+  const needsReview = (status: string) =>
+    ["بدون گزارش", "ناتمام"].includes(status);
   const filtered = entries.filter(
     (a) =>
       (!subject || a.t.subject === subject) &&
-      (filter === "همه" || a.status === filter),
+      (filter === "همه" ||
+        (filter === "نیاز به پیگیری"
+          ? needsReview(a.status)
+          : a.status === filter)),
   );
-  const done = entries.filter((a) => a.r?.done).length;
-  const need = entries.filter((a) =>
-    ["بدون گزارش", "ناتمام"].includes(a.status),
-  );
-  const days = Array.from({ length: 7 }, (_, i) => {
+  const need = entries.filter((a) => needsReview(a.status));
+  const days = Array.from({ length: tab === "reports" ? 7 : 0 }, (_, i) => {
     const d = when(start, i),
       rows = data.reports.filter(
-        (r) =>
-          dayNumber(r.recorded || r.at) ===
-          dayNumber(new Date().toISOString()) + delta + i,
+        (r) => dayNumber(r.recorded || r.at) === weekStart + i,
       );
     return {
       d,
@@ -79,40 +111,34 @@ export function ReportDesk({
     fa(Math.floor(m / 60)) + " ساعت و " + fa(m % 60) + " دقیقه";
   return (
     <div className="coachFlow reportDesk">
-      <div className="flowHead">
-        <div>
-          <small>گزارش مطالعه</small>
-          <h3>
-            {s.name} · {s.grade}
-          </h3>
-        </div>
-        <button
-          onClick={() => {
-            pick("همه");
-            choose("");
-            go(1);
-          }}
-        >
-          اجرای برنامه · {fa(done)} از {fa(entries.length)}
-        </button>
-      </div>
-      <nav className="flowNav" aria-label="بخش گزارش‌ها">
-        {labels.map((t, i) => (
-          <button key={t} aria-pressed={tab === i} onClick={() => go(i)}>
-            {t}
+      {header}
+      <nav className="homeTabs" ref={navigation} aria-label="برنامه و گزارش‌ها">
+        {sections.map(({ id, title, icon: Icon }) => (
+          <button
+            key={title}
+            aria-pressed={tab === id}
+            onClick={() => {
+              if (id === "day") focusActivity({});
+              go(id);
+            }}
+          >
+            <Icon aria-hidden="true" />
+            {title}
           </button>
         ))}
       </nav>
-      {tab === 0 && (
+      {tab === "day" && track(target)}
+      {tab === "reports" && (
         <div className="flowBody">
+          {highlights(go)}
           {need.length > 0 && (
             <div className="flowReview row split">
               <b>{fa(need.length)} فعالیت نیاز به پیگیری دارد</b>
               <button
                 onClick={() => {
                   choose("");
-                  pick(need[0].status);
-                  go(1);
+                  pick("نیاز به پیگیری");
+                  go("follow");
                 }}
               >
                 بررسی موارد
@@ -222,10 +248,10 @@ export function ReportDesk({
           )}
         </div>
       )}
-      {tab === 1 && (
+      {tab === "follow" && (
         <div className="flowBody">
           <div className="row split">
-            <h3>آخرین برنامه</h3>
+            <h3>پیگیری فعالیت‌ها</h3>
             <button
               disabled={!filtered.length}
               onClick={() =>
@@ -253,8 +279,13 @@ export function ReportDesk({
                   <option key={t} value={t}>
                     {t} (
                     {fa(
-                      entries.filter((a) => t === "همه" || a.status === t)
-                        .length,
+                      entries.filter(
+                        (a) =>
+                          t === "همه" ||
+                          (t === "نیاز به پیگیری"
+                            ? needsReview(a.status)
+                            : a.status === t),
+                      ).length,
                     )}
                     )
                   </option>
@@ -281,7 +312,18 @@ export function ReportDesk({
             </p>
           )}
           {filtered.map(({ t, d, r, status }) => (
-            <div className="flowLine" key={t.key}>
+            <button
+              type="button"
+              className="flowLine openActivity"
+              key={t.key}
+              onClick={() => {
+                focusActivity({ day: t.day, key: t.key });
+                go("day");
+                navigation.current
+                  ?.querySelector("button")
+                  ?.focus({ preventScroll: true });
+              }}
+            >
               <span>
                 <small>
                   {d.caption} · {t.subject}
@@ -295,16 +337,17 @@ export function ReportDesk({
                 )}
               </span>
               <strong className="tag">{status}</strong>
-            </div>
+              <AltArrowLeftIcon aria-hidden="true" />
+            </button>
           ))}
         </div>
       )}
-      {tab === 2 && (
+      {tab === "subjects" && (
         <div className="flowBody">
           <Progress ctx={ctx} />
         </div>
       )}
-      {tab === 3 && <div className="flowBody">{children}</div>}
+      {tab === "history" && <div className="flowBody">{children}</div>}
     </div>
   );
 }
