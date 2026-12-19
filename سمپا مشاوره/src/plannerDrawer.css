@@ -474,3 +474,71 @@ body dialog.planDrawer[data-dock] {
 .planDrawer .helperSwitch button {
   box-shadow: none;
 }
+.planDrawer .partPair {
+  align-items: start;
+}
+.planDrawer label > small,
+.planDrawer .partField > small,
+.planDrawer .partCheck > small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+.planDrawer .partDetails[open] > summary {
+  margin-bottom: 8px;
+}
+.planDrawer .partField {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.planDrawer .partField legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font: inherit;
+}
+.planDrawer .reviewChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planDrawer .reviewChips button {
+  min-height: 38px;
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 0.83rem;
+}
+.planDrawer .reviewChips button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--brand, #33203f);
+  color: white;
+}
+.planDrawer .partCheck {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.planDrawer .partCheck input[type="checkbox"] {
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.planDrawer .partCheck small {
+  grid-column: 2;
+  margin: 0;
+}
+.planDrawer .partArea {
+  min-height: 84px;
+  resize: vertical;
+}

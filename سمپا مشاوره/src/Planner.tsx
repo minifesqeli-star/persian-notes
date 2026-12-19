@@ -500,11 +500,12 @@ export function Planner({
     <>
       <div className="row dayTools">
         <button
+          title="عملیات روز"
+          aria-label="عملیات روز"
           aria-haspopup="dialog"
           onClick={() => dayCommand("عملیات روز")}
         >
           <CalendarIcon />
-          عملیات روز
         </button>
         {!compact && selected.length > 0 && (
           <button onClick={() => visit("ویرایش گروهی")}>
@@ -673,7 +674,6 @@ export function Planner({
                     onClick={() => togglePanel("تحلیل و عملکرد")}
                   >
                     <GraphUpIcon />
-                    <span>تحلیل</span>
                   </button>
                   <button
                     className="toolTrigger"
@@ -684,7 +684,6 @@ export function Planner({
                     onClick={() => togglePanel("ابزارها")}
                   >
                     <WidgetIcon />
-                    <span>ابزارها</span> <kbd dir="ltr">Ctrl K</kbd>
                   </button>
                   <button
                     aria-label={focusMode ? "خروج از تمرکز" : "تمرکز"}
@@ -696,18 +695,18 @@ export function Planner({
                     }}
                   >
                     <MaximizeIcon />
-                    <span>{focusMode ? "خروج از تمرکز" : "تمرکز"}</span>
                   </button>
                 </div>
               )}
               <button
+                title={preview ? "ویرایش" : "پیش‌نمایش"}
+                aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
                 onClick={() => {
                   open("");
                   display(!preview);
                 }}
               >
                 <EyeIcon />
-                {preview ? "ویرایش" : "پیش‌نمایش"}
               </button>
               <button
                 className="publishPlan"
@@ -1221,6 +1220,7 @@ export function Planner({
                 list="subjects"
                 name="subject"
                 defaultValue={current.subject}
+                placeholder="مثلاً زیست‌شناسی"
               />
               <datalist id="subjects">
                 {subjects.map((x) => (
@@ -1248,87 +1248,33 @@ export function Planner({
             </label>
             <div className="partPair">
               <label>
-                مدت به دقیقه
+                مدت (دقیقه)
                 <input
                   name="duration"
                   type="number"
+                  inputMode="numeric"
                   defaultValue={current.duration ?? ""}
-                  placeholder="پیش‌فرض"
+                  placeholder="مثلاً ۶۰"
                   min={1}
                   max={360}
                 />
               </label>
-              <Field
-                name="testCount"
-                label="تعداد تست"
-                value={current.testCount}
-                optional
-                max={40}
-              />
-            </div>{" "}
-            <details>
-              <summary>جزئیات پارت، مرور و پیوند جزوه</summary>
-              {!current.reviewOf && (
-                <label>
-                  مرور خودکار، فاصله از روز مطالعه
-                  <input
-                    name="intervals"
-                    placeholder="۱، ۳، ۷، ۱۴"
-                    defaultValue={current.offsets?.join("، ")}
-                  />
-                  <small>
-                    خالی برای غیرفعال کردن. مرورهای قبلاً درج‌شده را جداگانه
-                    بررسی کن.
-                  </small>
-                </label>
-              )}
-              <datalist id="mybooks">
-                {books.map((b, i) => (
-                  <option key={i}>{b}</option>
-                ))}
-              </datalist>
               <label>
-                شروع ثابت (خالی برای زمان پیش‌فرض)
-                <input type="time" name="fixed" defaultValue={current.fixed} />
-              </label>
-              <label>
+                تعداد تست
                 <input
-                  type="checkbox"
-                  name="floating"
-                  defaultChecked={current.floating}
+                  name="testCount"
+                  type="number"
+                  inputMode="numeric"
+                  defaultValue={current.testCount}
+                  placeholder="۰"
+                  min={0}
+                  max={500}
                 />
-                شناور، انتخاب ساعت با دانش‌آموز
               </label>
-              {Object.entries({
-                grade: "پایه",
-                chapter: "فصل",
-                source: "منبع",
-                pages: "صفحات",
-                testsRange: "بازه تست",
-                priority: "اولویت",
-                difficulty: "دشواری",
-                instruction: "توصیه مشاور",
-                exercise: "تمرین جزوه و بخش تحویلی",
-                attachment: "پیوند HTTPS فایل یا تدریس",
-              }).map(([k, t]) => (
-                <label key={k}>
-                  {t}
-                  <input
-                    name={k}
-                    list={k === "source" ? "mybooks" : undefined}
-                    type="text"
-                    defaultValue={String(current[k as keyof Cell] ?? "")}
-                    maxLength={160}
-                  />
-                </label>
-              ))}
-
-              <Field
-                name="noteUrl"
-                label="پیوند جزوهٔ سمپا نوت (دسترسی باید از قبل برقرار باشد)"
-                value={current.noteUrl}
-                optional
-              />
+            </div>{" "}
+            <details className="partDetails">
+              <summary>جزئیات پارت، مرور و پیوند جزوه</summary>
+              <PartDetails current={current} books={books} />
             </details>{" "}
           </Form>
           <div className="row">
@@ -2008,6 +1954,214 @@ export function Planner({
         </PlannerDrawer>
       )}
     </div>
+  );
+}
+function PartDetails({ current, books }: { current: Cell; books: string[] }) {
+  const [offsets, setOffsets] = useState<number[]>(current.offsets || []);
+  const reviewDays = Array.from(
+    new Set([1, 3, 7, 14, 30, ...offsets]),
+  ).sort((a, b) => a - b);
+  const priorities = ["ضروری", "زیاد", "متوسط", "کم"];
+  const difficulties = ["آسان", "متوسط", "سخت"];
+  function toggle(n: number) {
+    setOffsets((prev) =>
+      prev.includes(n)
+        ? prev.filter((v) => v !== n)
+        : [...prev, n].sort((a, b) => a - b),
+    );
+  }
+  return (
+    <>
+      {!current.reviewOf && (
+        <fieldset className="partField reviewDays">
+          <legend>مرور خودکار</legend>
+          <div
+            className="reviewChips"
+            role="group"
+            aria-label="روزهای مرور پس از مطالعه"
+          >
+            {reviewDays.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={offsets.includes(n)}
+                onClick={() => toggle(n)}
+              >
+                {fa(n)} روز
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="intervals" value={offsets.join(",")} />
+          <small>
+            {offsets.length
+              ? "مرور پس از " +
+                offsets.map((n) => fa(n)).join("، ") +
+                " روز از مطالعه ثبت می‌شود."
+              : "بدون مرور خودکار. روزهای بعد از مطالعه را انتخاب کن."}
+          </small>
+        </fieldset>
+      )}
+      <div className="partPair">
+        <label>
+          ساعت شروع
+          <input
+            type="time"
+            name="fixed"
+            dir="ltr"
+            defaultValue={current.fixed}
+          />
+          <small>خالی یعنی ساعت پیش‌فرض برنامه.</small>
+        </label>
+        <label className="partCheck">
+          <input
+            type="checkbox"
+            name="floating"
+            defaultChecked={current.floating}
+          />
+          <span>ساعت شناور</span>
+          <small>انتخاب ساعت با دانش‌آموز.</small>
+        </label>
+      </div>
+      <datalist id="mybooks">
+        {books.map((b, i) => (
+          <option key={i}>{b}</option>
+        ))}
+      </datalist>
+      <datalist id="grades">
+        {["دهم", "یازدهم", "دوازدهم"].map((t) => (
+          <option key={t}>{t}</option>
+        ))}
+      </datalist>
+      <div className="partPair">
+        <label>
+          پایه
+          <input
+            name="grade"
+            list="grades"
+            defaultValue={String(current.grade ?? "")}
+            placeholder="مثلاً دوازدهم"
+            maxLength={160}
+          />
+        </label>
+        <label>
+          فصل
+          <input
+            name="chapter"
+            defaultValue={String(current.chapter ?? "")}
+            placeholder="مثلاً فصل ۳"
+            maxLength={160}
+          />
+        </label>
+      </div>
+      <div className="partPair">
+        <label>
+          منبع
+          <input
+            name="source"
+            list="mybooks"
+            defaultValue={String(current.source ?? "")}
+            placeholder="نام کتاب"
+            maxLength={160}
+          />
+        </label>
+        <label>
+          صفحات
+          <input
+            name="pages"
+            defaultValue={String(current.pages ?? "")}
+            placeholder="مثلاً ۱۲ تا ۱۵"
+            maxLength={160}
+          />
+        </label>
+      </div>
+      <div className="partPair">
+        <label>
+          بازهٔ تست
+          <input
+            name="testsRange"
+            defaultValue={String(current.testsRange ?? "")}
+            placeholder="مثلاً ۱ تا ۲۰"
+            maxLength={160}
+          />
+        </label>
+        <label>
+          اولویت
+          <select name="priority" defaultValue={current.priority || ""}>
+            <option value="">بدون اولویت</option>
+            {(priorities.includes(current.priority || "")
+              ? priorities
+              : [...priorities, current.priority || ""]
+            )
+              .filter(Boolean)
+              .map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <div className="partPair">
+        <label>
+          دشواری
+          <select name="difficulty" defaultValue={current.difficulty || ""}>
+            <option value="">بدون تعیین</option>
+            {(difficulties.includes(current.difficulty || "")
+              ? difficulties
+              : [...difficulties, current.difficulty || ""]
+            )
+              .filter(Boolean)
+              .map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+          </select>
+        </label>
+        <label>
+          پیوند جزوهٔ سمپا نوت
+          <input
+            type="url"
+            name="noteUrl"
+            dir="ltr"
+            inputMode="url"
+            defaultValue={current.noteUrl ?? ""}
+            placeholder="https://sampanote.ir/editor/…"
+            maxLength={500}
+          />
+          <small>دسترسی باید از قبل برای دانش‌آموز فعال باشد.</small>
+        </label>
+      </div>
+      <label>
+        توصیهٔ مشاور
+        <textarea
+          name="instruction"
+          className="partArea"
+          defaultValue={current.instruction ?? ""}
+          placeholder="توصیهٔ کوتاه برای این پارت"
+          maxLength={500}
+        />
+      </label>
+      <div className="partPair">
+        <label>
+          تمرین و بخش تحویلی
+          <input
+            name="exercise"
+            defaultValue={String(current.exercise ?? "")}
+            placeholder="مثلاً تمرین ۱ تا ۱۰ جزوه"
+            maxLength={160}
+          />
+        </label>
+        <label>
+          پیوند فایل یا تدریس
+          <input
+            type="url"
+            name="attachment"
+            dir="ltr"
+            inputMode="url"
+            defaultValue={current.attachment ?? ""}
+            placeholder="https://…"
+            maxLength={500}
+          />
+        </label>
+      </div>
+    </>
   );
 }
 function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {

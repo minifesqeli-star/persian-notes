@@ -135,14 +135,15 @@ export function PhoneTop({
           <GraphUpIcon />
         </button>
       </div>
-      <button
-        title={preview ? "ویرایش" : "پیش‌نمایش"}
-        aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
-        onClick={() => run("preview")}
-      >
-        <EyeIcon />
-        <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
-      </button>
+      {!phone && (
+        <button
+          title={preview ? "ویرایش" : "پیش‌نمایش"}
+          aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
+          onClick={() => run("preview")}
+        >
+          <EyeIcon />
+        </button>
+      )}
       <button
         className="phoneTools"
         title="ابزارها"
@@ -152,7 +153,6 @@ export function PhoneTop({
         onClick={() => run("ابزارها")}
       >
         <WidgetIcon />
-        <span>ابزارها</span>
       </button>
       <button className="phonePublish" onClick={publish}>
         انتشار

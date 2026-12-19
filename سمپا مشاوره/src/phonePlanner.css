@@ -29,8 +29,7 @@
     box-shadow: none;
     background: var(--card);
   }
-  .tabletShortcuts,
-  .phoneTools span {
+  .tabletShortcuts {
     display: none;
   }
 }
@@ -430,6 +429,8 @@ body .phoneSheet button,
   }
   .desk .compactPlanner .phoneTop button.phoneTools {
     padding-inline: 12px;
+    background: var(--soft);
+    color: var(--accent);
   }
   .desk .compactPlanner .phoneTop .phoneSave {
     position: absolute;
@@ -597,9 +598,16 @@ body .phoneSheet button,
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .desk .planStudio .phoneTop .tabletShortcuts,
-  .desk .planStudio .phoneTop button.phoneTools {
+  .desk .planStudio .phoneTop .tabletShortcuts {
     display: none;
+  }
+  .desk .planStudio .phoneTop button.phoneTools {
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+    background: var(--soft);
+    color: var(--accent);
+    border-radius: 12px;
   }
   .desk .planStudio .phoneTop button {
     flex: none;
