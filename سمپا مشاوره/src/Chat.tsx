@@ -408,7 +408,7 @@ export function Media({ ctx }: { ctx: Context }) {
           !!navigator.mediaDevices?.getUserMedia && (
             <button
               type="button"
-              className="record"
+              className="voiceButton"
               disabled={busy || !!draft || phase === "paused"}
               title={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
               aria-label={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}

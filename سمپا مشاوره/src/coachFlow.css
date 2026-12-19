@@ -725,3 +725,30 @@
   flex: none;
   white-space: nowrap;
 }
+.conversation .compose .composeTop,
+.conversation .compose .canned {
+  min-width: 0;
+  max-width: 100%;
+}
+.conversation .compose .canned .row {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.conversation .compose .canned summary {
+  cursor: pointer;
+}
+.conversation .compose .mediaTools button svg {
+  display: block;
+}
+.conversation .compose form > .voiceReview {
+  flex-wrap: nowrap;
+}
+.voiceReview audio {
+  flex: 1 1 120px;
+  min-width: 120px;
+  width: auto;
+}
+.voiceReview .promptActions {
+  margin-inline-start: auto;
+}
