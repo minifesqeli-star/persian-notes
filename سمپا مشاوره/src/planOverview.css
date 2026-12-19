@@ -351,3 +351,41 @@
     display: none;
   }
 }
+
+/* The advisor's read-only preview is mounted outside the main desk. */
+body .planDrawer .studentPlan.desk {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+@container study (width < 312px) {
+  .studentPlan .trackWeek button span {
+    white-space: nowrap;
+    font-size: 0.57rem;
+  }
+  .studentPlan .trackWeek button b {
+    font-size: 0.87rem;
+  }
+  .studentPlan .planCover .trackRing {
+    width: 46px;
+  }
+  .studentPlan .planCover {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .studentPlan .trackPath .trackStep {
+    grid-template-columns: var(--node) minmax(0, 1fr) 12px;
+    gap: 3px 7px;
+  }
+  .studentPlan .trackStep .trackArrow {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .studentPlan .trackStep .trackState {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .studentPlan .trackPath .trackName strong {
+    font-size: 0.86rem;
+  }
+}

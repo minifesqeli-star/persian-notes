@@ -20,6 +20,10 @@ import {
   CopyIcon,
   ArrowUpIcon,
   ArrowDownIcon,
+  ClockCircleIcon,
+  ListCheckIcon,
+  CalendarIcon,
+  CalendarDateIcon,
 } from "@solar-icons/react/bold-duotone";
 const months =
   "فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند".split(
@@ -82,7 +86,8 @@ export function Goals({
       if (op !== "delete") jump(+destination);
     }
   }
-  const load = overview(p, day, target).days[day - base];
+  const week = overview(p, day, target);
+  const load = week.days[day - base];
   const drag = useRef<{ d: number; id: string }>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -293,21 +298,13 @@ export function Goals({
               <AltArrowDownIcon />
             </button>
             <button
-              className="phoneTotal"
-              onClick={analyze}
-              aria-label="تحلیل و عملکرد روز"
+              className="goalView"
+              onClick={() => toggle(!single)}
+              aria-label={single ? "نمای هفته" : "نمای روز"}
+              title={single ? "نمای هفته" : "نمای روز"}
             >
-              <GraphUpIcon />
-              <span>
-                {load.count
-                  ? [
-                      load.minutes && fa(load.minutes) + " دقیقه",
-                      load.tests && fa(load.tests) + " تست",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || fa(load.count) + " فعالیت"
-                  : "تحلیل"}
-              </span>
+              {single ? <CalendarIcon /> : <CalendarDateIcon />}
+              <span>{single ? "نمای هفته" : "نمای روز"}</span>
             </button>
             {mobileHistory}
           </div>
@@ -337,14 +334,6 @@ export function Goals({
         {compact && calendar && (
           <Sheet title="روز و هفته" close={() => setCalendar(false)}>
             {weekTools}
-            <button
-              onClick={() => {
-                toggle(!single);
-                setCalendar(false);
-              }}
-            >
-              {single ? "نمای هفته" : "تک‌روز"}
-            </button>
             <button
               onClick={() => {
                 setCalendar(false);
@@ -385,6 +374,22 @@ export function Goals({
             </button>
           ))}
         </div>
+        {!compact && (
+          <div className="railTotals">
+            <strong>جمع هفته</strong>
+            <span>
+              <ClockCircleIcon />
+              {fa(week.minutes)} دقیقه
+            </span>
+            <span>
+              <ListCheckIcon />
+              {fa(week.tests)} تست
+            </span>
+            {!!week.unknown && (
+              <small>{fa(week.unknown)} فعالیت بدون زمان</small>
+            )}
+          </div>
+        )}
       </div>
       {compact ? (
         load.capacity > 0 &&
@@ -431,10 +436,14 @@ export function Goals({
                     closeMenu();
                   }}
                 >
-                  {single ? "نمای هفته" : "تک‌روز"}
+                  {single ? <CalendarIcon /> : <CalendarDateIcon />}
+                  {single ? "نمای هفته" : "نمای روز"}
                 </button>
                 <details>
-                  <summary>عملیات روز</summary>
+                  <summary>
+                    <CalendarIcon />
+                    عملیات روز
+                  </summary>
                   {dayActions}
                 </details>
               </>,
@@ -538,12 +547,21 @@ export function Goals({
                               />
                             </label>
                           )}
+                          {!selected.length && (
+                            <span className="goalNumber" aria-hidden="true">
+                              {text.trim() ? fa(i + 1) : <AddCircleIcon />}
+                            </span>
+                          )}
                           <textarea
                             rows={1}
                             id={i === 0 ? "goals-" + d : undefined}
                             data-goal={id}
                             aria-label={"هدف " + fa(i + 1) + " " + label}
-                            placeholder="افزودن هدف جدید…"
+                            placeholder={
+                              compact && single && !list.length
+                                ? "اولین هدف این روز رو بنویس…"
+                                : "افزودن هدف…"
+                            }
                             value={text}
                             onFocus={() => {
                               select(d);
@@ -720,6 +738,36 @@ export function Goals({
           </div>
         );
       })}
+      {compact && (
+        <button
+          className="goalDigest"
+          onClick={analyze}
+          title="تحلیل و عملکرد روز"
+        >
+          <span className="sr-only">تحلیل و عملکرد روز</span>
+          {!single && <strong>{date(day).caption.split(" ")[0]}</strong>}
+          <span>
+            <ClockCircleIcon />
+            {fa(load.minutes)}
+            {load.capacity > 0 && " از " + fa(load.capacity)} دقیقه
+          </span>
+          <span>
+            <ListCheckIcon />
+            {fa(load.tests)} تست
+          </span>
+          <GraphUpIcon aria-hidden="true" />
+          {load.capacity > 0 && (
+            <i aria-hidden="true">
+              <i
+                style={{
+                  width:
+                    Math.min(100, (load.minutes * 100) / load.capacity) + "%",
+                }}
+              />
+            </i>
+          )}
+        </button>
+      )}
       {!compact && (
         <p className="goalHelp">
           با Enter هدف بعدی را بنویس یا چند خط را یک‌جا بچسبان.

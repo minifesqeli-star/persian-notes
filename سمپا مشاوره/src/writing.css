@@ -1,0 +1,650 @@
+/* The writer must also fit alongside a pinned tools drawer. */
+.desk .planStudio {
+  container: writer / inline-size;
+  --mist: color-mix(in srgb, var(--soft) 42%, var(--card));
+}
+.desk .planStudio .writingBar .planHeader {
+  padding: 12px 20px;
+}
+.planIdentity > div [role="status"]::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.planIdentity .phoneStudent strong {
+  color: var(--ink);
+}
+.desk .planStudio .writingBar .planActions button {
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 12px;
+  padding-inline: 12px;
+  font-size: 0.88rem;
+  color: var(--ink);
+  box-shadow: none;
+}
+.desk .planStudio .writingBar .planActions button[aria-label="عملیات بیشتر"] {
+  border: none;
+  padding: 0;
+}
+.desk .planStudio .writingBar .planActions .toolTrigger {
+  color: var(--accent);
+  background: var(--soft);
+}
+.desk .planStudio .writingBar .planActions .publishPlan {
+  color: white;
+  background: var(--brand);
+  padding-inline: 17px;
+}
+.planActions .publishPlan svg {
+  color: var(--lime);
+}
+.desk
+  .planStudio
+  .writingBar
+  .planActions
+  button:is([aria-expanded="true"], [aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+.desk .planStudio .writingBar .planActions button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.desk .planStudio .writingBar .planActions .publishPlan:hover {
+  background: var(--action);
+  color: white;
+}
+.desk .planStudio .writingBar .planTools {
+  padding: 8px 16px;
+  gap: 6px;
+}
+.desk .planStudio .writingBar .planSummary .dayLoad {
+  background: none;
+  line-height: 1.55;
+}
+.desk .planStudio .writingBar .modeSwitch {
+  flex-wrap: nowrap;
+}
+.desk .planStudio .writingBar .modeSwitch button {
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 0.86rem;
+}
+.desk .planStudio .modeSwitch button svg {
+  width: 18px;
+  height: 18px;
+}
+.desk .planStudio .planTools > button:not(:disabled) {
+  color: var(--accent);
+}
+@container writer (width < 950px) {
+  .desk .writingBar .planActions .planUtilities button:not(.toolTrigger) span {
+    display: none;
+  }
+  .desk .planStudio .writingBar .planActions button {
+    padding-inline: 8px;
+  }
+  .desk .planStudio .writingBar .modeSwitch button {
+    padding-inline: 9px;
+  }
+}
+@container writer (width < 795px) {
+  .desk .writingBar .planActions button span,
+  .desk .writingBar .modeSwitch svg,
+  .desk .writingBar .planActions .publishPlan svg {
+    display: none;
+  }
+  .desk .planStudio .writingBar .planHeader {
+    padding: 8px 10px;
+  }
+  .desk .planStudio .writingBar .planTools {
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .desk .planStudio .writingBar .planActions {
+    gap: 3px;
+  }
+  .desk .planStudio .writingBar .planSummary .dayLoad {
+    gap: 2px 6px;
+    font-size: 0.8rem;
+  }
+}
+@container writer (width < 590px) {
+  .desk .planStudio .writingBar .planActions button {
+    min-width: 36px;
+    padding: 4px;
+  }
+  .desk .planStudio .writingBar .planActions .publishPlan {
+    padding: 6px 8px;
+  }
+  .desk .planStudio .writingBar .planTools > button {
+    min-width: 36px;
+  }
+  .desk .planStudio .writingBar .planSummary .loadDate {
+    display: none;
+  }
+  .desk .planStudio .planIdentity > div span:first-child {
+    display: none;
+  }
+}
+/* One continuous sheet, with stable columns while editing and reordering. */
+.desk .planStudio .goalDesk .goalEntry {
+  align-items: flex-start;
+  gap: 3px;
+}
+.goalEntry .goalNumber {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 25px;
+  margin-block-start: 12px;
+  border-radius: 9px;
+  background: var(--soft);
+  font-size: 0.82rem;
+  font-weight: bold;
+  color: var(--accent);
+}
+.goalBlock:focus-within .goalNumber {
+  background: var(--brand);
+  color: var(--lime);
+}
+.goalEntry .goalNumber:has(svg) {
+  background: none;
+  color: var(--muted);
+}
+.desk .planStudio .goalDesk .goalEntry textarea {
+  margin: 0;
+  line-height: 1.85;
+  border-radius: 10px;
+}
+.desk .planStudio .goalDesk .goalEntry button[draggable] {
+  margin-block-start: 2px;
+  color: var(--muted);
+  padding: 0;
+  flex: none;
+}
+.desk .planStudio .goalDesk .goalEntry button[draggable]:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.desk .planStudio .goalDesk .planDay:not(.dropping) {
+  scroll-margin-block: 110px 72px;
+}
+.desk .planStudio .goalDesk .planDay.chosen:not(:only-child) {
+  box-shadow: inset -3px 0 var(--violet);
+}
+.desk .planStudio .goalDesk.singleDay .planDay.chosen {
+  box-shadow: none;
+  background: var(--card);
+}
+.desk .planStudio .goalDesk .goalStack .addGoal {
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 3px;
+  font-size: 0.86rem;
+  margin: 0;
+}
+.desk .planStudio .goalDesk .weekRail button[aria-pressed="true"] {
+  background: var(--brand);
+  color: white;
+}
+.desk .planStudio .goalDesk .weekRail button[aria-pressed="true"] b {
+  color: var(--lime);
+}
+.desk .planStudio:not(.compactPlanner) .calendarPanel {
+  padding-top: 12px;
+  top: 14px;
+}
+.desk .planStudio:not(.compactPlanner) .calendarPanel .weekRail button {
+  gap: 4px 10px;
+  border-radius: 12px;
+}
+.desk .planStudio:not(.compactPlanner) .calendarPanel .weekRail b {
+  font-size: 1.08rem;
+}
+.desk .planStudio:not(.compactPlanner) .calendarPanel .weekRail span {
+  font-size: 0.87rem;
+}
+.desk .planStudio:not(.compactPlanner) .goalDesk .weekPicker {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mist);
+}
+.desk .planStudio:not(.compactPlanner) .goalDesk .weekPicker:hover {
+  background: var(--soft);
+}
+.desk .planStudio:not(.compactPlanner) .goalDesk .planDay:first-of-type {
+  border-top: none;
+}
+.desk .planStudio:not(.compactPlanner) .goalDesk .planDay.chosen {
+  background: color-mix(in srgb, var(--soft) 28%, var(--card));
+}
+.railTotals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 4px;
+  margin: 4px 14px 0;
+  border-top: 1px solid var(--line);
+  gap: 5px 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.railTotals strong {
+  flex-basis: 100%;
+  color: var(--ink);
+}
+.railTotals span,
+.goalDigest span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.planStudio .goalDesk .railTotals svg,
+.desk .planStudio .goalDigest span svg {
+  width: 16px;
+  height: 16px;
+  color: var(--violet);
+}
+.desk .planStudio.compactPlanner .goalDesk .phoneDate {
+  padding: 5px 12px;
+  gap: 4px;
+}
+.desk .planStudio.compactPlanner .goalDesk .phoneDate .goalView {
+  margin-inline-start: auto;
+  color: var(--accent);
+  font-size: 0.83rem;
+}
+.desk .compactPlanner .goalDesk .weekRail button {
+  border-radius: 13px;
+}
+.desk .compactPlanner .goalDesk .weekRail button span,
+.desk .compactPlanner .goalDesk .weekRail button span::first-letter {
+  font-size: clamp(0.65rem, 2.95cqw, 0.83rem);
+}
+.desk .planStudio .goalDesk .goalDigest {
+  display: flex;
+  justify-content: start;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  gap: 8px 18px;
+  border-radius: 0 0 18px 18px;
+  background: var(--mist);
+  color: var(--ink);
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.goalDigest > svg {
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+.goalDigest i {
+  display: block;
+  border-radius: 10px;
+  height: 4px;
+}
+.goalDigest > i {
+  flex: 1 1 100%;
+  background: var(--line);
+}
+.goalDigest > i i {
+  background: var(--accent);
+}
+.desk .planStudio.compactPlanner .phoneTop button.phonePublish {
+  background: var(--brand);
+  color: white;
+}
+.desk .planStudio.compactPlanner .phoneTop button.phonePublish:hover {
+  background: var(--action);
+}
+@media (max-width: 760px) {
+  .desk .planStudio.compactPlanner .phoneTop {
+    padding-block: 10px;
+  }
+  .desk .planStudio.compactPlanner .phoneTop .phoneSave {
+    bottom: 4px;
+    font-size: 0.72rem;
+    inset-inline-start: 11px;
+  }
+  .desk .planStudio .goalDesk .goalEntry {
+    gap: 4px;
+  }
+  .desk .planStudio .goalDesk .goalEntry textarea {
+    padding-inline: 5px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .goalEntry button[draggable] {
+    min-width: 38px;
+    width: 38px;
+  }
+  .desk .planStudio .goalDesk .goalNumber {
+    flex-basis: 22px;
+    height: 22px;
+    font-size: 0.76rem;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .phoneDate {
+    padding: 4px 7px;
+  }
+}
+@container writer (width < 440px) {
+  .goalView span {
+    display: none;
+  }
+  .desk .planStudio .goalDesk .goalDigest {
+    gap: 8px 10px;
+    font-size: 0.8rem;
+    padding: 12px;
+  }
+}
+@container writer (width < 330px) {
+  .desk .planStudio.compactPlanner .goalDesk .phoneDate {
+    gap: 0;
+    padding: 2px 5px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .phoneDate button {
+    font-size: 0.86rem;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .phoneDate .mobileHistory {
+    margin: 0;
+  }
+  .desk .planStudio .goalDesk .goalEntry {
+    padding-block: 2px;
+  }
+}
+/* The schedule reads as one table. Keep the time column and the bulk-selection
+   targets independent from the edit button in both day and grid mode. */
+.desk .planStudio .studioGrid .tableBox:has(.sheet:not(.preview)) {
+  border: 0;
+  border-radius: 0 0 18px 18px;
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) {
+  padding: 0;
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) table {
+  border-spacing: 0;
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) :is(td, th) {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin: 0;
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) th {
+  background: var(--mist);
+  color: var(--ink);
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) th small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) .focusDay th {
+  background: var(--brand);
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) .focusDay th button,
+.desk .planStudio .studioGrid .sheet:not(.preview) .focusDay th small {
+  color: white;
+}
+.desk .planStudio .studioGrid.grid .sheet:not(.preview) td {
+  border-inline-start: 1px solid var(--line);
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) td:not(.busy, .chosen) {
+  background: var(--card);
+}
+.desk
+  .planStudio
+  .studioGrid
+  .sheet:not(.preview)
+  td:not(.chosen, .busy):is(:hover, :focus-within) {
+  background: var(--mist);
+}
+.desk .planStudio .studioGrid .sheet:not(.preview) td.chosen {
+  background: var(--soft);
+  outline-offset: -2px;
+}
+.desk .planStudio .sheet td input[type="checkbox"],
+.desk .goalEntry .multiCheck input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 24px !important;
+  height: 24px !important;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  border: none;
+}
+.desk .planStudio .sheet td input[type="checkbox"]::before,
+.desk .goalEntry .multiCheck input[type="checkbox"]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 55%, var(--line));
+}
+.desk .planStudio .sheet td input[type="checkbox"]:checked::before,
+.desk .goalEntry .multiCheck input[type="checkbox"]:checked::before {
+  background: var(--action);
+  border-color: var(--action);
+}
+.desk .planStudio .sheet td input[type="checkbox"]:checked::after,
+.desk .goalEntry .multiCheck input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  justify-self: center;
+  align-self: center;
+  width: 4px;
+  height: 8px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.desk .planStudio .goalEntry .multiCheck input {
+  position: relative;
+}
+.desk .planStudio .sheet td button b svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.desk .planStudio .sheet td :is(.phoneTime, .customTime) {
+  font-variant-numeric: tabular-nums;
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) tr.focusDay th {
+  background: var(--mist);
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) tr.focusDay th button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  padding: 4px;
+  justify-content: center;
+  min-height: 40px;
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) tr.focusDay th small {
+  color: var(--muted);
+}
+.desk
+  .planStudio
+  .studioGrid.daily
+  .sheet:not(.preview)
+  td:has(.goalPreview:empty) {
+  display: none;
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) td {
+  width: 100%;
+  max-width: none;
+  padding: 6px 12px;
+}
+.desk .planStudio .studioGrid.daily .sheet td input[type="checkbox"] {
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  margin: 0;
+}
+.desk .planStudio .studioGrid.daily .sheet td button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 8px 4px 8px 34px;
+  min-height: 54px;
+}
+.desk .planStudio .studioGrid.daily .sheet .goalPreview {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  padding: 8px 4px;
+  font-size: 0.88rem;
+}
+.desk .planStudio .studioGrid.daily .sheet .goalPreview span {
+  display: block;
+}
+.desk .planStudio.compactPlanner .studioControls {
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+.desk .compactPlanner .studioControls .partDate {
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.desk .compactPlanner .partDate > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.desk .compactPlanner .partDate > button {
+  gap: 6px;
+  font-size: 0.86rem;
+}
+.desk .compactPlanner .partDate > button svg {
+  width: 19px;
+  height: 19px;
+}
+@container writer (width < 540px) {
+  .desk .compactPlanner .partDate > svg {
+    display: none;
+  }
+  .desk .compactPlanner .studioControls .partDate button {
+    font-size: 0;
+    gap: 0;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .desk .compactPlanner .partDate > button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .desk .compactPlanner .studioControls .mobileHistory {
+    margin: 0;
+  }
+}
+body
+  .workDrawer
+  .planCommands
+  :is(
+    .goalMenu > button,
+    .goalMenu summary,
+    button:has(> svg):not(.studioBar *)
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  border-radius: 12px;
+  padding: 9px 14px;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+body
+  .workDrawer
+  .planCommands
+  :is(.goalMenu > button, .goalMenu summary, button:has(> svg)):hover {
+  background: var(--soft);
+}
+.planCommands svg {
+  color: var(--accent);
+}
+.planCommands .goalMenu details {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 8px;
+}
+.planCommands .goalMenu details summary:after {
+  margin-inline-start: auto;
+}
+
+.desk .compactPlanner .goalDesk .weekRail button span {
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.desk
+  .planStudio.compactPlanner
+  .studioGrid.daily
+  .sheet:not(.preview)
+  tr.focusDay
+  th {
+  display: none;
+}
+.desk .planStudio.compactPlanner .studioControls {
+  border-radius: 0;
+}
+.desk .compactPlanner .studioControls .partDate button {
+  color: var(--accent);
+}
+.desk .compactPlanner .studioControls .partDate select {
+  padding-inline-end: 24px;
+  text-overflow: ellipsis;
+}
+.desk .planStudio .goalDigest .sr-only {
+  display: block;
+}
+@container writer (width < 330px) {
+  .desk .compactPlanner .goalDesk .weekRail button span,
+  .desk .compactPlanner .goalDesk .weekRail button span::first-letter {
+    font-size: 0.61rem;
+  }
+  .desk .planStudio.compactPlanner .studioControls {
+    gap: 0;
+    padding: 6px 5px;
+  }
+  .desk .compactPlanner .studioControls .partDate select {
+    font-size: 0.76rem;
+  }
+}
+
+@supports (appearance: base-select) {
+  .desk .compactPlanner .studioControls .partDate select {
+    padding-inline-end: 5px;
+  }
+}
+.desk
+  .compactPlanner
+  .phoneTop:has(.phoneTools:disabled)
+  :is(.tabletShortcuts, .phoneTools) {
+  display: none;
+}
+@media (forced-colors: active) {
+  .desk .planStudio .sheet td input[type="checkbox"],
+  .desk .goalEntry .multiCheck input[type="checkbox"] {
+    appearance: auto;
+  }
+}

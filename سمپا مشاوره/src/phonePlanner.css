@@ -136,14 +136,6 @@
     gap: 4px;
     font-size: 0.96rem;
   }
-  .desk .planStudio .goalDesk .phoneDate .phoneTotal {
-    font-size: 0.82rem;
-    font-weight: 400;
-    color: var(--muted);
-  }
-  .phoneDate .phoneTotal svg {
-    color: var(--violet);
-  }
   .desk .planStudio .goalDesk .weekRail {
     gap: 0;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -448,9 +440,6 @@ body .phoneSheet button,
   .desk .compactPlanner .phoneDate {
     padding: 7px 16px 3px;
   }
-  .desk .compactPlanner .goalDesk .phoneDate .phoneTotal {
-    font-size: 0.9rem;
-  }
   .desk .planStudio.compactPlanner .goalDesk .weekRail {
     gap: 6px;
     padding: 0 14px 14px;
@@ -528,23 +517,11 @@ body .phoneSheet button,
   .desk .compactPlanner .mobileHistory button:disabled {
     opacity: 0.42;
   }
-  .phoneDate .phoneTotal {
-    margin-inline-start: auto;
-  }
   .desk .compactPlanner .partDate button {
     padding-inline: 6px;
   }
   .desk .compactPlanner .partDate select {
     padding-inline: 5px;
-  }
-}
-@media (max-width: 424px) {
-  .phoneDate .phoneTotal span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 .phoneSheet .menuOutput {

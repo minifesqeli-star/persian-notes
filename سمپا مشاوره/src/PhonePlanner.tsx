@@ -9,6 +9,7 @@ import {
   MaximizeIcon,
   SettingsIcon,
   WidgetIcon,
+  PenNewSquareIcon,
   UndoRightIcon,
   UndoLeftIcon,
   CalendarIcon,
@@ -141,7 +142,8 @@ export function PhoneTop({
           aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
           onClick={() => run("preview")}
         >
-          <EyeIcon />
+          {preview ? <PenNewSquareIcon /> : <EyeIcon />}
+          <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
         </button>
       )}
       <button
@@ -153,6 +155,7 @@ export function PhoneTop({
         onClick={() => run("ابزارها")}
       >
         <WidgetIcon />
+        <span>ابزارها</span>
       </button>
       <button className="phonePublish" onClick={publish}>
         انتشار
@@ -172,17 +175,17 @@ export function PhoneTop({
       {sheet && (
         <Sheet title={sheet} close={close}>
           <>
-            <button className="menuPreview" onClick={() => run("preview")}>
-              <EyeIcon />
-              {preview ? "بازگشت به ویرایش" : "پیش‌نمایش"}
-            </button>
+            {phone && (
+              <button className="menuPreview" onClick={() => run("preview")}>
+                {preview ? <PenNewSquareIcon /> : <EyeIcon />}
+                {preview ? "بازگشت به ویرایش" : "پیش‌نمایش"}
+              </button>
+            )}
             {!preview && (
               <>
                 <button onClick={() => run("mode")}>
                   <CalendarIcon />
-                  {mode === "goals"
-                    ? "پارت‌بندی و نمای حرفه‌ای"
-                    : "بازگشت به اهداف روزانه"}
+                  {mode === "goals" ? "پارت‌بندی" : "بازگشت به اهداف روزانه"}
                 </button>
                 {dayView && mode !== "goals" && (
                   <button onClick={() => run("نما و عملیات روز")}>
@@ -192,40 +195,18 @@ export function PhoneTop({
                 )}
                 {phone && (
                   <>
-                    <button onClick={() => run("ابزارها")}>
-                      <WidgetIcon />
-                      ابزارها
-                    </button>
-                    <button
-                      disabled={!undo}
-                      onClick={() => {
-                        close();
-                        undo?.();
-                      }}
-                    >
-                      <UndoRightIcon />
-                      واگرد
-                    </button>
-                    <button
-                      disabled={!redo}
-                      onClick={() => {
-                        close();
-                        redo?.();
-                      }}
-                    >
-                      <UndoLeftIcon />
-                      بازانجام
+                    {mode !== "goals" && (
+                      <button onClick={() => run("analysis")}>
+                        <GraphUpIcon />
+                        تحلیل و عملکرد
+                      </button>
+                    )}
+                    <button onClick={() => run("focus")}>
+                      <MaximizeIcon />
+                      {focus ? "خروج از تمرکز" : "حالت تمرکز"}
                     </button>
                   </>
                 )}
-                <button onClick={() => run("analysis")}>
-                  <GraphUpIcon />
-                  تحلیل و عملکرد
-                </button>
-                <button onClick={() => run("focus")}>
-                  <MaximizeIcon />
-                  {focus ? "خروج از تمرکز" : "حالت تمرکز"}
-                </button>
               </>
             )}
             <div className="menuOutput">

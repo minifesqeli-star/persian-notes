@@ -12,6 +12,12 @@ import { PlanningEvidence } from "./PlanningEvidence";
 import { insertGoals } from "../goalEditing";
 import {
   MenuDotsIcon,
+  PenNewSquareIcon,
+  SendSquareIcon,
+  CalendarDateIcon,
+  ListCheckIcon,
+  ClockCircleIcon,
+  LockKeyholeIcon,
   GraphUpIcon,
   MaximizeIcon,
 } from "@solar-icons/react/bold-duotone";
@@ -45,6 +51,7 @@ import {
   EyeIcon,
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
+import "./writing.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -68,6 +75,7 @@ import {
 } from "../plan";
 import { Form, Field, api, fa } from "./ui";
 import { Context } from "./types";
+const localizedTime = (time: string) => time.replace(/[0-9]/g, (n) => fa(+n));
 function download(href: string, name: string) {
   const a = document.createElement("a");
   a.href = href;
@@ -507,6 +515,9 @@ export function Planner({
         >
           <CalendarIcon />
         </button>
+        {compact && view === "daily" && (
+          <button onClick={() => dayCommand("اصلاح تاریخ")}>اصلاح تاریخ</button>
+        )}
         {!compact && selected.length > 0 && (
           <button onClick={() => visit("ویرایش گروهی")}>
             ویرایش گروهی · {fa(selected.length)} انتخاب
@@ -559,6 +570,7 @@ export function Planner({
         aria-label="تنظیم نما و روز"
       >
         <div className="partDate">
+          {compact && <CalendarDateIcon aria-hidden="true" />}
           <select
             aria-label="روز"
             value={day}
@@ -577,7 +589,10 @@ export function Planner({
                   const i = week * 7 + index;
                   return (
                     <option key={i} value={i}>
-                      {d.caption} ·{" "}
+                      {compact && view === "daily"
+                        ? d.caption.split(" ")[0] + " " + stamp(d)
+                        : d.caption}{" "}
+                      ·{" "}
                       {p.blocked.includes(i)
                         ? "تعطیل"
                         : fa(
@@ -595,16 +610,16 @@ export function Planner({
           </select>
           <button
             disabled={p.blocked.includes(day)}
+            aria-label="نوشتن گروهی روز"
+            title="نوشتن گروهی روز"
             onClick={() => dayCommand("نوشتن گروهی روز")}
           >
+            <PenNewSquareIcon />
             {compact ? "نوشتن گروهی" : "نوشتن گروهی روز"}
           </button>
         </div>
-        {!compact && (
-          <details className="partControls" open key={String(compact)}>
-            {dayPanel}
-          </details>
-        )}
+        {compact && phone && mobileHistory}
+        {!compact && <div className="partControls">{dayPanel}</div>}
       </section>
     );
   return (
@@ -674,6 +689,7 @@ export function Planner({
                     onClick={() => togglePanel("تحلیل و عملکرد")}
                   >
                     <GraphUpIcon />
+                    <span>تحلیل</span>
                   </button>
                   <button
                     className="toolTrigger"
@@ -684,6 +700,7 @@ export function Planner({
                     onClick={() => togglePanel("ابزارها")}
                   >
                     <WidgetIcon />
+                    <span>ابزارها</span>
                   </button>
                   <button
                     aria-label={focusMode ? "خروج از تمرکز" : "تمرکز"}
@@ -695,6 +712,7 @@ export function Planner({
                     }}
                   >
                     <MaximizeIcon />
+                    <span>{focusMode ? "خروج از تمرکز" : "تمرکز"}</span>
                   </button>
                 </div>
               )}
@@ -706,13 +724,14 @@ export function Planner({
                   display(!preview);
                 }}
               >
-                <EyeIcon />
+                {preview ? <PenNewSquareIcon /> : <EyeIcon />}
+                <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
               </button>
               <button
                 className="publishPlan"
                 onClick={() => open("انتشار برنامه")}
               >
-                انتشار برنامه
+                <SendSquareIcon /> انتشار برنامه
               </button>
               <button
                 title="عملیات بیشتر"
@@ -739,7 +758,7 @@ export function Planner({
                       setView("goals");
                     }}
                   >
-                    اهداف روزانه
+                    <ListCheckIcon /> اهداف روزانه
                   </button>
                   <button
                     aria-pressed={!goals}
@@ -748,7 +767,7 @@ export function Planner({
                       startParts();
                     }}
                   >
-                    پارت‌بندی
+                    <ClockCircleIcon /> پارت‌بندی
                   </button>
                 </div>
               )}
@@ -905,7 +924,7 @@ export function Planner({
                         <th scope="col" key={i}>
                           پارت {fa(i + 1)}
                           <br />
-                          <bdi>{t.range}</bdi>
+                          <bdi dir="ltr">{localizedTime(t.range)}</bdi>
                         </th>
                       ))}
                     </tr>
@@ -915,13 +934,21 @@ export function Planner({
                       <tr className={day === i ? "focusDay" : ""} key={i}>
                         <th scope="row">
                           <button
+                            title="اصلاح تاریخ"
                             disabled={preview}
                             onClick={() => {
                               select(i);
                               open("اصلاح تاریخ");
                             }}
                           >
-                            {d.caption}
+                            {preview ? (
+                              d.caption
+                            ) : (
+                              <>
+                                <b>{d.caption.split(" ")[0]}</b>{" "}
+                                <small>{stamp(d)}</small>
+                              </>
+                            )}
                           </button>
                         </th>
                         {(preview || !!Object.keys(p.goals || {}).length) && (
@@ -1087,12 +1114,14 @@ export function Planner({
                                     }
                                     dir="ltr"
                                   >
-                                    {t.range}
+                                    {localizedTime(t.range)}
                                   </small>
                                   {c ? (
                                     <>
                                       <b>
-                                        {c.locked ? "🔒 " : ""}
+                                        {c.locked && (
+                                          <LockKeyholeIcon aria-label="قفل شده" />
+                                        )}
                                         {c.subject}
                                       </b>
                                       <small>
@@ -1306,12 +1335,12 @@ export function Planner({
             <div className="dayViewPanel">{dayPanel}</div>
           )}
           {modal === "عملیات بیشتر" && (
-            <div className="dayCommands">
+            <div className="dayCommands planCommands">
               {scheduledNotice}
               {preview && (
                 <>
                   <button onClick={() => visit("نمای دانش‌آموز")}>
-                    نمای دانش‌آموز
+                    <EyeIcon /> نمای دانش‌آموز
                   </button>
                   <button onClick={() => visit("دریافت خروجی")}>
                     دریافت خروجی
@@ -1554,18 +1583,28 @@ export function Planner({
               }}
             >
               <p>
-                هدف‌ها حفظ می‌شوند. فقط اگر ساعت‌بندی می‌خواهی، تعداد و مدت را
-                انتخاب کن.
+                هدف‌ها حفظ می‌شن. بعداً می‌تونی زمان هر پارت رو جداگانه تغییر
+                بدی.
               </p>
               <label>
                 تعداد پارت در روز
-                <input name="n" type="number" min={1} max={14} required />
+                <input
+                  name="n"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="مثلاً ۴"
+                  min={1}
+                  max={14}
+                  required
+                />
               </label>
               <label>
                 مدت هر پارت به دقیقه
                 <input
                   name="minutes"
                   type="number"
+                  inputMode="numeric"
+                  placeholder="مثلاً ۶۰"
                   min={1}
                   max={360}
                   required
@@ -1958,9 +1997,9 @@ export function Planner({
 }
 function PartDetails({ current, books }: { current: Cell; books: string[] }) {
   const [offsets, setOffsets] = useState<number[]>(current.offsets || []);
-  const reviewDays = Array.from(
-    new Set([1, 3, 7, 14, 30, ...offsets]),
-  ).sort((a, b) => a - b);
+  const reviewDays = Array.from(new Set([1, 3, 7, 14, 30, ...offsets])).sort(
+    (a, b) => a - b,
+  );
   const priorities = ["ضروری", "زیاد", "متوسط", "کم"];
   const difficulties = ["آسان", "متوسط", "سخت"];
   function toggle(n: number) {
