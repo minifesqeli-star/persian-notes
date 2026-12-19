@@ -233,3 +233,96 @@
     min-width: 0;
   }
 }
+
+.desk.mentorDesk .body aside .navStudent {
+  display: grid;
+  position: relative;
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  margin: 0 0 6px;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.desk.mentorDesk .body aside .navStudent:hover,
+.desk.mentorDesk .body aside .navStudent:focus-within {
+  background: var(--soft);
+}
+.navStudent:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.navStudentAvatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--lime);
+  background: var(--shade);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.navStudentInfo {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.navStudentInfo > * {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.navStudentInfo small {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.navStudent > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.navStudent:has(select:open) > svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.desk .body aside .navStudent select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  forced-color-adjust: none;
+}
+.navStudent select::picker-icon {
+  display: none;
+}
+.navStudent select::picker(select) {
+  min-inline-size: min(max(250px, anchor-size(width)), calc(100vw - 24px));
+}
+@media (max-width: 900px) {
+  .desk.mentorDesk .body aside .navStudent {
+    margin: 0;
+    padding: 7px 10px;
+    background: var(--card);
+  }
+  .navStudentInfo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .navStudentInfo small {
+    flex-shrink: 0;
+    max-width: 48%;
+  }
+}

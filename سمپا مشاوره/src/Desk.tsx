@@ -16,6 +16,7 @@ import {
   CheckCircleIcon,
   BookBookmarkIcon,
   SendSquareIcon,
+  AltArrowDownIcon,
   AltArrowRightIcon,
   AltArrowLeftIcon,
 } from "@solar-icons/react/bold-duotone";
@@ -266,9 +267,17 @@ export default function Desk() {
         <aside aria-label="منوی پنل">
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach && s && page !== "دانش‌آموزان" && page !== "برنامه" && (
-            <label>
-              دانش‌آموز
+            <label className="navStudent">
+              <span className="navStudentAvatar" aria-hidden="true">
+                {s.name.trim().slice(0, 1) || <UserRoundedIcon />}
+              </span>
+              <span className="navStudentInfo" aria-hidden="true">
+                <strong>{s.name}</strong>
+                <small>{s.grade}</small>
+              </span>
+              <AltArrowDownIcon aria-hidden="true" />
               <select
+                title={s.name + " · " + s.grade}
                 aria-label="دانش‌آموز"
                 value={s.student}
                 onChange={(e) => pick(e.target.value)}
