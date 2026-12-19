@@ -8,19 +8,6 @@
   flex: 1;
   min-width: 0;
 }
-.studioSide {
-  flex: 0 0 230px;
-  max-height: 70vh;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  padding: 14px;
-  border-inline-start: 3px solid var(--accent);
-  background: var(--card);
-  border-radius: 14px;
-}
-.studioSide p {
-  margin: 6px 0 16px;
-}
 .studioBar,
 .studioDays {
   display: flex;
@@ -108,10 +95,6 @@
   .studioGrid > * {
     width: 100%;
     flex: auto;
-  }
-  .studioSide {
-    flex-basis: auto;
-    max-height: 40vh;
   }
 }
 @media (max-width: 760px) {
@@ -439,35 +422,6 @@
 .planDay {
   scroll-margin-block: 150px 100px;
 }
-.desk .planStudio .planMore {
-  padding: 0;
-  border: none;
-  margin: 0;
-  position: relative;
-}
-.planMore summary {
-  cursor: pointer;
-  list-style: none;
-}
-.planMore summary::after,
-.planMore summary::-webkit-details-marker {
-  display: none;
-}
-.planMore > div {
-  position: absolute;
-  inset-inline-end: 0;
-  top: 100%;
-  width: min(220px, 70vw);
-  background: var(--card);
-  box-shadow: 0 10px 24px #25173220;
-  border: 1px solid var(--line);
-  padding: 6px;
-  border-radius: 12px;
-}
-.desk .planStudio .planMore button {
-  width: 100%;
-  justify-content: flex-start;
-}
 .weekTools,
 .goalHeading {
   justify-content: space-between;
@@ -612,22 +566,6 @@
   margin: 18px 0 4px;
 }
 @media (min-width: 1120px) {
-  .desk .planStudio.withEvidence {
-    grid-template-columns: minmax(0, 1fr) 276px;
-  }
-  .withEvidence > * {
-    grid-column: 1;
-  }
-  .withEvidence :is(.planTools, .planHeader) {
-    grid-column: 1/-1;
-  }
-  .withEvidence .planningEvidence {
-    grid-column: 2;
-    grid-row: 3 / span 12;
-    position: sticky;
-    top: 108px;
-    max-height: calc(100dvh - 128px);
-  }
   .desk:has(.planStudio) .body > aside button {
     font-size: 0.95rem;
     min-height: 44px;
@@ -723,9 +661,6 @@
 }
 .desk .planStudio.studioFocus .planTools {
   padding-block: 0;
-}
-.desk .planStudio .planMore summary {
-  padding: 0;
 }
 @media (max-width: 760px) {
   .planStudio .weekRail button small {

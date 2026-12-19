@@ -23,7 +23,7 @@ export function Templates({
   const [candidate, set] = useState<Plan>(),
     [msg, tell] = useState("");
   return (
-    <details>
+    <details open>
       <summary>کتابخانه قالب‌های شخصی و مجموعه</summary>
       <Form
         label="ذخیره در کتابخانه"

@@ -37,7 +37,7 @@ export function Assistant({
       error = (e as Error).message;
     }
   return (
-    <details>
+    <details open>
       <summary>دستیار برنامه‌ساز · پیشنهاد و بازبینی</summary>
       <p>
         با رضایت دانش‌آموز، درس، مبحث، زمان‌ها و عملکرد درسی برای تحلیل ارسال

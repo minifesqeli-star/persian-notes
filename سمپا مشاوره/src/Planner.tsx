@@ -1,11 +1,5 @@
 import "./widePlanner.css";
-import {
-  StudentPicker,
-  PhoneTop,
-  Sheet,
-  usePhone,
-  type Picker,
-} from "./PhonePlanner";
+import { StudentPicker, PhoneTop, usePhone, type Picker } from "./PhonePlanner";
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
@@ -34,7 +28,7 @@ import { Batch } from "./Batch";
 import { rectangle, lockedChange } from "../editing";
 import "./studio.css";
 import "./coachTools.css";
-import { TaskPage } from "./Navigation";
+import { PlannerDrawer, ToolIndex } from "./PlannerDrawer";
 import { askUser, inform } from "./Prompt";
 import {
   SettingsIcon,
@@ -91,26 +85,58 @@ export function Planner({
     data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
   );
   const [day, select] = useState(0),
-    [key, edit] = useState(""),
-    [modal, open] = useState(""),
+    [key, setKey] = useState(""),
+    [modal, showPanel] = useState(""),
+    [panelStack, navigate] = useState<string[]>([]),
+    [query, search] = useState(""),
+    [ignored, ignore] = useState<string[]>([]),
     [status, statusText] = useState(""),
     [preview, display] = useState(false),
     [selected, choose] = useState<string[]>([]),
     [clip, copy] = useState<Cell>();
   const [view, setView] = useState(() =>
-      !p.parts.length || Object.keys(p.goals || {}).length
-        ? "goals"
-        : innerWidth < 1120
-          ? "daily"
-          : "grid",
-    ),
-    [side, panel] = useState("");
+    !p.parts.length || Object.keys(p.goals || {}).length
+      ? "goals"
+      : innerWidth < 1120
+        ? "daily"
+        : "grid",
+  );
   const [conversion, convertGoal] = useState<{
     d: number;
     id: string;
     text: string;
   }>();
-  const [evidence, setEvidence] = useState(false);
+  function edit(id: string) {
+    open("");
+    setKey(id);
+  }
+  function open(id: string) {
+    navigate([]);
+    search("");
+    showPanel(id);
+  }
+  function visit(id: string) {
+    navigate([...panelStack, modal]);
+    showPanel(id);
+  }
+  function back() {
+    showPanel(panelStack.at(-1) || "");
+    navigate(panelStack.slice(0, -1));
+  }
+  const reference = [
+    "ابزارها",
+    "تحلیل و عملکرد",
+    "پرونده",
+    "حجم مطالعه",
+    "کنترل برنامه",
+  ].includes(modal);
+  function togglePanel(title: string) {
+    open(title === modal ? "" : title);
+  }
+  const evidence = modal === "تحلیل و عملکرد";
+  function analyze() {
+    open("تحلیل و عملکرد");
+  }
   const [focusMode, focus] = useState(false);
   const hold = useRef<number>(),
     held = useRef(false);
@@ -167,7 +193,7 @@ export function Planner({
         throw Error("هفته دوم دارای هدف است");
       schema.parse(next);
     } catch (e) {
-      notify(
+      (key || modal ? inform : notify)(
         e instanceof Error && e.name === "Error"
           ? e.message
           : "اطلاعات پارت معتبر نیست",
@@ -181,14 +207,22 @@ export function Planner({
     return true;
   }
   function replace(v: Plan) {
-    change((x) => {
-      delete x.days;
-      delete x.goals;
-      Object.assign(x, v);
-    });
-    select(0);
+    if (
+      !change((x) => {
+        delete x.days;
+        delete x.goals;
+        Object.assign(x, v);
+      })
+    )
+      return false;
+    select(Math.min(day, v.weeksCount * 7 - 1));
     choose([]);
+    return true;
   }
+  function applyPlan(v: Plan) {
+    if (replace(v)) open("");
+  }
+  const shared = { p, day, capacity: s.dailyMinutes || 0, apply: applyPlan };
   function move(a: Plan[], b: Plan[]) {
     const v = a.pop();
     if (v) {
@@ -266,9 +300,20 @@ export function Planner({
   );
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (e.isComposing || document.querySelector("dialog:modal")) return;
+      if (
+        !preview &&
+        !e.altKey &&
+        (e.metaKey || e.ctrlKey) &&
+        e.code === "KeyK"
+      ) {
+        e.preventDefault();
+        if (!e.repeat) togglePanel("ابزارها");
+        return;
+      }
       if (
         preview ||
-        modal ||
+        (modal && !reference) ||
         key ||
         e.altKey ||
         !(e.metaKey || e.ctrlKey) ||
@@ -302,25 +347,32 @@ export function Planner({
     .split(/[،,\n]/)
     .map((t) => t.trim())
     .filter(Boolean);
+  const [helper, assist] = useState("");
   const [parsed, fill] = useState<Cell>();
   useEffect(() => {
-    if (!key) fill(undefined);
+    if (!key) {
+      fill(undefined);
+      assist("");
+    }
   }, [key]);
   const current = parsed || p.cells[key] || cell.parse({});
   function apply(v?: Cell) {
-    change((x) => {
-      for (const k of new Set([...selected, key]))
-        if (v)
-          x.cells[k] = {
-            ...v,
-            chain: v.offsets?.length
-              ? x.cells[k]?.chain || crypto.randomUUID()
-              : undefined,
-          };
-        else delete x.cells[k];
-      if (v?.offsets?.length)
-        x.cells = scheduleReviews(x, s.dailyMinutes || 0).cells;
-    });
+    if (
+      !change((x) => {
+        for (const k of new Set([...selected, key]))
+          if (v)
+            x.cells[k] = {
+              ...v,
+              chain: v.offsets?.length
+                ? x.cells[k]?.chain || crypto.randomUUID()
+                : undefined,
+            };
+          else delete x.cells[k];
+        if (v?.offsets?.length)
+          x.cells = scheduleReviews(x, s.dailyMinutes || 0).cells;
+      })
+    )
+      return;
     edit("");
     choose([]);
   }
@@ -332,7 +384,7 @@ export function Planner({
     });
   }
   function load(v: Plan) {
-    replace({
+    applyPlan({
       ...v,
       meta: { ...v.meta, student: s.name, grade: s.grade, counselor: name },
     });
@@ -368,7 +420,7 @@ export function Planner({
         student={s.student}
         data={data}
         day={dates[day]}
-        close={() => setEvidence(false)}
+        close={() => open("")}
         add={(items) => {
           if (
             change((x) => {
@@ -377,7 +429,7 @@ export function Planner({
           ) {
             setView("goals");
             notify(fa(items.length) + " هدف ثبت شد");
-            if (innerWidth < 1120) setEvidence(false);
+            if (innerWidth < 1120) open("");
           }
         }}
       />
@@ -385,9 +437,9 @@ export function Planner({
   const goals = view === "goals" || !p.parts.length;
   function phoneAction(id: string) {
     if (id === "preview") {
-      setEvidence(false);
+      open("");
       display(!preview);
-    } else if (id === "analysis") setEvidence(true);
+    } else if (id === "analysis") analyze();
     else if (id === "mode") {
       if (goals) startParts();
       else setView("goals");
@@ -398,11 +450,7 @@ export function Planner({
   }
   return (
     <div
-      className={
-        "stack planner planStudio" +
-        (evidence && !preview ? " withEvidence" : "") +
-        (focusMode ? " studioFocus" : "")
-      }
+      className={"stack planner planStudio" + (focusMode ? " studioFocus" : "")}
     >
       {phone ? (
         <PhoneTop
@@ -423,7 +471,7 @@ export function Planner({
           }
         />
       ) : (
-        <>
+        <div className="writingBar">
           <div className="planHeader">
             <div className="planIdentity">
               <h2>
@@ -446,7 +494,12 @@ export function Planner({
               </div>
             </div>
             <div className="planActions">
-              <button onClick={() => display(!preview)}>
+              <button
+                onClick={() => {
+                  open("");
+                  display(!preview);
+                }}
+              >
                 <EyeIcon />
                 {preview ? "ویرایش" : "پیش‌نمایش"}
               </button>
@@ -456,38 +509,14 @@ export function Planner({
               >
                 انتشار برنامه
               </button>
-              <details
-                className="planMore"
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget))
-                    e.currentTarget.open = false;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    e.currentTarget.open = false;
-                    e.currentTarget.querySelector("summary")?.focus();
-                  }
-                }}
+              <button
+                title="عملیات بیشتر"
+                aria-label="عملیات بیشتر"
+                aria-haspopup="dialog"
+                onClick={() => open("عملیات بیشتر")}
               >
-                <summary title="عملیات بیشتر" aria-label="عملیات بیشتر">
-                  <MenuDotsIcon />
-                </summary>
-                <div>
-                  <PdfButton plan={p} />
-                  {preview && (
-                    <>
-                      <button onClick={() => window.print()}>چاپ</button>
-                      <button onClick={png}>تصویر PNG</button>
-                    </>
-                  )}
-                  {!preview && (
-                    <button onClick={() => open("تنظیم برنامه")}>
-                      <SettingsIcon />
-                      تنظیم برنامه
-                    </button>
-                  )}
-                </div>
-              </details>
+                <MenuDotsIcon />
+              </button>
             </div>
           </div>
           {!preview && (
@@ -499,49 +528,48 @@ export function Planner({
                   aria-label="حالت برنامه‌ریزی"
                 >
                   <button
-                    aria-pressed={
-                      !evidence && (view === "goals" || !p.parts.length)
-                    }
+                    aria-pressed={goals}
                     onClick={() => {
-                      setEvidence(false);
+                      open("");
                       setView("goals");
                     }}
                   >
                     اهداف روزانه
                   </button>
                   <button
-                    aria-pressed={
-                      !evidence && view !== "goals" && !!p.parts.length
-                    }
+                    aria-pressed={!goals}
                     onClick={() => {
-                      setEvidence(false);
+                      open("");
                       startParts();
                     }}
                   >
                     پارت‌بندی
                   </button>
-                  <button
-                    aria-pressed={evidence}
-                    onClick={() => setEvidence(!evidence)}
-                  >
-                    <GraphUpIcon />
-                    تحلیل
-                  </button>
                 </div>
               )}
-              {!focusMode && (
-                <>
-                  <button onClick={() => open("ابزارها")}>
-                    <WidgetIcon />
-                    ابزارها
-                  </button>
-                </>
-              )}
+              <button
+                aria-expanded={evidence}
+                onClick={() => togglePanel("تحلیل و عملکرد")}
+              >
+                <GraphUpIcon />
+                تحلیل
+              </button>
+              <button
+                className="toolTrigger"
+                aria-label="ابزارها"
+                aria-expanded={modal === "ابزارها"}
+                aria-keyshortcuts="Control+k Meta+k"
+                title="ابزارها (Ctrl+K)"
+                onClick={() => togglePanel("ابزارها")}
+              >
+                <WidgetIcon />
+                ابزارها <kbd dir="ltr">Ctrl K</kbd>
+              </button>
               <button
                 aria-pressed={focusMode}
                 onClick={() => {
                   focus(!focusMode);
-                  setEvidence(false);
+                  open("");
                 }}
               >
                 <MaximizeIcon />
@@ -565,20 +593,16 @@ export function Planner({
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
-      {analysis &&
-        (phone ? (
-          <Sheet title="تحلیل و عملکرد" close={() => setEvidence(false)}>
-            {analysis}
-          </Sheet>
-        ) : (
-          analysis
-        ))}
       {preview && (
         <>
-          <button onClick={() => open("نمای دانش‌آموز")}>نمای دانش‌آموز</button>
-          <Exports p={p} />
+          <div className="previewActions">
+            <button onClick={() => open("نمای دانش‌آموز")}>
+              نمای دانش‌آموز
+            </button>
+            <button onClick={() => open("دریافت خروجی")}>دریافت خروجی</button>
+          </div>
         </>
       )}
       {data.draft?.due && (
@@ -599,7 +623,7 @@ export function Planner({
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
           phone={phone}
-          analyze={() => setEvidence(true)}
+          analyze={analyze}
           books={books}
           target={s.dailyMinutes || 0}
           convert={(d, id, text) => {
@@ -674,48 +698,10 @@ export function Planner({
               >
                 نوشتن گروهی روز
               </button>
-              <details className="dayOptions">
-                <summary>
-                  <CalendarIcon />
-                  عملیات روز
-                </summary>
-                <div className="row">
-                  {" "}
-                  <button
-                    onClick={() =>
-                      change((x) => {
-                        x.blocked = p.blocked.includes(day)
-                          ? p.blocked.filter((d) => d !== day)
-                          : [...p.blocked, day];
-                      })
-                    }
-                  >
-                    {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
-                  </button>
-                  <button onClick={() => open("زمان و ظرفیت روز")}>
-                    زمان و ظرفیت روز
-                  </button>
-                  <button onClick={() => open("کپی روز")}>کپی روز</button>
-                  {p.weeksCount === 2 && (
-                    <button
-                      onClick={async () => {
-                        if (
-                          await askUser(
-                            "تکرار هفته",
-                            "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
-                            "جایگزینی",
-                          )
-                        )
-                          change((x) => {
-                            for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
-                          });
-                      }}
-                    >
-                      تکرار هفته
-                    </button>
-                  )}
-                </div>
-              </details>
+              <button aria-haspopup="dialog" onClick={() => open("عملیات روز")}>
+                <CalendarIcon />
+                عملیات روز
+              </button>
               {selected.length > 0 && (
                 <button onClick={() => choose([])}>
                   لغو انتخاب ({fa(selected.length)})
@@ -745,8 +731,8 @@ export function Planner({
               {["پرونده", "منابع"].map((t) => (
                 <button
                   key={t}
-                  aria-pressed={side === t}
-                  onClick={() => panel(side === t ? "" : t)}
+                  aria-expanded={modal === t}
+                  onClick={() => togglePanel(t)}
                 >
                   {t}
                 </button>
@@ -781,35 +767,13 @@ export function Planner({
           </div>
         </section>
       )}
-      {!preview && view !== "goals" && !!p.parts.length && (
-        <Batch
-          p={p}
-          keys={selected}
-          change={(f, u) => {
-            change(f, u);
-            choose([]);
-          }}
-        />
+      {!preview && !goals && selected.length > 0 && (
+        <button className="batchShortcut" onClick={() => open("ویرایش گروهی")}>
+          ویرایش گروهی · {fa(selected.length)} انتخاب
+        </button>
       )}
       {(preview || (view !== "goals" && !!p.parts.length)) && (
         <div className={"studioGrid " + (preview ? "" : view)}>
-          {!preview && side === "پرونده" && (
-            <section className="studioSide">
-              <b>
-                {s.name} · {s.grade}
-              </b>
-              <p>{s.goal}</p>هدف روزانه {fa(s.dailyMinutes || 0)} دقیقه
-              <p>{s.availability}</p>
-              {s.subjects?.map((a) => (
-                <p key={a.subject}>
-                  {a.subject} · {a.rating}
-                  <br />
-                  {a.weak}
-                </p>
-              ))}
-              {s.exams}
-            </section>
-          )}
           {!preview && view === "calendar" ? (
             <div className="studioAgenda">
               {dates.map((d, i) => (
@@ -1120,109 +1084,55 @@ export function Planner({
               </div>
             </div>
           )}
-          {!preview && side === "منابع" && (
-            <section className="studioSide">
-              <b>کتاب‌های دانش‌آموز</b>
-              <p>{s.books || s.resources || "ثبت نشده"}</p>
-              <Bank
-                booksForStudent={books}
-                plan={p}
-                rows={data.reports}
-                replace={replace}
-              />
-            </section>
-          )}
         </div>
-      )}
-      {!preview && !!p.parts.length && (
-        <details className="panel loadDetail">
-          <summary>
-            <b>{fa(all.length)} پارت</b> ·{" "}
-            {fa(
-              all
-                .filter((v) => v.categoryId !== "rest")
-                .reduce((a, c) => a + c.duration, 0),
-            )}{" "}
-            دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
-          </summary>
-          <div className="row">
-            {" "}
-            {Array.from(new Set(all.map((v) => v.subject)))
-              .filter(Boolean)
-              .map((sub) => (
-                <small className="tag" key={sub}>
-                  {sub}{" "}
-                  {fa(
-                    all
-                      .filter((v) => v.subject === sub)
-                      .reduce((a, c) => a + c.duration, 0),
-                  )}{" "}
-                  دقیقه
-                </small>
-              ))}
-          </div>
-          <p>
-            تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
-          </p>
-          {Array.from({ length: p.weeksCount }, (_, i) => (
-            <div key={i}>
-              <b>
-                هفته {fa(i + 1)} • {fa(workload(i))} دقیقه
-              </b>
-              {!!s.weekly && (
-                <>
-                  <progress
-                    aria-label={"بار هفته " + fa(i + 1)}
-                    max={s.weekly * 60}
-                    value={workload(i)}
-                  />
-                  <small>
-                    {workload(i) > s.weekly * 60
-                      ? "بیشتر از هدف هفتگی"
-                      : "هدف هفتگی"}{" "}
-                    • {fa(s.weekly)} ساعت
-                  </small>
-                </>
-              )}
-              {previous > 0 && workload(i) > previous * 1.3 && (
-                <p>
-                  حجم برنامه بیش از ۳۰٪ بالاتر از گزارش هفتهٔ اخیر است. کامل بودن
-                  گزارش‌ها را بررسی کن.
-                </p>
-              )}
-            </div>
-          ))}
-          <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
-        </details>
-      )}
-      {!preview && !!p.parts.length && (
-        <Quality
-          p={p}
-          data={data}
-          s={s}
-          jump={(k) => {
-            choose([]);
-            select(+k.split("_")[0]);
-            edit(k);
-          }}
-        />
       )}
       {!!all.length && publishable(p) && (
         <small className="plannerHint">{publishable(p)}</small>
       )}
       {key && (
-        <TaskPage
+        <PlannerDrawer
+          subtitle={
+            s.name +
+            " · " +
+            dates[+key.split("_")[0]].caption +
+            " · پارت " +
+            fa(+key.split("_")[1] + 1)
+          }
           title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
           close={() => edit("")}
         >
-          <Bank
-            booksForStudent={books}
-            plan={p}
-            rows={data.reports}
-            apply={apply}
-          />
-          <Evidence s={s} data={data} subject={current.subject} />
-          <Quick books={books} subjects={subjects} fill={fill} />
+          <div className="partHelpers">
+            <div
+              className="helperSwitch"
+              role="group"
+              aria-label="ابزارهای پارت"
+            >
+              {["ورود سریع", "بانک مباحث", "عملکرد"].map((t) => (
+                <button
+                  key={t}
+                  aria-expanded={helper === t}
+                  onClick={() => assist(helper === t ? "" : t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            {helper === "بانک مباحث" && (
+              <Bank
+                expanded
+                booksForStudent={books}
+                plan={p}
+                rows={data.reports}
+                apply={apply}
+              />
+            )}
+            {helper === "عملکرد" && (
+              <Evidence s={s} data={data} subject={current.subject} />
+            )}
+            {helper === "ورود سریع" && (
+              <Quick books={books} subjects={subjects} fill={fill} />
+            )}
+          </div>
           <Form
             key={JSON.stringify(current)}
             save={async (v) => {
@@ -1280,8 +1190,28 @@ export function Planner({
                 ))}
               </select>
             </label>
+            <div className="partPair">
+              <label>
+                مدت به دقیقه
+                <input
+                  name="duration"
+                  type="number"
+                  defaultValue={current.duration ?? ""}
+                  placeholder="پیش‌فرض"
+                  min={1}
+                  max={360}
+                />
+              </label>
+              <Field
+                name="testCount"
+                label="تعداد تست"
+                value={current.testCount}
+                optional
+                max={40}
+              />
+            </div>{" "}
             <details>
-              <summary>جزئیات پارت</summary>
+              <summary>جزئیات پارت، مرور و پیوند جزوه</summary>
               {!current.reviewOf && (
                 <label>
                   مرور خودکار، فاصله از روز مطالعه
@@ -1324,35 +1254,26 @@ export function Planner({
                 instruction: "توصیه مشاور",
                 exercise: "تمرین جزوه و بخش تحویلی",
                 attachment: "پیوند HTTPS فایل یا تدریس",
-                duration: "مدت به دقیقه",
               }).map(([k, t]) => (
                 <label key={k}>
                   {t}
                   <input
                     name={k}
                     list={k === "source" ? "mybooks" : undefined}
-                    type={k === "duration" ? "number" : "text"}
+                    type="text"
                     defaultValue={String(current[k as keyof Cell] ?? "")}
                     maxLength={160}
-                    min={1}
-                    max={360}
                   />
                 </label>
               ))}
-            </details>
-            <Field
-              name="noteUrl"
-              label="پیوند جزوهٔ سمپا نوت (دسترسی باید از قبل برقرار باشد)"
-              value={current.noteUrl}
-              optional
-            />
-            <Field
-              name="testCount"
-              label="تعداد تست"
-              value={current.testCount}
-              optional
-              max={40}
-            />
+
+              <Field
+                name="noteUrl"
+                label="پیوند جزوهٔ سمپا نوت (دسترسی باید از قبل برقرار باشد)"
+                value={current.noteUrl}
+                optional
+              />
+            </details>{" "}
           </Form>
           <div className="row">
             <button
@@ -1368,10 +1289,199 @@ export function Planner({
             </button>
             <button onClick={() => apply()}>پاک کردن</button>
           </div>
-        </TaskPage>
+        </PlannerDrawer>
       )}
       {modal && (
-        <TaskPage title={modal} close={() => open("")}>
+        <PlannerDrawer
+          title={modal}
+          subtitle={s.name + " · " + dates[day].caption}
+          reference={reference}
+          back={panelStack.length ? back : undefined}
+          close={() => open("")}
+        >
+          {analysis}
+          {modal === "عملیات بیشتر" && (
+            <div className="dayCommands">
+              <PdfButton plan={p} />
+              {preview ? (
+                <>
+                  <button
+                    onClick={() => {
+                      open("");
+                      requestAnimationFrame(() => window.print());
+                    }}
+                  >
+                    چاپ
+                  </button>
+                  <button
+                    onClick={() => {
+                      open("");
+                      void png();
+                    }}
+                  >
+                    تصویر PNG
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => visit("تنظیم برنامه")}>
+                  <SettingsIcon />
+                  تنظیم برنامه
+                </button>
+              )}
+            </div>
+          )}
+          {modal === "عملیات روز" && (
+            <div className="dayCommands">
+              {" "}
+              <button
+                onClick={() =>
+                  change((x) => {
+                    x.blocked = p.blocked.includes(day)
+                      ? p.blocked.filter((d) => d !== day)
+                      : [...p.blocked, day];
+                  })
+                }
+              >
+                {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
+              </button>
+              <button onClick={() => visit("زمان و ظرفیت روز")}>
+                زمان و ظرفیت روز
+              </button>
+              <button onClick={() => visit("کپی روز")}>کپی روز</button>
+              {p.weeksCount === 2 && (
+                <button
+                  onClick={async () => {
+                    if (
+                      await askUser(
+                        "تکرار هفته",
+                        "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
+                        "جایگزینی",
+                      )
+                    )
+                      change((x) => {
+                        for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
+                      });
+                  }}
+                >
+                  تکرار هفته
+                </button>
+              )}
+            </div>
+          )}
+          {modal === "پرونده" && (
+            <div className="studentBrief">
+              <h3>{s.grade}</h3>
+              <p>{s.goal}</p>
+              <strong>
+                هدف روزانه ·{" "}
+                {s.dailyMinutes ? fa(s.dailyMinutes) + " دقیقه" : "ثبت نشده"}
+              </strong>
+              {s.availability && <p>{s.availability}</p>}
+              {s.subjects?.map((a) => (
+                <div key={a.subject}>
+                  <b>
+                    {a.subject} · {a.rating}
+                  </b>
+                  {a.strong && <p>نقطهٔ قوت · {a.strong}</p>}
+                  {a.weak && <p>نیاز به تمرین · {a.weak}</p>}
+                </div>
+              ))}
+              {s.exams && (
+                <div>
+                  <b>آزمون‌ها</b>
+                  <p>{s.exams}</p>
+                </div>
+              )}
+            </div>
+          )}
+          {modal === "ویرایش گروهی" && (
+            <Batch
+              p={p}
+              keys={selected}
+              change={(f, u) => {
+                if (change(f, u)) {
+                  choose([]);
+                  open("");
+                }
+              }}
+            />
+          )}
+          {modal === "حجم مطالعه" && (
+            <details open className="panel loadDetail">
+              <summary>
+                <b>{fa(all.length)} پارت</b> ·{" "}
+                {fa(
+                  all
+                    .filter((v) => v.categoryId !== "rest")
+                    .reduce((a, c) => a + c.duration, 0),
+                )}{" "}
+                دقیقه · {fa(all.reduce((a, c) => a + c.tests, 0))} تست
+              </summary>
+              <div className="row">
+                {" "}
+                {Array.from(new Set(all.map((v) => v.subject)))
+                  .filter(Boolean)
+                  .map((sub) => (
+                    <small className="tag" key={sub}>
+                      {sub}{" "}
+                      {fa(
+                        all
+                          .filter((v) => v.subject === sub)
+                          .reduce((a, c) => a + c.duration, 0),
+                      )}{" "}
+                      دقیقه
+                    </small>
+                  ))}
+              </div>
+              <p>
+                تعادل برنامه • {fa(previous)} دقیقه مطالعه ثبت‌شده در ۷ روز اخیر
+              </p>
+              {Array.from({ length: p.weeksCount }, (_, i) => (
+                <div key={i}>
+                  <b>
+                    هفته {fa(i + 1)} • {fa(workload(i))} دقیقه
+                  </b>
+                  {!!s.weekly && (
+                    <>
+                      <progress
+                        aria-label={"بار هفته " + fa(i + 1)}
+                        max={s.weekly * 60}
+                        value={workload(i)}
+                      />
+                      <small>
+                        {workload(i) > s.weekly * 60
+                          ? "بیشتر از هدف هفتگی"
+                          : "هدف هفتگی"}{" "}
+                        • {fa(s.weekly)} ساعت
+                      </small>
+                    </>
+                  )}
+                  {previous > 0 && workload(i) > previous * 1.3 && (
+                    <p>
+                      حجم برنامه بیش از ۳۰٪ بالاتر از گزارش هفتهٔ اخیر است. کامل
+                      بودن گزارش‌ها را بررسی کن.
+                    </p>
+                  )}
+                </div>
+              ))}
+              <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
+            </details>
+          )}
+          {modal === "کنترل برنامه" && (
+            <Quality
+              ignored={ignored}
+              ignore={ignore}
+              p={p}
+              data={data}
+              s={s}
+              jump={(k) => {
+                choose([]);
+                select(+k.split("_")[0]);
+                edit(k);
+              }}
+            />
+          )}
+
           {modal === "تبدیل هدف به پارت" && conversion && (
             <GoalPart
               {...conversion}
@@ -1394,9 +1504,12 @@ export function Planner({
               subjects={subjects}
               books={books}
               apply={(v) => {
-                change((x) => {
-                  x.cells = v.cells;
-                });
+                if (
+                  !change((x) => {
+                    x.cells = v.cells;
+                  })
+                )
+                  return;
                 open("");
               }}
             />
@@ -1405,12 +1518,15 @@ export function Planner({
             <Form
               label="ساخت پارت‌ها"
               save={async (v) => {
-                change((x) => {
-                  x.parts = Array.from({ length: +v.n }, (_, i) => ({
-                    id: "p" + i,
-                    duration: +v.minutes,
-                  }));
-                });
+                if (
+                  !change((x) => {
+                    x.parts = Array.from({ length: +v.n }, (_, i) => ({
+                      id: "p" + i,
+                      duration: +v.minutes,
+                    }));
+                  })
+                )
+                  return;
                 setView(innerWidth < 1120 ? "daily" : "grid");
                 open("");
               }}
@@ -1484,17 +1600,20 @@ export function Planner({
                     )
                   )
                     throw Error("ابتدا پارت‌های اضافی را منتقل کن");
-                  change((x) => {
-                    x.days = {
-                      ...x.days,
-                      [day]: {
-                        start: v.start,
-                        limit: +v.limit,
-                        capacity: +v.capacity,
-                        gap: +v.gap,
-                      },
-                    };
-                  });
+                  if (
+                    !change((x) => {
+                      x.days = {
+                        ...x.days,
+                        [day]: {
+                          start: v.start,
+                          limit: +v.limit,
+                          capacity: +v.capacity,
+                          gap: +v.gap,
+                        },
+                      };
+                    })
+                  )
+                    return;
                   open("");
                 }}
               >
@@ -1559,14 +1678,17 @@ export function Planner({
                     throw Error("زمان پایان باید بعد از شروع باشد.");
                   if (p.busy.length >= 60)
                     throw Error("ظرفیت بازه‌ها تکمیل است.");
-                  change((x) =>
-                    x.busy.push({
-                      kind: v.kind,
-                      day,
-                      start: v.start,
-                      end: v.end,
-                    }),
-                  );
+                  if (
+                    !change((x) =>
+                      x.busy.push({
+                        kind: v.kind,
+                        day,
+                        start: v.start,
+                        end: v.end,
+                      }),
+                    )
+                  )
+                    return;
                   open("");
                 }}
               >
@@ -1606,10 +1728,13 @@ export function Planner({
           {modal === "کپی روز" && (
             <Form
               save={async (v) => {
-                change((x) => {
-                  copyDay(day, Number(v.target), x);
-                  if (v.swap) copyDay(Number(v.target), day, x);
-                });
+                if (
+                  !change((x) => {
+                    copyDay(day, Number(v.target), x);
+                    if (v.swap) copyDay(Number(v.target), day, x);
+                  })
+                )
+                  return;
                 open("");
               }}
             >
@@ -1633,7 +1758,7 @@ export function Planner({
             <Form
               save={async (v) => {
                 const d = saturday(when(parseDate(v.date), -day));
-                change((x) => (x.startDate = d));
+                if (!change((x) => (x.startDate = d))) return;
                 open("");
               }}
             >
@@ -1644,91 +1769,68 @@ export function Planner({
               />
             </Form>
           )}
-          {modal === "تنظیم برنامه" && (
-            <Settings
-              p={p}
-              done={(v) => {
-                replace(v);
-                open("");
-              }}
+          {modal === "تنظیم برنامه" && <Settings p={p} done={applyPlan} />}
+          {modal === "ابزارها" && (
+            <ToolIndex
+              query={query}
+              search={search}
+              parts={!!p.parts.length}
+              blocked={p.blocked.includes(day)}
+              choose={visit}
             />
           )}
-          {modal === "ابزارها" && (
+          {modal === "منابع" && (
             <>
-              {!p.parts.length && (
-                <button onClick={startParts}>
-                  فعال‌سازی ابزارهای پارت‌بندی
-                </button>
-              )}
-              {!!p.parts.length && (
+              <h3>کتاب‌های دانش‌آموز</h3>
+              <p>{s.books || s.resources || "ثبت نشده"}</p>
+              {p.parts.length ? (
+                <Bank
+                  expanded
+                  booksForStudent={books}
+                  plan={p}
+                  rows={data.reports}
+                  replace={applyPlan}
+                />
+              ) : (
                 <>
-                  <Reviews
-                    p={p}
-                    previous={data.current}
-                    rows={data.reports}
-                    day={day}
-                    capacity={s.dailyMinutes || 0}
-                    apply={(v) => {
-                      replace(v);
-                      open("");
-                    }}
-                  />
-                  <Distribution
-                    p={p}
-                    day={day}
-                    capacity={s.dailyMinutes || 0}
-                    apply={(v) => {
-                      replace(v);
-                      open("");
-                    }}
-                  />
-                  <Bank
-                    plan={p}
-                    rows={data.reports}
-                    replace={(v) => {
-                      replace(v);
-                      open("");
-                    }}
-                  />
+                  <p>
+                    برای چیدن مباحث کتاب‌ها تا روز آزمون، ابتدا پارت‌های مطالعه
+                    را تعیین کن.
+                  </p>
+                  <button onClick={() => visit("انتخاب پارت‌بندی")}>
+                    انتخاب پارت‌بندی
+                  </button>
                 </>
               )}
-              <Revisions
-                data={data}
-                p={p}
-                day={day}
-                backlog={backlog}
-                base={base}
-                capacity={s.dailyMinutes || 0}
-                apply={(v) => {
-                  replace(v);
-                  open("");
-                }}
-              />
-              {!!p.parts.length && (
-                <Assistant
-                  p={p}
-                  student={s.student}
-                  capacity={s.dailyMinutes || 0}
-                  apply={(v) => {
-                    replace(v);
-                    open("");
-                  }}
-                />
-              )}
-              <Templates
-                data={data}
-                p={p}
-                day={day}
-                keys={selected}
-                base={base}
-                reload={reload}
-                capacity={s.dailyMinutes || 0}
-                apply={(v) => {
-                  replace(v);
-                  open("");
-                }}
-              />
-              <Exports p={p} />
+            </>
+          )}
+          {modal === "مرورهای مرتبط" && (
+            <Reviews {...shared} previous={data.current} rows={data.reports} />
+          )}
+          {modal === "توزیع مطالعه" && <Distribution {...shared} />}
+          {modal === "تاریخچه" && (
+            <Revisions {...shared} data={data} backlog={backlog} base={base} />
+          )}
+          {modal === "دستیار برنامه‌ساز" && (
+            <Assistant {...shared} student={s.student} />
+          )}
+          {modal === "قالب‌ها" && (
+            <Templates
+              {...shared}
+              data={data}
+              keys={selected}
+              base={base}
+              reload={reload}
+            />
+          )}
+          {modal === "دریافت خروجی" && (
+            <>
+              <PdfButton plan={p} />
+              <Exports p={p} expanded />
+            </>
+          )}
+          {modal === "مدیریت داده‌ها" && (
+            <>
               <button
                 onClick={() =>
                   download(
@@ -1751,7 +1853,6 @@ export function Planner({
                     try {
                       if (file.size > 900000) throw Error();
                       load(schema.parse(JSON.parse(await file.text())));
-                      open("");
                     } catch {
                       await inform(
                         "فایل برنامه معتبر نیست. فایل JSON خروجی برنامه‌ساز رو انتخاب کن.",
@@ -1760,17 +1861,24 @@ export function Planner({
                   }}
                 />
               </label>
+            </>
+          )}
+          {modal === "فعالیت‌ها" && (
+            <>
               <Form
                 label="افزودن فعالیت"
                 save={async (v) => {
-                  change((x) =>
-                    x.categories.push({
-                      id: crypto.randomUUID(),
-                      label: v.cat,
-                      color: "purple",
-                      hasTest: true,
-                    }),
-                  );
+                  if (
+                    !change((x) =>
+                      x.categories.push({
+                        id: crypto.randomUUID(),
+                        label: v.cat,
+                        color: "purple",
+                        hasTest: true,
+                      }),
+                    )
+                  )
+                    return;
                   open("");
                 }}
               >
@@ -1794,28 +1902,34 @@ export function Planner({
                   حذف {c.label}
                 </button>
               ))}
-              <button
-                onClick={async () => {
-                  if (
-                    !(await askUser(
-                      "پاک کردن برنامه",
-                      "محتوای همهٔ خانه‌های برنامه پاک می‌شه. برنامهٔ منتشرشده تا انتشار بعدی تغییر نمی‌کنه.",
-                      "پاک کردن خانه‌ها",
-                    ))
-                  )
-                    return;
-                  change((x) => {
-                    x.cells = {};
-                    x.goals = {};
-                  });
-                  open("");
-                }}
-              >
-                پاک کردن همهٔ خانه‌ها
-              </button>
             </>
           )}
-        </TaskPage>
+          {modal === "مدیریت داده‌ها" && (
+            <button
+              className="clearPlan"
+              onClick={async () => {
+                if (
+                  !(await askUser(
+                    "پاک کردن برنامه",
+                    "محتوای همهٔ خانه‌های برنامه پاک می‌شه. برنامهٔ منتشرشده تا انتشار بعدی تغییر نمی‌کنه.",
+                    "پاک کردن خانه‌ها",
+                  ))
+                )
+                  return;
+                if (
+                  !change((x) => {
+                    x.cells = {};
+                    x.goals = {};
+                  })
+                )
+                  return;
+                open("");
+              }}
+            >
+              پاک کردن همهٔ خانه‌ها
+            </button>
+          )}
+        </PlannerDrawer>
       )}
     </div>
   );

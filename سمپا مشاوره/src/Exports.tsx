@@ -3,7 +3,13 @@ import { Plan } from "../plan";
 import { calendar } from "../calendar";
 import { inform } from "./Prompt";
 export const programLink = "https://my.sampanote.ir/?plan=1#/login";
-export function Exports({ p }: { p: Plan }) {
+export function Exports({
+  p,
+  expanded = false,
+}: {
+  p: Plan;
+  expanded?: boolean;
+}) {
   const [busy, set] = useState(false);
   function download(blob: Blob, name: string) {
     const a = document.createElement("a");
@@ -13,7 +19,7 @@ export function Exports({ p }: { p: Plan }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   return (
-    <details className="panel">
+    <details open={expanded} className="panel">
       <summary>خروجی موبایل، چاپ و تقویم</summary>
       <p>
         کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز

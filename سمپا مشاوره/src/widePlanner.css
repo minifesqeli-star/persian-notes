@@ -2,12 +2,8 @@
   display: contents;
 }
 @media screen and (min-width: 761px) {
-  body dialog.phoneSheet {
-    inset: 0;
-    margin: auto;
-    width: min(460px, 90vw);
-    border-radius: 20px;
-    max-height: 70dvh;
+  .desk.mentorDesk:has(.planStudio) {
+    container: coach / inline-size;
   }
   .phoneSheet input {
     position: sticky;
@@ -94,9 +90,6 @@
   .desk .planStudio .goalDesk.singleDay .planDay {
     grid-template-columns: minmax(0, 1fr);
   }
-  .desk .planStudio .goalDesk .goalBlock:not(:has(.goalActions)) .goalData {
-    display: none;
-  }
   .desk .planStudio .goalDesk .goalEntry textarea {
     font-size: 1rem;
     line-height: 1.9;
@@ -129,7 +122,7 @@
     min-width: 0;
   }
 }
-@media screen and (min-width: 761px) and (max-width: 1119px) {
+@container coach (width < 1050px) {
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
     grid-template-columns: 92px minmax(0, 1fr);
     gap: 12px;
@@ -173,17 +166,17 @@
     font-size: 0.81rem;
   }
 }
-@media screen and (min-width: 1120px) {
-  .desk .planStudio:not(.withEvidence) .goalDesk {
+@container coach (width >= 1050px) {
+  .desk .planStudio .goalDesk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 238px;
     grid-template-rows: auto;
     align-items: start;
   }
-  .desk .planStudio:not(.withEvidence) .goalDesk > * {
+  .desk .planStudio .goalDesk > * {
     grid-column: 1;
   }
-  .desk .planStudio:not(.withEvidence) .goalDesk .calendarPanel {
+  .desk .planStudio .goalDesk .calendarPanel {
     grid-column: 2;
     grid-row: 1 / span 12;
     display: block;
@@ -192,34 +185,34 @@
     border-inline-start: 1px solid var(--line);
     padding: 6px 0 12px;
   }
-  .desk .planStudio:not(.withEvidence) .weekTools {
+  .desk .planStudio .weekTools {
     justify-content: center;
     gap: 4px;
     padding: 4px;
   }
-  .desk .planStudio:not(.withEvidence) .weekRail {
+  .desk .planStudio .weekRail {
     grid-template-columns: 1fr;
     gap: 4px;
     padding: 10px;
     border: none;
   }
-  .desk .planStudio:not(.withEvidence) .goalDesk .weekRail button {
+  .desk .planStudio .goalDesk .weekRail button {
     grid-template-columns: 28px 1fr auto;
     min-height: 48px;
     padding: 6px 10px;
     justify-items: start;
   }
-  .desk .planStudio:not(.withEvidence) .weekRail b {
+  .desk .planStudio .weekRail b {
     grid-column: 1;
     grid-row: 1;
     justify-self: center;
   }
-  .desk .planStudio:not(.withEvidence) .weekRail small {
+  .desk .planStudio .weekRail small {
     grid-column: 3;
   }
 }
 @media screen and (max-height: 650px) {
-  .desk .planStudio:not(.withEvidence) .goalDesk .calendarPanel {
+  .desk .planStudio .goalDesk .calendarPanel {
     position: static;
   }
 }

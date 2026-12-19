@@ -39,6 +39,8 @@ export function inform(message: string) {
   notice.textContent = message;
   document.querySelector("[data-sampa-notice]")?.remove();
   notice.dataset.sampaNotice = "true";
-  document.body.append(notice);
+  (document.querySelector("dialog.planDrawer:modal") ?? document.body).append(
+    notice,
+  );
   window.setTimeout(() => notice.remove(), 8000);
 }

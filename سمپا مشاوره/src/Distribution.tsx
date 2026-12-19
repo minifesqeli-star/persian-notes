@@ -21,7 +21,7 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
   const [result, set] = useState<ReturnType<typeof distribute>>();
   const [reverse, pick] = useState(false);
   return (
-    <details className="panel">
+    <details open className="panel">
       <summary>هدف حجمی و مسیر تا آزمون</summary>
       <div onChange={() => set(undefined)}>
         <Form

@@ -9,14 +9,17 @@ export function Quality({
   p,
   data,
   s,
+  ignored,
+  ignore,
   jump,
 }: {
   p: Plan;
   data: RecordData;
   s: Student;
+  ignored: string[];
+  ignore: (keys: string[]) => void;
   jump: (k: string) => void;
 }) {
-  const [ignored, ignore] = useState<string[]>([]);
   const tasks = sessions(p),
     issues = warnings(p, s.dailyMinutes || 0, data.reports).filter(
       (w) => !ignored.includes(w.key + w.reason),
@@ -33,7 +36,7 @@ export function Quality({
   const sum = (list: typeof tasks, subject: string) =>
     list.reduce((a, t) => a + (t.subject === subject ? t.duration : 0), 0);
   return (
-    <details className="panel">
+    <details open className="panel">
       <summary>
         کنترل برنامه · {fa(issues.length)} نکته ·{" "}
         {fa(
@@ -121,7 +124,7 @@ export function Evidence({
       .filter((r) => Date.parse(r.at) > Date.now() - days * 86400000)
       .reduce((a, r) => a + r.minutes, 0);
   return (
-    <details>
+    <details open>
       <summary>
         شواهد عملکرد {subject} · {fa(rows.length)} گزارش
       </summary>

@@ -1,14 +1,7 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
+import { useState, useSyncExternalStore } from "react";
+import { PlannerDrawer } from "./PlannerDrawer";
 import {
   AltArrowDownIcon,
-  CloseIcon,
   CheckCircleIcon,
   MenuDotsIcon,
   EyeIcon,
@@ -37,47 +30,12 @@ export function usePhone() {
     () => false,
   );
 }
-export function Sheet({
-  title,
-  close,
-  children,
-}: {
+export function Sheet(props: {
   title: string;
   close: () => void;
-  children: ReactNode;
+  children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!,
-      trigger = document.activeElement;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus({ preventScroll: true });
-    };
-  }, []);
-  return createPortal(
-    <dialog
-      className="phoneSheet"
-      dir="rtl"
-      aria-label={title}
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <div className="sheetTitle">
-        <h2>{title}</h2>
-        <button aria-label="بستن" onClick={close}>
-          <CloseIcon />
-        </button>
-      </div>
-      <div className="sheetBody">{children}</div>
-    </dialog>,
-    document.body,
-  );
+  return <PlannerDrawer compact {...props} />;
 }
 export type Picker = {
   students: Student[];
@@ -122,6 +80,17 @@ export function PhoneTop({
       <button className="phonePublish" onClick={publish}>
         انتشار
       </button>
+      {!preview && (
+        <button
+          className="phoneTools"
+          title="ابزارها"
+          aria-label="ابزارها"
+          aria-haspopup="dialog"
+          onClick={() => run("ابزارها")}
+        >
+          <WidgetIcon />
+        </button>
+      )}
       <button
         className="phoneMenu"
         aria-label="گزینه‌های برنامه"
@@ -152,10 +121,6 @@ export function PhoneTop({
                   {mode === "goals"
                     ? "پارت‌بندی و نمای حرفه‌ای"
                     : "بازگشت به اهداف روزانه"}
-                </button>
-                <button onClick={() => run("ابزارها")}>
-                  <WidgetIcon />
-                  ابزارها و قالب‌ها
                 </button>
                 <div className="sheetPair">
                   <button
@@ -200,23 +165,6 @@ export function PhoneTop({
         </Sheet>
       )}
     </div>
-  );
-}
-export function GoalOptions({
-  phone,
-  children,
-  close,
-}: {
-  phone: boolean;
-  children: ReactNode;
-  close: () => void;
-}) {
-  return phone ? (
-    <Sheet title="عملیات هدف" close={close}>
-      {children}
-    </Sheet>
-  ) : (
-    <>{children}</>
   );
 }
 export function StudentPicker({

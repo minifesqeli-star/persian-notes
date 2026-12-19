@@ -23,7 +23,7 @@ export function Reviews({
       )
     : [];
   return (
-    <details className="panel">
+    <details open className="panel">
       <summary>مرورهای مرتبط · {fa(queue.length)} در انتظار</summary>
       <p>
         در ویرایش پارت فاصله‌های مرور را تعیین کن. برای مرورهایی که جا نشده‌اند

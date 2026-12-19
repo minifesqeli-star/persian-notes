@@ -35,12 +35,14 @@ const starter = [
   ],
 ].map(([title, body]) => ({ title, body, date: "", _id: title, kind: "منبع" }));
 export function Bank({
+  expanded = false,
   booksForStudent = [],
   plan,
   apply,
   replace,
   rows,
 }: {
+  expanded?: boolean;
   booksForStudent?: string[];
   plan: Plan;
   apply?: (v: Cell) => void;
@@ -58,7 +60,7 @@ export function Bank({
       .catch((e) => fail(e.message));
   }, []);
   return (
-    <details className="panel">
+    <details open={expanded} className="panel">
       <summary>
         {apply ? "درج از بانک مباحث" : "چیدن مباحث تا تاریخ آزمون"}
       </summary>

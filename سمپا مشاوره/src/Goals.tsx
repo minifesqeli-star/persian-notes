@@ -1,4 +1,4 @@
-import { Sheet, GoalOptions } from "./PhonePlanner";
+import { Sheet } from "./PhonePlanner";
 import { AltArrowDownIcon, GraphUpIcon } from "@solar-icons/react/bold-duotone";
 import { interpret, batchGoals, overview } from "../coaching";
 import { useRef, useState, useLayoutEffect } from "react";
@@ -363,13 +363,21 @@ export function Goals({
               {single ? "نمای هفته" : "تک‌روز"}
             </button>
             <button
+              aria-haspopup="dialog"
               aria-expanded={calendar}
               onClick={() => setCalendar(!calendar)}
             >
               عملیات روز <AltArrowDownIcon />
             </button>
           </div>
-          {calendar && dayActions}
+          {calendar && (
+            <Sheet
+              title={"عملیات " + date(day).caption}
+              close={() => setCalendar(false)}
+            >
+              {dayActions}
+            </Sheet>
+          )}
         </>
       )}
       {!!selected.length && (
@@ -456,6 +464,20 @@ export function Goals({
                     const details = text.trim()
                       ? interpret(text, books)
                       : undefined;
+                    const metadata =
+                      details &&
+                      (details.duration || details.testCount || details.source)
+                        ? [
+                            details.subject,
+                            details.chapter,
+                            details.source,
+                            details.testCount &&
+                              fa(+details.testCount) + " تست",
+                            details.duration && fa(details.duration) + " دقیقه",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : "";
                     const groupKey = d + ":" + id;
                     const tag = d + "-" + id,
                       expanded = menu === tag;
@@ -535,6 +557,7 @@ export function Goals({
                                 drag.current = undefined;
                                 mark(undefined);
                               }}
+                              aria-haspopup="dialog"
                               aria-expanded={expanded}
                               title="عملیات هدف یا کشیدن برای جابه‌جایی"
                               aria-label={
@@ -549,26 +572,18 @@ export function Goals({
                             </button>
                           )}
                         </div>
-                        {details &&
-                          (details.duration ||
-                            details.testCount ||
-                            details.source) && (
-                            <div className="goalData">
-                              {[
-                                details.subject,
-                                details.chapter,
-                                details.source,
-                                details.testCount &&
-                                  fa(+details.testCount) + " تست",
-                                details.duration &&
-                                  fa(details.duration) + " دقیقه",
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </div>
-                          )}
+                        {phone && metadata && (
+                          <div className="goalData">{metadata}</div>
+                        )}
                         {expanded && id && (
-                          <GoalOptions phone={phone} close={() => show("")}>
+                          <Sheet
+                            title={"هدف " + fa(i + 1) + " · " + label}
+                            close={() => show("")}
+                          >
+                            <div className="goalContext">
+                              <p>{text || "هدف خالی"}</p>
+                              {metadata && <small>{metadata}</small>}
+                            </div>
                             <div className="goalActions">
                               {!selected.length && (
                                 <button
@@ -644,7 +659,7 @@ export function Goals({
                                 حذف
                               </button>
                             </div>
-                          </GoalOptions>
+                          </Sheet>
                         )}
                       </div>
                     );

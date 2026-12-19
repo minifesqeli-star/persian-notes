@@ -33,7 +33,7 @@ export function Quick({
     [],
   );
   return (
-    <details>
+    <details open>
       <summary>ورود سریع فارسی</summary>
       <input
         aria-label="متن پارت"

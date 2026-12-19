@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { limit, Plan, Cell, cell } from "../plan";
 import { advance, shift, splitMerge } from "../editing";
 import { fa, Form } from "./ui";
@@ -11,15 +12,18 @@ export function Batch({
   keys: string[];
   change: (fn: (x: Plan) => void, unlock?: boolean) => void;
 }) {
+  const [operation, setOperation] = useState(keys.length ? "update" : "find");
   const first = p.cells[keys[0]];
   return (
     <details
+      open
       className={"panel batchEditor" + (keys.length ? " hasSelection" : "")}
     >
       <summary>ویرایش گروهی · {fa(keys.length)} انتخاب</summary>
       <p>
-        برای انتخاب محدوده، پارت اول را تیک بزن و با Shift روی آخرین پارت بزن.
-        ترتیب انتخاب برای جابه‌جایی مهم است.
+        {keys.length
+          ? "برای جابه‌جایی، آخرین خانهٔ انتخابی مقصد است."
+          : "برای ویرایش چند پارت، تیک کنار هر پارت را بزن. جایگزینی بدون انتخاب روی همهٔ پارت‌ها اعمال می‌شود."}
       </p>
       <Form
         label="اعمال عملیات"
@@ -116,7 +120,11 @@ export function Batch({
       >
         <label>
           عملیات
-          <select name="op">
+          <select
+            name="op"
+            value={operation}
+            onChange={(e) => setOperation(e.target.value)}
+          >
             {Object.entries({
               update: "تغییر ویژگی‌های پرشده",
               lock: "قفل",
@@ -134,37 +142,55 @@ export function Batch({
               paste: "جایگذاری محتوا (" + fa(stack.length) + ")",
               find: "جایگزینی در درس و مبحث · بدون انتخاب در کل برنامه",
             }).map(([v, t]) => (
-              <option key={v} value={v}>
+              <option key={v} value={v} disabled={!keys.length && v !== "find"}>
                 {t}
               </option>
             ))}
           </select>
         </label>
-        <div className="row">
-          <input aria-label="جست‌وجو" name="q" placeholder="جست‌وجو" />
-          <input aria-label="جایگزین" name="text" placeholder="جایگزین" />
-        </div>
-        <label>
-          فعالیت
-          <select name="categoryId">
-            <option value="">بدون تغییر</option>
-            {p.categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <input aria-label="منبع" name="source" placeholder="منبع" />
-        <input aria-label="اولویت" name="priority" placeholder="اولویت" />
-        <input
-          aria-label="مدت"
-          type="number"
-          min="1"
-          max="360"
-          name="duration"
-          placeholder="دقیقه"
-        />
+        {operation === "find" && (
+          <>
+            <label>
+              عبارت فعلی <input name="q" required />
+            </label>
+            <label>
+              جایگزین با <input name="text" placeholder="خالی برای حذف عبارت" />
+            </label>
+          </>
+        )}
+        {operation === "update" && (
+          <>
+            <label>
+              فعالیت
+              <select name="categoryId">
+                <option value="">بدون تغییر</option>
+                {p.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              منبع
+              <input name="source" />
+            </label>
+            <label>
+              اولویت
+              <input name="priority" />
+            </label>
+            <label>
+              مدت به دقیقه
+              <input
+                type="number"
+                min="1"
+                max="360"
+                name="duration"
+                placeholder="دقیقه"
+              />
+            </label>
+          </>
+        )}
       </Form>
     </details>
   );

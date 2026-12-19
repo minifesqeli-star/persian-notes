@@ -40,8 +40,11 @@ export function Revisions({
   const prev = data.current;
   return (
     <>
-      <details>
+      <details open>
         <summary>بازیابی و مقایسه نسخه‌ها</summary>
+        {!data.versions.length && (
+          <p>هنوز نسخه‌ای برای بازیابی ثبت نشده است.</p>
+        )}
         {data.versions.map((v) => (
           <button
             key={v._id}
