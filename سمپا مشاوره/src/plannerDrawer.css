@@ -466,3 +466,11 @@ body .planDrawer .partMenu button[aria-pressed="true"] {
   padding: 9px 14px;
   font-weight: 600;
 }
+
+body dialog.planDrawer,
+body dialog.planDrawer[data-dock] {
+  box-shadow: none;
+}
+.planDrawer .helperSwitch button {
+  box-shadow: none;
+}

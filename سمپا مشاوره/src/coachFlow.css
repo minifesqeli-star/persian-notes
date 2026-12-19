@@ -423,3 +423,105 @@
     padding-inline-end: 12px;
   }
 }
+
+.conversation .compose form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 5px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.conversation .compose form:focus-within {
+  border-color: var(--accent);
+}
+.conversation .compose .composeTop {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 8px;
+  padding: 4px 4px 0;
+}
+.conversation .compose form label:has(#composer) {
+  flex: 1 1 0;
+  min-width: 0;
+  display: block;
+}
+.desk .conversation #composer {
+  min-height: 46px;
+  height: 46px;
+  resize: vertical;
+  max-height: 160px;
+  font-size: 1rem;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.desk .conversation #composer:focus-visible {
+  outline: none;
+}
+.conversation .compose form > .mediaTools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+}
+.conversation .compose .attach,
+.conversation .compose .mediaTools button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+}
+.conversation .compose .attach:hover,
+.conversation .compose .mediaTools button:hover {
+  background: var(--soft);
+  color: var(--accent);
+  transform: none;
+  filter: none;
+}
+.conversation .compose .mediaTools button[aria-pressed="true"] {
+  color: #ce3756;
+  background: var(--soft);
+}
+.conversation .compose form > .voiceReview {
+  flex: 1 0 100%;
+  order: -1;
+}
+.conversation .compose form > [role="alert"] {
+  flex: 1 0 100%;
+}
+.conversation .compose form > button.primary {
+  flex: 0 0 auto;
+  width: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 13px;
+  box-shadow: none;
+}
+.conversation .canned summary {
+  padding: 4px 9px;
+  min-height: 36px;
+  font-size: 0.81rem;
+}
+@media (max-width: 760px) {
+  .desk .conversation .compose form > button.primary {
+    padding: 0;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .conversation .compose .attach,
+  .conversation .compose .mediaTools button {
+    min-width: 40px;
+    min-height: 42px;
+  }
+}

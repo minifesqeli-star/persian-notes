@@ -258,3 +258,8 @@
 .profileChoices [aria-pressed="true"] {
   box-shadow: none;
 }
+
+.profileForm,
+.profileForm * {
+  box-shadow: none !important;
+}

@@ -1451,6 +1451,7 @@ function Events(ctx: Context & { exam: boolean }) {
                   ? "ثبت جلسه"
                   : "ارسال"
             }
+            icon={kind === "message" ? <SendSquareIcon /> : undefined}
             save={async (v, f) => {
               if (!v.body.trim()) throw Error("متن را وارد کن");
               await api(base + "/event", {
@@ -1472,45 +1473,47 @@ function Events(ctx: Context & { exam: boolean }) {
               await reload();
             }}
           >
-            {kind === "meeting" && (
-              <Field
-                name="date"
-                type="datetime-local"
-                label="تاریخ و ساعت به وقت ایران"
-              />
-            )}
-            {kind === "message" && reply && (
-              <button type="button" onClick={() => respond("")}>
-                × پاسخ به {excerpt(reply)}
-              </button>
-            )}
-            {coach && kind === "message" && (
-              <details className="canned">
-                <summary>پاسخ‌های آماده</summary>
-                <div className="row">
-                  {[
-                    "گزارشت رو دیدم، خسته نباشی!",
-                    "لطفاً گزارش امروز رو تکمیل کن.",
-                    "برای جلسه چه ساعتی آزادی؟",
-                  ].map((x) => (
-                    <button
-                      type="button"
-                      key={x}
-                      onClick={(e) => {
-                        write(x);
-                        e.currentTarget.closest("details")!.open = false;
-                        document.getElementById("composer")?.focus();
-                      }}
-                    >
-                      {x}
-                    </button>
-                  ))}
-                </div>
-              </details>
-            )}
-            {kind === "private" && (
-              <small>فقط خودت این یادداشت را می‌بینی.</small>
-            )}
+            <div className="composeTop">
+              {kind === "meeting" && (
+                <Field
+                  name="date"
+                  type="datetime-local"
+                  label="تاریخ و ساعت به وقت ایران"
+                />
+              )}
+              {kind === "message" && reply && (
+                <button type="button" onClick={() => respond("")}>
+                  × پاسخ به {excerpt(reply)}
+                </button>
+              )}
+              {coach && kind === "message" && (
+                <details className="canned">
+                  <summary>پاسخ‌های آماده</summary>
+                  <div className="row">
+                    {[
+                      "گزارشت رو دیدم، خسته نباشی!",
+                      "لطفاً گزارش امروز رو تکمیل کن.",
+                      "برای جلسه چه ساعتی آزادی؟",
+                    ].map((x) => (
+                      <button
+                        type="button"
+                        key={x}
+                        onClick={(e) => {
+                          write(x);
+                          e.currentTarget.closest("details")!.open = false;
+                          document.getElementById("composer")?.focus();
+                        }}
+                      >
+                        {x}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
+              {kind === "private" && (
+                <small>فقط خودت این یادداشت را می‌بینی.</small>
+              )}
+            </div>
             <label>
               <span className="sr-only">{kinds[kind]}</span>
               <textarea

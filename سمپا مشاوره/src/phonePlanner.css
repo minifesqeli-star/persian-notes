@@ -568,3 +568,65 @@ body .phoneSheet button,
   justify-content: center;
   flex: 1;
 }
+
+@media (max-width: 760px) {
+  .desk .planStudio .phoneTop,
+  .desk .planStudio .phoneTop:has(.phoneTools) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px 6px 4px;
+    position: sticky;
+    top: 0;
+    z-index: 8;
+  }
+  .desk .planStudio .phoneTop button.phoneStudent {
+    flex: 1 1 auto;
+    min-width: 0;
+    grid-column: auto;
+    grid-row: auto;
+    padding: 0 2px 14px;
+    font-size: 1.04rem;
+    text-align: right;
+  }
+  .desk .planStudio .phoneTop button.phoneStudent strong {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .desk .planStudio .phoneTop .tabletShortcuts,
+  .desk .planStudio .phoneTop button.phoneTools {
+    display: none;
+  }
+  .desk .planStudio .phoneTop button {
+    flex: none;
+    min-height: 44px;
+  }
+  .desk .planStudio .phoneTop button:not(.phonePublish) span {
+    display: none;
+  }
+  .desk .planStudio .phoneTop button.phonePublish {
+    grid-column: auto;
+    grid-row: auto;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 0.9rem;
+  }
+  .desk .planStudio .phoneTop .phoneMenu {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .desk .planStudio .phoneTop .phoneSave {
+    position: absolute;
+    inset-inline-start: 8px;
+    bottom: 0;
+    font-size: 0.68rem;
+    line-height: 1.3;
+    padding: 0;
+  }
+}

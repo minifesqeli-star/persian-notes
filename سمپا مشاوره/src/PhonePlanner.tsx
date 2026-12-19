@@ -20,6 +20,7 @@ import "./phonePlanner.css";
 const query = "(max-width:1119px), (max-width:1366px) and (pointer:coarse)";
 const tabletQuery =
   "(min-width:761px) and (max-width:1119px), (min-width:761px) and (max-width:1366px) and (pointer:coarse)";
+const phoneQuery = "(max-width:760px)";
 function listenMedia(query: string) {
   return (update: () => void) => {
     const media = window.matchMedia(query);
@@ -38,6 +39,13 @@ export function useTabletPlanner() {
   return useSyncExternalStore(
     listenMedia(tabletQuery),
     () => window.matchMedia(tabletQuery).matches,
+    () => false,
+  );
+}
+export function usePhonePlanner() {
+  return useSyncExternalStore(
+    listenMedia(phoneQuery),
+    () => window.matchMedia(phoneQuery).matches,
     () => false,
   );
 }
@@ -66,6 +74,7 @@ export function PhoneTop({
   mode,
   action,
   dayView,
+  phone,
 }: Picker & {
   s: Student;
   p: Plan;
@@ -78,6 +87,7 @@ export function PhoneTop({
   mode: string;
   action: (id: string) => void;
   dayView?: boolean;
+  phone?: boolean;
 }) {
   const [sheet, set] = useState("");
   const close = () => {
@@ -179,6 +189,34 @@ export function PhoneTop({
                     <CalendarIcon />
                     نما و عملیات روز
                   </button>
+                )}
+                {phone && (
+                  <>
+                    <button onClick={() => run("ابزارها")}>
+                      <WidgetIcon />
+                      ابزارها
+                    </button>
+                    <button
+                      disabled={!undo}
+                      onClick={() => {
+                        close();
+                        undo?.();
+                      }}
+                    >
+                      <UndoRightIcon />
+                      واگرد
+                    </button>
+                    <button
+                      disabled={!redo}
+                      onClick={() => {
+                        close();
+                        redo?.();
+                      }}
+                    >
+                      <UndoLeftIcon />
+                      بازانجام
+                    </button>
+                  </>
                 )}
                 <button onClick={() => run("analysis")}>
                   <GraphUpIcon />

@@ -123,6 +123,7 @@ export function Alerts({
         {...menu.button}
         title="رویدادها"
         aria-label="رویدادها"
+        aria-haspopup="dialog"
         onClick={() => open(!visible)}
       >
         <BellIcon />

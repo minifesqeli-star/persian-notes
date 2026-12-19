@@ -3,7 +3,7 @@ import {
   StudentPicker,
   PhoneTop,
   useCompactPlanner,
-  useTabletPlanner,
+  usePhonePlanner,
   type Picker,
 } from "./PhonePlanner";
 import { GoalPart } from "./CoachTools";
@@ -86,7 +86,7 @@ export function Planner({
   studentView,
 }: Context & Picker & { studentView: (p: Plan) => React.ReactNode }) {
   const compact = useCompactPlanner();
-  const tablet = useTabletPlanner();
+  const phone = usePhonePlanner();
   const [p, set] = useState<Plan>(() =>
     data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
   );
@@ -598,15 +598,9 @@ export function Planner({
           >
             {compact ? "نوشتن گروهی" : "نوشتن گروهی روز"}
           </button>
-          {compact && mobileHistory}
         </div>
-        {(!compact || !tablet) && (
-          <details
-            className="partControls"
-            open={!compact}
-            key={String(compact)}
-          >
-            <summary hidden={!compact}>نما و عملیات روز</summary>
+        {!compact && (
+          <details className="partControls" open key={String(compact)}>
             {dayPanel}
           </details>
         )}
@@ -627,7 +621,8 @@ export function Planner({
           mode={goals ? "goals" : "parts"}
           publish={() => open("انتشار برنامه")}
           action={phoneAction}
-          dayView={tablet}
+          dayView={compact}
+          phone={phone}
           undo={
             undo.current.length
               ? () => move(undo.current, redo.current)

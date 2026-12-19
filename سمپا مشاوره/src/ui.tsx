@@ -163,10 +163,12 @@ export function Form({
   children,
   save,
   label = "ذخیره",
+  icon,
 }: {
   children: ReactNode;
   save: (v: Record<string, string>, form: HTMLFormElement) => Promise<unknown>;
   label?: string;
+  icon?: ReactNode;
 }) {
   const [pending, set] = useState(false),
     [error, err] = useState("");
@@ -200,8 +202,22 @@ export function Form({
           {error}
         </small>
       )}
-      <button disabled={pending} className="primary">
-        {pending ? "در حال ارسال…" : label}
+      <button
+        disabled={pending}
+        className="primary"
+        aria-label={icon ? label : undefined}
+      >
+        {icon ? (
+          pending ? (
+            <span aria-hidden="true">…</span>
+          ) : (
+            icon
+          )
+        ) : pending ? (
+          "در حال ارسال…"
+        ) : (
+          label
+        )}
       </button>
     </form>
   );
