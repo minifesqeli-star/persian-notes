@@ -708,3 +708,20 @@
   max-width: 280px;
   height: 42px;
 }
+.desk .conversation .compose,
+.desk .conversation:has(.canned[open]) .compose {
+  max-height: none;
+  overflow: visible;
+}
+.conversation .compose .canned .row {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.conversation .compose .canned .row button {
+  flex: none;
+  white-space: nowrap;
+}
