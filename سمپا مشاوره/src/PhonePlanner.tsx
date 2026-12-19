@@ -80,10 +80,20 @@ export function PhoneTop({
       <div className="tabletShortcuts">
         {!preview && (
           <>
-            <button aria-label="واگرد" disabled={!undo} onClick={undo}>
+            <button
+              title="واگرد"
+              aria-label="واگرد"
+              disabled={!undo}
+              onClick={undo}
+            >
               <UndoRightIcon />
             </button>
-            <button aria-label="بازانجام" disabled={!redo} onClick={redo}>
+            <button
+              title="بازانجام"
+              aria-label="بازانجام"
+              disabled={!redo}
+              onClick={redo}
+            >
               <UndoLeftIcon />
             </button>
           </>
@@ -123,55 +133,37 @@ export function PhoneTop({
       {sheet && (
         <Sheet title={sheet} close={close}>
           <>
-            <button onClick={() => run("preview")}>
+            <button className="menuPreview" onClick={() => run("preview")}>
               <EyeIcon />
               {preview ? "بازگشت به ویرایش" : "پیش‌نمایش"}
             </button>
             {!preview && (
               <>
-                <button onClick={() => run("analysis")}>
-                  <GraphUpIcon />
-                  تحلیل و عملکرد
-                </button>
                 <button onClick={() => run("mode")}>
                   <CalendarIcon />
                   {mode === "goals"
                     ? "پارت‌بندی و نمای حرفه‌ای"
                     : "بازگشت به اهداف روزانه"}
                 </button>
-                <div className="sheetPair">
-                  <button
-                    disabled={!undo}
-                    onClick={() => {
-                      close();
-                      undo?.();
-                    }}
-                  >
-                    <UndoRightIcon />
-                    واگرد
-                  </button>
-                  <button
-                    disabled={!redo}
-                    onClick={() => {
-                      close();
-                      redo?.();
-                    }}
-                  >
-                    <UndoLeftIcon />
-                    بازانجام
-                  </button>
-                </div>
+                <button onClick={() => run("analysis")}>
+                  <GraphUpIcon />
+                  تحلیل و عملکرد
+                </button>
                 <button onClick={() => run("focus")}>
                   <MaximizeIcon />
                   {focus ? "خروج از تمرکز" : "حالت تمرکز"}
                 </button>
-                <button onClick={() => run("تنظیم برنامه")}>
-                  <SettingsIcon />
-                  تنظیم برنامه
-                </button>
               </>
             )}
-            <PdfButton plan={p} />
+            <div className="menuOutput">
+              <PdfButton plan={p} />
+            </div>
+            {!preview && (
+              <button onClick={() => run("تنظیم برنامه")}>
+                <SettingsIcon />
+                تنظیم برنامه
+              </button>
+            )}
             {preview && (
               <div className="sheetPair">
                 <button onClick={() => run("print")}>چاپ</button>

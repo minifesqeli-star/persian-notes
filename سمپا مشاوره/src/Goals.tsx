@@ -29,6 +29,7 @@ export function stamp(v: ReturnType<typeof when>) {
 }
 export function Goals({
   compact,
+  mobileHistory,
   analyze,
   p,
   day,
@@ -41,6 +42,7 @@ export function Goals({
   convert,
 }: {
   compact: boolean;
+  mobileHistory: React.ReactNode;
   analyze: () => void;
   p: Plan;
   day: number;
@@ -55,6 +57,7 @@ export function Goals({
   const base = day >= 7 ? 7 : 0,
     days = Array.from({ length: 7 }, (_, i) => base + i),
     date = (i: number) => when(p.startDate, i);
+  const [weekOpen, setWeekOpen] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
@@ -84,6 +87,7 @@ export function Goals({
   }, [p, base, day, single]);
   function jump(d: number, index = -1) {
     setCalendar(false);
+    setWeekOpen(false);
     select(d);
     show("");
     requestAnimationFrame(() => {
@@ -123,7 +127,8 @@ export function Goals({
   }
   const weekTools = (
     <div className="weekTools">
-      <div>
+      <div className="shiftWeek">
+        <small>تغییر تاریخ شروع کل برنامه</small>
         <button
           title="انتقال برنامه به هفته قبل"
           aria-label="انتقال برنامه به هفته قبل"
@@ -139,6 +144,7 @@ export function Goals({
           title="تنظیم تاریخ شروع"
           onClick={() => {
             setCalendar(false);
+            setWeekOpen(false);
             settings();
           }}
         >
@@ -163,31 +169,19 @@ export function Goals({
         <button
           aria-pressed={!!base}
           onClick={() => {
-            if (p.weeksCount === 1)
-              change((x) => {
+            if (
+              p.weeksCount === 1 &&
+              !change((x) => {
                 x.weeksCount = 2;
-              });
+              })
+            )
+              return;
             jump(7);
           }}
         >
           {p.weeksCount === 1 ? "＋ " : ""}هفته دوم
         </button>
       </div>
-      <select
-        className="phoneWeek"
-        aria-label="انتخاب هفته"
-        value={base}
-        onChange={(e) => {
-          if (+e.target.value === 7 && p.weeksCount === 1)
-            change((x) => {
-              x.weeksCount = 2;
-            });
-          jump(+e.target.value);
-        }}
-      >
-        <option value="0">هفته اول</option>
-        <option value="7">{p.weeksCount === 1 ? "＋ " : ""}هفته دوم</option>
-      </select>
       {serial(p.startDate) !== serial(saturday(p.startDate)) && (
         <button
           onClick={() =>
@@ -271,18 +265,41 @@ export function Goals({
               aria-label="تحلیل و عملکرد روز"
             >
               <GraphUpIcon />
-              {load.count
-                ? [
-                    load.minutes && fa(load.minutes) + " دقیقه",
-                    load.tests && fa(load.tests) + " تست",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || fa(load.count) + " فعالیت"
-                : "تحلیل"}
+              <span>
+                {load.count
+                  ? [
+                      load.minutes && fa(load.minutes) + " دقیقه",
+                      load.tests && fa(load.tests) + " تست",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || fa(load.count) + " فعالیت"
+                  : "تحلیل"}
+              </span>
             </button>
+            {mobileHistory}
           </div>
         ) : (
-          weekTools
+          <>
+            <button
+              className="weekPicker"
+              aria-haspopup="dialog"
+              aria-expanded={weekOpen}
+              onClick={() => setWeekOpen(true)}
+            >
+              <span>
+                <strong>{base ? "هفته دوم" : "هفته اول"}</strong>
+                <small>
+                  {stamp(date(base))} تا {stamp(date(base + 6))}
+                </small>
+              </span>
+              <AltArrowDownIcon />
+            </button>
+            {weekOpen && (
+              <Sheet title="انتخاب هفته" close={() => setWeekOpen(false)}>
+                {weekTools}
+              </Sheet>
+            )}
+          </>
         )}
         {compact && calendar && (
           <Sheet title="روز و هفته" close={() => setCalendar(false)}>

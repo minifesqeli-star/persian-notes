@@ -297,3 +297,28 @@
     border-inline-start: 1px solid var(--line);
   }
 }
+.desk .planStudio .goalDesk .weekPicker {
+  display: flex;
+  justify-content: space-between;
+  text-align: start;
+  padding: 9px 14px;
+  margin: 0 10px;
+  width: calc(100% - 20px);
+}
+.weekPicker span {
+  display: grid;
+  gap: 2px;
+}
+.weekPicker small {
+  font-weight: 400;
+}
+.weekPicker svg {
+  color: var(--violet);
+}
+.desk .planStudio .studioControls .studioDays:has(select) {
+  grid-template-columns: 104px repeat(7, minmax(0, 1fr));
+}
+.studioDays select {
+  padding: 5px;
+  font-size: 0.86rem;
+}

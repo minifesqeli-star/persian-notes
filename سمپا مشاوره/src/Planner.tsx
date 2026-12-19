@@ -440,6 +440,28 @@ export function Planner({
       />
     ) : null;
   const goals = view === "goals" || !p.parts.length;
+  const mobileHistory = (
+    <div role="group" aria-label="تاریخچهٔ ویرایش" className="mobileHistory">
+      <button
+        aria-label="واگرد"
+        title="واگرد"
+        disabled={!undo.current.length}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => move(undo.current, redo.current)}
+      >
+        <UndoRightIcon />
+      </button>
+      <button
+        aria-label="بازانجام"
+        title="بازانجام"
+        disabled={!redo.current.length}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => move(redo.current, undo.current)}
+      >
+        <UndoLeftIcon />
+      </button>
+    </div>
+  );
   function phoneAction(id: string) {
     if (id === "preview") {
       open("");
@@ -631,6 +653,7 @@ export function Planner({
       )}
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
+          mobileHistory={mobileHistory}
           compact={compact}
           analyze={analyze}
           books={books}
@@ -677,6 +700,7 @@ export function Planner({
               >
                 نوشتن گروهی
               </button>
+              {mobileHistory}
             </div>
           )}
           <details
@@ -762,30 +786,45 @@ export function Planner({
             </div>
           </details>
           <div className="studioDays">
-            {dates.map((d, i) => (
-              <button
-                key={i}
-                aria-current={day === i}
-                onClick={() => {
-                  select(i);
-                  if (view === "grid")
-                    document
-                      .querySelectorAll(".sheet tbody tr")
-                      [i]?.scrollIntoView({ block: "nearest" });
-                }}
+            {!compact && p.weeksCount === 2 && (
+              <select
+                aria-label="هفتهٔ پارت‌ها"
+                value={day >= 7 ? 7 : 0}
+                onChange={(e) => select(+e.target.value + (day % 7))}
               >
-                {d.caption}
-                <small>
-                  {p.blocked.includes(i)
-                    ? "تعطیل"
-                    : fa(
-                        all
-                          .filter((a) => a.day === i && a.categoryId !== "rest")
-                          .reduce((n, a) => n + a.duration, 0),
-                      ) + " دقیقه"}
-                </small>
-              </button>
-            ))}
+                <option value={0}>هفته اول</option>
+                <option value={7}>هفته دوم</option>
+              </select>
+            )}
+            {dates.map(
+              (d, i) =>
+                i >= 7 === day >= 7 && (
+                  <button
+                    key={i}
+                    aria-current={day === i}
+                    onClick={() => {
+                      select(i);
+                      if (view === "grid")
+                        document
+                          .querySelectorAll(".sheet tbody tr")
+                          [i]?.scrollIntoView({ block: "nearest" });
+                    }}
+                  >
+                    {d.caption}
+                    <small>
+                      {p.blocked.includes(i)
+                        ? "تعطیل"
+                        : fa(
+                            all
+                              .filter(
+                                (a) => a.day === i && a.categoryId !== "rest",
+                              )
+                              .reduce((n, a) => n + a.duration, 0),
+                          ) + " دقیقه"}
+                    </small>
+                  </button>
+                ),
+            )}
           </div>
         </section>
       )}
