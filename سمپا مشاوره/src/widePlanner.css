@@ -14,37 +14,28 @@
     outline: 2px solid var(--accent);
   }
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
-    display: block;
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 18px;
     margin-top: 16px;
-  }
-  .desk.mentorDesk:has(.planStudio) {
-    position: relative;
-  }
-  .desk.mentorDesk:has(.planStudio) .brandLine span {
-    display: none;
+    align-items: start;
   }
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    inset: 0 115px auto 285px;
-    height: 80px;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-    gap: 2px;
-    z-index: 3;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+    padding: 12px;
+    gap: 6px;
+    border-radius: 18px;
+    position: sticky;
+    top: 12px;
   }
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside button {
-    width: auto;
-    white-space: nowrap;
-    padding: 8px clamp(6px, 0.75cqw, 14px);
-    font-size: 0.875rem;
-    justify-content: center;
-    min-height: 44px;
+    width: 100%;
+    justify-content: start;
+    padding: 9px;
+    min-height: 46px;
   }
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .navLabel {
     display: none;
@@ -133,26 +124,20 @@
 }
 @container coach (width < 1050px) {
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
-    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
   }
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
-    position: fixed;
-    inset: auto 0 0;
-    height: auto;
-    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--card);
-    z-index: 10;
+    padding: 6px;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
   }
   .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside button {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    flex: 1;
-    max-width: 145px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     line-height: 1.55;
     padding: 9px 2px;
     white-space: normal;
@@ -184,23 +169,21 @@
 @container coach (width >= 1050px) {
   .desk .planStudio:not(.compactPlanner) .goalDesk {
     display: grid;
-    grid-template-columns: 244px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 238px;
     grid-template-rows: auto;
     align-items: start;
   }
   .desk .planStudio:not(.compactPlanner) .goalDesk > * {
-    grid-column: 2;
+    grid-column: 1;
   }
   .desk .planStudio:not(.compactPlanner) .goalDesk .calendarPanel {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 1 / span 12;
-    border-end-start-radius: 18px;
     display: block;
     position: sticky;
     top: 92px;
-    border-inline-end: 1px solid var(--line);
-    background: color-mix(in srgb, var(--soft) 32%, var(--card));
-    padding: 14px 0 12px;
+    border-inline-start: 1px solid var(--line);
+    padding: 6px 0 12px;
   }
   .desk .planStudio:not(.compactPlanner) .weekTools {
     justify-content: center;
@@ -215,7 +198,7 @@
   }
   .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button {
     grid-template-columns: 28px 1fr auto;
-    min-height: 54px;
+    min-height: 48px;
     padding: 6px 10px;
     justify-items: start;
   }
@@ -338,142 +321,4 @@
 .studioDays select {
   padding: 5px;
   font-size: 0.86rem;
-}
-@container coach (width >= 1050px) {
-  .desk.mentorDesk:has(.planStudio) .body > aside button svg {
-    display: none;
-  }
-  .desk .planStudio .writingBar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--line);
-  }
-  .desk .planStudio .planIdentity {
-    max-width: min(22cqw, 310px);
-    overflow-wrap: anywhere;
-  }
-  .desk .planStudio .planIdentity .phoneStudent {
-    text-align: start;
-    white-space: normal;
-  }
-  .desk .planStudio .planHeader {
-    display: contents;
-  }
-  .desk .planStudio .planActions {
-    order: 2;
-  }
-  .desk .planStudio .planTools {
-    flex: 1;
-    border: 0;
-    padding: 0 10px;
-    border-inline: 1px solid var(--line);
-    background: transparent;
-  }
-  .desk .planStudio .planTools kbd {
-    display: none;
-  }
-  .desk .planStudio .planTools > button[title]:not(.toolTrigger) {
-    font-size: 0;
-    gap: 0;
-    min-width: 42px;
-  }
-  .desk .planStudio .planTools > button[title] svg {
-    display: block;
-    width: 21px;
-    height: 21px;
-  }
-  .desk .planStudio .planActions > button {
-    padding-inline: 12px;
-  }
-  .desk .planStudio .goalDesk .weekRail button[aria-pressed="true"] {
-    background: var(--accent);
-    color: var(--card);
-  }
-  .desk .planStudio .goalDesk .weekRail button[aria-pressed="true"] small {
-    color: inherit;
-  }
-}
-@media screen and (min-width: 1120px) {
-  @container coach (width < 1050px) {
-    body:has(.workDrawer[open])
-      .desk.mentorDesk:has(.planStudio:not(.studioFocus))
-      .body
-      > aside {
-      left: var(--drawer-width);
-    }
-  }
-}
-@media screen and (min-width: 761px) {
-  .desk .planStudio .dayLoad {
-    padding: 16px 26px;
-    gap: 10px;
-  }
-  .daySummary {
-    margin-inline-end: auto;
-  }
-  .daySummary strong,
-  .desk .compactPlanner .phoneDate strong {
-    font-size: 1.28rem;
-  }
-  .daySummary > div {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-  .daySummary progress {
-    width: 90px;
-    height: 8px;
-    accent-color: var(--violet);
-  }
-  .desk .planStudio .goalDesk.singleDay .planDay {
-    background: var(--card);
-    box-shadow: none;
-    padding: 14px 26px;
-  }
-  .desk .planStudio .goalDesk .goalEntry {
-    padding: 8px 0;
-    align-items: center;
-    gap: 10px;
-  }
-  .desk .planStudio .goalEntry:not(:has(.multiCheck))::before {
-    content: attr(data-index);
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--soft);
-    color: var(--violet);
-    font-weight: bold;
-    font-size: 0.91rem;
-  }
-  .desk .planStudio .goalEntry:focus-within::before {
-    background: var(--accent);
-    color: var(--card);
-  }
-  .desk .compactPlanner .goalDesk .calendarPanel {
-    display: flex;
-    flex-direction: column;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .calendarPanel .weekRail {
-    order: -1;
-    padding: 12px 18px;
-    gap: 6px;
-  }
-  .desk .compactPlanner .goalDesk .weekRail button {
-    grid-template-columns: 1fr;
-    min-height: 70px;
-  }
-  .desk .compactPlanner .goalDesk .phoneDate {
-    padding: 14px 24px;
-    border-bottom: 1px solid var(--line);
-  }
 }

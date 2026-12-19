@@ -61,7 +61,8 @@ export function Goals({
   const [calendar, setCalendar] = useState(false);
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
-  const [single, toggle] = useState(true);
+  const [displaySingle, toggle] = useState<boolean>();
+  const single = displaySingle ?? compact;
   const [picked, pick] = useState<string[]>([]);
   const [destination, setDestination] = useState("");
   const selected = picked.filter((k) => {
@@ -346,7 +347,7 @@ export function Goals({
                   }
                 />
               ) : (
-                <small>{status(d) === "خالی" ? "—" : status(d)}</small>
+                <small>{status(d)}</small>
               )}
             </button>
           ))}
@@ -362,33 +363,20 @@ export function Goals({
       ) : (
         <>
           <div className="dayLoad">
-            <div className="daySummary">
-              <strong>
-                {date(day).caption.split(" ")[0]}، {stamp(date(day))}
-              </strong>
-              <div>
-                {load.capacity > 0 && (
-                  <progress
-                    aria-label="زمان برنامه‌ریزی‌شده نسبت به ظرفیت روز"
-                    max={load.capacity}
-                    value={Math.min(load.minutes, load.capacity)}
-                  />
-                )}
-                <span>
-                  {fa(load.minutes)}
-                  {load.capacity > 0 && " از " + fa(load.capacity)} دقیقه ·{" "}
-                  {fa(load.tests)} تست
-                </span>
-                {load.capacity > 0 && load.minutes > load.capacity && (
-                  <small className="overLimit">
-                    {fa(load.minutes - load.capacity)} دقیقه بیشتر از ظرفیت
-                  </small>
-                )}
-                {load.unknown > 0 && (
-                  <small>{fa(load.unknown)} بدون زمان</small>
-                )}
-              </div>
-            </div>
+            <span>
+              <span className="loadDate">{date(day).caption} · </span>
+              {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
+            </span>
+            {load.capacity > 0 && (
+              <small
+                className={load.minutes > load.capacity ? "overLimit" : ""}
+              >
+                {load.minutes > load.capacity
+                  ? fa(load.minutes - load.capacity) + " دقیقه بیشتر از ظرفیت"
+                  : "ظرفیت " + fa(load.capacity) + " دقیقه"}
+              </small>
+            )}
+            {load.unknown > 0 && <small>{fa(load.unknown)} بدون زمان</small>}
             <button onClick={() => toggle(!single)}>
               {single ? "نمای هفته" : "تک‌روز"}
             </button>
@@ -513,7 +501,7 @@ export function Goals({
                       expanded = menu === tag;
                     return (
                       <div key={i} data-row={id} className="goalBlock">
-                        <div className="goalEntry" data-index={fa(i + 1)}>
+                        <div className="goalEntry">
                           {!!selected.length && id && (
                             <label className="multiCheck">
                               <input
