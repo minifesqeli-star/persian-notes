@@ -1,5 +1,8 @@
 import { askUser } from "./Prompt";
-import { AddCircleIcon, PlayCircleIcon } from "@solar-icons/react/bold-duotone";
+import {
+  PaperclipIcon,
+  MicrophoneIcon,
+} from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState } from "react";
 import { api, token } from "./ui";
 import { Activity, Context } from "./types";
@@ -86,7 +89,7 @@ export function Media({ ctx }: { ctx: Context }) {
     }
   }
   return (
-    <div className="row mediaTools">
+    <>
       {draft && (
         <VoicePreview
           clip={draft}
@@ -97,24 +100,32 @@ export function Media({ ctx }: { ctx: Context }) {
           }}
         />
       )}
-      <label className="attach">
-        <AddCircleIcon />
-        تصویر یا PDF تا ۵ مگابایت
-        <input
-          disabled={busy || recording}
-          type="file"
-          accept="image/png,image/jpeg,application/pdf"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) send(f);
-            e.target.value = "";
-          }}
-        />
-      </label>
-      {typeof MediaRecorder !== "undefined" && (
-        <button
-          disabled={busy}
-          onClick={async () => {
+      <div className="mediaTools" role="group" aria-label="پیوست">
+        <label className="attach" title="ارسال تصویر یا PDF، حداکثر ۵ مگابایت">
+          <PaperclipIcon aria-hidden="true" />
+          <span className="sr-only">
+            ارسال تصویر یا PDF، حداکثر ۵ مگابایت
+          </span>
+          <input
+            disabled={busy || recording}
+            type="file"
+            accept="image/png,image/jpeg,application/pdf"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) send(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {typeof MediaRecorder !== "undefined" && (
+          <button
+            type="button"
+            className="record"
+            disabled={busy}
+            title={recording ? "پایان ضبط" : "ضبط صدا"}
+            aria-label={recording ? "پایان ضبط" : "ضبط صدا"}
+            aria-pressed={recording}
+            onClick={async () => {
             if (recording) {
               ref.current?.stop();
               return;
@@ -144,12 +155,15 @@ export function Media({ ctx }: { ctx: Context }) {
               ctx.notify("میکروفن در دسترس نیست.");
             }
           }}
-        >
-          <PlayCircleIcon />
-          {recording ? "پایان ضبط" : "ضبط صدا"}
-        </button>
-      )}
-    </div>
+          >
+            <MicrophoneIcon aria-hidden="true" />
+            <span className="sr-only">
+              {recording ? "پایان ضبط" : "ضبط صدا"}
+            </span>
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 function VoicePreview({

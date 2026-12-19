@@ -2204,3 +2204,51 @@ body select:disabled {
     margin-inline-start: 0;
   }
 }
+
+.desk header .icon {
+  position: relative;
+  overflow: visible;
+  cursor: pointer;
+}
+.eventCount {
+  pointer-events: none;
+}
+.conversation .compose form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+}
+.conversation .compose form > .mediaTools {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.conversation .compose form > button.primary {
+  grid-column: 3;
+}
+.conversation .compose form > .voiceReview {
+  grid-column: 1 / -1;
+}
+.conversation .compose .attach,
+.conversation .compose .mediaTools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+}
+.conversation .compose .attach:hover,
+.conversation .compose .mediaTools button:hover {
+  background: var(--soft);
+}
+.conversation .compose .mediaTools button[aria-pressed="true"] {
+  color: var(--alert);
+}
+@media (max-width: 760px) {
+  .conversation .compose .attach,
+  .conversation .compose .mediaTools button {
+    min-width: 40px;
+  }
+}

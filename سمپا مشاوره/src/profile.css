@@ -248,3 +248,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.profileForm.panel,
+.profileForm .panel {
+  box-shadow: none;
+}
+.profileForm button,
+.profileSteps [aria-current],
+.profileChoices [aria-pressed="true"] {
+  box-shadow: none;
+}

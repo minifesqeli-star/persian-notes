@@ -2800,3 +2800,7 @@ header,
     animation: none;
   }
 }
+
+.lp-footer {
+  margin-bottom: 0;
+}
