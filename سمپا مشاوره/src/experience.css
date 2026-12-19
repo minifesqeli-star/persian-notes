@@ -2178,3 +2178,29 @@ body select:disabled {
     color: ButtonText;
   }
 }
+
+.rosterBar {
+  align-items: center;
+}
+.rosterBarTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.rosterBarTools .lookup {
+  flex: 1 1 200px;
+}
+.rosterBarTools > button {
+  flex: none;
+}
+.rosterCount {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .rosterBarTools {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}

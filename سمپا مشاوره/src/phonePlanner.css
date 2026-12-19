@@ -362,6 +362,33 @@ body .phoneSheet button,
 .phoneSheet [role="alert"] {
   overflow-wrap: anywhere;
 }
+.dayViewPanel {
+  display: grid;
+  gap: 8px;
+}
+.dayViewPanel .dayTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dayViewPanel .dayTools button {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.dayViewPanel .studioBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.dayViewPanel .studioBar button {
+  justify-content: center;
+  min-height: 44px;
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  .desk .compactPlanner .phoneTop button:not(.phonePublish) span {
+    display: none;
+  }
+}
 @media (max-height: 520px) and (max-width: 760px) {
   .desk .planStudio .phoneTop,
   .desk .planStudio .goalDesk .multiGoals {
@@ -372,19 +399,23 @@ body .phoneSheet button,
 @media (min-width: 761px) {
   .desk .compactPlanner .phoneTop,
   .desk .compactPlanner .phoneTop:has(.phoneTools) {
-    grid-template-columns: minmax(0, 1fr) auto auto 44px auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    gap: 4px;
     padding: 14px 18px;
-    column-gap: 6px;
+    column-gap: 4px;
   }
   .desk .compactPlanner .phoneTop .tabletShortcuts {
-    grid-row: 1/3;
-    grid-column: 2;
     display: flex;
     align-items: center;
     gap: 3px;
   }
   .desk .compactPlanner .phoneTop button {
     min-width: 44px;
+    flex: none;
     border-radius: 12px;
   }
   .desk .compactPlanner .phoneTop button:enabled:hover {
@@ -392,17 +423,21 @@ body .phoneSheet button,
     color: var(--accent);
   }
   .desk .compactPlanner .phoneTop button.phoneStudent {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 2px;
     font-size: 1.13rem;
   }
-  .desk .compactPlanner .phoneTop button.phonePublish {
-    grid-column: 3;
-  }
-  .desk .compactPlanner .phoneTop button.phoneMenu {
-    grid-column: 4;
-  }
   .desk .compactPlanner .phoneTop button.phoneTools {
-    grid-column: 5;
     padding-inline: 12px;
+  }
+  .desk .compactPlanner .phoneTop .phoneSave {
+    position: absolute;
+    inset-inline-start: 18px;
+    bottom: 3px;
+  }
+  .desk .compactPlanner .phoneTop .tabletShortcuts button:disabled {
+    opacity: 0.4;
   }
   .compactPlanner .tabletShortcuts button:last-child {
     padding-inline: 10px;

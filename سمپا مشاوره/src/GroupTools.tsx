@@ -32,7 +32,7 @@ const actions = [
   },
 ];
 import { TaskPage } from "./Navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import type { Pulse } from "./Insights";
 import type { Student } from "./types";
 import { api, fa, Form, Field } from "./ui";
@@ -81,12 +81,14 @@ export function GroupTools({
   issue,
   setIssue,
   load,
+  toolbar,
 }: {
   visible: Student[];
   pulse: Pulse[];
   issue: string;
   setIssue: (s: string) => void;
   load: () => Promise<void>;
+  toolbar?: ReactNode;
 }) {
   const [open, toggle] = useState(false),
     [selected, select] = useState<string[]>([]),
@@ -131,25 +133,10 @@ export function GroupTools({
   }, [mode, open]);
   return (
     <div className="stack toolsGroup">
-      <div className="row">
-        {labels
-          .filter(
-            (l) => issue === l || pulse.some((p) => issues(p).includes(l)),
-          )
-          .map((l) => (
-            <button
-              key={l}
-              className={issue === l ? "active" : ""}
-              aria-pressed={issue === l}
-              onClick={() => setIssue(issue === l ? "" : l)}
-            >
-              {l} • {fa(pulse.filter((p) => issues(p).includes(l)).length)}
-            </button>
-          ))}
-      </div>
-      <div className="row split">
-        <small role="status">{status || fa(visible.length) + " پرونده"}</small>
-        <div className="row">
+      <div className="row split rosterBar">
+        <h2>دانش‌آموزان من</h2>
+        <div className="row rosterBarTools">
+          {toolbar}
           <button
             disabled={!visible.length}
             onClick={() => {
@@ -187,6 +174,25 @@ export function GroupTools({
           </button>
         </div>
       </div>
+      <div className="row">
+        {labels
+          .filter(
+            (l) => issue === l || pulse.some((p) => issues(p).includes(l)),
+          )
+          .map((l) => (
+            <button
+              key={l}
+              className={issue === l ? "active" : ""}
+              aria-pressed={issue === l}
+              onClick={() => setIssue(issue === l ? "" : l)}
+            >
+              {l} • {fa(pulse.filter((p) => issues(p).includes(l)).length)}
+            </button>
+          ))}
+      </div>
+      <small role="status" className="rosterCount">
+        {status || fa(visible.length) + " پرونده"}
+      </small>
       {open && (
         <TaskPage title="عملیات گروهی" close={() => toggle(false)}>
           <div className="coachFlow">

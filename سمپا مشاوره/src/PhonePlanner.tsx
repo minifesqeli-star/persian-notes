@@ -18,15 +18,26 @@ import { Plan } from "../plan";
 import { PdfButton } from "./PdfButton";
 import "./phonePlanner.css";
 const query = "(max-width:1119px), (max-width:1366px) and (pointer:coarse)";
-function subscribe(update: () => void) {
-  const media = window.matchMedia(query);
-  media.addEventListener("change", update);
-  return () => media.removeEventListener("change", update);
+const tabletQuery =
+  "(min-width:761px) and (max-width:1119px), (min-width:761px) and (max-width:1366px) and (pointer:coarse)";
+function listenMedia(query: string) {
+  return (update: () => void) => {
+    const media = window.matchMedia(query);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  };
 }
 export function useCompactPlanner() {
   return useSyncExternalStore(
-    subscribe,
+    listenMedia(query),
     () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+export function useTabletPlanner() {
+  return useSyncExternalStore(
+    listenMedia(tabletQuery),
+    () => window.matchMedia(tabletQuery).matches,
     () => false,
   );
 }
@@ -54,6 +65,7 @@ export function PhoneTop({
   publish,
   mode,
   action,
+  dayView,
 }: Picker & {
   s: Student;
   p: Plan;
@@ -65,6 +77,7 @@ export function PhoneTop({
   publish: () => void;
   mode: string;
   action: (id: string) => void;
+  dayView?: boolean;
 }) {
   const [sheet, set] = useState("");
   const close = () => {
@@ -78,65 +91,62 @@ export function PhoneTop({
     <div className="phoneTop">
       <StudentPicker {...{ s, students, switchStudent }} />
       <div className="tabletShortcuts">
-        {!preview && (
-          <>
-            <button
-              title="واگرد"
-              aria-label="واگرد"
-              disabled={!undo}
-              onClick={undo}
-            >
-              <UndoRightIcon />
-            </button>
-            <button
-              title="بازانجام"
-              aria-label="بازانجام"
-              disabled={!redo}
-              onClick={redo}
-            >
-              <UndoLeftIcon />
-            </button>
-            <button
-              title="تحلیل و عملکرد"
-              aria-label="تحلیل"
-              onClick={() => run("analysis")}
-            >
-              <GraphUpIcon />
-            </button>
-            <button
-              title={focus ? "خروج از تمرکز" : "تمرکز"}
-              aria-label={focus ? "خروج از تمرکز" : "تمرکز"}
-              aria-pressed={focus}
-              onClick={() => run("focus")}
-            >
-              <MaximizeIcon />
-            </button>
-          </>
-        )}
         <button
-          title={preview ? "ویرایش" : "پیش‌نمایش"}
-          aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
-          onClick={() => run("preview")}
+          title="بازانجام"
+          aria-label="بازانجام"
+          disabled={preview || !redo}
+          onClick={redo}
         >
-          <EyeIcon />
-          <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
+          <UndoLeftIcon />
+        </button>
+        <button
+          title="واگرد"
+          aria-label="واگرد"
+          disabled={preview || !undo}
+          onClick={undo}
+        >
+          <UndoRightIcon />
+        </button>
+        <button
+          title={focus ? "خروج از تمرکز" : "تمرکز"}
+          aria-label={focus ? "خروج از تمرکز" : "تمرکز"}
+          aria-pressed={focus}
+          disabled={preview}
+          onClick={() => run("focus")}
+        >
+          <MaximizeIcon />
+        </button>
+        <button
+          title="تحلیل و عملکرد"
+          aria-label="تحلیل"
+          disabled={preview}
+          onClick={() => run("analysis")}
+        >
+          <GraphUpIcon />
         </button>
       </div>
+      <button
+        title={preview ? "ویرایش" : "پیش‌نمایش"}
+        aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
+        onClick={() => run("preview")}
+      >
+        <EyeIcon />
+        <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
+      </button>
+      <button
+        className="phoneTools"
+        title="ابزارها"
+        aria-label="ابزارها"
+        aria-haspopup="dialog"
+        disabled={preview}
+        onClick={() => run("ابزارها")}
+      >
+        <WidgetIcon />
+        <span>ابزارها</span>
+      </button>
       <button className="phonePublish" onClick={publish}>
         انتشار
       </button>
-      {!preview && (
-        <button
-          className="phoneTools"
-          title="ابزارها"
-          aria-label="ابزارها"
-          aria-haspopup="dialog"
-          onClick={() => run("ابزارها")}
-        >
-          <WidgetIcon />
-          <span>ابزارها</span>
-        </button>
-      )}
       <button
         className="phoneMenu"
         aria-label="گزینه‌های برنامه"
@@ -164,6 +174,12 @@ export function PhoneTop({
                     ? "پارت‌بندی و نمای حرفه‌ای"
                     : "بازگشت به اهداف روزانه"}
                 </button>
+                {dayView && mode !== "goals" && (
+                  <button onClick={() => run("نما و عملیات روز")}>
+                    <CalendarIcon />
+                    نما و عملیات روز
+                  </button>
+                )}
                 <button onClick={() => run("analysis")}>
                   <GraphUpIcon />
                   تحلیل و عملکرد

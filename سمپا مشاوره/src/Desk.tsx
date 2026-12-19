@@ -457,31 +457,32 @@ function Roster({
         })}
       </div>
       <div className="panel">
-        <div className="row split">
-          <h2>دانش‌آموزان من</h2>
-          <div className="row">
-            <label className="lookup">
-              <MagnifierIcon />
-              <input
-                type="search"
-                aria-label="جست‌وجو"
-                placeholder="نام، پایه، هدف یا برچسب"
-                value={q}
-                onChange={(e) => set(e.target.value)}
-              />
-            </label>
-            <button
-              className="icon"
-              aria-label="به‌روزرسانی"
-              onClick={() =>
-                load().catch(() => inform("به‌روزرسانی انجام نشد."))
-              }
-            >
-              <RefreshIcon />
-            </button>
-          </div>
-        </div>
-        <GroupTools {...{ visible, issue, setIssue, load, pulse }} />
+        <GroupTools
+          {...{ visible, issue, setIssue, load, pulse }}
+          toolbar={
+            <>
+              <label className="lookup">
+                <MagnifierIcon />
+                <input
+                  type="search"
+                  aria-label="جست‌وجو"
+                  placeholder="نام، پایه، هدف یا برچسب"
+                  value={q}
+                  onChange={(e) => set(e.target.value)}
+                />
+              </label>
+              <button
+                className="icon"
+                aria-label="به‌روزرسانی"
+                onClick={() =>
+                  load().catch(() => inform("به‌روزرسانی انجام نشد."))
+                }
+              >
+                <RefreshIcon />
+              </button>
+            </>
+          }
+        />
         {!visible.length && (
           <div className="emptyResults" role="status">
             <p>

@@ -3,6 +3,7 @@ import {
   StudentPicker,
   PhoneTop,
   useCompactPlanner,
+  useTabletPlanner,
   type Picker,
 } from "./PhonePlanner";
 import { GoalPart } from "./CoachTools";
@@ -85,6 +86,7 @@ export function Planner({
   studentView,
 }: Context & Picker & { studentView: (p: Plan) => React.ReactNode }) {
   const compact = useCompactPlanner();
+  const tablet = useTabletPlanner();
   const [p, set] = useState<Plan>(() =>
     data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
   );
@@ -494,6 +496,60 @@ export function Planner({
       </button>
     </p>
   );
+  const dayPanel = !preview && !goals && (
+    <>
+      <div className="row dayTools">
+        <button
+          aria-haspopup="dialog"
+          onClick={() => dayCommand("عملیات روز")}
+        >
+          <CalendarIcon />
+          عملیات روز
+        </button>
+        {!compact && selected.length > 0 && (
+          <button onClick={() => visit("ویرایش گروهی")}>
+            ویرایش گروهی · {fa(selected.length)} انتخاب
+          </button>
+        )}
+        {selected.length > 0 && (
+          <button onClick={() => choose([])}>
+            لغو انتخاب ({fa(selected.length)})
+          </button>
+        )}
+        {clip && (
+          <button onClick={() => copy(undefined)}>پاک‌کردن حافظهٔ کپی</button>
+        )}
+      </div>
+      <div className="studioBar" role="group" aria-label="نمای برنامه">
+        {[
+          ...(compact ? [["goals", "اهداف"]] : []),
+          ["grid", "جدول"],
+          ["calendar", "تقویم"],
+          ["daily", "روزانه"],
+        ].map(([v, title]) => (
+          <button
+            key={v}
+            aria-pressed={view === v}
+            onClick={() => {
+              setView(v);
+              open("");
+            }}
+          >
+            {title}
+          </button>
+        ))}
+        {["پرونده", "منابع"].map((t) => (
+          <button
+            key={t}
+            aria-expanded={modal === t}
+            onClick={() => (compact ? togglePanel(t) : visit(t))}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+    </>
+  );
   const partControls = !preview &&
     !goals &&
     (compact || modal === "عملیات بیشتر") && (
@@ -544,61 +600,16 @@ export function Planner({
           </button>
           {compact && mobileHistory}
         </div>
-        <details className="partControls" open={!compact} key={String(compact)}>
-          <summary hidden={!compact}>نما و عملیات روز</summary>
-          <div className="row dayTools">
-            <button
-              aria-haspopup="dialog"
-              onClick={() => dayCommand("عملیات روز")}
-            >
-              <CalendarIcon />
-              عملیات روز
-            </button>
-            {!compact && selected.length > 0 && (
-              <button onClick={() => visit("ویرایش گروهی")}>
-                ویرایش گروهی · {fa(selected.length)} انتخاب
-              </button>
-            )}
-            {selected.length > 0 && (
-              <button onClick={() => choose([])}>
-                لغو انتخاب ({fa(selected.length)})
-              </button>
-            )}
-            {clip && (
-              <button onClick={() => copy(undefined)}>
-                پاک‌کردن حافظهٔ کپی
-              </button>
-            )}
-          </div>
-          <div className="studioBar" role="group" aria-label="نمای برنامه">
-            {[
-              ...(compact ? [["goals", "اهداف"]] : []),
-              ["grid", "جدول"],
-              ["calendar", "تقویم"],
-              ["daily", "روزانه"],
-            ].map(([v, title]) => (
-              <button
-                key={v}
-                aria-pressed={view === v}
-                onClick={() => {
-                  setView(v);
-                  if (!compact) open("");
-                }}
-              >
-                {title}
-              </button>
-            ))}
-            {["پرونده", "منابع"].map((t) => (
-              <button
-                key={t}
-                aria-expanded={modal === t}
-                onClick={() => (compact ? togglePanel(t) : visit(t))}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </details>
+        {(!compact || !tablet) && (
+          <details
+            className="partControls"
+            open={!compact}
+            key={String(compact)}
+          >
+            <summary hidden={!compact}>نما و عملیات روز</summary>
+            {dayPanel}
+          </details>
+        )}
       </section>
     );
   return (
@@ -616,6 +627,7 @@ export function Planner({
           mode={goals ? "goals" : "parts"}
           publish={() => open("انتشار برنامه")}
           action={phoneAction}
+          dayView={tablet}
           undo={
             undo.current.length
               ? () => move(undo.current, redo.current)
@@ -1349,6 +1361,9 @@ export function Planner({
           close={() => open("")}
         >
           {analysis}
+          {modal === "نما و عملیات روز" && (
+            <div className="dayViewPanel">{dayPanel}</div>
+          )}
           {modal === "عملیات بیشتر" && (
             <div className="dayCommands">
               {scheduledNotice}
