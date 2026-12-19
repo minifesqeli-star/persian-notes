@@ -57,7 +57,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
-import { tasksFor, times, serial, today, when } from "../plan";
+import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
 type Identity = { id: string; name: string; role: string };
 type Overview = { coach: Coach | null; cases: Student[] };
@@ -818,10 +818,8 @@ function Timeline({
   archive?: boolean;
   track?: TrackTarget;
 }) {
-  const p = version?.plan,
-    now = p ? serial(today()) - serial(p.startDate) : 0;
-  const [day, pick] = useState(now),
-    [key, edit] = useState("");
+  const p = version?.plan;
+  const [key, edit] = useState("");
   const timer = useClock(base);
 
   if (!p || !version)
@@ -956,43 +954,36 @@ function Timeline({
       </Form>
     </TaskPage>
   );
-  if (track)
+  if (!archive) {
+    const path = (
+      <DailyTrack
+        version={version}
+        reports={data.reports}
+        key={version._id}
+        standalone={!track}
+        target={track}
+        coach={coach}
+        actions={actions}
+        extras={extras}
+        clockSlot={timer.slot}
+      />
+    );
     return (
       <>
-        <DailyTrack
-          version={version}
-          reports={data.reports}
-          target={track}
-          coach={coach}
-          actions={actions}
-          extras={extras}
-          clockSlot={timer.slot}
-        />
+        {track ? (
+          path
+        ) : (
+          <div className={"studentPlan studyHome" + (coach ? " desk" : "")}>
+            {path}
+          </div>
+        )}
         {editor}
       </>
     );
-  const list = tasksFor(p),
-    shown = day >= 0 && day < p.weeksCount * 7 ? day : 0;
-  const active = list.filter((t) => t.categoryId !== "rest"),
-    done = active.filter((t) => report(t.key)?.done).length;
-  const tasks = list.filter((t) => archive || t.day === shown);
-  const studying = tasks.filter((t) => t.categoryId !== "rest");
-  const current = studying.find((t) => !report(t.key)?.done);
-  const left = studying.reduce(
-    (n, t) =>
-      n +
-      (report(t.key)?.done
-        ? 0
-        : Math.max(0, t.tests - (report(t.key)?.tests || 0))),
-    0,
-  );
-  const total = tasks.reduce((a, t) => a + (report(t.key)?.minutes || 0), 0);
-  const firstDay = Math.floor(shown / 7) * 7;
-  const complete = studying.filter((t) => report(t.key)?.done).length;
-  const next = current;
-  const dateTitle = when(p.startDate, shown).caption.replace(/[0-9]/g, (n) =>
-    fa(+n),
-  );
+  }
+  const tasks = tasksFor(p);
+  const active = tasks.filter((t) => t.categoryId !== "rest");
+  const done = active.filter((t) => report(t.key)?.done).length;
   return (
     <div className="stack schedule">
       <section className="panel scheduleHead">
@@ -1033,113 +1024,13 @@ function Timeline({
           max={Math.max(1, active.length)}
         />
         {p.meta.notes && <p>{p.meta.notes}</p>}
-        {!archive && (
-          <>
-            <div className="row split weekChoice">
-              <div className="row">
-                {Array.from({ length: p.weeksCount }, (_, i) => (
-                  <button
-                    key={i}
-                    aria-pressed={i === firstDay / 7}
-                    onClick={() => pick(i * 7)}
-                  >
-                    هفتهٔ {fa(i + 1)}
-                  </button>
-                ))}
-              </div>
-              {now >= 0 && now < p.weeksCount * 7 && (
-                <button className="ghost" onClick={() => pick(now)}>
-                  امروز
-                </button>
-              )}
-            </div>
-            <div className="dayStrip" role="group" aria-label="انتخاب روز">
-              {Array.from({ length: 7 }, (_, i) => {
-                const index = i + firstDay,
-                  d = when(p.startDate, index),
-                  items = active.filter((t) => t.day === index);
-                const label = d.caption.split(" ")[0];
-                return (
-                  <button
-                    key={index}
-                    onClick={() => pick(index)}
-                    aria-pressed={shown === index}
-                    title={d.caption}
-                    aria-current={index === now ? "date" : undefined}
-                  >
-                    <small>{label.slice(0, 1)}</small>
-                    <b>{fa(d.day)}</b>
-                    <span className="sr-only">
-                      {d.caption}{" "}
-                      {p.blocked.includes(index)
-                        ? "تعطیل"
-                        : fa(items.length) + " فعالیت"}
-                    </span>
-                    <i className={items.length ? "hasTasks" : ""} />
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-        {!archive && (
-          <div className="dailyBar" aria-live="polite">
-            <div className="row split">
-              <b>{dateTitle}</b>
-              <small>
-                {fa(complete)} از {fa(studying.length)} فعالیت
-              </small>
-            </div>
-            {!!studying.length && (
-              <progress
-                value={complete}
-                max={studying.length}
-                aria-label="پیشرفت روز"
-              />
-            )}
-            <div className="row split">
-              <small>
-                {fa(total)} دقیقه •{" "}
-                {fa(tasks.reduce((a, t) => a + (report(t.key)?.tests || 0), 0))}{" "}
-                تست ثبت شده
-              </small>
-              {!!studying.length && (
-                <small>
-                  {current
-                    ? fa(left) + " تست باقی‌مانده"
-                    : "همهٔ فعالیت‌ها انجام شد"}
-                </small>
-              )}
-            </div>
-          </div>
-        )}
       </section>
-      {!tasks.length && (
-        <Feedback
-          title={
-            shown < 0
-              ? "برنامه هنوز شروع نشده"
-              : shown >= p.weeksCount * 7
-                ? "این برنامه تمام شده"
-                : p.blocked.includes(shown)
-                  ? "روز تعطیل"
-                  : "برای این روز فعالیتی ثبت نشده"
-          }
-          body={shown < 0 ? "شروع از " + when(p.startDate).caption : undefined}
-        />
-      )}
+      {!tasks.length && <Feedback title="برای این برنامه فعالیتی ثبت نشده" />}
       {tasks.map((t) => {
         const r = report(t.key);
         return (
           <article
-            className={
-              "panel lesson " +
-              (r?.done
-                ? "completed"
-                : next?.key === t.key && !archive
-                  ? "upcoming"
-                  : "")
-            }
+            className={"panel lesson " + (r?.done ? "completed" : "")}
             key={t.key}
           >
             <div className="lessonGrid">
@@ -1154,21 +1045,12 @@ function Timeline({
                       : times(p, t.day)[t.part].range
                     ).replace(/[0-9]/g, (n) => fa(+n))}
                   </bdi>
-                  <small>
-                    {archive
-                      ? when(p.startDate, t.day).caption
-                      : t.part < 0
-                        ? "بدون ساعت"
-                        : fa(t.duration) + " دقیقه"}
-                  </small>
+                  <small>{when(p.startDate, t.day).caption}</small>
                 </div>
               </div>
               <div className="lessonTitle">
                 <div className="row">
                   <h3>{t.part < 0 ? t.topic : t.subject || "فعالیت"}</h3>
-                  {next?.key === t.key && !archive && (
-                    <small className="nextLabel">فعالیت پیش رو</small>
-                  )}
                   {r?.done && <small className="nextLabel">انجام شده</small>}
                 </div>
                 {t.part >= 0 && t.topic && <p>{t.topic}</p>}
@@ -1195,13 +1077,11 @@ function Timeline({
                     .join(" • ")}
                 </small>
               </div>
-              {actions(t)}
             </div>
             {extras(t)}
           </article>
         );
       })}
-      {editor}
     </div>
   );
 }

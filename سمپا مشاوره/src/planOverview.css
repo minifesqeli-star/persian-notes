@@ -1,0 +1,353 @@
+.studentPlan.studyHome {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: clip;
+}
+.studentPlan .planCover {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  position: relative;
+  gap: 24px;
+  background: linear-gradient(112deg, #553163, #382044 58%, #2d193a);
+  padding: 22px var(--gutter);
+  color: #fff;
+  overflow: hidden;
+}
+.studentPlan .planCover::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: radial-gradient(circle, #fff3 1px, transparent 1.4px) 0 0 / 15px
+    15px;
+  mask-image: linear-gradient(90deg, black, transparent 70%);
+  z-index: -1;
+}
+.planCover > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.planCover > div:first-child span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #eee0f6;
+  font-size: 0.86rem;
+}
+.planCover > div:first-child svg {
+  color: var(--lime);
+  width: 18px;
+  height: 18px;
+}
+.studentPlan .planCover h2 {
+  font: 800 1.5rem/1.6 Vazir;
+  overflow-wrap: anywhere;
+  color: white;
+  margin: 3px 0;
+}
+.studentPlan .planCover .trackRing {
+  width: 92px;
+  font-size: 1.26rem;
+  color: white;
+  background: #40254f;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 12px #fff1,
+    0 0 0 32px #fff1,
+    0 0 0 66px #fff1;
+  z-index: -1;
+}
+.planCover .trackRing svg {
+  stroke: #ffffff36;
+  stroke-width: 4;
+}
+.planCover .trackRing circle + circle {
+  stroke: var(--lime);
+}
+.desk .studentPlan .planDownload,
+.studentPlan.desk .planDownload {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  color: white;
+  border: 1px solid #fff4;
+  background: #382047;
+  border-radius: 12px;
+  min-height: 44px;
+  margin-inline-end: 18px;
+  font-size: 0.9rem;
+}
+.studentPlan .planCover .planDownload:is(:hover, [aria-expanded="true"]) {
+  color: var(--lime);
+  border-color: currentColor;
+}
+.planDownload svg {
+  width: 20px;
+  height: 20px;
+}
+.studentPlan .planInfo details,
+.studentPlan .planFiles {
+  background: var(--bg);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px var(--gutter);
+  margin: 0;
+  box-shadow: none;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.planInfo p {
+  white-space: pre-wrap;
+}
+.planFiles p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.studentPlan .planFiles button {
+  font-size: 0.84rem;
+  min-height: 44px;
+}
+.studentPlan .planFiles button:first-child {
+  background: var(--action);
+  color: white;
+}
+.studentPlan .trackTop .toggleWeek {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.toggleWeek svg {
+  width: 19px;
+  height: 19px;
+}
+.desk .studentPlan .trackTop button {
+  min-height: 42px;
+}
+.studentPlan .trackCalendar {
+  padding-block: 10px 12px;
+}
+.studentPlan .trackWeek {
+  margin-top: 5px;
+}
+.studentPlan .trackWeek button {
+  border-radius: 14px;
+}
+.studentPlan .trackPath .trackStep {
+  scroll-margin-block: 100px;
+}
+.studentPlan .trackName span {
+  color: var(--muted);
+}
+.studentPlan .trackBody {
+  padding-bottom: 10px;
+}
+.studentPlan .trackOverview {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  margin-block-end: 6px;
+}
+.studentPlan .trackOverview .trackRing {
+  width: 52px;
+  font-size: 0.86rem;
+}
+.studentPlan .trackOverview .trackTotals {
+  display: flex;
+  align-items: center;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+}
+.studentPlan .trackTotals div {
+  margin: 0;
+}
+.studentPlan .trackPath li[data-state="active"] .trackName strong {
+  color: var(--accent);
+}
+.studentPlan .trackPath .trackDetail {
+  gap: 5px;
+}
+.planWeekList {
+  padding: 0 var(--gutter);
+}
+.studentPlan .planWeekList button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 92px minmax(0, 1fr) 100px 20px;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  background: none;
+  color: var(--ink);
+  border-radius: 0;
+  padding: 12px 0;
+  text-align: start;
+  box-shadow: none;
+  font: inherit;
+  transform: none;
+}
+.planWeekList button + button {
+  border-top: 1px solid var(--line);
+}
+.planWeekList button > span {
+  display: grid;
+  min-width: 0;
+}
+.planWeekList .weekDate strong {
+  font-size: 1rem;
+}
+.planWeekList button:is(:hover, [data-selected="true"]) .weekDate strong,
+.planWeekList svg {
+  color: var(--accent);
+}
+.planWeekList button[aria-current="date"] .weekDate strong::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-inline-start: 5px;
+  background: var(--accent);
+}
+.weekTopics > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.planWeekList small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.planWeekList small svg {
+  width: 16px;
+  height: 16px;
+}
+.weekProgress {
+  gap: 5px;
+}
+.weekProgress > i {
+  height: 5px;
+  background: var(--soft);
+  border-radius: 20px;
+}
+.weekProgress > i > i {
+  height: 100%;
+  display: block;
+  background: var(--accent);
+  border-radius: 20px;
+}
+@container study (width < 650px) {
+  .studentPlan .planCover {
+    gap: 12px;
+    padding: 15px 16px;
+  }
+  .studentPlan .planCover h2 {
+    font-size: 1.14rem;
+    line-height: 1.55;
+  }
+  .planCover > div:first-child span {
+    font-size: 0.76rem;
+  }
+  .studentPlan .planCover .trackRing {
+    width: 62px;
+    font-size: 0.94rem;
+  }
+  .studentPlan .planCover .planDownload {
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    min-width: 42px;
+  }
+  .studentPlan .planDownload span {
+    display: none;
+  }
+  .studentPlan .trackCalendar {
+    padding: 7px 6px;
+  }
+  .studentPlan .trackTop {
+    padding-inline: 3px;
+  }
+  .studentPlan .trackWeek {
+    margin-top: 2px;
+  }
+  .studentPlan .trackOverview {
+    padding: 12px 0;
+  }
+  .studentPlan .trackOverview .trackTotals {
+    display: block;
+  }
+  .studentPlan .trackOverview .trackRing {
+    width: 45px;
+    font-size: 0.76rem;
+  }
+  .studentPlan .trackPath .trackStep {
+    padding-block: 12px;
+  }
+  .studentPlan .trackPath .trackName {
+    gap: 0;
+  }
+  .studentPlan .trackPath .trackDetail {
+    margin-inline-start: 0;
+    padding-inline-start: var(--indent);
+  }
+  .studentPlan .planWeekList button {
+    grid-template-columns: 64px minmax(0, 1fr) 46px 14px;
+    gap: 8px;
+    font-size: 0.86rem;
+  }
+  .weekTopics > span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .studentPlan .weekDate strong {
+    font-size: 0.88rem;
+  }
+  .studentPlan .planWeekList small {
+    font-size: 0.73rem;
+  }
+  .weekProgress small {
+    white-space: nowrap;
+    gap: 1px;
+  }
+  .studentPlan .weekProgress svg {
+    display: none;
+  }
+  .studentPlan .planWeekList button > svg {
+    width: 15px;
+  }
+  .planFiles .row button {
+    flex: 1 1 auto;
+  }
+}
+@container study (width < 345px) {
+  .studentPlan .trackTop button {
+    padding-inline: 5px;
+    font-size: 0.72rem;
+  }
+  .studentPlan .trackTop svg {
+    display: none;
+  }
+  .studentPlan .planCover {
+    padding: 14px 10px;
+    gap: 8px;
+  }
+  .studentPlan .planCover h2 {
+    font-size: 1.02rem;
+  }
+  .studentPlan .planCover .trackRing {
+    width: 50px;
+    font-size: 0.8rem;
+  }
+  .studentPlan .trackOverview .trackRing {
+    display: none;
+  }
+}

@@ -6,9 +6,11 @@ export const programLink = "https://my.sampanote.ir/?plan=1#/login";
 export function Exports({
   p,
   expanded = false,
+  inline,
 }: {
   p: Plan;
   expanded?: boolean;
+  inline?: React.ReactNode;
 }) {
   const [busy, set] = useState(false);
   function download(blob: Blob, name: string) {
@@ -18,14 +20,14 @@ export function Exports({
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
-  return (
-    <details open={expanded} className="panel">
-      <summary>خروجی موبایل، چاپ و تقویم</summary>
+  const choices = (
+    <>
       <p>
         کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
         می‌کند.
       </p>
       <div className="row">
+        {inline}
         <button
           onClick={async () => {
             try {
@@ -70,6 +72,14 @@ export function Exports({
           </button>
         ))}
       </div>
+    </>
+  );
+  return inline ? (
+    choices
+  ) : (
+    <details open={expanded} className="panel">
+      <summary>خروجی موبایل، چاپ و تقویم</summary>
+      {choices}
     </details>
   );
 }
