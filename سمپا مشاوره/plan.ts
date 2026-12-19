@@ -237,7 +237,12 @@ export function times(p: Plan, day = -1) {
     const start = c?.fixed ? minutes(c.fixed) : m,
       end = start + duration;
     m = Math.max(m, end + (settings?.gap ?? p.breakMinutes));
-    return { start, end, range: time(start) + " – " + time(end) };
+    return {
+      start,
+      end,
+      range:
+        end > 1440 ? "خارج از محدودهٔ روز" : time(start) + " – " + time(end),
+    };
   });
 }
 export const count = (c: Cell) =>
@@ -268,22 +273,30 @@ export function sessions(p: Plan) {
     })
     .sort((a, b) => a.day - b.day || a.part - b.part);
 }
+// Keep old drafts readable. Validate the template as well as each day's overrides.
+export function scheduleError(p: Plan) {
+  function overflow(i: number, label: string) {
+    return (
+      "پارت " +
+      (i + 1).toLocaleString("fa-IR") +
+      " در " +
+      label +
+      " از نیمه‌شب (۲۴:۰۰) می‌گذرد. شروع را زودتر بگذار یا تعداد، مدت یا فاصلهٔ پارت‌ها را کم کن."
+    );
+  }
+  const last = times(p).findIndex((t) => t.end > 1440);
+  if (last >= 0) return overflow(last, "زمان‌بندی عمومی");
+  for (let d = 0; d < p.weeksCount * 7; d++) {
+    if (p.blocked.includes(d)) continue;
+    const count = limit(p, d);
+    const invalid = times(p, d).findIndex((t, i) => i < count && t.end > 1440);
+    if (invalid >= 0) return overflow(invalid, when(p.startDate, d).caption);
+  }
+  return "";
+}
 export function publishable(p: Plan) {
-  if (
-    Array.from(
-      { length: p.weeksCount * 7 },
-      (_, d) =>
-        !p.blocked.includes(d) &&
-        times(p, d)
-          .slice(0, limit(p, d))
-          .some(
-            (t, i) =>
-              t.end > 1440 &&
-              (p.cells[d + "_" + i] || !Object.keys(p.cells).length),
-          ),
-    ).some(Boolean)
-  )
-    return "پایان پارت‌ها از نیمه‌شب گذشته. زمان‌ها را اصلاح کن.";
+  const error = scheduleError(p);
+  if (error) return error;
   if (!tasksFor(p).length) return "حداقل یک هدف یا پارت بنویس.";
   const collision = sessions(p).find((t) => conflicts(p, t.day, t.part));
   if (collision)

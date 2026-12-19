@@ -434,18 +434,10 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
 }
 .planDrawer
   .dayCommands
-  :is(.goalMenu, .partMenu, .dayTools, .multiGoals, .studioDays, .studioBar) {
+  :is(.goalMenu, .partMenu, .dayTools, .multiGoals, .partDate, .studioBar) {
   display: grid;
   gap: 8px;
   min-width: 0;
-}
-.planDrawer .partMenu .dayTools {
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-}
-.planDrawer .partMenu .dayTools > :nth-child(n + 4),
-.planDrawer .partMenu .studioDays button:first-of-type,
-.planDrawer .partMenu .studioDays select {
-  grid-column: 1/-1;
 }
 .planDrawer .partMenu .studioBar {
   grid-template-columns: repeat(6, 1fr);
@@ -456,22 +448,12 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
 .planDrawer .partMenu .studioBar button:nth-child(n + 4) {
   grid-column: span 3;
 }
-.planDrawer .partMenu .studioDays {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.planDrawer .partMenu .studioDays button {
-  flex-direction: column;
-  gap: 0;
-}
-.planDrawer .partMenu :is(.studioDays, .studioBar, .dayTools) button {
+.planDrawer .partMenu :is(.studioBar, .dayTools, .partDate) button {
   justify-content: center;
   padding: 6px;
   min-width: 0;
 }
-body
-  .planDrawer
-  .partMenu
-  button:is([aria-current="true"], [aria-pressed="true"]) {
+body .planDrawer .partMenu button[aria-pressed="true"] {
   background: var(--brand, #33203f);
   color: white;
 }

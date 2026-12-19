@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   blank,
+  scheduleError,
+  cell,
   parseDate,
   when,
   sessions,
@@ -60,4 +62,34 @@ test("school hours prevent publishing and catch-up skips occupied times", async 
   assert.equal(publishable(q.plan), "");
   p.cells["0_0"] = task;
   assert.match(publishable(p), /تداخل/);
+});
+test("midnight is a valid end, never a start or a 27:30 clock", () => {
+  const p = blank();
+  p.parts = p.parts.slice(0, 1);
+  p.morningStart = "23:00";
+  p.cells["0_0"] = cell.parse({ subject: "زیست" });
+  assert.equal(times(p)[0].range, "23:00 – 24:00");
+  assert.equal(publishable(p), "");
+  p.cells["0_0"].duration = 61;
+  assert.match(scheduleError(p), /۲۴:۰۰/);
+  p.cells["0_0"].duration = 270;
+  assert.doesNotMatch(times(p, 0)[0].range, /27:30/);
+  assert.match(publishable(p), /نیمه/);
+  p.cells["0_0"].floating = true;
+  assert.equal(scheduleError(p), "");
+});
+test("empty trailing parts, fixed times and custom day limits respect midnight", () => {
+  const p = blank();
+  p.cells["0_0"] = cell.parse({ subject: "زیست" });
+  p.parts[9].duration = 360;
+  assert.match(scheduleError(p), /عمومی/);
+  p.parts[9].duration = 60;
+  p.days = { 8: { start: "23:00", limit: 2, gap: 10, capacity: 120 } };
+  assert.match(scheduleError(p), /نیمه/);
+  p.days[8].limit = 1;
+  assert.equal(scheduleError(p), "");
+  p.cells["8_0"] = cell.parse({ subject: "ریاضی", fixed: "23:01" });
+  assert.match(scheduleError(p), /نیمه/);
+  p.blocked = [8];
+  assert.equal(scheduleError(p), "");
 });

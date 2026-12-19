@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plan } from "../plan";
+import { Plan, scheduleError } from "../plan";
 import { calendar } from "../calendar";
 import { inform } from "./Prompt";
 export const programLink = "https://my.sampanote.ir/?plan=1#/login";
@@ -39,12 +39,14 @@ export function Exports({
           کپی لینک برنامه
         </button>
         <button
-          onClick={() =>
+          onClick={() => {
+            const issue = scheduleError(p);
+            if (issue) return void inform(issue);
             download(
               new Blob([calendar(p)], { type: "text/calendar;charset=utf-8" }),
               "sampa.ics",
-            )
-          }
+            );
+          }}
         >
           تقویم Google و Apple · ICS
         </button>

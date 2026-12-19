@@ -2,7 +2,7 @@ import { signal } from "./live";
 import { Router } from "express";
 import { z } from "zod";
 import { db, Req, handle, id, oid, ApiError, text } from "./db";
-import { saturday, today, schema } from "../plan";
+import { saturday, today, schema, scheduleError } from "../plan";
 export const groups = Router();
 groups.get(
   "/",
@@ -51,6 +51,9 @@ groups.post(
       });
       if (!doc) throw new ApiError(404, "قالب پیدا نشد");
       const plan = schema.parse(doc.plan);
+      const issue = scheduleError(plan);
+      if (issue) throw new ApiError(400, issue);
+
       const result = await db("drafts").bulkWrite(
         cases.map((s) => ({
           updateOne: {
@@ -121,6 +124,9 @@ groups.post(
 import { handle as wrap } from "./db";
 export const addTemplate = wrap(async (req, res) => {
   const plan = schema.parse(req.body.plan);
+  const issue = scheduleError(plan);
+  if (issue) throw new ApiError(400, issue);
+
   const title =
     "مجموعه • " + z.string().trim().min(1).max(125).parse(req.body.title);
   await db("templates").insertOne({

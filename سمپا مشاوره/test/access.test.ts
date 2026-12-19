@@ -103,6 +103,15 @@ test("registration, counselor assignment and isolation", async (t) => {
   const payload = { plan, rev: 0, mode: "publish" };
   await other.get(base).expect(403);
   await student.post(base + "/plan", payload).expect(403);
+  for (const mode of ["draft", "template", "publish"]) {
+    await coach
+      .post(base + "/plan", {
+        ...payload,
+        mode,
+        plan: { ...plan, eveningStart: "23:30" },
+      })
+      .expect(400);
+  }
   await coach.post(base + "/plan", payload).expect(200);
   await coach.post(base + "/plan", payload).expect(409);
   await coach

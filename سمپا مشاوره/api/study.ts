@@ -5,7 +5,7 @@ import { feature } from "./billing";
 import { Router } from "express";
 import { z } from "zod";
 import { db, access, oid, Req, handle, ApiError, line, text } from "./db";
-import { publishable, schema, tasksFor } from "../plan";
+import { publishable, schema, scheduleError, tasksFor } from "../plan";
 export const study = Router();
 export async function indexes() {
   await db("drafts").createIndex({ due: 1 }, { sparse: true });
@@ -119,6 +119,9 @@ study.post(
         due: z.string().datetime().optional(),
       })
       .parse(req.body);
+
+    const issue = scheduleError(plan);
+    if (issue) throw new ApiError(400, issue);
     const at = new Date();
     if (
       mode === "publish" &&

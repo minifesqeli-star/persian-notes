@@ -42,8 +42,6 @@ import {
   UndoRightIcon,
   WidgetIcon,
   EyeIcon,
-  AltArrowLeftIcon,
-  AltArrowRightIcon,
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Bank } from "./Bank";
@@ -62,6 +60,7 @@ import {
   times,
   Plan,
   schema,
+  scheduleError,
   Cell,
   publishable,
   cell,
@@ -153,6 +152,7 @@ export function Planner({
     active = useRef(true);
   const ts = times(p),
     all = sessions(p),
+    planHint = all.length ? publishable(p) : scheduleError(p),
     dates = Array.from({ length: p.weeksCount * 7 }, (_, i) =>
       when(p.startDate, i),
     );
@@ -197,6 +197,8 @@ export function Planner({
       )
         throw Error("هفته دوم دارای هدف است");
       schema.parse(next);
+      const issue = scheduleError(next);
+      if (issue) throw Error(issue);
     } catch (e) {
       (key || modal ? inform : notify)(
         e instanceof Error && e.name === "Error"
@@ -499,72 +501,52 @@ export function Planner({
         className={compact ? "studioControls" : "partMenu"}
         aria-label="تنظیم نما و روز"
       >
-        {compact && (
-          <div className="partDate">
-            <select
-              aria-label="روز"
-              value={day}
-              onChange={(e) => select(+e.target.value)}
-            >
-              {dates.map((d, i) => (
-                <option key={i} value={i}>
-                  {d.caption} ·{" "}
-                  {p.blocked.includes(i)
-                    ? "تعطیل"
-                    : fa(
-                        all
-                          .filter((a) => a.day === i && a.categoryId !== "rest")
-                          .reduce((n, a) => n + a.duration, 0),
-                      ) + " دقیقه"}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={() => dayCommand("نوشتن گروهی روز")}
-              disabled={p.blocked.includes(day)}
-            >
-              نوشتن گروهی
-            </button>
-            {mobileHistory}
-          </div>
-        )}
+        <div className="partDate">
+          <select
+            aria-label="روز"
+            value={day}
+            onChange={(e) => {
+              const nextDay = +e.target.value;
+              select(nextDay);
+              if (view === "grid")
+                document
+                  .querySelectorAll(".sheet tbody tr")
+                  [nextDay]?.scrollIntoView({ block: "nearest" });
+            }}
+          >
+            {Array.from({ length: p.weeksCount }, (_, week) => (
+              <optgroup key={week} label={week === 0 ? "هفته اول" : "هفته دوم"}>
+                {dates.slice(week * 7, week * 7 + 7).map((d, index) => {
+                  const i = week * 7 + index;
+                  return (
+                    <option key={i} value={i}>
+                      {d.caption} ·{" "}
+                      {p.blocked.includes(i)
+                        ? "تعطیل"
+                        : fa(
+                            all
+                              .filter(
+                                (a) => a.day === i && a.categoryId !== "rest",
+                              )
+                              .reduce((n, a) => n + a.duration, 0),
+                          ) + " دقیقه"}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
+          </select>
+          <button
+            disabled={p.blocked.includes(day)}
+            onClick={() => dayCommand("نوشتن گروهی روز")}
+          >
+            {compact ? "نوشتن گروهی" : "نوشتن گروهی روز"}
+          </button>
+          {compact && mobileHistory}
+        </div>
         <details className="partControls" open={!compact} key={String(compact)}>
           <summary hidden={!compact}>نما و عملیات روز</summary>
           <div className="row dayTools">
-            <button
-              className="icon"
-              aria-label="روز قبل"
-              disabled={day === 0}
-              onClick={() => select(day - 1)}
-            >
-              <AltArrowRightIcon />
-            </button>
-            <select
-              className="mini"
-              aria-label="روز"
-              value={day}
-              onChange={(e) => select(+e.target.value)}
-            >
-              {dates.map((d, i) => (
-                <option value={i} key={i}>
-                  {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
-                </option>
-              ))}
-            </select>
-            <button
-              className="icon"
-              aria-label="روز بعد"
-              disabled={day === dates.length - 1}
-              onClick={() => select(day + 1)}
-            >
-              <AltArrowLeftIcon />
-            </button>
-            <button
-              disabled={p.blocked.includes(day)}
-              onClick={() => dayCommand("نوشتن گروهی روز")}
-            >
-              نوشتن گروهی روز
-            </button>
             <button
               aria-haspopup="dialog"
               onClick={() => dayCommand("عملیات روز")}
@@ -617,47 +599,6 @@ export function Planner({
             ))}
           </div>
         </details>
-        <div className="studioDays">
-          {!compact && p.weeksCount === 2 && (
-            <select
-              aria-label="هفتهٔ پارت‌ها"
-              value={day >= 7 ? 7 : 0}
-              onChange={(e) => select(+e.target.value + (day % 7))}
-            >
-              <option value={0}>هفته اول</option>
-              <option value={7}>هفته دوم</option>
-            </select>
-          )}
-          {dates.map(
-            (d, i) =>
-              i >= 7 === day >= 7 && (
-                <button
-                  key={i}
-                  aria-current={day === i}
-                  onClick={() => {
-                    select(i);
-                    if (view === "grid")
-                      document
-                        .querySelectorAll(".sheet tbody tr")
-                        [i]?.scrollIntoView({ block: "nearest" });
-                  }}
-                >
-                  {d.caption}
-                  <small>
-                    {p.blocked.includes(i)
-                      ? "تعطیل"
-                      : fa(
-                          all
-                            .filter(
-                              (a) => a.day === i && a.categoryId !== "rest",
-                            )
-                            .reduce((n, a) => n + a.duration, 0),
-                        ) + " دقیقه"}
-                  </small>
-                </button>
-              ),
-          )}
-        </div>
       </section>
     );
   return (
@@ -1196,9 +1137,7 @@ export function Planner({
           )}
         </div>
       )}
-      {!!all.length && publishable(p) && (
-        <small className="plannerHint">{publishable(p)}</small>
-      )}
+      {planHint && <small className="plannerHint">{planHint}</small>}
       {key && (
         <PlannerDrawer
           subtitle={
