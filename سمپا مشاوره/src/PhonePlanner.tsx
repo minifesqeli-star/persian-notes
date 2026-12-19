@@ -18,6 +18,8 @@ import { Plan } from "../plan";
 import { PdfButton } from "./PdfButton";
 import "./phonePlanner.css";
 const query = "(max-width:1119px), (max-width:1366px) and (pointer:coarse)";
+const tabletQuery =
+  "(min-width:761px) and (max-width:1119px), (min-width:761px) and (max-width:1366px) and (pointer:coarse)";
 function listenMedia(query: string) {
   return (update: () => void) => {
     const media = window.matchMedia(query);
@@ -29,6 +31,13 @@ export function useCompactPlanner() {
   return useSyncExternalStore(
     listenMedia(query),
     () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+export function useTabletPlanner() {
+  return useSyncExternalStore(
+    listenMedia(tabletQuery),
+    () => window.matchMedia(tabletQuery).matches,
     () => false,
   );
 }
