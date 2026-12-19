@@ -1,3 +1,4 @@
+import { interpret, batchGoals, overview } from "../coaching";
 import { useRef, useState, useLayoutEffect } from "react";
 import { Plan, when, serial, saturday } from "../plan";
 import {
@@ -31,6 +32,9 @@ export function Goals({
   change,
   start,
   settings,
+  target,
+  books,
+  convert,
 }: {
   p: Plan;
   day: number;
@@ -38,12 +42,29 @@ export function Goals({
   change: (f: (x: Plan) => void) => boolean;
   start: () => void;
   settings: () => void;
+  target: number;
+  books: string[];
+  convert: (d: number, id: string, text: string) => void;
 }) {
   const base = day >= 7 ? 7 : 0,
     days = Array.from({ length: 7 }, (_, i) => base + i),
     date = (i: number) => when(p.startDate, i);
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
+  const [single, toggle] = useState(() => innerWidth <= 760);
+  const [picked, pick] = useState<string[]>([]);
+  const [destination, setDestination] = useState("");
+  const selected = picked.filter((k) => {
+    const [d, id] = k.split(":");
+    return !p.blocked.includes(+d) && p.goals?.[+d]?.some((g) => g.id === id);
+  });
+  function batch(op: "delete" | "move" | "copy") {
+    if (change((x) => batchGoals(x, selected, op, +destination))) {
+      pick([]);
+      if (op !== "delete") jump(+destination);
+    }
+  }
+  const load = overview(p, day, target).days[day - base];
   const drag = useRef<{ d: number; id: string }>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -52,14 +73,15 @@ export function Goals({
       el.style.height = "auto";
       el.style.height = el.scrollHeight + 2 + "px";
     });
-  }, [p, base]);
-  function jump(d: number, index = 0) {
+  }, [p, base, day, single]);
+  function jump(d: number, index = -1) {
     select(d);
     show("");
     requestAnimationFrame(() => {
       const el = document.getElementById("goalDay" + d);
       el?.scrollIntoView({ block: "nearest" });
-      el?.querySelectorAll("textarea")[index]?.focus({ preventScroll: true });
+      if (index >= 0)
+        el?.querySelectorAll("textarea")[index]?.focus({ preventScroll: true });
     });
   }
   function transfer(d: number, id: string, t: number, before?: string) {
@@ -93,10 +115,13 @@ export function Goals({
   return (
     <section
       ref={root}
-      className="goalDesk"
+      className={"goalDesk" + (single ? " singleDay" : "")}
       aria-label="اهداف روزانه"
       onKeyDown={(e) => {
-        if (e.key === "Escape") show("");
+        if (e.key === "Escape") {
+          show("");
+          pick([]);
+        }
       }}
     >
       <div className="weekTools">
@@ -144,6 +169,21 @@ export function Goals({
             {p.weeksCount === 1 ? "＋ " : ""}هفته دوم
           </button>
         </div>
+        <select
+          className="phoneWeek"
+          aria-label="انتخاب هفته"
+          value={base}
+          onChange={(e) => {
+            if (+e.target.value === 7 && p.weeksCount === 1)
+              change((x) => {
+                x.weeksCount = 2;
+              });
+            jump(+e.target.value);
+          }}
+        >
+          <option value="0">هفته اول</option>
+          <option value="7">{p.weeksCount === 1 ? "＋ " : ""}هفته دوم</option>
+        </select>
         {serial(p.startDate) !== serial(saturday(p.startDate)) && (
           <button
             onClick={() =>
@@ -171,8 +211,27 @@ export function Goals({
           </button>
         ))}
       </div>
+      <div className="dayLoad">
+        <span>
+          <span className="loadDate">{date(day).caption} · </span>
+          {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
+        </span>
+        {load.capacity > 0 && (
+          <small className={load.minutes > load.capacity ? "overLimit" : ""}>
+            {load.minutes > load.capacity
+              ? fa(load.minutes - load.capacity) + " دقیقه بیشتر از ظرفیت"
+              : "ظرفیت " + fa(load.capacity) + " دقیقه"}
+          </small>
+        )}
+        {load.unknown > 0 && <small>{fa(load.unknown)} بدون زمان</small>}
+        <button onClick={() => toggle(!single)}>
+          {single ? "نمای هفته" : "تک‌روز"}
+        </button>
+      </div>
       <div className="goalHeading">
-        <h3>اهداف روزانه</h3>
+        <h3>
+          {single ? "اهداف " + date(day).caption.split(" ")[0] : "اهداف روزانه"}
+        </h3>
         <button onClick={start}>
           {p.parts.length ? "ویرایش پارت‌ها" : "＋ افزودن پارت‌بندی"}
         </button>
@@ -180,7 +239,32 @@ export function Goals({
       <p className="goalHelp">
         هر خط یک هدف است. با Enter هدف بعدی را بنویس یا چند خط را یک‌جا بچسبان.
       </p>
-      {days.map((d) => {
+      {!!selected.length && (
+        <div
+          className="goalActions multiGoals"
+          role="group"
+          aria-label="ویرایش گروهی اهداف"
+        >
+          <b>{fa(selected.length)} انتخاب</b>
+          <select
+            aria-label="روز مقصد"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+          >
+            <option value="">روز مقصد…</option>
+            {destinations(-1)}
+          </select>
+          <button disabled={!destination} onClick={() => batch("move")}>
+            انتقال
+          </button>
+          <button disabled={!destination} onClick={() => batch("copy")}>
+            کپی
+          </button>
+          <button onClick={() => batch("delete")}>حذف انتخاب‌ها</button>
+          <button onClick={() => pick([])}>لغو</button>
+        </div>
+      )}
+      {(single ? [day] : days).map((d) => {
         const list = p.goals?.[d] || [],
           blocked = p.blocked.includes(d),
           label = date(d).caption;
@@ -236,11 +320,31 @@ export function Goals({
               <div className="goalStack">
                 {(list.length ? list : [{ id: "", text: "" }]).map(
                   ({ id, text }, i) => {
+                    const details = text.trim()
+                      ? interpret(text, books)
+                      : undefined;
+                    const groupKey = d + ":" + id;
                     const tag = d + "-" + id,
                       expanded = menu === tag;
                     return (
                       <div key={i} data-row={id} className="goalBlock">
                         <div className="goalEntry">
+                          {!!selected.length && id && (
+                            <label className="multiCheck">
+                              <input
+                                type="checkbox"
+                                aria-label={"انتخاب " + text}
+                                checked={selected.includes(groupKey)}
+                                onChange={(e) =>
+                                  pick(
+                                    e.target.checked
+                                      ? [...selected, groupKey]
+                                      : selected.filter((k) => k !== groupKey),
+                                  )
+                                }
+                              />
+                            </label>
+                          )}
                           <textarea
                             rows={1}
                             id={i === 0 ? "goals-" + d : undefined}
@@ -312,8 +416,41 @@ export function Goals({
                             </button>
                           )}
                         </div>
+                        {details &&
+                          (details.duration ||
+                            details.testCount ||
+                            details.source) && (
+                            <div className="goalData">
+                              {[
+                                details.subject,
+                                details.chapter,
+                                details.source,
+                                details.testCount &&
+                                  fa(+details.testCount) + " تست",
+                                details.duration &&
+                                  fa(details.duration) + " دقیقه",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          )}
                         {expanded && id && (
                           <div className="goalActions">
+                            {!selected.length && (
+                              <button
+                                onClick={() => {
+                                  pick([groupKey]);
+                                  show("");
+                                }}
+                              >
+                                انتخاب گروهی
+                              </button>
+                            )}
+                            {text.trim() && (
+                              <button onClick={() => convert(d, id, text)}>
+                                تبدیل به پارت
+                              </button>
+                            )}
                             <button
                               disabled={!i}
                               title="بالا"

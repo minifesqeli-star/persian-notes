@@ -1,0 +1,293 @@
+.planStudio .modeSwitch,
+.planStudio .dayLoad {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.planStudio .modeSwitch {
+  background: var(--bg);
+  padding: 3px;
+  border-radius: 12px;
+}
+.desk .planStudio .modeSwitch button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--violet);
+  box-shadow: 0 1px 5px #2517321a;
+}
+.desk .planStudio .modeSwitch button {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+.dayLoad {
+  font-size: 0.875rem;
+  padding: 4px 18px;
+  background: var(--bg);
+}
+.dayLoad small {
+  margin-inline-start: 8px;
+}
+.dayLoad .overLimit {
+  font-weight: bold;
+  color: var(--alert);
+}
+.desk .planStudio .dayLoad button {
+  color: var(--violet);
+  margin-inline-start: auto;
+}
+.goalData {
+  color: var(--violet);
+  font-size: 0.82rem;
+  padding: 0 10px 8px;
+  line-height: 1.75;
+}
+.goalDesk .multiGoals {
+  background: var(--card);
+  border-block: 1px solid var(--line);
+  padding: 6px 12px;
+  box-shadow: 0 5px 12px #29143c0a;
+  position: sticky;
+  top: 88px;
+  z-index: 3;
+}
+.goalDesk .multiCheck {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.goalDesk .multiCheck input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--violet);
+}
+.goalBlock:has(.multiCheck input:checked) {
+  background: color-mix(in srgb, var(--violet) 9%, var(--card));
+  border-radius: 8px;
+}
+.convertFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+.convertFields label,
+.convertFields input {
+  min-width: 0;
+}
+.desk .planningEvidence .loadDays button,
+.shareLine {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(5em, 1fr) minmax(32px, 1.3fr) minmax(3em, auto);
+  align-items: center;
+  gap: 6px;
+  font-size: 0.83rem;
+  padding: 5px 6px;
+}
+.desk .planningEvidence .loadDays button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--violet);
+}
+.shareLine b,
+.loadDays b {
+  text-align: left;
+}
+.loadChart progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--violet);
+}
+.loadChart small {
+  display: block;
+  color: var(--ink);
+}
+.planningEvidence .examTask {
+  padding: 0 8px;
+  border-inline-start: 2px solid var(--violet);
+}
+.planningEvidence .examTask p {
+  margin: 4px;
+}
+.desk .planningEvidence .examTask button {
+  color: var(--violet);
+}
+.coachFinder {
+  width: 100%;
+  min-width: 0;
+  margin-block: 4px;
+}
+@media (max-width: 1119px) {
+  .desk .planStudio .planningEvidence {
+    max-height: 58svh;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 760px) {
+  .desk .planStudio .modeSwitch {
+    flex: auto;
+    gap: 0;
+  }
+  .desk .planStudio .modeSwitch button {
+    padding: 2px 6px;
+    min-height: 44px;
+    flex: auto;
+  }
+  .desk .planStudio .modeSwitch button svg {
+    display: none;
+  }
+  .desk .planStudio .planTools {
+    padding: 3px;
+    gap: 1px;
+  }
+  .desk .planStudio .planTools > button:not([aria-label]) svg {
+    display: none;
+  }
+  .desk .planStudio .planTools > button {
+    padding: 2px 4px;
+    min-width: 40px;
+  }
+  .planStudio .dayLoad {
+    padding: 0 10px;
+    gap: 1px 7px;
+    font-size: 0.8rem;
+  }
+  .dayLoad small {
+    margin: 0;
+    font-size: 0.75rem;
+  }
+  .planStudio .goalHelp {
+    display: none;
+  }
+  .planStudio .goalHeading {
+    padding-top: 0;
+  }
+  .planStudio .planDay .goalEntry textarea {
+    font-size: 1rem;
+  }
+  .desk .planStudio .multiGoals {
+    top: 116px;
+    padding: 4px 8px;
+    gap: 2px;
+    font-size: 0.85rem;
+  }
+  .desk .planStudio .multiGoals button {
+    padding-inline: 7px;
+  }
+
+  .desk:has(.planStudio) .body > aside:has(.coachFinder) {
+    font-size: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    align-items: center;
+  }
+  .desk:has(.planStudio) .coachFinder {
+    font-size: 1rem;
+  }
+  .desk .planStudio .planDay {
+    scroll-margin-bottom: 110px;
+  }
+  .desk .planStudio .weekRail button small {
+    font-size: 0.72rem;
+  }
+  .desk .planStudio .planTools button:nth-last-child(2) {
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 380px) {
+  .desk .planStudio .modeSwitch button {
+    min-width: 0;
+    padding: 2px 4px;
+    font-size: 0.8rem;
+  }
+  .desk .planStudio .planTools > button {
+    min-width: 36px;
+  }
+}
+@media (max-height: 550px) {
+  .desk .goalDesk .multiGoals,
+  .desk .planStudio .planHeader {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planStudio .planningEvidence,
+  .goalActions {
+    animation: appearPlan 0.15s ease-out;
+  }
+  @keyframes appearPlan {
+    from {
+      opacity: 0.5;
+      transform: translateY(-3px);
+    }
+  }
+}
+.phoneWeek,
+.desk .planStudio .singleDay .dayLabel {
+  display: none;
+}
+@media (max-width: 760px) {
+  .desk .planStudio .weekTools > div:nth-child(2),
+  .planStudio .loadDate {
+    display: none;
+  }
+  .desk .planStudio .weekTools {
+    justify-content: space-between;
+    padding-inline: 6px;
+    gap: 0;
+  }
+  .desk .planStudio .weekTools button {
+    padding-inline: 3px;
+    min-width: 36px;
+    font-size: 0.81rem;
+  }
+  .desk .planStudio .phoneWeek {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    padding: 5px;
+    border-radius: 8px;
+    min-height: 44px;
+    font-size: 0.8rem;
+  }
+  .desk .planStudio .singleDay .planDay {
+    box-shadow: none;
+    background: var(--card);
+  }
+  .desk .planStudio .dayLoad {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .desk .planStudio .dayLoad button {
+    padding-inline: 4px;
+    font-size: 0.8rem;
+  }
+  .desk .planStudio .dayLoad small {
+    font-size: 0.77rem;
+  }
+  .desk:has(.planStudio) .body > aside:not(:has(.coachFinder)) {
+    display: none;
+  }
+  .desk:has(.planStudio) .body > aside:has(.coachFinder) label {
+    min-width: 0;
+  }
+  .desk:has(.planStudio) .body > aside:has(.coachFinder) select {
+    min-width: 0;
+    width: 100%;
+    font-size: 1rem;
+  }
+  .desk .planStudio .goalHeading h3 {
+    font-size: 1rem;
+  }
+  .planStudio .weekRail {
+    padding-bottom: 2px;
+  }
+  .desk .planStudio .planDay .goalEntry textarea {
+    scroll-margin-block: 150px;
+  }
+}
+@media (max-height: 550px) and (max-width: 760px) {
+  .desk:has(.goalEntry textarea:focus) .mobile-tabs {
+    display: none;
+  }
+}

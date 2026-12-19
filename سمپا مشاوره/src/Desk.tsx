@@ -66,6 +66,7 @@ const stamp = (time: string) =>
 export default function Desk() {
   const [user, login] = useState<Identity>(),
     [info, desk] = useState<Overview>(),
+    [studentFilter, filterStudents] = useState(""),
     [sid, select] = useState(""),
     [page, go] = useState("خانه"),
     [error, fail] = useState(""),
@@ -265,23 +266,43 @@ export default function Desk() {
         <aside aria-label="منوی پنل">
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach && s && page !== "دانش‌آموزان" && (
-            <label>
-              دانش‌آموز
-              <select
-                value={s.student}
-                onChange={(e) =>
-                  page === "برنامه"
-                    ? select(e.target.value)
-                    : pick(e.target.value)
-                }
-              >
-                {info.cases.map((st) => (
-                  <option key={st.student} value={st.student}>
-                    {st.name} • {st.grade}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <>
+              {page === "برنامه" && info.cases.length > 1 && (
+                <input
+                  className="coachFinder"
+                  type="search"
+                  aria-label="جست‌وجوی دانش‌آموز"
+                  placeholder="جست‌وجوی دانش‌آموز…"
+                  value={studentFilter}
+                  onChange={(e) => filterStudents(e.target.value)}
+                />
+              )}
+              <label>
+                دانش‌آموز
+                <select
+                  aria-label="دانش‌آموز"
+                  value={s.student}
+                  onChange={(e) =>
+                    page === "برنامه"
+                      ? (filterStudents(""), select(e.target.value))
+                      : pick(e.target.value)
+                  }
+                >
+                  {info.cases
+                    .filter(
+                      (st) =>
+                        page !== "برنامه" ||
+                        s.student === st.student ||
+                        st.name.includes(studentFilter.trim()),
+                    )
+                    .map((st) => (
+                      <option key={st.student} value={st.student}>
+                        {st.name} • {st.grade}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </>
           )}
           {items.map(([t, Icon]) => (
             <button

@@ -1,3 +1,4 @@
+import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
 import { insertGoals } from "../goalEditing";
@@ -16,7 +17,7 @@ import { Changes, Revisions } from "./Revisions";
 import { reportFor } from "../revisions";
 import { Quality, Evidence } from "./Quality";
 import { Reviews } from "./Reviews";
-import { latin } from "../quick";
+import { latin, subjects } from "../quick";
 import { scheduleReviews } from "../scheduling";
 import { Distribution } from "./Distribution";
 import { Quick } from "./Quick";
@@ -24,6 +25,7 @@ import { limit } from "../plan";
 import { Batch } from "./Batch";
 import { rectangle, lockedChange } from "../editing";
 import "./studio.css";
+import "./coachTools.css";
 import { TaskPage } from "./Navigation";
 import { askUser, inform } from "./Prompt";
 import {
@@ -59,29 +61,6 @@ import {
 } from "../plan";
 import { Form, Field, api, fa } from "./ui";
 import { Context } from "./types";
-const subjects = [
-  "زیست‌شناسی",
-  "شیمی",
-  "فیزیک",
-  "ریاضی",
-  "زمین‌شناسی",
-  "حسابان",
-  "هندسه",
-  "گسسته",
-  "آمار",
-  "فارسی",
-  "عربی",
-  "دینی",
-  "زبان انگلیسی",
-  "تاریخ",
-  "جغرافیا",
-  "اقتصاد",
-  "فلسفه",
-  "منطق",
-  "جامعه‌شناسی",
-  "روان‌شناسی",
-  "سلامت",
-];
 function download(href: string, name: string) {
   const a = document.createElement("a");
   a.href = href;
@@ -115,6 +94,11 @@ export function Planner({
           : "grid",
     ),
     [side, panel] = useState("");
+  const [conversion, convertGoal] = useState<{
+    d: number;
+    id: string;
+    text: string;
+  }>();
   const [evidence, setEvidence] = useState(false);
   const [focusMode, focus] = useState(false);
   const hold = useRef<number>(),
@@ -431,17 +415,45 @@ export function Planner({
       {!preview && (
         <div className="planTools">
           {!focusMode && (
-            <>
-              <button onClick={() => open("ابزارها")}>
-                <WidgetIcon />
-                ابزارها
+            <div
+              className="modeSwitch"
+              role="group"
+              aria-label="حالت برنامه‌ریزی"
+            >
+              <button
+                aria-pressed={
+                  !evidence && (view === "goals" || !p.parts.length)
+                }
+                onClick={() => {
+                  setEvidence(false);
+                  setView("goals");
+                }}
+              >
+                سریع
+              </button>
+              <button
+                aria-pressed={!evidence && view !== "goals" && !!p.parts.length}
+                onClick={() => {
+                  setEvidence(false);
+                  startParts();
+                }}
+              >
+                حرفه‌ای
               </button>
               <button
                 aria-pressed={evidence}
                 onClick={() => setEvidence(!evidence)}
               >
                 <GraphUpIcon />
-                عملکرد
+                تحلیل
+              </button>
+            </div>
+          )}
+          {!focusMode && (
+            <>
+              <button onClick={() => open("ابزارها")}>
+                <WidgetIcon />
+                ابزارها
               </button>
             </>
           )}
@@ -475,16 +487,25 @@ export function Planner({
       )}
       {evidence && !preview && (
         <PlanningEvidence
+          p={p}
+          index={day}
+          select={select}
+          profile={s}
           base={base}
           key={s.student}
           student={s.student}
           data={data}
           day={dates[day]}
           close={() => setEvidence(false)}
-          add={(text) => {
-            if (change((x) => insertGoals(x, day, [text]))) {
+          add={(items) => {
+            if (
+              change((x) => {
+                for (const item of items) insertGoals(x, item.day, [item.text]);
+              })
+            ) {
               setView("goals");
-              notify("هدف به " + dates[day].caption + " اضافه شد");
+              notify(fa(items.length) + " هدف ثبت شد");
+              if (innerWidth < 1120) setEvidence(false);
             }
           }}
         />
@@ -512,6 +533,12 @@ export function Planner({
       )}
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
+          books={books}
+          target={s.dailyMinutes || 0}
+          convert={(d, id, text) => {
+            convertGoal({ d, id, text });
+            open("تبدیل هدف به پارت");
+          }}
           p={p}
           day={day}
           select={select}
@@ -1254,6 +1281,21 @@ export function Planner({
       )}
       {modal && (
         <TaskPage title={modal} close={() => open("")}>
+          {modal === "تبدیل هدف به پارت" && conversion && (
+            <GoalPart
+              {...conversion}
+              books={books}
+              p={p}
+              change={change}
+              finish={() => {
+                open("");
+                select(conversion.d);
+                setView("daily");
+                choose([]);
+                convertGoal(undefined);
+              }}
+            />
+          )}
           {modal === "نوشتن گروهی روز" && (
             <DayWriter
               p={p}

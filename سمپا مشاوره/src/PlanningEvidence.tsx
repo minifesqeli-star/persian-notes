@@ -1,3 +1,7 @@
+import { overview } from "../coaching";
+import { LoadChart, ExamAction } from "./CoachTools";
+import type { Student } from "./types";
+import type { Plan } from "../plan";
 import { useEffect, useState } from "react";
 import { tasksFor, serial, when, saturday } from "../plan";
 import type { Result } from "../academic";
@@ -7,6 +11,10 @@ import { api, fa } from "./ui";
 import { stamp } from "./Goals";
 export function PlanningEvidence({
   student,
+  p,
+  index,
+  select,
+  profile,
   base,
   data,
   day,
@@ -14,10 +22,14 @@ export function PlanningEvidence({
   close,
 }: {
   student: string;
+  p: Plan;
+  index: number;
+  select: (d: number) => void;
+  profile: Student;
   base: string;
   data: RecordData;
   day: ReturnType<typeof when>;
-  add: (t: string) => void;
+  add: (items: { text: string; day: number }[]) => void;
   close: () => void;
 }) {
   const [results, set] = useState<Result[] | null>(),
@@ -80,6 +92,9 @@ export function PlanningEvidence({
           .map((t) => ({ t, r: reportFor(data.reports, v, t.key) }))
       : [];
   }).flat();
+  const recorded = tasks.reduce((total, t) => total + (t.r?.minutes || 0), 0);
+  const delta =
+    overview(p, index, profile.dailyMinutes || 0).minutes - recorded;
   const pending = tasks.filter(({ r }) => !r?.done);
   return (
     <section className="planningEvidence" aria-label="عملکرد دانش‌آموز">
@@ -87,7 +102,42 @@ export function PlanningEvidence({
         <h3>عملکرد دانش‌آموز</h3>
         <button onClick={close}>بستن</button>
       </div>
+      <LoadChart
+        p={p}
+        day={index}
+        target={profile.dailyMinutes || 0}
+        select={select}
+      />
+      {recorded > 0 && (
+        <p>
+          زمان برنامه نسبت به گزارش هفته قبل ·{" "}
+          {delta === 0
+            ? "برابر"
+            : fa(Math.abs(delta)) + " دقیقه " + (delta > 0 ? "بیشتر" : "کمتر")}
+        </p>
+      )}
       <p>افزودن به {day.caption}</p>
+      <details>
+        <summary>منابع و نقاط ضعف</summary>
+        <p>{profile.books || profile.resources || "منبعی ثبت نشده"}</p>
+        {profile.subjects
+          ?.filter((t) => t.weak)
+          .map((t) => (
+            <button
+              key={t.subject}
+              onClick={() =>
+                add([
+                  {
+                    day: index,
+                    text: "تمرین " + t.subject + " " + t.weak,
+                  },
+                ])
+              }
+            >
+              ＋ {t.subject} · {t.weak}
+            </button>
+          ))}
+      </details>
       <h4>
         هفته قبل · {stamp(start)} تا {stamp(when(start, 6))}
       </h4>
@@ -106,7 +156,10 @@ export function PlanningEvidence({
           {pending.map(({ t, r }) => {
             const title = t.part < 0 ? t.topic : t.subject + " " + t.topic;
             return (
-              <button key={t.key} onClick={() => add(title)}>
+              <button
+                key={t.key}
+                onClick={() => add([{ day: index, text: title }])}
+              >
                 ＋ {title} · {r ? "ناتمام" : "بدون گزارش"}
               </button>
             );
@@ -140,9 +193,7 @@ export function PlanningEvidence({
                   .map((t) => t.subject + " · " + t.topic),
               ),
             ).map((t) => (
-              <button key={t} onClick={() => add("مرور " + t)}>
-                ＋ مرور {t}
-              </button>
+              <ExamAction key={t} topic={t} day={index} p={p} apply={add} />
             ))}
           </details>
         ))

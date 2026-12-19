@@ -2,7 +2,9 @@ import { cell } from "./plan";
 export const latin = (s: string) =>
   s.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
 export function quick(input: string, subjects: string[], books: string[] = []) {
-  let text = latin(input.trim()).replace(/\s+/g, " ");
+  let text = latin(input.trim())
+    .replace(/[،,]+(?=\s|$)/g, " ")
+    .replace(/\s+/g, " ");
   const take = (re: RegExp) => {
     const m = text.match(re);
     if (!m) return "";
@@ -13,7 +15,8 @@ export function quick(input: string, subjects: string[], books: string[] = []) {
     subjects
       .concat("زیست", "زبان", "زمین")
       .sort((a, b) => b.length - a.length)
-      .find((v) => text.startsWith(v)) || text.split(" ")[0];
+      .find((v) => text === v || text.startsWith(v + " ")) ||
+    text.split(" ")[0];
   text = text.slice(subject.length).trim();
   const grade = take(/دوازدهم|یازدهم|دهم/),
     chapter = take(/فصل\s*\S+/),
@@ -60,6 +63,30 @@ export function quick(input: string, subjects: string[], books: string[] = []) {
     testsRange,
     testCount,
     categoryId,
-    topic: text.trim(),
+    topic: text.trim().replace(/\s+/g, " "),
   });
 }
+
+export const subjects = [
+  "زیست‌شناسی",
+  "شیمی",
+  "فیزیک",
+  "ریاضی",
+  "زمین‌شناسی",
+  "حسابان",
+  "هندسه",
+  "گسسته",
+  "آمار",
+  "فارسی",
+  "عربی",
+  "دینی",
+  "زبان انگلیسی",
+  "تاریخ",
+  "جغرافیا",
+  "اقتصاد",
+  "فلسفه",
+  "منطق",
+  "جامعه‌شناسی",
+  "روان‌شناسی",
+  "سلامت",
+];

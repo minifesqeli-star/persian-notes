@@ -1,0 +1,197 @@
+import { useState } from "react";
+import { Plan, when, cell } from "../plan";
+import { overview, studySequence, interpret, convert } from "../coaching";
+import { fa, Form } from "./ui";
+
+export function LoadChart({
+  p,
+  day,
+  target,
+  select,
+}: {
+  p: Plan;
+  day: number;
+  target: number;
+  select: (d: number) => void;
+}) {
+  const { days, shares, minutes, tests, unknown } = overview(p, day, target);
+  const peak = Math.max(1, ...days.map((d) => d.minutes));
+  return (
+    <div className="loadChart">
+      <h4>برنامهٔ این هفته</h4>
+      <p>
+        <b>{fa(minutes)} دقیقه</b> · {fa(tests)} تست
+      </p>
+      <div className="loadDays">
+        {days.map((d) => {
+          const excess = d.capacity > 0 && d.minutes > d.capacity;
+          const name = when(p.startDate, d.day).caption.split(" ")[0];
+          return (
+            <button
+              key={d.day}
+              aria-pressed={day === d.day}
+              aria-label={name + " " + fa(d.minutes) + " دقیقه"}
+              onClick={() => select(d.day)}
+            >
+              <span>{name}</span>
+              <progress max={peak} value={d.minutes} />
+              <b>
+                {p.blocked.includes(d.day) ? "تعطیل" : fa(d.minutes)}
+                {excess ? " ↑" : ""}
+              </b>
+            </button>
+          );
+        })}
+      </div>
+      {days
+        .filter((d) => d.capacity && d.minutes > d.capacity)
+        .map((d) => (
+          <small key={d.day}>
+            {when(p.startDate, d.day).caption} · {fa(d.minutes - d.capacity)}{" "}
+            دقیقه بیشتر از ظرفیت
+          </small>
+        ))}
+      {!!unknown && <p>{fa(unknown)} فعالیت بدون زمان مشخص</p>}
+      {!!minutes && (
+        <>
+          <h4>سهم از زمان مشخص‌شده</h4>
+          {shares.map(([n, v]) => (
+            <div className="shareLine" key={n}>
+              <span>{n}</span>
+              <progress value={v} max={minutes} />
+              <b>{fa(Math.round((v * 100) / minutes))}٪</b>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+export function ExamAction({
+  p,
+  day,
+  topic,
+  apply,
+}: {
+  p: Plan;
+  day: number;
+  topic: string;
+  apply: (items: { day: number; text: string }[]) => void;
+}) {
+  let sequence: ReturnType<typeof studySequence> = [],
+    error = "";
+  try {
+    sequence = studySequence(p, day, topic);
+  } catch (e) {
+    error = (e as Error).message;
+  }
+  return (
+    <details className="examTask">
+      <summary>{topic}</summary>
+      <button onClick={() => apply([{ day, text: "مرور " + topic }])}>
+        ＋ مرور در روز انتخابی
+      </button>
+      {error ? (
+        <p>{error}</p>
+      ) : (
+        <>
+          {sequence.map((t) => (
+            <p key={t.day}>
+              {t.text.split(" ")[0]} · {when(p.startDate, t.day).caption}
+            </p>
+          ))}
+          <button onClick={() => apply(sequence)}>＋ ثبت هر سه هدف</button>
+        </>
+      )}
+    </details>
+  );
+}
+type Change = (fn: (x: Plan) => void) => boolean;
+export function GoalPart({
+  p,
+  d,
+  id,
+  text,
+  books,
+  change,
+  finish,
+}: {
+  p: Plan;
+  d: number;
+  id: string;
+  text: string;
+  books: string[];
+  change: Change;
+  finish: () => void;
+}) {
+  const parsed = interpret(text, books);
+  const [error, setError] = useState("");
+  if (!parsed)
+    return (
+      <p>بازهٔ تست و زمان را بررسی کن. حداکثر مدت هر پارت ۳۶۰ دقیقه است.</p>
+    );
+  return (
+    <Form
+      label="تأیید تبدیل به پارت"
+      save={async (v) => {
+        try {
+          const c = cell.parse({
+            ...parsed,
+            ...v,
+            subject: v.subject.trim(),
+            testCount: v.testCount || "",
+            testsRange:
+              v.testCount === parsed.testCount ? parsed.testsRange : "",
+            categoryId: v.testCount
+              ? "edu_test"
+              : parsed.categoryId === "edu_test"
+                ? "textbook"
+                : parsed.categoryId,
+          });
+          const candidate = structuredClone(p);
+          convert(candidate, d, id, c);
+          if (change((x) => Object.assign(x, candidate))) finish();
+        } catch (e) {
+          setError((e as Error).message);
+        }
+      }}
+    >
+      <p>
+        این هدف به اولین پارت آزاد {when(p.startDate, d).caption} منتقل می‌شود.{" "}
+        {!p.parts.length && "پارت‌بندی با یک پارت فعال می‌شود."}
+      </p>
+      <div className="convertFields">
+        {(
+          [
+            ["subject", "درس"],
+            ["grade", "پایه"],
+            ["chapter", "فصل"],
+            ["topic", "مبحث"],
+            ["source", "منبع"],
+            ["pages", "صفحه"],
+            ["testCount", "تعداد تست"],
+            ["duration", "دقیقه"],
+          ] as const
+        ).map(([k, label]) => (
+          <label key={k}>
+            {label}
+            <input
+              name={k}
+              required={k === "subject" || k === "duration"}
+              defaultValue={parsed[k] || (k === "duration" ? 60 : "")}
+              type={k === "duration" || k === "testCount" ? "number" : "text"}
+              min={k === "duration" ? 1 : 0}
+              max={k === "duration" ? 360 : undefined}
+            />
+          </label>
+        ))}
+      </div>
+      {parsed.testsRange && (
+        <small>
+          بازهٔ تست {parsed.testsRange} · با تغییر تعداد، بازه پاک می‌شود.
+        </small>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </Form>
+  );
+}
