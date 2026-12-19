@@ -96,11 +96,30 @@ export function PhoneTop({
             >
               <UndoLeftIcon />
             </button>
+            <button
+              title="تحلیل و عملکرد"
+              aria-label="تحلیل"
+              onClick={() => run("analysis")}
+            >
+              <GraphUpIcon />
+            </button>
+            <button
+              title={focus ? "خروج از تمرکز" : "تمرکز"}
+              aria-label={focus ? "خروج از تمرکز" : "تمرکز"}
+              aria-pressed={focus}
+              onClick={() => run("focus")}
+            >
+              <MaximizeIcon />
+            </button>
           </>
         )}
-        <button onClick={() => run("preview")}>
+        <button
+          title={preview ? "ویرایش" : "پیش‌نمایش"}
+          aria-label={preview ? "ویرایش" : "پیش‌نمایش"}
+          onClick={() => run("preview")}
+        >
           <EyeIcon />
-          {preview ? "ویرایش" : "پیش‌نمایش"}
+          <span>{preview ? "ویرایش" : "پیش‌نمایش"}</span>
         </button>
       </div>
       <button className="phonePublish" onClick={publish}>

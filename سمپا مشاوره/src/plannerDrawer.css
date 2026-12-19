@@ -321,12 +321,12 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
   z-index: 8;
   transform: none;
 }
-.desk .planStudio .planTools button[aria-expanded="true"],
-.desk .planStudio .planTools .toolTrigger {
+.desk .planStudio .planUtilities button[aria-expanded="true"],
+.desk .planStudio .planUtilities .toolTrigger {
   color: var(--violet);
   background: var(--soft);
 }
-.desk .planStudio .planTools .toolTrigger[aria-expanded="true"] {
+.desk .planStudio .planUtilities .toolTrigger[aria-expanded="true"] {
   background: var(--brand);
   color: white;
 }

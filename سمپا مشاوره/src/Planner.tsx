@@ -525,6 +525,46 @@ export function Planner({
               </div>
             </div>
             <div className="planActions">
+              {!preview && (
+                <div
+                  className="planUtilities"
+                  role="group"
+                  aria-label="ابزارهای برنامه"
+                >
+                  <button
+                    aria-label="تحلیل"
+                    title="تحلیل و عملکرد"
+                    aria-expanded={evidence}
+                    onClick={() => togglePanel("تحلیل و عملکرد")}
+                  >
+                    <GraphUpIcon />
+                    <span>تحلیل</span>
+                  </button>
+                  <button
+                    className="toolTrigger"
+                    aria-label="ابزارها"
+                    aria-expanded={modal === "ابزارها"}
+                    aria-keyshortcuts="Control+k Meta+k"
+                    title="ابزارها (Ctrl+K)"
+                    onClick={() => togglePanel("ابزارها")}
+                  >
+                    <WidgetIcon />
+                    <span>ابزارها</span> <kbd dir="ltr">Ctrl K</kbd>
+                  </button>
+                  <button
+                    aria-label={focusMode ? "خروج از تمرکز" : "تمرکز"}
+                    title={focusMode ? "خروج از تمرکز" : "تمرکز"}
+                    aria-pressed={focusMode}
+                    onClick={() => {
+                      focus(!focusMode);
+                      open("");
+                    }}
+                  >
+                    <MaximizeIcon />
+                    <span>{focusMode ? "خروج از تمرکز" : "تمرکز"}</span>
+                  </button>
+                </div>
+              )}
               <button
                 onClick={() => {
                   open("");
@@ -578,34 +618,6 @@ export function Planner({
                   </button>
                 </div>
               )}
-              <button
-                aria-expanded={evidence}
-                onClick={() => togglePanel("تحلیل و عملکرد")}
-              >
-                <GraphUpIcon />
-                تحلیل
-              </button>
-              <button
-                className="toolTrigger"
-                aria-label="ابزارها"
-                aria-expanded={modal === "ابزارها"}
-                aria-keyshortcuts="Control+k Meta+k"
-                title="ابزارها (Ctrl+K)"
-                onClick={() => togglePanel("ابزارها")}
-              >
-                <WidgetIcon />
-                ابزارها <kbd dir="ltr">Ctrl K</kbd>
-              </button>
-              <button
-                aria-pressed={focusMode}
-                onClick={() => {
-                  focus(!focusMode);
-                  open("");
-                }}
-              >
-                <MaximizeIcon />
-                {focusMode ? "خروج از تمرکز" : "تمرکز"}
-              </button>
               <button
                 aria-label="واگرد"
                 title="واگرد (Ctrl+Z)"

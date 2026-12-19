@@ -332,3 +332,52 @@
   padding: 5px;
   font-size: 0.86rem;
 }
+@media screen and (min-width: 761px) {
+  .desk .planStudio .planActions {
+    flex-wrap: nowrap;
+    margin-inline-start: auto;
+  }
+  .planUtilities {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline-end: 8px;
+    border-inline-end: 1px solid var(--line);
+  }
+  .desk .planStudio .planActions button {
+    white-space: nowrap;
+  }
+  .desk .planStudio .planUtilities button[aria-pressed="true"],
+  .desk .planStudio .tabletShortcuts button[aria-pressed="true"] {
+    color: var(--violet);
+    background: var(--soft);
+  }
+}
+@container coach (width < 1050px) {
+  .planUtilities button:not(.toolTrigger) span {
+    display: none;
+  }
+}
+@container coach (width < 900px) {
+  .planUtilities button span,
+  .desk .compactPlanner .phoneTop .phoneTools span {
+    display: none;
+  }
+  .desk .compactPlanner .phoneTop button.phoneTools {
+    padding-inline: 6px;
+  }
+  .desk .planStudio .planActions {
+    gap: 4px;
+  }
+}
+
+@container coach (width < 825px) {
+  .desk
+    .compactPlanner
+    .phoneTop:has(.phoneTools)
+    .tabletShortcuts
+    button:last-child
+    span {
+    display: none;
+  }
+}
