@@ -1,5 +1,10 @@
 import "./widePlanner.css";
-import { StudentPicker, PhoneTop, usePhone, type Picker } from "./PhonePlanner";
+import {
+  StudentPicker,
+  PhoneTop,
+  useCompactPlanner,
+  type Picker,
+} from "./PhonePlanner";
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
@@ -80,7 +85,7 @@ export function Planner({
   switchStudent,
   studentView,
 }: Context & Picker & { studentView: (p: Plan) => React.ReactNode }) {
-  const phone = usePhone();
+  const compact = useCompactPlanner();
   const [p, set] = useState<Plan>(() =>
     data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
   );
@@ -97,7 +102,7 @@ export function Planner({
   const [view, setView] = useState(() =>
     !p.parts.length || Object.keys(p.goals || {}).length
       ? "goals"
-      : innerWidth < 1120
+      : compact
         ? "daily"
         : "grid",
   );
@@ -167,7 +172,7 @@ export function Planner({
       open("انتخاب پارت‌بندی");
       return;
     }
-    setView(innerWidth < 1120 ? "daily" : "grid");
+    setView(compact ? "daily" : "grid");
   }
   function change(fn: (x: Plan) => void, unlock = false) {
     const next = structuredClone(p);
@@ -450,9 +455,13 @@ export function Planner({
   }
   return (
     <div
-      className={"stack planner planStudio" + (focusMode ? " studioFocus" : "")}
+      className={
+        "stack planner planStudio" +
+        (compact ? " compactPlanner" : "") +
+        (focusMode ? " studioFocus" : "")
+      }
     >
-      {phone ? (
+      {compact ? (
         <PhoneTop
           {...{ s, p, status, students, switchStudent, preview }}
           focus={focusMode}
@@ -622,7 +631,7 @@ export function Planner({
       )}
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
-          phone={phone}
+          compact={compact}
           analyze={analyze}
           books={books}
           target={s.dailyMinutes || 0}
@@ -640,7 +649,7 @@ export function Planner({
       )}
       {!preview && view !== "goals" && !!p.parts.length && (
         <section className="studioControls" aria-label="تنظیم نما و روز">
-          {phone && (
+          {compact && (
             <div className="partDate">
               <select
                 aria-label="روز"
@@ -649,7 +658,16 @@ export function Planner({
               >
                 {dates.map((d, i) => (
                   <option key={i} value={i}>
-                    {d.caption}
+                    {d.caption} ·{" "}
+                    {p.blocked.includes(i)
+                      ? "تعطیل"
+                      : fa(
+                          all
+                            .filter(
+                              (a) => a.day === i && a.categoryId !== "rest",
+                            )
+                            .reduce((n, a) => n + a.duration, 0),
+                        ) + " دقیقه"}
                   </option>
                 ))}
               </select>
@@ -661,7 +679,11 @@ export function Planner({
               </button>
             </div>
           )}
-          <details className="partControls" open={!phone} key={String(phone)}>
+          <details
+            className="partControls"
+            open={!compact}
+            key={String(compact)}
+          >
             <summary>نما و عملیات روز</summary>
             <div className="row dayTools">
               <button
@@ -715,7 +737,7 @@ export function Planner({
             </div>
             <div className="studioBar" role="group" aria-label="نمای برنامه">
               {[
-                ...(phone ? [["goals", "اهداف"]] : []),
+                ...(compact ? [["goals", "اهداف"]] : []),
                 ["grid", "جدول"],
                 ["calendar", "تقویم"],
                 ["daily", "روزانه"],
@@ -1527,7 +1549,7 @@ export function Planner({
                   })
                 )
                   return;
-                setView(innerWidth < 1120 ? "daily" : "grid");
+                setView(compact ? "daily" : "grid");
                 open("");
               }}
             >

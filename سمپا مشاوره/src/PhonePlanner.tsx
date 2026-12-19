@@ -17,13 +17,13 @@ import { Student } from "./types";
 import { Plan } from "../plan";
 import { PdfButton } from "./PdfButton";
 import "./phonePlanner.css";
-const query = "(max-width:760px)";
+const query = "(max-width:1119px), (max-width:1366px) and (pointer:coarse)";
 function subscribe(update: () => void) {
   const media = window.matchMedia(query);
   media.addEventListener("change", update);
   return () => media.removeEventListener("change", update);
 }
-export function usePhone() {
+export function useCompactPlanner() {
   return useSyncExternalStore(
     subscribe,
     () => window.matchMedia(query).matches,
@@ -77,6 +77,22 @@ export function PhoneTop({
   return (
     <div className="phoneTop">
       <StudentPicker {...{ s, students, switchStudent }} />
+      <div className="tabletShortcuts">
+        {!preview && (
+          <>
+            <button aria-label="واگرد" disabled={!undo} onClick={undo}>
+              <UndoRightIcon />
+            </button>
+            <button aria-label="بازانجام" disabled={!redo} onClick={redo}>
+              <UndoLeftIcon />
+            </button>
+          </>
+        )}
+        <button onClick={() => run("preview")}>
+          <EyeIcon />
+          {preview ? "ویرایش" : "پیش‌نمایش"}
+        </button>
+      </div>
       <button className="phonePublish" onClick={publish}>
         انتشار
       </button>
@@ -89,6 +105,7 @@ export function PhoneTop({
           onClick={() => run("ابزارها")}
         >
           <WidgetIcon />
+          <span>ابزارها</span>
         </button>
       )}
       <button

@@ -28,7 +28,7 @@ export function stamp(v: ReturnType<typeof when>) {
   return fa(v.day) + " " + months[v.month - 1];
 }
 export function Goals({
-  phone,
+  compact,
   analyze,
   p,
   day,
@@ -40,7 +40,7 @@ export function Goals({
   books,
   convert,
 }: {
-  phone: boolean;
+  compact: boolean;
   analyze: () => void;
   p: Plan;
   day: number;
@@ -58,7 +58,8 @@ export function Goals({
   const [calendar, setCalendar] = useState(false);
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
-  const [single, toggle] = useState(() => innerWidth <= 760);
+  const [displaySingle, toggle] = useState<boolean>();
+  const single = displaySingle ?? compact;
   const [picked, pick] = useState<string[]>([]);
   const [destination, setDestination] = useState("");
   const selected = picked.filter((k) => {
@@ -254,7 +255,7 @@ export function Goals({
     >
       <div className="calendarPanel">
         {" "}
-        {phone ? (
+        {compact ? (
           <div className="phoneDate">
             <button aria-haspopup="dialog" onClick={() => setCalendar(true)}>
               <strong>
@@ -283,7 +284,7 @@ export function Goals({
         ) : (
           weekTools
         )}
-        {phone && calendar && (
+        {compact && calendar && (
           <Sheet title="روز و هفته" close={() => setCalendar(false)}>
             {weekTools}
             <button
@@ -317,7 +318,7 @@ export function Goals({
             >
               <span>{date(d).caption.split(" ")[0]}</span>
               <b>{fa(date(d).day)}</b>
-              {phone ? (
+              {compact ? (
                 <i
                   aria-hidden="true"
                   className={
@@ -335,7 +336,7 @@ export function Goals({
           ))}
         </div>
       </div>
-      {phone ? (
+      {compact ? (
         load.capacity > 0 &&
         load.minutes > load.capacity && (
           <small className="phoneWarning">
@@ -572,7 +573,7 @@ export function Goals({
                             </button>
                           )}
                         </div>
-                        {phone && metadata && (
+                        {compact && metadata && (
                           <div className="goalData">{metadata}</div>
                         )}
                         {expanded && id && (
@@ -682,7 +683,7 @@ export function Goals({
           </div>
         );
       })}
-      {!phone && (
+      {!compact && (
         <p className="goalHelp">
           با Enter هدف بعدی را بنویس یا چند خط را یک‌جا بچسبان.
         </p>

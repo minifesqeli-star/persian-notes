@@ -167,16 +167,16 @@
   }
 }
 @container coach (width >= 1050px) {
-  .desk .planStudio .goalDesk {
+  .desk .planStudio:not(.compactPlanner) .goalDesk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 238px;
     grid-template-rows: auto;
     align-items: start;
   }
-  .desk .planStudio .goalDesk > * {
+  .desk .planStudio:not(.compactPlanner) .goalDesk > * {
     grid-column: 1;
   }
-  .desk .planStudio .goalDesk .calendarPanel {
+  .desk .planStudio:not(.compactPlanner) .goalDesk .calendarPanel {
     grid-column: 2;
     grid-row: 1 / span 12;
     display: block;
@@ -185,29 +185,29 @@
     border-inline-start: 1px solid var(--line);
     padding: 6px 0 12px;
   }
-  .desk .planStudio .weekTools {
+  .desk .planStudio:not(.compactPlanner) .weekTools {
     justify-content: center;
     gap: 4px;
     padding: 4px;
   }
-  .desk .planStudio .weekRail {
+  .desk .planStudio:not(.compactPlanner) .weekRail {
     grid-template-columns: 1fr;
     gap: 4px;
     padding: 10px;
     border: none;
   }
-  .desk .planStudio .goalDesk .weekRail button {
+  .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button {
     grid-template-columns: 28px 1fr auto;
     min-height: 48px;
     padding: 6px 10px;
     justify-items: start;
   }
-  .desk .planStudio .weekRail b {
+  .desk .planStudio:not(.compactPlanner) .weekRail b {
     grid-column: 1;
     grid-row: 1;
     justify-self: center;
   }
-  .desk .planStudio .weekRail small {
+  .desk .planStudio:not(.compactPlanner) .weekRail small {
     grid-column: 3;
   }
 }
