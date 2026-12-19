@@ -510,7 +510,9 @@ export function Planner({
               </h2>
               <div>
                 <span>
-                  {stamp(dates[0])} تا {stamp(dates.at(-1)!)}
+                  {goals && !preview
+                    ? s.grade
+                    : stamp(dates[0]) + " تا " + stamp(dates.at(-1)!)}
                 </span>
                 <span
                   role="status"
@@ -579,6 +581,8 @@ export function Planner({
                 </div>
               )}
               <button
+                aria-label="تحلیل"
+                title="تحلیل و عملکرد"
                 aria-expanded={evidence}
                 onClick={() => togglePanel("تحلیل و عملکرد")}
               >
@@ -597,6 +601,8 @@ export function Planner({
                 ابزارها <kbd dir="ltr">Ctrl K</kbd>
               </button>
               <button
+                title={focusMode ? "خروج از تمرکز" : "تمرکز"}
+                aria-label={focusMode ? "خروج از تمرکز" : "تمرکز"}
                 aria-pressed={focusMode}
                 onClick={() => {
                   focus(!focusMode);
