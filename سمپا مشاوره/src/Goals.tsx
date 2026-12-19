@@ -252,85 +252,88 @@ export function Goals({
         }
       }}
     >
-      {phone ? (
-        <div className="phoneDate">
-          <button aria-haspopup="dialog" onClick={() => setCalendar(true)}>
-            <strong>
-              {single
-                ? date(day).caption.split(" ")[0] + " " + stamp(date(day))
-                : stamp(date(base)) + " تا " + stamp(date(base + 6))}
-            </strong>
-            <AltArrowDownIcon />
-          </button>
-          <button
-            className="phoneTotal"
-            onClick={analyze}
-            aria-label="تحلیل و عملکرد روز"
-          >
-            <GraphUpIcon />
-            {load.count
-              ? [
-                  load.minutes && fa(load.minutes) + " دقیقه",
-                  load.tests && fa(load.tests) + " تست",
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || fa(load.count) + " فعالیت"
-              : "تحلیل"}
-          </button>
+      <div className="calendarPanel">
+        {" "}
+        {phone ? (
+          <div className="phoneDate">
+            <button aria-haspopup="dialog" onClick={() => setCalendar(true)}>
+              <strong>
+                {single
+                  ? date(day).caption.split(" ")[0] + " " + stamp(date(day))
+                  : stamp(date(base)) + " تا " + stamp(date(base + 6))}
+              </strong>
+              <AltArrowDownIcon />
+            </button>
+            <button
+              className="phoneTotal"
+              onClick={analyze}
+              aria-label="تحلیل و عملکرد روز"
+            >
+              <GraphUpIcon />
+              {load.count
+                ? [
+                    load.minutes && fa(load.minutes) + " دقیقه",
+                    load.tests && fa(load.tests) + " تست",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || fa(load.count) + " فعالیت"
+                : "تحلیل"}
+            </button>
+          </div>
+        ) : (
+          weekTools
+        )}
+        {phone && calendar && (
+          <Sheet title="روز و هفته" close={() => setCalendar(false)}>
+            {weekTools}
+            <button
+              onClick={() => {
+                toggle(!single);
+                setCalendar(false);
+              }}
+            >
+              {single ? "نمای هفته" : "تک‌روز"}
+            </button>
+            <button
+              onClick={() => {
+                setCalendar(false);
+                start();
+              }}
+            >
+              {p.parts.length ? "ویرایش پارت‌ها" : "افزودن پارت‌بندی"}
+            </button>
+            <h3>عملیات {date(day).caption}</h3>
+            {dayActions}
+          </Sheet>
+        )}
+        <div className="weekRail">
+          {days.map((d) => (
+            <button
+              key={d}
+              title={status(d)}
+              aria-label={date(d).caption + "، " + status(d)}
+              aria-pressed={day === d}
+              onClick={() => jump(d)}
+            >
+              <span>{date(d).caption.split(" ")[0]}</span>
+              <b>{fa(date(d).day)}</b>
+              {phone ? (
+                <i
+                  aria-hidden="true"
+                  className={
+                    p.blocked.includes(d)
+                      ? "holiday"
+                      : status(d) === "خالی"
+                        ? "empty"
+                        : "filled"
+                  }
+                />
+              ) : (
+                <small>{status(d)}</small>
+              )}
+            </button>
+          ))}
         </div>
-      ) : (
-        weekTools
-      )}
-      {phone && calendar && (
-        <Sheet title="روز و هفته" close={() => setCalendar(false)}>
-          {weekTools}
-          <button
-            onClick={() => {
-              toggle(!single);
-              setCalendar(false);
-            }}
-          >
-            {single ? "نمای هفته" : "تک‌روز"}
-          </button>
-          <button
-            onClick={() => {
-              setCalendar(false);
-              start();
-            }}
-          >
-            {p.parts.length ? "ویرایش پارت‌ها" : "افزودن پارت‌بندی"}
-          </button>
-          <h3>عملیات {date(day).caption}</h3>
-          {dayActions}
-        </Sheet>
-      )}
-      <div className="weekRail">
-        {days.map((d) => (
-          <button
-            key={d}
-            title={status(d)}
-            aria-label={date(d).caption + "، " + status(d)}
-            aria-pressed={day === d}
-            onClick={() => jump(d)}
-          >
-            <span>{date(d).caption.split(" ")[0]}</span>
-            <b>{fa(date(d).day)}</b>
-            {phone ? (
-              <i
-                aria-hidden="true"
-                className={
-                  p.blocked.includes(d)
-                    ? "holiday"
-                    : status(d) === "خالی"
-                      ? "empty"
-                      : "filled"
-                }
-              />
-            ) : (
-              <small>{status(d)}</small>
-            )}
-          </button>
-        ))}
       </div>
       {phone ? (
         load.capacity > 0 &&
@@ -359,21 +362,14 @@ export function Goals({
             <button onClick={() => toggle(!single)}>
               {single ? "نمای هفته" : "تک‌روز"}
             </button>
-          </div>
-          <div className="goalHeading">
-            <h3>
-              {single
-                ? "اهداف " + date(day).caption.split(" ")[0]
-                : "اهداف روزانه"}
-            </h3>
-            <button onClick={start}>
-              {p.parts.length ? "ویرایش پارت‌ها" : "＋ افزودن پارت‌بندی"}
+            <button
+              aria-expanded={calendar}
+              onClick={() => setCalendar(!calendar)}
+            >
+              عملیات روز <AltArrowDownIcon />
             </button>
           </div>
-          <p className="goalHelp">
-            هر خط یک هدف است. با Enter هدف بعدی را بنویس یا چند خط را یک‌جا
-            بچسبان.
-          </p>
+          {calendar && dayActions}
         </>
       )}
       {!!selected.length && (
@@ -671,7 +667,11 @@ export function Goals({
           </div>
         );
       })}
-      {!phone && dayActions}
+      {!phone && (
+        <p className="goalHelp">
+          با Enter هدف بعدی را بنویس یا چند خط را یک‌جا بچسبان.
+        </p>
+      )}
     </section>
   );
 }

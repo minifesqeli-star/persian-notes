@@ -241,77 +241,79 @@
     padding: 4px;
     min-height: 44px;
   }
-  body:has(.phoneSheet[open]) {
-    overflow: hidden;
-  }
-  body dialog.phoneSheet {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    margin: auto auto 0;
-    max-width: 100%;
-    max-height: 85dvh;
-    border: 0;
-    background: var(--card);
-    color: var(--ink);
-    padding: 0;
-    border-radius: 23px 23px 0 0;
-    overflow: auto;
-    line-height: 1.7;
-  }
-  .phoneSheet .sheetTitle {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--line);
-    background: var(--card);
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 12px 18px 10px 12px;
-  }
-  .phoneSheet .sheetTitle h2,
-  .phoneSheet h3 {
-    margin: 0;
-    font: 700 1.05rem/1.6 Vazir;
-  }
-  .phoneSheet .sheetBody {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding: 8px 14px calc(16px + env(safe-area-inset-bottom));
-  }
-  body .phoneSheet button,
-  .phoneSheet select {
-    display: flex;
-    gap: 10px;
-    padding: 9px 12px;
-    min-height: 48px;
-    align-items: center;
-    justify-content: start;
-    text-align: right;
-    background: transparent;
-    color: var(--ink);
-    box-shadow: none;
-    border: 0;
-    font: 500 0.97rem/1.65 Vazir;
-    border-radius: 10px;
-  }
-  .phoneSheet select {
-    width: 100%;
-    background: var(--bg);
-  }
-  .phoneSheet button svg {
-    width: 22px;
-    height: 22px;
-    color: var(--accent);
-  }
-  .phoneSheet .sheetTitle button,
-  .phoneSheet button[aria-pressed="true"],
-  .phoneSheet button:hover {
-    background: var(--soft);
-    color: var(--accent);
-  }
+}
+body:has(.phoneSheet[open]) {
+  overflow: hidden;
+}
+body dialog.phoneSheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  margin: auto auto 0;
+  max-width: 100%;
+  max-height: 85dvh;
+  border: 0;
+  background: var(--card);
+  color: var(--ink);
+  padding: 0;
+  border-radius: 23px 23px 0 0;
+  overflow: auto;
+  line-height: 1.7;
+}
+.phoneSheet .sheetTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 12px 18px 10px 12px;
+}
+.phoneSheet .sheetTitle h2,
+.phoneSheet h3 {
+  margin: 0;
+  font: 700 1.05rem/1.6 Vazir;
+}
+.phoneSheet .sheetBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 8px 14px calc(16px + env(safe-area-inset-bottom));
+}
+body .phoneSheet button,
+.phoneSheet select {
+  display: flex;
+  gap: 10px;
+  padding: 9px 12px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: start;
+  text-align: right;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  border: 0;
+  font: 500 0.97rem/1.65 Vazir;
+  border-radius: 10px;
+}
+.phoneSheet select {
+  width: 100%;
+  background: var(--bg);
+}
+.phoneSheet button svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+.phoneSheet .sheetTitle button,
+.phoneSheet button[aria-pressed="true"],
+.phoneSheet button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+@media (max-width: 760px) {
   .sheetPair,
   .phoneSheet .goalActions {
     display: grid;

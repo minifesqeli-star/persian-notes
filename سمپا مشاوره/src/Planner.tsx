@@ -1,4 +1,11 @@
-import { PhoneTop, Sheet, usePhone, type Picker } from "./PhonePlanner";
+import "./widePlanner.css";
+import {
+  StudentPicker,
+  PhoneTop,
+  Sheet,
+  usePhone,
+  type Picker,
+} from "./PhonePlanner";
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
@@ -93,7 +100,7 @@ export function Planner({
   const [view, setView] = useState(() =>
       !p.parts.length || Object.keys(p.goals || {}).length
         ? "goals"
-        : innerWidth <= 760
+        : innerWidth < 1120
           ? "daily"
           : "grid",
     ),
@@ -134,7 +141,7 @@ export function Planner({
       open("انتخاب پارت‌بندی");
       return;
     }
-    setView(innerWidth <= 760 ? "daily" : "grid");
+    setView(innerWidth < 1120 ? "daily" : "grid");
   }
   function change(fn: (x: Plan) => void, unlock = false) {
     const next = structuredClone(p);
@@ -419,7 +426,9 @@ export function Planner({
         <>
           <div className="planHeader">
             <div className="planIdentity">
-              <h2>برنامه‌ریزی {s.name}</h2>
+              <h2>
+                <StudentPicker {...{ s, students, switchStudent }} />
+              </h2>
               <div>
                 <span>
                   {stamp(dates[0])} تا {stamp(dates.at(-1)!)}
@@ -498,7 +507,7 @@ export function Planner({
                       setView("goals");
                     }}
                   >
-                    سریع
+                    اهداف روزانه
                   </button>
                   <button
                     aria-pressed={
@@ -509,7 +518,7 @@ export function Planner({
                       startParts();
                     }}
                   >
-                    حرفه‌ای
+                    پارت‌بندی
                   </button>
                   <button
                     aria-pressed={evidence}
@@ -720,7 +729,7 @@ export function Planner({
             </div>
             <div className="studioBar" role="group" aria-label="نمای برنامه">
               {[
-                ["goals", "اهداف"],
+                ...(phone ? [["goals", "اهداف"]] : []),
                 ["grid", "جدول"],
                 ["calendar", "تقویم"],
                 ["daily", "روزانه"],
@@ -1402,7 +1411,7 @@ export function Planner({
                     duration: +v.minutes,
                   }));
                 });
-                setView(innerWidth <= 760 ? "daily" : "grid");
+                setView(innerWidth < 1120 ? "daily" : "grid");
                 open("");
               }}
             >

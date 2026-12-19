@@ -108,29 +108,17 @@ export function PhoneTop({
   mode: string;
   action: (id: string) => void;
 }) {
-  const [sheet, set] = useState(""),
-    [search, filter] = useState("");
+  const [sheet, set] = useState("");
   const close = () => {
     set("");
-    filter("");
   };
   function run(id: string) {
     close();
     action(id);
   }
-  const matches = students.filter((t) =>
-    (t.name + " " + t.grade).includes(search.trim()),
-  );
   return (
     <div className="phoneTop">
-      <button
-        className="phoneStudent"
-        onClick={() => set("دانش‌آموزان")}
-        aria-haspopup="dialog"
-      >
-        <strong>{s.name}</strong>
-        <AltArrowDownIcon />
-      </button>
+      <StudentPicker {...{ s, students, switchStudent }} />
       <button className="phonePublish" onClick={publish}>
         انتشار
       </button>
@@ -148,92 +136,67 @@ export function PhoneTop({
       </div>
       {sheet && (
         <Sheet title={sheet} close={close}>
-          {sheet === "دانش‌آموزان" ? (
-            <>
-              <input
-                type="search"
-                aria-label="جست‌وجوی دانش‌آموز"
-                placeholder="نام یا پایه…"
-                value={search}
-                onChange={(e) => filter(e.target.value)}
-              />
-              {matches.map((t) => (
-                <button
-                  key={t.student}
-                  aria-pressed={t.student === s.student}
-                  onClick={() => {
-                    close();
-                    switchStudent(t.student);
-                  }}
-                >
-                  {t.name} · {t.grade}
+          <>
+            <button onClick={() => run("preview")}>
+              <EyeIcon />
+              {preview ? "بازگشت به ویرایش" : "پیش‌نمایش"}
+            </button>
+            {!preview && (
+              <>
+                <button onClick={() => run("analysis")}>
+                  <GraphUpIcon />
+                  تحلیل و عملکرد
                 </button>
-              ))}
-              {!matches.length && <p>دانش‌آموزی پیدا نشد.</p>}
-            </>
-          ) : (
-            <>
-              <button onClick={() => run("preview")}>
-                <EyeIcon />
-                {preview ? "بازگشت به ویرایش" : "پیش‌نمایش"}
-              </button>
-              {!preview && (
-                <>
-                  <button onClick={() => run("analysis")}>
-                    <GraphUpIcon />
-                    تحلیل و عملکرد
-                  </button>
-                  <button onClick={() => run("mode")}>
-                    <CalendarIcon />
-                    {mode === "goals"
-                      ? "پارت‌بندی و نمای حرفه‌ای"
-                      : "بازگشت به اهداف روزانه"}
-                  </button>
-                  <button onClick={() => run("ابزارها")}>
-                    <WidgetIcon />
-                    ابزارها و قالب‌ها
-                  </button>
-                  <div className="sheetPair">
-                    <button
-                      disabled={!undo}
-                      onClick={() => {
-                        close();
-                        undo?.();
-                      }}
-                    >
-                      <UndoRightIcon />
-                      واگرد
-                    </button>
-                    <button
-                      disabled={!redo}
-                      onClick={() => {
-                        close();
-                        redo?.();
-                      }}
-                    >
-                      <UndoLeftIcon />
-                      بازانجام
-                    </button>
-                  </div>
-                  <button onClick={() => run("focus")}>
-                    <MaximizeIcon />
-                    {focus ? "خروج از تمرکز" : "حالت تمرکز"}
-                  </button>
-                  <button onClick={() => run("تنظیم برنامه")}>
-                    <SettingsIcon />
-                    تنظیم برنامه
-                  </button>
-                </>
-              )}
-              <PdfButton plan={p} />
-              {preview && (
+                <button onClick={() => run("mode")}>
+                  <CalendarIcon />
+                  {mode === "goals"
+                    ? "پارت‌بندی و نمای حرفه‌ای"
+                    : "بازگشت به اهداف روزانه"}
+                </button>
+                <button onClick={() => run("ابزارها")}>
+                  <WidgetIcon />
+                  ابزارها و قالب‌ها
+                </button>
                 <div className="sheetPair">
-                  <button onClick={() => run("print")}>چاپ</button>
-                  <button onClick={() => run("png")}>تصویر PNG</button>
+                  <button
+                    disabled={!undo}
+                    onClick={() => {
+                      close();
+                      undo?.();
+                    }}
+                  >
+                    <UndoRightIcon />
+                    واگرد
+                  </button>
+                  <button
+                    disabled={!redo}
+                    onClick={() => {
+                      close();
+                      redo?.();
+                    }}
+                  >
+                    <UndoLeftIcon />
+                    بازانجام
+                  </button>
                 </div>
-              )}
-            </>
-          )}
+                <button onClick={() => run("focus")}>
+                  <MaximizeIcon />
+                  {focus ? "خروج از تمرکز" : "حالت تمرکز"}
+                </button>
+                <button onClick={() => run("تنظیم برنامه")}>
+                  <SettingsIcon />
+                  تنظیم برنامه
+                </button>
+              </>
+            )}
+            <PdfButton plan={p} />
+            {preview && (
+              <div className="sheetPair">
+                <button onClick={() => run("print")}>چاپ</button>
+                <button onClick={() => run("png")}>تصویر PNG</button>
+              </div>
+            )}
+          </>
         </Sheet>
       )}
     </div>
@@ -254,5 +217,59 @@ export function GoalOptions({
     </Sheet>
   ) : (
     <>{children}</>
+  );
+}
+export function StudentPicker({
+  s,
+  students,
+  switchStudent,
+}: Picker & { s: Student }) {
+  const [visible, setVisible] = useState(false),
+    [search, filter] = useState("");
+  function close() {
+    setVisible(false);
+    filter("");
+  }
+  const matches = students.filter((t) =>
+    (t.name + " " + t.grade).includes(search.trim()),
+  );
+  return (
+    <>
+      {" "}
+      <button
+        className="phoneStudent"
+        onClick={() => setVisible(true)}
+        aria-haspopup="dialog"
+      >
+        <strong>{s.name}</strong>
+        <AltArrowDownIcon />
+      </button>
+      {visible && (
+        <Sheet title="دانش‌آموزان" close={close}>
+          <>
+            <input
+              type="search"
+              aria-label="جست‌وجوی دانش‌آموز"
+              placeholder="نام یا پایه…"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+            {matches.map((t) => (
+              <button
+                key={t.student}
+                aria-pressed={t.student === s.student}
+                onClick={() => {
+                  close();
+                  switchStudent(t.student);
+                }}
+              >
+                {t.name} · {t.grade}
+              </button>
+            ))}
+            {!matches.length && <p>دانش‌آموزی پیدا نشد.</p>}
+          </>
+        </Sheet>
+      )}
+    </>
   );
 }
