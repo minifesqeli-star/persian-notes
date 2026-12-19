@@ -19,6 +19,8 @@ import {
   AltArrowDownIcon,
   AltArrowRightIcon,
   AltArrowLeftIcon,
+  CheckIcon,
+  CheckReadIcon,
 } from "@solar-icons/react/bold-duotone";
 import { metrics } from "./Progress";
 import { normalize } from "./adminData";
@@ -62,6 +64,11 @@ type Overview = { coach: Coach | null; cases: Student[] };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "Asia/Tehran",
+  });
+const timeOnly = (time: string) =>
+  new Date(time).toLocaleTimeString("fa-IR", {
     timeStyle: "short",
     timeZone: "Asia/Tehran",
   });
@@ -1395,7 +1402,7 @@ function Events(ctx: Context & { exam: boolean }) {
                 {kinds[e.kind]} •{" "}
                 {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
               </b>{" "}
-              <small>{stamp(e.date || e.at)}</small>
+              <small className="chatTime">{timeOnly(e.date || e.at)}</small>
               {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
               <p>{e.body}</p>
               {e.media && <Attachment e={e} ctx={ctx} />}
@@ -1426,7 +1433,20 @@ function Events(ctx: Context & { exam: boolean }) {
                   ) : (
                     e.pinned && <small>سنجاق‌شده</small>
                   )}
-                  {e.seen && <small>خوانده شده</small>}
+                  {e.author === (coach ? ctx.s.coach : ctx.s.student) && (
+                    <span
+                      className={"seenMark" + (e.seen ? " read" : "")}
+                      role="img"
+                      title={e.seen ? "خوانده شده" : "ارسال شده"}
+                      aria-label={e.seen ? "خوانده شده" : "ارسال شده"}
+                    >
+                      {e.seen ? (
+                        <CheckReadIcon aria-hidden="true" />
+                      ) : (
+                        <CheckIcon aria-hidden="true" />
+                      )}
+                    </span>
+                  )}
                 </div>
               )}
             </article>

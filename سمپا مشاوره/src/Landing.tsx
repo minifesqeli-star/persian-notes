@@ -786,15 +786,6 @@ export function Landing() {
             <a className="footerUp" href="#site-header">
               بازگشت به بالای صفحه ↑
             </a>
-            <small dir="ltr">
-              <a href="https://www.figma.com/community/file/1166831539721848736">
-                Solar Icons by 480 Design
-              </a>{" "}
-              ·{" "}
-              <a href="https://creativecommons.org/licenses/by/4.0/">
-                CC BY 4.0
-              </a>
-            </small>
           </div>
         </div>
       </footer>

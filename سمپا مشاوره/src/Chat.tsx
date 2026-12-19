@@ -2,13 +2,27 @@ import { askUser } from "./Prompt";
 import {
   PaperclipIcon,
   MicrophoneIcon,
+  PauseIcon,
+  PlayIcon,
+  TrashBinTrashIcon,
+  CheckIcon,
+  SendSquareIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState } from "react";
-import { api, token } from "./ui";
+import { api, token, fa } from "./ui";
 import { Activity, Context } from "./types";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
 });
+const MAX_RECORD_MS = 120000;
+const clock = (ms: number) => {
+  const total = Math.floor(ms / 1000);
+  return (
+    String(Math.floor(total / 60)).padStart(2, "0") +
+    ":" +
+    String(total % 60).padStart(2, "0")
+  );
+};
 export function useLive(ctx: Context, events: Activity[]) {
   const path = "live/" + ctx.s.student;
   useEffect(() => {
@@ -57,33 +71,253 @@ export function useLive(ctx: Context, events: Activity[]) {
   }, [path, unseen.join()]);
 }
 export function Media({ ctx }: { ctx: Context }) {
-  const ref = useRef<MediaRecorder | null>(null),
-    [draft, preview] = useState<Blob>(),
-    [recording, set] = useState(false),
-    [busy, wait] = useState(false);
+  const rec = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const discard = useRef(false);
+  const mounted = useRef(true);
+  const tick = useRef<number>();
+  const autoStop = useRef<number>();
+  const activeStart = useRef(0);
+  const acc = useRef(0);
+  const elapsedRef = useRef(0);
+  const [draft, preview] = useState<{ blob: Blob; seconds: number }>();
+  const [phase, setPhase] = useState<"idle" | "recording" | "paused">("idle");
+  const [elapsed, setElapsed] = useState(0);
+  const [busy, wait] = useState(false);
+  function clearTimers() {
+    if (tick.current) {
+      clearInterval(tick.current);
+      tick.current = undefined;
+    }
+    if (autoStop.current) {
+      clearTimeout(autoStop.current);
+      autoStop.current = undefined;
+    }
+  }
+  function beginClock() {
+    activeStart.current = Date.now();
+    tick.current = window.setInterval(() => {
+      const ms = acc.current + Date.now() - activeStart.current;
+      elapsedRef.current = ms;
+      setElapsed(ms);
+    }, 200);
+  }
+  function holdClock() {
+    if (tick.current) {
+      clearInterval(tick.current);
+      tick.current = undefined;
+    }
+    if (activeStart.current) {
+      acc.current += Date.now() - activeStart.current;
+      activeStart.current = 0;
+    }
+    elapsedRef.current = acc.current;
+    setElapsed(acc.current);
+  }
+  function resetClock() {
+    acc.current = 0;
+    elapsedRef.current = 0;
+    setElapsed(0);
+  }
+  function cleanupMedia() {
+    clearTimers();
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    rec.current = null;
+  }
   useEffect(
     () => () => {
-      const r = ref.current;
+      mounted.current = false;
+      discard.current = true;
+      clearTimers();
+      const r = rec.current;
       if (r) {
-        r.ondataavailable = null;
-        r.stream.getTracks().forEach((t) => t.stop());
+        r.recorder.ondataavailable = null;
+        r.recorder.onstop = null;
+        r.recorder.onerror = null;
+        try {
+          if (r.recorder.state !== "inactive") r.recorder.stop();
+        } catch {
+          // ignore cleanup errors
+        }
       }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      rec.current = null;
     },
     [],
   );
+  async function start() {
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      ctx.notify("ضبط صدا در این مرورگر ممکن نیست.");
+      return;
+    }
+    if (phase !== "idle" || rec.current) return;
+    let stream: MediaStream | undefined;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      if (!mounted.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      const mime = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4;codecs=mp4a.40.2",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+      ].find((t) => MediaRecorder.isTypeSupported?.(t));
+      const recorder = mime
+        ? new MediaRecorder(stream, { mimeType: mime })
+        : new MediaRecorder(stream);
+      const r = { recorder, chunks: [] as Blob[] };
+      streamRef.current = stream;
+      rec.current = r;
+      discard.current = false;
+      recorder.ondataavailable = (e) => {
+        if (e.data.size) r.chunks.push(e.data);
+      };
+      recorder.onerror = () => {
+        if (!mounted.current) return;
+        discard.current = true;
+        ctx.notify("ضبط صدا قطع شد. دوباره تلاش کن.");
+        try {
+          if (recorder.state !== "inactive") recorder.stop();
+        } catch {
+          // ignore stop errors
+        }
+      };
+      recorder.onstop = () => {
+        holdClock();
+        const ms = elapsedRef.current;
+        const chunks = r.chunks;
+        const type = recorder.mimeType || "audio/webm";
+        cleanupMedia();
+        if (!mounted.current) return;
+        setPhase("idle");
+        resetClock();
+        if (discard.current) {
+          discard.current = false;
+          return;
+        }
+        const blob = new Blob(chunks, { type });
+        if (blob.size < 512 || ms < 700) {
+          ctx.notify("ضبط خیلی کوتاه بود. دوباره ضبط کن.");
+          return;
+        }
+        preview({ blob, seconds: ms / 1000 });
+      };
+      acc.current = 0;
+      elapsedRef.current = 0;
+      setElapsed(0);
+      recorder.start(1000);
+      setPhase("recording");
+      beginClock();
+      autoStop.current = window.setTimeout(() => {
+        if (rec.current && rec.current.recorder.state !== "inactive")
+          rec.current.recorder.stop();
+      }, MAX_RECORD_MS);
+    } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
+      cleanupMedia();
+      if (!mounted.current) return;
+      setPhase("idle");
+      resetClock();
+      const name = e instanceof DOMException ? e.name : "";
+      if (name === "NotAllowedError" || name === "SecurityError")
+        ctx.notify("اجازهٔ میکروفن داده نشد. از تنظیمات مرورگر اجازه بده.");
+      else if (name === "NotFoundError" || name === "DevicesNotFoundError")
+        ctx.notify("میکروفنی روی این دستگاه پیدا نشد.");
+      else if (name === "NotReadableError")
+        ctx.notify("میکروفن در اختیار برنامهٔ دیگری است.");
+      else ctx.notify("میکروفن در دسترس نیست.");
+    }
+  }
+  function pause() {
+    const r = rec.current;
+    if (!r || r.recorder.state !== "recording") return;
+    try {
+      r.recorder.pause();
+    } catch {
+      return;
+    }
+    holdClock();
+    setPhase("paused");
+  }
+  function resume() {
+    const r = rec.current;
+    if (!r || r.recorder.state !== "paused") return;
+    try {
+      r.recorder.resume();
+    } catch {
+      return;
+    }
+    beginClock();
+    setPhase("recording");
+  }
+  function finish() {
+    const r = rec.current;
+    if (!r) return;
+    discard.current = false;
+    try {
+      if (r.recorder.state !== "inactive") r.recorder.stop();
+    } catch {
+      cleanupMedia();
+      setPhase("idle");
+      resetClock();
+    }
+  }
+  function cancel() {
+    const r = rec.current;
+    if (!r) {
+      setPhase("idle");
+      resetClock();
+      return;
+    }
+    discard.current = true;
+    try {
+      if (r.recorder.state !== "inactive") r.recorder.stop();
+      else {
+        cleanupMedia();
+        setPhase("idle");
+        resetClock();
+      }
+    } catch {
+      cleanupMedia();
+      setPhase("idle");
+      resetClock();
+    }
+  }
   async function send(b: Blob) {
     try {
-      if (b.size > 5242880) throw Error("حداکثر ۵ مگابایت");
+      if (b.size > 5242880) throw Error("حجم فایل بیشتر از ۵ مگابایت است.");
       wait(true);
       const res = await fetch("/api/live/" + ctx.s.student + "/media", {
         method: "POST",
-        headers: { ...headers(), "Content-Type": b.type.split(";")[0] },
+        headers: {
+          ...headers(),
+          "Content-Type": b.type.split(";")[0] || "application/octet-stream",
+        },
         body: b,
       });
-      if (!res.ok) throw Error((await res.json()).error || "ارسال ناموفق بود");
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw Error(j.error || "ارسال ناموفق بود");
+      }
       await ctx.reload();
+      return true;
     } catch (e) {
-      ctx.notify(String(e));
+      ctx.notify(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       wait(false);
     }
@@ -92,13 +326,66 @@ export function Media({ ctx }: { ctx: Context }) {
     <>
       {draft && (
         <VoicePreview
-          clip={draft}
+          clip={draft.blob}
+          seconds={draft.seconds}
+          busy={busy}
           cancel={() => preview(undefined)}
-          post={() => {
-            preview(undefined);
-            void send(draft);
+          post={async () => {
+            if (await send(draft.blob)) preview(undefined);
           }}
         />
+      )}
+      {phase !== "idle" && (
+        <section
+          className="voiceRecorder"
+          role="status"
+          aria-live="polite"
+          aria-label="ضبط پیام صوتی"
+        >
+          <span
+            className={phase === "paused" ? "recordDot paused" : "recordDot"}
+            aria-hidden="true"
+          />
+          <time dir="ltr" className="recordTime">
+            {clock(elapsed)}
+          </time>
+          {phase === "paused" ? (
+            <button
+              type="button"
+              title="ادامهٔ ضبط"
+              aria-label="ادامهٔ ضبط"
+              onClick={resume}
+            >
+              <PlayIcon aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              title="توقف موقت"
+              aria-label="توقف موقت"
+              onClick={pause}
+            >
+              <PauseIcon aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            title="حذف ضبط"
+            aria-label="حذف ضبط"
+            onClick={cancel}
+          >
+            <TrashBinTrashIcon aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="confirm"
+            title="پایان ضبط"
+            aria-label="پایان ضبط و بررسی"
+            onClick={finish}
+          >
+            <CheckIcon aria-hidden="true" />
+          </button>
+        </section>
       )}
       <div className="mediaTools" role="group" aria-label="پیوست">
         <label className="attach" title="ارسال تصویر یا PDF، حداکثر ۵ مگابایت">
@@ -107,90 +394,107 @@ export function Media({ ctx }: { ctx: Context }) {
             ارسال تصویر یا PDF، حداکثر ۵ مگابایت
           </span>
           <input
-            disabled={busy || recording}
+            disabled={busy || phase !== "idle" || !!draft}
             type="file"
             accept="image/png,image/jpeg,application/pdf"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) send(f);
+              if (f) void send(f);
               e.target.value = "";
             }}
           />
         </label>
-        {typeof MediaRecorder !== "undefined" && (
-          <button
-            type="button"
-            className="record"
-            disabled={busy}
-            title={recording ? "پایان ضبط" : "ضبط صدا"}
-            aria-label={recording ? "پایان ضبط" : "ضبط صدا"}
-            aria-pressed={recording}
-            onClick={async () => {
-            if (recording) {
-              ref.current?.stop();
-              return;
-            }
-            let stream: MediaStream | undefined;
-            try {
-              stream = await navigator.mediaDevices.getUserMedia({
-                audio: true,
-              });
-              const r = new MediaRecorder(stream);
-              ref.current = r;
-              r.ondataavailable = (e) => {
-                if (e.data.size) preview(e.data);
-                else ctx.notify("صدایی ضبط نشد. دوباره تلاش کن.");
-              };
-              r.onstop = () => {
-                r.stream.getTracks().forEach((t) => t.stop());
-                set(false);
-              };
-              r.start();
-              set(true);
-              setTimeout(() => {
-                if (r.state === "recording") r.stop();
-              }, 120000);
-            } catch {
-              stream?.getTracks().forEach((t) => t.stop());
-              ctx.notify("میکروفن در دسترس نیست.");
-            }
-          }}
-          >
-            <MicrophoneIcon aria-hidden="true" />
-            <span className="sr-only">
-              {recording ? "پایان ضبط" : "ضبط صدا"}
-            </span>
-          </button>
-        )}
+        {typeof MediaRecorder !== "undefined" &&
+          !!navigator.mediaDevices?.getUserMedia && (
+            <button
+              type="button"
+              className="record"
+              disabled={busy || !!draft || phase === "paused"}
+              title={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
+              aria-label={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
+              aria-pressed={phase !== "idle"}
+              onClick={() =>
+                phase === "recording"
+                  ? finish()
+                  : phase === "idle"
+                    ? void start()
+                    : resume()
+              }
+            >
+              <MicrophoneIcon aria-hidden="true" />
+            </button>
+          )}
       </div>
     </>
   );
 }
 function VoicePreview({
   clip,
+  seconds,
+  busy,
   cancel,
   post,
 }: {
   clip: Blob;
+  seconds: number;
+  busy: boolean;
   cancel: () => void;
-  post: () => void;
+  post: () => Promise<void>;
 }) {
   const [url, set] = useState("");
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     const src = URL.createObjectURL(clip);
     set(src);
     return () => URL.revokeObjectURL(src);
   }, [clip]);
+  const active = busy || sending;
   return (
-    <section className="voiceReview stack" aria-label="بررسی پیام صوتی">
-      <b>بررسی پیام صوتی</b>
-      {url && <audio aria-label="پخش پیام ضبط‌شده" controls src={url} />}
+    <section className="voiceReview" aria-label="بررسی پیام صوتی">
+      {url ? (
+        <audio
+          aria-label="پخش پیام ضبط‌شده"
+          controls
+          preload="metadata"
+          src={url}
+        />
+      ) : (
+        <span />
+      )}
+      <small className="voiceLength">
+        {fa(Math.max(1, Math.round(seconds)))} ثانیه
+      </small>
       <div className="promptActions">
-        <button type="button" onClick={cancel}>
-          حذف ضبط
+        <button
+          type="button"
+          className="icon"
+          disabled={active}
+          title="حذف ضبط"
+          aria-label="حذف ضبط"
+          onClick={cancel}
+        >
+          <TrashBinTrashIcon aria-hidden="true" />
         </button>
-        <button type="button" className="primary" onClick={post}>
-          ارسال صدا
+        <button
+          type="button"
+          className="primary"
+          disabled={active}
+          title="ارسال صدا"
+          aria-label="ارسال صدا"
+          onClick={async () => {
+            setSending(true);
+            try {
+              await post();
+            } finally {
+              setSending(false);
+            }
+          }}
+        >
+          {active ? (
+            <span aria-hidden="true">…</span>
+          ) : (
+            <SendSquareIcon aria-hidden="true" />
+          )}
         </button>
       </div>
     </section>
