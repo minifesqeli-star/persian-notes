@@ -85,7 +85,7 @@
   .desk .planStudio .goalDesk .planDay {
     grid-template-columns: 88px minmax(0, 1fr);
     padding: 10px 12px;
-    gap: 6px;
+    gap: 10px;
   }
   .desk .planStudio .goalDesk.singleDay .planDay {
     grid-template-columns: minmax(0, 1fr);
@@ -93,6 +93,16 @@
   .desk .planStudio .goalDesk .goalEntry textarea {
     font-size: 1rem;
     line-height: 1.9;
+  }
+  .desk .planStudio .goalDesk .goalEntry textarea:focus {
+    border-color: var(--violet);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--violet) 12%, transparent);
+  }
+  .desk .planStudio .goalDesk .planDay.chosen .dayLabel {
+    color: var(--violet);
+  }
+  .desk .planStudio.compactPlanner .goalDesk .phoneDate strong {
+    font-size: 1.125rem;
   }
   .desk .planStudio .goalDesk .goalHelp {
     padding: 14px 20px;
