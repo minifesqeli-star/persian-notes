@@ -1,3 +1,4 @@
+import { PhoneTop, Sheet, usePhone, type Picker } from "./PhonePlanner";
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
@@ -74,8 +75,11 @@ export function Planner({
   base,
   notify,
   reload,
+  students,
+  switchStudent,
   studentView,
-}: Context & { studentView: (p: Plan) => React.ReactNode }) {
+}: Context & Picker & { studentView: (p: Plan) => React.ReactNode }) {
+  const phone = usePhone();
   const [p, set] = useState<Plan>(() =>
     data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
   );
@@ -345,6 +349,46 @@ export function Planner({
       el.classList.remove("capture");
     }
   }
+  const analysis =
+    evidence && !preview ? (
+      <PlanningEvidence
+        p={p}
+        index={day}
+        select={select}
+        profile={s}
+        base={base}
+        key={s.student}
+        student={s.student}
+        data={data}
+        day={dates[day]}
+        close={() => setEvidence(false)}
+        add={(items) => {
+          if (
+            change((x) => {
+              for (const item of items) insertGoals(x, item.day, [item.text]);
+            })
+          ) {
+            setView("goals");
+            notify(fa(items.length) + " هدف ثبت شد");
+            if (innerWidth < 1120) setEvidence(false);
+          }
+        }}
+      />
+    ) : null;
+  const goals = view === "goals" || !p.parts.length;
+  function phoneAction(id: string) {
+    if (id === "preview") {
+      setEvidence(false);
+      display(!preview);
+    } else if (id === "analysis") setEvidence(true);
+    else if (id === "mode") {
+      if (goals) startParts();
+      else setView("goals");
+    } else if (id === "focus") focus(!focusMode);
+    else if (id === "print") window.print();
+    else if (id === "png") void png();
+    else open(id);
+  }
   return (
     <div
       className={
@@ -353,163 +397,175 @@ export function Planner({
         (focusMode ? " studioFocus" : "")
       }
     >
-      <div className="planHeader">
-        <div className="planIdentity">
-          <h2>برنامه‌ریزی {s.name}</h2>
-          <div>
-            <span>
-              {stamp(dates[0])} تا {stamp(dates.at(-1)!)}
-            </span>
-            <span
-              role="status"
-              className={
-                status === "ذخیره شد" || status === "منتشر شد" ? "synced" : ""
-              }
-            >
-              {status || "ذخیرهٔ خودکار"}
-            </span>
+      {phone ? (
+        <PhoneTop
+          {...{ s, p, status, students, switchStudent, preview }}
+          focus={focusMode}
+          mode={goals ? "goals" : "parts"}
+          publish={() => open("انتشار برنامه")}
+          action={phoneAction}
+          undo={
+            undo.current.length
+              ? () => move(undo.current, redo.current)
+              : undefined
+          }
+          redo={
+            redo.current.length
+              ? () => move(redo.current, undo.current)
+              : undefined
+          }
+        />
+      ) : (
+        <>
+          <div className="planHeader">
+            <div className="planIdentity">
+              <h2>برنامه‌ریزی {s.name}</h2>
+              <div>
+                <span>
+                  {stamp(dates[0])} تا {stamp(dates.at(-1)!)}
+                </span>
+                <span
+                  role="status"
+                  className={
+                    status === "ذخیره شد" || status === "منتشر شد"
+                      ? "synced"
+                      : ""
+                  }
+                >
+                  {status || "ذخیرهٔ خودکار"}
+                </span>
+              </div>
+            </div>
+            <div className="planActions">
+              <button onClick={() => display(!preview)}>
+                <EyeIcon />
+                {preview ? "ویرایش" : "پیش‌نمایش"}
+              </button>
+              <button
+                className="publishPlan"
+                onClick={() => open("انتشار برنامه")}
+              >
+                انتشار برنامه
+              </button>
+              <details
+                className="planMore"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget))
+                    e.currentTarget.open = false;
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.currentTarget.open = false;
+                    e.currentTarget.querySelector("summary")?.focus();
+                  }
+                }}
+              >
+                <summary title="عملیات بیشتر" aria-label="عملیات بیشتر">
+                  <MenuDotsIcon />
+                </summary>
+                <div>
+                  <PdfButton plan={p} />
+                  {preview && (
+                    <>
+                      <button onClick={() => window.print()}>چاپ</button>
+                      <button onClick={png}>تصویر PNG</button>
+                    </>
+                  )}
+                  {!preview && (
+                    <button onClick={() => open("تنظیم برنامه")}>
+                      <SettingsIcon />
+                      تنظیم برنامه
+                    </button>
+                  )}
+                </div>
+              </details>
+            </div>
           </div>
-        </div>
-        <div className="planActions">
-          <button onClick={() => display(!preview)}>
-            <EyeIcon />
-            {preview ? "ویرایش" : "پیش‌نمایش"}
-          </button>
-          <button className="publishPlan" onClick={() => open("انتشار برنامه")}>
-            انتشار برنامه
-          </button>
-          <details
-            className="planMore"
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget))
-                e.currentTarget.open = false;
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.currentTarget.open = false;
-                e.currentTarget.querySelector("summary")?.focus();
-              }
-            }}
-          >
-            <summary title="عملیات بیشتر" aria-label="عملیات بیشتر">
-              <MenuDotsIcon />
-            </summary>
-            <div>
-              <PdfButton plan={p} />
-              {preview && (
+          {!preview && (
+            <div className="planTools">
+              {!focusMode && (
+                <div
+                  className="modeSwitch"
+                  role="group"
+                  aria-label="حالت برنامه‌ریزی"
+                >
+                  <button
+                    aria-pressed={
+                      !evidence && (view === "goals" || !p.parts.length)
+                    }
+                    onClick={() => {
+                      setEvidence(false);
+                      setView("goals");
+                    }}
+                  >
+                    سریع
+                  </button>
+                  <button
+                    aria-pressed={
+                      !evidence && view !== "goals" && !!p.parts.length
+                    }
+                    onClick={() => {
+                      setEvidence(false);
+                      startParts();
+                    }}
+                  >
+                    حرفه‌ای
+                  </button>
+                  <button
+                    aria-pressed={evidence}
+                    onClick={() => setEvidence(!evidence)}
+                  >
+                    <GraphUpIcon />
+                    تحلیل
+                  </button>
+                </div>
+              )}
+              {!focusMode && (
                 <>
-                  <button onClick={() => window.print()}>چاپ</button>
-                  <button onClick={png}>تصویر PNG</button>
+                  <button onClick={() => open("ابزارها")}>
+                    <WidgetIcon />
+                    ابزارها
+                  </button>
                 </>
               )}
-              {!preview && (
-                <button onClick={() => open("تنظیم برنامه")}>
-                  <SettingsIcon />
-                  تنظیم برنامه
-                </button>
-              )}
-            </div>
-          </details>
-        </div>
-      </div>
-      {!preview && (
-        <div className="planTools">
-          {!focusMode && (
-            <div
-              className="modeSwitch"
-              role="group"
-              aria-label="حالت برنامه‌ریزی"
-            >
               <button
-                aria-pressed={
-                  !evidence && (view === "goals" || !p.parts.length)
-                }
+                aria-pressed={focusMode}
                 onClick={() => {
+                  focus(!focusMode);
                   setEvidence(false);
-                  setView("goals");
                 }}
               >
-                سریع
+                <MaximizeIcon />
+                {focusMode ? "خروج از تمرکز" : "تمرکز"}
               </button>
               <button
-                aria-pressed={!evidence && view !== "goals" && !!p.parts.length}
-                onClick={() => {
-                  setEvidence(false);
-                  startParts();
-                }}
+                aria-label="واگرد"
+                title="واگرد (Ctrl+Z)"
+                disabled={!undo.current.length}
+                onClick={() => move(undo.current, redo.current)}
               >
-                حرفه‌ای
+                <UndoRightIcon />
               </button>
               <button
-                aria-pressed={evidence}
-                onClick={() => setEvidence(!evidence)}
+                aria-label="بازانجام"
+                title="بازانجام (Ctrl+Y)"
+                disabled={!redo.current.length}
+                onClick={() => move(redo.current, undo.current)}
               >
-                <GraphUpIcon />
-                تحلیل
+                <UndoLeftIcon />
               </button>
             </div>
           )}
-          {!focusMode && (
-            <>
-              <button onClick={() => open("ابزارها")}>
-                <WidgetIcon />
-                ابزارها
-              </button>
-            </>
-          )}
-          <button
-            aria-pressed={focusMode}
-            onClick={() => {
-              focus(!focusMode);
-              setEvidence(false);
-            }}
-          >
-            <MaximizeIcon />
-            {focusMode ? "خروج از تمرکز" : "تمرکز"}
-          </button>
-          <button
-            aria-label="واگرد"
-            title="واگرد (Ctrl+Z)"
-            disabled={!undo.current.length}
-            onClick={() => move(undo.current, redo.current)}
-          >
-            <UndoRightIcon />
-          </button>
-          <button
-            aria-label="بازانجام"
-            title="بازانجام (Ctrl+Y)"
-            disabled={!redo.current.length}
-            onClick={() => move(redo.current, undo.current)}
-          >
-            <UndoLeftIcon />
-          </button>
-        </div>
+        </>
       )}
-      {evidence && !preview && (
-        <PlanningEvidence
-          p={p}
-          index={day}
-          select={select}
-          profile={s}
-          base={base}
-          key={s.student}
-          student={s.student}
-          data={data}
-          day={dates[day]}
-          close={() => setEvidence(false)}
-          add={(items) => {
-            if (
-              change((x) => {
-                for (const item of items) insertGoals(x, item.day, [item.text]);
-              })
-            ) {
-              setView("goals");
-              notify(fa(items.length) + " هدف ثبت شد");
-              if (innerWidth < 1120) setEvidence(false);
-            }
-          }}
-        />
-      )}
+      {analysis &&
+        (phone ? (
+          <Sheet title="تحلیل و عملکرد" close={() => setEvidence(false)}>
+            {analysis}
+          </Sheet>
+        ) : (
+          analysis
+        ))}
       {preview && (
         <>
           <button onClick={() => open("نمای دانش‌آموز")}>نمای دانش‌آموز</button>
@@ -533,6 +589,8 @@ export function Planner({
       )}
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
+          phone={phone}
+          analyze={() => setEvidence(true)}
           books={books}
           target={s.dailyMinutes || 0}
           convert={(d, id, text) => {
@@ -549,119 +607,143 @@ export function Planner({
       )}
       {!preview && view !== "goals" && !!p.parts.length && (
         <section className="studioControls" aria-label="تنظیم نما و روز">
-          <div className="row dayTools">
-            <button
-              className="icon"
-              aria-label="روز قبل"
-              disabled={day === 0}
-              onClick={() => select(day - 1)}
-            >
-              <AltArrowRightIcon />
-            </button>
-            <select
-              className="mini"
-              aria-label="روز"
-              value={day}
-              onChange={(e) => select(+e.target.value)}
-            >
-              {dates.map((d, i) => (
-                <option value={i} key={i}>
-                  {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
-                </option>
-              ))}
-            </select>
-            <button
-              className="icon"
-              aria-label="روز بعد"
-              disabled={day === dates.length - 1}
-              onClick={() => select(day + 1)}
-            >
-              <AltArrowLeftIcon />
-            </button>
-            <button
-              disabled={p.blocked.includes(day)}
-              onClick={() => open("نوشتن گروهی روز")}
-            >
-              نوشتن گروهی روز
-            </button>
-            <details className="dayOptions">
-              <summary>
-                <CalendarIcon />
-                عملیات روز
-              </summary>
-              <div className="row">
-                {" "}
-                <button
-                  onClick={() =>
-                    change((x) => {
-                      x.blocked = p.blocked.includes(day)
-                        ? p.blocked.filter((d) => d !== day)
-                        : [...p.blocked, day];
-                    })
-                  }
-                >
-                  {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
-                </button>
-                <button onClick={() => open("زمان و ظرفیت روز")}>
-                  زمان و ظرفیت روز
-                </button>
-                <button onClick={() => open("کپی روز")}>کپی روز</button>
-                {p.weeksCount === 2 && (
+          {phone && (
+            <div className="partDate">
+              <select
+                aria-label="روز"
+                value={day}
+                onChange={(e) => select(+e.target.value)}
+              >
+                {dates.map((d, i) => (
+                  <option key={i} value={i}>
+                    {d.caption}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={() => open("نوشتن گروهی روز")}
+                disabled={p.blocked.includes(day)}
+              >
+                نوشتن گروهی
+              </button>
+            </div>
+          )}
+          <details className="partControls" open={!phone} key={String(phone)}>
+            <summary>نما و عملیات روز</summary>
+            <div className="row dayTools">
+              <button
+                className="icon"
+                aria-label="روز قبل"
+                disabled={day === 0}
+                onClick={() => select(day - 1)}
+              >
+                <AltArrowRightIcon />
+              </button>
+              <select
+                className="mini"
+                aria-label="روز"
+                value={day}
+                onChange={(e) => select(+e.target.value)}
+              >
+                {dates.map((d, i) => (
+                  <option value={i} key={i}>
+                    {d.caption.replace(/[0-9]/g, (n) => fa(+n))}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="icon"
+                aria-label="روز بعد"
+                disabled={day === dates.length - 1}
+                onClick={() => select(day + 1)}
+              >
+                <AltArrowLeftIcon />
+              </button>
+              <button
+                disabled={p.blocked.includes(day)}
+                onClick={() => open("نوشتن گروهی روز")}
+              >
+                نوشتن گروهی روز
+              </button>
+              <details className="dayOptions">
+                <summary>
+                  <CalendarIcon />
+                  عملیات روز
+                </summary>
+                <div className="row">
+                  {" "}
                   <button
-                    onClick={async () => {
-                      if (
-                        await askUser(
-                          "تکرار هفته",
-                          "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
-                          "جایگزینی",
-                        )
-                      )
-                        change((x) => {
-                          for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
-                        });
-                    }}
+                    onClick={() =>
+                      change((x) => {
+                        x.blocked = p.blocked.includes(day)
+                          ? p.blocked.filter((d) => d !== day)
+                          : [...p.blocked, day];
+                      })
+                    }
                   >
-                    تکرار هفته
+                    {p.blocked.includes(day) ? "لغو تعطیلی" : "تعطیل کردن روز"}
                   </button>
-                )}
-              </div>
-            </details>
-            {selected.length > 0 && (
-              <button onClick={() => choose([])}>
-                لغو انتخاب ({fa(selected.length)})
-              </button>
-            )}
-            {clip && (
-              <button onClick={() => copy(undefined)}>
-                پاک‌کردن حافظهٔ کپی
-              </button>
-            )}
-          </div>
-          <div className="studioBar" role="group" aria-label="نمای برنامه">
-            {[
-              ["goals", "اهداف"],
-              ["grid", "جدول"],
-              ["calendar", "تقویم"],
-              ["daily", "روزانه"],
-            ].map(([v, title]) => (
-              <button
-                key={v}
-                aria-pressed={view === v}
-                onClick={() => setView(v)}
-              >
-                {title}
-              </button>
-            ))}
-            {["پرونده", "منابع"].map((t) => (
-              <button
-                key={t}
-                aria-pressed={side === t}
-                onClick={() => panel(side === t ? "" : t)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+                  <button onClick={() => open("زمان و ظرفیت روز")}>
+                    زمان و ظرفیت روز
+                  </button>
+                  <button onClick={() => open("کپی روز")}>کپی روز</button>
+                  {p.weeksCount === 2 && (
+                    <button
+                      onClick={async () => {
+                        if (
+                          await askUser(
+                            "تکرار هفته",
+                            "برنامهٔ فعلی هفتهٔ دوم با محتوای هفتهٔ اول جایگزین می‌شه.",
+                            "جایگزینی",
+                          )
+                        )
+                          change((x) => {
+                            for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
+                          });
+                      }}
+                    >
+                      تکرار هفته
+                    </button>
+                  )}
+                </div>
+              </details>
+              {selected.length > 0 && (
+                <button onClick={() => choose([])}>
+                  لغو انتخاب ({fa(selected.length)})
+                </button>
+              )}
+              {clip && (
+                <button onClick={() => copy(undefined)}>
+                  پاک‌کردن حافظهٔ کپی
+                </button>
+              )}
+            </div>
+            <div className="studioBar" role="group" aria-label="نمای برنامه">
+              {[
+                ["goals", "اهداف"],
+                ["grid", "جدول"],
+                ["calendar", "تقویم"],
+                ["daily", "روزانه"],
+              ].map(([v, title]) => (
+                <button
+                  key={v}
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                >
+                  {title}
+                </button>
+              ))}
+              {["پرونده", "منابع"].map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={side === t}
+                  onClick={() => panel(side === t ? "" : t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </details>
           <div className="studioDays">
             {dates.map((d, i) => (
               <button

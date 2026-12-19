@@ -1,3 +1,5 @@
+import { Sheet, GoalOptions } from "./PhonePlanner";
+import { AltArrowDownIcon, GraphUpIcon } from "@solar-icons/react/bold-duotone";
 import { interpret, batchGoals, overview } from "../coaching";
 import { useRef, useState, useLayoutEffect } from "react";
 import { Plan, when, serial, saturday } from "../plan";
@@ -26,6 +28,8 @@ export function stamp(v: ReturnType<typeof when>) {
   return fa(v.day) + " " + months[v.month - 1];
 }
 export function Goals({
+  phone,
+  analyze,
   p,
   day,
   select,
@@ -36,6 +40,8 @@ export function Goals({
   books,
   convert,
 }: {
+  phone: boolean;
+  analyze: () => void;
   p: Plan;
   day: number;
   select: (d: number) => void;
@@ -49,6 +55,7 @@ export function Goals({
   const base = day >= 7 ? 7 : 0,
     days = Array.from({ length: 7 }, (_, i) => base + i),
     date = (i: number) => when(p.startDate, i);
+  const [calendar, setCalendar] = useState(false);
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
   const [single, toggle] = useState(() => innerWidth <= 760);
@@ -75,6 +82,7 @@ export function Goals({
     });
   }, [p, base, day, single]);
   function jump(d: number, index = -1) {
+    setCalendar(false);
     select(d);
     show("");
     requestAnimationFrame(() => {
@@ -112,6 +120,126 @@ export function Goals({
         .join("، ") || "خالی"
     );
   }
+  const weekTools = (
+    <div className="weekTools">
+      <div>
+        <button
+          title="انتقال برنامه به هفته قبل"
+          aria-label="انتقال برنامه به هفته قبل"
+          onClick={() =>
+            change((x) => {
+              x.startDate = saturday(date(-7));
+            })
+          }
+        >
+          <AltArrowRightIcon />
+        </button>
+        <button
+          title="تنظیم تاریخ شروع"
+          onClick={() => {
+            setCalendar(false);
+            settings();
+          }}
+        >
+          {stamp(date(base))} تا {stamp(date(base + 6))}
+        </button>
+        <button
+          title="انتقال برنامه به هفته بعد"
+          aria-label="انتقال برنامه به هفته بعد"
+          onClick={() =>
+            change((x) => {
+              x.startDate = saturday(date(7));
+            })
+          }
+        >
+          <AltArrowLeftIcon />
+        </button>
+      </div>
+      <div>
+        <button aria-pressed={!base} onClick={() => jump(0)}>
+          هفته اول
+        </button>
+        <button
+          aria-pressed={!!base}
+          onClick={() => {
+            if (p.weeksCount === 1)
+              change((x) => {
+                x.weeksCount = 2;
+              });
+            jump(7);
+          }}
+        >
+          {p.weeksCount === 1 ? "＋ " : ""}هفته دوم
+        </button>
+      </div>
+      <select
+        className="phoneWeek"
+        aria-label="انتخاب هفته"
+        value={base}
+        onChange={(e) => {
+          if (+e.target.value === 7 && p.weeksCount === 1)
+            change((x) => {
+              x.weeksCount = 2;
+            });
+          jump(+e.target.value);
+        }}
+      >
+        <option value="0">هفته اول</option>
+        <option value="7">{p.weeksCount === 1 ? "＋ " : ""}هفته دوم</option>
+      </select>
+      {serial(p.startDate) !== serial(saturday(p.startDate)) && (
+        <button
+          onClick={() =>
+            change((x) => {
+              x.startDate = saturday(x.startDate);
+            })
+          }
+        >
+          شروع از شنبه
+        </button>
+      )}
+    </div>
+  );
+  const dayActions = (
+    <div className="goalActions dayActions">
+      <b>{date(day).caption}</b>
+      <select
+        value=""
+        aria-label="کپی اهداف روز"
+        disabled={
+          p.blocked.includes(day) || !p.goals?.[day]?.some((g) => g.text.trim())
+        }
+        onChange={(e) => {
+          const t = +e.target.value;
+          if (change((x) => copyGoals(x, day, t))) jump(t);
+        }}
+      >
+        <option value="" disabled>
+          کپی اهداف به…
+        </option>
+        {destinations(day)}
+      </select>
+      <button
+        onClick={() =>
+          change((x) => {
+            setCalendar(false);
+            x.blocked = x.blocked.includes(day)
+              ? x.blocked.filter((t) => t !== day)
+              : [...x.blocked, day];
+          })
+        }
+      >
+        {p.blocked.includes(day) ? "فعال کردن" : "تعطیل کردن"}
+      </button>
+      <button
+        onClick={() => {
+          if (change(duplicateWeek)) jump(7);
+        }}
+      >
+        کپی هفته اول به دوم
+      </button>
+    </div>
+  );
   return (
     <section
       ref={root}
@@ -124,78 +252,58 @@ export function Goals({
         }
       }}
     >
-      <div className="weekTools">
-        <div>
-          <button
-            title="انتقال برنامه به هفته قبل"
-            aria-label="انتقال برنامه به هفته قبل"
-            onClick={() =>
-              change((x) => {
-                x.startDate = saturday(date(-7));
-              })
-            }
-          >
-            <AltArrowRightIcon />
-          </button>
-          <button title="تنظیم تاریخ شروع" onClick={settings}>
-            {stamp(date(base))} تا {stamp(date(base + 6))}
+      {phone ? (
+        <div className="phoneDate">
+          <button aria-haspopup="dialog" onClick={() => setCalendar(true)}>
+            <strong>
+              {single
+                ? date(day).caption.split(" ")[0] + " " + stamp(date(day))
+                : stamp(date(base)) + " تا " + stamp(date(base + 6))}
+            </strong>
+            <AltArrowDownIcon />
           </button>
           <button
-            title="انتقال برنامه به هفته بعد"
-            aria-label="انتقال برنامه به هفته بعد"
-            onClick={() =>
-              change((x) => {
-                x.startDate = saturday(date(7));
-              })
-            }
+            className="phoneTotal"
+            onClick={analyze}
+            aria-label="تحلیل و عملکرد روز"
           >
-            <AltArrowLeftIcon />
+            <GraphUpIcon />
+            {load.count
+              ? [
+                  load.minutes && fa(load.minutes) + " دقیقه",
+                  load.tests && fa(load.tests) + " تست",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || fa(load.count) + " فعالیت"
+              : "تحلیل"}
           </button>
         </div>
-        <div>
-          <button aria-pressed={!base} onClick={() => jump(0)}>
-            هفته اول
-          </button>
+      ) : (
+        weekTools
+      )}
+      {phone && calendar && (
+        <Sheet title="روز و هفته" close={() => setCalendar(false)}>
+          {weekTools}
           <button
-            aria-pressed={!!base}
             onClick={() => {
-              if (p.weeksCount === 1)
-                change((x) => {
-                  x.weeksCount = 2;
-                });
-              jump(7);
+              toggle(!single);
+              setCalendar(false);
             }}
           >
-            {p.weeksCount === 1 ? "＋ " : ""}هفته دوم
+            {single ? "نمای هفته" : "تک‌روز"}
           </button>
-        </div>
-        <select
-          className="phoneWeek"
-          aria-label="انتخاب هفته"
-          value={base}
-          onChange={(e) => {
-            if (+e.target.value === 7 && p.weeksCount === 1)
-              change((x) => {
-                x.weeksCount = 2;
-              });
-            jump(+e.target.value);
-          }}
-        >
-          <option value="0">هفته اول</option>
-          <option value="7">{p.weeksCount === 1 ? "＋ " : ""}هفته دوم</option>
-        </select>
-        {serial(p.startDate) !== serial(saturday(p.startDate)) && (
           <button
-            onClick={() =>
-              change((x) => {
-                x.startDate = saturday(x.startDate);
-              })
-            }
+            onClick={() => {
+              setCalendar(false);
+              start();
+            }}
           >
-            شروع از شنبه
+            {p.parts.length ? "ویرایش پارت‌ها" : "افزودن پارت‌بندی"}
           </button>
-        )}
-      </div>
+          <h3>عملیات {date(day).caption}</h3>
+          {dayActions}
+        </Sheet>
+      )}
       <div className="weekRail">
         {days.map((d) => (
           <button
@@ -207,38 +315,67 @@ export function Goals({
           >
             <span>{date(d).caption.split(" ")[0]}</span>
             <b>{fa(date(d).day)}</b>
-            <small>{status(d)}</small>
+            {phone ? (
+              <i
+                aria-hidden="true"
+                className={
+                  p.blocked.includes(d)
+                    ? "holiday"
+                    : status(d) === "خالی"
+                      ? "empty"
+                      : "filled"
+                }
+              />
+            ) : (
+              <small>{status(d)}</small>
+            )}
           </button>
         ))}
       </div>
-      <div className="dayLoad">
-        <span>
-          <span className="loadDate">{date(day).caption} · </span>
-          {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
-        </span>
-        {load.capacity > 0 && (
-          <small className={load.minutes > load.capacity ? "overLimit" : ""}>
-            {load.minutes > load.capacity
-              ? fa(load.minutes - load.capacity) + " دقیقه بیشتر از ظرفیت"
-              : "ظرفیت " + fa(load.capacity) + " دقیقه"}
+      {phone ? (
+        load.capacity > 0 &&
+        load.minutes > load.capacity && (
+          <small className="phoneWarning">
+            {fa(load.minutes - load.capacity)} دقیقه بیشتر از ظرفیت روز
           </small>
-        )}
-        {load.unknown > 0 && <small>{fa(load.unknown)} بدون زمان</small>}
-        <button onClick={() => toggle(!single)}>
-          {single ? "نمای هفته" : "تک‌روز"}
-        </button>
-      </div>
-      <div className="goalHeading">
-        <h3>
-          {single ? "اهداف " + date(day).caption.split(" ")[0] : "اهداف روزانه"}
-        </h3>
-        <button onClick={start}>
-          {p.parts.length ? "ویرایش پارت‌ها" : "＋ افزودن پارت‌بندی"}
-        </button>
-      </div>
-      <p className="goalHelp">
-        هر خط یک هدف است. با Enter هدف بعدی را بنویس یا چند خط را یک‌جا بچسبان.
-      </p>
+        )
+      ) : (
+        <>
+          <div className="dayLoad">
+            <span>
+              <span className="loadDate">{date(day).caption} · </span>
+              {fa(load.minutes)} دقیقه · {fa(load.tests)} تست
+            </span>
+            {load.capacity > 0 && (
+              <small
+                className={load.minutes > load.capacity ? "overLimit" : ""}
+              >
+                {load.minutes > load.capacity
+                  ? fa(load.minutes - load.capacity) + " دقیقه بیشتر از ظرفیت"
+                  : "ظرفیت " + fa(load.capacity) + " دقیقه"}
+              </small>
+            )}
+            {load.unknown > 0 && <small>{fa(load.unknown)} بدون زمان</small>}
+            <button onClick={() => toggle(!single)}>
+              {single ? "نمای هفته" : "تک‌روز"}
+            </button>
+          </div>
+          <div className="goalHeading">
+            <h3>
+              {single
+                ? "اهداف " + date(day).caption.split(" ")[0]
+                : "اهداف روزانه"}
+            </h3>
+            <button onClick={start}>
+              {p.parts.length ? "ویرایش پارت‌ها" : "＋ افزودن پارت‌بندی"}
+            </button>
+          </div>
+          <p className="goalHelp">
+            هر خط یک هدف است. با Enter هدف بعدی را بنویس یا چند خط را یک‌جا
+            بچسبان.
+          </p>
+        </>
+      )}
       {!!selected.length && (
         <div
           className="goalActions multiGoals"
@@ -435,70 +572,83 @@ export function Goals({
                             </div>
                           )}
                         {expanded && id && (
-                          <div className="goalActions">
-                            {!selected.length && (
+                          <GoalOptions phone={phone} close={() => show("")}>
+                            <div className="goalActions">
+                              {!selected.length && (
+                                <button
+                                  onClick={() => {
+                                    pick([groupKey]);
+                                    show("");
+                                  }}
+                                >
+                                  انتخاب گروهی
+                                </button>
+                              )}
+                              {text.trim() && (
+                                <button
+                                  onClick={() => {
+                                    show("");
+                                    convert(d, id, text);
+                                  }}
+                                >
+                                  تبدیل به پارت
+                                </button>
+                              )}
+                              <button
+                                disabled={!i}
+                                title="بالا"
+                                aria-label="بالا"
+                                onClick={() =>
+                                  transfer(d, id, d, list[i - 1].id)
+                                }
+                              >
+                                <ArrowUpIcon />
+                              </button>
+                              <button
+                                disabled={i === list.length - 1}
+                                title="پایین"
+                                aria-label="پایین"
+                                onClick={() =>
+                                  transfer(d, id, d, list[i + 2]?.id)
+                                }
+                              >
+                                <ArrowDownIcon />
+                              </button>
                               <button
                                 onClick={() => {
-                                  pick([groupKey]);
-                                  show("");
+                                  change((x) =>
+                                    insertGoals(x, d, [text], i + 1),
+                                  );
+                                  jump(d, i + 1);
                                 }}
                               >
-                                انتخاب گروهی
+                                <CopyIcon />
+                                تکثیر
                               </button>
-                            )}
-                            {text.trim() && (
-                              <button onClick={() => convert(d, id, text)}>
-                                تبدیل به پارت
+                              <select
+                                aria-label="انتقال هدف به روز"
+                                value=""
+                                onChange={(e) =>
+                                  transfer(d, id, +e.target.value)
+                                }
+                              >
+                                <option disabled value="">
+                                  انتقال به…
+                                </option>
+                                {destinations(d)}
+                              </select>
+                              <button
+                                onClick={() => {
+                                  change((x) => {
+                                    rows(x, d).splice(i, 1);
+                                  });
+                                  jump(d, Math.max(i - 1, 0));
+                                }}
+                              >
+                                حذف
                               </button>
-                            )}
-                            <button
-                              disabled={!i}
-                              title="بالا"
-                              aria-label="بالا"
-                              onClick={() => transfer(d, id, d, list[i - 1].id)}
-                            >
-                              <ArrowUpIcon />
-                            </button>
-                            <button
-                              disabled={i === list.length - 1}
-                              title="پایین"
-                              aria-label="پایین"
-                              onClick={() =>
-                                transfer(d, id, d, list[i + 2]?.id)
-                              }
-                            >
-                              <ArrowDownIcon />
-                            </button>
-                            <button
-                              onClick={() => {
-                                change((x) => insertGoals(x, d, [text], i + 1));
-                                jump(d, i + 1);
-                              }}
-                            >
-                              <CopyIcon />
-                              تکثیر
-                            </button>
-                            <select
-                              aria-label="انتقال هدف به روز"
-                              value=""
-                              onChange={(e) => transfer(d, id, +e.target.value)}
-                            >
-                              <option disabled value="">
-                                انتقال به…
-                              </option>
-                              {destinations(d)}
-                            </select>
-                            <button
-                              onClick={() => {
-                                change((x) => {
-                                  rows(x, d).splice(i, 1);
-                                });
-                                jump(d, Math.max(i - 1, 0));
-                              }}
-                            >
-                              حذف
-                            </button>
-                          </div>
+                            </div>
+                          </GoalOptions>
                         )}
                       </div>
                     );
@@ -521,44 +671,7 @@ export function Goals({
           </div>
         );
       })}
-      <div className="goalActions dayActions">
-        <b>{date(day).caption}</b>
-        <select
-          value=""
-          aria-label="کپی اهداف روز"
-          disabled={
-            p.blocked.includes(day) ||
-            !p.goals?.[day]?.some((g) => g.text.trim())
-          }
-          onChange={(e) => {
-            const t = +e.target.value;
-            if (change((x) => copyGoals(x, day, t))) jump(t);
-          }}
-        >
-          <option value="" disabled>
-            کپی اهداف به…
-          </option>
-          {destinations(day)}
-        </select>
-        <button
-          onClick={() =>
-            change((x) => {
-              x.blocked = x.blocked.includes(day)
-                ? x.blocked.filter((t) => t !== day)
-                : [...x.blocked, day];
-            })
-          }
-        >
-          {p.blocked.includes(day) ? "فعال کردن" : "تعطیل کردن"}
-        </button>
-        <button
-          onClick={() => {
-            if (change(duplicateWeek)) jump(7);
-          }}
-        >
-          کپی هفته اول به دوم
-        </button>
-      </div>
+      {!phone && dayActions}
     </section>
   );
 }

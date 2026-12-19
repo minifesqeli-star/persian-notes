@@ -1,0 +1,392 @@
+@media (min-width: 761px) {
+  .studioControls .partControls {
+    display: contents;
+  }
+  .partControls > summary {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .desk.mentorDesk:has(.planStudio) .body > aside {
+    display: none !important;
+  }
+  .desk .planStudio .goalDesk,
+  .desk .planStudio .goalDesk .planDay:last-child {
+    border-radius: 0 0 18px 18px;
+  }
+  .desk.mentorDesk:has(.planStudio) .body {
+    margin-top: 5px;
+  }
+  .desk.mentorDesk:has(.planStudio) > header {
+    height: 56px;
+    border: 0;
+  }
+  .desk.mentorDesk:has(.planStudio) > header .brand svg {
+    width: 63px;
+  }
+  .desk.mentorDesk .planStudio {
+    border-radius: 18px;
+    box-shadow: none;
+    background: var(--card);
+  }
+  .desk .planStudio .phoneTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 6px;
+    padding: 12px 12px 11px 6px;
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    background: var(--card);
+    border-radius: 18px 18px 0 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .desk .planStudio .phoneTop button {
+    min-height: 44px;
+    background: transparent;
+    color: var(--ink);
+    border: 0;
+    box-shadow: none;
+    gap: 6px;
+    padding: 0 6px;
+    margin: 0;
+  }
+  .desk .planStudio .phoneTop button.phoneStudent {
+    min-width: 0;
+    grid-column: 1;
+    grid-row: 1/3;
+    justify-content: start;
+    padding: 0 2px 19px;
+    font-size: 1.04rem;
+    line-height: 1.55;
+    text-align: right;
+  }
+  .phoneStudent strong {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .phoneStudent svg,
+  .desk .phoneDate button strong + svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .phoneSave {
+    pointer-events: none;
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline-start: 2px;
+    color: var(--muted);
+    font-size: 0.77rem;
+    line-height: 1.45;
+    align-self: end;
+  }
+  .phoneSave svg {
+    color: var(--ok);
+    width: 15px;
+    height: 15px;
+  }
+  .desk .planStudio .phoneTop button.phonePublish {
+    grid-row: 1/3;
+    grid-column: 2;
+    padding: 0 17px;
+    border-radius: 12px;
+    background: var(--brand);
+    color: white;
+    font-size: 0.94rem;
+  }
+  .desk .phoneTop .phoneMenu {
+    grid-row: 1/3;
+    grid-column: 3;
+  }
+  .phoneMenu svg {
+    width: 24px;
+    height: 24px;
+  }
+  .phoneDate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 6px 11px 2px;
+  }
+  .desk .planStudio .goalDesk .phoneDate button {
+    padding: 4px;
+    gap: 4px;
+    font-size: 0.96rem;
+  }
+  .desk .planStudio .goalDesk .phoneDate .phoneTotal {
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .phoneDate .phoneTotal svg {
+    color: var(--violet);
+  }
+  .desk .planStudio .goalDesk .weekRail {
+    gap: 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 0 6px 12px;
+  }
+  .desk .planStudio .goalDesk .weekRail button {
+    min-width: 0;
+    min-height: 62px;
+    padding: 3px 0;
+    justify-items: center;
+    grid-template-rows: 20px auto 7px;
+    line-height: 1.4;
+    border-radius: 12px;
+  }
+  .desk .planStudio .weekRail button span::first-letter {
+    font-size: 0.85rem;
+  }
+  .desk .planStudio .weekRail button:not([aria-pressed="true"]) span {
+    color: var(--muted);
+  }
+  .desk .planStudio .weekRail b {
+    font-size: 1.04rem;
+  }
+  .weekRail i {
+    align-self: center;
+    border-radius: 50%;
+    width: 5px;
+    height: 5px;
+  }
+  .weekRail i.filled {
+    background: var(--violet);
+  }
+  .weekRail [aria-pressed="true"] i.filled {
+    background: var(--lime);
+  }
+  .weekRail i.holiday {
+    background: currentColor;
+    width: 10px;
+    height: 2px;
+  }
+  .phoneWarning {
+    display: block;
+    color: var(--alert);
+    padding: 6px 16px;
+  }
+  .desk .planStudio .goalDesk .planDay {
+    padding: 6px 10px 12px;
+    border-top: 0;
+  }
+  .desk .planStudio .goalDesk .planDay + .planDay {
+    border-top: 1px solid var(--line);
+  }
+  .desk .planStudio .goalDesk .goalBlock + .goalBlock {
+    border-top: 1px solid var(--line);
+  }
+  .desk .planStudio .goalDesk .goalEntry {
+    padding: 5px 0;
+  }
+  .desk .planStudio .goalDesk .goalEntry textarea {
+    font: 400 1rem/1.94 Vazir;
+    padding: 7px;
+    scroll-margin-block: 102px 122px;
+  }
+  .desk .planStudio .goalEntry button[draggable] {
+    width: 44px;
+    min-height: 48px;
+    color: var(--muted);
+  }
+  .desk .planStudio .goalDesk .addGoal {
+    margin: 4px 0;
+    padding-inline: 8px;
+    min-height: 48px;
+  }
+  .goalBlock:not(:focus-within) .goalData {
+    display: none;
+  }
+  .desk .planStudio .goalDesk .multiGoals {
+    top: 72px;
+  }
+  .desk .planStudio .studioControls {
+    padding: 6px 10px;
+    display: block;
+    border: 0;
+  }
+  .desk .planStudio .studioControls .studioDays,
+  .desk .planStudio .dayTools > .icon + button {
+    display: none;
+  }
+  .partDate {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .partDate select {
+    flex: 1;
+    min-width: 0;
+  }
+  .partControls > summary {
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .partControls .dayTools {
+    gap: 4px;
+  }
+  .partControls .studioBar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .desk .planStudio .partControls .studioBar button {
+    padding: 4px;
+    min-height: 44px;
+  }
+  body:has(.phoneSheet[open]) {
+    overflow: hidden;
+  }
+  body dialog.phoneSheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    margin: auto auto 0;
+    max-width: 100%;
+    max-height: 85dvh;
+    border: 0;
+    background: var(--card);
+    color: var(--ink);
+    padding: 0;
+    border-radius: 23px 23px 0 0;
+    overflow: auto;
+    line-height: 1.7;
+  }
+  .phoneSheet .sheetTitle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 12px 18px 10px 12px;
+  }
+  .phoneSheet .sheetTitle h2,
+  .phoneSheet h3 {
+    margin: 0;
+    font: 700 1.05rem/1.6 Vazir;
+  }
+  .phoneSheet .sheetBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  body .phoneSheet button,
+  .phoneSheet select {
+    display: flex;
+    gap: 10px;
+    padding: 9px 12px;
+    min-height: 48px;
+    align-items: center;
+    justify-content: start;
+    text-align: right;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: none;
+    border: 0;
+    font: 500 0.97rem/1.65 Vazir;
+    border-radius: 10px;
+  }
+  .phoneSheet select {
+    width: 100%;
+    background: var(--bg);
+  }
+  .phoneSheet button svg {
+    width: 22px;
+    height: 22px;
+    color: var(--accent);
+  }
+  .phoneSheet .sheetTitle button,
+  .phoneSheet button[aria-pressed="true"],
+  .phoneSheet button:hover {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  .sheetPair,
+  .phoneSheet .goalActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 0;
+  }
+  .phoneSheet .goalActions select,
+  .phoneSheet .goalActions button:last-child {
+    grid-column: 1/-1;
+  }
+  .phoneSheet .goalActions button {
+    background: var(--bg);
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .phoneSheet .goalActions button[aria-label]::after {
+    content: attr(aria-label);
+  }
+  .phoneSheet .weekTools {
+    display: grid;
+    padding: 0;
+    gap: 4px;
+  }
+  .phoneSheet .weekTools > div {
+    display: flex;
+    justify-content: space-around;
+    gap: 2px;
+  }
+  .phoneSheet .phoneWeek,
+  .phoneSheet .dayActions > b,
+  .phoneSheet .planningEvidence > .row:first-child {
+    display: none;
+  }
+  .phoneSheet .dayActions {
+    display: grid;
+    grid-template-columns: 1fr;
+    border: 0;
+  }
+  .phoneSheet .planningEvidence {
+    padding: 0 4px;
+    max-height: none;
+    overflow: visible;
+    background: none;
+    --violet: var(--accent);
+  }
+  .phoneSheet .loadDays button {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr) 3em;
+    width: 100%;
+    font-size: 0.88rem;
+  }
+  .phoneSheet :focus-visible,
+  .desk .phoneTop button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .phoneSheet [role="alert"] {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  .desk .planStudio .phoneTop,
+  .desk .planStudio .goalDesk .multiGoals {
+    position: static;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .phoneSheet[open] {
+    animation: sheetEnter 0.2s ease-out;
+  }
+  @keyframes sheetEnter {
+    from {
+      transform: translateY(25%);
+      opacity: 0;
+    }
+  }
+}

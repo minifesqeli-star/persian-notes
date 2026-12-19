@@ -1,3 +1,4 @@
+import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
@@ -350,6 +351,11 @@ export default function Desk() {
             />
           ) : (
             <Case
+              students={info.cases}
+              switchStudent={(id) => {
+                filterStudents("");
+                select(id);
+              }}
               key={s.student}
               {...{ s, coach, page, go, notify, revision }}
               name={user.name}
@@ -560,11 +566,12 @@ function Roster({
     </section>
   );
 }
-type Props = Pick<Context, "coach" | "s" | "notify" | "name"> & {
-  page: string;
-  go: (p: string) => void;
-  revision: number;
-};
+type Props = Picker &
+  Pick<Context, "coach" | "s" | "notify" | "name"> & {
+    page: string;
+    go: (p: string) => void;
+    revision: number;
+  };
 function Case(props: Props) {
   const { coach, s, page, go, notify, revision } = props,
     base = "study/" + s.student;
