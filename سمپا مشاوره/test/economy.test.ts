@@ -128,3 +128,36 @@ test("thirty day recognition, fixed payroll, reimbursements, losses and unalloca
   assert.equal(loss.deficit, 300n);
   assert.equal(loss.payroll, 0n);
 });
+import {
+  genesis,
+  move,
+  valid,
+  valuation,
+  quoteRelease,
+  quoteRedemption,
+} from "../economy/coin";
+test("fixed SCM, segregated reserve and redemption value", () => {
+  let v = genesis();
+  assert.equal(v.frozen, 10000000000n);
+  assert.equal(valuation(v), null);
+  v = move(v, "inject", 0n, 800n);
+  assert.equal(v.unallocated, 800n);
+  assert.throws(() => move(v, "reserve", supply + 1n));
+  v = move(move(v, "reserve", 1000000000n), "release", 1000000000n, 1000000n);
+  assert.equal(valuation(v)?.value, "1000");
+  v = move(v, "inject", 0n, 4000000n);
+  assert.equal(valuation(v)?.value, "5000");
+  const { amount, tokens } = quoteRelease(v, 500000n, 0n);
+  assert.equal(tokens, 100000000n);
+  v = move(v, "reserve", tokens);
+  assert.equal(valuation(v)?.value, "5000");
+  assert.throws(() => move(v, "release", tokens, amount - 1n));
+  v = move(v, "release", tokens, amount);
+  v = move(v, "lock", tokens);
+  assert.equal(valuation(v)?.value, "5000");
+  const payout = quoteRedemption(v, tokens);
+  assert.equal(payout, 500000n);
+  v = move(v, "recycle", tokens, payout);
+  assert.equal(valuation(v)?.value, "5000");
+  assert(valid(v));
+});
