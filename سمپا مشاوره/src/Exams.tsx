@@ -431,7 +431,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           )}
         </details>
       ))}
-      <details className="panel">
+      <details className="panel examAnalysis">
         <summary>
           <StarsIcon />
           دستیار تحصیلی سمپا
@@ -505,7 +505,7 @@ export function Exams({ ctx }: { ctx: Context }) {
               <Field name="body" label="بازبینی مشاور" type="area" value={ai} />
             </Form>
           ) : (
-            <p>{ai}</p>
+            <p className="analysisText">{ai}</p>
           ))}
       </details>
     </>

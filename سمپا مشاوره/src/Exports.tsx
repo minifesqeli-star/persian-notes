@@ -6,10 +6,12 @@ export const programLink = "https://my.sampanote.ir/?plan=1#/login";
 export function Exports({
   p,
   expanded = false,
+  downloadsOnly = false,
   inline,
 }: {
   p: Plan;
   expanded?: boolean;
+  downloadsOnly?: boolean;
   inline?: React.ReactNode;
 }) {
   const [busy, set] = useState(false);
@@ -22,24 +24,28 @@ export function Exports({
   }
   const choices = (
     <>
-      <p>
-        کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
-        می‌کند.
-      </p>
+      {!downloadsOnly && (
+        <p>
+          کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
+          می‌کند.
+        </p>
+      )}
       <div className="row">
         {inline}
-        <button
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(programLink);
-              inform("لینک برنامه کپی شد");
-            } catch (e) {
-              inform(programLink);
-            }
-          }}
-        >
-          کپی لینک برنامه
-        </button>
+        {!downloadsOnly && (
+          <button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(programLink);
+                inform("لینک برنامه کپی شد");
+              } catch (e) {
+                inform(programLink);
+              }
+            }}
+          >
+            کپی لینک برنامه
+          </button>
+        )}
         <button
           onClick={() => {
             const issue = scheduleError(p);
@@ -50,7 +56,7 @@ export function Exports({
             );
           }}
         >
-          تقویم Google و Apple · ICS
+          {downloadsOnly ? "دانلود فایل تقویم (ICS)" : "تقویم Google و Apple · ICS"}
         </button>
         {["عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
           <button
@@ -74,7 +80,7 @@ export function Exports({
       </div>
     </>
   );
-  return inline ? (
+  return inline || downloadsOnly ? (
     choices
   ) : (
     <details open={expanded} className="panel">

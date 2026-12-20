@@ -1,0 +1,85 @@
+.desk .planDelivery {
+  max-width: 720px;
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 36px);
+  overflow-wrap: anywhere;
+}
+.planDelivery .deliveryState {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+.deliveryState svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.planDelivery h2 {
+  margin: 24px 0 4px;
+  font-size: 1.4rem;
+}
+.planDelivery p {
+  margin: 10px 0 4px;
+  line-height: 1.9;
+}
+.planDelivery small {
+  color: var(--muted);
+}
+.deliveryFiles {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-top: 24px;
+  display: grid;
+  gap: 12px;
+}
+.desk .deliveryFiles button {
+  min-height: 48px;
+  justify-content: center;
+}
+.desk .deliveryFiles > button {
+  background: var(--action);
+  color: white;
+}
+.desk .deliveryFiles .row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.desk .deliveryFiles .row button {
+  background: var(--soft);
+  color: var(--accent);
+  padding: 9px 5px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+.desk .deliveryFiles .row button:first-child {
+  grid-column: 1/-1;
+}
+.desk .deliveryFiles button:hover {
+  background: var(--action);
+  color: white;
+}
+@media (max-width: 480px) {
+  .desk .deliveryFiles .row {
+    grid-template-columns: 1fr;
+  }
+}
+.desk .examAnalysis textarea,
+.desk #composer.analysisText,
+.desk .examAnalysis .analysisText {
+  margin: 6px 0 10px;
+  padding: 14px 16px;
+  line-height: 2;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border-radius: 12px;
+}
+.desk .examAnalysis textarea[name="body"] {
+  min-height: 12rem;
+}
+.desk .examAnalysis .analysisText {
+  background: var(--soft);
+}

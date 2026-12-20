@@ -756,6 +756,11 @@ export function Goals({
       {compact && (
         <button
           className="goalDigest"
+          onMouseDown={(e) => {
+            // Keep the focused goal's details in place until the click fires.
+            if (root.current?.querySelector("textarea:focus"))
+              e.preventDefault();
+          }}
           onClick={analyze}
           title="تحلیل و عملکرد روز"
         >

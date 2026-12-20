@@ -303,7 +303,20 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
   color: var(--accent);
 }
 .planDrawer .planningEvidence h4 {
-  margin: 8px 0;
+  margin: 18px 0 8px;
+}
+.planDrawer .planningEvidence .loadChart > h4:first-child {
+  margin-top: 0;
+}
+.planDrawer .planningEvidence p {
+  margin: 6px 0 12px;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+}
+.planDrawer .planningEvidence details[open] > p {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--soft);
 }
 .planDrawer .planningEvidence progress {
   min-width: 0;

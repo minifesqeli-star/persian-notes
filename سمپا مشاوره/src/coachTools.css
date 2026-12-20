@@ -1,8 +1,17 @@
 .goalData {
   color: var(--violet);
   font-size: 0.82rem;
-  padding: 0 10px 8px;
+  margin: 6px 28px 8px 47px;
+  padding: 7px 10px;
+  background: var(--soft);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
   line-height: 1.75;
+}
+@media (max-width: 760px) {
+  .goalData {
+    margin-inline: 26px 42px;
+  }
 }
 .goalDesk .multiGoals {
   background: var(--card);

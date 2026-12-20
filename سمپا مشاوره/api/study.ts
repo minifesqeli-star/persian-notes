@@ -41,7 +41,9 @@ study.get(
           .sort({ at: -1 })
           .limit(100)
           .toArray(),
-        owner ? db("drafts").findOne(scope) : null,
+        db("drafts").findOne(scope, owner ? {} : {
+          projection: { _id: 0, rev: 1, due: 1 },
+        }),
         db("events")
           .find({
             ...scope,
@@ -69,7 +71,10 @@ study.get(
       noteSync: linked?.at,
       expires: paid?.until,
       versions,
-      draft,
+      draft: owner ? draft : null,
+      planStatus: !draft || (current && draft.rev <= current.rev)
+        ? current ? "published" : "waiting"
+        : draft.due ? "scheduled" : "writing",
       events,
       reports,
       templates,

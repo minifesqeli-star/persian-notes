@@ -101,6 +101,7 @@ test("registration, counselor assignment and isolation", async (t) => {
     testCount: "15",
   };
   const payload = { plan, rev: 0, mode: "publish" };
+  assert.equal((await student.get(base)).body.planStatus, "waiting");
   await other.get(base).expect(403);
   await student.post(base + "/plan", payload).expect(403);
   for (const mode of ["draft", "template", "publish"]) {
@@ -120,6 +121,7 @@ test("registration, counselor assignment and isolation", async (t) => {
   const record = (await student.get(base)).body;
   assert.equal(record.events.length, 0);
   assert.equal(record.draft, null);
+  assert.equal(record.planStatus, "published");
   const report = {
     version: record.current._id,
     key: "0_0",
@@ -374,9 +376,19 @@ test("registration, counselor assignment and isolation", async (t) => {
   const due = new Date(Date.now() + 3600000).toISOString();
   const draft = (await coach.get(base)).body.draft;
   await coach
-    .post(base + "/plan", { ...payload, rev: draft.rev, due, reason: "اصلاح" })
+    .post(base + "/plan", { ...payload, rev: draft.rev, mode: "draft" })
     .expect(200);
-  const before = (await student.get(base)).body.current._id;
+  const writing = (await student.get(base)).body;
+  assert.equal(writing.planStatus, "writing");
+  assert.equal(writing.draft, null);
+  assert.ok(writing.current);
+  await coach
+    .post(base + "/plan", { ...payload, rev: draft.rev + 1, due, reason: "اصلاح" })
+    .expect(200);
+  const pending = (await student.get(base)).body;
+  assert.equal(pending.planStatus, "scheduled");
+  assert.equal(pending.draft, null);
+  const before = pending.current._id;
   await publishDue();
   assert.equal((await student.get(base)).body.current._id, before);
   await db("drafts").updateOne(
@@ -387,6 +399,7 @@ test("registration, counselor assignment and isolation", async (t) => {
   const scheduled = (await student.get(base)).body.current;
   assert.notEqual(scheduled._id, before);
   assert.equal(scheduled.reason, "اصلاح");
+  assert.equal((await student.get(base)).body.planStatus, "published");
   assert.equal(await db("versions").countDocuments({ reason: "اصلاح" }), 1);
   // Two independent identities are linked only after a signed, short-lived proof.
   const jwt = (await import("jsonwebtoken")).default;

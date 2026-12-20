@@ -84,6 +84,7 @@ export type Activity = {
   kind: string;
 };
 export type RecordData = {
+  planStatus?: "waiting" | "writing" | "scheduled" | "published";
   noteEdits?: number | null;
   noteSync?: string;
   expires?: string;

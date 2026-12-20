@@ -34,6 +34,7 @@ import "./workspace.css";
 import { PdfButton } from "./PdfButton";
 import { Admin } from "./Admin";
 import "./coach.css";
+import "./planDelivery.css";
 import {
   ArrowLeftIcon,
   MagnifierIcon,
@@ -634,7 +635,7 @@ function Case(props: Props) {
     );
   if (page === "گفت‌وگو" || page === "آزمون")
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
-  if (page === "برنامه") return <Timeline {...ctx} version={data.current} />;
+  if (page === "برنامه") return <PlanDelivery data={data} />;
   const next = data.events
     .filter((e) => e.kind === "meeting" && Date.parse(e.date!) > Date.now())
     .sort((a, b) => a.date!.localeCompare(b.date!))[0];
@@ -805,6 +806,57 @@ function Highlights({
     </div>
   );
 }
+function PlanDelivery({ data }: { data: RecordData }) {
+  const { current, planStatus } = data;
+  const p = current?.plan;
+  const pending = planStatus === "writing" || planStatus === "scheduled";
+  const status =
+    planStatus === "scheduled"
+      ? p
+        ? "انتشار نسخهٔ بعدی زمان‌بندی شده"
+        : "انتشار برنامه زمان‌بندی شده"
+      : planStatus === "writing"
+        ? p
+          ? "مشاور در حال نوشتن نسخهٔ بعدی است"
+          : "مشاور در حال نوشتن برنامه است"
+        : p
+          ? "برنامه آمادهٔ دانلود است"
+          : "در انتظار شروع نگارش برنامه";
+  return (
+    <section className="panel planDelivery" aria-label="دریافت برنامه">
+      <div className="deliveryState" role="status">
+        {p && !pending ? <CheckCircleIcon /> : <CalendarDateIcon />}
+        {status}
+      </div>
+      {p && current ? (
+        <>
+          <h2>{p.meta.title || "برنامهٔ مطالعه"}</h2>
+          <p>
+            {when(p.startDate).caption} تا{" "}
+            {when(p.startDate, p.weeksCount * 7 - 1).caption}
+          </p>
+          <small>
+            آخرین انتشار در{" "}
+            <time dateTime={current.at}>
+              {new Date(current.at).toLocaleString("fa-IR", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "Asia/Tehran",
+              })}
+            </time>
+          </small>
+          <div className="deliveryFiles">
+            <PdfButton plan={p} />
+            <Exports p={p} downloadsOnly />
+          </div>
+        </>
+      ) : (
+        <p>بعد از انتشار، فایل‌های برنامه را همین‌جا دانلود کن.</p>
+      )}
+    </section>
+  );
+}
+
 function Timeline({
   version,
   archive,
@@ -1456,6 +1508,7 @@ function Events(ctx: Context & { exam: boolean }) {
                 }}
                 rows={2}
                 id="composer"
+                className={kind === "analysis" ? "analysisText" : undefined}
                 name="body"
                 value={body}
                 onChange={(e) => write(e.target.value)}
