@@ -12,6 +12,7 @@ import {
   RefreshIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useDisclosure } from "./Navigation";
+import { watchPhoneKeyboard } from "./phoneViewport";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -73,6 +74,7 @@ export class Recovery extends Component<
   }
 }
 export function Utilities() {
+  useEffect(watchPhoneKeyboard, []);
   const [online, set] = useState(navigator.onLine),
     [top, show] = useState(false);
   useEffect(() => {

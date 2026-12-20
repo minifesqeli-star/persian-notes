@@ -6,6 +6,7 @@ import { token, Preloader } from "./ui";
 import "./style.css";
 import "./experience.css";
 import "./navigation.css";
+import "./phone.css";
 import { Recovery, Utilities } from "./Experience";
 for (const key of ["readable", "contrast"])
   document.documentElement.classList.toggle(

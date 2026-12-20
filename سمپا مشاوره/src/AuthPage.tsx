@@ -1,4 +1,5 @@
 import { Bridge } from "./Bridge";
+import { phoneLayout } from "./phoneViewport";
 import {
   useEffect,
   useRef,
@@ -133,7 +134,13 @@ function AuthField({
           autoComplete={autoComplete}
           inputMode={inputMode}
           maxLength={maxLength}
-          autoFocus={autoFocus}
+          autoFocus={
+            autoFocus &&
+            !(
+              window.matchMedia(phoneLayout).matches &&
+              window.matchMedia("(pointer: coarse)").matches
+            )
+          }
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + "-error" : undefined}
           dir={name === "name" || !value ? "rtl" : "ltr"}

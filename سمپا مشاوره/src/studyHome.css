@@ -586,3 +586,56 @@
     font-size: 0.8rem;
   }
 }
+
+@media screen and (max-width: 480px),
+  screen and (pointer: coarse) and (max-width: 980px) and (max-height: 480px) {
+  .studyHome summary,
+  .desk .schedule summary {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+}
+@media screen and (max-width: 480px) {
+  .desk .studyHome .welcome {
+    padding: 12px 16px;
+  }
+  .desk .studyHome .welcome button {
+    min-height: 44px;
+    margin-top: 6px;
+  }
+  .studyHome .trackCalendar {
+    padding-block: 6px;
+  }
+  .desk .studyHome .trackWeek button {
+    padding-block: 4px;
+  }
+  .studyHome .trackOverview {
+    padding-block: 11px;
+  }
+  .desk .studyHome .homeTabs button {
+    min-height: 54px;
+    gap: 2px;
+  }
+}
+@media screen and (max-width: 480px) and (max-height: 700px) {
+  .desk .studyHome .welcome {
+    min-height: 118px;
+    padding: 10px 14px;
+  }
+  .studyHome .trackCalendar {
+    padding-block: 4px;
+  }
+  .desk .studyHome .trackWeek button {
+    padding-block: 3px;
+  }
+  .studyHome .trackOverview {
+    padding-block: 8px;
+  }
+  .desk .studyHome .welcome h2 {
+    font-size: 1.28rem;
+  }
+  .desk .studyHome .welcome img {
+    width: 105px;
+    bottom: -6px;
+  }
+}

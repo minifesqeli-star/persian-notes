@@ -382,3 +382,82 @@ body .phoneSheet button,
   justify-content: center;
   flex: 1;
 }
+
+/* Keep both writing rows reachable even with Safari’s controls expanded. */
+@media screen and (min-width: 360px) and (max-width: 480px) {
+  .desk.mentorDesk:has(.planStudio) {
+    width: calc(100% - 24px);
+  }
+  .desk .planStudio .editorHeader {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+  .desk .planStudio .editorHeader .editorCommands :is(.openTools, .morePlan),
+  .desk .planStudio .editorHeader .editorStudent .saveIndicator,
+  .desk .planStudio .editorHeader .editorCommands .publishPlan {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .desk.mentorDesk .planStudio.compactPlanner .goalDesk .phoneDate {
+    padding-block: 2px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .weekRail {
+    padding: 0 5px 8px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .weekRail button {
+    min-height: 58px;
+    padding-inline: 0;
+  }
+  .desk .planStudio .goalDesk .goalEntry {
+    padding: 3px 0;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .goalEntry textarea {
+    line-height: 1.75;
+    padding-block: 6px;
+    scroll-margin-block: 74px 96px;
+  }
+  .desk.mentorDesk
+    .planStudio.compactPlanner
+    .goalDesk
+    .goalEntry
+    button[draggable] {
+    min-width: 44px;
+    width: 44px;
+    margin-top: 0;
+  }
+  .compactPlanner .goalData {
+    margin-inline-end: 48px;
+  }
+  .desk .planStudio .goalDesk.singleDay .planDay {
+    padding-block: 5px 8px;
+  }
+}
+@media screen and (pointer: coarse) and (min-width: 761px) and (max-width: 980px) and (max-height: 480px) {
+  .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+    margin-top: 6px;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
+    max-height: calc(100dvh - 16px - env(safe-area-inset-bottom));
+    top: 8px;
+  }
+  .desk .planStudio .editorHeader {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .desk.mentorDesk .planStudio.compactPlanner .goalDesk .phoneDate {
+    padding-block: 2px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .weekRail {
+    gap: 2px;
+    padding-block: 0 6px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .weekRail button {
+    min-height: 48px;
+    padding-block: 3px;
+  }
+  .desk .planStudio.compactPlanner .goalDesk .weekRail button span {
+    font-size: 0.79rem;
+  }
+}

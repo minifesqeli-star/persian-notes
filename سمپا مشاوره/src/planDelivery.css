@@ -63,6 +63,21 @@
   color: white;
 }
 @media (max-width: 480px) {
+  .planDelivery h2 {
+    margin-top: 16px;
+  }
+  .deliveryFiles {
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+  .desk .deliveryFiles .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk .deliveryFiles .row button:first-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 359px) {
   .desk .deliveryFiles .row {
     grid-template-columns: 1fr;
   }

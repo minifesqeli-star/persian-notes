@@ -80,3 +80,19 @@ body.reading {
 .reading .btn {
   font-family: Vazir, sans-serif;
 }
+
+@media screen and (max-width: 480px),
+  screen and (pointer: coarse) and (max-width: 980px) and (max-height: 480px) {
+  .reading main {
+    margin-top: 12px;
+  }
+  .reading nav a,
+  .reading footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .reading footer {
+    row-gap: 4px;
+  }
+}
