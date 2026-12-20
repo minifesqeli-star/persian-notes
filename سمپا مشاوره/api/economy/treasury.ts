@@ -61,6 +61,7 @@ export async function treasury(t: Tx) {
 export async function initialize(t: Tx, body: unknown) {
   permit(t.uid, "policy");
   const config = consent();
+  check(flags().scm && config, "مجوز راه‌اندازی واقعی وجود ندارد.", 403);
   check(
     flags().scm && config && !(await t.get("treasury", "SCM")),
     "راه‌اندازی مجاز نیست یا قبلاً انجام شده.",

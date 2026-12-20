@@ -1,3 +1,4 @@
+import { balances, coins, coinOps, quote } from "./coins";
 import { Router } from "express";
 import { z } from "zod";
 import mongoose from "mongoose";
@@ -193,6 +194,7 @@ economy.get(
                   .toArray()
               : [];
           return wire({
+            scm: await balances(t),
             uid,
             perms,
             flags: flags(),
@@ -227,6 +229,26 @@ economy.get(
     }
   }),
 );
+economy.post(
+  "/quote/:kind",
+  handle(async (req: Req, res) => {
+    const session = await mongoose.startSession();
+    try {
+      const response = await session.withTransaction(
+        async () =>
+          quote(
+            new Tx(session, req.user!.id, "quote", "", ""),
+            String(req.params.kind),
+            req.body,
+          ),
+        { readConcern: { level: "snapshot" } },
+      );
+      res.json(response);
+    } finally {
+      await session.endSession();
+    }
+  }),
+);
 const envelope = z
   .object({
     nonce: z.string().uuid(),
@@ -234,7 +256,7 @@ const envelope = z
     input: z.record(z.unknown()),
   })
   .strict();
-const operations = [...configOps, ...workOps, ...financeOps];
+const operations = [...configOps, ...workOps, ...financeOps, ...coinOps];
 economy.post(
   "/:op",
   handle(async (req: Req, res) => {
@@ -255,11 +277,13 @@ economy.post(
         403,
       );
     }
-    const run = configOps.includes(op)
-      ? setup
-      : workOps.includes(op)
-        ? work
-        : finance;
+    const run = coinOps.includes(op)
+      ? coins
+      : configOps.includes(op)
+        ? setup
+        : workOps.includes(op)
+          ? work
+          : finance;
     const output = await transact(uid, op, nonce, reason, input, (t) =>
       run(t, input),
     );

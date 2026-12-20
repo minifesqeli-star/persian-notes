@@ -1,0 +1,251 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { db } from "../api/db";
+import { migrate, table } from "../api/economy/store";
+import { app, init } from "../api/app";
+import { newWeek, setGoals } from "../plan";
+
+test("HTTP → real Mongo transaction → payroll, partial settlements, voluntary release, redemption and failure recovery", async (t) => {
+  const replica = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  t.after(async () => {
+    await mongoose.disconnect();
+    await replica.stop();
+  });
+  await mongoose.connect(replica.getUri());
+  await init();
+  await migrate();
+  const api = request(app);
+  async function actor(name: string) {
+    const { body } = await api
+      .post("/api/auth/register")
+      .send({ name, email: name + "@example.org", password: randomUUID() })
+      .expect(201);
+    const auth = "Bearer " + body.token;
+    return {
+      id: body.user.id as string,
+      get: () => api.get("/api/economy").set("Authorization", auth),
+      post: (op: string, input: object, nonce = randomUUID()) =>
+        api
+          .post("/api/economy/" + op)
+          .set("Authorization", auth)
+          .send(
+            op.startsWith("quote/")
+              ? input
+              : { input, nonce, reason: "آزمون تراکنش مستقل" },
+          ),
+    };
+  }
+  const a = await actor("alpha"),
+    b = await actor("beta"),
+    c = await actor("gamma"),
+    m = await actor("mentor"),
+    student = await actor("student");
+  process.env.ECONOMY_ROLES = JSON.stringify({
+    [a.id]: ["owner"],
+    [b.id]: ["owner"],
+    [c.id]: ["finance"],
+    [m.id]: ["advisor"],
+  });
+  for (const f of [
+    "economy_v1",
+    "contribution_engine",
+    "payroll_engine",
+    "scm_v2",
+    "scm_wallet",
+    "scm_conversion",
+    "scm_redemption",
+    "scm_reserve_contribution",
+  ])
+    process.env[f + "_enabled"] = "true";
+  await student.get().expect(403);
+  await m.post("scm.genesisPropose", {}).expect(403);
+  await a.post("scm.genesisPropose", {}).expect(403);
+  const mandate = "test document";
+  process.env.SCM_AUTHORIZATION = JSON.stringify({
+    legal: mandate,
+    accounting: mandate,
+    ownerApproval: mandate,
+    genesisAuthorization: mandate,
+    reserveOwnership: mandate,
+    redemptionTerms: mandate,
+    unallocated: "segregated",
+    valuation: "onProcessing",
+    initialToman: "1000",
+    environment: process.env.NODE_ENV === "test" ? "test" : "staging",
+  });
+  async function ok(actor: typeof a, op: string, input: object) {
+    const r = await actor.post(op, input);
+    assert.equal(r.status, 200, op + " " + JSON.stringify(r.body));
+    return r.body;
+  }
+  const genesis = await ok(a, "scm.genesisPropose", {});
+  await ok(b, "scm.genesisApprove", genesis);
+  await b.post("scm.genesisApprove", genesis).expect(409);
+  const policy = await ok(a, "policy.propose", {
+    manager: a.id,
+    reserveBps: "1000",
+    recognition: "elapsedDays",
+    commission: "deductContractualPayout",
+    refundDays: 1,
+    calls: "pending",
+    mandate,
+  });
+  await ok(b, "policy.publish", policy);
+  const draft = await ok(a, "rate.propose", {
+    effective: new Date().toISOString(),
+    changes: [
+      {
+        code: "T02",
+        cp: "160",
+        unit: "item",
+        rule: "کار کامل",
+        exclusion: "یک بار",
+      },
+    ],
+  });
+  await ok(b, "rate.publish", draft);
+  const period = await ok(a, "period.open", {
+    title: "دوره آزمون",
+    start: new Date(Date.now() - 31 * 86400000).toISOString(),
+    end: new Date(Date.now() + 2200).toISOString(),
+    operatingReserve: "0",
+  });
+  const studentId = student.id,
+    coach = m.id;
+  const order = {
+    student: studentId,
+    coach,
+    paid: true,
+    amount: 1100000,
+    payout: 0,
+    ref: "bankdoc1",
+    tier: "smart",
+    at: new Date(Date.now() - 30 * 86400000),
+    until: new Date(),
+    days: 30,
+    number: randomUUID(),
+  };
+  await db("orders").insertOne(order);
+  const plan = newWeek();
+  setGoals(plan, 0, "هدف امروز");
+  await db("versions").insertOne({
+    student: studentId,
+    coach,
+    at: new Date(),
+    plan,
+    changes: [],
+  });
+  await ok(a, "activity.sync", period);
+  await ok(a, "activity.sync", period);
+  const dashboard = await m.get().expect(200);
+  assert.equal(dashboard.body.tasks.length, 1);
+  const task = { id: dashboard.body.tasks[0]._id };
+  await ok(b, "task.review", task);
+  await ok(b, "task.approve", task);
+  const expense = {
+    period: period.id,
+    amount: "100000",
+    kind: "reimbursement",
+    category: "printing",
+    date: new Date().toISOString(),
+    evidence: mandate,
+    title: "چاپ آموزشی",
+    document: "invoice77",
+  };
+  const cost = await ok(m, "cost.create", expense);
+  await a.post("cost.create", { ...expense, kind: "expense" }).expect(409);
+  await ok(m, "cost.submit", cost);
+  await ok(a, "cost.verify", cost);
+  await ok(b, "cost.approve", cost);
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+  await ok(a, "period.review", period);
+  await ok(a, "period.lock", period);
+  await a.post("period.approve", period).expect(403);
+  await m
+    .post("cost.create", { ...expense, document: "invoice88" })
+    .expect(409);
+  await ok(b, "period.approve", period);
+  await ok(a, "period.payable", period);
+  const { body } = await m.get().expect(200);
+  assert.equal(body.statements.length, 1);
+  const st = body.statements[0];
+  assert.equal(st.due, "800000");
+  assert.equal(st.activity, "700000");
+  assert.equal(body.summary, undefined);
+  const id = st._id;
+  const req = { id, percent: "5000", consent: true };
+  const quote = await ok(m, "quote/conversion", req);
+  assert.equal(quote.tokens, "350000000");
+  const release = await ok(m, "scm.conversion", { ...req, quote: quote.quote });
+  await c
+    .post("payment.record", { id, amount: "800000", receipt: "tooMuch" })
+    .expect(409);
+  async function processRequest(req: object) {
+    await ok(b, "scm.approve", req);
+    await ok(b, "scm.process", req);
+  }
+  await processRequest(release);
+  await ok(c, "scm.confirm", {
+    ...release,
+    amount: quote.amount,
+    receipt: "deposit22",
+    evidence: mandate,
+  });
+  const pay = await Promise.all(
+    ["receipt1", "receipt2"].map((receipt) =>
+      c.post("payment.record", { id, amount: "450000", receipt }),
+    ),
+  );
+  assert.deepEqual(pay.map((x) => x.status).sort(), [200, 409]);
+  const paid = (await m.get()).body.payments[0];
+  await ok(c, "payment.reverse", { id: paid._id, receipt: "reversed1" });
+  await ok(c, "payment.record", { id, amount: "450000", receipt: "settled1" });
+  const reserve = await ok(a, "scm.reserve", period);
+  await processRequest(reserve);
+  await ok(c, "scm.confirm", {
+    ...reserve,
+    amount: "100000",
+    receipt: "deposit33",
+    evidence: mandate,
+  });
+  const withdraw = { tokens: "350000000", consent: true };
+  const ask = await ok(m, "quote/redemption", withdraw);
+  assert.equal(ask.amount, "450000");
+  const params = { ...withdraw, quote: ask.quote };
+  const pair = await Promise.all([
+    m.post("scm.redemption", params),
+    m.post("scm.redemption", params),
+  ]);
+  assert.deepEqual(pair.map((x) => x.status).sort(), [200, 409]);
+  const redemption = pair.find((x) => x.status === 200)!.body;
+  await processRequest(redemption);
+  await ok(c, "scm.fail", redemption);
+  assert.equal((await m.get()).body.scm.wallet.active, withdraw.tokens);
+  const retry = await ok(m, "scm.redemption", params);
+  await processRequest(retry);
+  await c
+    .post("scm.confirm", {
+      ...retry,
+      amount: ask.amount,
+      receipt: "deposit33",
+      evidence: mandate,
+    })
+    .expect(409);
+  assert.equal((await m.get()).body.scm.wallet.locked, withdraw.tokens);
+  await ok(c, "scm.confirm", {
+    ...retry,
+    amount: ask.amount,
+    receipt: "redeemed",
+    evidence: mandate,
+  });
+  const done = (await m.get()).body.scm;
+  assert.equal(done.v.frozen, "10000000000");
+  assert.equal(done.price, null);
+  assert.equal(done.wallet.realized, "100000");
+  assert.equal(await table("treasury").countDocuments(), 1);
+  await m.post("scm.balance", { amount: "500" }).expect(404);
+});
