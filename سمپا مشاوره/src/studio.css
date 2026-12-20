@@ -568,7 +568,7 @@
   }
 }
 
-.desk .planStudio.studioFocus :is(.goalHelp, .loadDetail, .plannerHint) {
+.desk .planStudio.studioFocus :is(.goalHelp, .loadDetail) {
   display: none;
 }
 @media (max-width: 760px) {

@@ -274,38 +274,57 @@ export function sessions(p: Plan) {
     .sort((a, b) => a.day - b.day || a.part - b.part);
 }
 // Keep old drafts readable. Validate the template as well as each day's overrides.
-export function scheduleError(p: Plan) {
-  function overflow(i: number, label: string) {
-    return (
-      "پارت " +
-      (i + 1).toLocaleString("fa-IR") +
-      " در " +
-      label +
-      " از نیمه‌شب (۲۴:۰۰) می‌گذرد. شروع را زودتر بگذار یا تعداد، مدت یا فاصلهٔ پارت‌ها را کم کن."
-    );
+function scheduleOverflow(p: Plan) {
+  function overflow(part: number, day: number | null) {
+    const label =
+      day === null ? "زمان‌بندی عمومی" : when(p.startDate, day).caption;
+    return {
+      kind: "overflow" as const,
+      day,
+      part,
+      message:
+        "پارت " +
+        persian(part + 1) +
+        " در " +
+        label +
+        " از نیمه‌شب (۲۴:۰۰) می‌گذرد. شروع را زودتر بگذار یا تعداد، مدت یا فاصلهٔ پارت‌ها را کم کن.",
+    };
   }
   const last = times(p).findIndex((t) => t.end > 1440);
-  if (last >= 0) return overflow(last, "زمان‌بندی عمومی");
+  if (last >= 0) return overflow(last, null);
   for (let d = 0; d < p.weeksCount * 7; d++) {
     if (p.blocked.includes(d)) continue;
     const count = limit(p, d);
     const invalid = times(p, d).findIndex((t, i) => i < count && t.end > 1440);
-    if (invalid >= 0) return overflow(invalid, when(p.startDate, d).caption);
+    if (invalid >= 0) return overflow(invalid, d);
   }
-  return "";
+  return null;
+}
+export function scheduleError(p: Plan) {
+  return scheduleOverflow(p)?.message ?? "";
+}
+// Keep the position alongside the message so the editor can open the right controls.
+export function timingIssue(p: Plan, activities = sessions(p)) {
+  const overflow = scheduleOverflow(p);
+  if (overflow) return overflow;
+  const collision = activities.find((t) => conflicts(p, t.day, t.part));
+  if (!collision) return null;
+  const { day, part } = collision;
+  return {
+    kind: "conflict" as const,
+    day,
+    part,
+    message:
+      "تداخل زمان پارت‌ها یا کلاس در " +
+      when(p.startDate, day).caption +
+      "، پارت " +
+      (part + 1),
+  };
 }
 export function publishable(p: Plan) {
-  const error = scheduleError(p);
-  if (error) return error;
+  const issue = timingIssue(p);
+  if (issue) return issue.message;
   if (!tasksFor(p).length) return "حداقل یک هدف یا پارت بنویس.";
-  const collision = sessions(p).find((t) => conflicts(p, t.day, t.part));
-  if (collision)
-    return (
-      "تداخل زمان پارت‌ها یا کلاس در " +
-      when(p.startDate, collision.day).caption +
-      "، پارت " +
-      (collision.part + 1)
-    );
   return "";
 }
 export function conflicts(p: Plan, day: number, part: number) {

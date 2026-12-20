@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   blank,
+  newWeek,
+  setGoals,
+  timingIssue,
   scheduleError,
   cell,
   parseDate,
@@ -92,4 +95,38 @@ test("empty trailing parts, fixed times and custom day limits respect midnight",
   assert.match(scheduleError(p), /نیمه/);
   p.blocked = [8];
   assert.equal(scheduleError(p), "");
+});
+test("timing hints point to the template, day or colliding part without flagging goals", () => {
+  const p = newWeek();
+  setGoals(p, 0, "زیست ۹۰ دقیقه");
+  assert.equal(timingIssue(p), null);
+  p.parts = blank().parts.slice(0, 6);
+  p.eveningStart = "23:30";
+  assert.deepEqual(timingIssue(p), {
+    kind: "overflow",
+    day: null,
+    part: 5,
+    message: scheduleError(p),
+  });
+  p.eveningStart = "23:00";
+  assert.equal(timingIssue(p), null);
+  p.days = { 2: { start: "23:00", limit: 2, gap: 10, capacity: 120 } };
+  assert.deepEqual(timingIssue(p), {
+    kind: "overflow",
+    day: 2,
+    part: 1,
+    message: scheduleError(p),
+  });
+  p.days[2].start = "08:00";
+  p.cells["2_1"] = cell.parse({ subject: "شیمی" });
+  p.busy.push({ day: 2, start: "09:00", end: "10:00" });
+  assert.deepEqual(timingIssue(p), {
+    kind: "conflict",
+    day: 2,
+    part: 1,
+    message: publishable(p),
+  });
+  p.cells["2_1"].fixed = "10:00";
+  assert.equal(timingIssue(p), null);
+  assert.equal(publishable(p), "");
 });

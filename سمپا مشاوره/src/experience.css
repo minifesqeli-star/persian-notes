@@ -1119,10 +1119,6 @@ progress::-moz-progress-bar {
 .desk .loadDetail[open] > div {
   margin: 14px 0;
 }
-.plannerHint {
-  color: var(--accent);
-  font-weight: bold;
-}
 .dayTools {
   gap: 6px;
 }

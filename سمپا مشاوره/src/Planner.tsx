@@ -37,6 +37,8 @@ import "./coachTools.css";
 import { PlannerDrawer, ToolIndex } from "./PlannerDrawer";
 import { askUser, inform } from "./Prompt";
 import {
+  DangerCircleIcon,
+  AltArrowLeftIcon,
   SettingsIcon,
   CalendarIcon,
   EyeIcon,
@@ -61,6 +63,7 @@ import {
   Plan,
   schema,
   scheduleError,
+  timingIssue,
   Cell,
   publishable,
   cell,
@@ -154,10 +157,58 @@ export function Planner({
     active = useRef(true);
   const ts = times(p),
     all = sessions(p),
-    planHint = all.length ? publishable(p) : scheduleError(p),
+    issue = timingIssue(p, all),
     dates = Array.from({ length: p.weeksCount * 7 }, (_, i) =>
       when(p.startDate, i),
     );
+  function affectedSlot() {
+    if (!issue || issue.day === null) return;
+    if (issue.kind === "conflict") return issue.day + "_" + issue.part;
+    // A longer or fixed slot can push a later, empty slot past midnight.
+    for (let i = issue.part; i >= 0; i--) {
+      const id = issue.day + "_" + i;
+      const slot = p.cells[id];
+      if (slot && !slot.floating && (slot.fixed || slot.duration)) return id;
+    }
+  }
+  const timingKey = affectedSlot();
+  function correctTiming() {
+    if (!issue) return;
+    if (issue.day === null) {
+      open("اصلاح زمان پارت‌ها");
+      return;
+    }
+    select(issue.day);
+    if (timingKey) {
+      choose([]);
+      edit(timingKey);
+    } else open("زمان و ظرفیت روز");
+  }
+  const planHint = issue && (
+    <button
+      type="button"
+      className="plannerHint"
+      aria-haspopup="dialog"
+      onMouseDown={(e) => {
+        // Blurring a goal hides its metadata and shifts the action before click.
+        if (document.activeElement?.matches("textarea[data-goal]"))
+          e.preventDefault();
+      }}
+      onClick={correctTiming}
+    >
+      <DangerCircleIcon aria-hidden="true" />
+      <span>
+        پارت {fa(issue.part + 1)}
+        {issue.day !== null && " " + dates[issue.day].caption}
+        {issue.kind === "overflow"
+          ? " از نیمه‌شب می‌گذرد"
+          : " تداخل زمانی دارد"}
+      </span>
+      <strong>
+        اصلاح زمان <AltArrowLeftIcon aria-hidden="true" />
+      </strong>
+    </button>
+  );
   const backlog = data.current
     ? sessions(data.current.plan).filter((task) => {
         const report = reportFor(data.reports, data.current!, task.key);
@@ -1078,7 +1129,7 @@ export function Planner({
           )}
         </div>
       )}
-      {planHint && <small className="plannerHint">{planHint}</small>}
+      {planHint}
       {key && (
         <PlannerDrawer
           subtitle={
@@ -1207,7 +1258,7 @@ export function Planner({
                 />
               </label>
             </div>{" "}
-            <details className="partDetails">
+            <details className="partDetails" open={key === timingKey}>
               <summary>جزئیات پارت، مرور و پیوند جزوه</summary>
               <PartDetails current={current} books={books} />
             </details>{" "}
@@ -1521,10 +1572,12 @@ export function Planner({
           {modal === "نمای دانش‌آموز" && studentView(p)}
           {modal === "انتشار برنامه" && (
             <>
-              <p>
-                {publishable(p) ||
-                  "این نسخه برای دانش‌آموز ارسال می‌شود. گزارش‌های قبلی در تاریخچه می‌مانند."}
-              </p>
+              {planHint || (
+                <p>
+                  {publishable(p) ||
+                    "این نسخه برای دانش‌آموز ارسال می‌شود. گزارش‌های قبلی در تاریخچه می‌مانند."}
+                </p>
+              )}
               {data.current && <Changes before={data.current.plan} after={p} />}
               {!publishable(p) && (
                 <Form
@@ -1737,6 +1790,9 @@ export function Planner({
             </Form>
           )}
           {modal === "تنظیم برنامه" && <Settings p={p} done={applyPlan} />}
+          {modal === "اصلاح زمان پارت‌ها" && issue && (
+            <Settings p={p} done={applyPlan} timingHelp={issue.message} />
+          )}
           {modal === "ابزارها" && (
             <ToolIndex
               query={query}
@@ -2109,7 +2165,15 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
     </>
   );
 }
-function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
+function Settings({
+  p,
+  done,
+  timingHelp,
+}: {
+  p: Plan;
+  done: (x: Plan) => void;
+  timingHelp?: string;
+}) {
   const [n, set] = useState(p.parts.length);
   return (
     <Form
@@ -2117,36 +2181,44 @@ function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
         done(
           schema.parse({
             ...p,
-            meta: { ...p.meta, title: v.title, notes: v.notes },
-            startDate:
-              v.date === dayString(p.startDate)
-                ? p.startDate
-                : saturday(parseDate(v.date)),
-            weeksCount: +v.weeks,
+            ...(!timingHelp && {
+              meta: { ...p.meta, title: v.title, notes: v.notes },
+              startDate:
+                v.date === dayString(p.startDate)
+                  ? p.startDate
+                  : saturday(parseDate(v.date)),
+              weeksCount: +v.weeks,
+            }),
             morningStart: v.morning,
             eveningStart: v.evening,
             breakMinutes: +v.gap,
             parts: Array.from({ length: n }, (_, i) => ({
-              id: "p" + (i + 1),
+              id: p.parts[i]?.id ?? crypto.randomUUID(),
               duration: +v["part" + i],
             })),
           }),
         )
       }
     >
-      <Field name="title" label="عنوان برنامه" value={p.meta.title} />
-      <Field
-        name="date"
-        label="تاریخ شمسی (شروع از شنبهٔ هفتهٔ انتخابی)"
-        value={faDayString(p.startDate)}
-      />
-      <label>
-        طول برنامه
-        <select name="weeks" defaultValue={p.weeksCount}>
-          <option value="1">یک هفته</option>
-          <option value="2">دو هفته</option>
-        </select>
-      </label>
+      {timingHelp ? (
+        <p className="timingHelp">{timingHelp}</p>
+      ) : (
+        <>
+          <Field name="title" label="عنوان برنامه" value={p.meta.title} />
+          <Field
+            name="date"
+            label="تاریخ شمسی (شروع از شنبهٔ هفتهٔ انتخابی)"
+            value={faDayString(p.startDate)}
+          />
+          <label>
+            طول برنامه
+            <select name="weeks" defaultValue={p.weeksCount}>
+              <option value="1">یک هفته</option>
+              <option value="2">دو هفته</option>
+            </select>
+          </label>
+        </>
+      )}
       <div className="pair">
         <Field
           type="time"
@@ -2188,13 +2260,15 @@ function Settings({ p, done }: { p: Plan; done: (x: Plan) => void }) {
           />
         ))}
       </div>
-      <Field
-        name="notes"
-        type="area"
-        label="توصیه و اهداف"
-        value={p.meta.notes}
-        optional
-      />
+      {!timingHelp && (
+        <Field
+          name="notes"
+          type="area"
+          label="توصیه و اهداف"
+          value={p.meta.notes}
+          optional
+        />
+      )}
     </Form>
   );
 }
