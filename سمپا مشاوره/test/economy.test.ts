@@ -100,3 +100,31 @@ test("replica set migration, rollback, idempotency and independent approval", as
     "80000000",
   );
 });
+import { split, elapsedRevenue } from "../economy/math";
+test("thirty day recognition, fixed payroll, reimbursements, losses and unallocated balances", () => {
+  const d = new Date(0);
+  assert.equal(
+    elapsedRevenue(890000n, 30, d, new Date(15 * 86400000)),
+    445000n,
+  );
+  const input = {
+    recognized: 1500n,
+    expenses: 100n,
+    obligations: 100n,
+    reimbursements: 200n,
+    operatingReserve: 100n,
+    reserveBps: 0n,
+  };
+  const a = split(input, { a: 1n, b: 2n }),
+    b = split({ ...input, reserveBps: 3000n }, { a: 1n, b: 2n });
+  assert.equal(a.payroll, 700n);
+  assert.equal(b.manager + b.reserve, 300n);
+  assert.deepEqual(a.shares, b.shares);
+  assert.equal(a.shares.a + a.shares.b, 700n);
+  const empty = split(input, {});
+  assert.equal(empty.cpPrice, null);
+  assert.equal(empty.unallocated, 700n);
+  const loss = split({ ...input, recognized: 200n }, { a: 1n });
+  assert.equal(loss.deficit, 300n);
+  assert.equal(loss.payroll, 0n);
+});

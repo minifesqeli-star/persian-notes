@@ -93,7 +93,7 @@ billing.get(
     const orders = await db("orders")
       .find(
         { $or: [{ student: uid }, { coach: uid, paid: true }] },
-        { projection: { ref: 0, number: 0 } },
+        { projection: { ref: 0, number: 0, pricing: 0 } },
       )
       .sort({ at: -1 })
       .limit(100)
@@ -151,6 +151,7 @@ billing.post(
       coach,
       at: new Date(),
       tier: plan,
+      pricing: { offer: String(offer._id), list: offer.amount, days: offer.days, share, discount: discount?.percent || 0 },
       installments,
       coupon: discount?.code,
       days,

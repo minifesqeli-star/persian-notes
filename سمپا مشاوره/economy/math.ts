@@ -36,3 +36,54 @@ export function distribute(
     rows.map((r) => [r.id, r.amount + (rest-- > 0n ? 1n : 0n)]),
   );
 }
+export type MoneyInputs = {
+  recognized: bigint;
+  expenses: bigint;
+  obligations: bigint;
+  reimbursements: bigint;
+  operatingReserve: bigint;
+  reserveBps: bigint;
+};
+export function split(x: MoneyInputs, weights: Record<string, bigint>) {
+  if (Object.values(x).some((v) => v < 0n) || x.reserveBps > 3000n)
+    throw Error("invalid money inputs");
+  const net =
+    x.recognized -
+    x.expenses -
+    x.obligations -
+    x.reimbursements -
+    x.operatingReserve;
+  const surplus = max(net, 0n),
+    deficit = max(-net, 0n);
+  const payroll = (surplus * 7000n) / bps,
+    management = surplus - payroll;
+  const reserve = (surplus * x.reserveBps) / bps,
+    manager = management - reserve;
+  const cp = sum(Object.values(weights)),
+    shares = distribute(payroll, weights);
+  return {
+    surplus,
+    deficit,
+    payroll,
+    management,
+    reserve,
+    manager,
+    cp,
+    shares,
+    unallocated: cp ? 0n : payroll,
+    cpPrice: ratio(payroll * micro, cp),
+  };
+}
+export function elapsedRevenue(
+  price: bigint,
+  days: number,
+  start: Date,
+  end: Date,
+) {
+  if (days <= 0 || price < 0n) throw Error("invalid order");
+  const served = max(
+    0n,
+    min(BigInt(days), (BigInt(+end) - BigInt(+start)) / 86400000n),
+  );
+  return (price * served) / BigInt(days);
+}
