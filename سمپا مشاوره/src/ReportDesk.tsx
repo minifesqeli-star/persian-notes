@@ -1,4 +1,4 @@
-import { ReactNode, useState, useRef } from "react";
+import { ReactNode, useState, Fragment } from "react";
 import {
   CalendarDateIcon,
   GraphUpIcon,
@@ -7,7 +7,6 @@ import {
   HistoryIcon,
   AltArrowLeftIcon,
 } from "@solar-icons/react/bold-duotone";
-import type { TrackTarget } from "./DailyTrack";
 import "./studyHome.css";
 import { Context } from "./types";
 import { fa } from "./ui";
@@ -36,14 +35,13 @@ export function ReportDesk({
   ctx: Context;
   startOnReports: boolean;
   header: ReactNode;
-  track: (target: TrackTarget) => ReactNode;
+  track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
   highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
 }) {
   const { data, s, coach } = ctx,
     version = data.current;
-  const navigation = useRef<HTMLElement>(null);
-  const [target, focusActivity] = useState<TrackTarget>({});
+  const [expanded, expand] = useState("");
   const [tab, go] = useState<Section>(startOnReports ? "reports" : "day"),
     [offset, shift] = useState(0),
     [filter, pick] = useState("همه"),
@@ -112,13 +110,13 @@ export function ReportDesk({
   return (
     <div className="coachFlow reportDesk">
       {header}
-      <nav className="homeTabs" ref={navigation} aria-label="برنامه و گزارش‌ها">
+      <nav className="homeTabs" aria-label="برنامه و گزارش‌ها">
         {sections.map(({ id, title, icon: Icon }) => (
           <button
             key={title}
             aria-pressed={tab === id}
             onClick={() => {
-              if (id === "day") focusActivity({});
+              expand("");
               go(id);
             }}
           >
@@ -127,7 +125,7 @@ export function ReportDesk({
           </button>
         ))}
       </nav>
-      {tab === "day" && track(target)}
+      {tab === "day" && track()}
       {tab === "reports" && (
         <div className="flowBody">
           {highlights(go)}
@@ -312,33 +310,30 @@ export function ReportDesk({
             </p>
           )}
           {filtered.map(({ t, d, r, status }) => (
-            <button
-              type="button"
-              className="flowLine openActivity"
-              key={t.key}
-              onClick={() => {
-                focusActivity({ day: t.day, key: t.key });
-                go("day");
-                navigation.current
-                  ?.querySelector("button")
-                  ?.focus({ preventScroll: true });
-              }}
-            >
-              <span>
-                <small>
-                  {d.caption} · {t.subject}
-                </small>
-                <b>{t.topic || t.source || t.subject}</b>
-                {r && (
+            <Fragment key={t.key}>
+              <button
+                type="button"
+                className="flowLine openActivity"
+                aria-expanded={expanded === t.key}
+                onClick={() => expand(expanded === t.key ? "" : t.key)}
+              >
+                <span>
                   <small>
-                    {fa(r.minutes)} دقیقه · {fa(r.tests)} تست · {r.reason}{" "}
-                    {r.note}
+                    {d.caption} · {t.subject}
                   </small>
-                )}
-              </span>
-              <strong className="tag">{status}</strong>
-              <AltArrowLeftIcon aria-hidden="true" />
-            </button>
+                  <b>{t.topic || t.source || t.subject}</b>
+                  {r && expanded !== t.key && (
+                    <small>
+                      {fa(r.minutes)} دقیقه · {fa(r.tests)} تست · {r.reason}{" "}
+                      {r.note}
+                    </small>
+                  )}
+                </span>
+                <strong className="tag">{status}</strong>
+                <AltArrowLeftIcon aria-hidden="true" />
+              </button>
+              {expanded === t.key && track(t)}
+            </Fragment>
           ))}
         </div>
       )}

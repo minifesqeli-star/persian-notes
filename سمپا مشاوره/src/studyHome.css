@@ -131,6 +131,21 @@
   font: inherit;
   gap: 10px;
 }
+.studyHome .openActivity[aria-expanded="true"] > svg {
+  transform: rotate(-90deg);
+}
+.desk .openActivity + .trackDetail.lesson {
+  margin-inline-start: 0;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.trackDetail small bdi {
+  margin-inline: 5px;
+}
+.studyHome .reportDesk .openActivity[aria-expanded="true"] {
+  border-bottom: 0;
+  color: var(--accent);
+}
 .studyHome .reportDesk .openActivity:hover {
   background: var(--bg);
 }
@@ -213,11 +228,21 @@
 .openTrackDays > span {
   min-width: 0;
 }
-.openTrackDays small {
-  display: block;
+.trackDate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 14px var(--gutter) 0;
+}
+.trackDate strong {
+  flex: none;
+  font-size: 0.96rem;
+}
+.trackDate small {
   color: var(--muted);
-  font-weight: 400;
-  font-size: 0.83rem;
+  font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -576,9 +601,6 @@
     padding: 8px;
     border-radius: 12px;
   }
-  .openTrackDays small {
-    font-size: 0.78rem;
-  }
   .desk .trackOverview h3 {
     font-size: 0.92rem;
   }
@@ -685,11 +707,14 @@
   .trackTop:has(.jumpToday) .openTrackDays > svg {
     display: none;
   }
-  .trackTop:has(.jumpToday) .openTrackDays small {
-    max-width: calc(100cqw - 182px);
-  }
 }
 @container study (width < 360px) {
+  .trackDate {
+    flex-wrap: wrap;
+  }
+  .trackDate small {
+    max-width: 100%;
+  }
   .openTrackDays > svg {
     display: none;
   }
@@ -746,25 +771,15 @@
   .reportDesk .trackBody {
     display: contents;
   }
-  .reportDesk .trackCalendar {
-    padding: 18px var(--side-space);
+  .reportDesk .trackDate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px var(--side-space) 0;
     grid-column: 1;
     grid-row: 1;
   }
-  .reportDesk .trackCalendar .openTrackDays {
-    font-size: 0.98rem;
-  }
-  .reportDesk .trackCalendar .openTrackDays > svg {
-    width: 38px;
-    height: 38px;
-    padding: 9px;
-  }
-  .reportDesk .trackTop:has(.jumpToday) .openTrackDays > svg {
-    display: none;
-  }
-  .reportDesk .trackArrows .jumpToday {
-    padding-inline: 6px;
-    margin: 0;
+  .reportDesk .trackDate strong {
+    font-size: 1.05rem;
   }
   .reportDesk .trackOverview {
     display: grid;

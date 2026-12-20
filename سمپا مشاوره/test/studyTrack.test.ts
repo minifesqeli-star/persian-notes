@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cell, newWeek, setGoals, tasksFor } from "../plan";
-import { studyTrack } from "../studyTrack";
+import { cell, newWeek, setGoals, tasksFor, when } from "../plan";
+import { studyTrack, todayTrack } from "../studyTrack";
 import type { Report, Version } from "../src/types";
 
 function reported(key: string, done: boolean, version = "new"): Report {
@@ -69,4 +69,22 @@ test("empty, blocked and second-week days have independent status", () => {
   assert.equal(days[7].next, key);
   assert.equal(days[7].minutes, 0);
   assert.equal(days[7].done, 0);
+});
+
+test("today's path never falls back to another day, even across a week boundary", () => {
+  const plan = newWeek();
+  plan.weeksCount = 2;
+  setGoals(plan, 0, "روز اول");
+  setGoals(plan, 7, "هفته دوم");
+  setGoals(plan, 13, "روز آخر");
+  plan.blocked = [6];
+  const version = { _id: "v", plan, at: "" };
+  const path = (offset: number) =>
+    todayTrack(version, [], when(plan.startDate, offset));
+  assert.equal(path(-1), undefined);
+  assert.equal(path(14), undefined);
+  assert.equal(path(1)?.steps.length, 0);
+  assert.equal(path(6)?.blocked, true);
+  assert.equal(path(7)?.steps[0].task.topic, "هفته دوم");
+  studyTrack(version, []).forEach((day, i) => assert.deepEqual(path(i), day));
 });

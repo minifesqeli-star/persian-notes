@@ -27,7 +27,7 @@ import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Profile, StudyDetails, dailyLabel } from "./Profile";
 import { useLive, Attachment, Media } from "./Chat";
-import { DailyTrack, type TrackTarget } from "./DailyTrack";
+import { DailyTrack } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
 import { Roster } from "./Roster";
 import "./workspace.css";
@@ -473,12 +473,12 @@ function Case(props: Props) {
           </div>
         }
         highlights={(openTab) => <Highlights ctx={ctx} openTab={openTab} />}
-        track={(target) => (
+        track={(task) => (
           <Timeline
             key={data.current?._id}
             {...ctx}
             version={data.current}
-            track={target}
+            track={task ?? "today"}
           />
         )}
       >
@@ -661,7 +661,7 @@ function Timeline({
 }: Context & {
   version: Version | null;
   archive?: boolean;
-  track?: TrackTarget;
+  track?: "today" | ReturnType<typeof tasksFor>[number];
 }) {
   const p = version?.plan;
   const [key, edit] = useState("");
@@ -674,7 +674,7 @@ function Timeline({
         body={
           coach
             ? "برای ساخت اولین برنامه، وارد برنامه‌ساز شو."
-            : "بعد از انتشار مشاور، برنامه و گزارش هر روز را اینجا می‌بینی."
+            : "بعد از انتشار برنامه، فعالیت‌های امروز را اینجا می‌بینی."
         }
       />
     );
@@ -787,16 +787,56 @@ function Timeline({
     </PlannerDrawer>
   );
   if (!archive) {
+    const detail = (t: Activity) => {
+      const rest = t.categoryId === "rest";
+      const r = report(t.key);
+      return (
+        <div className="trackDetail lesson">
+          <small>
+            {typeof track === "object" && t.part >= 0 && (
+              <bdi dir={t.floating ? "rtl" : "ltr"}>
+                {times(p, t.day)[t.part].range.replace(/[0-9]/g, (n) => fa(+n))}
+              </bdi>
+            )}
+            {[
+              typeof track === "object" && t.tests > 0 && fa(t.tests) + " تست",
+              t.grade,
+              t.chapter,
+              t.source,
+              t.pages && "صفحه " + t.pages,
+              t.testsRange && "تست " + t.testsRange,
+              t.priority,
+              t.difficulty,
+              !rest && p.categories.find((c) => c.id === t.categoryId)?.label,
+              t.duration > 0 && fa(t.duration) + " دقیقه",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+          {t.instruction && <p>{t.instruction}</p>}
+          {actions(t)}
+          {extras(t)}
+          {coach && !r && !rest && (
+            <small>هنوز گزارشی برای این فعالیت ثبت نشده.</small>
+          )}
+        </div>
+      );
+    };
+    if (typeof track === "object")
+      return (
+        <>
+          {detail(track)}
+          {editor}
+        </>
+      );
     const path = (
       <DailyTrack
         version={version}
         reports={data.reports}
         key={version._id}
         standalone={!track}
-        target={track}
         coach={coach}
-        actions={actions}
-        extras={extras}
+        detail={detail}
         clockSlot={timer.slot}
       />
     );
