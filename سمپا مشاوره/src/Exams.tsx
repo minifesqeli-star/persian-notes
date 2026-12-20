@@ -1,3 +1,4 @@
+import { PlannerDrawer } from "./PlannerDrawer";
 import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
@@ -220,33 +221,30 @@ export function Exams({ ctx }: { ctx: Context }) {
             }}
           >
             {paper.items.map((q, i) => (
-              <label key={i}>
-                {fa(i + 1)}. {q.prompt}
-                <select name={String(i)}>
-                  <option value="0">بدون پاسخ</option>
-                  {q.options.map((o, j) => (
-                    <option value={j + 1} key={j}>
+              <fieldset key={i} className="paperQuestion">
+                <legend>
+                  <span>{fa(i + 1)}</span> {q.prompt}
+                </legend>
+                {[...q.options, "بدون پاسخ"].map((o, j) => {
+                  const value = j === q.options.length ? 0 : j + 1;
+                  return (
+                    <label key={j}>
+                      <input
+                        type="radio"
+                        name={String(i)}
+                        value={value}
+                        defaultChecked={value === 0}
+                      />
                       {o}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                    </label>
+                  );
+                })}
+              </fieldset>
             ))}
           </Form>
         </TaskPage>
       )}
-      {review && (
-        <TaskPage title="بررسی پاسخ‌ها" close={() => show(undefined)}>
-          {review.items.map((q, i) => (
-            <div key={i}>
-              <b>{q.prompt}</b>
-              <p>پاسخ من • {q.options[review.answers[i] - 1] || "نزده"}</p>
-              <p>پاسخ صحیح • {q.options[q.answer - 1]}</p>
-              <p>{q.explanation}</p>
-            </div>
-          ))}
-        </TaskPage>
-      )}
+      {review && <AnswerReview review={review} close={() => show(undefined)} />}
       <details className="panel">
         <summary>
           <ClipboardCheckIcon />
@@ -418,6 +416,8 @@ export function Exams({ ctx }: { ctx: Context }) {
           ))}
           {r.paper && (
             <button
+              aria-haspopup="dialog"
+              className="reviewTrigger"
               onClick={async () => {
                 try {
                   show(await api(path + "/review/" + r._id));
@@ -509,5 +509,59 @@ export function Exams({ ctx }: { ctx: Context }) {
           ))}
       </details>
     </>
+  );
+}
+
+function AnswerReview({
+  review,
+  close,
+}: {
+  review: Review;
+  close: () => void;
+}) {
+  const [missed, filter] = useState(false);
+  const mistakes = review.items.filter(
+    (q, i) => review.answers[i] !== q.answer,
+  ).length;
+  return (
+    <PlannerDrawer
+      title="بررسی پاسخ‌ها"
+      subtitle={
+        fa(review.items.length - mistakes) +
+        " پاسخ درست از " +
+        fa(review.items.length) +
+        " سؤال"
+      }
+      close={close}
+    >
+      {!!mistakes && (
+        <label className="reviewMistakes">
+          <input
+            type="checkbox"
+            checked={missed}
+            onChange={(e) => filter(e.target.checked)}
+          />
+          فقط غلط و نزده ({fa(mistakes)})
+        </label>
+      )}
+      {review.items.map((q, i) => {
+        const answer = review.answers[i];
+        const correct = answer === q.answer;
+        if (missed && correct) return null;
+        return (
+          <article className="answerReview" key={i}>
+            <small>
+              سؤال {fa(i + 1)} · {correct ? "درست" : answer ? "غلط" : "نزده"}
+            </small>
+            <h3>{q.prompt}</h3>
+            {!correct && !!answer && <p>پاسخ من · {q.options[answer - 1]}</p>}
+            <p>
+              <b>پاسخ صحیح · {q.options[q.answer - 1]}</b>
+            </p>
+            {q.explanation && <p>{q.explanation}</p>}
+          </article>
+        );
+      })}
+    </PlannerDrawer>
   );
 }

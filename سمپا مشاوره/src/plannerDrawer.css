@@ -760,3 +760,27 @@ body .planDrawer .partMenu button[aria-pressed="true"] {
     margin-top: 0;
   }
 }
+
+.planDrawer .drawerFoot {
+  flex: none;
+  padding: 12px var(--inset) calc(12px + env(safe-area-inset-bottom))
+    max(var(--inset), env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  max-height: 45%;
+  overflow-y: auto;
+  background: var(--card);
+}
+.planDrawer .drawerFoot .primary {
+  min-height: 48px;
+  justify-content: center;
+}
+@media (max-height: 490px) {
+  .planDrawer .drawerFoot {
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+}
+:root[data-keyboard] .planDrawer .drawerFoot {
+  padding-block: 6px;
+}

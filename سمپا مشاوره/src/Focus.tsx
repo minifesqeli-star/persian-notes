@@ -1,3 +1,4 @@
+import "./studentPanels.css";
 import { askUser } from "./Prompt";
 import {
   PlayCircleIcon,
@@ -75,27 +76,123 @@ export function useClock(uid: string) {
     ),
   };
 }
-export function ReportFields({ r }: { r?: Report }) {
+export function ReportFields({
+  r,
+  topic,
+  minutes,
+}: {
+  r?: Report;
+  topic: string;
+  minutes?: number;
+}) {
+  const [done, setDone] = useState(r?.done ?? true);
+  const [tests, total] = useState(String(r?.tests ?? 0));
+  const [correct, right] = useState(String(r?.correct ?? ""));
+  const [wrong, miss] = useState(String(r?.wrong ?? ""));
+  const remaining = Number(tests) - Number(correct) - Number(wrong);
+  const issue =
+    remaining < 0 ? "جمع درست و غلط از تعداد تست‌ها بیشتر است." : "";
   return (
-    <>
-      <div className="pair">
+    <div className="activityReport">
+      {topic && <p>{topic}</p>}
+      <div className="reportPair">
+        <label>
+          زمان واقعی (دقیقه)
+          <input
+            type="number"
+            inputMode="numeric"
+            name="minutes"
+            min={0}
+            max={1440}
+            required
+            defaultValue={minutes ?? r?.minutes ?? ""}
+          />
+        </label>
+        <label>
+          کل تست‌ها
+          <input
+            type="number"
+            inputMode="numeric"
+            name="tests"
+            aria-invalid={!!issue}
+            ref={(input) => {
+              input?.setCustomValidity(issue);
+            }}
+            min={0}
+            max={9999}
+            required
+            value={tests}
+            onChange={(e) => total(e.target.value)}
+          />
+        </label>
+      </div>
+      {(Number(tests) > 0 || !!correct || !!wrong) && (
+        <>
+          <div className="reportPair">
+            <label>
+              درست
+              <input
+                type="number"
+                inputMode="numeric"
+                name="correct"
+                min={0}
+                max={9999}
+                value={correct}
+                onChange={(e) => right(e.target.value)}
+                placeholder="اختیاری"
+              />
+            </label>
+            <label>
+              غلط
+              <input
+                type="number"
+                inputMode="numeric"
+                name="wrong"
+                min={0}
+                max={9999}
+                value={wrong}
+                onChange={(e) => miss(e.target.value)}
+                placeholder="اختیاری"
+              />
+            </label>
+          </div>
+          {issue ? (
+            <small role="alert">{issue}</small>
+          ) : (
+            <small role="status">
+              {correct || wrong
+                ? fa(remaining) + " تست نزده"
+                : "تعداد کل شامل تست‌های نزده هم می‌شود."}
+            </small>
+          )}
+        </>
+      )}
+      <fieldset className="completion">
+        <legend>وضعیت فعالیت</legend>
+        <div>
+          {[true, false].map((flag) => (
+            <label key={String(flag)}>
+              <input
+                type="radio"
+                name="done"
+                value={flag ? "yes" : ""}
+                checked={flag === done}
+                onChange={() => setDone(flag)}
+              />
+              {flag ? "کامل شد" : "ناتمام"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div hidden={done}>
         <Field
-          type="number"
-          label="درست"
-          name="correct"
-          value={r?.correct ?? ""}
           optional
-        />
-        <Field
-          type="number"
-          label="غلط"
-          name="wrong"
-          value={r?.wrong ?? ""}
-          optional
+          label="دلیل ناتمام ماندن"
+          value={r?.reason}
+          name="reason"
         />
       </div>
-      <small>اگر درست و غلط را وارد کنی، باقی تست‌ها نزده حساب می‌شوند.</small>
-      <div className="pair">
+      <div className="reportPair">
         {(["focus", "mastery"] as const).map((k) => (
           <label key={k}>
             {k === "focus" ? "تمرکز" : "تسلط"}
@@ -110,12 +207,22 @@ export function ReportFields({ r }: { r?: Report }) {
           </label>
         ))}
       </div>
-      <Field
-        optional
-        label="اگر ناتمام ماند، دلیلش چه بود؟"
-        value={r?.reason}
-        name="reason"
-      />
-    </>
+      <label>
+        یادداشت برای مشاور
+        <textarea
+          name="note"
+          onFocus={(e) =>
+            e.currentTarget.scrollIntoView({
+              block: "nearest",
+              behavior: "instant",
+            })
+          }
+          rows={2}
+          defaultValue={r?.note}
+          maxLength={2000}
+          placeholder="اختیاری"
+        />
+      </label>
+    </div>
   );
 }

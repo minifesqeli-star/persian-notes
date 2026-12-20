@@ -2,7 +2,7 @@ import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
-import { TaskPage } from "./Navigation";
+import { PlannerDrawer, normalizeSearch } from "./PlannerDrawer";
 import { inform } from "./Prompt";
 import { Account, PageIntro, Feedback, useTitle } from "./Experience";
 import {
@@ -34,6 +34,7 @@ import "./workspace.css";
 import { PdfButton } from "./PdfButton";
 import { Admin } from "./Admin";
 import "./coach.css";
+import "./coachFlow.css";
 import "./planDelivery.css";
 import {
   ArrowLeftIcon,
@@ -337,6 +338,7 @@ export default function Desk() {
               }}
               pulse={pulse}
               uid={user.id}
+              limited={!!info.coach?.limited}
               students={info.cases}
               pick={pick}
               load={load}
@@ -372,6 +374,7 @@ function Roster({
   plan,
   pulse,
   uid,
+  limited,
   students,
   pick,
   load,
@@ -379,6 +382,7 @@ function Roster({
   plan: (id: string) => void;
   pulse: ReturnType<typeof usePulse>;
   uid: string;
+  limited: boolean;
   students: Student[];
   pick: (id: string) => void;
   load: () => Promise<void>;
@@ -388,7 +392,8 @@ function Roster({
     [issue, setIssue] = useState(""),
     [copied, mark] = useState(false),
     [invite, setInvite] = useState("");
-  const find = (s: Student) => pulse.find((v) => v.student === s.student);
+  const states = new Map(pulse.map((v) => [v.student, v]));
+  const find = (s: Student) => states.get(s.student);
   const groups = [
     students,
     students.filter((s) => {
@@ -400,9 +405,9 @@ function Roster({
   ];
   const visible = groups[filter].filter(
     (s) =>
-      normalize([s.name, s.grade, s.goal, find(s)?.tag].join(" ")).includes(
-        normalize(q),
-      ) &&
+      normalizeSearch(
+        [s.name, s.grade, s.goal, find(s)?.tag].join(" "),
+      ).includes(normalizeSearch(q)) &&
       (!issue || issues(find(s)).includes(issue)),
   );
   return (
@@ -473,7 +478,7 @@ function Roster({
       </div>
       <div className="panel">
         <GroupTools
-          {...{ visible, issue, setIssue, load, pulse }}
+          {...{ visible, issue, setIssue, load, pulse, limited }}
           toolbar={
             <>
               <label className="lookup">
@@ -481,7 +486,7 @@ function Roster({
                 <input
                   type="search"
                   aria-label="جست‌وجو"
-                  placeholder="نام، پایه، هدف یا برچسب"
+                  placeholder="جست‌وجوی دانش‌آموز…"
                   value={q}
                   onChange={(e) => set(e.target.value)}
                 />
@@ -897,7 +902,7 @@ function Timeline({
           {t.categoryId !== "rest" &&
             !r?.done &&
             timer.control(version._id + t.key)}
-          <button onClick={() => edit(t.key)}>
+          <button aria-haspopup="dialog" onClick={() => edit(t.key)}>
             <ClipboardCheckIcon />
             {r ? "ویرایش گزارش" : "ثبت گزارش"}
           </button>
@@ -957,9 +962,15 @@ function Timeline({
       </>
     );
   };
-  const editor = key && (
-    <TaskPage title="گزارش این فعالیت" close={() => edit("")}>
+  const activity = key && tasksFor(p).find((t) => t.key === key);
+  const editor = activity && (
+    <PlannerDrawer
+      title={r ? "ویرایش گزارش" : "ثبت گزارش"}
+      subtitle={activity.subject}
+      close={() => edit("")}
+    >
       <Form
+        label={r ? "ذخیرهٔ تغییرات" : "ثبت گزارش"}
         save={async (v) => {
           await api(base + "/report", {
             key,
@@ -979,32 +990,13 @@ function Timeline({
           edit("");
         }}
       >
-        <Field
-          name="minutes"
-          label="زمان واقعی (دقیقه)"
-          type="number"
-          value={timer.minutes(version._id + key) ?? r?.minutes}
+        <ReportFields
+          r={r}
+          topic={activity.topic}
+          minutes={timer.minutes(version._id + key)}
         />
-        <Field
-          name="tests"
-          label="کل تست‌ها با نزده‌ها"
-          type="number"
-          value={r?.tests || 0}
-        />
-        <ReportFields r={r} />
-        <Field
-          name="note"
-          label="توضیحات"
-          type="area"
-          value={r?.note}
-          optional
-        />
-        <label className="row">
-          <input type="checkbox" name="done" defaultChecked={r?.done ?? true} />
-          کامل انجام شد
-        </label>
       </Form>
-    </TaskPage>
+    </PlannerDrawer>
   );
   if (!archive) {
     const path = (

@@ -47,6 +47,8 @@ export function PlannerDrawer({
   subtitle,
   close,
   back,
+  footer,
+  pending = false,
   reference = false,
   compact = false,
   children,
@@ -55,6 +57,8 @@ export function PlannerDrawer({
   subtitle?: string;
   close: () => void;
   back?: () => void;
+  footer?: ReactNode;
+  pending?: boolean;
   reference?: boolean;
   compact?: boolean;
   children: ReactNode;
@@ -152,7 +156,7 @@ export function PlannerDrawer({
   }, [title]);
   function dismiss(action: () => void) {
     const el = ref.current;
-    if (!el || leave.current) return;
+    if (!el || leave.current || pending) return;
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || !el.animate)
       return action();
     const position = getComputedStyle(el).transform;
@@ -165,7 +169,7 @@ export function PlannerDrawer({
     motion.onfinish = action;
   }
   function escape() {
-    if (leave.current) return;
+    if (leave.current || pending) return;
     if (back) {
       returning.current = true;
       back();
@@ -247,6 +251,7 @@ export function PlannerDrawer({
             className="icon"
             title="بازگشت"
             aria-label="بازگشت"
+            disabled={pending}
             onClick={escape}
           >
             <AltArrowRightIcon />
@@ -263,6 +268,7 @@ export function PlannerDrawer({
         <button
           className="icon"
           aria-label="بستن"
+          disabled={pending}
           title={back ? "بستن" : "بستن (Esc)"}
           onClick={() => dismiss(close)}
         >
@@ -276,6 +282,7 @@ export function PlannerDrawer({
       >
         {children}
       </div>
+      {footer && <div className="drawerFoot">{footer}</div>}
     </dialog>,
     document.body,
   );
@@ -349,6 +356,11 @@ const drawerIcons: Record<string, typeof WidgetIcon> = {
   ...Object.fromEntries(
     groups.flatMap((group) => group.rows.map(([name, , Icon]) => [name, Icon])),
   ),
+  "عملیات گروهی": UsersGroupRoundedIcon,
+  "خروجی اکسل": FileDownloadIcon,
+  "ثبت گزارش": ClipboardCheckIcon,
+  "ویرایش گزارش": ClipboardPenIcon,
+  "بررسی پاسخ‌ها": ListCheckIcon,
   ابزارها: WidgetIcon,
   دانش‌آموزان: UsersGroupRoundedIcon,
   "انتخاب روز": CalendarIcon,
@@ -406,7 +418,15 @@ export function DrawerSearch({
               .closest("dialog")
               ?.querySelector<HTMLButtonElement>("button[data-tool]:enabled");
             if (e.key === "Enter") first?.click();
-            else first?.focus();
+            else
+              (
+                first ??
+                e.currentTarget
+                  .closest("dialog")
+                  ?.querySelector<HTMLInputElement>(
+                    "input:is([type=checkbox],[type=radio]):enabled",
+                  )
+              )?.focus();
           }
         }}
       />

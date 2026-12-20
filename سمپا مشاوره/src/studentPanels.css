@@ -1,0 +1,182 @@
+.activityReport {
+  display: grid;
+  gap: 14px;
+}
+.activityReport > p {
+  font-weight: 700;
+  margin: 0;
+}
+.activityReport > small {
+  margin-top: -6px;
+}
+.reportPair,
+.completion div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.reportPair label {
+  align-content: space-between;
+}
+.activityReport .reportPair select {
+  padding-inline-start: 9px;
+  padding-inline-end: 30px;
+  text-overflow: ellipsis;
+}
+.completion,
+.paperQuestion {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+}
+.completion legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+.completion div {
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.planDrawer .completion label,
+.planDrawer .reviewMistakes,
+.desk .paperQuestion label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.planDrawer .completion label {
+  justify-content: center;
+  border-radius: 11px;
+  color: var(--muted);
+}
+.planDrawer .completion label:has(:checked) {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.planDrawer .completion input[type="radio"],
+.paperQuestion input[type="radio"] {
+  accent-color: var(--action);
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+.planDrawer .reviewMistakes {
+  color: var(--accent);
+  font-weight: 700;
+}
+.answerReview + .answerReview {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.answerReview h3,
+.answerReview p {
+  margin: 6px 0;
+  font-size: 0.96rem;
+  line-height: 1.9;
+  white-space: pre-line;
+}
+.answerReview b {
+  color: var(--accent);
+}
+.desk .paperQuestion {
+  margin: 6px 0 16px;
+  overflow-wrap: anywhere;
+}
+.paperQuestion legend {
+  font-weight: 700;
+  line-height: 1.9;
+  margin-bottom: 10px;
+  padding: 0;
+  white-space: pre-line;
+  max-width: 100%;
+}
+.paperQuestion legend span {
+  display: inline-block;
+  text-align: center;
+  min-width: 30px;
+  margin-inline-end: 5px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.desk .paperQuestion label {
+  padding: 8px 12px;
+  line-height: 1.85;
+  border-radius: 12px;
+}
+.desk .paperQuestion label:last-child {
+  color: var(--muted);
+}
+.desk .paperQuestion label:hover {
+  background: var(--bg);
+}
+.desk .paperQuestion label:has(:checked) {
+  background: var(--soft);
+  color: var(--accent);
+}
+@media (max-width: 350px) {
+  .reportPair:has(select) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Only the fields scroll. Keep the submit button clear of the last input. */
+.planDrawer .drawerContent:has(> form > .activityReport) {
+  padding-block: 0 calc(12px + env(safe-area-inset-bottom));
+}
+.planDrawer .drawerContent form:has(> .activityReport) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0;
+}
+.planDrawer form > .activityReport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  align-content: start;
+  padding: 16px 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  scroll-padding: 12px;
+  scrollbar-width: thin;
+}
+.planDrawer .drawerContent form:has(.activityReport) > button.primary {
+  flex: none;
+  position: static;
+  box-shadow: none;
+}
+.planDrawer .drawerContent form:has(.activityReport) > small[role="alert"] {
+  margin-bottom: 8px;
+}
+:root[data-keyboard] .planDrawer .drawerContent:has(> form > .activityReport) {
+  padding-bottom: 6px;
+}
+:root[data-keyboard] .planDrawer form > .activityReport {
+  margin-bottom: 6px;
+}
+.answerReview h3 {
+  font-family: Vazir, sans-serif;
+}
+.activityReport input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+@media (pointer: coarse) {
+  .desk .reviewTrigger,
+  .desk .lessonActions button[aria-haspopup="dialog"],
+  .desk .rosterActions button {
+    transition: none;
+    transform: none;
+    filter: none;
+  }
+}
