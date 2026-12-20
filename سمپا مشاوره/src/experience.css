@@ -423,7 +423,7 @@ body .desk {
   padding: 25px 32px;
   border-radius: 26px;
 }
-.welcome:before,
+.studentCover:before,
 .adminHero:before {
   content: "";
   width: 285px;
@@ -1038,38 +1038,6 @@ progress::-moz-progress-bar {
 }
 .desk .receipt p {
   margin: 0;
-}
-.desk .toolsGroup > .row:empty {
-  display: none;
-}
-.roster .pupil {
-  padding: 16px 0;
-  margin-top: 3px;
-  border-top: none;
-  border-bottom: 1px solid var(--line);
-}
-.roster .pupil:last-child {
-  border-bottom: 0;
-}
-.roster .pupil button:last-child {
-  color: var(--accent);
-}
-.roster .pupil:hover .profileLink {
-  color: var(--accent);
-}
-.roster .pupilStatus > span {
-  font-weight: 700;
-}
-.roster .pupilTime,
-.roster .pupilStatus {
-  font-size: 0.89rem;
-}
-.desk .toolsGroup button {
-  min-height: 44px;
-}
-.desk .toolsGroup .row button[aria-pressed="false"] {
-  background: var(--bg);
-  border: 1px solid var(--line);
 }
 .desk .dayOptions summary,
 .desk .canned summary {

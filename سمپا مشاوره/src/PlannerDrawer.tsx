@@ -7,6 +7,7 @@ import {
 import { createPortal } from "react-dom";
 import {
   AltArrowLeftIcon,
+  Tuning2Icon,
   AltArrowRightIcon,
   CloseIcon,
   MagnifierIcon,
@@ -364,6 +365,7 @@ const drawerIcons: Record<string, typeof WidgetIcon> = {
   ابزارها: WidgetIcon,
   دانش‌آموزان: UsersGroupRoundedIcon,
   "انتخاب روز": CalendarIcon,
+  "فیلتر و مرتب‌سازی": Tuning2Icon,
   "انتشار برنامه": CheckCircleIcon,
   "عملیات بیشتر": MenuDotsIcon,
   "گزینه‌های برنامه": MenuDotsIcon,

@@ -2,9 +2,8 @@ import { useState, useRef } from "react";
 import {
   CalendarDateIcon,
   CheckIcon,
-  ClockCircleIcon,
+  CupHotIcon,
   DownloadIcon,
-  AltArrowLeftIcon,
 } from "@solar-icons/react/bold-duotone";
 import type { studyTrack } from "../studyTrack";
 import { when } from "../plan";
@@ -136,23 +135,40 @@ export function PlanOverview({
 
 export function WeekView({
   days,
-  week,
   day,
   now,
   move,
 }: {
   days: Days;
-  week: number;
   day: number;
   now: number;
   move: (index: number) => void;
 }) {
+  const [week, choose] = useState(Math.floor(day / 7));
+  const start = week * 7;
+  const visible = days.slice(start, start + 7);
   return (
-    <div className="planWeekList" role="group" aria-label="برنامهٔ هفته">
-      {days
-        .slice(week * 7, week * 7 + 7)
-        .map(({ date, done, count, finished, steps, blocked }, i) => {
-          const index = week * 7 + i;
+    <div className="trackWeek">
+      {days.length > 7 && (
+        <div className="trackWeeks" role="group" aria-label="هفتهٔ برنامه">
+          {[0, 1].map((w) => (
+            <button key={w} aria-pressed={week === w} onClick={() => choose(w)}>
+              {w === 0 ? "هفتهٔ اول" : "هفتهٔ دوم"}
+              <small>
+                {stamp(days[w * 7].date)} تا {stamp(days[w * 7 + 6].date)}
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
+      <div
+        className="planWeekList"
+        key={week}
+        role="group"
+        aria-label="روزهای برنامه"
+      >
+        {visible.map(({ date, done, count, finished, steps, blocked }, i) => {
+          const index = start + i;
           const study = steps.filter((s) => !s.rest);
           const minutes = study.reduce((sum, s) => sum + s.task.duration, 0);
           const topics = [
@@ -162,7 +178,7 @@ export function WeekView({
               ),
             ),
           ];
-          const label = blocked
+          const summary = blocked
             ? "تعطیل"
             : !count
               ? steps.length
@@ -173,40 +189,50 @@ export function WeekView({
             <button
               key={index}
               aria-current={index === now ? "date" : undefined}
-              data-selected={day === index}
+              aria-pressed={day === index}
               onClick={() => move(index)}
             >
-              <span className="weekDate">
-                <strong>{date.caption.split(" ")[0]}</strong>
-                <small>{stamp(date)}</small>
+              <span className="weekDate" aria-hidden="true">
+                {fa(date.day)}
+                <small>{stamp(date).split(" ")[1]}</small>
               </span>
               <span className="weekTopics">
-                <span>{label}</span>
-                {!!minutes && (
+                <strong>
+                  {date.caption.split(" ")[0]}
+                  <span className="sr-only"> {stamp(date)}</span>
+                  {index === now && <em>امروز</em>}
+                </strong>
+                <small title={summary}>
+                  {!!minutes && (
+                    <span>
+                      {fa(minutes)} دقیقه
+                      {study.some((s) => s.task.part < 0)
+                        ? " زمان‌بندی‌شده"
+                        : ""}{" "}
+                      ·{" "}
+                    </span>
+                  )}
+                  {summary}
+                </small>
+              </span>
+              {count > 0 ? (
+                <span className="weekProgress">
                   <small>
-                    <ClockCircleIcon aria-hidden="true" />
-                    {fa(minutes)} دقیقه
-                    {study.some((s) => s.task.part < 0) ? " زمان‌بندی‌شده" : ""}
+                    {finished && <CheckIcon />}
+                    {fa(done)} از {fa(count)}
+                    <span className="sr-only"> فعالیت</span>
                   </small>
-                )}
-              </span>
-              <span className="weekProgress">
-                {count > 0 && (
-                  <>
-                    <small>
-                      {finished && <CheckIcon />}
-                      {fa(done)} از {fa(count)}
-                    </small>
-                    <i aria-hidden="true">
-                      <i style={{ width: (100 * done) / count + "%" }} />
-                    </i>
-                  </>
-                )}
-              </span>
-              <AltArrowLeftIcon aria-hidden="true" />
+                  <i aria-hidden="true">
+                    <i style={{ width: (100 * done) / count + "%" }} />
+                  </i>
+                </span>
+              ) : (
+                <CupHotIcon aria-hidden="true" />
+              )}
             </button>
           );
         })}
+      </div>
     </div>
   );
 }

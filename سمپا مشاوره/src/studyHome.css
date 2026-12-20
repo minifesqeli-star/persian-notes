@@ -2,27 +2,87 @@
 .studyHome {
   container: study / inline-size;
 }
-.desk .studyHome .welcome {
+.desk :is(.studyHome, .roster) .studentCover {
   margin: 0;
+  padding: 18px clamp(18px, 3.2cqw, 32px);
   border-radius: 0;
-  padding: 20px 28px;
-  min-height: 160px;
+  color: white;
+  min-height: 136px;
+  display: flex;
+  align-items: center;
 }
-.desk .studyHome .welcome img {
-  width: 190px;
-  bottom: -38px;
+.desk .studentCover > div {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  max-width: 67%;
+  overflow-wrap: anywhere;
 }
-.desk .studyHome .welcome h2 {
-  margin: 3px 0;
-  line-height: 1.55;
+.desk .studentCover > div h2 {
+  margin: 0;
+  font:
+    400 clamp(1.34rem, 3.7cqw, 1.9rem)/1.55 Hasti,
+    Vazir;
 }
-.desk .studyHome .welcome p {
-  color: #f5eafa;
+.desk .studentCover > div p,
+.desk .studentCover .dayCaption {
+  font: 400 0.9rem/1.75 Vazir;
+  margin: 0;
+  color: #ebd9f6;
 }
-.desk .studyHome .welcome button {
-  margin-top: 10px;
-  padding: 7px 18px;
-  font-size: 0.9rem;
+.desk .studentCover > div button {
+  margin: 8px 0 0;
+  min-height: 44px;
+  font-size: 0.86rem;
+  color: #33203f;
+  background: var(--lime);
+  padding: 6px 15px;
+}
+.studentCover button svg {
+  width: 18px;
+  height: 18px;
+}
+.desk :is(.studyHome, .roster) .studentCover img {
+  position: absolute;
+  width: clamp(115px, 30cqw, 172px);
+  bottom: -14px;
+  left: 7%;
+  z-index: -1;
+  transform: rotate(-5deg);
+}
+.desk .studentCover::before {
+  width: clamp(150px, 40cqw, 248px);
+  height: auto;
+  aspect-ratio: 1;
+  top: 2%;
+  left: 3%;
+}
+@container (width < 620px) {
+  .desk :is(.studyHome, .roster) .studentCover {
+    padding: 12px 17px;
+    min-height: 122px;
+  }
+  .desk .studentCover > div p,
+  .desk .studentCover .dayCaption {
+    font-size: 0.8rem;
+  }
+  .studentCover .dayCaption svg {
+    width: 16px;
+    height: 16px;
+  }
+  .desk .studentCover > div button {
+    margin-top: 5px;
+    font-size: 0.81rem;
+    padding: 6px 12px;
+  }
+  .desk :is(.studyHome, .roster) .studentCover img {
+    width: min(36cqw, 145px);
+    left: 1%;
+    bottom: -6px;
+  }
+  .desk .studentCover::before {
+    left: -3%;
+  }
 }
 .studyHome .homeTabs {
   display: grid;
@@ -82,13 +142,7 @@
   --node: 34px;
   --indent: calc(var(--node) + 16px);
 }
-.trackCalendar {
-  padding: 16px var(--gutter);
-  border-bottom: 1px solid var(--line);
-}
-.trackTop,
 .trackOverview,
-.trackTop > div,
 .trackTotals div,
 .trackTotals span,
 .trackBottom,
@@ -98,98 +152,128 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.trackTop,
 .trackBottom {
   justify-content: space-between;
 }
-.desk .trackTop h3,
 .desk .trackOverview h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font: 700 1rem/1.65 Vazir;
   overflow-wrap: anywhere;
-  line-height: 1.7;
 }
-.trackTop > div {
-  gap: 3px;
-}
-.desk .trackTop button,
 .desk .trackFilter,
 .desk .trackBottom button {
   padding: 6px 12px;
   background: none;
   color: var(--accent);
   font-size: 0.84rem;
-  min-height: 40px;
+  min-height: 44px;
 }
-.desk .trackTop button[aria-pressed="true"],
 .desk .trackFilter[aria-pressed="true"] {
   background: var(--soft);
 }
-.trackWeek {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+.trackCalendar {
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--line);
 }
-.desk .trackWeek button {
+.trackTop,
+.trackArrows,
+.openTrackDays strong {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
+  align-items: center;
+}
+.trackTop {
+  justify-content: space-between;
+  gap: 8px;
+}
+.desk .trackTop button {
+  min-height: 44px;
   background: transparent;
-  color: var(--muted);
-  font-size: 0.82rem;
-  padding: 6px 0;
-  min-width: 0;
-  line-height: 1.6;
   box-shadow: none;
-}
-.trackWeek button b {
-  font-size: 1.07rem;
   color: var(--ink);
+  transform: none;
+  filter: none;
 }
-.desk .trackWeek button[aria-current="date"]:not([aria-pressed="true"]) {
-  box-shadow: inset 0 0 0 1px var(--accent);
+.desk .trackTop .openTrackDays {
+  padding: 0;
+  display: flex;
+  gap: 10px;
+  justify-content: start;
+  text-align: right;
+  font: 700 1.06rem/1.6 Vazir;
+  min-width: 0;
 }
-.desk .trackWeek button:hover {
+.openTrackDays > svg {
+  color: var(--accent);
   background: var(--soft);
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 14px;
 }
-.desk .trackWeek button[aria-pressed="true"] {
-  background: var(--shade);
-  color: white;
+.openTrackDays > span {
+  min-width: 0;
 }
-.dark .desk .trackWeek button[aria-pressed="true"] {
-  background: var(--action);
+.openTrackDays small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.83rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.trackWeek button[aria-pressed="true"] b {
-  color: white;
+.openTrackDays strong {
+  flex-wrap: wrap;
+  column-gap: 4px;
 }
-.trackWeek i {
-  display: grid;
-  place-items: center;
-  height: 12px;
+.openTrackDays strong svg {
+  width: 16px;
+  height: 16px;
   color: var(--accent);
 }
-.trackWeek button[aria-pressed="true"] i {
-  color: var(--lime);
+.openTrackDays[aria-expanded="true"] strong svg {
+  transform: rotate(180deg);
 }
-.trackWeek i.hasPlan::after {
-  content: "";
-  height: 5px;
-  width: 5px;
-  border-radius: 50%;
-  background: currentColor;
+.openTrackDays:hover strong {
+  color: var(--accent);
 }
-.trackWeek i svg {
-  width: 14px;
-  height: 14px;
+.trackArrows {
+  flex: none;
+  gap: 2px;
+}
+.desk .trackArrows button {
+  min-width: 44px;
+  padding: 6px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.desk .trackArrows button:hover:not(:disabled),
+.desk .trackArrows .jumpToday {
+  color: var(--accent);
+  background: var(--soft);
+}
+.desk .trackArrows .jumpToday {
+  padding-inline: 10px;
+  margin-inline-end: 4px;
+}
+.trackArrows button:disabled {
+  opacity: 0.3;
+}
+.trackArrows button svg {
+  width: 20px;
+  height: 20px;
+}
+.trackCalendar > small {
+  display: block;
+  margin-top: 8px;
 }
 .trackBody {
   padding: 0 var(--gutter) 8px;
 }
 .trackOverview {
-  padding: 20px 0;
+  padding: 14px 0;
   gap: 14px;
+  border-bottom: 1px solid var(--line);
 }
 .trackTotals {
   flex: 1;
@@ -212,7 +296,7 @@
   display: grid;
   place-items: center;
   position: relative;
-  width: 68px;
+  width: 58px;
   aspect-ratio: 1;
   flex: none;
   color: var(--accent);
@@ -461,27 +545,6 @@
   }
 }
 @container study (width < 650px) {
-  .desk .studyHome .welcome {
-    padding: 14px 18px;
-    min-height: 138px;
-  }
-  .desk .studyHome .welcome h2 {
-    font-size: 1.36rem;
-  }
-  .desk .studyHome .welcome p,
-  .desk .studyHome .dayCaption {
-    font-size: 0.78rem;
-  }
-  .desk .studyHome .welcome img {
-    width: min(36%, 155px);
-    left: 1%;
-    bottom: -10px;
-  }
-  .desk .studyHome .welcome button {
-    min-height: 40px;
-    font-size: 0.82rem;
-    padding: 5px 14px;
-  }
   .studyHome .homeTabs {
     padding: 0 4px;
   }
@@ -501,32 +564,33 @@
     --gutter: 14px;
   }
   .trackCalendar {
-    padding: 10px 6px;
+    padding: 10px var(--gutter);
   }
-  .trackTop {
-    padding-inline: 7px;
-    gap: 0;
+  .desk .trackTop .openTrackDays {
+    font-size: 0.95rem;
+    gap: 8px;
   }
-  .desk .trackTop h3,
-  .desk .trackOverview h3 {
-    font-size: 0.96rem;
-  }
-  .desk .trackTop button,
-  .desk .trackFilter,
-  .desk .trackBottom button {
-    font-size: 0.76rem;
-    padding: 5px 8px;
-  }
-  .trackWeek {
-    margin-top: 6px;
-    gap: 1px;
-  }
-  .desk .trackWeek button {
-    font-size: clamp(0.65rem, 2.95cqw, 0.8rem);
+  .openTrackDays > svg {
+    width: 37px;
+    height: 37px;
+    padding: 8px;
     border-radius: 12px;
   }
-  .trackWeek button b {
-    font-size: 0.96rem;
+  .openTrackDays small {
+    font-size: 0.78rem;
+  }
+  .desk .trackOverview h3 {
+    font-size: 0.92rem;
+  }
+  .desk .trackFilter,
+  .desk .trackBottom button {
+    font-size: 0.78rem;
+    padding: 4px 7px;
+  }
+  .desk .trackArrows .jumpToday {
+    font-size: 0.8rem;
+    padding-inline: 5px;
+    margin-inline: 0;
   }
   .trackRing {
     width: 54px;
@@ -550,8 +614,7 @@
     grid-template-columns: var(--node) minmax(0, 1fr) auto 14px;
   }
   .trackName {
-    display: grid;
-    gap: 2px;
+    gap: 2px 6px;
   }
   .trackName strong {
     font-size: 0.94rem;
@@ -595,47 +658,186 @@
     padding-block: 8px;
   }
 }
-@media screen and (max-width: 480px) {
-  .desk .studyHome .welcome {
-    padding: 12px 16px;
-  }
-  .desk .studyHome .welcome button {
-    min-height: 44px;
-    margin-top: 6px;
-  }
-  .studyHome .trackCalendar {
-    padding-block: 6px;
-  }
-  .desk .studyHome .trackWeek button {
-    padding-block: 4px;
-  }
-  .studyHome .trackOverview {
-    padding-block: 11px;
-  }
+@container study (width < 450px) {
   .desk .studyHome .homeTabs button {
-    min-height: 54px;
+    min-height: 53px;
     gap: 2px;
   }
-}
-@media screen and (max-width: 480px) and (max-height: 700px) {
-  .desk .studyHome .welcome {
-    min-height: 118px;
-    padding: 10px 14px;
-  }
-  .studyHome .trackCalendar {
-    padding-block: 4px;
-  }
-  .desk .studyHome .trackWeek button {
-    padding-block: 3px;
-  }
   .studyHome .trackOverview {
-    padding-block: 8px;
+    padding-block: 10px;
   }
-  .desk .studyHome .welcome h2 {
-    font-size: 1.28rem;
+  .trackArrows {
+    gap: 0;
   }
-  .desk .studyHome .welcome img {
-    width: 105px;
-    bottom: -6px;
+  .trackArrows button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .desk .trackPath .trackStep {
+    padding-block: 12px;
+  }
+  .desk .trackPath .trackName span {
+    font-size: 0.83rem;
+  }
+  .desk .trackName small {
+    font-size: 0.76rem;
+  }
+  .trackTop:has(.jumpToday) .openTrackDays > svg {
+    display: none;
+  }
+  .trackTop:has(.jumpToday) .openTrackDays small {
+    max-width: calc(100cqw - 182px);
+  }
+}
+@container study (width < 360px) {
+  .openTrackDays > svg {
+    display: none;
+  }
+  .openTrackDays strong {
+    font-size: 0.86rem;
+  }
+  .trackTotals {
+    min-width: 0;
+  }
+  .desk .trackOverview h3 {
+    font-size: 0.85rem;
+  }
+  .trackOverview .trackRing {
+    width: 46px;
+    font-size: 0.77rem;
+  }
+  .desk .trackFilter {
+    font-size: 0.74rem;
+    padding-inline: 4px;
+  }
+  .trackName {
+    overflow-wrap: anywhere;
+  }
+}
+
+.trackActivities {
+  min-width: 0;
+}
+.trackTotals em {
+  display: none;
+}
+.trackTotals .leftLabel {
+  margin-inline-start: 0;
+}
+.trackEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-block: 34px;
+  text-align: center;
+}
+.trackEmpty svg {
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+}
+@container study (width >= 735px) {
+  .reportDesk .dailyTrack {
+    display: grid;
+    grid-template-columns: clamp(308px, 35cqw, 366px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    --side-space: clamp(15px, 2.1cqw, 22px);
+  }
+  .reportDesk .trackBody {
+    display: contents;
+  }
+  .reportDesk .trackCalendar {
+    padding: 18px var(--side-space);
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .reportDesk .trackCalendar .openTrackDays {
+    font-size: 0.98rem;
+  }
+  .reportDesk .trackCalendar .openTrackDays > svg {
+    width: 38px;
+    height: 38px;
+    padding: 9px;
+  }
+  .reportDesk .trackTop:has(.jumpToday) .openTrackDays > svg {
+    display: none;
+  }
+  .reportDesk .trackArrows .jumpToday {
+    padding-inline: 6px;
+    margin: 0;
+  }
+  .reportDesk .trackOverview {
+    display: grid;
+    padding: 20px var(--side-space);
+    grid-template-columns: 60px minmax(0, 1fr);
+    row-gap: 16px;
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .reportDesk .trackTotals {
+    display: contents;
+  }
+  .reportDesk .trackTotals h3 {
+    line-height: 1.85;
+  }
+  .reportDesk .trackTotals > div {
+    grid-column: 1/-1;
+    display: grid;
+    gap: 12px;
+  }
+  .reportDesk .trackTotals > div > span {
+    display: flex;
+    gap: 7px;
+  }
+  .reportDesk .trackTotals em {
+    display: inline;
+    font-style: normal;
+  }
+  .reportDesk .trackTotals .leftLabel {
+    display: none;
+  }
+  .reportDesk .trackTotals > div > span > span {
+    margin-inline-start: auto;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .reportDesk .trackFilter {
+    grid-column: 1/-1;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .reportDesk .trackFilter[aria-pressed="true"] {
+    background: var(--soft);
+    border-color: var(--accent);
+  }
+  .reportDesk .trackActivities {
+    grid-column: 2;
+    grid-row: 1/-1;
+    border-inline-start: 1px solid var(--line);
+    padding: 8px var(--gutter) 0;
+  }
+  .reportDesk .trackBottom {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 12px var(--side-space) 18px;
+    border-top: 0;
+    align-self: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reportDesk .trackBottom button {
+    justify-self: start;
+    padding-inline: 0;
+  }
+  .reportDesk .trackPath .trackStep {
+    gap: 12px;
+  }
+  .reportDesk .trackWin {
+    margin-top: 8px;
+  }
+  .reportDesk .trackEmpty {
+    margin: 0;
+    min-height: 220px;
+    align-content: center;
   }
 }

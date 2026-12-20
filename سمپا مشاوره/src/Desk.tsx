@@ -2,8 +2,8 @@ import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
-import { PlannerDrawer, normalizeSearch } from "./PlannerDrawer";
-import { inform } from "./Prompt";
+import { PlannerDrawer } from "./PlannerDrawer";
+
 import { Account, PageIntro, Feedback, useTitle } from "./Experience";
 import {
   HomeSmileIcon,
@@ -29,19 +29,13 @@ import { Profile, StudyDetails, dailyLabel } from "./Profile";
 import { useLive, Attachment, Media } from "./Chat";
 import { DailyTrack, type TrackTarget } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
-import { GroupTools, issues } from "./GroupTools";
+import { Roster } from "./Roster";
 import "./workspace.css";
 import { PdfButton } from "./PdfButton";
 import { Admin } from "./Admin";
 import "./coach.css";
 import "./coachFlow.css";
 import "./planDelivery.css";
-import {
-  ArrowLeftIcon,
-  MagnifierIcon,
-  LinkIcon,
-  RefreshIcon,
-} from "@solar-icons/react/bold-duotone";
 import { MobileNav } from "./MobileNav";
 import { Alerts, Summary, usePulse, Trends } from "./Insights";
 import { Exams } from "./Exams";
@@ -50,7 +44,6 @@ import { useEffect, useState, useRef, Fragment } from "react";
 import {
   CalendarIcon,
   ChatSquareIcon,
-  GraphUpIcon,
   Book2Icon,
   UsersGroupRoundedIcon,
   StarsIcon,
@@ -370,205 +363,6 @@ export default function Desk() {
     </div>
   );
 }
-function Roster({
-  plan,
-  pulse,
-  uid,
-  limited,
-  students,
-  pick,
-  load,
-}: {
-  plan: (id: string) => void;
-  pulse: ReturnType<typeof usePulse>;
-  uid: string;
-  limited: boolean;
-  students: Student[];
-  pick: (id: string) => void;
-  load: () => Promise<void>;
-}) {
-  const [q, set] = useState(""),
-    [filter, choose] = useState(0),
-    [issue, setIssue] = useState(""),
-    [copied, mark] = useState(false),
-    [invite, setInvite] = useState("");
-  const states = new Map(pulse.map((v) => [v.student, v]));
-  const find = (s: Student) => states.get(s.student);
-  const groups = [
-    students,
-    students.filter((s) => {
-      const n = find(s)?.remaining;
-      return n === null || (typeof n === "number" && n <= 2);
-    }),
-    students.filter((s) => find(s)?.pending),
-    students.filter((s) => find(s)?.meeting),
-  ];
-  const visible = groups[filter].filter(
-    (s) =>
-      normalizeSearch(
-        [s.name, s.grade, s.goal, find(s)?.tag].join(" "),
-      ).includes(normalizeSearch(q)) &&
-      (!issue || issues(find(s)).includes(issue)),
-  );
-  return (
-    <section className="stack roster">
-      <div className="rosterHero">
-        <small>
-          {new Date().toLocaleDateString("fa-IR", {
-            dateStyle: "full",
-            timeZone: "Asia/Tehran",
-          })}
-        </small>
-        <h2>میز کار مشاور</h2>
-        <button
-          onClick={async () => {
-            const link = location.origin + "/?coach=" + uid;
-            try {
-              await navigator.clipboard.writeText(link);
-              mark(true);
-              setTimeout(() => mark(false), 2500);
-            } catch {
-              setInvite(link);
-            }
-          }}
-        >
-          <LinkIcon />
-          {copied ? "لینک کپی شد" : "دعوت دانش‌آموز"}
-        </button>
-        <img src="/mentor.webp" alt="" />
-      </div>
-      {invite && (
-        <label>
-          لینک دعوت دانش‌آموز را کپی کن
-          <input
-            type="url"
-            readOnly
-            dir="ltr"
-            value={invite}
-            onClick={(e) => e.currentTarget.select()}
-            onFocus={(e) => e.currentTarget.select()}
-          />
-        </label>
-      )}
-      <div className="rosterFilters">
-        {[
-          "همهٔ دانش‌آموزان",
-          "نیاز به برنامه",
-          "فعالیت‌های باز",
-          "جلسهٔ پیش رو",
-        ].map((t, i) => {
-          const Icon = [
-            UsersGroupRoundedIcon,
-            CalendarIcon,
-            GraphUpIcon,
-            ClockCircleIcon,
-          ][i];
-          return (
-            <button
-              key={t}
-              aria-pressed={i === filter}
-              onClick={() => choose(i)}
-            >
-              <Icon />
-              <strong>{fa(groups[i].length)}</strong>
-              <span>{t}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="panel">
-        <GroupTools
-          {...{ visible, issue, setIssue, load, pulse, limited }}
-          toolbar={
-            <>
-              <label className="lookup">
-                <MagnifierIcon />
-                <input
-                  type="search"
-                  aria-label="جست‌وجو"
-                  placeholder="جست‌وجوی دانش‌آموز…"
-                  value={q}
-                  onChange={(e) => set(e.target.value)}
-                />
-              </label>
-              <button
-                className="icon"
-                aria-label="به‌روزرسانی"
-                onClick={() =>
-                  load().catch(() => inform("به‌روزرسانی انجام نشد."))
-                }
-              >
-                <RefreshIcon />
-              </button>
-            </>
-          }
-        />
-        {!visible.length && (
-          <div className="emptyResults" role="status">
-            <p>
-              {students.length
-                ? "دانش‌آموزی با این مشخصات پیدا نشد."
-                : "پس از تخصیص مدیر، پرونده‌ها اینجا دیده می‌شن."}
-            </p>
-            {!!(q || issue || filter) && (
-              <button
-                onClick={() => {
-                  set("");
-                  setIssue("");
-                  choose(0);
-                }}
-              >
-                پاک کردن فیلترها
-              </button>
-            )}
-          </div>
-        )}
-        {visible.map((s) => {
-          const v = find(s);
-          return (
-            <article className="pupil" key={s.student}>
-              <button className="profileLink" onClick={() => pick(s.student)}>
-                <i>{s.name[0]}</i>
-                <span>
-                  {s.name}
-                  <small>
-                    {[s.grade, s.goal, v?.tag].filter(Boolean).join(" • ")}
-                  </small>
-                  <small className="focusLabel">{issues(v).join(" · ")}</small>
-                </span>
-                <ArrowLeftIcon />
-              </button>
-              <div className="pupilStatus">
-                <span>
-                  {!v
-                    ? "…"
-                    : v.remaining === null
-                      ? "بدون برنامه"
-                      : v.remaining <= 0
-                        ? "برنامه تمام شده"
-                        : fa(v.remaining) + " روز تا پایان"}
-                </span>
-                <small>{v ? fa(v.pending) + " فعالیت باز" : ""}</small>
-              </div>
-              <div className="pupilTime">
-                <small>{v?.meeting ? "جلسه بعدی" : "آخرین گزارش"}</small>
-                {v?.meeting
-                  ? stamp(v.meeting)
-                  : v?.latest
-                    ? stamp(v.latest)
-                    : "ثبت نشده"}
-              </div>
-              <button onClick={() => plan(s.student)}>
-                <CalendarIcon />
-                برنامه‌ساز
-              </button>
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 type Props = Picker &
   Pick<Context, "coach" | "s" | "notify" | "name"> & {
     page: string;
@@ -654,15 +448,8 @@ function Case(props: Props) {
         key={page + props.homeVisit}
         startOnReports={page === "گزارش‌ها"}
         header={
-          <div className="band welcome">
+          <div className="band welcome studentCover">
             <div>
-              <small className="dayCaption">
-                <CalendarDateIcon />
-                {new Date().toLocaleDateString("fa-IR", {
-                  dateStyle: "full",
-                  timeZone: "Asia/Tehran",
-                })}
-              </small>
               <h2>
                 {coach ? (
                   <>
@@ -679,6 +466,7 @@ function Case(props: Props) {
               </p>
               <button onClick={() => go("برنامه")}>
                 {coach ? "طراحی برنامه" : "برنامهٔ من"}
+                <AltArrowLeftIcon aria-hidden="true" />
               </button>
             </div>
             <img src="/mentor.webp" alt="" />

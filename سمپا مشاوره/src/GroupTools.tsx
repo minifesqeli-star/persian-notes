@@ -16,8 +16,7 @@ import {
   ClipboardCheckIcon,
   WidgetIcon,
 } from "@solar-icons/react/bold-duotone";
-import type { Pulse } from "./Insights";
-import type { Student } from "./types";
+import type { Person } from "./rosterModel";
 import { api, fa } from "./ui";
 const actions = [
   {
@@ -46,29 +45,6 @@ const actions = [
   },
 ];
 
-const labels = [
-  "پیام بی‌پاسخ",
-  "۲ روز بدون گزارش",
-  "افت نمره",
-  "منتظر تحلیل",
-  "جلسه امروز",
-];
-export function issues(p?: Pulse) {
-  if (!p) return [];
-  const day = (n: number) =>
-    new Date(n).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
-  return labels.filter(
-    (_, i) =>
-      [
-        p.unanswered,
-        p.pending &&
-          Date.now() - Date.parse(p.latest || p.published || "") >= 172800000,
-        p.drop,
-        p.review,
-        p.meeting && day(Date.parse(p.meeting)) === day(Date.now()),
-      ][i],
-  );
-}
 export async function excel(name: string, rows: (string | number)[][]) {
   const write = (await import("write-excel-file/browser")).default;
   await write(
@@ -91,91 +67,58 @@ export async function excel(name: string, rows: (string | number)[][]) {
 }
 type Option = { _id: string; title: string; kind: string };
 type Action = (typeof actions)[number];
-type Person = { s: Student; p?: Pulse; flags: string[] };
 type Panel = "group" | "excel";
 
 export function GroupTools({
-  visible,
-  pulse,
-  issue,
-  setIssue,
+  people,
   load,
   toolbar,
   limited,
 }: {
-  visible: Student[];
-  pulse: Pulse[];
-  issue: string;
-  setIssue: (s: string) => void;
+  people: Person[];
   load: () => Promise<void>;
-  toolbar?: ReactNode;
+  toolbar: ReactNode;
   limited: boolean;
 }) {
   const [panel, open] = useState<Panel>();
   const [status, say] = useState("");
-  const byStudent = new Map(pulse.map((p) => [p.student, p]));
-  const people = visible.map((s) => {
-    const p = byStudent.get(s.student);
-    return { s, p, flags: issues(p) };
-  });
-  const allFlags = pulse.map(issues);
-  const filters = labels
-    .map((label) => ({
-      label,
-      count: allFlags.filter((flags) => flags.includes(label)).length,
-    }))
-    .filter((f) => f.count || issue === f.label);
   return (
     <div className="toolsGroup">
       <div className="rosterBar">
-        <h2>
-          دانش‌آموزان من{" "}
-          <span aria-label={fa(visible.length) + " پرونده"}>
-            {fa(visible.length)}
-          </span>
-        </h2>
-        <div className="rosterSearch">{toolbar}</div>
+        {toolbar}
         <div className="rosterActions">
           <button
+            aria-label="عملیات گروهی"
             aria-haspopup="dialog"
-            disabled={limited || !visible.length}
+            disabled={limited || !people.length}
             onClick={() => {
               say("");
               open("group");
             }}
           >
             <UsersGroupRoundedIcon />
-            عملیات گروهی
+            <span>
+              <span className="wideAction">عملیات </span>گروهی
+            </span>
           </button>
           <button
+            aria-label="خروجی اکسل"
             aria-haspopup="dialog"
-            disabled={!visible.length}
+            disabled={!people.length}
             onClick={() => {
               say("");
               open("excel");
             }}
           >
             <FileDownloadIcon />
-            خروجی اکسل
+            <span>
+              <span className="wideAction">خروجی </span>اکسل
+            </span>
           </button>
         </div>
       </div>
-      {filters.length > 0 && (
-        <div className="row rosterIssues">
-          {filters.map(({ label, count }) => (
-            <button
-              key={label}
-              className={issue === label ? "active" : ""}
-              aria-pressed={issue === label}
-              onClick={() => setIssue(issue === label ? "" : label)}
-            >
-              {label} · {fa(count)}
-            </button>
-          ))}
-        </div>
-      )}
       <div role="status" className="rosterStatus">
-        {status || <span className="sr-only">{fa(visible.length)} پرونده</span>}
+        {status || <span className="sr-only">{fa(people.length)} پرونده</span>}
       </div>
       {panel && (
         <RosterDrawer

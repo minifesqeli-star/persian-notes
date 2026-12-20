@@ -1,0 +1,549 @@
+.roster {
+  container: roster / inline-size;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: clip;
+  min-width: 0;
+}
+.rosterBody,
+.inviteAddress {
+  --side: clamp(14px, 2.7cqw, 26px);
+  --listColumns: minmax(0, 1.43fr) minmax(0, 1fr) minmax(0, 1fr);
+  --space: clamp(12px, 2.25cqw, 24px);
+  --launch: 122px;
+  padding-inline: var(--side);
+}
+.inviteAddress {
+  padding-block: 14px;
+}
+.rosterFilters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.desk .rosterFilters button {
+  position: relative;
+  gap: 10px;
+  min-height: 62px;
+  font-size: 0.94rem;
+  color: var(--muted);
+  padding: 7px 2px;
+  line-height: 1.55;
+  background: transparent;
+  border-radius: 0;
+}
+.desk .rosterFilters button:hover,
+.desk .rosterFilters button[aria-pressed="true"] {
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--soft) 55%, transparent)
+  );
+  color: var(--accent);
+}
+.rosterFilters button b {
+  font-size: 0.85rem;
+  min-width: 27px;
+  padding: 2px 6px;
+  color: var(--ink);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.rosterFilters button[aria-pressed="true"] b {
+  background: var(--soft);
+  color: var(--accent);
+}
+.rosterFilters button[aria-pressed="true"]::after {
+  content: "";
+  height: 3px;
+  position: absolute;
+  inset: auto 12% -1px;
+  border-radius: 6px 6px 0 0;
+  background: var(--accent);
+}
+.roster .toolsGroup {
+  padding: 16px 0;
+}
+.rosterBar,
+.rosterActions,
+.appliedFilters,
+.rosterSearch,
+.pupilIdentity,
+.pupilTime small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rosterSearch {
+  flex: 1;
+  max-width: 440px;
+}
+.rosterBar .lookup {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.rosterBar .lookup > svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  width: 20px;
+  pointer-events: none;
+}
+.desk .rosterBar .lookup input {
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+  font: 400 1rem/1.6 Vazir;
+  padding: 8px 42px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+.rosterBar .lookup input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.desk .rosterBar .exitSearch {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: none;
+}
+.rosterSearch[data-filled] .lookup .exitSearch {
+  display: inline-flex;
+}
+.desk .rosterBar button {
+  flex: none;
+  color: var(--muted);
+  background: transparent;
+  padding: 0;
+  min-height: 44px;
+  min-width: 44px;
+  line-height: 1.6;
+  box-shadow: none;
+  font-size: 0.9rem;
+}
+.desk .rosterBar button svg {
+  width: 21px;
+  height: 21px;
+}
+.desk .rosterBar .rosterFilterButton {
+  border: 1px solid var(--line);
+}
+.desk .rosterBar button:hover,
+.desk .rosterBar .rosterFilterButton[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.rosterActions {
+  margin-inline-start: auto;
+}
+.desk .rosterActions button {
+  gap: 7px;
+  padding: 8px 14px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.desk .rosterActions button:first-child {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+.desk .rosterActions button:hover {
+  border-color: var(--accent);
+}
+.desk .rosterActions button svg {
+  color: var(--accent);
+}
+.rosterStatus:not(:has(.sr-only)) {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: var(--accent);
+}
+.appliedFilters {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.desk .appliedFilters button {
+  min-height: 40px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  color: var(--accent);
+}
+.appliedFilters svg {
+  width: 16px;
+  height: 16px;
+}
+.rosterFields label > small {
+  margin-inline-end: auto;
+}
+.desk .roster button:not(.exitSearch) {
+  transform: none;
+  filter: none;
+}
+.roster .rosterColumns,
+.desk .pupil .profileLink {
+  display: grid;
+  grid-template-columns: var(--listColumns);
+  column-gap: var(--space);
+  align-items: center;
+  text-align: right;
+}
+.rosterColumns {
+  background: var(--bg);
+  color: var(--muted);
+  margin-inline: calc(-1 * var(--side));
+  padding: 10px var(--side);
+  padding-inline-end: calc(var(--side) + var(--launch) + var(--space));
+  font-size: 0.84rem;
+  font-weight: 700;
+  border-block: 1px solid var(--line);
+}
+.roster .pupil {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--launch);
+  align-items: center;
+  column-gap: var(--space);
+  padding: 0 var(--side);
+  margin-inline: calc(-1 * var(--side));
+  position: relative;
+}
+.pupil + .pupil::before {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  position: absolute;
+  inset: 0 var(--side) auto;
+}
+.desk .pupil .profileLink {
+  padding: 17px 0;
+  background: none;
+  font-size: 0.97rem;
+  font-weight: 400;
+  box-shadow: none;
+  border-radius: 0;
+  line-height: 1.7;
+  row-gap: 6px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.roster .pupilIdentity {
+  gap: 12px;
+  grid-row: 1;
+  grid-column: 1;
+}
+.pupilIdentity i {
+  display: grid;
+  place-items: center;
+  font: 800 1.13rem/1 Vazir;
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 50%;
+  flex: none;
+}
+.pupil:nth-of-type(even) .pupilIdentity i {
+  background: color-mix(in srgb, var(--soft) 68%, var(--card));
+}
+.pupil small {
+  display: block;
+  font-size: 0.83rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.pupilTime,
+.pupilStatus {
+  font-size: 0.87rem;
+}
+.pupilStatus {
+  grid-column: 2;
+  grid-row: 1;
+}
+.pupilStatus strong {
+  font-weight: 600;
+}
+.pupilStatus[data-needs] strong,
+.pupilFlags {
+  color: var(--accent);
+}
+.pupilTime {
+  grid-column: 3;
+  grid-row: 1;
+}
+.pupilTime small {
+  display: flex;
+  gap: 4px;
+}
+.pupilTime svg {
+  width: 15px;
+  height: 15px;
+}
+.pupilName {
+  display: flex;
+  align-items: center;
+  gap: 3px 8px;
+  flex-wrap: wrap;
+}
+.pupilFlags {
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+.desk .pupil .pupilPlan {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  padding: 7px;
+  gap: 6px;
+}
+.desk .pupilPlan svg {
+  width: 19px;
+  height: 19px;
+}
+.desk .pupilPlan svg:last-child {
+  width: 14px;
+}
+@media (hover: hover) {
+  .roster .pupil:hover {
+    background: color-mix(in srgb, var(--soft) 26%, transparent);
+  }
+  .roster .profileLink:hover strong:first-child {
+    color: var(--accent);
+  }
+  .desk .pupil .pupilPlan:hover {
+    background: var(--soft);
+    border-color: transparent;
+  }
+}
+@media (pointer: coarse) {
+  .desk .roster button {
+    transition: none;
+  }
+}
+@container roster (width<760px) {
+  .rosterBody {
+    --launch: 48px;
+    --space: 12px;
+  }
+  .roster .pupil .pupilPlan {
+    background: var(--soft);
+    border: 0;
+    min-height: 46px;
+  }
+  .roster .pupilPlan span,
+  .roster .pupilPlan svg:last-child {
+    display: none;
+  }
+  .roster .pupilPlan svg:first-child {
+    width: 22px;
+    height: 22px;
+  }
+  .desk .rosterFilters button {
+    gap: 4px;
+  }
+  .desk .rosterActions button {
+    padding-inline: 10px;
+  }
+  .rosterBar,
+  .rosterActions {
+    gap: 5px;
+  }
+  .rosterActions .wideAction {
+    display: none;
+  }
+}
+@container roster (width<620px) {
+  .rosterBody {
+    --launch: 44px;
+    --space: 8px;
+    --side: 14px;
+  }
+  .desk .rosterFilters button {
+    flex-direction: column-reverse;
+    gap: 0;
+    font-size: clamp(0.74rem, 3.55cqw, 0.87rem);
+    min-height: 64px;
+  }
+  .rosterFilters button b,
+  .rosterFilters button[aria-pressed="true"] b {
+    background: none;
+    font-size: 1.04rem;
+    padding: 0;
+  }
+  .rosterFilters button[aria-pressed="true"]::after {
+    inset-inline: 8%;
+  }
+  .roster .toolsGroup {
+    padding: 10px 0;
+  }
+  .roster .rosterColumns {
+    display: none;
+  }
+  .roster .pupil:first-of-type::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--side) auto;
+    background: var(--line);
+    height: 1px;
+  }
+  .roster .pupil .profileLink {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: start;
+    padding: 14px 0;
+    gap: 5px 10px;
+  }
+  .pupilIdentity {
+    flex-basis: 100%;
+  }
+  .roster .pupilIdentity {
+    gap: 10px;
+  }
+  .pupilIdentity i {
+    height: 38px;
+    width: 38px;
+    font-size: 1.04rem;
+  }
+  .pupilIdentity small {
+    font-size: 0.8rem;
+  }
+  .pupilStatus,
+  .pupilFlags,
+  .pupilTime {
+    font-size: 0.76rem;
+    line-height: 1.7;
+  }
+  .pupilStatus {
+    display: flex;
+    gap: 3px 7px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .pupilStatus small,
+  .pupilTime small {
+    font-size: inherit;
+  }
+  .pupilTime {
+    margin-inline-start: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .pupilTime:not([data-meeting]) small span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pupilTime small svg {
+    width: 14px;
+    height: 14px;
+  }
+  .pupilTime[data-meeting] {
+    color: var(--accent);
+  }
+  .pupilIdentity {
+    margin-bottom: 3px;
+  }
+  .pupilStatus small::before {
+    content: "·";
+    margin-inline-end: 7px;
+  }
+  .pupilIdentity .pupilFlags {
+    font-size: 0.71rem;
+  }
+  .roster .pupil .pupilPlan {
+    align-self: start;
+    margin-top: 16px;
+  }
+  .pupilStatus strong {
+    font-weight: 700;
+  }
+  .desk .rosterActions button {
+    font-size: 0.84rem;
+  }
+}
+@container roster (width<540px) {
+  .rosterBar {
+    flex-wrap: wrap;
+  }
+  .rosterBar .rosterSearch {
+    flex: none;
+    width: 44px;
+    max-width: none;
+  }
+  .desk .rosterBar .lookup input {
+    cursor: pointer;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .rosterBar
+    .rosterSearch:not([data-filled], :focus-within)
+    input::placeholder {
+    color: transparent;
+  }
+  .rosterSearch:is(:focus-within, [data-filled]) {
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .desk .rosterSearch:is(:focus-within, [data-filled]) .lookup input {
+    cursor: text;
+    padding: 8px 42px;
+    background: var(--bg);
+    border-color: var(--line);
+  }
+  .desk .rosterBar .rosterFilterButton {
+    border-color: transparent;
+  }
+  .rosterActions {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .desk .rosterActions button {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .rosterSearch:focus-within .lookup {
+      animation: openLookup 180ms ease-out;
+    }
+    @keyframes openLookup {
+      from {
+        opacity: 0.5;
+        clip-path: inset(0 85% 0 0 round 14px);
+      }
+      to {
+        opacity: 1;
+        clip-path: inset(0 round 14px);
+      }
+    }
+  }
+}
+@container roster (width<348px) {
+  .rosterBody {
+    --side: 10px;
+  }
+  .desk .rosterActions button {
+    padding-inline: 8px;
+  }
+  .desk .rosterActions button span {
+    display: none;
+  }
+
+  .desk .rosterFilters button {
+    font-size: 0.7rem;
+  }
+}
