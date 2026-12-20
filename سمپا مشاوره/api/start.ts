@@ -1,3 +1,4 @@
+import { collect } from "./economy/work";
 import { publishDue } from "./study";
 import { reminders } from "./live";
 import mongoose from "mongoose";
@@ -28,6 +29,7 @@ await mongoose.connect(
   process.env.CONSULT_MONGO_URI || "mongodb://127.0.0.1:27017/sampa-consulting",
 );
 await init();
+setInterval(() => { void collect().catch(() => console.warn("economy collection pending")); }, 300000).unref();
 setInterval(
   () => publishDue().catch(() => console.warn("publication delayed")),
   30000,

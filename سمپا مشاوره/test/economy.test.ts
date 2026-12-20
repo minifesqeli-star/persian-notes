@@ -1,3 +1,4 @@
+import { work } from "../api/economy/work";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -66,4 +67,36 @@ test("replica set migration, rollback, idempotency and independent approval", as
   assert.equal(await table("audit").countDocuments(), 2);
   await assert.rejects(run(a, "rate.propose", "first", {}));
   assert.equal(await table("rates").countDocuments(), 1);
+
+  process.env.contribution_engine_enabled = "true";
+  await table("periods").insertOne({ _id: "p", status: "open" });
+  const call = (uid: string, op: string, input: object) =>
+    transact(uid, op, "work-" + op, "ثبت تخصصی", input, (x) => work(x, input));
+  const task = {
+    title: "خدمت فنی",
+    description: "آزمون عملکرد زمان",
+    period: "p",
+    output: "ticket-77",
+    quantity: 1,
+    estimated: 90,
+    due: new Date().toISOString(),
+    shares: { [a]: 10000 },
+    code: "T02",
+  };
+  const taskId = (await call(a, "task.create", task)) as { id: string };
+  await call(b, "task.assign", taskId);
+  await call(a, "task.start", taskId);
+  await call(a, "task.submit", {
+    ...taskId,
+    actual: 30,
+    evidence: "تست زمان",
+    deliverable: "سند نهایی",
+  });
+  await assert.rejects(call(a, "task.review", taskId));
+  await call(b, "task.review", taskId);
+  await call(b, "task.approve", taskId);
+  assert.equal(
+    (await table("tasks").findOne({ _id: taskId.id }))?.allocated[a],
+    "80000000",
+  );
 });
