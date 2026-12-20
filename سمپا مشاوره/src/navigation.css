@@ -15,12 +15,14 @@
   overflow: auto;
   overscroll-behavior: contain;
   max-height: calc(100dvh - 110px);
-  animation: revealMenu 0.16s ease-out;
+  --offset: -5px;
+  animation: revealMenu 0.17s ease-out;
+  transform-origin: top left;
 }
 @keyframes revealMenu {
   from {
     opacity: 0;
-    transform: translateY(-5px);
+    transform: translateY(var(--offset)) scale(0.985);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -65,6 +67,8 @@
   min-height: 44px;
 }
 .desk .mobile-tabs .moreLinks {
+  --offset: 5px;
+  transform-origin: bottom left;
   bottom: 100%;
   left: 5px;
   right: 5px;
@@ -72,10 +76,170 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
 }
-.moreLinks button {
+.desk .mobile-tabs .moreLinks button {
   justify-content: flex-start;
-  padding: 9px;
-  font-size: 0.86rem;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+  min-height: 48px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.desk .mobile-tabs .moreLinks button[aria-current] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.desk .mobile-tabs .moreLinks button svg {
+  color: var(--accent);
+  width: 21px;
+}
+.desk .mobile-tabs .moreLinks button:only-child {
+  grid-column: 1/-1;
+}
+:is(.siteLinks, .deskMenu, .moreLinks) :is(button, a, summary) {
+  transform: none;
+  transition-property: background-color, color;
+}
+.desk header .deskMenu {
+  padding: 12px;
+  gap: 6px;
+  box-shadow: 0 12px 32px #210f301a;
+}
+.desk .deskMenu .accountInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.desk .deskMenu .accountInfo .avatar {
+  display: grid;
+  place-items: center;
+  color: var(--lime);
+  background: #39224b;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+}
+.desk .accountMenu :is(.aSwitch, .legal, .helpBox > summary, .signOut) {
+  padding: 8px 10px;
+  cursor: pointer;
+  margin: 0;
+  min-height: 46px;
+  gap: 10px;
+  border-radius: 11px;
+  font-size: 0.91rem;
+  line-height: 1.8;
+}
+.desk .accountMenu .helpBox {
+  padding-bottom: 4px;
+}
+.desk .accountMenu .helpBox p {
+  font-size: 0.89rem;
+  line-height: 2;
+  margin: 5px 10px 12px;
+}
+.desk .accountMenu .signOut {
+  color: var(--alert);
+  background: none;
+  justify-content: flex-start;
+}
+.desk .accountMenu .legal {
+  color: var(--ink);
+}
+.desk .accountMenu .legal svg,
+.desk .accountMenu .helpBox svg {
+  color: var(--accent);
+}
+.desk .accountMenu .signOut:hover {
+  background: color-mix(in srgb, var(--alert) 8%, var(--card));
+}
+.desk .accountMenu :is(.aSwitch, .legal, .helpBox summary):hover {
+  background: var(--bg);
+}
+@media (forced-colors: none) {
+  .desk .aSwitch input[type="checkbox"] {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    margin: 0;
+    width: 42px;
+    height: 25px;
+    background: var(--line);
+    border: 1px solid var(--field);
+    border-radius: 99px;
+    cursor: pointer;
+  }
+  .desk .aSwitch input::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .desk .aSwitch input:checked {
+    background: var(--action);
+    border-color: var(--action);
+  }
+  .desk .aSwitch input:checked::before {
+    background: white;
+    transform: translateX(-17px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk .aSwitch input::before {
+    transition: transform 0.16s ease-out;
+  }
+}
+.desk .deskMenu > .row.split {
+  padding: 10px;
+  align-items: center;
+  background: var(--bg);
+  gap: 6px;
+}
+.desk .deskMenu > .row.split small {
+  font-weight: 400;
+}
+.desk .deskMenu > b {
+  padding: 6px 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.landing .siteLinks {
+  gap: 0;
+  padding: 10px;
+}
+.landing .siteLinks a {
+  font-size: 0.94rem;
+  padding-inline: 12px;
+  min-height: 46px;
+  border-bottom: none;
+  border-radius: 10px;
+}
+.landing .siteLinks a[href="/sample.html"] {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin-top: 5px;
+}
+.landing .siteLinks .primary {
+  min-height: 48px;
+  justify-content: space-between;
+  padding-inline: 14px;
+}
+
+/* Keep touch targets still when rapidly changing the open menu. */
+@media (pointer: coarse) {
+  .desk header button,
+  .desk .mobile-tabs button,
+  .landing .lp-header button {
+    transition: none;
+    transform: none;
+    filter: none;
+  }
 }
 .desk .mobile-tabs button[aria-expanded="true"],
 .desk header button[aria-expanded="true"] {

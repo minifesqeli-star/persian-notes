@@ -22,6 +22,8 @@ import {
   ArrowDownIcon,
   ClockCircleIcon,
   ListCheckIcon,
+  TrashBinTrashIcon,
+  LayersIcon,
   CalendarIcon,
   CalendarDateIcon,
   CheckCircleIcon,
@@ -652,14 +654,21 @@ export function Goals({
                         )}
                         {expanded && id && (
                           <Sheet
-                            title={"هدف " + fa(i + 1) + " · " + label}
+                            title={
+                              "هدف " +
+                              fa(i + 1) +
+                              " · " +
+                              label.split(" ")[0] +
+                              " " +
+                              stamp(date(d))
+                            }
                             close={() => show("")}
                           >
                             <div className="goalContext">
                               <p>{text || "هدف خالی"}</p>
                               {metadata && <small>{metadata}</small>}
                             </div>
-                            <div className="goalActions">
+                            <div className="goalActions goalCommands">
                               {!selected.length && (
                                 <button
                                   onClick={() => {
@@ -667,6 +676,7 @@ export function Goals({
                                     show("");
                                   }}
                                 >
+                                  <ListCheckIcon />
                                   انتخاب گروهی
                                 </button>
                               )}
@@ -677,11 +687,13 @@ export function Goals({
                                     convert(d, id, text);
                                   }}
                                 >
+                                  <LayersIcon />
                                   تبدیل به پارت
                                 </button>
                               )}
                               <button
                                 disabled={!i}
+                                className="shiftGoal"
                                 title="بالا"
                                 aria-label="بالا"
                                 onClick={() =>
@@ -692,6 +704,7 @@ export function Goals({
                               </button>
                               <button
                                 disabled={i === list.length - 1}
+                                className="shiftGoal"
                                 title="پایین"
                                 aria-label="پایین"
                                 onClick={() =>
@@ -731,7 +744,8 @@ export function Goals({
                                   jump(d, Math.max(i - 1, 0));
                                 }}
                               >
-                                حذف
+                                <TrashBinTrashIcon />
+                                حذف هدف
                               </button>
                             </div>
                           </Sheet>

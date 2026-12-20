@@ -1,7 +1,15 @@
 import { useState, useSyncExternalStore } from "react";
-import { PlannerDrawer } from "./PlannerDrawer";
+import {
+  PlannerDrawer,
+  DrawerSearch,
+  SearchEmpty,
+  normalizeSearch,
+} from "./PlannerDrawer";
 import {
   CalendarIcon,
+  CalendarDateIcon,
+  CheckCircleIcon,
+  AltArrowLeftIcon,
   SettingsIcon,
   WidgetIcon,
   MenuDotsIcon,
@@ -123,38 +131,28 @@ export function PlannerTop({
   students,
   switchStudent,
   s,
-  p,
   status,
   period,
   scheduled,
   preview,
   focus,
-  mode,
-  action,
+  action: run,
   modal,
   compact,
   phone,
 }: Picker & {
   children?: React.ReactNode;
   s: Student;
-  p: Plan;
   status: string | Error;
   period: string;
   scheduled?: string;
   preview: boolean;
   focus: boolean;
-  mode: "goals" | "parts";
   action: (id: string) => void;
   modal: string;
   compact: boolean;
   phone: boolean;
 }) {
-  const [sheet, set] = useState("");
-  const close = () => set("");
-  function run(id: string) {
-    close();
-    action(id);
-  }
   const focusLabel = focus ? "خروج از تمرکز" : "تمرکز";
   const viewLabel = preview ? "ویرایش" : "پیش‌نمایش";
   const moreLabel = compact ? "گزینه‌های برنامه" : "عملیات بیشتر";
@@ -239,64 +237,84 @@ export function PlannerTop({
           data-tip={moreLabel}
           aria-label={moreLabel}
           aria-haspopup="dialog"
-          onClick={() => (compact ? set(moreLabel) : run(moreLabel))}
+          aria-expanded={modal === moreLabel}
+          onClick={() => run(moreLabel)}
         >
           <MenuDotsIcon />
         </button>
       </div>
-      {sheet && (
-        <Sheet title={sheet} close={close}>
-          <>
-            {phone && !preview && (
-              <button className="menuPreview" onClick={() => run("preview")}>
-                <EyeIcon /> پیش‌نمایش
-              </button>
-            )}
-            {!preview && (
-              <>
-                <button onClick={() => run("mode")}>
-                  <CalendarIcon />
-                  {mode === "goals" ? "پارت‌بندی" : "بازگشت به اهداف روزانه"}
-                </button>
-                {mode !== "goals" && (
-                  <button onClick={() => run("نما و عملیات روز")}>
-                    <CalendarIcon />
-                    نما و عملیات روز
-                  </button>
-                )}
-                {phone && (
-                  <>
-                    {mode !== "goals" && (
-                      <button onClick={() => run("analysis")}>
-                        <GraphUpIcon />
-                        تحلیل و عملکرد
-                      </button>
-                    )}
-                    <button onClick={() => run("focus")}>
-                      <MaximizeIcon />
-                      {focus ? "خروج از تمرکز" : "حالت تمرکز"}
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-            <div className="menuOutput">
-              <PdfButton plan={p} />
-            </div>
-            {!preview && (
-              <button onClick={() => run("تنظیم برنامه")}>
-                <SettingsIcon />
-                تنظیم برنامه
-              </button>
-            )}
-            {preview && (
-              <div className="sheetPair">
-                <button onClick={() => run("print")}>چاپ</button>
-                <button onClick={() => run("png")}>تصویر PNG</button>
-              </div>
-            )}
-          </>
-        </Sheet>
+    </div>
+  );
+}
+export function CompactOptions({
+  p,
+  preview,
+  goals,
+  focus,
+  phone,
+  run,
+  visit,
+}: {
+  p: Plan;
+  preview: boolean;
+  goals: boolean;
+  focus: boolean;
+  phone: boolean;
+  run: (id: string) => void;
+  visit: (id: string) => void;
+}) {
+  return (
+    <div className="dayCommands planCommands">
+      {phone && !preview && (
+        <button onClick={() => run("preview")}>
+          <EyeIcon /> پیش‌نمایش
+        </button>
+      )}
+      {!preview && (
+        <>
+          <button
+            onClick={() =>
+              p.parts.length ? run("mode") : visit("انتخاب پارت‌بندی")
+            }
+          >
+            <CalendarIcon />
+            {goals ? "پارت‌بندی" : "بازگشت به اهداف روزانه"}
+            {!p.parts.length && <AltArrowLeftIcon aria-hidden="true" />}
+          </button>
+          {!goals && (
+            <button onClick={() => visit("نما و عملیات روز")}>
+              <CalendarDateIcon />
+              نما و عملیات روز
+              <AltArrowLeftIcon aria-hidden="true" />
+            </button>
+          )}
+          {phone && !goals && (
+            <button onClick={() => visit("تحلیل و عملکرد")}>
+              <GraphUpIcon />
+              تحلیل و عملکرد
+              <AltArrowLeftIcon aria-hidden="true" />
+            </button>
+          )}
+          {phone && (
+            <button onClick={() => run("focus")}>
+              {focus ? <MinimizeIcon /> : <MaximizeIcon />}
+              {focus ? "خروج از تمرکز" : "حالت تمرکز"}
+            </button>
+          )}
+        </>
+      )}
+      <PdfButton plan={p} />
+      {preview ? (
+        <div className="sheetPair">
+          <button onClick={() => run("print")}>چاپ</button>
+          <button onClick={() => run("png")}>تصویر PNG</button>
+        </div>
+      ) : (
+        <button onClick={() => visit("تنظیم برنامه")}>
+          <SettingsIcon />
+          تنظیم برنامه
+          <AltArrowLeftIcon aria-hidden="true" />
+        </button>
       )}
     </div>
   );
@@ -312,8 +330,9 @@ export function StudentPicker({
     setVisible(false);
     filter("");
   }
+  const term = normalizeSearch(search);
   const matches = students.filter((t) =>
-    (t.name + " " + t.grade).includes(search.trim()),
+    normalizeSearch(t.name + " " + t.grade).includes(term),
   );
   return (
     <>
@@ -329,28 +348,41 @@ export function StudentPicker({
       </button>
       {visible && (
         <Sheet title="دانش‌آموزان" close={close}>
-          <>
-            <input
-              type="search"
-              aria-label="جست‌وجوی دانش‌آموز"
-              placeholder="نام یا پایه…"
-              value={search}
-              onChange={(e) => filter(e.target.value)}
-            />
+          <DrawerSearch
+            label="جست‌وجوی دانش‌آموز"
+            placeholder="نام یا پایه…"
+            query={search}
+            search={filter}
+          />
+          <div className="studentChoices">
             {matches.map((t) => (
               <button
                 key={t.student}
+                data-tool={t.student}
                 aria-pressed={t.student === s.student}
                 onClick={() => {
                   close();
-                  switchStudent(t.student);
+                  if (t.student !== s.student) switchStudent(t.student);
                 }}
               >
-                {t.name} · {t.grade}
+                <span className="studentInitial" aria-hidden="true">
+                  {t.name.trim().slice(0, 1)}
+                </span>
+                <span>
+                  <strong>{t.name}</strong>
+                  <small>{t.grade}</small>
+                </span>
+                {t.student === s.student && (
+                  <CheckCircleIcon aria-hidden="true" />
+                )}
               </button>
             ))}
-            {!matches.length && <p>دانش‌آموزی پیدا نشد.</p>}
-          </>
+            {!matches.length && (
+              <SearchEmpty reset={() => filter("")}>
+                دانش‌آموزی پیدا نشد.
+              </SearchEmpty>
+            )}
+          </div>
         </Sheet>
       )}
     </>

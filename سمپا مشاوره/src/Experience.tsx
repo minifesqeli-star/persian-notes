@@ -193,7 +193,7 @@ export function Account({
           {...menu.panel}
           role="region"
           aria-label={view}
-          className="panel stack deskMenu"
+          className="panel stack deskMenu accountMenu"
         >
           {view === "خروج از حساب" ? (
             <>
@@ -211,8 +211,13 @@ export function Account({
           ) : (
             <>
               <div className="accountInfo">
-                <b>{name}</b>
-                <small>{role}</small>
+                <span className="avatar" aria-hidden="true">
+                  {name.trim().slice(0, 1) || <UserRoundedIcon />}
+                </span>
+                <div>
+                  <b>{name}</b>
+                  <small>{role}</small>
+                </div>
               </div>
               {switchPanel && (
                 <button
@@ -262,7 +267,7 @@ export function Account({
               >
                 <ShieldCheckIcon /> حریم خصوصی
               </a>
-              <button onClick={() => set("خروج از حساب")}>
+              <button className="signOut" onClick={() => set("خروج از حساب")}>
                 <LogoutIcon />
                 خروج از حساب
               </button>

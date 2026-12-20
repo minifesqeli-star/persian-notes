@@ -2,6 +2,7 @@ import { UndoLeftIcon, UndoRightIcon } from "@solar-icons/react/linear";
 import "./widePlanner.css";
 import {
   PlannerTop,
+  CompactOptions,
   useCompactPlanner,
   usePhonePlanner,
   type Picker,
@@ -535,18 +536,22 @@ export function Planner({
     } else if (id === "analysis") togglePanel("تحلیل و عملکرد");
     else if (id === "ابزارها") togglePanel("ابزارها");
     else if (id === "mode") {
+      open("");
       if (goals) startParts();
       else setView("goals");
     } else if (id === "focus") {
       focus(!focusMode);
       open("");
-    } else if (id === "print") window.print();
-    else if (id === "png") void png();
-    else open(id);
+    } else if (id === "print" || id === "png") {
+      open("");
+      requestAnimationFrame(() =>
+        id === "print" ? window.print() : void png(),
+      );
+    } else open(id);
   }
   const [goalMenu, setGoalMenu] = useState<HTMLDivElement | null>(null);
 
-  const dayCommand = compact ? open : visit;
+  const dayCommand = modal ? visit : open;
   const scheduledNotice = data.draft?.due && (
     <p>
       انتشار زمان‌بندی‌شده · {new Date(data.draft.due).toLocaleString("fa-IR")}{" "}
@@ -611,7 +616,7 @@ export function Planner({
           <button
             key={t}
             aria-expanded={modal === t}
-            onClick={() => (compact ? togglePanel(t) : visit(t))}
+            onClick={() => dayCommand(t)}
           >
             {t}
           </button>
@@ -699,7 +704,6 @@ export function Planner({
         <PlannerTop
           {...{
             s,
-            p,
             status,
             students,
             switchStudent,
@@ -711,7 +715,6 @@ export function Planner({
           period={stamp(dates[0]) + " تا " + stamp(dates.at(-1)!)}
           scheduled={data.draft?.due}
           focus={focusMode}
-          mode={goals ? "goals" : "parts"}
           action={toolbarAction}
         >
           {focusMode && historyControls}
@@ -1282,7 +1285,13 @@ export function Planner({
       {modal && (
         <PlannerDrawer
           title={modal}
-          subtitle={s.name + " · " + dates[day].caption}
+          subtitle={
+            s.name +
+            " · " +
+            dates[day].caption.split(" ")[0] +
+            " " +
+            stamp(dates[day])
+          }
           reference={reference}
           back={panelStack.length ? back : undefined}
           close={() => open("")}
@@ -1290,6 +1299,17 @@ export function Planner({
           {analysis}
           {modal === "نما و عملیات روز" && (
             <div className="dayViewPanel">{dayPanel}</div>
+          )}
+          {modal === "گزینه‌های برنامه" && (
+            <CompactOptions
+              p={p}
+              preview={preview}
+              goals={goals}
+              focus={focusMode}
+              phone={phone}
+              run={toolbarAction}
+              visit={visit}
+            />
           )}
           {modal === "عملیات بیشتر" && (
             <div className="dayCommands planCommands">
@@ -1334,6 +1354,7 @@ export function Planner({
                 <button onClick={() => visit("تنظیم برنامه")}>
                   <SettingsIcon />
                   تنظیم برنامه
+                  <AltArrowLeftIcon aria-hidden="true" />
                 </button>
               )}
             </div>

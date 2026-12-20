@@ -6,6 +6,7 @@ html:has(dialog.planDrawer[data-dock][open]):not(:has(dialog:modal)) {
 }
 body dialog.planDrawer {
   --violet: var(--accent);
+  --inset: clamp(14px, 4vw, 20px);
   position: fixed;
   inset: 0 auto 0 0;
   width: min(418px, calc(100vw - 28px));
@@ -16,24 +17,27 @@ body dialog.planDrawer {
   padding: 0;
   margin: 0;
   direction: rtl;
-  overflow: auto;
+  overflow: hidden;
   border: 0;
   border-right: 1px solid var(--line);
-  border-radius: 0 20px 20px 0;
+  border-radius: 0 22px 22px 0;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 8px 0 42px #24102e17;
   line-height: 1.75;
   overflow-wrap: anywhere;
-  scroll-padding: 98px 0 72px;
+  box-shadow: 8px 0 42px #24102e17;
   animation: none;
 }
+body dialog.planDrawer[open] {
+  display: flex;
+  flex-direction: column;
+}
 body dialog.planDrawer::backdrop {
-  background: #21112e47;
+  background: #210f304a;
   backdrop-filter: none;
 }
 body dialog.planDrawer[data-dock] {
-  box-shadow: 4px 0 28px #28103109;
+  box-shadow: none;
 }
 @media screen and (min-width: 1120px) {
   body dialog.workDrawer {
@@ -53,18 +57,23 @@ body dialog.planDrawer[data-dock] {
 }
 @media (prefers-reduced-motion: no-preference) {
   body dialog.planDrawer[open] {
-    animation: drawerIn 0.26s cubic-bezier(0.2, 0.82, 0.22, 1);
+    animation: drawerIn 270ms cubic-bezier(0.16, 0.83, 0.26, 1);
   }
   body dialog.planDrawer::backdrop {
-    animation: dimIn 0.2s ease-out;
+    animation: dimIn 200ms ease-out;
   }
-  .planDrawer .drawerContent,
-  .planDrawer .sheetBody {
-    animation: panelIn 0.18s ease-out;
+  body dialog.planDrawer[data-leaving]::backdrop {
+    animation: dimOut 185ms ease-in forwards;
+  }
+  .planDrawer [data-direction] {
+    animation: panelIn 175ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .planDrawer [data-direction="back"] {
+    --entry: 12px;
   }
   @keyframes drawerIn {
     from {
-      transform: translateX(-102%);
+      transform: translateX(-103%);
     }
   }
   @keyframes dimIn {
@@ -72,23 +81,26 @@ body dialog.planDrawer[data-dock] {
       opacity: 0;
     }
   }
+  @keyframes dimOut {
+    to {
+      opacity: 0;
+    }
+  }
   @keyframes panelIn {
     from {
-      opacity: 0.5;
-      transform: translateX(-6px);
+      opacity: 0.35;
+      transform: translateX(var(--entry, -12px));
     }
   }
 }
 .planDrawer .drawerHead {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  position: sticky;
-  top: 0;
-  z-index: 5;
+  gap: 10px;
   background: var(--card);
   border-bottom: 1px solid var(--line);
-  padding: calc(12px + env(safe-area-inset-top)) 18px 12px
+  padding: calc(13px + env(safe-area-inset-top)) var(--inset) 13px
     max(12px, env(safe-area-inset-left));
 }
 .planDrawer .drawerHead > div {
@@ -97,24 +109,50 @@ body dialog.planDrawer[data-dock] {
 }
 .planDrawer .drawerHead h2 {
   margin: 0;
-  font: 800 1.16rem/1.65 Vazir;
+  font: 800 1.12rem/1.6 Vazir;
   outline: none;
+  text-wrap: balance;
 }
 .planDrawer .drawerHead small {
   display: block;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.81rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-body .planDrawer .drawerHead .icon {
-  min-width: 44px;
-  min-height: 44px;
+body .planDrawer .drawerHead .icon,
+.planDrawer .drawerMark {
+  flex: none;
   display: grid;
   place-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   box-shadow: none;
   background: var(--bg);
   color: var(--ink);
-  border-radius: 12px;
+  border-radius: 14px;
+}
+.planDrawer .drawerHead .drawerMark {
+  color: var(--accent);
+  background: var(--soft);
+}
+.planDrawer .drawerHead .drawerMark svg {
+  width: 24px;
+  height: 24px;
+}
+body .planDrawer .drawerHead .icon svg {
+  width: 21px;
+  height: 21px;
+  color: inherit;
+}
+body .planDrawer button:not(:disabled) {
+  transform: none;
+  filter: none;
+  transition-property: background-color, color, border-color;
 }
 body .planDrawer .drawerHead button:hover {
   background: var(--soft);
@@ -124,14 +162,28 @@ body .planDrawer .drawerHead button:hover {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+.planDrawer :is(.drawerContent, .sheetBody) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  align-content: start;
+  scroll-padding-block: 12px 76px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
 .planDrawer .drawerContent {
-  padding: 16px 18px calc(24px + env(safe-area-inset-bottom))
-    max(18px, env(safe-area-inset-left));
+  padding: 16px var(--inset) calc(24px + env(safe-area-inset-bottom))
+    max(var(--inset), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 14px;
+  gap: 16px;
   font-size: 0.94rem;
+}
+.planDrawer .drawerContent > * {
+  flex-shrink: 0;
 }
 .planDrawer
   .drawerContent
@@ -175,19 +227,38 @@ body .planDrawer .drawerHead button:hover {
 .planDrawer .drawerContent details[open] > *:not(summary) {
   margin-block: 10px;
 }
-.planDrawer .drawerContent summary {
-  padding: 10px 0;
+.planDrawer .drawerContent details > summary {
+  position: relative;
+  list-style: none;
+  padding: 10px 0 10px 26px;
+  margin: 0;
+  color: var(--ink);
   cursor: pointer;
 }
-.planDrawer .drawerContent summary::marker {
+.planDrawer .drawerContent summary::-webkit-details-marker {
+  display: none;
+}
+.planDrawer .drawerContent details > summary::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: calc(50% - 6px);
+  width: 7px;
+  height: 7px;
   color: var(--accent);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.planDrawer .drawerContent details[open] > summary::after {
+  transform: translateY(3px) rotate(225deg);
 }
 .planDrawer .drawerContent form {
   gap: 14px;
 }
 .planDrawer .drawerContent form > .primary {
   position: sticky;
-  bottom: 8px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 2;
   min-height: 48px;
   box-shadow: 0 0 0 6px var(--card);
@@ -198,62 +269,152 @@ body .planDrawer .drawerHead button:hover {
   width: 100%;
   font-size: 1rem;
 }
+/* Keep the search and close controls reachable above long lists. */
+.planDrawer :is(.drawerContent, .sheetBody):has(> .toolSearch) {
+  padding-top: 0;
+  gap: 0;
+  scroll-padding-block: 78px 12px;
+}
 .planDrawer .toolSearch {
-  position: relative;
+  position: sticky;
+  z-index: 4;
+  top: 0;
   display: flex;
   align-items: center;
+  background: var(--card);
+  padding-block: 12px;
 }
-.planDrawer .toolSearch svg {
+.planDrawer .toolSearch > svg {
   position: absolute;
-  right: 13px;
-  width: 20px;
+  right: 14px;
+  width: 21px;
+  height: 21px;
   pointer-events: none;
   color: var(--muted);
 }
-.planDrawer .toolSearch input {
-  padding: 10px 42px 10px 12px;
-  border-radius: 13px;
-  min-height: 48px;
+.planDrawer .toolSearch:focus-within > svg {
+  color: var(--accent);
+}
+.planDrawer .toolSearch input[type="search"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 43px;
+  margin: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.planDrawer .toolSearch input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+body .planDrawer .toolSearch .clearSearch {
+  position: absolute;
+  left: 1px;
+  padding: 0;
+  justify-content: center;
+  color: var(--muted);
+  background: transparent;
+  width: 44px;
+  min-height: 44px;
+}
+.planDrawer .clearSearch svg {
+  width: 19px;
+  height: 19px;
 }
 .planDrawer .toolGroup h3 {
-  margin: 0 4px 4px;
-  color: var(--muted);
-  font: 700 0.83rem/1.8 Vazir;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 6px 6px;
+  color: var(--accent);
+  font: 700 0.82rem/1.8 Vazir;
+}
+.planDrawer .toolGroup h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 .planDrawer .toolGroup + .toolGroup {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+  margin-top: 8px;
 }
-body .planDrawer .toolGroup button {
+body .planDrawer :is(.toolGroup, .studentChoices) button[data-tool] {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 18px;
+  grid-template-columns: 38px minmax(0, 1fr) 18px;
   gap: 11px;
   width: 100%;
   align-items: center;
-  padding: 10px 7px;
+  padding: 9px 6px;
   background: transparent;
   color: var(--ink);
-  border-radius: 12px;
+  border-radius: 13px;
   text-align: start;
   box-shadow: none;
-  font-size: 0.98rem;
-  transform: none;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  white-space: normal;
 }
-.planDrawer .toolGroup button svg:first-child {
+.planDrawer .toolGroup button svg:first-child,
+.planDrawer .studentInitial {
+  display: grid;
+  place-items: center;
   color: var(--accent);
-  width: 24px;
-  height: 24px;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  background: var(--soft);
+  border-radius: 13px;
+}
+.planDrawer .studentInitial {
+  font-weight: 800;
+  border-radius: 50%;
+  padding: 0;
 }
 .planDrawer .toolGroup button svg:last-child {
   width: 16px;
   color: var(--muted);
 }
-.planDrawer .toolGroup button small {
+.planDrawer :is(.toolGroup, .studentChoices) button small {
   display: block;
-  font-weight: 400;
-  font-size: 0.81rem;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 400 0.8rem/1.65 Vazir;
 }
-body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
+body .planDrawer [data-tool]:enabled:is(:focus-visible, :active),
+body .planDrawer .studentChoices button[data-tool][aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.planDrawer .studentChoices [data-tool] svg {
+  width: 18px;
+  height: 18px;
+}
+.planDrawer .studentChoices [aria-pressed="true"] .studentInitial {
+  background: #39224b;
+  color: var(--lime);
+}
+@media (hover: hover) {
+  body
+    .planDrawer
+    :is(.toolGroup, .studentChoices)
+    button[data-tool]:enabled:hover {
+    background: var(--bg);
+    color: var(--accent);
+  }
+}
+.planDrawer .searchEmpty {
+  padding: 30px 6px;
+  text-align: center;
+}
+.planDrawer .searchEmpty > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+}
+.planDrawer .searchEmpty p {
+  margin: 8px 0 14px;
+}
+body .planDrawer .searchEmpty button {
+  margin-inline: auto;
   background: var(--soft);
   color: var(--accent);
 }
@@ -326,9 +487,9 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
   font-size: 0.82rem;
 }
 .planDrawer .toast {
-  position: sticky;
-  bottom: 12px;
-  margin: 12px;
+  position: static;
+  flex: none;
+  margin: 8px 12px calc(10px + env(safe-area-inset-bottom));
   padding: 12px;
   max-width: calc(100% - 24px);
   z-index: 8;
@@ -351,14 +512,11 @@ body .planDrawer .toolGroup button:is(:hover, :focus-visible) {
     padding-inline: 14px;
   }
   .planDrawer .drawerContent .pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .planDrawer .drawerContent .row > :is(label, select, input) {
-    flex-basis: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
   }
 }
 @media print {
-  dialog.planDrawer[open] {
+  body dialog.planDrawer[open] {
     display: none;
   }
 }
@@ -439,13 +597,6 @@ body .planDrawer .partMenu button[aria-pressed="true"] {
   font-weight: 600;
 }
 
-body dialog.planDrawer,
-body dialog.planDrawer[data-dock] {
-  box-shadow: none;
-}
-.planDrawer .helperSwitch button {
-  box-shadow: none;
-}
 .planDrawer .partPair {
   align-items: start;
 }
@@ -513,4 +664,99 @@ body dialog.planDrawer[data-dock] {
 .planDrawer .partArea {
   min-height: 84px;
   resize: vertical;
+}
+
+.planDrawer :is(.drawerContent, .sheetBody) input[type="range"] {
+  accent-color: var(--action);
+  padding-inline: 0;
+  background: transparent;
+  border: none;
+}
+.planDrawer .drawerContent progress {
+  display: block;
+  height: 6px;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 0;
+  background: var(--line);
+  accent-color: var(--accent);
+}
+.planDrawer .drawerContent progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.planDrawer .drawerContent progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 6px;
+}
+.planDrawer .drawerContent progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 6px;
+}
+.planDrawer .drawerContent label {
+  line-height: 1.8;
+  gap: 6px;
+}
+.planDrawer .drawerContent form :is(input, textarea, select):focus {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+.planDrawer
+  .drawerContent
+  form
+  input:is([type="checkbox"], [type="radio"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.planDrawer .drawerContent .primary {
+  border-radius: 14px;
+}
+.planDrawer .drawerContent .reviewChips button {
+  min-height: 44px;
+}
+@media (max-height: 520px) {
+  .planDrawer .drawerHead {
+    padding-block: 6px;
+  }
+  .planDrawer .drawerContent form > .primary {
+    position: static;
+    box-shadow: none;
+  }
+}
+:root[data-keyboard] .planDrawer .drawerContent form > .primary {
+  box-shadow: none;
+}
+:root[data-keyboard] .planDrawer .drawerHead small {
+  display: none;
+}
+:root[data-keyboard] .planDrawer .toolSearch {
+  padding-block: 5px;
+}
+:root[data-keyboard] .planDrawer :is(.drawerContent, .sheetBody) {
+  scroll-padding-block: 8px;
+}
+:root[data-keyboard]
+  .planDrawer
+  :is(.drawerContent, .sheetBody):has(> .toolSearch) {
+  scroll-padding-top: 64px;
+}
+
+@media (pointer: coarse) and (max-height: 480px) {
+  :root[data-keyboard] .planDrawer .toolGroup h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-keyboard]
+    .planDrawer
+    :is(.toolGroup, .studentChoices)
+    button[data-tool] {
+    padding-block: 4px;
+  }
+  :root[data-keyboard] .planDrawer .toolGroup + .toolGroup {
+    margin-top: 0;
+  }
 }

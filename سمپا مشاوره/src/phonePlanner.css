@@ -170,34 +170,43 @@ body .phoneSheet button,
   gap: 4px;
   padding: 0;
 }
-.phoneSheet .goalActions select,
-.phoneSheet .goalActions button:nth-child(odd):has(+ select),
-.phoneSheet .goalActions button:last-child {
-  grid-column: 1/-1;
-}
-.phoneSheet .goalActions button {
-  background: var(--bg);
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.phoneSheet .goalActions button[aria-label]::after {
-  content: attr(aria-label);
-}
 .phoneSheet .goalContext {
-  padding: 10px 6px 16px;
+  padding: 8px 8px 16px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
 }
 .phoneSheet .goalContext p {
   white-space: pre-wrap;
   color: var(--ink);
+  line-height: 1.95;
+  margin: 0;
 }
 .phoneSheet .goalContext small {
   color: var(--accent);
   display: block;
-  margin-top: 8px;
+  margin-top: 6px;
 }
-.phoneSheet .goalActions:not(.dayActions) button:last-child {
+.phoneSheet .goalCommands > :not(.shiftGoal) {
+  grid-column: 1 / -1;
+}
+.phoneSheet .goalCommands .shiftGoal {
+  justify-content: center;
+  background: var(--bg);
+  margin-block: 4px;
+}
+.phoneSheet .goalCommands .shiftGoal::after {
+  content: attr(aria-label);
+}
+.phoneSheet .goalCommands button:last-child {
+  margin-top: 8px;
   color: var(--alert);
-  background: transparent;
+}
+.phoneSheet .goalCommands button:last-child svg {
+  color: inherit;
+}
+.phoneSheet .goalActions.dayActions button {
+  justify-content: center;
+  background: var(--bg);
 }
 .phoneSheet .dayActions > b {
   display: none;
@@ -280,11 +289,6 @@ body .phoneSheet button,
     flex: 1;
   }
 }
-@media (min-width: 761px) {
-  body .phoneSheet .menuPreview {
-    display: none;
-  }
-}
 @media (max-width: 760px) {
   .desk .compactPlanner .partDate button {
     padding-inline: 6px;
@@ -293,15 +297,6 @@ body .phoneSheet button,
     padding-inline: 5px;
   }
 }
-.phoneSheet .menuOutput {
-  border-top: 1px solid var(--line);
-  margin-top: 5px;
-  padding-top: 5px;
-}
-.phoneSheet .menuOutput button {
-  width: 100%;
-}
-
 /* Keep both writing rows reachable even with Safari’s controls expanded. */
 @media screen and (min-width: 360px) and (max-width: 480px) {
   .desk.mentorDesk:has(.planStudio) {

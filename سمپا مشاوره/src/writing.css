@@ -480,6 +480,21 @@ body
 .planCommands svg {
   color: var(--accent);
 }
+.planCommands > button > svg + svg {
+  margin-inline-start: auto;
+  width: 16px;
+  color: var(--muted);
+}
+.planDrawer .planCommands {
+  gap: 4px;
+}
+.planCommands > button:has(> svg + svg):last-child {
+  margin-top: 6px;
+}
+.planCommands .sheetPair button {
+  justify-content: center;
+}
+
 .planCommands .goalMenu details {
   border: 0;
   border-radius: 0;
@@ -535,13 +550,6 @@ body
 /* The date opens a single picker for both the day and week views. */
 .desk .planStudio .goalDesk .phoneDate {
   border-bottom: 1px solid var(--line);
-}
-/* Let the drawer perform the slide once, without shifting its list sideways. */
-.phoneSheet .sheetBody:has(.dateDays) {
-  animation: none;
-}
-.phoneSheet:has(.dateDays) .drawerHead .icon {
-  justify-content: center;
 }
 .phoneSheet .dateWeeks {
   display: grid;

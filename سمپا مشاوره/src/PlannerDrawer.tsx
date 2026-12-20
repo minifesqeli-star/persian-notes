@@ -26,6 +26,10 @@ import {
   ClipboardPenIcon,
   FileCodeIcon,
   PenNewSquareIcon,
+  MenuDotsIcon,
+  UsersGroupRoundedIcon,
+  WidgetIcon,
+  CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./plannerDrawer.css";
 
@@ -63,7 +67,13 @@ export function PlannerDrawer({
   );
   const dock = reference && wideScreen;
 
-  const lastTool = useRef("");
+  const lastTool = useRef<{ id: string; top: number }>();
+  const content = useRef<HTMLDivElement>(null);
+  const previousTitle = useRef(title);
+  const returning = useRef(false);
+  const Mark =
+    drawerIcons[title] ??
+    (title.startsWith("هدف ") ? TargetIcon : PenNewSquareIcon);
   const leave = useRef<Animation>();
   useLayoutEffect(() => {
     const trigger = document.activeElement;
@@ -113,33 +123,53 @@ export function PlannerDrawer({
     const el = ref.current!;
     leave.current?.cancel();
     leave.current = undefined;
-    el.scrollTop = 0;
-    const previous = Array.from(
-      el.querySelectorAll<HTMLButtonElement>("[data-tool]"),
-    ).find((b) => b.dataset.tool === lastTool.current);
+    delete el.dataset.leaving;
+    const body = content.current!;
+    if (previousTitle.current !== title) {
+      body.dataset.direction = returning.current ? "back" : "forward";
+      previousTitle.current = title;
+    }
+    const saved = returning.current ? lastTool.current : undefined;
+    const previous =
+      saved &&
+      Array.from(
+        body.querySelectorAll<HTMLButtonElement>("[data-tool]:enabled"),
+      ).find((b) => b.dataset.tool === saved.id);
+    returning.current = false;
+    body.scrollTop = previous && saved ? saved.top : 0;
     const target =
       previous ||
       (matchMedia("(pointer:fine)").matches &&
         el.querySelector<HTMLInputElement>(".toolSearch input")) ||
       el.querySelector<HTMLElement>("h2");
     target?.focus({ preventScroll: true });
-    previous?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (previous) {
+      const row = previous.getBoundingClientRect();
+      const bounds = body.getBoundingClientRect();
+      if (row.top < bounds.top + 70 || row.bottom > bounds.bottom)
+        previous.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
   }, [title]);
   function dismiss(action: () => void) {
     const el = ref.current;
     if (!el || leave.current) return;
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || !el.animate)
       return action();
+    const position = getComputedStyle(el).transform;
+    el.dataset.leaving = "";
     const motion = el.animate(
-      [{ transform: "translateX(0)" }, { transform: "translateX(-104%)" }],
-      { duration: 160, easing: "ease-in", fill: "forwards" },
+      [{ transform: position }, { transform: "translateX(-104%)" }],
+      { duration: 185, easing: "cubic-bezier(.4,0,.7,.3)", fill: "forwards" },
     );
     leave.current = motion;
     motion.onfinish = action;
   }
   function escape() {
-    if (back) back();
-    else dismiss(close);
+    if (leave.current) return;
+    if (back) {
+      returning.current = true;
+      back();
+    } else dismiss(close);
   }
   useLayoutEffect(() => {
     // Native dialogs handle Escape on narrow screens. A dock also needs
@@ -201,22 +231,30 @@ export function PlannerDrawer({
         const item = (e.target as HTMLElement).closest<HTMLElement>(
           "[data-tool]",
         );
-        if (item) lastTool.current = item.dataset.tool || "";
+        if (item?.dataset.tool && content.current)
+          lastTool.current = {
+            id: item.dataset.tool,
+            top: content.current.scrollTop,
+          };
         if (e.target !== ref.current) return;
         const rect = e.currentTarget.getBoundingClientRect();
         if (e.clientX > rect.right || e.clientX < rect.left) dismiss(close);
       }}
     >
       <div className="drawerHead sheetTitle">
-        {back && (
+        {back ? (
           <button
             className="icon"
             title="بازگشت"
             aria-label="بازگشت"
-            onClick={back}
+            onClick={escape}
           >
             <AltArrowRightIcon />
           </button>
+        ) : (
+          <span className="drawerMark" aria-hidden="true">
+            <Mark />
+          </span>
         )}
         <div>
           <h2 tabIndex={-1}>{title}</h2>
@@ -225,7 +263,7 @@ export function PlannerDrawer({
         <button
           className="icon"
           aria-label="بستن"
-          title="بستن (Esc)"
+          title={back ? "بستن" : "بستن (Esc)"}
           onClick={() => dismiss(close)}
         >
           <CloseIcon />
@@ -233,6 +271,7 @@ export function PlannerDrawer({
       </div>
       <div
         key={title}
+        ref={content}
         className={compact ? "sheetBody" : "drawerContent stack"}
       >
         {children}
@@ -306,12 +345,104 @@ const groups = [
     ],
   },
 ] as const;
-const normalize = (text: string) =>
+const drawerIcons: Record<string, typeof WidgetIcon> = {
+  ...Object.fromEntries(
+    groups.flatMap((group) => group.rows.map(([name, , Icon]) => [name, Icon])),
+  ),
+  ابزارها: WidgetIcon,
+  دانش‌آموزان: UsersGroupRoundedIcon,
+  "انتخاب روز": CalendarIcon,
+  "انتشار برنامه": CheckCircleIcon,
+  "عملیات بیشتر": MenuDotsIcon,
+  "گزینه‌های برنامه": MenuDotsIcon,
+};
+
+export const normalizeSearch = (text: string) =>
   text
     .toLowerCase()
     .replace(/ي/g, "ی")
     .replace(/ك/g, "ک")
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .replace(/[\s‌]/g, "");
+
+export function DrawerSearch({
+  label,
+  placeholder,
+  query,
+  search,
+}: {
+  label: string;
+  placeholder: string;
+  query: string;
+  search: (value: string) => void;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+  function update(value: string) {
+    const body = field.current?.closest(".drawerContent,.sheetBody");
+    if (body) body.scrollTop = 0;
+    search(value);
+  }
+  return (
+    <div className="toolSearch">
+      <MagnifierIcon aria-hidden="true" />
+      <input
+        ref={field}
+        type="search"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={placeholder}
+        value={query}
+        onChange={(e) => update(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Escape" && query) {
+            e.preventDefault();
+            e.stopPropagation();
+            update("");
+          } else if (e.key === "Enter" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const first = e.currentTarget
+              .closest("dialog")
+              ?.querySelector<HTMLButtonElement>("button[data-tool]:enabled");
+            if (e.key === "Enter") first?.click();
+            else first?.focus();
+          }
+        }}
+      />
+      {query && (
+        <button
+          type="button"
+          className="clearSearch"
+          aria-label="پاک کردن جست‌وجو"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            update("");
+            field.current?.focus();
+          }}
+        >
+          <CloseIcon aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+export function SearchEmpty({
+  children,
+  reset,
+}: {
+  children: ReactNode;
+  reset: () => void;
+}) {
+  return (
+    <div className="searchEmpty" role="status">
+      <MagnifierIcon aria-hidden="true" />
+      <p>{children}</p>
+      <button onClick={reset}>پاک کردن فیلتر</button>
+    </div>
+  );
+}
+
 export function ToolIndex({
   parts,
   query,
@@ -325,7 +456,7 @@ export function ToolIndex({
   choose: (id: string) => void;
   blocked: boolean;
 }) {
-  const term = normalize(query);
+  const term = normalizeSearch(query);
   const matches = groups.map(({ heading, rows }) => ({
     heading,
     rows: rows.filter(
@@ -334,32 +465,17 @@ export function ToolIndex({
           ? parts || !!term
           : kind === "empty"
             ? !parts
-            : true) && normalize(heading + title + desc).includes(term),
+            : true) && normalizeSearch(heading + title + desc).includes(term),
     ),
   }));
   return (
     <>
-      <div className="toolSearch">
-        <MagnifierIcon />
-        <input
-          type="search"
-          aria-label="جست‌وجوی ابزارها"
-          placeholder="جست‌وجوی ابزارها…"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
-            if (e.key === "Enter" || e.key === "ArrowDown") {
-              e.preventDefault();
-              const first = e.currentTarget
-                .closest("dialog")
-                ?.querySelector<HTMLButtonElement>("button[data-tool]:enabled");
-              if (e.key === "Enter") first?.click();
-              else first?.focus();
-            }
-          }}
-        />
-      </div>
+      <DrawerSearch
+        label="جست‌وجوی ابزارها"
+        placeholder="جست‌وجوی ابزارها…"
+        query={query}
+        search={search}
+      />
       {matches.map(
         ({ heading, rows }) =>
           rows.length > 0 && (
@@ -396,10 +512,9 @@ export function ToolIndex({
           ),
       )}
       {!matches.some((g) => g.rows.length) && (
-        <div role="status">
-          <p>ابزاری با این نام پیدا نشد.</p>
-          <button onClick={() => search("")}>نمایش همهٔ ابزارها</button>
-        </div>
+        <SearchEmpty reset={() => search("")}>
+          ابزاری با این نام پیدا نشد.
+        </SearchEmpty>
       )}
     </>
   );
