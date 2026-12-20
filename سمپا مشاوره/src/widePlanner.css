@@ -69,26 +69,6 @@
     padding: 14px 20px;
     border-top: 1px solid var(--line);
   }
-  .desk .planStudio .goalDesk .weekRail button {
-    align-content: center;
-    justify-items: center;
-    grid-template-columns: auto auto;
-    gap: 0 6px;
-    justify-content: center;
-    min-height: 60px;
-  }
-  .desk .planStudio .weekRail small {
-    grid-column: 1/-1;
-  }
-  .desk .planStudio .weekRail b {
-    font-size: 1rem;
-  }
-  .desk .planStudio .weekTools {
-    padding: 6px 12px;
-  }
-  .desk .planStudio .goalDesk .weekTools button {
-    padding-inline: 7px;
-  }
   .desk .planStudio .goalDesk {
     min-width: 0;
   }
@@ -113,17 +93,6 @@
     padding: 9px 2px;
     white-space: normal;
   }
-  .desk .planStudio .goalDesk .weekRail button {
-    grid-template-columns: 1fr;
-    gap: 0;
-    line-height: 1.45;
-  }
-  .desk .planStudio .weekRail {
-    padding: 0 8px 8px;
-  }
-  .desk .planStudio .goalDesk .weekRail button small {
-    font-size: 0.75rem;
-  }
 }
 @container coach (width > 0px) {
   .desk .planStudio:not(.compactPlanner) .goalDesk {
@@ -143,31 +112,6 @@
     top: 92px;
     border-inline-start: 1px solid var(--line);
     padding: 6px 0 12px;
-  }
-  .desk .planStudio:not(.compactPlanner) .weekTools {
-    justify-content: center;
-    gap: 4px;
-    padding: 4px;
-  }
-  .desk .planStudio:not(.compactPlanner) .weekRail {
-    grid-template-columns: 1fr;
-    gap: 4px;
-    padding: 10px;
-    border: none;
-  }
-  .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button {
-    grid-template-columns: 28px 1fr auto;
-    min-height: 48px;
-    padding: 6px 10px;
-    justify-items: start;
-  }
-  .desk .planStudio:not(.compactPlanner) .weekRail b {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: center;
-  }
-  .desk .planStudio:not(.compactPlanner) .weekRail small {
-    grid-column: 3;
   }
 }
 @media screen and (max-height: 650px) {
@@ -284,13 +228,5 @@
 @container coach (width < 1050px) {
   .desk .planStudio:not(.compactPlanner) .goalDesk {
     grid-template-columns: minmax(0, 1fr) 156px;
-  }
-  .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button {
-    grid-template-columns: 24px 1fr;
-    gap: 0 4px;
-    padding: 5px;
-  }
-  .desk .planStudio:not(.compactPlanner) .goalDesk .weekRail button small {
-    grid-column: 2;
   }
 }

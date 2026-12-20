@@ -31,7 +31,7 @@
   }
 }
 @media (max-width: 1119px), (max-width: 1366px) and (pointer: coarse) {
-  .desk .phoneDate button strong + svg {
+  .desk .phoneDate .datePicker > svg {
     width: 16px;
     height: 16px;
     flex: none;
@@ -47,46 +47,6 @@
     padding: 4px;
     gap: 4px;
     font-size: 0.96rem;
-  }
-  .desk .planStudio .goalDesk .weekRail {
-    gap: 0;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    padding: 0 6px 12px;
-  }
-  .desk .planStudio .goalDesk .weekRail button {
-    min-width: 0;
-    min-height: 62px;
-    padding: 3px 0;
-    justify-items: center;
-    grid-template-rows: 20px auto 7px;
-    line-height: 1.4;
-    border-radius: 12px;
-  }
-  .desk .planStudio .weekRail button span::first-letter {
-    font-size: 0.85rem;
-  }
-  .desk .planStudio .weekRail button:not([aria-pressed="true"]) span {
-    color: var(--muted);
-  }
-  .desk .planStudio .weekRail b {
-    font-size: 1.04rem;
-  }
-  .weekRail i {
-    align-self: center;
-    border-radius: 50%;
-    width: 5px;
-    height: 5px;
-  }
-  .weekRail i.filled {
-    background: var(--violet);
-  }
-  .weekRail [aria-pressed="true"] i.filled {
-    background: var(--lime);
-  }
-  .weekRail i.holiday {
-    background: currentColor;
-    width: 10px;
-    height: 2px;
   }
   .phoneWarning {
     display: block;
@@ -239,17 +199,6 @@ body .phoneSheet button,
   color: var(--alert);
   background: transparent;
 }
-.phoneSheet .weekTools {
-  display: grid;
-  padding: 0;
-  gap: 4px;
-}
-.phoneSheet .weekTools > div {
-  display: flex;
-  justify-content: space-around;
-  gap: 2px;
-}
-.phoneSheet .phoneWeek,
 .phoneSheet .dayActions > b {
   display: none;
 }
@@ -295,22 +244,6 @@ body .phoneSheet button,
 @media (min-width: 761px) {
   .desk .compactPlanner .phoneDate {
     padding: 7px 16px 3px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail {
-    gap: 6px;
-    padding: 0 14px 14px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail button {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 24px 26px 8px;
-    gap: 0;
-    min-height: 70px;
-    font-size: 0.87rem;
-    border-radius: 14px;
-    line-height: 1.5;
-  }
-  .desk .planStudio.compactPlanner .weekRail button b {
-    font-size: 1.08rem;
   }
   .desk .compactPlanner .goalDesk.singleDay .planDay {
     background: var(--card);
@@ -368,20 +301,6 @@ body .phoneSheet button,
 .phoneSheet .menuOutput button {
   width: 100%;
 }
-.phoneSheet .weekTools .shiftWeek {
-  order: 2;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--line);
-  padding-block: 12px;
-}
-.shiftWeek small {
-  flex: 0 0 100%;
-  text-align: center;
-}
-.phoneSheet .weekTools > div:not(.shiftWeek) button {
-  justify-content: center;
-  flex: 1;
-}
 
 /* Keep both writing rows reachable even with Safari’s controls expanded. */
 @media screen and (min-width: 360px) and (max-width: 480px) {
@@ -400,13 +319,6 @@ body .phoneSheet button,
   }
   .desk.mentorDesk .planStudio.compactPlanner .goalDesk .phoneDate {
     padding-block: 2px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail {
-    padding: 0 5px 8px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail button {
-    min-height: 58px;
-    padding-inline: 0;
   }
   .desk .planStudio .goalDesk .goalEntry {
     padding: 3px 0;
@@ -448,16 +360,5 @@ body .phoneSheet button,
   }
   .desk.mentorDesk .planStudio.compactPlanner .goalDesk .phoneDate {
     padding-block: 2px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail {
-    gap: 2px;
-    padding-block: 0 6px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail button {
-    min-height: 48px;
-    padding-block: 3px;
-  }
-  .desk .planStudio.compactPlanner .goalDesk .weekRail button span {
-    font-size: 0.79rem;
   }
 }

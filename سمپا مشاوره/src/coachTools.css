@@ -127,9 +127,6 @@
   .desk .planStudio .planDay {
     scroll-margin-bottom: 110px;
   }
-  .desk .planStudio .weekRail button small {
-    font-size: 0.72rem;
-  }
 }
 @media (max-height: 550px) {
   .desk .goalDesk .multiGoals {
@@ -148,33 +145,10 @@
     }
   }
 }
-.phoneWeek,
 .desk .planStudio .singleDay .dayLabel {
   display: none;
 }
 @media (max-width: 760px) {
-  .desk .planStudio .weekTools > div:nth-child(2) {
-    display: none;
-  }
-  .desk .planStudio .weekTools {
-    justify-content: space-between;
-    padding-inline: 6px;
-    gap: 0;
-  }
-  .desk .planStudio .weekTools button {
-    padding-inline: 3px;
-    min-width: 36px;
-    font-size: 0.81rem;
-  }
-  .desk .planStudio .phoneWeek {
-    display: block;
-    width: auto;
-    max-width: 100%;
-    padding: 5px;
-    border-radius: 8px;
-    min-height: 44px;
-    font-size: 0.8rem;
-  }
   .desk .planStudio .singleDay .planDay {
     box-shadow: none;
     background: var(--card);
@@ -192,9 +166,6 @@
   }
   .desk .planStudio .goalHeading h3 {
     font-size: 1rem;
-  }
-  .planStudio .weekRail {
-    padding-bottom: 2px;
   }
   .desk .planStudio .planDay .goalEntry textarea {
     scroll-margin-block: 150px;

@@ -24,6 +24,7 @@ import {
   ListCheckIcon,
   CalendarIcon,
   CalendarDateIcon,
+  CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 const months =
   "فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند".split(
@@ -66,8 +67,9 @@ export function Goals({
   const base = day >= 7 ? 7 : 0,
     days = Array.from({ length: 7 }, (_, i) => base + i),
     date = (i: number) => when(p.startDate, i);
-  const [weekOpen, setWeekOpen] = useState(false);
-  const [calendar, setCalendar] = useState(false);
+  // Browsing another week must not move the editor or change a draft.
+  const [calendar, setCalendar] = useState<number | null>(null);
+  const dayTitle = date(day).caption.split(" ")[0] + " " + stamp(date(day));
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
   const [displaySingle, toggle] = useState<boolean>();
@@ -97,8 +99,7 @@ export function Goals({
   }, [p, base, day, single]);
   function jump(d: number, index = -1) {
     if (!compact && desktopMenu) closeMenu();
-    setCalendar(false);
-    setWeekOpen(false);
+    setCalendar(null);
     select(d);
     show("");
     requestAnimationFrame(() => {
@@ -136,75 +137,33 @@ export function Goals({
         .join("، ") || "خالی"
     );
   }
-  const weekTools = (
-    <div className="weekTools">
-      <div className="shiftWeek">
-        <small>تغییر تاریخ شروع کل برنامه</small>
-        <button
-          title="انتقال برنامه به هفته قبل"
-          aria-label="انتقال برنامه به هفته قبل"
-          onClick={() =>
-            change((x) => {
-              x.startDate = saturday(date(-7));
-            })
-          }
-        >
-          <AltArrowRightIcon />
-        </button>
-        <button
-          title="تنظیم تاریخ شروع"
-          onClick={() => {
-            setCalendar(false);
-            setWeekOpen(false);
-            settings();
-          }}
-        >
-          {stamp(date(base))} تا {stamp(date(base + 6))}
-        </button>
-        <button
-          title="انتقال برنامه به هفته بعد"
-          aria-label="انتقال برنامه به هفته بعد"
-          onClick={() =>
-            change((x) => {
-              x.startDate = saturday(date(7));
-            })
-          }
-        >
-          <AltArrowLeftIcon />
-        </button>
-      </div>
-      <div>
-        <button aria-pressed={!base} onClick={() => jump(0)}>
-          هفته اول
-        </button>
-        <button
-          aria-pressed={!!base}
-          onClick={() => {
-            if (
-              p.weeksCount === 1 &&
-              !change((x) => {
-                x.weeksCount = 2;
-              })
-            )
-              return;
-            jump(7);
-          }}
-        >
-          {p.weeksCount === 1 ? "＋ " : ""}هفته دوم
-        </button>
-      </div>
-      {serial(p.startDate) !== serial(saturday(p.startDate)) && (
-        <button
-          onClick={() =>
-            change((x) => {
-              x.startDate = saturday(x.startDate);
-            })
-          }
-        >
-          شروع از شنبه
-        </button>
-      )}
-    </div>
+  function chooseDay(d: number) {
+    if (
+      d >= 7 &&
+      p.weeksCount === 1 &&
+      !change((x) => {
+        x.weeksCount = 2;
+      })
+    ) {
+      setCalendar(null);
+      return;
+    }
+    jump(d);
+  }
+  const dateButton = (
+    <button
+      className={compact ? "datePicker" : "weekPicker"}
+      aria-haspopup="dialog"
+      aria-expanded={calendar !== null}
+      aria-label={"انتخاب روز، " + dayTitle}
+      onClick={() => setCalendar(base)}
+    >
+      <span>
+        <strong>{dayTitle}</strong>
+        {!compact && <small>{base ? "هفته دوم" : "هفته اول"}</small>}
+      </span>
+      <AltArrowDownIcon aria-hidden="true" />
+    </button>
   );
   const dayActions = (
     <div className="goalActions dayActions">
@@ -228,7 +187,7 @@ export function Goals({
       <button
         onClick={() =>
           change((x) => {
-            setCalendar(false);
+            setCalendar(null);
             x.blocked = x.blocked.includes(day)
               ? x.blocked.filter((t) => t !== day)
               : [...x.blocked, day];
@@ -286,14 +245,7 @@ export function Goals({
       <div className="calendarPanel">
         {compact ? (
           <div className="phoneDate">
-            <button aria-haspopup="dialog" onClick={() => setCalendar(true)}>
-              <strong>
-                {single
-                  ? date(day).caption.split(" ")[0] + " " + stamp(date(day))
-                  : stamp(date(base)) + " تا " + stamp(date(base + 6))}
-              </strong>
-              <AltArrowDownIcon />
-            </button>
+            {dateButton}
             <button
               className="goalView"
               onClick={() => toggle(!single)}
@@ -306,77 +258,129 @@ export function Goals({
             {editHistory}
           </div>
         ) : (
-          <>
-            <button
-              className="weekPicker"
-              aria-haspopup="dialog"
-              aria-expanded={weekOpen}
-              onClick={() => setWeekOpen(true)}
-            >
-              <span>
-                <strong>{base ? "هفته دوم" : "هفته اول"}</strong>
-                <small>
-                  {stamp(date(base))} تا {stamp(date(base + 6))}
-                </small>
-              </span>
-              <AltArrowDownIcon />
-            </button>
-            {weekOpen && (
-              <Sheet title="انتخاب هفته" close={() => setWeekOpen(false)}>
-                {weekTools}
-              </Sheet>
-            )}
-          </>
+          dateButton
         )}
-        {compact && calendar && (
-          <Sheet title="روز و هفته" close={() => setCalendar(false)}>
-            {weekTools}
-            <button
-              onClick={() => {
-                setCalendar(false);
-                start();
-              }}
+        {calendar !== null && (
+          <Sheet title="انتخاب روز" close={() => setCalendar(null)}>
+            <div className="dateWeeks" role="group" aria-label="انتخاب هفته">
+              <button
+                aria-pressed={calendar === 0}
+                onClick={() => setCalendar(0)}
+              >
+                هفته اول
+              </button>
+              <button
+                aria-pressed={calendar === 7}
+                onClick={() => setCalendar(7)}
+              >
+                {p.weeksCount === 1 && <span aria-hidden="true">＋</span>}
+                هفته دوم
+              </button>
+            </div>
+            {calendar === 7 && p.weeksCount === 1 && (
+              <small className="newWeekNote" role="status">
+                با انتخاب روز، هفتهٔ دوم به برنامه اضافه می‌شه.
+              </small>
+            )}
+            <div
+              className="dateDays"
+              role="group"
+              aria-label={calendar ? "روزهای هفته دوم" : "روزهای هفته اول"}
             >
-              {p.parts.length ? "ویرایش پارت‌ها" : "افزودن پارت‌بندی"}
-            </button>
-            <h3>عملیات {date(day).caption}</h3>
-            {dayActions}
+              {Array.from({ length: 7 }, (_, i) => {
+                const d = calendar + i;
+                const current = date(d);
+                return (
+                  <button
+                    key={d}
+                    aria-pressed={day === d}
+                    onClick={() => chooseDay(d)}
+                  >
+                    <strong>{current.caption.split(" ")[0]}</strong>
+                    <span>{stamp(current)}</span>
+                    <small>{status(d)}</small>
+                    {day === d && <CheckCircleIcon aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+            {compact && calendar === base && (
+              <details className="dateOptions">
+                <summary>
+                  عملیات {dayTitle}
+                  <AltArrowDownIcon aria-hidden="true" />
+                </summary>
+                {dayActions}
+              </details>
+            )}
+            {compact && (
+              <button
+                className="dateParts"
+                onClick={() => {
+                  setCalendar(null);
+                  start();
+                }}
+              >
+                {p.parts.length ? "ویرایش پارت‌ها" : "افزودن پارت‌بندی"}
+                <AltArrowLeftIcon aria-hidden="true" />
+              </button>
+            )}
+            <details className="dateOptions">
+              <summary>
+                تغییر تاریخ شروع کل برنامه
+                <AltArrowDownIcon aria-hidden="true" />
+              </summary>
+              <div className="shiftWeek">
+                <button
+                  title="انتقال برنامه به هفته قبل"
+                  aria-label="انتقال برنامه به هفته قبل"
+                  onClick={() =>
+                    change((x) => {
+                      x.startDate = saturday(date(-7));
+                    })
+                  }
+                >
+                  <AltArrowRightIcon />
+                </button>
+                <button
+                  title="تنظیم تاریخ شروع"
+                  onClick={() => {
+                    setCalendar(null);
+                    settings();
+                  }}
+                >
+                  {stamp(date(0))} تا {stamp(date(p.weeksCount * 7 - 1))}
+                </button>
+                <button
+                  title="انتقال برنامه به هفته بعد"
+                  aria-label="انتقال برنامه به هفته بعد"
+                  onClick={() =>
+                    change((x) => {
+                      x.startDate = saturday(date(7));
+                    })
+                  }
+                >
+                  <AltArrowLeftIcon />
+                </button>
+              </div>
+              {serial(p.startDate) !== serial(saturday(p.startDate)) && (
+                <button
+                  onClick={() =>
+                    change((x) => {
+                      x.startDate = saturday(x.startDate);
+                    })
+                  }
+                >
+                  شروع از شنبه
+                </button>
+              )}
+            </details>
           </Sheet>
         )}
-        <div className="weekRail">
-          {days.map((d) => (
-            <button
-              key={d}
-              title={status(d)}
-              aria-label={date(d).caption + "، " + status(d)}
-              aria-pressed={day === d}
-              onClick={() => jump(d)}
-            >
-              <span>{date(d).caption.split(" ")[0]}</span>
-              <b>{fa(date(d).day)}</b>
-              {compact ? (
-                <i
-                  aria-hidden="true"
-                  className={
-                    p.blocked.includes(d)
-                      ? "holiday"
-                      : status(d) === "خالی"
-                        ? "empty"
-                        : "filled"
-                  }
-                />
-              ) : (
-                <small>{status(d)}</small>
-              )}
-            </button>
-          ))}
-        </div>
         {!compact && (
           <>
             <div className="railTotals dayTotals">
-              <strong>
-                {date(day).caption.split(" ")[0]} · {stamp(date(day))}
-              </strong>
+              <strong>جمع روز</strong>
               {p.blocked.includes(day) ? (
                 <span>تعطیل</span>
               ) : (

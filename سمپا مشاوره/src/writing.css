@@ -61,26 +61,9 @@
   font-size: 0.86rem;
   margin: 0;
 }
-.desk .planStudio .goalDesk .weekRail button[aria-pressed="true"] {
-  background: var(--brand);
-  color: white;
-}
-.desk .planStudio .goalDesk .weekRail button[aria-pressed="true"] b {
-  color: var(--lime);
-}
 .desk .planStudio:not(.compactPlanner) .calendarPanel {
   padding-top: 12px;
   top: 14px;
-}
-.desk .planStudio:not(.compactPlanner) .calendarPanel .weekRail button {
-  gap: 4px 10px;
-  border-radius: 12px;
-}
-.desk .planStudio:not(.compactPlanner) .calendarPanel .weekRail b {
-  font-size: 1.08rem;
-}
-.desk .planStudio:not(.compactPlanner) .calendarPanel .weekRail span {
-  font-size: 0.87rem;
 }
 .desk .planStudio:not(.compactPlanner) .goalDesk .weekPicker {
   padding: 10px 12px;
@@ -131,13 +114,6 @@
   margin-inline-start: auto;
   color: var(--accent);
   font-size: 0.83rem;
-}
-.desk .compactPlanner .goalDesk .weekRail button {
-  border-radius: 13px;
-}
-.desk .compactPlanner .goalDesk .weekRail button span,
-.desk .compactPlanner .goalDesk .weekRail button span::first-letter {
-  font-size: clamp(0.65rem, 2.95cqw, 0.83rem);
 }
 .desk .planStudio .goalDesk .goalDigest {
   display: flex;
@@ -513,11 +489,6 @@ body
 .planCommands .goalMenu details summary:after {
   margin-inline-start: auto;
 }
-
-.desk .compactPlanner .goalDesk .weekRail button span {
-  white-space: nowrap;
-  letter-spacing: normal;
-}
 .desk
   .planStudio.compactPlanner
   .studioGrid.daily
@@ -540,10 +511,6 @@ body
   display: block;
 }
 @container writer (width < 330px) {
-  .desk .compactPlanner .goalDesk .weekRail button span,
-  .desk .compactPlanner .goalDesk .weekRail button span::first-letter {
-    font-size: 0.61rem;
-  }
   .desk .planStudio.compactPlanner .studioControls {
     gap: 0;
     padding: 6px 5px;
@@ -563,4 +530,127 @@ body
   .desk .goalEntry .multiCheck input[type="checkbox"] {
     appearance: auto;
   }
+}
+
+/* The date opens a single picker for both the day and week views. */
+.desk .planStudio .goalDesk .phoneDate {
+  border-bottom: 1px solid var(--line);
+}
+/* Let the drawer perform the slide once, without shifting its list sideways. */
+.phoneSheet .sheetBody:has(.dateDays) {
+  animation: none;
+}
+.phoneSheet:has(.dateDays) .drawerHead .icon {
+  justify-content: center;
+}
+.phoneSheet .dateWeeks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  margin: 4px 0;
+  background: var(--bg);
+  border-radius: 14px;
+}
+.phoneSheet .dateWeeks button {
+  /* Keep the tap targets stable when switching weeks rapidly in WebKit. */
+  transition: none;
+  transform: none;
+  filter: none;
+  min-height: 44px;
+  padding: 6px;
+  justify-content: center;
+  font-weight: 700;
+  gap: 4px;
+  color: var(--muted);
+}
+.phoneSheet .dateWeeks button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 5px #32144917;
+}
+.phoneSheet .newWeekNote {
+  padding: 4px 8px;
+  color: var(--muted);
+}
+.phoneSheet .dateDays {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.phoneSheet .dateDays button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(5em, 1fr) minmax(4em, 1fr) minmax(0, 1.4fr) 20px;
+  gap: 6px;
+  min-height: 50px;
+  padding: 8px 12px;
+  line-height: 1.6;
+  white-space: normal;
+  transform: none;
+}
+.phoneSheet .dateDays span,
+.phoneSheet .dateDays small {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.phoneSheet .dateDays small {
+  text-align: end;
+  font-size: 0.8rem;
+}
+.phoneSheet .dateDays button[aria-pressed="true"] {
+  background: #39224b;
+  color: white;
+  border-radius: 13px;
+}
+.phoneSheet .dateDays [aria-pressed="true"] small {
+  color: inherit;
+}
+.phoneSheet .dateDays [aria-pressed="true"] :is(svg, span) {
+  color: var(--lime);
+}
+.phoneSheet .dateOptions {
+  padding: 0;
+}
+.phoneSheet .dateOptions[open] {
+  padding-bottom: 10px;
+}
+.phoneSheet .dateOptions summary,
+.phoneSheet .dateParts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 10px 12px;
+  font: 600 0.94rem/1.7 Vazir;
+  cursor: pointer;
+}
+.phoneSheet .dateParts {
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.phoneSheet .dateOptions summary::-webkit-details-marker {
+  display: none;
+}
+.phoneSheet .dateOptions summary svg,
+.phoneSheet .dateParts svg {
+  color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.phoneSheet .dateOptions[open] summary svg {
+  transform: rotate(180deg);
+}
+.phoneSheet .shiftWeek {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.phoneSheet .shiftWeek button {
+  justify-content: center;
+  text-align: center;
+  padding-inline: 8px;
+  min-width: 44px;
+  white-space: normal;
 }
