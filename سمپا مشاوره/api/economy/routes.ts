@@ -21,7 +21,8 @@ import {
 } from "./store";
 import { configOps, setup } from "./setup";
 import { workOps, work } from "./work";
-import { finance, financeOps, preview } from "./finance";
+import { finance, financeOps, preview, available } from "./finance";
+import { min } from "../../economy/math";
 import { wire } from "./ledger";
 
 export const economy = Router();
@@ -209,7 +210,15 @@ economy.get(
             estimates,
             tasks,
             costs,
-            statements,
+            statements: statements.map((st) => ({
+              ...st,
+              cashActivity: String(
+                min(
+                  available(st),
+                  BigInt(st.activity) - BigInt(st.converted) - BigInt(st.held),
+                ),
+              ),
+            })),
             payments,
             disputes,
             audit,

@@ -245,3 +245,31 @@
     font-size: 0.8rem;
   }
 }
+.ecoCycle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  border-block: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.ecoCycle > div {
+  padding: 10px 0;
+}
+.ecoCycle strong {
+  font:
+    normal 1.24rem Hasti,
+    Vazir;
+  color: var(--accent);
+}
+.ecoChart {
+  padding-block: 20px;
+}
+.eco .ecoChart > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 14px auto;
+  color: var(--accent);
+}
+.ecoChart .ecoActions {
+  justify-content: space-between;
+}

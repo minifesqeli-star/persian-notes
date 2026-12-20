@@ -163,7 +163,9 @@ export function Dialog({
     fail("");
     try {
       await api("economy/" + a.op, {
-        input: draft.input,
+        input: draft.quote
+          ? { ...draft.input, quote: draft.quote.quote }
+          : draft.input,
         reason: draft.reason,
         nonce: draft.nonce,
       });
@@ -344,6 +346,8 @@ export default function Economy() {
     "نمای کلی",
     ...(d.flags.v1 ? ["فعالیت‌ها", "هزینه‌ها", "صورت‌حساب", "نرخ‌نامه"] : []),
     ...(can("read") && d.flags.v1 ? ["دوره‌ها"] : []),
+    ...(d.scm?.wallet ? ["کیف پول"] : []),
+    ...(d.scm ? ["خزانه"] : []),
     ...(can("audit") ? ["حسابرسی"] : []),
   ];
   const button = (
@@ -1085,6 +1089,9 @@ export default function Economy() {
             ))}
           </>
         )}
+        {d.scm && (section("خزانه") || section("کیف پول")) && (
+          <CoinDesk personal={section("کیف پول")} d={d} open={open} />
+        )}
         {section("حسابرسی") && (
           <>
             <details>
@@ -1137,5 +1144,444 @@ function eventName(e: string) {
         "reconcile.failed": "مغایرت مالی ثبت شد",
       } as Record<string, string>
     )[e] || e
+  );
+}
+const eventTitle: Record<string, string> = {
+  genesis: "راه‌اندازی خزانه",
+  reserve: "تزریق پشتوانه",
+  conversion: "تبدیل حق‌الزحمه",
+  redemption: "بازخرید",
+};
+function HistoryChart({ prices }: { prices: Data[] }) {
+  const [days, range] = useState(30),
+    [key, show] = useState("price");
+  const history = prices
+    .filter(
+      (r) =>
+        (!days || Date.parse(r.at) >= Date.now() - days * 86400000) &&
+        (key !== "price" || r.price),
+    )
+    .reverse();
+  const values = history.map((r) =>
+    Number(key === "price" ? r.price.value : r.cash),
+  );
+  const peak = Math.max(1, ...values);
+  const start = Date.parse(history[0]?.at),
+    span = Date.parse(history.at(-1)?.at) - start;
+  const points = values.map((v, i) => [
+    span ? 6 + ((Date.parse(history[i].at) - start) * 588) / span : 300,
+    132 - (120 * v) / peak,
+  ]);
+  return (
+    <div className="ecoChart">
+      <div className="ecoActions">
+        <select
+          aria-label="شاخص نمودار"
+          value={key}
+          onChange={(e) => show(e.target.value)}
+        >
+          <option value="price">ارزش بازخرید</option>
+          <option value="cash">پشتوانهٔ نقدی</option>
+        </select>
+        <select
+          aria-label="بازه نمودار"
+          value={days}
+          onChange={(e) => range(+e.target.value)}
+        >
+          {[7, 30, 90, 365, 0].map((n) => (
+            <option key={n} value={n}>
+              {n === 365 ? "یک سال" : n ? money(n) + " روز" : "همه"}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!values.length ? (
+        <Empty>برای این بازه سابقه‌ای وجود ندارد.</Empty>
+      ) : (
+        <>
+          <svg
+            viewBox="0 0 600 145"
+            role="img"
+            aria-label="روند مقادیر تأییدشده، شرح زیر نمودار"
+          >
+            <path d="M6 132H594M6 72H594M6 12H594" stroke="var(--line)" />
+            <polyline
+              strokeWidth="3"
+              stroke="var(--accent)"
+              fill="none"
+              points={points.map((p) => p.join(",")).join(" ")}
+            />
+            {points.map(([x, y], i) => (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r={i === points.length - 1 || points.length < 20 ? 5 : 1}
+                fill="var(--action)"
+              >
+                <title>
+                  {dt(history[i].at) + " · " + money(values[i]) + " تومان"}
+                </title>
+              </circle>
+            ))}
+          </svg>
+          <div className="ecoSplit">
+            <small>
+              {dt(history[0].at)} · {money(values[0])}
+            </small>
+            <small>
+              {dt(history.at(-1)!.at)} · {money(values.at(-1))} تومان
+            </small>
+          </div>
+        </>
+      )}
+      <details>
+        <summary>سوابق تغییر ارزش</summary>
+        {history
+          .slice()
+          .reverse()
+          .map((r) => (
+            <Line
+              key={r._id}
+              title={dt(r.at) + " · " + eventTitle[r.kind]}
+              sub={
+                "پشتوانه " +
+                money(r.cash) +
+                " · آزادسازی " +
+                fixed(r.released) +
+                " · بازخرید " +
+                fixed(r.redeemed)
+              }
+              value={money(r.price?.value) + " تومان"}
+            />
+          ))}
+      </details>
+    </div>
+  );
+}
+function CoinDesk({
+  d,
+  open,
+  personal,
+}: {
+  d: Data;
+  open: Open;
+  personal: boolean;
+}) {
+  const can = (s: string) => d.perms.includes(s);
+  const {
+    v,
+    wallet: w,
+    requests,
+    prices,
+    price,
+    configured,
+    free,
+    committed,
+  } = d.scm;
+  const statement = d.statements.find((s: Data) => s.member === d.uid);
+  const action = (
+    title: string,
+    op: string,
+    id: string,
+    context: string,
+    fields: Field[] = [],
+  ) => (
+    <button
+      onClick={() =>
+        open({
+          title,
+          op: "scm." + op,
+          fields,
+          context,
+          prepare: (fields) => ({ id, ...fields }),
+        })
+      }
+    >
+      {title}
+    </button>
+  );
+  const percent: Field = ["percent", "درصد تبدیل از ماندهٔ حق‌الزحمه", "number"];
+  const consent: Field = [
+    "consent",
+    "رضایت عضو",
+    [["yes", "با اختیار خودم درخواست را ثبت می‌کنم"]],
+  ];
+  const percentValue = (s: string) => {
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(s) || Number(s) > 100)
+      throw Error("درصد بین صفر و صد با دو رقم اعشار لازم است.");
+    const [n, f = ""] = s.split(".");
+    return String(BigInt(n) * 100n + BigInt(f.padEnd(2, "0")));
+  };
+  const pending = personal
+    ? requests.filter((r: Data) => r.member === d.uid)
+    : requests;
+  return (
+    <>
+      {!configured && (
+        <p role="status">
+          عملیات خزانه تا تکمیل مصوبات و مجوز مالک غیرفعال است.
+        </p>
+      )}
+      {!v ? (
+        <>
+          <Empty>خزانه هنوز راه‌اندازی نشده. هیچ سکه‌ای صادر نشده است.</Empty>
+          {configured &&
+            can("policy") &&
+            !personal &&
+            !requests.some((r: Data) => r.kind === "genesis") && (
+              <button
+                onClick={() =>
+                  open({
+                    title: "پیشنهاد راه‌اندازی",
+                    op: "scm.genesisPropose",
+                    context:
+                      "فقط پس از مجوز صریح مالک. عرضهٔ ثابت ۱۰٬۰۰۰ SCM به‌طور کامل فریز می‌شود.",
+                  })
+                }
+              >
+                پیشنهاد راه‌اندازی خزانه
+              </button>
+            )}
+        </>
+      ) : personal ? (
+        <>
+          <div className="ecoLead">
+            <small>موجودی فعال من</small>
+            <h2>{fixed(w.active)} SCM</h2>
+            <p>ارزش قابل بازخرید · {money(w.value)} تومان</p>
+            <div className="ecoActions">
+              {d.flags.conversion &&
+                configured &&
+                statement &&
+                ["partial", "payable"].includes(statement.status) && (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      open({
+                        title: "تبدیل اختیاری حق‌الزحمه",
+                        op: "scm.conversion",
+                        preview: "quote/conversion",
+                        context:
+                          "مطالبات هزینه و سهم مدیریت نقدی می‌مانند. این درخواست فقط برای همین دوره است.",
+                        fields: [
+                          [
+                            "percent",
+                            percent[1],
+                            "number",
+                            String(Number(w.percent) / 100),
+                          ],
+                          consent,
+                        ],
+                        prepare: (v) => ({
+                          id: statement._id,
+                          percent: percentValue(v.percent),
+                          consent: v.consent === "yes",
+                        }),
+                      })
+                    }
+                  >
+                    تبدیل اختیاری
+                  </button>
+                )}
+              {d.flags.redemption && configured && w.active !== "0" && (
+                <button
+                  onClick={() =>
+                    open({
+                      title: "درخواست بازخرید",
+                      op: "scm.redemption",
+                      preview: "quote/redemption",
+                      context:
+                        "موجودی درخواستی تا تأیید واریز یا لغو قفل می‌شود. در صورت تغییر نرخ، درخواست تازه لازم است.",
+                      fields: [
+                        ["tokens", "تعداد SCM تا شش رقم اعشار", "number"],
+                        consent,
+                      ],
+                      prepare: (v) => {
+                        if (!/^\d{1,5}(\.\d{1,6})?$/.test(v.tokens))
+                          throw Error("تعداد سکه معتبر نیست.");
+                        const [n, f = ""] = v.tokens.split(".");
+                        return {
+                          tokens: String(
+                            BigInt(n) * 1000000n + BigInt(f.padEnd(6, "0")),
+                          ),
+                          consent: v.consent === "yes",
+                        };
+                      },
+                    })
+                  }
+                >
+                  بازخرید
+                </button>
+              )}
+            </div>
+          </div>
+          <Line title="قفل بازخرید" value={fixed(w.locked) + " SCM"} />
+          <Line title="دریافت‌شده" value={fixed(w.received) + " SCM"} />
+          <Line title="بازخریدشده" value={fixed(w.redeemed) + " SCM"} />
+          <Line title="بهای تمام‌شدهٔ موجودی" value={money(w.cost) + " تومان"} />
+          <Line
+            title="تغییر ارزش تحقق‌نیافته"
+            sub="این مبلغ دریافتی نقدی نیست."
+            value={money(w.change)}
+          />
+          <Line title="تغییر ارزش تحقق‌یافته" value={money(w.realized)} />
+          <Line
+            title="ماندهٔ حق‌الزحمهٔ نقدی دوره"
+            sub="پس از کسر درخواست‌های باز"
+            value={money(statement?.cashActivity)}
+          />
+          {configured && d.flags.conversion && (
+            <Line
+              title="پیشنهاد تبدیل"
+              sub="درصد ذخیره‌شده هیچ پرداختی را خودکار تبدیل نمی‌کند."
+              value={Number(w.percent) / 100 + "٪"}
+            >
+              <button
+                onClick={() =>
+                  open({
+                    title: "ترجیح تبدیل",
+                    op: "scm.preference",
+                    fields: [percent, consent],
+                    prepare: (v) => ({
+                      percent: percentValue(v.percent),
+                      consent: v.consent === "yes",
+                    }),
+                  })
+                }
+              >
+                تغییر درصد
+              </button>
+            </Line>
+          )}
+          <details>
+            <summary>گردش کیف پول</summary>
+            {w.transactions.map((j: Data) => (
+              <Line
+                key={j._id}
+                title={dt(j.at)}
+                sub={j.op + " · " + j.ref}
+                value={fixed(j.amount) + " SCM"}
+              />
+            ))}
+          </details>
+        </>
+      ) : (
+        <>
+          <div className="ecoLead">
+            <small>ارزش بازخرید یک SCM</small>
+            <h2>{price ? money(price.value) + " تومان" : "هنوز تعریف نشده"}</h2>
+            <p>
+              {d.scm.check === true
+                ? "آخرین تطبیق موفق"
+                : d.scm.check === false
+                  ? "مغایرت ثبت شد"
+                  : "هنوز تطبیق انجام نشده"}{" "}
+              {d.scm.checkedAt && dt(d.scm.checkedAt)}
+            </p>
+          </div>
+          <div className="ecoCycle">
+            {[
+              ["frozen", "فریز"],
+              ["reserved", "رزرو"],
+              ["active", "فعال"],
+              ["locked", "قفل بازخرید"],
+            ].map(([k, name]) => (
+              <div key={k}>
+                <small>{name}</small>
+                <strong>{fixed(v[k])}</strong>
+              </div>
+            ))}
+          </div>
+          <Line title="کل عرضه" value={fixed(d.scm.total) + " SCM"} />
+          <Line title="پشتوانهٔ تأییدشده" value={money(v.cash) + " تومان"} />
+          <Line title="ذخیرهٔ تخصیص‌نیافته" value={money(v.unallocated)} />
+          <Line title="پرداخت در جریان" value={money(committed)} />
+          <Line title="پشتوانهٔ آزاد" value={money(free)} />
+          {can("reserve") &&
+            configured &&
+            d.flags.reserve &&
+            d.summary?.reserve !== "0" &&
+            ["payable", "partial", "settled"].includes(d.status) &&
+            action(
+              "درخواست انتقال سهم دوره",
+              "reserve",
+              d.period,
+              money(d.summary.reserve) + " تومان از سهم مدیریت",
+            )}
+        </>
+      )}
+      {v && <HistoryChart prices={prices} />}
+      <h3>درخواست‌ها</h3>
+      {!pending.length && <Empty>درخواستی ثبت نشده است.</Empty>}
+      {pending.map((r: Data) => {
+        const info =
+          eventTitle[r.kind] +
+          " · " +
+          (r.amount ? money(r.amount) + " تومان" : "۱۰٬۰۰۰ SCM") +
+          (r.tokens ? " · " + fixed(r.tokens) + " SCM" : "");
+        return (
+          <Line
+            key={r._id}
+            title={info}
+            sub={
+              dt(r.at) +
+              " · " +
+              r._id.slice(-10) +
+              (r.member && !personal
+                ? " · " +
+                  (d.people.find((p: Data) => p._id === r.member)?.name ||
+                    r.member)
+                : "")
+            }
+            value={state(r.status)}
+          >
+            {r.kind === "genesis" ? (
+              configured &&
+              !v &&
+              can("policy") &&
+              r.by !== d.uid &&
+              action(
+                "تصویب راه‌اندازی",
+                "genesisApprove",
+                r._id,
+                info + " · " + r.policy.ownerApproval,
+              )
+            ) : (
+              <>
+                {configured &&
+                  ["proposed", "reserved", "locked", "approved"].includes(
+                    r.status,
+                  ) && (
+                    <>
+                      {can("scmApprove") &&
+                        d.uid !== r.by &&
+                        (r.status === "approved"
+                          ? action("شروع انتقال", "process", r._id, info)
+                          : action("تأیید مستقل", "approve", r._id, info))}
+                      {(r.by === d.uid || can("scmApprove")) &&
+                        action("لغو درخواست", "cancel", r._id, info)}
+                    </>
+                  )}
+                {configured &&
+                  r.status === "processing" &&
+                  can("pay") &&
+                  r.member !== d.uid && (
+                    <>
+                      {r.approvedBy !== d.uid &&
+                        action("تأیید انتقال قطعی", "confirm", r._id, info, [
+                          amount,
+                          receipt,
+                          evidence,
+                        ])}
+                      {action("ثبت شکست انتقال", "fail", r._id, info)}
+                    </>
+                  )}
+              </>
+            )}
+          </Line>
+        );
+      })}
+    </>
   );
 }
