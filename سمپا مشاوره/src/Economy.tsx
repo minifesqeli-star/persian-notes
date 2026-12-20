@@ -1,0 +1,1141 @@
+import { useEffect, useRef, useState, ReactNode } from "react";
+import {
+  WalletIcon,
+  AltArrowLeftIcon,
+  RefreshIcon,
+  CheckCircleIcon,
+} from "@solar-icons/react/bold-duotone";
+import { api, digits } from "./ui";
+import { PlannerDrawer } from "./PlannerDrawer";
+import "./economy.css";
+
+export type Data = Record<string, any>;
+export type Field = [
+  name: string,
+  label: string,
+  type?: string | string[][],
+  initial?: string,
+];
+export type Action = {
+  title: string;
+  op: string;
+  fields?: Field[];
+  prepare?: (values: Record<string, string>) => Data;
+  context?: string;
+  preview?: string;
+};
+export type Open = (a: Action) => void;
+export const money = (x: unknown) =>
+  x == null ? "—" : BigInt(String(x)).toLocaleString("fa-IR");
+export function fixed(x: string | undefined) {
+  if (x == null) return "—";
+  const v = String(x).padStart(7, "0"),
+    f = v.slice(-6).replace(/0+$/, "");
+  return (
+    money(v.slice(0, -6)) +
+    (f ? "٫" + f.replace(/\d/g, (c) => "۰۱۲۳۴۵۶۷۸۹"[+c]) : "")
+  );
+}
+export const dt = (s: string) =>
+  new Date(s).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
+const status: Record<string, string> = {
+  open: "باز",
+  review: "بازبینی",
+  locked: "قفل‌شده",
+  approved: "تأییدشده",
+  payable: "قابل پرداخت",
+  partial: "تسویهٔ جزئی",
+  settled: "تسویه‌شده",
+  pending: "نیازمند تصویب",
+  draft: "پیش‌نویس",
+  assigned: "واگذار شده",
+  inProgress: "در حال انجام",
+  submitted: "ارسال‌شده",
+  underReview: "در بررسی",
+  rejected: "رد شده",
+  verified: "بررسی‌شده",
+  paid: "پرداخت شده",
+  resolved: "پاسخ داده شد",
+  proposed: "پیشنهادی",
+  published: "منتشرشده",
+  waiting: "در انتظار",
+  reserved: "رزروشده",
+  failed: "ناموفق",
+  processing: "در حال پرداخت",
+  recycled: "بازخرید شد",
+  completed: "انجام شد",
+  cancelled: "لغو شد",
+};
+export const state = (v: string) => status[v] || v;
+export function Line({
+  title,
+  sub,
+  value,
+  children,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  value?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="ecoLine">
+      <div>
+        <b>{title}</b>
+        {sub && <small>{sub}</small>}
+      </div>
+      <strong>{value}</strong>
+      {children && <div className="ecoActions">{children}</div>}
+    </div>
+  );
+}
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="ecoEmpty">{children}</p>;
+}
+export const labels: Record<string, string> = {
+  gross: "فروش قطعی",
+  collected: "وصول نقدی",
+  recognized: "درآمد شناسایی‌شده",
+  deferred: "درآمد انتقالی",
+  receivables: "طلب از خریدار",
+  expenses: "هزینهٔ جاری",
+  obligations: "تعهدات",
+  contracts: "از جمله سهم قراردادی مشاور",
+  refundLiability: "از جمله بازگشت وجه",
+  reimbursements: "بازپرداخت اعضا",
+  operatingReserve: "ذخیرهٔ عملیاتی",
+  deficit: "کسری",
+  surplus: "ماندهٔ قابل توزیع",
+  payroll: "حق‌الزحمهٔ اعضا",
+  unallocated: "تخصیص نیافته",
+  management: "سهم مدیریت",
+  manager: "نقدی مدیریت",
+  reserve: "سهم پشتوانه",
+  activity: "حق‌الزحمهٔ فعالیت",
+  reimbursement: "بازپرداخت هزینه",
+  previous: "ماندهٔ دوره‌های قبل",
+  deductions: "کسورات",
+  paid: "پرداخت نقدی",
+  remaining: "ماندهٔ این دوره",
+  converted: "تبدیل به سکه",
+  held: "در انتظار تبدیل",
+  due: "جمع این دوره",
+};
+const unit: Record<string, string> = {
+  hour: "ساعت",
+  item: "مورد",
+  question: "سؤال",
+  pending: "واحد تأیید نشده",
+};
+const date = (v: string) => new Date(v + ":00+03:30").toISOString();
+const receipt: Field = ["receipt", "مرجع انتقال بانکی انجام‌شده"];
+const amount: Field = ["amount", "مبلغ به تومان", "number"];
+const evidence: Field = ["evidence", "شناسه یا نشانی مدرک"];
+const units = [
+  ["item", "هر مورد"],
+  ["hour", "هر ساعت"],
+  ["question", "هر سؤال"],
+];
+export function Dialog({
+  action: a,
+  close,
+  refresh,
+}: {
+  action: Action;
+  close: () => void;
+  refresh: () => Promise<void>;
+}) {
+  const [draft, set] = useState<{
+      input: Data;
+      reason: string;
+      rows: string[][];
+      nonce: string;
+      quote?: Data;
+    }>(),
+    [busy, wait] = useState(false),
+    [error, fail] = useState("");
+  const fields = a.fields || [];
+  const waiting = useRef(false);
+  async function save() {
+    if (!draft || waiting.current) return;
+    waiting.current = true;
+    wait(true);
+    fail("");
+    try {
+      await api("economy/" + a.op, {
+        input: draft.input,
+        reason: draft.reason,
+        nonce: draft.nonce,
+      });
+      close();
+      await refresh();
+    } catch (e) {
+      fail(String(e));
+    } finally {
+      wait(false);
+      waiting.current = false;
+    }
+  }
+  return (
+    <PlannerDrawer
+      compact
+      title={draft ? "تأیید نهایی" : a.title}
+      subtitle={a.context}
+      close={close}
+      pending={busy}
+      back={
+        draft && !busy
+          ? () => {
+              set(undefined);
+              fail("");
+            }
+          : undefined
+      }
+    >
+      <div className="ecoForm" dir="rtl">
+        <form
+          hidden={!!draft}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            fail("");
+            wait(true);
+            try {
+              const f = new FormData(e.currentTarget),
+                v: Record<string, string> = {},
+                rows: string[][] = [];
+              for (const [name, title, kind] of fields) {
+                const value = String(f.get(name) || "").trim();
+                v[name] = kind === "number" ? digits(value) : value;
+                rows.push([
+                  title,
+                  Array.isArray(kind)
+                    ? kind.find((row) => row[0] === value)?.[1] || value
+                    : value,
+                ]);
+              }
+              const input = a.prepare ? a.prepare(v) : v;
+              const quote = a.preview
+                ? await api("economy/" + a.preview, input)
+                : undefined;
+              set({
+                input,
+                reason: String(f.get("reason")),
+                rows,
+                nonce: crypto.randomUUID(),
+                quote,
+              });
+            } catch (e) {
+              fail(String(e));
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          {a.context && <p>{a.context}</p>}
+          {fields.map(([name, title, kind, init]) => (
+            <label key={name}>
+              {title}
+              {Array.isArray(kind) ? (
+                <select name={name} defaultValue={init ?? ""} required>
+                  <option disabled value="">
+                    انتخاب کنید
+                  </option>
+                  {kind.map(([id, text]) => (
+                    <option key={id} value={id}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              ) : kind === "text" ? (
+                <textarea name={name} required defaultValue={init} />
+              ) : (
+                <input
+                  name={name}
+                  required
+                  type={kind === "date" ? "datetime-local" : "text"}
+                  placeholder={kind === "date" ? "به وقت تهران" : undefined}
+                  inputMode={kind === "number" ? "numeric" : undefined}
+                  defaultValue={init}
+                />
+              )}
+            </label>
+          ))}
+          <label>
+            دلیل ثبت
+            <input name="reason" minLength={3} maxLength={240} required />
+          </label>
+          <button className="primary" disabled={busy}>
+            مرور جزئیات <AltArrowLeftIcon />
+          </button>
+        </form>
+        {draft && (
+          <div className="ecoConfirm">
+            <h3>{a.title}</h3>
+            {a.context && <p>{a.context}</p>}
+            {draft.rows.map(([k, v]) => (
+              <Line key={k} title={k} value={v} />
+            ))}
+            {draft.quote && (
+              <>
+                <Line
+                  title="مبلغ قابل انجام به تومان"
+                  value={money(draft.quote.amount)}
+                />
+                <Line title="تعداد SCM" value={fixed(draft.quote.tokens)} />
+              </>
+            )}
+            <Line title="دلیل" value={draft.reason} />
+            <button className="primary" disabled={busy} onClick={save}>
+              <CheckCircleIcon />
+              {busy ? "در حال ثبت…" : "تأیید و ثبت"}
+            </button>
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </div>
+    </PlannerDrawer>
+  );
+}
+export default function Economy() {
+  const [data, set] = useState<Data>(),
+    [tab, pick] = useState("نمای کلی"),
+    [action, open] = useState<Action>(),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [filter, search] = useState("");
+  const serial = useRef(0);
+  async function load(period?: string) {
+    const n = ++serial.current;
+    wait(true);
+    fail("");
+    try {
+      const d = await api(
+        "economy" + (period ? "?period=" + encodeURIComponent(period) : ""),
+      );
+      if (n === serial.current) set(d);
+    } catch (e) {
+      if (n === serial.current) fail(String(e));
+    } finally {
+      if (n === serial.current) wait(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+    return () => {
+      serial.current++;
+    };
+  }, []);
+  if (!data)
+    return (
+      <section className="panel">
+        {error || "در حال دریافت اطلاعات اقتصادی…"}
+        {error && <button onClick={() => load()}>تلاش مجدد</button>}
+      </section>
+    );
+  const d = data,
+    can = (p: string) => d.perms.includes(p),
+    period = d.period,
+    uid = d.uid;
+  const people = d.people.map((m: Data) => [m._id, m.name]) as string[][];
+  const who = (m: string) =>
+    people.find((x) => x[0] === m)?.[1] || (m === uid ? "من" : m);
+  const section = (name: string) => tab === name;
+  const tabs = [
+    "نمای کلی",
+    ...(d.flags.v1 ? ["فعالیت‌ها", "هزینه‌ها", "صورت‌حساب", "نرخ‌نامه"] : []),
+    ...(can("read") && d.flags.v1 ? ["دوره‌ها"] : []),
+    ...(can("audit") ? ["حسابرسی"] : []),
+  ];
+  const button = (
+    title: string,
+    op: string,
+    id: string,
+    context: string,
+    fields: Field[] = [],
+  ) => (
+    <button
+      onClick={() =>
+        open({ title, op, fields, context, prepare: (v) => ({ id, ...v }) })
+      }
+    >
+      {title}
+    </button>
+  );
+  const summary = d.summary,
+    rateList = d.rates as Data[];
+  const selected = d.periods.find((p: Data) => p._id === period);
+  const self = d.statements.find((s: Data) => s.member === uid),
+    estimate = d.estimates.find((s: Data) => s.member === uid);
+  const book = (r: Data) =>
+    open({
+      title: "پیشنهاد نسخهٔ نرخ‌نامه",
+      op: "rate.propose",
+      context: r.code + " · " + r.title,
+      fields: [
+        ["cp", "امتیاز واحد", "number", r.cp],
+        ["unit", "واحد مصوب", units, r.unit === "pending" ? "" : r.unit],
+        ["rule", "شرط تأیید"],
+        ["exclusion", "قاعدهٔ منع هم‌پوشانی"],
+        ["effective", "شروع اعتبار به وقت تهران", "date"],
+      ],
+      prepare: ({ effective, ...v }) => ({
+        changes: [{ ...v, code: r.code }],
+        effective: date(effective),
+      }),
+    });
+  const stats = (s: Data, keys: string[]) =>
+    keys.map((k) => <Line key={k} title={labels[k]} value={money(s[k])} />);
+  const task = () =>
+    open({
+      title: "کار جدید",
+      op: "task.create",
+      fields: [
+        ["title", "عنوان"],
+        ["description", "شرح کار", "text"],
+        ["output", "شناسهٔ یکتای خروجی یا تیکت"],
+        [
+          "code",
+          "نوع فعالیت",
+          rateList
+            .filter(
+              (r) =>
+                r.unit !== "pending" &&
+                !/^(C0[4-7]|C09|C1[0146]|A08|A09|A10)$/.test(r.code),
+            )
+            .map((r) => [r.code, r.code + " · " + r.title]),
+        ],
+        ["quantity", "تعداد (کار ساعتی ۱)", "number", "1"],
+        ["estimated", "زمان تخمینی به دقیقه", "number"],
+        ["due", "موعد تحویل به وقت تهران", "date"],
+        ...(can("assign")
+          ? ([
+              ["member", "عضو اصلی", people],
+              ["other", "همکار", [["none", "بدون همکار"], ...people], "none"],
+              ["part", "سهم همکار از ۱۰٬۰۰۰", "number", "0"],
+            ] as Field[])
+          : []),
+      ],
+      prepare: ({
+        member = uid,
+        other,
+        part,
+        quantity,
+        estimated,
+        due,
+        ...v
+      }) => ({
+        ...v,
+        period,
+        quantity: +quantity,
+        estimated: +estimated,
+        due: date(due),
+        shares:
+          other && other !== "none"
+            ? { [member]: 10000 - Number(part), [other]: Number(part) }
+            : { [member]: 10000 },
+      }),
+    });
+  function activity(code: string) {
+    const src =
+        code === "C07"
+          ? "reports"
+          : code === "C14" || code === "C16"
+            ? "results"
+            : "versions",
+      call = ["C09", "C10", "C11"].includes(code);
+    const cases = d.sources.cases || [],
+      records = call ? cases : d.sources[src] || [];
+    const options = records.map((s: Data) => [
+      s._id,
+      call
+        ? s.name
+        : [
+            cases.find((c: Data) => c.student === s.student)?.name,
+            s.topic || s.title || s.plan?.meta.title,
+            dt(s.at),
+            s._id.slice(-5),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+    ]);
+    open({
+      title: rateList.find((x) => x.code === code)?.title,
+      op: "activity.record",
+      fields: [
+        ["source", call ? "دانش‌آموز" : "سند مربوط", options],
+        ["analysis", "شرح بررسی تخصصی", "text"],
+        ...((call
+          ? [
+              ["at", "زمان تماس به وقت تهران", "date"],
+              ["actual", "مدت واقعی به دقیقه", "number"],
+              evidence,
+            ]
+          : code === "C16"
+            ? [["question", "شمارهٔ سؤال غلط یا نزده", "number"]]
+            : []) as Field[]),
+      ],
+      prepare: ({ source, at, actual, question, ...v }) => ({
+        ...v,
+        period,
+        code,
+        source,
+        student: records.find((s: Data) => s._id === source).student,
+        ...(call ? { at: date(at), actual: +actual } : {}),
+        ...(question ? { question: +question } : {}),
+      }),
+    });
+  }
+  const claim = (refund = false) =>
+    open({
+      title: refund ? "تعهد بازگشت وجه" : "ثبت هزینه",
+      op: "cost.create",
+      fields: [
+        ["title", "عنوان"],
+        amount,
+        ["document", "شناسهٔ یکتای سند"],
+        evidence,
+        ["date", "زمان پرداخت یا تعهد به وقت تهران", "date"],
+        ...((refund
+          ? [["order", "شماره سفارش"]]
+          : [
+              [
+                "category",
+                "دسته",
+                [
+                  ["server", "سرور"],
+                  ["domain", "دامنه"],
+                  ["software", "مجوز نرم‌افزار"],
+                  ["advertising", "تبلیغات"],
+                  ["printing", "چاپ"],
+                  ["infrastructure", "زیرساخت"],
+                  ["operations", "عملیاتی"],
+                  ["tax", "مالیات و حقوقی"],
+                  ["other", "سایر"],
+                ],
+              ],
+              [
+                "kind",
+                "پرداخت‌کننده",
+                [
+                  ["reimbursement", "از حساب شخصی"],
+                  ...(can("money")
+                    ? [
+                        ["expense", "از حساب مجموعه"],
+                        ["obligation", "تعهد پرداخت‌نشده"],
+                      ]
+                    : []),
+                ],
+              ],
+            ]) as Field[]),
+      ],
+      prepare: (v) => ({
+        ...v,
+        date: date(v.date),
+        period,
+        ...(refund ? { category: "refund", kind: "obligation" } : {}),
+      }),
+    });
+  return (
+    <section className="eco" dir="rtl" aria-busy={busy}>
+      <header className="ecoHead">
+        <div>
+          <WalletIcon />
+          <h2>اقتصاد سمپا</h2>
+        </div>
+        <div>
+          {!!selected && (
+            <select
+              disabled={busy}
+              aria-label="دورهٔ مالی"
+              value={period}
+              onChange={(e) => load(e.target.value)}
+            >
+              {d.periods.map((p: Data) => (
+                <option key={p._id} value={p._id}>
+                  {p.title} · {state(p.status)}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            disabled={busy}
+            aria-label="به‌روزرسانی"
+            onClick={() => load(period)}
+          >
+            <RefreshIcon />
+          </button>
+        </div>
+      </header>
+      <nav className="ecoTabs" aria-label="اقتصاد">
+        {tabs.map((name) => (
+          <button
+            key={name}
+            aria-pressed={section(name)}
+            onClick={(e) => {
+              pick(name);
+              e.currentTarget.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+              });
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </nav>
+      <div className="ecoContent">
+        {error && <p role="alert">{error}</p>}
+        {d.halt && (
+          <p role="alert">
+            مغایرت مالی ثبت شده است. عملیات تا بررسی متوقف است.
+          </p>
+        )}
+        {section("نمای کلی") && (
+          <>
+            {summary ? (
+              <>
+                <div className="ecoLead">
+                  <small>
+                    {["open", "review"].includes(d.status)
+                      ? "برآورد ماندهٔ قابل توزیع"
+                      : "ماندهٔ قطعی دوره"}
+                  </small>
+                  <h2>
+                    {money(summary.surplus)} <small>تومان</small>
+                  </h2>
+                  <p>{money(summary.pending)} فعالیت در انتظار بررسی</p>
+                  <div className="ecoFlow">
+                    <i />
+                    <i />
+                  </div>
+                  <div className="ecoSplit">
+                    <b>۷۰٪ اعضا · {money(summary.payroll)}</b>
+                    <b>۳۰٪ مدیریت · {money(summary.management)}</b>
+                  </div>
+                </div>
+                {summary.deficit !== "0" && (
+                  <p role="alert">کسری دوره {money(summary.deficit)} تومان</p>
+                )}
+                <details open>
+                  <summary>جریان درآمد و تعهدات · تومان</summary>
+                  {stats(summary, [
+                    "gross",
+                    "collected",
+                    "recognized",
+                    "deferred",
+                    "receivables",
+                    "expenses",
+                    "obligations",
+                    "contracts",
+                    "refundLiability",
+                    "reimbursements",
+                    "operatingReserve",
+                  ])}
+                  <button onClick={() => pick("هزینه‌ها")}>اسناد هزینه</button>
+                </details>
+                <details>
+                  <summary>منشأ درآمد · {money(d.sales.length)} سفارش</summary>
+                  {d.sales.map((r: Data) => (
+                    <Line
+                      key={r.order}
+                      title={r.order}
+                      sub={
+                        dt(r.start) +
+                        " · " +
+                        r.days +
+                        " روز · " +
+                        money(r.price) +
+                        " تومان"
+                      }
+                      value={money(r.recognized)}
+                    />
+                  ))}
+                </details>
+                <details>
+                  <summary>تخصیص مانده</summary>
+                  {stats(summary, [
+                    "payroll",
+                    "unallocated",
+                    "manager",
+                    "reserve",
+                  ])}
+                  <button onClick={() => pick("صورت‌حساب")}>سهم هر عضو</button>
+                </details>
+              </>
+            ) : self || estimate ? (
+              <div className="ecoLead">
+                <small>{self ? "ماندهٔ قطعی دوره" : "برآورد این دوره"}</small>
+                <h2>{money((self || estimate).remaining)} تومان</h2>
+                <p>
+                  {fixed((self || estimate).approvedMicroCP)} امتیاز تأییدشده
+                </p>
+                <button onClick={() => pick("صورت‌حساب")}>
+                  مشاهدهٔ صورت‌حساب
+                </button>
+              </div>
+            ) : (
+              <Empty>
+                {period
+                  ? "هنوز صورت‌حسابی منتشر نشده."
+                  : "هنوز دوره‌ای ثبت نشده است."}
+              </Empty>
+            )}
+            <h3>اعلان‌های من</h3>
+            {!d.notices.length && <Empty>اعلان تازه‌ای نداری.</Empty>}
+            {d.notices.map((n: Data) => (
+              <Line key={n._id} title={eventName(n.event)} sub={dt(n.at)} />
+            ))}
+          </>
+        )}
+        {section("فعالیت‌ها") && (
+          <>
+            {d.status === "open" && d.flags.contribution && (
+              <div className="ecoActions">
+                <button className="primary" onClick={task}>
+                  ثبت کار
+                </button>
+                {can("assign") &&
+                  button("همگام‌سازی", "activity.sync", period, selected.title)}
+                {can("assign") && (
+                  <button
+                    onClick={() =>
+                      open({
+                        title: "انتساب پیش از خرید",
+                        op: "acquisition.attribute",
+                        fields: [
+                          ["student", "شناسهٔ دانش‌آموز"],
+                          ["member", "عضو جذب‌کننده", people],
+                          evidence,
+                        ],
+                      })
+                    }
+                  >
+                    انتساب جذب
+                  </button>
+                )}
+                {can("advise") && (
+                  <select
+                    aria-label="ثبت فعالیت مشاوره"
+                    value=""
+                    onChange={(e) => activity(e.target.value)}
+                  >
+                    <option value="" disabled>
+                      ثبت بررسی یا تماس
+                    </option>
+                    {rateList
+                      .filter((r) =>
+                        [
+                          "C05",
+                          "C06",
+                          "C07",
+                          "C09",
+                          "C10",
+                          "C11",
+                          "C14",
+                          "C16",
+                        ].includes(r.code),
+                      )
+                      .map((r) => (
+                        <option key={r.code} value={r.code}>
+                          {r.title}
+                        </option>
+                      ))}
+                  </select>
+                )}
+              </div>
+            )}
+            {!d.tasks.length && <Empty>فعالیتی برای این دوره ثبت نشده.</Empty>}
+            {d.tasks.map((t: Data) => (
+              <details key={t._id}>
+                <summary>
+                  {t.title || t.rate.title} · {state(t.status)} ·{" "}
+                  {fixed(t.microCP)} CP
+                </summary>
+                <p>{t.description || t.analysis || t.event}</p>
+                <p>
+                  {t.code} · {money(t.rate.cp)} امتیاز برای هر{" "}
+                  {unit[t.rate.unit]} · {t.evidence} {t.deliverable}
+                </p>
+                {t.participants.map((m: string) => (
+                  <Line
+                    key={m}
+                    title={who(m)}
+                    value={fixed(t.allocated?.[m]) + " CP"}
+                  />
+                ))}
+                {t.history.map((h: Data) => (
+                  <small key={h.at}>
+                    {dt(h.at)} · {state(h.status)} · {h.reason}
+                    <br />
+                  </small>
+                ))}
+                {d.status === "open" && (
+                  <div className="ecoActions">
+                    {can("assign") &&
+                      t.status === "draft" &&
+                      button("واگذاری", "task.assign", t._id, t.title)}
+                    {t.participants.includes(uid) &&
+                      t.status === "assigned" &&
+                      button("شروع", "task.start", t._id, t.title)}
+                    {t.participants.includes(uid) &&
+                      t.status === "inProgress" &&
+                      button("تحویل", "task.submit", t._id, t.title, [
+                        evidence,
+                        ["deliverable", "خروجی کار"],
+                        ["actual", "دقیقهٔ واقعی", "number"],
+                      ])}
+                    {can("review") &&
+                      t.by !== uid &&
+                      !t.participants.includes(uid) &&
+                      (t.status === "submitted" ? (
+                        button("شروع بررسی", "task.review", t._id, t.rate.title)
+                      ) : t.status === "underReview" ? (
+                        <>
+                          {button("تأیید", "task.approve", t._id, t.rate.title)}
+                          {button("رد", "task.reject", t._id, t.rate.title)}
+                        </>
+                      ) : null)}
+                  </div>
+                )}
+              </details>
+            ))}
+          </>
+        )}
+        {section("هزینه‌ها") && (
+          <>
+            {d.status === "open" && (
+              <div className="ecoActions">
+                <button onClick={() => claim()}>ثبت هزینه یا مطالبه</button>
+                {can("money") && (
+                  <button onClick={() => claim(true)}>بازگشت وجه</button>
+                )}
+              </div>
+            )}
+            {!d.costs.length && <Empty>سند هزینه‌ای در این دوره نیست.</Empty>}
+            {d.costs.map((c: Data) => (
+              <Line
+                key={c._id}
+                title={c.title + " · " + state(c.status)}
+                sub={dt(c.date) + " · " + c.document + " · " + c.evidence}
+                value={money(c.amount) + " تومان"}
+              >
+                {c.status === "draft" &&
+                  c.by === uid &&
+                  button("ارسال", "cost.submit", c._id, c.title)}
+                {can("expense") &&
+                  c.by !== uid &&
+                  ["submitted", "verified"].includes(c.status) && (
+                    <>
+                      {c.status === "submitted"
+                        ? button("بررسی", "cost.verify", c._id, c.title)
+                        : button("تصویب", "cost.approve", c._id, c.title)}
+                      {button("رد", "cost.reject", c._id, c.title)}
+                    </>
+                  )}
+                {c.status === "payable" &&
+                  !c.member &&
+                  can("pay") &&
+                  button("تأیید واریز", "cost.pay", c._id, c.title, [receipt])}
+              </Line>
+            ))}
+          </>
+        )}
+        {section("صورت‌حساب") && (
+          <>
+            {!(d.statements.length + d.estimates.length) && (
+              <Empty>هنوز صورت‌حسابی منتشر نشده.</Empty>
+            )}
+            {[...d.estimates, ...d.statements].map((s: Data) => (
+              <details key={s.member} open={s.member === uid}>
+                <summary>
+                  {who(s.member)} · {state(s.status || "برآورد")} ·{" "}
+                  {money(s.remaining)} تومان
+                </summary>
+                <p>
+                  {fixed(s.approvedMicroCP)} CP · ارزش هر امتیاز{" "}
+                  {money(s.cpPrice?.value)} تومان
+                </p>
+                {stats(s, [
+                  "activity",
+                  "management",
+                  "reimbursement",
+                  "deductions",
+                  "previous",
+                  "due",
+                  "paid",
+                  "converted",
+                  "held",
+                  "remaining",
+                ])}
+                {s.activities.map((a: Data) => (
+                  <small key={a.id}>
+                    {a.code} · {state(a.status)} · {fixed(a.microCP)} CP
+                    <br />
+                  </small>
+                ))}
+                {d.payments
+                  .filter((a: Data) => a.statement === s._id)
+                  .map((a: Data) => (
+                    <Line
+                      key={a._id}
+                      title={a.reversal ? "برگشت پرداخت" : "واریز"}
+                      sub={a.receipt}
+                      value={money(a.amount)}
+                    >
+                      {can("pay") &&
+                        a._id === s.lastPayment &&
+                        button(
+                          "ثبت برگشت مستند",
+                          "payment.reverse",
+                          a._id,
+                          a.receipt,
+                          [receipt],
+                        )}
+                    </Line>
+                  ))}
+                <div className="ecoActions">
+                  {s._id &&
+                    s.member === uid &&
+                    button("اعتراض", "dispute.open", s._id, selected.title, [
+                      ["text", "متن اعتراض", "text"],
+                    ])}
+                  {can("pay") &&
+                    s.member !== uid &&
+                    ["payable", "partial"].includes(s.status) &&
+                    button(
+                      "ثبت واریز انجام‌شده",
+                      "payment.record",
+                      s._id,
+                      who(s.member) + " · " + money(s.remaining) + " تومان",
+                      [amount, receipt],
+                    )}
+                </div>
+              </details>
+            ))}
+            {d.disputes.map((r: Data) => (
+              <Line
+                key={r._id}
+                title={r.text}
+                sub={r.response || state(r.status)}
+              >
+                {can("approve") &&
+                  r.status === "open" &&
+                  button("پاسخ", "dispute.resolve", r._id, r.text)}
+              </Line>
+            ))}
+          </>
+        )}
+        {section("نرخ‌نامه") && (
+          <>
+            {!d.published && (
+              <p>نرخ‌های پیشنهادی تا تصویب مستقل فعال نمی‌شوند.</p>
+            )}
+            {d.books.map((b: Data) => (
+              <details key={b._id}>
+                <summary>
+                  {state(b.status)} · {dt(b.effective)} · {b.reason}
+                </summary>
+                {b.rates.map((r: Data) => (
+                  <Line
+                    key={r.code}
+                    title={r.code + " · " + r.title}
+                    sub={r.rule + " " + r.exclusion}
+                    value={r.cp + " / " + unit[r.unit]}
+                  />
+                ))}
+                {b.status === "proposed" &&
+                  b.by !== uid &&
+                  button("انتشار نسخه", "rate.publish", b._id, b.reason)}
+              </details>
+            ))}
+            <input
+              aria-label="جست‌وجوی نرخ"
+              placeholder="نام یا کد فعالیت"
+              value={filter}
+              onChange={(e) => search(e.target.value)}
+            />
+            {rateList
+              .filter((r) =>
+                (r.code + r.title).toLowerCase().includes(filter.toLowerCase()),
+              )
+              .map((r) => (
+                <Line
+                  key={r.code}
+                  title={r.code + " · " + r.title}
+                  sub={unit[r.unit]}
+                  value={money(r.cp) + " CP"}
+                >
+                  {can("rates") && (
+                    <button onClick={() => book(r)}>پیشنهاد</button>
+                  )}
+                </Line>
+              ))}
+          </>
+        )}
+        {section("دوره‌ها") && (
+          <>
+            <div className="ecoActions">
+              {can("policy") && (
+                <button
+                  onClick={() =>
+                    open({
+                      title: "پیشنهاد سیاست",
+                      op: "policy.propose",
+                      fields: [
+                        ["manager", "دریافت‌کنندهٔ سهم مدیریت", people],
+                        [
+                          "reserveBps",
+                          "سهم پشتوانه از ۱۰٬۰۰۰ (تا ۳۰۰۰)",
+                          "number",
+                        ],
+                        ["refundDays", "مهلت بازگشت وجه به روز", "number"],
+                        [
+                          "calls",
+                          "ضابطهٔ تماس",
+                          [
+                            ["pending", "در انتظار مصوبه"],
+                            ["actualWithEvidence", "مدت واقعی با مدرک"],
+                          ],
+                        ],
+                        ["mandate", "مرجع مصوبه"],
+                      ],
+                      context:
+                        "شناسایی روزانهٔ درآمد، کسر کامل تعهد قرارداد قبلی در دورهٔ وصول",
+                      prepare: (v) => ({
+                        ...v,
+                        recognition: "elapsedDays",
+                        commission: "deductContractualPayout",
+                        refundDays: +v.refundDays,
+                      }),
+                    })
+                  }
+                >
+                  سیاست جدید
+                </button>
+              )}
+              {can("lock") && (
+                <button
+                  onClick={() =>
+                    open({
+                      title: "دورهٔ جدید",
+                      op: "period.open",
+                      fields: [
+                        ["title", "عنوان دوره"],
+                        ["start", "شروع به وقت تهران", "date"],
+                        ["end", "پایان غیرشامل به وقت تهران", "date"],
+                        [
+                          "operatingReserve",
+                          "ذخیرهٔ عملیاتی به تومان",
+                          "number",
+                        ],
+                      ],
+                      prepare: (v) => ({
+                        ...v,
+                        start: date(v.start),
+                        end: date(v.end),
+                      }),
+                    })
+                  }
+                >
+                  ایجاد دوره
+                </button>
+              )}
+              {selected &&
+                [
+                  ["open", "review", "lock", "بستن ثبت و بازبینی"],
+                  ["review", "lock", "lock", "قفل دوره"],
+                  ["locked", "approve", "approve", "تصویب مستقل"],
+                  ["approved", "payable", "money", "انتشار صورت‌حساب"],
+                  ["payable", "settle", "money", "اتمام تسویه"],
+                ]
+                  .filter(([s, , r]) => s === d.status && can(r))
+                  .map(([, op, , title]) => (
+                    <span key={op}>
+                      {button(title, "period." + op, period, selected.title)}
+                    </span>
+                  ))}
+            </div>
+            {d.policy.map((p: Data) => (
+              <Line
+                key={p._id}
+                title={state(p.status) + " · " + p.mandate}
+                sub={
+                  who(p.manager) +
+                  " · پشتوانه " +
+                  p.reserveBps +
+                  " از ده هزار · بازگشت " +
+                  p.refundDays +
+                  " روز · " +
+                  p.calls
+                }
+              >
+                {can("policy") &&
+                  p.status === "proposed" &&
+                  p.by !== uid &&
+                  button("تصویب سیاست", "policy.publish", p._id, p.mandate)}
+              </Line>
+            ))}
+            {d.periods.map((p: Data) => (
+              <Line
+                key={p._id}
+                title={p.title}
+                value={state(p.status)}
+                sub={dt(p.start) + " تا " + dt(p.end)}
+              />
+            ))}
+          </>
+        )}
+        {section("حسابرسی") && (
+          <>
+            <details>
+              <summary>دفتر روزنامهٔ دوره</summary>
+              {d.journal.map((j: Data) => (
+                <Line
+                  key={j._id}
+                  title={j.debit + " ← " + j.credit}
+                  sub={j.ref}
+                  value={money(j.amount) + " " + j.asset}
+                />
+              ))}
+            </details>
+            {d.audit.map((a: Data) => (
+              <Line
+                key={a._id}
+                title={a.op}
+                sub={who(a.by) + " · " + a.reason}
+                value={dt(a.at)}
+              />
+            ))}
+          </>
+        )}
+      </div>
+      {action && (
+        <Dialog
+          action={action}
+          close={() => open(undefined)}
+          refresh={() => load(action.op === "period.open" ? undefined : period)}
+        />
+      )}
+    </section>
+  );
+}
+function eventName(e: string) {
+  return (
+    (
+      {
+        "task.approved": "فعالیت تأیید شد",
+        "task.rejected": "فعالیت رد شد",
+        "cost.approved": "هزینه تأیید شد",
+        "payment.record": "پرداخت ثبت شد",
+        "payment.reverse": "پرداخت برگشت خورد",
+        "payroll.published": "صورت‌حساب منتشر شد",
+        "dispute.resolved": "اعتراض پاسخ گرفت",
+        "scm.converted": "تبدیل انجام شد",
+        "scm.requested": "درخواست بازخرید",
+        "scm.paid": "بازخرید پرداخت شد",
+        "scm.reserve": "پشتوانه تأیید شد",
+        "reconcile.failed": "مغایرت مالی ثبت شد",
+      } as Record<string, string>
+    )[e] || e
+  );
+}

@@ -1,3 +1,4 @@
+import {accessEconomy,economy} from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify } from "./zarin";
@@ -88,6 +89,7 @@ app.get("/api/payments/zarin", verify);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.use("/api/economy", economy);
 app.get(
   "/api/bridge/status",
   handle(async (req: Req, res) =>
@@ -108,7 +110,7 @@ app.get(
       .find(coach ? { coach: uid } : { student: uid })
       .sort({ updated: -1 })
       .toArray();
-    res.json({ coach, cases });
+    res.json({ coach, cases, ...(accessEconomy(uid) ? {economy:true} : {}) });
   }),
 );
 const profile = z.object({

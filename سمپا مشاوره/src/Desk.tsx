@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const Economy = lazy(() => import("./Economy"));
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { Exports } from "./Exports";
@@ -55,7 +57,7 @@ import { Student, Context, Coach, RecordData, Version } from "./types";
 import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
 type Identity = { id: string; name: string; role: string };
-type Overview = { coach: Coach | null; cases: Student[] };
+type Overview = { economy?:boolean; coach: Coach | null; cases: Student[] };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -215,6 +217,7 @@ export default function Desk() {
           </div>
         </header>
         <main id="content" tabIndex={-1} aria-label="مدیریت">
+          {info.economy && <button onClick={()=>navigate("اقتصاد سمپا")}><Book2Icon/>اقتصاد سمپا</button>}
           <Admin />
         </main>
       </div>
@@ -230,6 +233,7 @@ export default function Desk() {
       : []),
     [coach ? "دانش‌آموزان" : "پرونده", UsersGroupRoundedIcon],
     ["امور مالی", WalletIcon],
+    ...(info.economy ? [["اقتصاد سمپا", Book2Icon]] : []),
     ...(user.role === "admin" ? [["مدیریت", ShieldCheckIcon]] : []),
   ] as [string, typeof Book2Icon][];
   if (coach)
@@ -321,7 +325,7 @@ export default function Desk() {
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
           )}
           {error && <p role="alert">{error}</p>}
-          {page === "امور مالی" ? (
+          {page === "اقتصاد سمپا" && info.economy ? <Suspense fallback={<p>در حال دریافت اطلاعات…</p>}><Economy/></Suspense> : page === "امور مالی" ? (
             <Finance coach={coach} />
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster

@@ -1,0 +1,268 @@
+import { Router } from "express";
+import { z } from "zod";
+import mongoose from "mongoose";
+import { User } from "../../../server/src/models/User.js";
+import { verifyToken } from "../../../server/src/middleware/auth.js";
+import { rates } from "../../economy/rates";
+import { handle, Req, db } from "../db";
+import {
+  Tx,
+  flags,
+  enabled,
+  table,
+  transact,
+  rights,
+  members,
+  check,
+  permit,
+  key,
+  label,
+} from "./store";
+import { configOps, setup } from "./setup";
+import { workOps, work } from "./work";
+import { finance, financeOps, preview } from "./finance";
+import { wire } from "./ledger";
+
+export const economy = Router();
+export function accessEconomy(uid: string) {
+  return enabled() && rights(uid).length > 0;
+}
+economy.use((req: Req, res, next) => {
+  try {
+    check(
+      accessEconomy(req.user!.id),
+      "بخش اقتصادی فعال نیست یا دسترسی ندارید.",
+      403,
+    );
+    next();
+  } catch (e) {
+    next(e);
+  }
+});
+const query = z.object({ period: key.optional() }).strict();
+economy.get(
+  "/",
+  handle(async (req: Req, res) => {
+    const uid = req.user!.id,
+      perms = rights(uid),
+      can = (p: string) => perms.includes(p);
+    const { period } = query.parse(req.query);
+    const people =
+      can("assign") || can("read")
+        ? await User.find({
+            _id: { $in: Object.keys(members()) },
+            blocked: { $ne: true },
+          })
+            .select("_id name")
+            .lean()
+        : [];
+    const session = await mongoose.startSession();
+    try {
+      const output = await session.withTransaction(
+        async () => {
+          const t = new Tx(session, uid, "dashboard", "", "");
+          const control = await t.get("control", "gate");
+          check(control?.schema === 1, "مهاجرت اقتصادی اجرا نشده است.", 503);
+          const options = t.opts();
+          const scope = can("read") ? {} : { member: uid };
+          const periods = await table("periods")
+            .find(
+              {},
+              {
+                ...options,
+                projection: { title: 1, start: 1, end: 1, status: 1 },
+              },
+            )
+            .sort({ start: -1 })
+            .limit(120)
+            .toArray();
+          const p =
+            period || periods[0]
+              ? await t.need("periods", period || periods[0]._id)
+              : null;
+          const filter = { period: p?._id };
+          const books = await table("rates")
+            .find({}, options)
+            .sort({ effective: -1 })
+            .limit(30)
+            .toArray();
+          const active = books.find(
+            (b) => b.status === "published" && b.effective <= t.at,
+          );
+          const tasks = p
+            ? await t.list(
+                "tasks",
+                can("review") || can("read")
+                  ? filter
+                  : { ...filter, participants: uid },
+              )
+            : [];
+          const costs = p
+            ? await t.list(
+                "costs",
+                can("read") ? filter : { ...filter, by: uid },
+              )
+            : [];
+          const statements = p
+            ? await t.list("statements", {
+                ...scope,
+                ...filter,
+                ...(!can("read") ? { status: { $ne: "locked" } } : {}),
+              })
+            : [];
+          const payments = p
+            ? await t.list("payments", { ...scope, ...filter })
+            : [];
+          const notices = await table("notices")
+            .find({ member: uid }, options)
+            .sort({ at: -1 })
+            .limit(30)
+            .toArray();
+          const disputes = await table("disputes")
+            .find(scope, options)
+            .sort({ at: -1 })
+            .limit(100)
+            .toArray();
+          const audit = can("audit")
+            ? await table("audit")
+                .find(
+                  {},
+                  { ...options, projection: { input: 0, fingerprint: 0 } },
+                )
+                .sort({ at: -1 })
+                .limit(100)
+                .toArray()
+            : [];
+          const policy = can("read")
+            ? await table("policy")
+                .find({}, options)
+                .sort({ at: -1 })
+                .limit(20)
+                .toArray()
+            : [];
+          let summary = p?.summary,
+            sales: unknown[] = [],
+            estimates: unknown[] = [];
+          if (p && flags().v1 && flags().payroll) {
+            if (["open", "review"].includes(p.status)) {
+              const estimate = await preview(t, p);
+              summary = estimate.summary;
+              if (can("read")) sales = estimate.sales;
+              estimates = estimate.items.filter(
+                (s) => can("read") || s.member === uid,
+              );
+            } else if (can("read")) sales = await t.list("revenue", filter);
+          }
+          const sources: Record<string, unknown> = {};
+          if (can("advise") && flags().contribution && p?.status === "open") {
+            const cases = await db("cases")
+              .find(
+                { coach: uid, closed: { $ne: true } },
+                { ...options, projection: { student: 1, name: 1 } },
+              )
+              .toArray();
+            sources.cases = cases;
+            for (const name of ["versions", "reports", "results"]) {
+              sources[name] = await db(name)
+                .find(
+                  { student: { $in: cases.map((c) => c.student) }, coach: uid },
+                  {
+                    ...options,
+                    projection: {
+                      student: 1,
+                      at: 1,
+                      topic: 1,
+                      title: 1,
+                      "plan.meta.title": 1,
+                      "rows.status": 1,
+                      "rows.number": 1,
+                    },
+                  },
+                )
+                .sort({ at: -1 })
+                .limit(250)
+                .toArray();
+            }
+          }
+          const journal =
+            can("audit") && p
+              ? await table("journal")
+                  .find(filter, options)
+                  .sort({ at: -1 })
+                  .limit(250)
+                  .toArray()
+              : [];
+          return wire({
+            uid,
+            perms,
+            flags: flags(),
+            halt: control.halt,
+            people,
+            notices,
+            periods,
+            period: p?._id,
+            status: p?.status,
+            summary: can("read") ? summary : undefined,
+            sales,
+            estimates,
+            tasks,
+            costs,
+            statements,
+            payments,
+            disputes,
+            audit,
+            journal,
+            policy,
+            sources,
+            rates: active?.rates || rates,
+            books: can("rates") ? books : [],
+            published: !!active,
+          });
+        },
+        { readConcern: { level: "snapshot" } },
+      );
+      res.json(output);
+    } finally {
+      await session.endSession();
+    }
+  }),
+);
+const envelope = z
+  .object({
+    nonce: z.string().uuid(),
+    reason: label,
+    input: z.record(z.unknown()),
+  })
+  .strict();
+const operations = [...configOps, ...workOps, ...financeOps];
+economy.post(
+  "/:op",
+  handle(async (req: Req, res) => {
+    const op = String(req.params.op);
+    check(operations.includes(op), "عملیات ناشناخته است.", 404);
+    const { nonce, reason, input } = envelope.parse(req.body);
+    const uid = req.user!.id;
+    permit(uid, "member");
+    if (
+      /^(period|payment|policy|rate|scm)\.|\.(approve|pay|verify)$/.test(op)
+    ) {
+      const verified = verifyToken(req.headers.authorization!.slice(7)) as {
+        iat?: number;
+      } | null;
+      check(
+        verified?.iat && Date.now() - verified.iat * 1000 < 900000,
+        "برای عملیات حساس دوباره وارد حساب شوید.",
+        403,
+      );
+    }
+    const run = configOps.includes(op)
+      ? setup
+      : workOps.includes(op)
+        ? work
+        : finance;
+    const output = await transact(uid, op, nonce, reason, input, (t) =>
+      run(t, input),
+    );
+    res.json(output);
+  }),
+);
