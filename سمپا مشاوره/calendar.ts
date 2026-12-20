@@ -36,7 +36,7 @@ export function calendar(p: Plan) {
       stamp(new Date(Date.UTC(gy, gm - 1, gd + offset))).slice(0, 8);
     lines.push(
       "BEGIN:VEVENT",
-      "UID:" + crypto.randomUUID() + "@my.sampanote.ir",
+      "UID:" + crypto.randomUUID() + "@sampastudy.ir",
       "DTSTAMP:" + stamp(new Date()),
       "SUMMARY:" + escape(t.subject + " " + t.topic),
       "DESCRIPTION:" +

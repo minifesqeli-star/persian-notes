@@ -63,7 +63,7 @@ export function Invoice({ order: o }: { order: Order }) {
         14,
         "#70647a",
       );
-      text("my.sampanote.ir", 65, 795, 16, "#733391", true);
+      text("sampastudy.ir", 65, 795, 16, "#733391", true);
       const pdf = await PDFDocument.create();
       pdf.setTitle("سمپا مشاوره • " + o._id);
       const img = await pdf.embedPng(page.toDataURL());

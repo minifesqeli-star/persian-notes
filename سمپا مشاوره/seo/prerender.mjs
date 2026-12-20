@@ -15,7 +15,7 @@ const { home, sample, logo, faqs, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
-const origin = "https://my.sampanote.ir",
+const origin = "https://sampastudy.ir",
   brand = "سمپا مشاوره",
   image = origin + "/sampa-consulting.jpg";
 const site = {

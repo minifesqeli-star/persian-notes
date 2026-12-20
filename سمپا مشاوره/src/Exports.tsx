@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Plan, scheduleError } from "../plan";
 import { calendar } from "../calendar";
 import { inform } from "./Prompt";
-export const programLink = "https://my.sampanote.ir/?plan=1#/login";
+export const programLink = "https://sampastudy.ir/?plan=1#/login";
 export function Exports({
   p,
   expanded = false,

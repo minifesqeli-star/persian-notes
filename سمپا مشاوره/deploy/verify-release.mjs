@@ -97,7 +97,7 @@ try {
   assert.ok(urls.length >= 12);
   const titles = new Set();
   for (const url of urls) {
-    assert.equal(url.origin, "https://my.sampanote.ir");
+    assert.equal(url.origin, "https://sampastudy.ir");
     const page = await fetch(base + url.pathname);
     assert.equal(page.status, 200);
     const text = await page.text();

@@ -31,7 +31,7 @@ export async function begin(number: string, amount: number) {
     amount: amount * 10,
     currency: "IRR",
     description: "اشتراک سمپا مشاوره",
-    callback_url: "https://my.sampanote.ir/api/payments/zarin?order=" + number,
+    callback_url: "https://sampastudy.ir/api/payments/zarin?order=" + number,
   });
   if (result?.code !== 100)
     throw new ApiError(502, "درگاه این سفارش را نپذیرفت.");

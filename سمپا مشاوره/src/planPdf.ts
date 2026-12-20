@@ -275,13 +275,13 @@ export async function planPdf(
     );
   }
   const code = qr(0, "M");
-  code.addData("https://my.sampanote.ir/?plan=1#/login");
+  code.addData("https://sampastudy.ir/?plan=1#/login");
   code.make();
   const n = code.getModuleCount();
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++)
       if (code.isDark(i, j)) box(55 + 2 * j, height - 83 + 2 * i, 2, 2, "#111");
-  text("برنامهٔ آنلاین  ·  my.sampanote.ir", 495, height - 50, 22, purple, true);
+  text("برنامهٔ آنلاین  ·  sampastudy.ir", 495, height - 50, 22, purple, true);
   text("یادداشت", width - 58, height - 50, 22, purple, true);
   box(535, height - 39, width - 730, 2, "#ded5e4");
   const large = size < 23 || p.weeksCount === 2;
