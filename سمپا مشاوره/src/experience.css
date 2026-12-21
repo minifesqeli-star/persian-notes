@@ -2212,3 +2212,36 @@ body select:disabled {
   color: var(--muted);
   font-size: 0.78rem;
 }
+
+.lp-plan-price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.lp-plan-price small,
+.lp-plan-features-title {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.lp-plan-price strong {
+  font-size: 1.24rem;
+  line-height: 1.7;
+}
+.lp-plan.featured .lp-plan-price {
+  border-color: #ffffff35;
+}
+.lp-plan.featured :is(.lp-plan-price small, .lp-plan-features-title) {
+  color: #ebdff2;
+}
+.lp-plan-features-title {
+  margin-top: 4px;
+}
+.lp-plan li {
+  padding-block: 3px;
+}
+.lp-plan.featured h3 {
+  color: #fff;
+}

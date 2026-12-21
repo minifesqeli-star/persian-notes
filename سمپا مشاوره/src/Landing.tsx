@@ -657,18 +657,26 @@ export function Landing() {
           </div>
           <div className="lp-plans">
             {plans.map((p, i) => (
-              <article key={p.name} className="panel lp-plan">
+              <article
+                key={p.name}
+                className={"panel lp-plan" + (i === 1 ? " featured" : "")}
+              >
+                {i === 1 && <span className="lp-badge">پیشنهاد سمپا</span>}
                 <h3>{p.name}</h3>
                 <p>{p.desc}</p>
-                <strong>
-                  {offers.find((o) => o.tier === ["base", "smart", "all"][i])
-                    ? fa(
-                        offers.find(
-                          (o) => o.tier === ["base", "smart", "all"][i],
-                        )!.amount,
-                      ) + " تومان"
-                    : "قیمت اعلام نشده"}
-                </strong>
+                <div className="lp-plan-price">
+                  <small>هزینهٔ طرح</small>
+                  <strong>
+                    {offers.find((o) => o.tier === ["base", "smart", "all"][i])
+                      ? fa(
+                          offers.find(
+                            (o) => o.tier === ["base", "smart", "all"][i],
+                          )!.amount,
+                        ) + " تومان"
+                      : "قیمت اعلام نشده"}
+                  </strong>
+                </div>
+                <div className="lp-plan-features-title">خدمات طرح</div>
                 <ul>
                   {p.features.map((f) => (
                     <li key={f}>
