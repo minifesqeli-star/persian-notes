@@ -1,3 +1,4 @@
+import { marketGeneration, waitForMarket } from "./market";
 import { simulate } from "./simulation";
 import { reconcile } from "./reconcile";
 import { balances, coins, coinOps, quote } from "./coins";
@@ -43,6 +44,39 @@ economy.use((req: Req, res, next) => {
     next(e);
   }
 });
+const marketQuery = z
+  .object({
+    after: z
+      .string()
+      .regex(/^\d{1,16}$/)
+      .optional(),
+  })
+  .strict();
+economy.get(
+  "/market/watch",
+  handle(async (req: Req, res) => {
+    check(flags().scm, "سمپا کوین فعال نیست.", 403);
+    const { after } = marketQuery.parse(req.query);
+    const controller = new AbortController();
+    res.once("close", () => controller.abort());
+    const read = async () => {
+      const gate = await table("control").findOne(
+        { _id: "gate", schema: 1 },
+        { projection: { marketRevision: 1 } },
+      );
+      check(gate, "گزارش قیمت در دسترس نیست.", 503);
+      return gate.marketRevision ?? 0;
+    };
+    const generation = marketGeneration();
+    let revision = await read();
+    if (after !== undefined && revision === Number(after)) {
+      await waitForMarket(generation, controller.signal);
+      if (controller.signal.aborted) return;
+      revision = await read();
+    }
+    res.json({ revision, asOf: new Date() });
+  }),
+);
 const query = z.object({ period: key.optional() }).strict();
 economy.get(
   "/",
@@ -199,6 +233,8 @@ economy.get(
               : [];
           return wire({
             scm: await balances(t, p?._id),
+            marketRevision: control.marketRevision ?? 0,
+            marketAsOf: t.at,
             uid,
             perms,
             flags: flags(),

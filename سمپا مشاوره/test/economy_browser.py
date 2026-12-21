@@ -43,6 +43,14 @@ def verify(browser, width, height, coach=False):
         role = 'coach' if coach else 'manager'
         if os.environ.get("TEST_DONUT") == "1":
             q('.scmChart').wait_for()
+            q('.scmGraph polyline').wait_for()
+            assert '۱٬۲۵۰٫۳۷۵' in q('.scmUnit').inner_text()
+            assert ('۲۴۷٫۵' if coach else '۸۵') in q('.scmHolding .finValue').inner_text()
+            capture(role+'market')
+            q('.scmTrendHead button').first.click()
+            assert q('.scmTrendHead button').first.get_attribute('aria-pressed') == 'true'
+            q('.scmGraph input').press("ArrowLeft")
+            assert 'تومان' in q('.scmAxis').inner_text()
             q('.scmBlock').evaluate('(e)=>e.scrollIntoView({block:"center",behavior:"instant"})')
             capture(role+'donut')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
@@ -80,7 +88,39 @@ def verify(browser, width, height, coach=False):
             q('.scmBlock select').select_option("")
             q('.scmCenter').get_by_text('۱٬۰۰۰',exact=True).wait_for()
             assert not errors,errors
-            print("Donut passed",role,width,flush=True)
+            q('.scmHolding button').click()
+            field = q('.scmInput input')
+            field.fill('۲٫۵')
+            assert '۳٬۱۲۵' in q('.scmResult output').inner_text()
+            capture(role+'settlement')
+            if coach and width == 390:
+                page.context.set_offline(True)
+                q('#scmHelp').get_by_text('نرخ زنده', exact=False).wait_for()
+                assert q('.scmProceed button').is_disabled()
+                page.context.set_offline(False)
+                q('.scmProceed button:enabled').wait_for()
+                assert field.input_value() == '۲٫۵'
+            field.fill('۰٫۱۲۳۴۵۶۷')
+            assert q('.scmProceed button').is_disabled()
+            field.fill('۱۰۰۰')
+            assert 'بیشتر' in q('#scmHelp').inner_text()
+            assert q('.scmProceed button').is_disabled()
+            q('.scmFraction button').last.click()
+            assert field.input_value() == ('247.5' if coach else '85')
+            field.fill('٢٫٥')
+            q('.scmProceed button').click()
+            q('dialog .scmConfirm').wait_for()
+            assert '۳٬۱۲۵' in q('dialog .scmConfirm').inner_text()
+            capture(role+'review')
+            if coach and width==1360:
+                q('.scmConfirm input[type=checkbox]').check()
+                q('.scmConfirm button[type=submit]').click()
+                q('.scmSettle [role=status]').wait_for()
+                q('.scmSettle .finTitle').get_by_text('۲۴۵ SCM',exact=True).wait_for()
+            else:
+                page.keyboard.press('Escape')
+            assert not errors,errors
+            print("SCM passed",role,width,flush=True)
             return
         q('.scmNone').wait_for()
         assert ('فعال نیست' if base else 'راه‌اندازی نشده') in q('.scmNone').inner_text()

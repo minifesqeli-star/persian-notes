@@ -4,9 +4,10 @@ export const fa = (n: number) => n.toLocaleString("fa-IR");
 export const digits = (s: string) =>
   s.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
 export const token = "sampa.consult.token";
-export async function api(path: string, body?: object) {
+export async function api(path: string, body?: object, signal?: AbortSignal) {
   const t = sessionStorage.getItem(token);
   const r = await fetch("/api/" + path, {
+    signal,
     method: body ? "POST" : "GET",
     headers: {
       ...(t ? { Authorization: "Bearer " + t } : {}),

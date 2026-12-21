@@ -71,6 +71,8 @@ try {
     [body.user.id]: ["owner"],
     [coach]: ["advisor"],
   };
+  delete process.env.SCM_AUTHORIZATION;
+  process.env.scm_redemption_enabled = "false";
   if (process.env.TEST_DONUT === "1") {
     // All fixtures live in this process's disposable replica, never the configured database.
     const { table } = await import("../api/economy/store");
@@ -137,7 +139,43 @@ try {
         });
       }
     }
-    await table("treasury").insertOne({ _id: "SCM", ...encode(v) });
+    const { consent } = await import("../api/economy/treasury");
+    const { hash } = await import("../api/economy/store");
+    const { valuation } = await import("../economy/coin");
+    const { wire } = await import("../api/economy/ledger");
+    const proof = "test only";
+    process.env.SCM_AUTHORIZATION = JSON.stringify({
+      legal: proof,
+      accounting: proof,
+      ownerApproval: proof,
+      genesisAuthorization: proof,
+      reserveOwnership: proof,
+      redemptionTerms: proof,
+      unallocated: "segregated",
+      valuation: "onProcessing",
+      initialToman: "1000",
+      environment: "test",
+    });
+    process.env.scm_redemption_enabled = "true";
+    const prices = [
+      1000000, 1010000, 1045000, 1052000, 1052000, 1076000, 1122000, 1122000,
+      1159000, 1171000, 1171000, 1230000, 1250375,
+    ];
+    for (const [i, cash] of prices.entries()) {
+      v.cash = BigInt(cash);
+      await table("prices").insertOne({
+        _id: randomUUID(),
+        price: wire(valuation(v)),
+        at: new Date(+at - (prices.length - 1 - i) * 86400000),
+        kind: "reserve",
+        cash: String(cash),
+      });
+    }
+    await table("treasury").insertOne({
+      _id: "SCM",
+      ...encode(v),
+      policyHash: hash(consent()),
+    });
   }
   process.env.ECONOMY_ROLES = JSON.stringify(roles);
   for (const f of [
@@ -149,7 +187,6 @@ try {
   ])
     process.env[f + "_enabled"] =
       process.env.TEST_BASE === "1" ? "false" : "true";
-  delete process.env.SCM_AUTHORIZATION;
   const server = app.listen(0, "127.0.0.1");
   try {
     await once(server, "listening");

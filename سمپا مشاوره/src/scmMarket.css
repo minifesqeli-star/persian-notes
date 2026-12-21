@@ -1,0 +1,512 @@
+.finHub .finSummary {
+  display: block;
+  padding-bottom: 18px;
+}
+.finHub .scmMarket {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.24fr);
+  align-items: stretch;
+  gap: clamp(22px, 3.8cqi, 44px);
+  padding: clamp(22px, 3cqi, 38px);
+  background: linear-gradient(112deg, #2c1a39 15%, #392145 84%, #472654);
+}
+.finHub .scmMarket > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+}
+.scmHolding h2,
+.scmHolding .finValue,
+.scmRate,
+.scmTrendHead,
+.scmTrendHead div,
+.scmLive,
+.scmAxis,
+.scmInput,
+.scmFraction,
+.scmProceed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scmHolding h2 svg {
+  color: var(--lime);
+  width: 23px;
+}
+.finHub .scmHolding .finValue {
+  justify-content: flex-end;
+  align-items: baseline;
+  margin: 8px 0 0;
+  font-size: clamp(2.2rem, 4.4cqi, 3.35rem);
+  gap: 10px;
+}
+.scmHolding .finValue bdi {
+  line-height: 1.55;
+  max-width: 100%;
+}
+.scmMarket .scmHolding .finValue small {
+  font-size: 1.15rem;
+  color: var(--lime);
+}
+.scmWorth,
+.scmLock {
+  color: #ebddf5;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+.scmLock {
+  font-size: 0.82rem;
+  color: #d4c2df;
+}
+.desk .scmHolding button {
+  display: inline-flex;
+  align-self: start;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  font-weight: bold;
+  box-shadow: none;
+  border: 0;
+}
+.desk .scmHolding button:hover {
+  background: #edffb2;
+  color: #33203f;
+}
+.scmQuote {
+  border-inline-start: 1px solid #fff2;
+  padding-inline-start: clamp(18px, 3.8cqi, 44px);
+}
+.scmRate,
+.scmAxis,
+.scmProceed {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.desk .scmMarket .scmRate h3 {
+  font-size: 0.91rem;
+  color: #eadcf4;
+}
+.scmMarket small.scmLive {
+  color: #e8dbf3;
+  font-size: 0.76rem;
+  gap: 6px;
+  direction: rtl;
+}
+.scmLive:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px #dcfa6912;
+}
+.scmLive[data-stale="true"]:before {
+  background: #bcabbf;
+  box-shadow: none;
+}
+.scmUnit {
+  font:
+    normal clamp(1.7rem, 2.7cqi, 2.28rem)/1.35 Hasti,
+    Vazir;
+  margin-top: 5px;
+}
+.scmMarket .scmUnit small {
+  color: #f5eafa;
+  font-size: 0.88rem;
+}
+.scmTrendHead {
+  margin-top: 7px;
+  color: #eddef6;
+  min-height: 44px;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+.scmTrendHead bdi {
+  font: bold 0.9rem Vazir;
+  color: var(--lime);
+}
+.scmTrendHead bdi[data-down="true"] {
+  color: #ffbfd1;
+}
+.scmTrendHead div {
+  margin-inline-start: auto;
+  gap: 2px;
+}
+.desk .scmTrendHead button {
+  min-height: 40px;
+  min-width: 40px;
+  border: 0;
+  background: transparent;
+  padding: 6px 9px;
+  border-radius: 11px;
+  color: #e4d7ed;
+  font-size: 0.78rem;
+  font-weight: bold;
+  box-shadow: none;
+  transform: none;
+}
+.desk .scmTrendHead button[aria-pressed="true"],
+.desk .scmTrendHead button:hover {
+  background: #ffffff1a;
+  color: var(--lime);
+}
+.desk .scmMarket button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.scmGraph {
+  position: relative;
+  height: clamp(114px, 15cqi, 156px);
+  width: 100%;
+  margin: 4px 0 0;
+  touch-action: pan-y;
+  color: var(--lime);
+  cursor: crosshair;
+}
+.scmMarket .scmGraph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  transform: none;
+}
+.scmGraph i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 5px #dcfa692f;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.scmGraph input[type="range"] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.scmGraph:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.scmAxis,
+.scmQuiet {
+  font: 0.77rem/1.7 Vazir;
+  color: #e5d7ee;
+  min-height: 25px;
+  padding-top: 4px;
+}
+.scmQuiet {
+  padding: 18px 0;
+}
+.scmAxis span:only-child {
+  margin: auto;
+}
+.scmAxis span {
+  white-space: nowrap;
+}
+.finIncome {
+  padding-top: 14px;
+}
+.finIncome .finTitle {
+  margin: 0 0 8px;
+}
+.finIncome .finBreak {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.finIncome .finBreak > div,
+.desk .finIncome .finBreak button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 5px;
+  border-top: 0;
+  padding: 2px 12px;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+}
+.finIncome .finBreak > div:first-child {
+  padding-inline-start: 0;
+  border: 0;
+}
+.finIncome .finBreak b {
+  font-size: 1rem;
+}
+.finIncome .finBreak > div span,
+.desk .finIncome .finBreak button {
+  font-size: 0.83rem;
+}
+.finIncome .finTitle h3 small {
+  margin-inline-start: 6px;
+}
+.scmSettle .finTitle > span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.scmSettle bdi {
+  color: var(--accent);
+  font-weight: bold;
+}
+.scmSettle > form {
+  display: grid;
+  grid-template-columns: 1fr 0.95fr;
+  gap: 16px 5cqi;
+  padding: 6px 0 10px;
+}
+.scmInputs label,
+.scmResult > span {
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+.scmInputs label {
+  display: block;
+}
+.scmInput {
+  margin-top: 6px;
+  min-height: 56px;
+  gap: 14px;
+  background: var(--bg);
+  border: 1px solid var(--field);
+  border-radius: 15px;
+  direction: ltr;
+  padding-inline: 16px;
+}
+.scmInput:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.desk .scmInput input[type="text"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  font: 700 1.24rem/1.65 Vazir;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.scmInput input::placeholder {
+  text-align: left;
+}
+.scmFraction {
+  margin-top: 10px;
+}
+.desk .scmFraction button {
+  background: var(--soft);
+  color: var(--accent);
+  flex: 1;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  box-shadow: none;
+  font-weight: bold;
+  font-size: 0.87rem;
+  padding: 4px;
+}
+.scmResult {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.scmResult output {
+  color: var(--accent);
+  font:
+    normal 2.2rem/1.6 Hasti,
+    Vazir;
+}
+.scmResult output small {
+  font-weight: bold;
+  font-size: 0.95rem;
+}
+.scmProceed {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  gap: 12px;
+}
+.scmProceed span {
+  color: var(--muted);
+  font-size: 0.87rem;
+  flex: 1;
+}
+.scmProceed .scmWarn,
+.scmSettle [role="alert"] {
+  color: var(--alert);
+}
+.desk .scmProceed .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  gap: 12px;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: var(--action);
+  color: white;
+}
+.scmProceed svg {
+  width: 18px;
+}
+.planDrawer .scmConfirm .scmConsent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.planDrawer .scmConfirm .scmConsent input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  flex: none;
+  padding: 0;
+}
+.scmConfirm p {
+  margin-block: 10px;
+  line-height: 1.9;
+}
+@container finance (max-width: 860px) {
+  .finIncome .finBreak > div,
+  .desk .finIncome .finBreak button {
+    padding-inline: 7px;
+  }
+  .scmTrendHead > span {
+    display: none;
+  }
+}
+@container finance (max-width: 700px) {
+  .finHub .scmMarket {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px;
+  }
+  .scmQuote {
+    border-inline-start: 0;
+    border-top: 1px solid #fff2;
+    padding-inline-start: 0;
+    padding-top: 14px;
+  }
+  .desk .scmMarket .scmHolding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 8px;
+  }
+  .scmHolding h2 {
+    grid-column: 1/-1;
+  }
+  .scmMarket .scmHolding .finValue {
+    font-size: 2.05rem;
+    grid-column: 1/-1;
+    gap: 7px;
+    margin: 2px 0;
+  }
+  .scmMarket .scmWorth,
+  .scmMarket .scmLock {
+    font-size: 0.82rem;
+    grid-column: 1;
+  }
+  .desk .scmHolding button {
+    grid-column: 2;
+    grid-row: 3/4;
+    align-self: center;
+    margin: 0;
+    padding: 7px 11px;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
+  .scmTrendHead {
+    gap: 4px;
+  }
+  .scmTrendHead div {
+    gap: 0;
+  }
+  .scmTrendHead bdi {
+    font-size: 0.78rem;
+  }
+  .desk .scmTrendHead button {
+    padding: 6px;
+    min-height: 44px;
+    font-size: 0.75rem;
+  }
+  .scmMarket .scmLive {
+    font-size: 0.72rem;
+  }
+  .scmGraph {
+    height: 112px;
+  }
+  .finIncome .finBreak {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+  .finIncome .finBreak > div,
+  .desk .finIncome .finBreak button {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+    gap: 2px;
+  }
+  .finIncome .finBreak > div:first-child {
+    border-top: 1px solid var(--line);
+  }
+  .finIncome .finBreak > :last-child:nth-child(odd) {
+    grid-column: 1/-1;
+    flex-direction: row;
+    align-items: center;
+  }
+  .finIncome .finTitle h3 small {
+    display: none;
+  }
+  .finIncome .finBreak b::after {
+    content: " تومان";
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .scmSettle > form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .scmProceed span {
+    flex-basis: 100%;
+  }
+  .scmProceed button {
+    width: 100%;
+  }
+  .scmResult {
+    gap: 0;
+  }
+  .scmResult output {
+    font-size: 1.85rem;
+  }
+}
+@container finance (max-width:350px) {
+  .finHub .scmMarket {
+    padding: 16px;
+  }
+  .desk .scmMarket .scmHolding {
+    display: flex;
+    align-items: flex-start;
+  }
+  .desk .scmHolding button {
+    align-self: stretch;
+    margin-top: 10px;
+  }
+  .scmGraph {
+    height: 90px;
+  }
+}

@@ -1,3 +1,4 @@
+import { displayRate, toman } from "./marketModel";
 import { useEffect, useRef, useState, ReactNode } from "react";
 import {
   AltArrowLeftIcon,
@@ -1109,7 +1110,12 @@ export default function Economy({
           </>
         )}
         {d.scm && (section("خزانه") || section("کیف پول")) && (
-          <CoinDesk personal={section("کیف پول")} d={d} open={open} />
+          <CoinDesk
+            personal={section("کیف پول")}
+            d={d}
+            open={open}
+            redeem={() => pick("تسویه‌ها")}
+          />
         )}
         {section("شبیه‌ساز") && <Simulation />}
         {section("حسابرسی") && (
@@ -1217,9 +1223,13 @@ function HistoryChart({ prices }: { prices: Data[] }) {
     )
     .reverse();
   const displayValues = history.map((r) =>
-    key === "price" ? r.price.value : r.cash,
+    key === "price" ? displayRate(r.price) : money(r.cash),
   );
-  const values = displayValues.map(Number);
+  const values = history.map((r) =>
+    key === "price"
+      ? Number(r.price.numerator) / Number(r.price.denominator)
+      : Number(r.cash),
+  );
   const peak = Math.max(1, ...values);
   const start = Date.parse(history[0]?.at),
     span = Date.parse(history.at(-1)?.at) - start;
@@ -1275,20 +1285,17 @@ function HistoryChart({ prices }: { prices: Data[] }) {
                 fill="var(--action)"
               >
                 <title>
-                  {dt(history[i].at) +
-                    " · " +
-                    money(displayValues[i]) +
-                    " تومان"}
+                  {dt(history[i].at) + " · " + displayValues[i] + " تومان"}
                 </title>
               </circle>
             ))}
           </svg>
           <div className="ecoSplit">
             <small>
-              {dt(history[0].at)} · {money(displayValues[0])}
+              {dt(history[0].at)} · {displayValues[0]}
             </small>
             <small>
-              {dt(history.at(-1)!.at)} · {money(displayValues.at(-1))} تومان
+              {dt(history.at(-1)!.at)} · {displayValues.at(-1)} تومان
             </small>
           </div>
         </>
@@ -1310,7 +1317,7 @@ function HistoryChart({ prices }: { prices: Data[] }) {
                 " · بازخرید " +
                 fixed(r.redeemed)
               }
-              value={money(r.price?.value) + " تومان"}
+              value={displayRate(r.price) + " تومان"}
             />
           ))}
       </details>
@@ -1318,6 +1325,7 @@ function HistoryChart({ prices }: { prices: Data[] }) {
   );
 }
 function CoinDesk({
+  redeem,
   d,
   open,
   personal,
@@ -1325,6 +1333,7 @@ function CoinDesk({
   d: Data;
   open: Open;
   personal: boolean;
+  redeem: () => void;
 }) {
   const can = (s: string) => d.perms.includes(s);
   const {
@@ -1407,7 +1416,11 @@ function CoinDesk({
           <div className="ecoLead">
             <small>موجودی فعال من</small>
             <h2>{fixed(w.active)} SCM</h2>
-            <p>ارزش قابل بازخرید · {money(w.value)} تومان</p>
+            <p>
+              ارزش موجودی آزاد ·{" "}
+              {price ? money(toman(BigInt(w.active), price)) + " تومان" : "—"}
+            </p>
+            <p>قیمت هر SCM · {price ? displayRate(price) + " تومان" : "—"}</p>
             <div className="ecoActions">
               {d.flags.conversion &&
                 configured &&
@@ -1442,36 +1455,7 @@ function CoinDesk({
                     تبدیل اختیاری
                   </button>
                 )}
-              {d.flags.redemption && configured && w.active !== "0" && (
-                <button
-                  onClick={() =>
-                    open({
-                      title: "درخواست بازخرید",
-                      op: "scm.redemption",
-                      preview: "quote/redemption",
-                      context:
-                        "موجودی درخواستی تا تأیید واریز یا لغو قفل می‌شود. در صورت تغییر نرخ، درخواست تازه لازم است.",
-                      fields: [
-                        ["tokens", "تعداد SCM تا شش رقم اعشار", "number"],
-                        consent,
-                      ],
-                      prepare: (v) => {
-                        if (!/^\d{1,5}(\.\d{1,6})?$/.test(v.tokens))
-                          throw Error("تعداد سکه معتبر نیست.");
-                        const [n, f = ""] = v.tokens.split(".");
-                        return {
-                          tokens: String(
-                            BigInt(n) * 1000000n + BigInt(f.padEnd(6, "0")),
-                          ),
-                          consent: v.consent === "yes",
-                        };
-                      },
-                    })
-                  }
-                >
-                  بازخرید
-                </button>
-              )}
+              <button onClick={redeem}>تسویه به تومان</button>
             </div>
           </div>
           <Line title="قفل بازخرید" value={fixed(w.locked) + " SCM"} />
@@ -1528,7 +1512,7 @@ function CoinDesk({
         <>
           <div className="ecoLead">
             <small>ارزش بازخرید یک SCM</small>
-            <h2>{price ? money(price.value) + " تومان" : "هنوز تعریف نشده"}</h2>
+            <h2>{price ? displayRate(price) + " تومان" : "هنوز تعریف نشده"}</h2>
             <p>
               {d.scm.check === true
                 ? "آخرین تطبیق موفق"

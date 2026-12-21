@@ -28,6 +28,11 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     const auth = "Bearer " + body.token;
     return {
       id: body.user.id as string,
+      watch: (after?: number) =>
+        api
+          .get("/api/economy/market/watch")
+          .set("Authorization", auth)
+          .query(after === undefined ? {} : { after }),
       get: () => api.get("/api/economy").set("Authorization", auth),
       post: (op: string, input: object, nonce = randomUUID()) =>
         api
@@ -63,6 +68,8 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   ])
     process.env[f + "_enabled"] = "true";
   await student.get().expect(403);
+  await student.watch().expect(403);
+  await m.watch(-1).expect(400);
   await m.get().query({ member: b.id }).expect(400);
   await m.post("scm.genesisPropose", {}).expect(403);
   await a.post("scm.genesisPropose", {}).expect(403);
@@ -247,13 +254,24 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   await assert.rejects(
     bank("deposit23", "conversion", release.id, quote.amount),
   );
+  const seen = (await m.watch().expect(200)).body.revision;
+  const tick = m
+    .watch(seen)
+    .expect(200)
+    .then((r) => r.body);
   await ok(c, "scm.confirm", {
     ...release,
     amount: quote.amount,
     receipt: "deposit22",
     evidence: mandate,
   });
-  const issued = (await a.get().expect(200)).body.scm.distribution;
+  const updated = await tick;
+  assert.equal(updated.revision, seen + 1);
+  assert.ok(Number.isFinite(Date.parse(updated.asOf)));
+  const snapshot = (await a.get().expect(200)).body;
+  assert.equal(snapshot.marketRevision, updated.revision);
+  assert.equal(snapshot.scm.price.value, "1000");
+  const issued = snapshot.scm.distribution;
   assert.deepEqual(issued.period.rows[0], {
     member: m.id,
     amount: quote.tokens,
@@ -281,6 +299,9 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   await bank("settled1", "payment.record", id);
   await ok(c, "payment.reverse", { id: paid._id, receipt: "reversed1" });
   await ok(c, "payment.record", { id, amount: "450000", receipt: "settled1" });
+  const withdraw = { tokens: "350000000", consent: true };
+  const old = await ok(m, "quote/redemption", withdraw);
+  assert.equal(old.amount, "350000");
   const reserve = await ok(a, "scm.reserve", period);
   await processRequest(reserve);
   await bank("deposit33", "reserve", reserve.id, "100000");
@@ -294,7 +315,8 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   assert.equal(metrics.liability, "450000");
   assert.equal(metrics.coverage, "100");
   assert.equal((await m.get()).body.scm.flow, undefined);
-  const withdraw = { tokens: "350000000", consent: true };
+  await m.post("scm.redemption", { ...withdraw, quote: old.quote }).expect(409);
+  assert.equal((await m.get()).body.scm.wallet.locked, "0");
   const ask = await ok(m, "quote/redemption", withdraw);
   assert.equal(ask.amount, "450000");
   const params = { ...withdraw, quote: ask.quote };

@@ -41,6 +41,9 @@ import Economy, {
 } from "./Economy";
 import "./financeHub.css";
 import { CoinDonut } from "./CoinDonut";
+import { SCMMarket } from "./SCMMarket";
+import { SCMSettlement } from "./SCMSettlement";
+import { useMarket } from "./useMarket";
 
 type RoleProps = { economy: boolean; students: Student[] };
 type AdminOptions = {
@@ -176,8 +179,19 @@ export function FinanceHub({
   coach,
 }: HubProps) {
   const personal = !coach && !admin;
+  const { data: d, load, error, busy } = useEconomy(economy, orders);
+  const refreshMarket = () => load(d?.period);
+  const live = useMarket(
+    d?.scm ? d.marketRevision : undefined,
+    d?.marketAsOf,
+    refreshMarket,
+  );
   const primary = personal
-    ? [subscription, "گزارش دوره"]
+    ? [
+        subscription,
+        "گزارش دوره",
+        ...(d?.scm?.wallet && d.scm.v ? [settlements] : []),
+      ]
     : [overview, transactions, settlements];
   const [page, go] = useState(
     personal
@@ -195,7 +209,6 @@ export function FinanceHub({
     [limit, more] = useState(20);
   const [receipt, details] = useState<Order>(),
     [notice, notify] = useState("");
-  const { data: d, load, error, busy } = useEconomy(economy, orders);
   const economic = d ? economySections(d) : [];
   const extra = [
     ...(admin ? [offers, office] : []),
@@ -209,7 +222,7 @@ export function FinanceHub({
   const counselor = (id: string) => staff.get(id) || "بدون مشاور";
   const summary = summarize(orders);
   const settlement = page === settlements;
-  const ledger = page === transactions || settlement;
+  const ledger = !personal && (page === transactions || settlement);
   const view = ledger
     ? filterOrders(orders, {
         status: filter,
@@ -372,78 +385,74 @@ export function FinanceHub({
       {page === overview && (
         <>
           <div className="finSummary">
-            <div className="finHero">
-              <div>
-                <WalletIcon />
-                <h2>{admin ? "فروش وصول‌شده" : "سهم قابل درخواست من"}</h2>
-              </div>
-              <div className="finValue">
-                {fa(admin ? summary.income : summary.available)}{" "}
-                <small>تومان</small>
-              </div>
-              <p>
-                {admin
-                  ? fa(summary.count) + " پرداخت موفق · کل سوابق اشتراک"
-                  : summary.pending
-                    ? asMoney(summary.pending) + " در انتظار واریز"
+            <SCMMarket
+              d={d}
+              live={live}
+              failed={!!error}
+              busy={busy}
+              settle={() => change(settlements)}
+            />
+            <div className="finIncome">
+              <div className="finTitle">
+                <h3>
+                  {admin ? "فروش اشتراک‌ها" : "درآمد از اشتراک‌ها"}{" "}
+                  <small>تومان</small>
+                </h3>
+                <button
+                  onClick={() =>
+                    change(
+                      admin ? transactions : settlements,
+                      admin
+                        ? ""
+                        : summary.available
+                          ? available
+                          : summary.pending
+                            ? requested
+                            : "",
+                    )
+                  }
+                >
+                  {admin
+                    ? "مشاهدهٔ تراکنش‌ها"
                     : summary.available
-                      ? "برای هر اشتراک جداگانه درخواست تسویه بده."
-                      : "درخواست پرداخت باز نداری."}
-              </p>
-              <button
-                onClick={() =>
-                  change(
-                    admin ? transactions : settlements,
-                    admin
-                      ? ""
-                      : summary.available
-                        ? available
-                        : summary.pending
-                          ? requested
-                          : "",
-                  )
-                }
-              >
-                {admin
-                  ? "مشاهدهٔ تراکنش‌ها"
-                  : summary.available
-                    ? "انتخاب سهم برای تسویه"
-                    : "پیگیری تسویه"}{" "}
-                <AltArrowLeftIcon />
-              </button>
-            </div>
-            <div className="finBreak">
-              <h3>
-                {admin ? "تفکیک سهم فروش" : "درآمد از اشتراک‌ها"}{" "}
-                <small>تومان</small>
-              </h3>
-              {admin ? (
-                <>
+                      ? "درخواست تسویهٔ نقدی"
+                      : "پیگیری تسویه"}{" "}
+                  <AltArrowLeftIcon />
+                </button>
+              </div>
+              <div className="finBreak">
+                <div>
+                  <span>{admin ? "فروش وصول‌شده" : "قابل درخواست"}</span>
+                  <b>{fa(admin ? summary.income : summary.available)}</b>
+                </div>
+                {admin ? (
+                  <>
+                    <div>
+                      <span>سهم مجموعه قبل از هزینه‌ها</span>
+                      <b>{fa(summary.net)}</b>
+                    </div>
+                    <div>
+                      <span>سهم مشاوران</span>
+                      <b>{fa(summary.payout)}</b>
+                    </div>
+                  </>
+                ) : (
                   <div>
-                    <span>سهم مجموعه قبل از هزینه‌ها</span>
-                    <b>{fa(summary.net)}</b>
-                  </div>
-                  <div>
-                    <span>سهم مشاوران</span>
+                    <span>کل سهم من</span>
                     <b>{fa(summary.payout)}</b>
                   </div>
-                </>
-              ) : (
+                )}
                 <div>
-                  <span>کل سهم من</span>
-                  <b>{fa(summary.payout)}</b>
+                  <span>تسویه‌شده</span>
+                  <b>{fa(summary.settled)}</b>
                 </div>
-              )}
-              <div>
-                <span>تسویه‌شده</span>
-                <b>{fa(summary.settled)}</b>
+                <button onClick={() => change(settlements, "تسویه‌نشده")}>
+                  <span>
+                    تسویه‌نشده <AltArrowLeftIcon />
+                  </span>
+                  <b>{fa(summary.due)}</b>
+                </button>
               </div>
-              <button onClick={() => change(settlements, "تسویه‌نشده")}>
-                <span>
-                  تسویه‌نشده <AltArrowLeftIcon />
-                </span>
-                <b>{fa(summary.due)}</b>
-              </button>
             </div>
           </div>
           {summary.requests > 0 && (
@@ -510,6 +519,9 @@ export function FinanceHub({
             )}
           </div>
         </>
+      )}
+      {settlement && d?.scm?.wallet && d.scm.v && (
+        <SCMSettlement d={d} live={live} reload={refreshMarket} />
       )}
       {ledger && (
         <div className="finBlock">

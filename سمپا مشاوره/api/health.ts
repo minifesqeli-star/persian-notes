@@ -7,7 +7,11 @@ let count = 0,
 export const monitor: RequestHandler = (req, res, next) => {
   const start = performance.now();
   res.once("finish", () => {
-    if (req.route?.path === "/:sid/watch") return;
+    if (
+      req.route?.path === "/:sid/watch" ||
+      req.route?.path === "/market/watch"
+    )
+      return;
     const ms = performance.now() - start;
     total += ms;
     count++;

@@ -1,3 +1,4 @@
+import { marketChanged } from "./market";
 import mongoose from "mongoose";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -293,10 +294,21 @@ export async function transact(
     fingerprint = hash([op, reason, input]);
   const session = await mongoose.startSession();
   let recipients: string[] = [];
+  let publish = false;
+  const affectsMarket = [
+    "scm.confirm",
+    "scm.redemption",
+    "scm.fail",
+    "scm.cancel",
+    "scm.genesisApprove",
+    "reconcile",
+    "reconcile.clear",
+  ].includes(op);
   try {
     const result = await session.withTransaction(
       async () => {
         recipients = [];
+        publish = false;
         const gate = await table("control").findOneAndUpdate(
           { _id: "gate", schema: 1 },
           { $inc: { sequence: 1 } },
@@ -326,6 +338,12 @@ export async function transact(
           sequence: gate.sequence,
           input,
         });
+        if (affectsMarket) {
+          await t.edit("control", "gate", {
+            marketRevision: (gate.marketRevision ?? 0) + 1,
+          });
+          publish = true;
+        }
         recipients = [...t.recipients];
         return result;
       },
@@ -335,6 +353,7 @@ export async function transact(
         readPreference: "primary",
       },
     );
+    if (publish) marketChanged();
     for (const member of recipients) signal("economy:", member, member);
     console.info(JSON.stringify({ event: "economy", op, tx, uid }));
     return result;
