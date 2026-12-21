@@ -7,6 +7,7 @@ import "./style.css";
 import "./experience.css";
 import "./navigation.css";
 import "./phone.css";
+import "./redesign.css";
 import { Recovery, Utilities } from "./Experience";
 for (const key of ["readable", "contrast"])
   document.documentElement.classList.toggle(
@@ -23,18 +24,18 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
 const Desk = lazy(() => import("./Desk"));
 import { finish } from "./Bridge";
 finish()
-    .catch((e) => inform(e.message))
-    .finally(() => {
-      createRoot(document.getElementById("root")!).render(
-        <Recovery>
-          <Utilities />
-          {sessionStorage.getItem(token) ? (
-            <Suspense fallback={<Preloader />}>
-              <Desk />
-            </Suspense>
-          ) : (
-            <Landing />
-          )}
-        </Recovery>,
-      );
-    });
+  .catch((e) => inform(e.message))
+  .finally(() => {
+    createRoot(document.getElementById("root")!).render(
+      <Recovery>
+        <Utilities />
+        {sessionStorage.getItem(token) ? (
+          <Suspense fallback={<Preloader />}>
+            <Desk />
+          </Suspense>
+        ) : (
+          <Landing />
+        )}
+      </Recovery>,
+    );
+  });
