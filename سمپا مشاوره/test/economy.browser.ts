@@ -67,10 +67,79 @@ try {
           : {}),
     });
   }
-  process.env.ECONOMY_ROLES = JSON.stringify({
+  const roles: Record<string, string[]> = {
     [body.user.id]: ["owner"],
     [coach]: ["advisor"],
-  });
+  };
+  if (process.env.TEST_DONUT === "1") {
+    // All fixtures live in this process's disposable replica, never the configured database.
+    const { table } = await import("../api/economy/store");
+    const { User } = await import("../../server/src/models/User.js");
+    const { encode } = await import("../api/economy/treasury");
+    const { genesis } = await import("../economy/coin");
+    const ids = [coach, body.user.id];
+    for (const [i, name] of [
+      "نیلوفر کریمی",
+      "امیر کاظمی",
+      "آوا زمانی",
+      "آریا صادقی",
+      "سارا محمدی",
+    ].entries()) {
+      const _id = new mongoose.Types.ObjectId();
+      await User.collection.insertOne({
+        _id,
+        name,
+        email: "sample" + i + "@example.org",
+      });
+      roles[String(_id)] = ["advisor"];
+      ids.push(String(_id));
+    }
+    const v = genesis();
+    const at = new Date();
+    for (const period of ["recent", "earlier"])
+      await table("periods").insertOne({
+        _id: period,
+        title: period === "recent" ? "آذر ۱۴۰۵" : "آبان ۱۴۰۵",
+        status: "settled",
+        start: new Date(+at - (period === "recent" ? 30 : 60) * 86400000),
+      });
+    for (const [i, tokens] of [
+      247500000n,
+      85000000n,
+      318200000n,
+      174250000n,
+      129050000n,
+      46000000n,
+      0n,
+    ].entries()) {
+      if (!tokens) continue;
+      const member = ids[i];
+      v.active += tokens;
+      v.frozen -= tokens;
+      v.cash += tokens / 1000n;
+      await table("wallets").insertOne({
+        _id: member,
+        active: String(tokens),
+        received: String(tokens),
+      });
+      for (const period of ["recent", "earlier"]) {
+        const amount = period === "recent" ? tokens / 4n : (tokens * 3n) / 4n;
+        await table("journal").insertOne({
+          _id: randomUUID(),
+          asset: "MICRO_SCM",
+          member,
+          period,
+          amount: String(amount),
+          at,
+          op: "scm.confirm",
+          credit: "reserved",
+          debit: "active:" + member,
+        });
+      }
+    }
+    await table("treasury").insertOne({ _id: "SCM", ...encode(v) });
+  }
+  process.env.ECONOMY_ROLES = JSON.stringify(roles);
   for (const f of [
     "economy_v1",
     "contribution_engine",

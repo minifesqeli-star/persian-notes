@@ -198,7 +198,7 @@ economy.get(
                   .toArray()
               : [];
           return wire({
-            scm: await balances(t),
+            scm: await balances(t, p?._id),
             uid,
             perms,
             flags: flags(),

@@ -40,6 +40,7 @@ import Economy, {
   state,
 } from "./Economy";
 import "./financeHub.css";
+import { CoinDonut } from "./CoinDonut";
 
 type RoleProps = { economy: boolean; students: Student[] };
 type AdminOptions = {
@@ -456,6 +457,13 @@ export function FinanceHub({
               <AltArrowLeftIcon />
             </button>
           )}
+          <CoinDonut
+            d={d}
+            admin={!!admin}
+            busy={busy}
+            error={!!error}
+            load={load}
+          />
           {summaryTools.length > 0 && (
             <div className="finBlock">
               <div className="finTitle">

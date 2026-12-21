@@ -1,3 +1,4 @@
+import { distribution } from "./distribution";
 import { match } from "./bank";
 import { z } from "zod";
 import {
@@ -462,7 +463,7 @@ export async function coins(t: Tx, body: unknown) {
     processingBy: t.uid,
   });
 }
-export async function balances(t: Tx) {
+export async function balances(t: Tx, period?: string) {
   if (!flags().scm) return null;
   const vdoc = await t.get("treasury", "SCM");
   const v = vdoc ? decode(vdoc) : null;
@@ -569,6 +570,10 @@ export async function balances(t: Tx) {
     .toArray();
   return {
     flow,
+    distribution:
+      v && (finance || flags().wallet)
+        ? await distribution(t, finance, period)
+        : undefined,
     configured: !!consent() && (!vdoc || vdoc.policyHash === hash(consent())),
     total: supply,
     price,

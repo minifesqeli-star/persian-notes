@@ -365,6 +365,7 @@ const drawerIcons: Record<string, typeof WidgetIcon> = {
   ...Object.fromEntries(
     groups.flatMap((group) => group.rows.map(([name, , Icon]) => [name, Icon])),
   ),
+  "استخراج اعضا": WalletIcon,
   "ابزارهای مالی": WalletIcon,
   "سهم من از اشتراک": WalletIcon,
   "عملیات گروهی": UsersGroupRoundedIcon,

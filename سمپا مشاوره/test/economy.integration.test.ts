@@ -203,6 +203,9 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   const quote = await ok(m, "quote/conversion", req);
   assert.equal(quote.tokens, "350000000");
   const release = await ok(m, "scm.conversion", { ...req, quote: quote.quote });
+  const reserved = (await m.get().expect(200)).body.scm.distribution;
+  assert.equal(reserved.all.mine, "0");
+  assert.equal(reserved.period.total, "0");
   await c
     .post("payment.record", { id, amount: "800000", receipt: "tooMuch" })
     .expect(409);
@@ -250,6 +253,19 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     receipt: "deposit22",
     evidence: mandate,
   });
+  const issued = (await a.get().expect(200)).body.scm.distribution;
+  assert.deepEqual(issued.period.rows[0], {
+    member: m.id,
+    amount: quote.tokens,
+  });
+  assert.equal(issued.period.total, quote.tokens);
+  assert.deepEqual(issued.all, issued.period);
+  const ownReport = (await m.get().expect(200)).body.scm.distribution;
+  assert.equal(ownReport.all.rows, undefined);
+  assert.equal(ownReport.all.mine, quote.tokens);
+  assert.equal(ownReport.period.ahead, 0);
+  assert.equal(ownReport.all.members, 4);
+  assert.ok(!JSON.stringify(ownReport).includes(a.id));
   await bank("obligate", "cost.pay", obligation.id, "20000");
   await ok(c, "cost.pay", { ...obligation, receipt: "obligate" });
   await bank("receipt1", "payment.record", id);
@@ -315,6 +331,11 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   assert.equal(done.v.frozen, "10000000000");
   assert.equal(done.price, null);
   assert.equal(done.wallet.realized, "100000");
+  assert.equal(done.wallet.active, "0");
+  assert.deepEqual(done.distribution, ownReport);
+  process.env.scm_wallet_enabled = "false";
+  assert.equal((await m.get().expect(200)).body.scm.distribution, undefined);
+  process.env.scm_wallet_enabled = "true";
   assert.equal(await table("treasury").countDocuments(), 1);
   await m.post("scm.balance", { amount: "500" }).expect(404);
 

@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 def verify(browser, width, height, coach=False):
     page = browser.new_page(viewport={"width": width, "height": height},
-                            service_workers="block")
+                            has_touch=width <= 820, service_workers="block")
     page.set_default_timeout(8500)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -41,6 +41,49 @@ def verify(browser, width, height, coach=False):
                 page.screenshot(path=f"{folder}/eco{width}{tag}.png")
 
         role = 'coach' if coach else 'manager'
+        if os.environ.get("TEST_DONUT") == "1":
+            q('.scmChart').wait_for()
+            q('.scmBlock').evaluate('(e)=>e.scrollIntoView({block:"center",behavior:"instant"})')
+            capture(role+'donut')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+            assert q('.scmRing circle[stroke-dasharray]').count() == (2 if coach else 5)
+            # The first arc spans the upper right quadrant for both test accounts.
+            chart = q('.scmRing svg').bounding_box()
+            x = chart['x'] + chart['width'] * .79
+            y = chart['y'] + chart['height'] * .21
+            if width <= 820:
+                page.touchscreen.tap(x, y)
+            else:
+                page.mouse.click(x, y)
+            first = q('.scmLegend .scmEntry').first
+            q('.scmLegend .scmEntry[aria-pressed=true]').wait_for()
+            assert first.get_attribute('aria-pressed') == 'true'
+            first.press('Enter')
+            q('.scmCenter').get_by_text('۱٬۰۰۰',exact=True).wait_for()
+            if coach:
+                assert '۲۴۷٫۵' in q('.scmLegend').inner_text()
+                assert 'نیلوفر' not in q('.scmBlock').inner_text()
+                assert not q('.scmMore').count()
+                q('.scmLegend button').first.click()
+                assert '۲۴۷٫۵' in q('.scmCenter').inner_text()
+            else:
+                q('.scmMore').click()
+                page.get_by_role('searchbox', name='جست‌وجوی عضو').fill("آریا")
+                capture('members')
+                assert q('.scmDirectory .scmEntry').count()==1
+                q('.scmDirectory .scmEntry').click()
+                assert '۴۶' in q('.scmCenter').inner_text()
+            q('.scmBlock select').select_option("recent")
+            q('.scmCenter').get_by_text('۲۵۰',exact=True).wait_for()
+            q('.scmBlock select').select_option("earlier")
+            q('.scmCenter').get_by_text('۷۵۰',exact=True).wait_for()
+            q('.scmBlock select').select_option("")
+            q('.scmCenter').get_by_text('۱٬۰۰۰',exact=True).wait_for()
+            assert not errors,errors
+            print("Donut passed",role,width,flush=True)
+            return
+        q('.scmNone').wait_for()
+        assert ('فعال نیست' if base else 'راه‌اندازی نشده') in q('.scmNone').inner_text()
         capture(role)
         if q('.finMenuButton').count():
             q('.finMenuButton').click()

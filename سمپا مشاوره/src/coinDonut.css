@@ -1,0 +1,238 @@
+.finHub .scmBlock {
+  padding-block: 22px 18px;
+}
+.scmBlock .finTitle {
+  gap: 8px;
+}
+.finHub .scmBlock select {
+  max-width: 100%;
+  width: auto;
+  min-height: 44px;
+  padding-block: 6px;
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+}
+.scmChart {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.75fr) minmax(330px, 1.3fr);
+  gap: 4cqi;
+  align-items: center;
+  padding: 6px 0 10px;
+}
+.scmRing {
+  width: clamp(196px, 28cqi, 248px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  position: relative;
+}
+.scmRing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  grid-area: 1/1;
+  transform: none;
+  overflow: visible;
+}
+.scmRing circle[stroke-dasharray] {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scmRing circle {
+    transition:
+      stroke-width 0.18s ease,
+      stroke 0.18s ease;
+  }
+}
+.scmRing circle[stroke-dasharray]:hover {
+  stroke-width: 27px;
+}
+.scmCenter {
+  position: absolute;
+  width: 64%;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+  line-height: 1.55;
+  font-size: 0.88rem;
+  pointer-events: none;
+}
+.scmCenter span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.scmCenter b {
+  font:
+    normal clamp(1.42rem, 3cqi, 1.96rem)/1.44 Hasti,
+    Vazir;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.scmCenter b.scmLong {
+  font: bold 0.92rem/1.6 Vazir;
+}
+.scmCenter small {
+  font-size: 0.76rem;
+  font-weight: bold;
+  color: var(--accent);
+}
+.desk .scmRing button.scmReset {
+  position: absolute;
+  inset: 20%;
+  width: 60%;
+  border-radius: 50%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.scmLegend {
+  min-width: 0;
+}
+.scmMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.scmMeta b {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.scmLegend .scmMeta bdi {
+  color: var(--accent);
+  font-weight: bold;
+}
+.desk .scmBlock .scmMore,
+.planDrawer .scmDirectory .scmMore {
+  padding: 0;
+  background: none;
+  border: 0;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.scmMore svg {
+  width: 17px;
+  height: 17px;
+}
+.desk .scmBlock button.scmEntry,
+.planDrawer .scmDirectory button.scmEntry {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(56px, auto);
+  align-items: center;
+  text-align: start;
+  font-size: 0.92rem;
+  gap: 8px;
+  padding: 11px 6px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 48px;
+  transform: none;
+  line-height: 1.65;
+}
+.scmEntry span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.scmEntry i {
+  display: inline-block;
+  flex: 0 0 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #35124a15;
+}
+.scmEntry bdi,
+.scmEntry small {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.scmEntry bdi {
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+.scmEntry small {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.desk .scmBlock button.scmEntry:is(:hover, [aria-pressed="true"]),
+.planDrawer .scmDirectory button.scmEntry:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.desk .scmBlock :is(.scmHint, .scmNote) {
+  font-size: 0.81rem;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.95;
+}
+.scmNone {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.scmNone i {
+  flex: 0 0 58px;
+  aspect-ratio: 1;
+  border: 7px solid var(--soft);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+@container finance (max-width:680px) {
+  .scmChart {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 0;
+  }
+  .scmBlock .finTitle select {
+    max-width: min(100%, 45%);
+    padding-inline-start: 8px;
+    font-size: 0.8rem;
+  }
+  .scmMeta {
+    font-size: 0.82rem;
+  }
+  .desk .scmBlock button.scmEntry {
+    font-size: 0.86rem;
+    padding: 10px 0;
+    gap: 5px;
+  }
+  .scmEntry span {
+    gap: 6px;
+  }
+  .scmEntry bdi,
+  .scmEntry small {
+    font-size: 0.77rem;
+  }
+}
