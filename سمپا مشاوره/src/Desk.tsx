@@ -141,6 +141,13 @@ export default function Desk() {
     ) {
       go("برنامه");
       history.replaceState(null, "", "/");
+    } else if (
+      !info &&
+      !overview.coach &&
+      overview.cases.length &&
+      sessionStorage.getItem("sampa.selectedOffer")
+    ) {
+      go("امور مالی");
     } else if (!info && new URLSearchParams(location.search).has("payment")) {
       go("امور مالی");
       history.replaceState(null, "", "/");

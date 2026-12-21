@@ -677,6 +677,21 @@ export function Landing() {
                     </li>
                   ))}
                 </ul>
+                {offers.some((o) => o.tier === ["base", "smart", "all"][i]) && (
+                  <button
+                    className="btn primary"
+                    type="button"
+                    onClick={() => {
+                      sessionStorage.setItem(
+                        "sampa.selectedOffer",
+                        ["base", "smart", "all"][i],
+                      );
+                      showAuth("signup");
+                    }}
+                  >
+                    انتخاب طرح <ArrowLeftIcon />
+                  </button>
+                )}
                 <a className="btn" href="/plans.html">
                   جزئیات و شرایط <ArrowLeftIcon />
                 </a>

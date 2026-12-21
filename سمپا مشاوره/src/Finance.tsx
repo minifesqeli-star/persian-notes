@@ -8,7 +8,9 @@ type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
 export function Finance() {
   const [account, set] = useState<Account>(),
     [error, fail] = useState(""),
-    [selection, select] = useState<string>(),
+    [selection, select] = useState<string>(
+      () => sessionStorage.getItem("sampa.selectedOffer") || "",
+    ),
     [installments, setInstallments] = useState(1),
     [coupon, setCoupon] = useState(""),
     [accepted, setAccepted] = useState(false),
@@ -86,6 +88,7 @@ export function Finance() {
               aria-pressed={selection === o.tier}
               onClick={() => {
                 select(o.tier);
+                sessionStorage.setItem("sampa.selectedOffer", o.tier);
                 setInstallments(1);
                 setAccepted(false);
                 fail("");
@@ -105,7 +108,13 @@ export function Finance() {
             <section className="panel stack" aria-label="سبد خرید">
               <div className="row split">
                 <h3>سبد خرید</h3>
-                <button type="button" onClick={() => select(undefined)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    select("");
+                    sessionStorage.removeItem("sampa.selectedOffer");
+                  }}
+                >
                   حذف طرح
                 </button>
               </div>
