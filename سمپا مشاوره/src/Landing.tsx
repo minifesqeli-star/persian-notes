@@ -783,6 +783,13 @@ export function Landing() {
           </div>
           <div className="row split lp-foot-bottom">
             <small>© {fa(1405)} سمپا مشاوره</small>
+            <span
+              className="lp-enamad"
+              dangerouslySetInnerHTML={{
+                __html:
+                  `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'></a>`,
+              }}
+            />
             <a className="footerUp" href="#site-header">
               بازگشت به بالای صفحه ↑
             </a>
