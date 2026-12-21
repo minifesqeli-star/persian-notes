@@ -94,7 +94,7 @@ try {
   await mkdir(join(dest, "deploy"));
   for (const file of [
     "consulting.env.example",
-    "my.sampanote.ir.conf",
+    "sampastudy.ir.conf",
     "sampa-consulting-bundle.service",
     "backup.sh",
     "restore-check.sh",
