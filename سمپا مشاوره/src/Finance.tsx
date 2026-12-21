@@ -258,7 +258,7 @@ export function Finance() {
                       code: coupon,
                       installments,
                       acceptTerms: true,
-                      termsVersion: "2026-12-21",
+                      termsVersion: "2026-12-21-v2",
                     });
                     location.assign(result.url);
                   } catch (e) {

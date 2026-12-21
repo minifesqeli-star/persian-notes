@@ -163,7 +163,7 @@ test("registration, counselor assignment and isolation", async (t) => {
       code: "sale",
       installments: 2,
       acceptTerms: true,
-      termsVersion: "2026-12-21",
+      termsVersion: "2026-12-21-v2",
       expectedAmount: 39,
     })
     .expect(409);
@@ -173,7 +173,7 @@ test("registration, counselor assignment and isolation", async (t) => {
       code: "sale",
       installments: 2,
       acceptTerms: true,
-      termsVersion: "2026-12-21",
+      termsVersion: "2026-12-21-v2",
       expectedAmount: 40,
     })
     .expect(200);
@@ -192,7 +192,7 @@ test("registration, counselor assignment and isolation", async (t) => {
           amount: 1,
           expectedAmount: 100,
           acceptTerms: true,
-          termsVersion: "2026-12-21",
+          termsVersion: "2026-12-21-v2",
         })
         .expect(200)
     ).body.url,
