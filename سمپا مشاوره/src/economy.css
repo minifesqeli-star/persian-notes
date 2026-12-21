@@ -273,3 +273,107 @@
 .ecoChart .ecoActions {
   justify-content: space-between;
 }
+.ecoAssumptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 15px;
+}
+.ecoContent form input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+.ecoContent form label {
+  display: grid;
+  gap: 4px;
+}
+.ecoPicker {
+  display: none;
+}
+.eco .ecoTabs button {
+  flex: none;
+}
+.ecoForm form:not([hidden]),
+.ecoConfirm {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ecoForm label,
+.ecoForm form,
+.ecoForm :is(input, textarea, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.ecoForm [type="datetime-local"] {
+  direction: ltr;
+}
+.ecoForm input,
+.ecoForm textarea {
+  font-family: Vazir, sans-serif;
+}
+.ecoForm button.primary {
+  justify-content: center;
+  gap: 6px;
+}
+.ecoContent form + h3 {
+  margin-top: 22px;
+}
+.eco h3 {
+  font-size: 1.28rem;
+}
+@container (width < 790px) {
+  .eco .ecoTabs {
+    display: none;
+  }
+  .ecoPicker {
+    display: block;
+    padding: 4px 14px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ecoPicker select {
+    font-weight: bold;
+    color: var(--action);
+    background: var(--soft);
+    border: 0;
+  }
+  .eco .ecoHead > div:last-child:not(:has(select)) {
+    flex: none;
+  }
+  .eco .ecoHead {
+    padding: 10px 14px 5px;
+  }
+  .ecoLine:has(.ecoRate) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    font-size: 0.86rem;
+  }
+  .desk .eco .ecoRate {
+    padding-inline: 9px;
+  }
+}
+@media (width <= 680px) {
+  body dialog.planDrawer.phoneSheet[open]:has(.ecoForm) {
+    --drawer-exit: translateY(104%);
+    inset: auto 0 0;
+    height: auto;
+    width: 100%;
+    max-height: min(94dvh, var(--visible-height, 94dvh));
+    border-radius: 22px 22px 0 0;
+    padding-inline: env(safe-area-inset-right) env(safe-area-inset-left);
+    animation: none;
+  }
+  body dialog.planDrawer:has(.ecoForm) .sheetBody {
+    flex: 0 1 auto;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body dialog.planDrawer.phoneSheet[open]:has(.ecoForm) {
+      animation: ecoRise 0.21s ease-out;
+    }
+  }
+}
+@keyframes ecoRise {
+  from {
+    transform: translateY(100%);
+  }
+}

@@ -1,15 +1,16 @@
 import { Secret, TOTP } from "otpauth";
 import { blank } from "../plan.ts";
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { promisify } from "node:util";
+import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryServer, MongoMemoryReplSet } from "mongodb-memory-server";
 
 const dir = await mkdtemp(join(tmpdir(), "sampa-release-"));
 const cwd = join(dir, "sampa-consulting");
@@ -128,6 +129,7 @@ try {
     "/demo.css",
     "/.env",
     "/api/start.mjs",
+    "/api/migrate.mjs",
     "/api/admin.mjs",
   ]) {
     assert.ok([401, 404].includes((await fetch(base + path)).status), path);
@@ -298,6 +300,37 @@ try {
   await api("admin/finance", 200, undefined, managerToken);
   await api("auth/logout", 200, {}, token);
   await api("desk", 401, undefined, token);
+  await stop();
+  await mongo.stop();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  env.CONSULT_MONGO_URI = mongo.getUri("consult_release_economy");
+  for (const action of ["up", "up", "down", "up"]) {
+    await promisify(execFile)(process.execPath, ["api/migrate.mjs", action], {
+      cwd,
+      env,
+      timeout: 30000,
+    });
+    console.log("Economy migration", action);
+  }
+  await start();
+  const tester = await register("economy-release@example.org", "عضو آزمون");
+  await api("economy", 403, undefined, tester.token);
+  await stop();
+  env.economy_v1_enabled = "true";
+  env.ECONOMY_ROLES = JSON.stringify({ [tester.user.id]: ["owner"] });
+  await start();
+  const dashboard = await api("economy", 200, undefined, tester.token);
+  assert.equal(dashboard.rates.length, 77);
+  assert.equal(dashboard.scm, null);
+  const review = await api(
+    "economy/reconcile",
+    200,
+    { input: {}, reason: "بررسی دفتر خالی", nonce: randomUUID() },
+    tester.token,
+  );
+  assert.equal(review.ok, true);
+  assert.equal(review.lines, 0);
+  console.log("Economy release passed with payment and SCM disabled");
   console.log(
     "Release passed: standalone server, static assets, account creation, authorization, persistent profile, login, scoped password-only admin, revocation, admin factor, assignments, plan publishing, reports, finance access and logout.",
   );

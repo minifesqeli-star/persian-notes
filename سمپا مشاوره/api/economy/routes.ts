@@ -1,3 +1,5 @@
+import { simulate } from "./simulation";
+import { reconcile } from "./reconcile";
 import { balances, coins, coinOps, quote } from "./coins";
 import { Router } from "express";
 import { z } from "zod";
@@ -88,8 +90,9 @@ economy.get(
             .sort({ effective: -1 })
             .limit(30)
             .toArray();
-          const active = books.find(
-            (b) => b.status === "published" && b.effective <= t.at,
+          const active = await table("rates").findOne(
+            { status: "published", effective: { $lte: t.at } },
+            { ...options, sort: { effective: -1, approvedAt: -1 } },
           );
           const tasks = p
             ? await t.list(
@@ -200,11 +203,41 @@ economy.get(
             perms,
             flags: flags(),
             halt: control.halt,
+            incident: can("reconcile") ? control.incident : undefined,
+            checks:
+              can("audit") || can("reconcile")
+                ? await table("checks")
+                    .find({}, options)
+                    .sort({ at: -1 })
+                    .limit(12)
+                    .toArray()
+                : [],
             people,
             notices,
             periods,
             period: p?._id,
             status: p?.status,
+            canSettle: can("pay") && p?.approvedBy !== uid,
+            canApprove: can("approve") && p?.lockedBy !== uid,
+            canClose:
+              can("money") && statements.every((s) => s.remaining === "0"),
+            settlement:
+              can("read") && statements.length
+                ? {
+                    outstanding: statements.reduce(
+                      (a, s) => a + BigInt(s.remaining),
+                      0n,
+                    ),
+                    paid: statements.reduce((a, s) => a + BigInt(s.paid), 0n),
+                    converted: statements.reduce(
+                      (a, s) => a + BigInt(s.converted),
+                      0n,
+                    ),
+                    settled: statements.filter((s) => s.status === "settled")
+                      .length,
+                    count: statements.length,
+                  }
+                : undefined,
             summary: can("read") ? summary : undefined,
             sales,
             estimates,
@@ -212,6 +245,7 @@ economy.get(
             costs,
             statements: statements.map((st) => ({
               ...st,
+              availableCash: String(available(st)),
               cashActivity: String(
                 min(
                   available(st),
@@ -258,14 +292,28 @@ economy.post(
     }
   }),
 );
+economy.post(
+  "/simulation",
+  handle(async (req: Req, res) => {
+    permit(req.user!.id, "simulate");
+    res.json(simulate(req.body));
+  }),
+);
 const envelope = z
   .object({
     nonce: z.string().uuid(),
     reason: label,
-    input: z.record(z.unknown()),
+    input: z.record(z.string(), z.unknown()),
   })
   .strict();
-const operations = [...configOps, ...workOps, ...financeOps, ...coinOps];
+const operations = [
+  ...configOps,
+  ...workOps,
+  ...financeOps,
+  ...coinOps,
+  "reconcile",
+  "reconcile.clear",
+];
 economy.post(
   "/:op",
   handle(async (req: Req, res) => {
@@ -275,7 +323,9 @@ economy.post(
     const uid = req.user!.id;
     permit(uid, "member");
     if (
-      /^(period|payment|policy|rate|scm)\.|\.(approve|pay|verify)$/.test(op)
+      /^(period|payment|policy|rate|scm|reconcile)\.|\.(approve|pay|verify)$/.test(
+        op,
+      )
     ) {
       const verified = verifyToken(req.headers.authorization!.slice(7)) as {
         iat?: number;
@@ -286,13 +336,15 @@ economy.post(
         403,
       );
     }
-    const run = coinOps.includes(op)
-      ? coins
-      : configOps.includes(op)
-        ? setup
-        : workOps.includes(op)
-          ? work
-          : finance;
+    const run = op.startsWith("reconcile")
+      ? reconcile
+      : coinOps.includes(op)
+        ? coins
+        : configOps.includes(op)
+          ? setup
+          : workOps.includes(op)
+            ? work
+            : finance;
     const output = await transact(uid, op, nonce, reason, input, (t) =>
       run(t, input),
     );

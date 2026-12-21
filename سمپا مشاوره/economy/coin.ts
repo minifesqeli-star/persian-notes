@@ -25,6 +25,11 @@ export function valid(v: Vault) {
 export function valuation(v: Vault) {
   return ratio(v.cash * micro, v.active + v.locked);
 }
+// Compare cash with the separately recorded redemption liability.
+// A percentage is undefined with no outstanding redemption rights.
+export function coverage(cash: bigint, liability: bigint) {
+  return liability > 0n ? (cash * 100n) / liability : null;
+}
 export function quoteRelease(v: Vault, amount: bigint, initial: bigint) {
   const s = v.active + v.locked,
     denominator = s || micro,

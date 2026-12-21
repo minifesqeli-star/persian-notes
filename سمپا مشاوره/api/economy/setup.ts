@@ -56,6 +56,16 @@ export async function setup(t: Tx, body: unknown) {
     t.independent(doc.by);
     check(doc.status === "proposed");
     const effective = new Date(Math.max(+t.at, +doc.effective));
+    if (k === "rates") {
+      const current = (await t.list("rates", { status: "published" })).sort(
+        (a, b) => +b.effective - +a.effective,
+      )[0];
+      check(
+        (current?._id ?? null) === (doc.baseVersion ?? null) &&
+          (!current || +effective > +current.effective),
+        "نسخهٔ مبنا یا زمان اعتبار تغییر کرده است. پیشنهاد تازه ثبت کنید.",
+      );
+    }
     await t.edit(k, id, {
       approvedBy: t.uid,
       approvedAt: t.at,
@@ -72,8 +82,12 @@ export async function setup(t: Tx, body: unknown) {
   }
   const { effective, changes } = draftSchema.parse(body);
   const list = await t.list("rates", { status: "published" });
-  const original: typeof rates =
-    list.sort((a, b) => +b.effective - +a.effective)[0]?.rates || rates;
+  const previous = list.sort((a, b) => +b.effective - +a.effective)[0];
+  const original: typeof rates = previous?.rates || rates;
+  check(
+    !previous || +new Date(effective) > +previous.effective,
+    "تاریخ نسخه باید پس از آخرین نسخهٔ مصوب باشد.",
+  );
   check(new Set(changes.map((r) => r.code)).size === changes.length);
   for (const change of changes) {
     const row = original.find((x) => x.code === change.code);
@@ -110,6 +124,7 @@ export async function setup(t: Tx, body: unknown) {
       ...base,
       effective: new Date(effective),
       rates: snapshot,
+      baseVersion: previous?._id ?? null,
     }),
   };
 }

@@ -1,3 +1,4 @@
+import { match } from "./bank";
 import { z } from "zod";
 import {
   Tx,
@@ -26,6 +27,7 @@ import {
   snapshot,
 } from "./treasury";
 import {
+  coverage,
   valuation,
   move,
   quoteRelease,
@@ -170,6 +172,13 @@ async function withdraw(t: Tx, req: Row, failed: boolean) {
     permit(t.uid, "pay");
     check(req.status === "processing" && r.processing === req._id);
     t.independent(req.member);
+    check(
+      !(await table("bank").findOne(
+        { target: req._id, kind: req.kind },
+        t.opts(),
+      )),
+      "انتقال قطعی ثبت شده است و نمی‌توان درخواست را ناموفق اعلام کرد.",
+    );
     await t.edit("treasury", "SCM", { processing: null });
   } else {
     if (t.uid !== req.by) permit(t.uid, "scmApprove");
@@ -231,7 +240,7 @@ async function confirm(t: Tx, req: Row, data: z.infer<typeof transfer>) {
     "مرجع و مبلغ انتقال را بررسی کنید.",
   );
   t.independent(req.approvedBy, req.member);
-  await t.reference(data.receipt);
+  await match(t, data.receipt, req.kind, req._id, BigInt(req.amount));
   const member = req.member || "",
     amount = BigInt(req.amount),
     tokens = BigInt(req.tokens || 0);
@@ -490,13 +499,77 @@ export async function balances(t: Tx) {
   const committed = sum(
     pending.filter((q) => q.kind === "redemption").map((q) => BigInt(q.amount)),
   );
+  let flow;
+  if (v && finance) {
+    const [totals] = await table("journal")
+      .aggregate(
+        [
+          {
+            $match: {
+              asset: "TOMAN",
+              $or: [{ debit: "scmCash" }, { credit: "scmCash" }],
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              deposits: {
+                $sum: {
+                  $cond: [
+                    { $eq: ["$debit", "scmCash"] },
+                    { $toDecimal: "$amount" },
+                    0,
+                  ],
+                },
+              },
+              outflows: {
+                $sum: {
+                  $cond: [
+                    { $eq: ["$credit", "scmCash"] },
+                    { $toDecimal: "$amount" },
+                    0,
+                  ],
+                },
+              },
+              backed: {
+                $sum: {
+                  $cond: [
+                    { $eq: ["$credit", "redemptionPayable"] },
+                    { $toDecimal: "$amount" },
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        ],
+        t.opts(),
+      )
+      .toArray();
+    const outflows = BigInt(totals?.outflows?.toString() || "0");
+    const liability = BigInt(totals?.backed?.toString() || "0") - outflows;
+    flow = {
+      deposits: totals?.deposits?.toString() || "0",
+      outflows,
+      liability,
+      coverage: coverage(v.cash, liability),
+      pending: await table("requests").countDocuments(
+        {
+          kind: "redemption",
+          status: { $in: ["locked", "approved", "processing"] },
+        },
+        t.opts(),
+      ),
+    };
+  }
   const transactions = await table("journal")
     .find({ member: t.uid, asset: "MICRO_SCM" }, t.opts())
     .sort({ at: -1 })
     .limit(250)
     .toArray();
   return {
-    configured: !!consent(),
+    flow,
+    configured: !!consent() && (!vdoc || vdoc.policyHash === hash(consent())),
     total: supply,
     price,
     v,

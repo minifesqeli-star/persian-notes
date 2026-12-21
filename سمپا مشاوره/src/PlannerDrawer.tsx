@@ -163,7 +163,14 @@ export function PlannerDrawer({
     const position = getComputedStyle(el).transform;
     el.dataset.leaving = "";
     const motion = el.animate(
-      [{ transform: position }, { transform: "translateX(-104%)" }],
+      [
+        { transform: position },
+        {
+          transform:
+            getComputedStyle(el).getPropertyValue("--drawer-exit").trim() ||
+            "translateX(-104%)",
+        },
+      ],
       { duration: 185, easing: "cubic-bezier(.4,0,.7,.3)", fill: "forwards" },
     );
     leave.current = motion;

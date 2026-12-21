@@ -320,6 +320,13 @@ export async function sync(t: Tx, p: Row) {
       )
     )
       continue;
+    if (
+      !(await table("rates").findOne(
+        { status: "published", effective: { $lte: eligible } },
+        t.opts(),
+      ))
+    )
+      continue;
     const code = (
       { base: "A08", smart: "A09", all: "A10" } as Record<string, string>
     )[order.tier];
@@ -394,7 +401,12 @@ export async function work(t: Tx, body: unknown) {
   const args =
     t.op === "task.submit" ? submission.parse(body) : target.parse(body);
   const task = await t.need("tasks", args.id);
-  await open(t, task.period);
+  const period = await t.need("periods", task.period);
+  check(
+    period.status === "open" ||
+      (period.status === "review" &&
+        ["task.review", "task.approve", "task.reject"].includes(t.op)),
+  );
   const flow: Record<string, [string, string, string]> = {
     "task.assign": ["draft", "assigned", "assign"],
     "task.start": ["assigned", "inProgress", "member"],

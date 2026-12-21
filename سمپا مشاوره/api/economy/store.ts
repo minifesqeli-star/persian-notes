@@ -113,7 +113,7 @@ const tables = [
   "preferences",
   "payments",
   "attribution",
-  "corrections",
+  "bank",
 ] as const;
 export type Row = { _id: string; [field: string]: any };
 export const table = (k: Table) =>
@@ -162,7 +162,7 @@ export async function migrate() {
     "statements",
     "journal",
     "payments",
-    "corrections",
+    "bank",
   ] as const)
     await table(k).createIndex({ period: 1, status: 1 });
   for (const k of [
@@ -174,8 +174,28 @@ export async function migrate() {
     "costs",
   ] as const)
     await table(k).createIndex({ member: 1, at: -1 });
+  await table("bank").createIndex(
+    { target: 1, kind: 1 },
+    {
+      unique: true,
+      partialFilterExpression: {
+        kind: {
+          $in: [
+            "conversion",
+            "redemption",
+            "reserve",
+            "payment.reverse",
+            "cost.pay",
+          ],
+        },
+      },
+    },
+  );
   await table("tasks").createIndex({ participants: 1, at: -1 });
   await table("journal").createIndex({ asset: 1, member: 1, at: -1 });
+  await table("journal").createIndex({ asset: 1, debit: 1 });
+  await table("journal").createIndex({ asset: 1, credit: 1 });
+  await table("requests").createIndex({ kind: 1, status: 1 });
   await table("prices").createIndex({ at: -1 });
   await table("audit").createIndex({ at: -1 });
   await table("control").updateOne(
@@ -224,6 +244,7 @@ export class Tx {
   async edit(
     k: Exclude<
       Table,
+      | "bank"
       | "audit"
       | "journal"
       | "prices"
@@ -292,7 +313,7 @@ export async function transact(
           return seen.result;
         }
         check(
-          !gate.halt || op === "reconcile",
+          !gate.halt || op === "reconcile" || op === "reconcile.clear",
           "عملیات تا بررسی مغایرت متوقف است.",
           423,
         );

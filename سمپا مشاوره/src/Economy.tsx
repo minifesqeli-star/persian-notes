@@ -93,7 +93,7 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="ecoEmpty">{children}</p>;
 }
 export const labels: Record<string, string> = {
-  gross: "فروش قطعی",
+  gross: "فروش ناخالص",
   collected: "وصول نقدی",
   recognized: "درآمد شناسایی‌شده",
   deferred: "درآمد انتقالی",
@@ -117,6 +117,7 @@ export const labels: Record<string, string> = {
   deductions: "کسورات",
   paid: "پرداخت نقدی",
   remaining: "ماندهٔ این دوره",
+  outstanding: "ماندهٔ پرداخت اعضا",
   converted: "تبدیل به سکه",
   held: "در انتظار تبدیل",
   due: "جمع این دوره",
@@ -348,7 +349,8 @@ export default function Economy() {
     ...(can("read") && d.flags.v1 ? ["دوره‌ها"] : []),
     ...(d.scm?.wallet ? ["کیف پول"] : []),
     ...(d.scm ? ["خزانه"] : []),
-    ...(can("audit") ? ["حسابرسی"] : []),
+    ...(can("audit") || can("reconcile") ? ["حسابرسی"] : []),
+    ...(can("simulate") ? ["شبیه‌ساز"] : []),
   ];
   const button = (
     title: string,
@@ -570,6 +572,17 @@ export default function Economy() {
           </button>
         </div>
       </header>
+      <div className="ecoPicker">
+        <select
+          aria-label="بخش اقتصادی"
+          value={tab}
+          onChange={(e) => pick(e.target.value)}
+        >
+          {tabs.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </div>
       <nav className="ecoTabs" aria-label="اقتصاد">
         {tabs.map((name) => (
           <button
@@ -640,19 +653,37 @@ export default function Economy() {
                 <details>
                   <summary>منشأ درآمد · {money(d.sales.length)} سفارش</summary>
                   {d.sales.map((r: Data) => (
-                    <Line
-                      key={r.order}
-                      title={r.order}
-                      sub={
-                        dt(r.start) +
-                        " · " +
-                        r.days +
-                        " روز · " +
-                        money(r.price) +
-                        " تومان"
-                      }
-                      value={money(r.recognized)}
-                    />
+                    <details key={r.order}>
+                      <summary>
+                        {dt(r.start)} · {money(r.recognized)} تومان درآمد ·{" "}
+                        {money(r.days)} روز خدمت
+                      </summary>
+                      <p>
+                        سفارش {r.order} · {r.tier} · مبلغ خرید {money(r.price)}{" "}
+                        تومان
+                      </p>
+                      {stats(r, [
+                        "gross",
+                        "collected",
+                        "recognized",
+                        "deferred",
+                      ])}
+                      <Line
+                        title="تعهد قرارداد مشاور"
+                        value={money(r.contract)}
+                      />
+                      {r.pricing?.list != null ? (
+                        <Line
+                          title="تعرفهٔ کامل زمان خرید"
+                          value={money(r.pricing.list)}
+                          sub={money(r.pricing.discount) + "٪ تخفیف"}
+                        />
+                      ) : (
+                        <small>
+                          سفارش قدیمی · مبلغ ثبت‌شدهٔ خرید ملاک فروش است.
+                        </small>
+                      )}
+                    </details>
                   ))}
                 </details>
                 <details>
@@ -665,6 +696,18 @@ export default function Economy() {
                   ])}
                   <button onClick={() => pick("صورت‌حساب")}>سهم هر عضو</button>
                 </details>
+                {d.settlement && (
+                  <details open>
+                    <summary>
+                      وضعیت تسویه · {money(d.settlement.settled)} از{" "}
+                      {money(d.settlement.count)} صورت‌حساب
+                    </summary>
+                    {stats(d.settlement, ["paid", "converted", "outstanding"])}
+                    <button onClick={() => pick("صورت‌حساب")}>
+                      مشاهدهٔ پرداخت‌ها
+                    </button>
+                  </details>
+                )}
               </>
             ) : self || estimate ? (
               <div className="ecoLead">
@@ -727,17 +770,19 @@ export default function Economy() {
                       ثبت بررسی یا تماس
                     </option>
                     {rateList
-                      .filter((r) =>
-                        [
-                          "C05",
-                          "C06",
-                          "C07",
-                          "C09",
-                          "C10",
-                          "C11",
-                          "C14",
-                          "C16",
-                        ].includes(r.code),
+                      .filter(
+                        (r) =>
+                          r.unit !== "pending" &&
+                          [
+                            "C05",
+                            "C06",
+                            "C07",
+                            "C09",
+                            "C10",
+                            "C11",
+                            "C14",
+                            "C16",
+                          ].includes(r.code),
                       )
                       .map((r) => (
                         <option key={r.code} value={r.code}>
@@ -773,7 +818,9 @@ export default function Economy() {
                     <br />
                   </small>
                 ))}
-                {d.status === "open" && (
+                {(d.status === "open" ||
+                  (d.status === "review" &&
+                    ["submitted", "underReview"].includes(t.status))) && (
                   <div className="ecoActions">
                     {can("assign") &&
                       t.status === "draft" &&
@@ -838,6 +885,7 @@ export default function Economy() {
                   )}
                 {c.status === "payable" &&
                   !c.member &&
+                  c.approver !== uid &&
                   can("pay") &&
                   button("تأیید واریز", "cost.pay", c._id, c.title, [receipt])}
               </Line>
@@ -886,7 +934,9 @@ export default function Economy() {
                       sub={a.receipt}
                       value={money(a.amount)}
                     >
-                      {can("pay") &&
+                      {d.canSettle &&
+                        s.member !== uid &&
+                        s.held === "0" &&
                         a._id === s.lastPayment &&
                         button(
                           "ثبت برگشت مستند",
@@ -903,14 +953,19 @@ export default function Economy() {
                     button("اعتراض", "dispute.open", s._id, selected.title, [
                       ["text", "متن اعتراض", "text"],
                     ])}
-                  {can("pay") &&
+                  {d.canSettle &&
+                    s.availableCash !== "0" &&
                     s.member !== uid &&
                     ["payable", "partial"].includes(s.status) &&
                     button(
                       "ثبت واریز انجام‌شده",
                       "payment.record",
                       s._id,
-                      who(s.member) + " · " + money(s.remaining) + " تومان",
+                      who(s.member) +
+                        " · " +
+                        money(s.availableCash) +
+                        " تومان · " +
+                        s._id,
                       [amount, receipt],
                     )}
                 </div>
@@ -970,7 +1025,9 @@ export default function Economy() {
                   value={money(r.cp) + " CP"}
                 >
                   {can("rates") && (
-                    <button onClick={() => book(r)}>پیشنهاد</button>
+                    <button className="ecoRate" onClick={() => book(r)}>
+                      پیشنهاد
+                    </button>
                   )}
                 </Line>
               ))}
@@ -1052,7 +1109,13 @@ export default function Economy() {
                   ["approved", "payable", "money", "انتشار صورت‌حساب"],
                   ["payable", "settle", "money", "اتمام تسویه"],
                 ]
-                  .filter(([s, , r]) => s === d.status && can(r))
+                  .filter(
+                    ([s, op, r]) =>
+                      s === d.status &&
+                      can(r) &&
+                      (op !== "approve" || d.canApprove) &&
+                      (op !== "settle" || d.canClose),
+                  )
                   .map(([, op, , title]) => (
                     <span key={op}>
                       {button(title, "period." + op, period, selected.title)}
@@ -1092,8 +1155,43 @@ export default function Economy() {
         {d.scm && (section("خزانه") || section("کیف پول")) && (
           <CoinDesk personal={section("کیف پول")} d={d} open={open} />
         )}
+        {section("شبیه‌ساز") && <Simulation />}
         {section("حسابرسی") && (
           <>
+            {can("reconcile") && (
+              <div className="ecoActions">
+                <button
+                  onClick={() =>
+                    open({ title: "تطبیق دفترها", op: "reconcile" })
+                  }
+                >
+                  اجرای تطبیق
+                </button>
+                {d.halt &&
+                  button(
+                    "بررسی مجدد و رفع توقف",
+                    "reconcile.clear",
+                    d.incident,
+                    "پس از ثبت مستندات بررسی مستقل",
+                  )}
+              </div>
+            )}
+            {d.checks.map((r: Data) => (
+              <Line
+                key={r._id}
+                title={r.ok ? "تطبیق موفق" : "مغایرت"}
+                sub={
+                  r.issues.join(" · ") ||
+                  dt(r.at) +
+                    (r.bankPending
+                      ? " · " +
+                        money(r.bankPending) +
+                        " سند بانکی در انتظار ثبت"
+                      : "")
+                }
+                value={money(r.lines) + " ردیف"}
+              />
+            ))}
             <details>
               <summary>دفتر روزنامهٔ دوره</summary>
               {d.journal.map((j: Data) => (
@@ -1162,9 +1260,10 @@ function HistoryChart({ prices }: { prices: Data[] }) {
         (key !== "price" || r.price),
     )
     .reverse();
-  const values = history.map((r) =>
-    Number(key === "price" ? r.price.value : r.cash),
+  const displayValues = history.map((r) =>
+    key === "price" ? r.price.value : r.cash,
   );
+  const values = displayValues.map(Number);
   const peak = Math.max(1, ...values);
   const start = Date.parse(history[0]?.at),
     span = Date.parse(history.at(-1)?.at) - start;
@@ -1220,17 +1319,20 @@ function HistoryChart({ prices }: { prices: Data[] }) {
                 fill="var(--action)"
               >
                 <title>
-                  {dt(history[i].at) + " · " + money(values[i]) + " تومان"}
+                  {dt(history[i].at) +
+                    " · " +
+                    money(displayValues[i]) +
+                    " تومان"}
                 </title>
               </circle>
             ))}
           </svg>
           <div className="ecoSplit">
             <small>
-              {dt(history[0].at)} · {money(values[0])}
+              {dt(history[0].at)} · {money(displayValues[0])}
             </small>
             <small>
-              {dt(history.at(-1)!.at)} · {money(values.at(-1))} تومان
+              {dt(history.at(-1)!.at)} · {money(displayValues.at(-1))} تومان
             </small>
           </div>
         </>
@@ -1498,6 +1600,35 @@ function CoinDesk({
           <Line title="ذخیرهٔ تخصیص‌نیافته" value={money(v.unallocated)} />
           <Line title="پرداخت در جریان" value={money(committed)} />
           <Line title="پشتوانهٔ آزاد" value={money(free)} />
+          {d.scm.flow && (
+            <details>
+              <summary>پوشش و گردش پشتوانه</summary>
+              <Line
+                title="پوشش تعهدات بازخرید"
+                value={
+                  d.scm.flow.coverage == null
+                    ? "بدون تعهد"
+                    : money(d.scm.flow.coverage) + "٪"
+                }
+              />
+              <Line
+                title="تعهد بازخرید در دفتر"
+                value={money(d.scm.flow.liability) + " تومان"}
+              />
+              <Line
+                title="درخواست بازخرید در انتظار"
+                value={money(d.scm.flow.pending)}
+              />
+              <Line
+                title="کل واریز به حساب پشتوانه"
+                value={money(d.scm.flow.deposits) + " تومان"}
+              />
+              <Line
+                title="کل برداشت از حساب پشتوانه"
+                value={money(d.scm.flow.outflows) + " تومان"}
+              />
+            </details>
+          )}
           {can("reserve") &&
             configured &&
             d.flags.reserve &&
@@ -1527,7 +1658,7 @@ function CoinDesk({
             sub={
               dt(r.at) +
               " · " +
-              r._id.slice(-10) +
+              r._id +
               (r.member && !personal
                 ? " · " +
                   (d.people.find((p: Data) => p._id === r.member)?.name ||
@@ -1582,6 +1713,176 @@ function CoinDesk({
           </Line>
         );
       })}
+    </>
+  );
+}
+const scenarioNames = ["محافظه‌کارانه", "متعادل", "رشد"];
+const scenarios = ["conservative", "balanced", "growth"];
+const assumptions: Record<string, [string, string, string?, string?]> = {
+  advisors: ["تعداد مشاور", "5"],
+  students: ["دانش‌آموز هر مشاور", "12"],
+  base: ["سهم پایه", "5000"],
+  smart: ["سهم آزمون", "3000"],
+  all: ["سهم نزدیک", "2000"],
+  basePrice: ["قیمت پایه", "890000"],
+  smartPrice: ["قیمت آزمون", "1790000"],
+  allPrice: ["قیمت نزدیک", "2690000"],
+  fixed: ["هزینه ثابت", "5000000", "10000000", "5000000"],
+  variable: ["هزینه هر دانش‌آموز", "50000"],
+  claims: ["مطالبات اعضا", "0"],
+  obligations: ["تعهدات", "0"],
+  operating: ["ذخیره عملیاتی", "0"],
+  technical: ["امتیاز فنی", "160"],
+  content: ["امتیاز محتوا", "80"],
+  consulting: ["امتیاز مشاوره", "160"],
+  acquisition: ["امتیاز جذب", "60"],
+  active: ["سکه فعال به میکرو", "1000000000"],
+  frozen: ["سکه فریز به میکرو", "9000000000"],
+  cash: ["پشتوانه اولیه", "1000000"],
+  initial: ["فرض قیمت راه‌اندازی", "1000"],
+  reserveRate: ["سهم پشتوانه", "1000", "0", "1500"],
+  conversion: ["نرخ تبدیل", "500", "0", "1000"],
+  redemption: ["نرخ بازخرید", "500", "8000", "200"],
+  growth: ["رشد ماهانه", "0", "-1000", "1000"],
+};
+function Simulation() {
+  const [results, set] = useState<Data[]>(),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false);
+  return (
+    <>
+      <h3>شبیه‌سازی · Simulation</h3>
+      <p>
+        این اعداد فقط فرض سناریو هستند. هر ماه معادل ۳۰ روز خدمت کامل است. مبالغ
+        به تومان و سهم‌ها از ۱۰٬۰۰۰ وارد می‌شوند. هر SCM یک میلیون میکرو است.
+      </p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          fail("");
+          wait(true);
+          const f = new FormData(e.currentTarget);
+          try {
+            const inputs = scenarios.map((name, i) => {
+              const values = Object.fromEntries(
+                Object.keys(assumptions).map((k) => [
+                  k,
+                  digits(String(f.get(i + k))).replace("−", "-"),
+                ]),
+              );
+              const {
+                base,
+                smart,
+                all,
+                basePrice,
+                smartPrice,
+                allPrice,
+                ...rest
+              } = values;
+              return {
+                name,
+                ...rest,
+                mix: [base, smart, all],
+                prices: [basePrice, smartPrice, allPrice],
+                months: Number(digits(String(f.get("months")))),
+              };
+            });
+            const r = await api("economy/simulation", inputs);
+            set(r.scenarios);
+          } catch (e) {
+            fail(String(e));
+          } finally {
+            wait(false);
+          }
+        }}
+      >
+        <label>
+          تعداد ماه‌ها
+          <input name="months" defaultValue="12" inputMode="numeric" required />
+        </label>
+        {scenarios.map((name, i) => (
+          <details key={name}>
+            <summary>فرض‌های سناریوی {scenarioNames[i]}</summary>
+            <div className="ecoAssumptions">
+              {Object.entries(assumptions).map(
+                ([k, [title, value, low, high]]) => (
+                  <label key={k}>
+                    {title}
+                    <input
+                      dir="ltr"
+                      name={i + k}
+                      defaultValue={
+                        i === 0
+                          ? (low ?? value)
+                          : i === 2
+                            ? (high ?? value)
+                            : value
+                      }
+                      required
+                    />
+                  </label>
+                ),
+              )}
+            </div>
+          </details>
+        ))}
+        <button className="primary" disabled={busy}>
+          مقایسهٔ سه سناریو
+        </button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {results && (
+        <>
+          <h3>نتیجهٔ شبیه‌سازی</h3>
+          {results.map((scenario, i) => {
+            const end = scenario.months.at(-1);
+            return (
+              <details key={scenario.name}>
+                <summary>
+                  {scenarioNames[i]} · ماندهٔ ماه آخر {money(end.surplus)} تومان
+                </summary>
+                {scenario.months.map((m: Data) => (
+                  <details key={m.month}>
+                    <summary>
+                      ماه {money(m.month)} · {money(m.recognized)} تومان
+                    </summary>
+                    {Object.entries({
+                      gross: labels.gross,
+                      recognized: labels.recognized,
+                      surplus: labels.surplus,
+                      compensation: "حق‌الزحمهٔ اعضا",
+                      memberCash: "سهم نقدی اعضا",
+                      manager: labels.manager,
+                      cash: "پشتوانهٔ نقدی",
+                      reserve: "تزریق پشتوانه",
+                      redemption: "بازخرید",
+                      liquidity: "نیاز نقدی عملیات",
+                      cashDeficit: "کسری نقدینگی",
+                    }).map(([k, title]) => (
+                      <Line key={k} title={title} value={money(m[k])} />
+                    ))}
+                    <Line title="ارزش هر CP" value={money(m.cpPrice?.value)} />
+                    <Line title="ارزش هر SCM" value={money(m.price?.value)} />
+                    <Line
+                      title="مجموع کیف‌ها"
+                      value={fixed(m.wallet) + " SCM"}
+                    />
+                    <Line
+                      title="آزادسازی"
+                      value={fixed(m.release.tokens) + " SCM"}
+                    />
+                    <Line title="فریز" value={fixed(m.frozen) + " SCM"} />
+                    <Line
+                      title="پوشش بازخرید"
+                      value={m.coverage ? money(m.coverage) + "٪" : "—"}
+                    />
+                  </details>
+                ))}
+              </details>
+            );
+          })}
+        </>
+      )}
     </>
   );
 }

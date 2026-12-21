@@ -1,3 +1,4 @@
+import { match } from "./bank";
 import { z } from "zod";
 import { db, oid, id } from "../db";
 import {
@@ -6,6 +7,7 @@ import {
   table,
   flags,
   permit,
+  members,
   label,
   key,
   check,
@@ -136,7 +138,7 @@ async function costs(t: Tx, body: unknown) {
     const { receipt } = target.extend({ receipt: proof }).parse(body);
     check(c.status === "payable" && c.kind !== "reimbursement");
     t.independent(c.approver);
-    await t.reference(receipt);
+    await match(t, receipt, t.op, c._id, BigInt(c.amount));
     await post(
       t,
       c.period,
@@ -206,6 +208,17 @@ async function orders(t: Tx, p: Row) {
     );
     const amount = BigInt(o.amount);
     const initial = o.at >= p.start;
+    const count = o.installments ?? 1;
+    check(
+      Number.isSafeInteger(count) &&
+        count > 0 &&
+        (!o.pricing || Number.isSafeInteger(o.pricing.list)),
+      "مبلغ فهرست یا تعداد اقساط سفارش معتبر نیست.",
+    );
+    const gross = o.pricing
+      ? (BigInt(o.pricing.list) + BigInt(count) - 1n) / BigInt(count)
+      : amount;
+    check(gross >= amount, "مبلغ ناخالص از وجه وصول‌شده کمتر است.");
     const before = elapsedRevenue(amount, o.days, o.at, p.start);
     const earned = elapsedRevenue(amount, o.days, o.at, until);
     rows.push({
@@ -221,6 +234,7 @@ async function orders(t: Tx, p: Row) {
       deferred: amount - earned,
       contract: initial ? BigInt(o.payout) : 0n,
       collected: initial ? amount : 0n,
+      gross: initial ? gross : 0n,
     });
   }
   return rows;
@@ -242,7 +256,12 @@ export async function preview(t: Tx, p: Row) {
     reserveBps: BigInt(p.policy.reserveBps),
   };
   const weights: Record<string, bigint> = {};
-  const people = new Set<string>([p.policy.manager]);
+  const people = new Set<string>([
+    p.policy.manager,
+    ...Object.entries(members())
+      .filter(([, roles]) => roles.some((r) => r !== "auditor"))
+      .map(([uid]) => uid),
+  ]);
   const memberTasks: Record<string, Record<string, string>[]> = {};
   for (const task of tasks)
     for (const m of task.participants) {
@@ -298,7 +317,7 @@ export async function preview(t: Tx, p: Row) {
     ...totals,
     ...inputs,
     contracts,
-    gross: collected,
+    gross: sum(sales.map((s) => s.gross)),
     collected,
     receivables: 0n,
     deferred: sum(sales.map((s) => s.deferred)),
@@ -481,7 +500,7 @@ async function pay(t: Tx, body: unknown) {
   const amount = BigInt(
     prior?.amount ?? (data as z.infer<typeof payment>).amount,
   );
-  await t.reference(data.receipt);
+  await match(t, data.receipt, t.op, data.id, amount);
   if (prior) {
     check(!prior.reversal && st.lastPayment === prior._id && st.held === "0");
     await t.reference("reverse:" + prior._id);

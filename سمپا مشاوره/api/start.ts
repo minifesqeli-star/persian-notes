@@ -1,3 +1,4 @@
+import { inspectDaily } from "./economy/reconcile";
 import { collect } from "./economy/work";
 import { publishDue } from "./study";
 import { reminders } from "./live";
@@ -29,7 +30,15 @@ await mongoose.connect(
   process.env.CONSULT_MONGO_URI || "mongodb://127.0.0.1:27017/sampa-consulting",
 );
 await init();
-setInterval(() => { void collect().catch(() => console.warn("economy collection pending")); }, 300000).unref();
+const verifyEconomy = () =>
+  inspectDaily().catch(() =>
+    console.warn("economy reconciliation unavailable"),
+  );
+await verifyEconomy();
+setInterval(verifyEconomy, 3600000).unref();
+setInterval(() => {
+  void collect().catch(() => console.warn("economy collection pending"));
+}, 300000).unref();
 setInterval(
   () => publishDue().catch(() => console.warn("publication delayed")),
   30000,

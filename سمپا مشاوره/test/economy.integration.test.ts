@@ -1,3 +1,4 @@
+import { importCleared } from "../api/economy/bank";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -62,6 +63,7 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   ])
     process.env[f + "_enabled"] = "true";
   await student.get().expect(403);
+  await m.get().query({ member: b.id }).expect(400);
   await m.post("scm.genesisPropose", {}).expect(403);
   await a.post("scm.genesisPropose", {}).expect(403);
   const mandate = "test document";
@@ -111,7 +113,7 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   const period = await ok(a, "period.open", {
     title: "دوره آزمون",
     start: new Date(Date.now() - 31 * 86400000).toISOString(),
-    end: new Date(Date.now() + 2200).toISOString(),
+    end: new Date(Date.now() + 3600).toISOString(),
     operatingReserve: "0",
   });
   const studentId = student.id,
@@ -120,7 +122,8 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     student: studentId,
     coach,
     paid: true,
-    amount: 1100000,
+    amount: 1130000,
+    pricing: { list: 2260000, discount: 50 },
     payout: 0,
     ref: "bankdoc1",
     tier: "smart",
@@ -161,7 +164,21 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   await ok(m, "cost.submit", cost);
   await ok(a, "cost.verify", cost);
   await ok(b, "cost.approve", cost);
-  await new Promise((resolve) => setTimeout(resolve, 2200));
+  async function otherCost(kind: string, amount: string) {
+    const row = await ok(c, "cost.create", {
+      ...expense,
+      kind,
+      amount,
+      document: "invoice-" + kind,
+    });
+    await ok(c, "cost.submit", row);
+    await ok(a, "cost.verify", row);
+    await ok(b, "cost.approve", row);
+    return row;
+  }
+  await otherCost("expense", "10000");
+  const obligation = await otherCost("obligation", "20000");
+  await new Promise((resolve) => setTimeout(resolve, 3600));
   await ok(a, "period.review", period);
   await ok(a, "period.lock", period);
   await a.post("period.approve", period).expect(403);
@@ -170,6 +187,11 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     .expect(409);
   await ok(b, "period.approve", period);
   await ok(a, "period.payable", period);
+  const manager = (await a.get().expect(200)).body;
+  assert.equal(manager.summary.gross, "2260000");
+  assert.equal(manager.summary.collected, "1130000");
+  assert.equal(manager.settlement.count, 4);
+  assert.equal(manager.settlement.outstanding, "1000000");
   const { body } = await m.get().expect(200);
   assert.equal(body.statements.length, 1);
   const st = body.statements[0];
@@ -189,12 +211,49 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     await ok(b, "scm.process", req);
   }
   await processRequest(release);
+  const bank = (
+    receipt: string,
+    kind: string,
+    target: string,
+    amount = "450000",
+  ) =>
+    importCleared([
+      {
+        receipt,
+        kind,
+        target,
+        amount,
+        unit: "TOMAN",
+        status: "cleared",
+        posted: new Date().toISOString(),
+        verifiedBy: a.id,
+        sourceDocument: "test bank statement",
+      },
+    ]);
+  await c
+    .post("scm.confirm", {
+      ...release,
+      amount: quote.amount,
+      receipt: "deposit22",
+      evidence: mandate,
+    })
+    .expect(409);
+  await bank("deposit22", "conversion", release.id, quote.amount);
+
+  await c.post("scm.fail", release).expect(409);
+  await assert.rejects(
+    bank("deposit23", "conversion", release.id, quote.amount),
+  );
   await ok(c, "scm.confirm", {
     ...release,
     amount: quote.amount,
     receipt: "deposit22",
     evidence: mandate,
   });
+  await bank("obligate", "cost.pay", obligation.id, "20000");
+  await ok(c, "cost.pay", { ...obligation, receipt: "obligate" });
+  await bank("receipt1", "payment.record", id);
+  await bank("receipt2", "payment.record", id);
   const pay = await Promise.all(
     ["receipt1", "receipt2"].map((receipt) =>
       c.post("payment.record", { id, amount: "450000", receipt }),
@@ -202,16 +261,23 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   );
   assert.deepEqual(pay.map((x) => x.status).sort(), [200, 409]);
   const paid = (await m.get()).body.payments[0];
+  await bank("reversed1", "payment.reverse", paid._id);
+  await bank("settled1", "payment.record", id);
   await ok(c, "payment.reverse", { id: paid._id, receipt: "reversed1" });
   await ok(c, "payment.record", { id, amount: "450000", receipt: "settled1" });
   const reserve = await ok(a, "scm.reserve", period);
   await processRequest(reserve);
+  await bank("deposit33", "reserve", reserve.id, "100000");
   await ok(c, "scm.confirm", {
     ...reserve,
     amount: "100000",
     receipt: "deposit33",
     evidence: mandate,
   });
+  const metrics = (await a.get().expect(200)).body.scm.flow;
+  assert.equal(metrics.liability, "450000");
+  assert.equal(metrics.coverage, "100");
+  assert.equal((await m.get()).body.scm.flow, undefined);
   const withdraw = { tokens: "350000000", consent: true };
   const ask = await ok(m, "quote/redemption", withdraw);
   assert.equal(ask.amount, "450000");
@@ -221,12 +287,14 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     m.post("scm.redemption", params),
   ]);
   assert.deepEqual(pair.map((x) => x.status).sort(), [200, 409]);
+  assert.equal((await ok(c, "reconcile", {})).ok, true);
   const redemption = pair.find((x) => x.status === 200)!.body;
   await processRequest(redemption);
   await ok(c, "scm.fail", redemption);
   assert.equal((await m.get()).body.scm.wallet.active, withdraw.tokens);
   const retry = await ok(m, "scm.redemption", params);
   await processRequest(retry);
+  await bank("redeemed", "redemption", retry.id);
   await c
     .post("scm.confirm", {
       ...retry,
@@ -236,6 +304,7 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
     })
     .expect(409);
   assert.equal((await m.get()).body.scm.wallet.locked, withdraw.tokens);
+  await c.post("scm.fail", retry).expect(409);
   await ok(c, "scm.confirm", {
     ...retry,
     amount: ask.amount,
@@ -248,4 +317,22 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   assert.equal(done.wallet.realized, "100000");
   assert.equal(await table("treasury").countDocuments(), 1);
   await m.post("scm.balance", { amount: "500" }).expect(404);
+
+  const good = await ok(c, "reconcile", {});
+  assert.deepEqual(good.issues, []);
+  assert.equal(good.bankPending, 1);
+  const w = await table("wallets").findOne({ _id: m.id });
+  assert(w);
+  await table("wallets").updateOne({ _id: m.id }, { $set: { active: "1" } });
+  const failure = await ok(c, "reconcile", {});
+  assert.equal(failure.ok, false);
+  await a.post("period.open", {}).expect(423);
+  await table("wallets").updateOne(
+    { _id: m.id },
+    { $set: { active: w.active } },
+  );
+  const incident = { id: (await c.get()).body.incident };
+  await c.post("reconcile.clear", incident).expect(403);
+  await ok(a, "reconcile.clear", incident);
+  assert.equal((await a.get()).body.halt, false);
 });

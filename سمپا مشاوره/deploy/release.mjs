@@ -26,7 +26,11 @@ try {
   // Start with an empty directory. Do not copy the checkout, .env, tests or preview overrides.
   await mkdir(join(dest, "api"), { recursive: true });
   const result = await build({
-    entryPoints: ["api/start.ts", "api/admin.ts", "api/economy/migrate.ts"],
+    entryPoints: {
+      start: "api/start.ts",
+      admin: "api/admin.ts",
+      migrate: "api/economy/migrate.ts",
+    },
     outdir: join(dest, "api"),
     outExtension: { ".js": ".mjs" },
     bundle: true,
@@ -82,6 +86,10 @@ try {
       )
     )
       throw Error("Preview-only code in " + file);
+  }
+  await mkdir(join(dest, "economy"));
+  for (const file of ["ARCHITECTURE.md", "OPERATIONS.md"]) {
+    await cp("economy/" + file, join(dest, "economy", file));
   }
   await mkdir(join(dest, "deploy"));
   for (const file of [
