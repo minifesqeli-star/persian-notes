@@ -788,10 +788,6 @@ export function Landing() {
           <div className="lp-foot-grid">
             <div className="lp-foot-about">
               <Brand />
-              <p>
-                سمپا مشاوره، سرویس مشاورهٔ تحصیلی مجموعهٔ سمپا به مالکیت سالار حقی
-                است.
-              </p>
             </div>
             <div>
               <h3>بخش‌ها</h3>
