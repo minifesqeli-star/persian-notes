@@ -189,7 +189,23 @@ test("registration, counselor assignment and isolation", async (t) => {
   const receipt = { order: finance.orders[0]._id, receipt: "ABC-001" };
   await other.get("admin/finance").expect(403);
   await coach.post("admin/finance/settle", receipt).expect(403);
+  await other.get("billing/earnings").expect(403);
+  const own = (await coach.get("billing/earnings").expect(200)).body.orders;
+  assert.equal(own.length, 1);
+  assert.equal(own[0]._id, receipt.order);
+  assert.equal(own[0].payout, 40);
+  for (const key of ["number", "ref", "pricing"]) assert.ok(!(key in own[0]));
+  const settlement = { order: receipt.order };
+  await student.post("service/settlement", settlement).expect(403);
+  await coach.post("service/settlement", settlement).expect(200);
+  await coach.post("service/settlement", settlement).expect(409);
+  assert.ok((await manager.get("admin/finance")).body.orders[0].requested);
   await manager.post("admin/finance/settle", receipt).expect(200);
+  assert.equal(
+    (await coach.get("billing/earnings")).body.orders[0].receipt,
+    receipt.receipt,
+  );
+  await coach.post("service/settlement", settlement).expect(409);
   await manager.post("admin/finance/settle", receipt).expect(409);
   assert.equal(
     (await manager.get("admin/finance")).body.orders[0].receipt,
@@ -383,7 +399,12 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal(writing.draft, null);
   assert.ok(writing.current);
   await coach
-    .post(base + "/plan", { ...payload, rev: draft.rev + 1, due, reason: "اصلاح" })
+    .post(base + "/plan", {
+      ...payload,
+      rev: draft.rev + 1,
+      due,
+      reason: "اصلاح",
+    })
     .expect(200);
   const pending = (await student.get(base)).body;
   assert.equal(pending.planStatus, "scheduled");
@@ -437,6 +458,36 @@ test("registration, counselor assignment and isolation", async (t) => {
     .expect(403);
   await manager.get("admin/insights").expect(200);
   await other.get("admin/insights").expect(403);
+  await coach.post("admin/finance/simulation", []).expect(403);
+  await manager.post("admin/finance/simulation", []).expect(400);
+  const sample = () => ({
+    student: student.id,
+    coach: coach.id,
+    paid: true,
+    tier: "all",
+    amount: 100,
+    payout: 40,
+    number: randomUUID(),
+    at: new Date(),
+  });
+  const oldCount = (await coach.get("billing/earnings")).body.orders.length;
+  await db("orders").insertMany([
+    ...Array.from({ length: 505 }, sample),
+    { ...sample(), paid: false },
+    { ...sample(), coach: other.id, student: coach.id },
+  ]);
+  const first = (await coach.get("billing/earnings").expect(200)).body;
+  assert.equal(first.orders.length, 500);
+  const last = (
+    await coach.get("billing/earnings?before=" + first.next).expect(200)
+  ).body;
+  assert.equal(last.next, null);
+  const all = [...first.orders, ...last.orders];
+  assert.equal(new Set(all.map((o) => o._id)).size, 505 + oldCount);
+  assert.ok(all.every((o) => o.paid && o.student !== coach.id));
+  const purchases = (await coach.get("billing").expect(200)).body.orders;
+  assert.equal(purchases.length, 1);
+  assert.equal(purchases[0].student, coach.id);
   await manager
     .post("admin/assign", { student: student.id, coach: "" })
     .expect(200);

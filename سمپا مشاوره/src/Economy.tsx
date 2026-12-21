@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, ReactNode } from "react";
 import {
-  WalletIcon,
   AltArrowLeftIcon,
-  RefreshIcon,
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import { api, digits } from "./ui";
@@ -299,15 +297,14 @@ export function Dialog({
     </PlannerDrawer>
   );
 }
-export default function Economy() {
+export function useEconomy(enabled: boolean, revision: unknown) {
   const [data, set] = useState<Data>(),
-    [tab, pick] = useState("نمای کلی"),
-    [action, open] = useState<Action>(),
     [error, fail] = useState(""),
-    [busy, wait] = useState(false),
-    [filter, search] = useState("");
+    [busy, wait] = useState(false);
   const serial = useRef(0);
+  const current = useRef<string>();
   async function load(period?: string) {
+    if (!enabled) return;
     const n = ++serial.current;
     wait(true);
     fail("");
@@ -315,43 +312,65 @@ export default function Economy() {
       const d = await api(
         "economy" + (period ? "?period=" + encodeURIComponent(period) : ""),
       );
-      if (n === serial.current) set(d);
+      if (n === serial.current) {
+        current.current = d.period;
+        set(d);
+      }
     } catch (e) {
-      if (n === serial.current) fail(String(e));
+      if (n === serial.current) {
+        fail((e as Error).message);
+        set(undefined);
+      }
     } finally {
       if (n === serial.current) wait(false);
     }
   }
   useEffect(() => {
-    void load();
+    if (enabled) void load(current.current);
+    else {
+      set(undefined);
+      fail("");
+      wait(false);
+    }
     return () => {
       serial.current++;
     };
-  }, []);
-  if (!data)
-    return (
-      <section className="panel">
-        {error || "در حال دریافت اطلاعات اقتصادی…"}
-        {error && <button onClick={() => load()}>تلاش مجدد</button>}
-      </section>
-    );
-  const d = data,
-    can = (p: string) => d.perms.includes(p),
+  }, [enabled, revision]);
+  return { data: enabled ? data : undefined, load, busy, error };
+}
+export function economySections(d: Data) {
+  const can = (p: string) => d.perms.includes(p);
+  return [
+    "گزارش دوره",
+    ...(d.flags.v1 && d.flags.contribution ? ["فعالیت‌ها", "نرخ‌نامه"] : []),
+    ...(d.flags.v1 && d.flags.payroll ? ["صورت‌حساب", "هزینه‌ها"] : []),
+    ...(can("read") && d.flags.v1 && d.flags.payroll ? ["دوره‌ها"] : []),
+    ...(d.scm?.wallet ? ["کیف پول"] : []),
+    ...(d.scm ? ["خزانه"] : []),
+    ...(can("audit") || can("reconcile") ? ["حسابرسی"] : []),
+    ...(can("simulate") ? ["شبیه‌ساز"] : []),
+  ];
+}
+export default function Economy({
+  d,
+  tab,
+  pick,
+  load,
+}: {
+  d: Data;
+  tab: string;
+  pick: (label: string) => void;
+  load: (period?: string) => Promise<void>;
+}) {
+  const [action, open] = useState<Action>(),
+    [filter, search] = useState("");
+  const can = (p: string) => d.perms.includes(p),
     period = d.period,
     uid = d.uid;
   const people = d.people.map((m: Data) => [m._id, m.name]) as string[][];
   const who = (m: string) =>
     people.find((x) => x[0] === m)?.[1] || (m === uid ? "من" : m);
   const section = (name: string) => tab === name;
-  const tabs = [
-    "نمای کلی",
-    ...(d.flags.v1 ? ["فعالیت‌ها", "هزینه‌ها", "صورت‌حساب", "نرخ‌نامه"] : []),
-    ...(can("read") && d.flags.v1 ? ["دوره‌ها"] : []),
-    ...(d.scm?.wallet ? ["کیف پول"] : []),
-    ...(d.scm ? ["خزانه"] : []),
-    ...(can("audit") || can("reconcile") ? ["حسابرسی"] : []),
-    ...(can("simulate") ? ["شبیه‌ساز"] : []),
-  ];
   const button = (
     title: string,
     op: string,
@@ -542,72 +561,9 @@ export default function Economy() {
       }),
     });
   return (
-    <section className="eco" dir="rtl" aria-busy={busy}>
-      <header className="ecoHead">
-        <div>
-          <WalletIcon />
-          <h2>اقتصاد سمپا</h2>
-        </div>
-        <div>
-          {!!selected && (
-            <select
-              disabled={busy}
-              aria-label="دورهٔ مالی"
-              value={period}
-              onChange={(e) => load(e.target.value)}
-            >
-              {d.periods.map((p: Data) => (
-                <option key={p._id} value={p._id}>
-                  {p.title} · {state(p.status)}
-                </option>
-              ))}
-            </select>
-          )}
-          <button
-            disabled={busy}
-            aria-label="به‌روزرسانی"
-            onClick={() => load(period)}
-          >
-            <RefreshIcon />
-          </button>
-        </div>
-      </header>
-      <div className="ecoPicker">
-        <select
-          aria-label="بخش اقتصادی"
-          value={tab}
-          onChange={(e) => pick(e.target.value)}
-        >
-          {tabs.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </div>
-      <nav className="ecoTabs" aria-label="اقتصاد">
-        {tabs.map((name) => (
-          <button
-            key={name}
-            aria-pressed={section(name)}
-            onClick={(e) => {
-              pick(name);
-              e.currentTarget.scrollIntoView({
-                block: "nearest",
-                inline: "nearest",
-              });
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
+    <div className="eco" dir="rtl">
       <div className="ecoContent">
-        {error && <p role="alert">{error}</p>}
-        {d.halt && (
-          <p role="alert">
-            مغایرت مالی ثبت شده است. عملیات تا بررسی متوقف است.
-          </p>
-        )}
-        {section("نمای کلی") && (
+        {section("گزارش دوره") && (
           <>
             {summary ? (
               <>
@@ -1221,7 +1177,7 @@ export default function Economy() {
           refresh={() => load(action.op === "period.open" ? undefined : period)}
         />
       )}
-    </section>
+    </div>
   );
 }
 function eventName(e: string) {
@@ -1745,20 +1701,24 @@ const assumptions: Record<string, [string, string, string?, string?]> = {
   redemption: ["نرخ بازخرید", "500", "8000", "200"],
   growth: ["رشد ماهانه", "0", "-1000", "1000"],
 };
-function Simulation() {
+export function Simulation({ admin = false }: { admin?: boolean }) {
   const [results, set] = useState<Data[]>(),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
   return (
     <>
-      <h3>شبیه‌سازی · Simulation</h3>
       <p>
         این اعداد فقط فرض سناریو هستند. هر ماه معادل ۳۰ روز خدمت کامل است. مبالغ
         به تومان و سهم‌ها از ۱۰٬۰۰۰ وارد می‌شوند. هر SCM یک میلیون میکرو است.
       </p>
       <form
+        onChange={() => {
+          set(undefined);
+          fail("");
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
+          set(undefined);
           fail("");
           wait(true);
           const f = new FormData(e.currentTarget);
@@ -1787,7 +1747,10 @@ function Simulation() {
                 months: Number(digits(String(f.get("months")))),
               };
             });
-            const r = await api("economy/simulation", inputs);
+            const r = await api(
+              admin ? "admin/finance/simulation" : "economy/simulation",
+              inputs,
+            );
             set(r.scenarios);
           } catch (e) {
             fail(String(e));
@@ -1833,7 +1796,9 @@ function Simulation() {
       {error && <p role="alert">{error}</p>}
       {results && (
         <>
-          <h3>نتیجهٔ شبیه‌سازی</h3>
+          <h3 className="ecoResults" role="status">
+            نتیجهٔ شبیه‌سازی
+          </h3>
           {results.map((scenario, i) => {
             const end = scenario.months.at(-1);
             return (

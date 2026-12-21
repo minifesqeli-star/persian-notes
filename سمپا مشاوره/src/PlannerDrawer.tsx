@@ -30,6 +30,7 @@ import {
   MenuDotsIcon,
   UsersGroupRoundedIcon,
   WidgetIcon,
+  WalletIcon,
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./plannerDrawer.css";
@@ -364,6 +365,8 @@ const drawerIcons: Record<string, typeof WidgetIcon> = {
   ...Object.fromEntries(
     groups.flatMap((group) => group.rows.map(([name, , Icon]) => [name, Icon])),
   ),
+  "ابزارهای مالی": WalletIcon,
+  "سهم من از اشتراک": WalletIcon,
   "عملیات گروهی": UsersGroupRoundedIcon,
   "خروجی اکسل": FileDownloadIcon,
   "ثبت گزارش": ClipboardCheckIcon,

@@ -1,5 +1,3 @@
-import { lazy, Suspense } from "react";
-const Economy = lazy(() => import("./Economy"));
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { Exports } from "./Exports";
@@ -19,7 +17,6 @@ import {
   BookBookmarkIcon,
   SendSquareIcon,
   AltArrowDownIcon,
-  AltArrowRightIcon,
   AltArrowLeftIcon,
   CheckIcon,
   CheckReadIcon,
@@ -39,10 +36,10 @@ import "./coach.css";
 import "./coachFlow.css";
 import "./planDelivery.css";
 import { MobileNav } from "./MobileNav";
-import { Alerts, Summary, usePulse, Trends } from "./Insights";
+import { Alerts, usePulse } from "./Insights";
 import { Exams } from "./Exams";
 import { Finance } from "./Finance";
-import { useEffect, useState, useRef, Fragment } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, Fragment } from "react";
 import {
   CalendarIcon,
   ChatSquareIcon,
@@ -56,8 +53,13 @@ import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
+const CoachFinance = lazy(() =>
+  import("./FinanceHub").then(({ CoachFinance }) => ({
+    default: CoachFinance,
+  })),
+);
 type Identity = { id: string; name: string; role: string };
-type Overview = { economy?:boolean; coach: Coach | null; cases: Student[] };
+type Overview = { economy?: boolean; coach: Coach | null; cases: Student[] };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -104,7 +106,15 @@ export default function Desk() {
         const valid =
           !e.state.sid || info.cases.some((s) => s.student === e.state.sid);
         select(valid ? e.state.sid : "");
-        go(valid ? e.state.page : info.coach ? "دانش‌آموزان" : "خانه");
+        go(
+          valid
+            ? e.state.page === "اقتصاد سمپا"
+              ? "امور مالی"
+              : e.state.page
+            : info.coach
+              ? "دانش‌آموزان"
+              : "خانه",
+        );
       }
     };
     window.addEventListener("popstate", back);
@@ -141,7 +151,9 @@ export default function Desk() {
         overview.cases.some((c) => c.student === history.state.sid))
     ) {
       select(history.state.sid || "");
-      go(history.state.page);
+      go(
+        history.state.page === "اقتصاد سمپا" ? "امور مالی" : history.state.page,
+      );
     } else if (!info && overview.coach) go("دانش‌آموزان");
     else if (!info && !overview.cases.length) go("پرونده");
     desk(overview);
@@ -217,8 +229,7 @@ export default function Desk() {
           </div>
         </header>
         <main id="content" tabIndex={-1} aria-label="مدیریت">
-          {info.economy && <button onClick={()=>navigate("اقتصاد سمپا")}><Book2Icon/>اقتصاد سمپا</button>}
-          <Admin />
+          <Admin economy={!!info.economy} />
         </main>
       </div>
     );
@@ -233,7 +244,6 @@ export default function Desk() {
       : []),
     [coach ? "دانش‌آموزان" : "پرونده", UsersGroupRoundedIcon],
     ["امور مالی", WalletIcon],
-    ...(info.economy ? [["اقتصاد سمپا", Book2Icon]] : []),
     ...(user.role === "admin" ? [["مدیریت", ShieldCheckIcon]] : []),
   ] as [string, typeof Book2Icon][];
   if (coach)
@@ -279,30 +289,34 @@ export default function Desk() {
       <div className="body">
         <aside aria-label="منوی پنل">
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
-          {coach && s && page !== "دانش‌آموزان" && page !== "برنامه" && (
-            <label className="navStudent">
-              <span className="navStudentAvatar" aria-hidden="true">
-                {s.name.trim().slice(0, 1) || <UserRoundedIcon />}
-              </span>
-              <span className="navStudentInfo" aria-hidden="true">
-                <strong>{s.name}</strong>
-                <small>{s.grade}</small>
-              </span>
-              <AltArrowDownIcon aria-hidden="true" />
-              <select
-                title={s.name + " · " + s.grade}
-                aria-label="دانش‌آموز"
-                value={s.student}
-                onChange={(e) => pick(e.target.value)}
-              >
-                {info.cases.map((st) => (
-                  <option key={st.student} value={st.student}>
-                    {st.name} • {st.grade}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          {coach &&
+            s &&
+            page !== "دانش‌آموزان" &&
+            page !== "برنامه" &&
+            page !== "امور مالی" && (
+              <label className="navStudent">
+                <span className="navStudentAvatar" aria-hidden="true">
+                  {s.name.trim().slice(0, 1) || <UserRoundedIcon />}
+                </span>
+                <span className="navStudentInfo" aria-hidden="true">
+                  <strong>{s.name}</strong>
+                  <small>{s.grade}</small>
+                </span>
+                <AltArrowDownIcon aria-hidden="true" />
+                <select
+                  title={s.name + " · " + s.grade}
+                  aria-label="دانش‌آموز"
+                  value={s.student}
+                  onChange={(e) => pick(e.target.value)}
+                >
+                  {info.cases.map((st) => (
+                    <option key={st.student} value={st.student}>
+                      {st.name} • {st.grade}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           {items.map(([t, Icon]) => (
             <button
               key={t}
@@ -325,8 +339,20 @@ export default function Desk() {
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
           )}
           {error && <p role="alert">{error}</p>}
-          {page === "اقتصاد سمپا" && info.economy ? <Suspense fallback={<p>در حال دریافت اطلاعات…</p>}><Economy/></Suspense> : page === "امور مالی" ? (
-            <Finance coach={coach} />
+          {page === "امور مالی" ? (
+            coach || info.economy ? (
+              <Suspense
+                fallback={<p role="status">در حال دریافت امور مالی…</p>}
+              >
+                <CoachFinance
+                  coach={coach}
+                  students={info.cases}
+                  economy={!!info.economy}
+                />
+              </Suspense>
+            ) : (
+              <Finance />
+            )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
               plan={(id) => {

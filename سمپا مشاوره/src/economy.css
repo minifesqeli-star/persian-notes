@@ -13,33 +13,17 @@
   overflow: hidden;
   container-type: inline-size;
 }
-.eco .ecoHead,
-.ecoHead > div,
 .ecoActions,
 .ecoSplit,
-.ecoTabs,
 .ecoLine {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
-.eco .ecoHead,
 .ecoSplit,
 .ecoLine {
   justify-content: space-between;
-}
-.eco .ecoHead {
-  padding: 18px 24px;
-  position: static;
-  background: none;
-  min-height: auto;
-  box-shadow: none;
-  border: 0;
-}
-.ecoHead > div {
-  max-width: 100%;
-  flex-wrap: nowrap;
 }
 .eco h2,
 .eco h3,
@@ -49,21 +33,9 @@
     normal 1.65rem/1.6 Hasti,
     Vazir;
 }
-.ecoHead svg,
 .ecoContent h3,
 .ecoLine strong {
   color: var(--accent);
-}
-.ecoHead h2 {
-  font-size: 1.35rem;
-}
-.eco .ecoTabs {
-  flex-wrap: nowrap;
-  overflow: auto;
-  gap: 14px;
-  border-bottom: 1px solid var(--line);
-  padding-inline: 22px;
-  scrollbar-width: thin;
 }
 .desk .eco button,
 .ecoForm button {
@@ -78,25 +50,11 @@
   background: var(--action);
   color: var(--card);
 }
-.desk .ecoTabs button,
-.desk .ecoHead button {
-  border: 0;
-  border-radius: 0;
-  padding: 9px 5px;
-  background: none;
-  color: var(--muted);
-  white-space: nowrap;
-  min-width: 44px;
-}
-.desk .ecoTabs button {
-  border-bottom: 3px solid transparent;
-}
-.desk .ecoTabs button[aria-pressed="true"] {
-  color: var(--accent);
-  border-color: currentColor;
-}
 .ecoContent {
   padding: 20px clamp(14px, 4cqw, 38px) 28px;
+}
+.ecoContent h3.ecoResults {
+  margin-block: 20px 8px;
 }
 .ecoContent summary {
   padding: 12px 0;
@@ -214,18 +172,6 @@
   padding: 8px 0;
 }
 @container (width < 560px) {
-  .eco .ecoHead {
-    padding: 12px 14px 4px;
-    gap: 3px;
-  }
-  .ecoHead h2 {
-    font-size: 1.1rem;
-  }
-  .eco .ecoTabs {
-    padding: 0 12px;
-    gap: 10px;
-    font-size: 0.88rem;
-  }
   .ecoContent {
     padding: 14px;
   }
@@ -237,9 +183,6 @@
   }
   .ecoActions button {
     flex: auto;
-  }
-  .ecoHead > div:last-child {
-    flex: 1 1 180px;
   }
   .ecoSplit {
     font-size: 0.8rem;
@@ -287,12 +230,6 @@
   display: grid;
   gap: 4px;
 }
-.ecoPicker {
-  display: none;
-}
-.eco .ecoTabs button {
-  flex: none;
-}
 .ecoForm form:not([hidden]),
 .ecoConfirm {
   grid-template-columns: minmax(0, 1fr);
@@ -321,26 +258,6 @@
   font-size: 1.28rem;
 }
 @container (width < 790px) {
-  .eco .ecoTabs {
-    display: none;
-  }
-  .ecoPicker {
-    display: block;
-    padding: 4px 14px 14px;
-    border-bottom: 1px solid var(--line);
-  }
-  .ecoPicker select {
-    font-weight: bold;
-    color: var(--action);
-    background: var(--soft);
-    border: 0;
-  }
-  .eco .ecoHead > div:last-child:not(:has(select)) {
-    flex: none;
-  }
-  .eco .ecoHead {
-    padding: 10px 14px 5px;
-  }
   .ecoLine:has(.ecoRate) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;

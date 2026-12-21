@@ -1,6 +1,6 @@
 import { stats } from "./health";
 import { Router, type RequestHandler } from "express";
-import { db, access, ApiError, handle, Req, id, text, line, oid } from "./db";
+import { db, access, ApiError, handle, Req, text, line, oid } from "./db";
 import { z } from "zod";
 export const office = Router(),
   service = Router();
@@ -248,6 +248,8 @@ service.get(
 service.post(
   "/settlement",
   handle(async (req: Req, res) => {
+    if (!(await db("coaches").findOne({ uid: req.user!.id, active: true })))
+      throw new ApiError(403, "فقط مشاور فعال می‌تواند درخواست تسویه کند.");
     const r = await db("orders").updateOne(
       {
         _id: oid(req.body.order),

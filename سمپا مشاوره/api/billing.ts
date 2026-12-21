@@ -1,3 +1,4 @@
+import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import { direct, begin } from "./zarin";
 import { code } from "./office";
@@ -20,6 +21,7 @@ export async function financeIndexes() {
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
+  await db("orders").createIndex({ coach: 1, paid: 1, _id: -1 });
 }
 export async function level(student: string) {
   const live = await db("orders")
@@ -83,6 +85,53 @@ export const callback = handle(async (req, res) => {
     throw new ApiError(409, "سفارش قبلاً پردازش شده است.");
   res.json({ ok: true });
 });
+// A coach may also have purchased a subscription. Only work they actually
+// provided belongs in their earnings, independently of the student's history.
+billing.get(
+  "/earnings",
+  handle(async (req: Req, res) => {
+    const coach = req.user!.id;
+    const { before } = z
+      .object({ before: id.optional() })
+      .strict()
+      .parse(req.query);
+    if (!(await db("coaches").findOne({ uid: coach, active: true })))
+      throw new ApiError(403, "دسترسی به درآمد مشاور فعال نیست.");
+    const rows = await db("orders")
+      .find(
+        { coach, paid: true, ...(before ? { _id: { $lt: oid(before) } } : {}) },
+        {
+          projection: {
+            student: 1,
+            tier: 1,
+            amount: 1,
+            payout: 1,
+            paid: 1,
+            at: 1,
+            until: 1,
+            requested: 1,
+            settled: 1,
+            receipt: 1,
+          },
+        },
+      )
+      .sort({ _id: -1 })
+      .limit(501)
+      .toArray();
+    res.json({
+      orders: rows.slice(0, 500),
+      next: rows.length > 500 ? rows[499]._id : null,
+    });
+  }),
+);
+// The verified admin can compare hypothetical plans even before opening
+// a payroll period. This route never loads ledgers or enables live actions.
+finance.post(
+  "/simulation",
+  handle(async (req, res) => {
+    res.json(simulate(req.body));
+  }),
+);
 billing.get(
   "/",
   handle(async (req: Req, res) => {
@@ -91,10 +140,7 @@ billing.get(
       .find({ enabled: true }, { projection: { share: 0 } })
       .toArray();
     const orders = await db("orders")
-      .find(
-        { $or: [{ student: uid }, { coach: uid, paid: true }] },
-        { projection: { ref: 0, number: 0, pricing: 0 } },
-      )
+      .find({ student: uid }, { projection: { ref: 0, number: 0, pricing: 0 } })
       .sort({ at: -1 })
       .limit(100)
       .toArray();
@@ -151,7 +197,13 @@ billing.post(
       coach,
       at: new Date(),
       tier: plan,
-      pricing: { offer: String(offer._id), list: offer.amount, days: offer.days, share, discount: discount?.percent || 0 },
+      pricing: {
+        offer: String(offer._id),
+        list: offer.amount,
+        days: offer.days,
+        share,
+        discount: discount?.percent || 0,
+      },
       installments,
       coupon: discount?.code,
       days,

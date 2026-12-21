@@ -3,7 +3,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 
-def verify(browser, width, height):
+def verify(browser, width, height, coach=False):
     page = browser.new_page(viewport={"width": width, "height": height},
                             service_workers="block")
     page.set_default_timeout(8500)
@@ -12,28 +12,91 @@ def verify(browser, width, height):
     q = page.locator
     try:
         page.goto("http://127.0.0.1:" + os.environ["TEST_PORT"] + "/#/login")
-        q('input[type=email]').fill("economy@example.org")
+        q('input[type=email]').fill("mentor@example.org" if coach else "economy@example.org")
         q('input[type=password]').fill(os.environ["TEST_PASSWORD"])
         q('#auth-form [type=submit]').click()
-        q('.body main').wait_for()
+        q('.body main' if coach else '.adminTabs').wait_for()
         if q('.mobile-tabs:visible button').filter(has_text='بیشتر').count():
             q('.mobile-tabs:visible button').filter(has_text='بیشتر').click()
-        page.get_by_role('button', name='اقتصاد سمپا', exact=True).first.click()
-        q('.ecoHead').wait_for()
+        target = q('.adminTabs') if not coach else q('.mobile-tabs:visible, .body aside:visible')
+        target.get_by_role('button',name="امور مالی",exact=True).first.click()
+        base = os.environ.get('TEST_BASE') == '1'
+        q('.finHero' if base else '.finQuick').wait_for()
+        if base:
+            assert not q('.finQuick').count()
+        assert not page.get_by_role("button", name="اقتصاد سمپا").count()
         page.evaluate("document.fonts.ready")
 
         def tab(name):
-            if q('.ecoPicker:visible').count():
-                q('.ecoPicker select').select_option(label=name)
-            else:
-                q('.ecoTabs button').filter(has_text=name).click()
+            q('.finMenuButton').click()
+            q('dialog .finTools').get_by_role("button",name=name,exact=True).click()
+            q('.finTool h3').first.wait_for()
+            assert q('.finTool h3').first.inner_text()==name
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
 
         def capture(tag):
             folder = os.environ.get('TEST_SCREENSHOTS')
             if folder:
+                page.wait_for_timeout(280)
                 page.screenshot(path=f"{folder}/eco{width}{tag}.png")
 
+        role = 'coach' if coach else 'manager'
+        capture(role)
+        if q('.finMenuButton').count():
+            q('.finMenuButton').click()
+            q('dialog .finTools').wait_for()
+            capture(role+'menu')
+            page.keyboard.press('Escape')
+            q('dialog').wait_for(state="detached")
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        q('.finQueue').click()
+        assert q('.finOrder').count() == 1
+        capture(role+'queue')
+        if not coach:
+            q('.finOrder').click()
+            q('.taskPage input[name=receipt]').wait_for()
+            assert 'تاریخ درخواست تسویه' in q('.taskPage').inner_text()
+            q('.taskPage .taskHeading button').click()
+            assert q('.finOrder').count() == 1
+            with page.expect_download() as download:
+                q('.finTitle button').filter(has_text="CSV").click()
+            assert download.value.suggested_filename == "sampa-finance.csv"
+            with open(download.value.path(),encoding='utf-8-sig') as file:
+                rows = file.read().splitlines()
+            assert len(rows) == 2 and 'آریا صادقی' in rows[1]
+        q('.finTop nav').get_by_text('تراکنش‌ها',exact=True).click()
+        q('input[type=search]:visible').fill("نیلوفر")
+        assert q('.finOrder').count() == 1
+        if coach:
+            q('.finOrder').click()
+            q('dialog .finBreak').wait_for()
+            capture(role+'details')
+            assert q('dialog button.primary').evaluate('e => e.offsetHeight >= 44 && getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"')
+            if width==1360:
+                q('dialog').get_by_role('button',name="درخواست تسویه").click()
+                q('.finSuccess').wait_for()
+            else:
+                page.keyboard.press("Escape")
+            q('dialog').wait_for(state="detached")
+            if base:
+                assert not q('.finMenuButton').count()
+            else:
+                tab("کیف پول")
+                assert 'هنوز راه‌اندازی نشده' in q('.ecoContent').inner_text()
+                q('.finMenuButton').click()
+                assert not q('dialog .finTools').get_by_text('حسابرسی').count()
+            assert not errors, errors
+            print("Coach passed",width,flush=True)
+            return
+        tab("فروش و هزینه‌ها")
+        q('.finOffice').wait_for()
+        if base:
+            tab("شبیه‌ساز")
+            q(".ecoContent button.primary").click()
+            page.get_by_text("نتیجهٔ شبیه‌سازی").wait_for()
+            assert not errors, errors
+            print("Browser passed", width, flush=True)
+            return
         tab("نرخ‌نامه")
         capture("rates")
         q('.ecoContent .ecoLine button').first.click()
@@ -77,3 +140,4 @@ with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH')) as browser:
         for viewport in [(390, 844), (820, 1112), (1360, 895)]:
             verify(browser, *viewport)
+            verify(browser, *viewport, coach=True)

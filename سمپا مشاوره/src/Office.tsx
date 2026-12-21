@@ -1,7 +1,8 @@
 import { inform } from "./Prompt";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
-import { AdminData, date, orderState } from "./adminData";
+import { AdminData, date } from "./adminData";
+import { settlementState } from "./financeModel";
 import { excel } from "./GroupTools";
 type Ticket = {
   _id: string;
@@ -40,7 +41,12 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
     await api("admin/office/" + path, b);
     await load();
   };
-  if (!info) return error ? <p>{error}</p> : null;
+  if (!info)
+    return error ? (
+      <p role="alert">{error}</p>
+    ) : tab === 3 ? (
+      <p role="status">دریافت گزارش ماهانه…</p>
+    ) : null;
   const student = (id: string) =>
     data.cases.find((c) => c.student === id)?.name || id;
   const months = [
@@ -50,37 +56,65 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
     .reverse();
   if (tab === 3)
     return (
-      <details className="panel stack">
-        <summary>سود و زیان، هزینه‌ها و تخفیف‌ها</summary>
-        <button
-          onClick={() =>
-            excel("دفتر مالی", [
-              ["تاریخ", "شناسه", "دانش‌آموز", "مبلغ", "سهم", "وضعیت"],
-              ...data.orders.map((o) => [
-                date(o.at),
-                o._id,
-                student(o.student),
-                o.amount,
-                o.payout,
-                orderState(o),
-              ]),
-            ]).catch((e) => inform(e.message))
-          }
-        >
-          اکسل تراکنش‌ها
-        </button>
+      <div className="finOffice">
+        <div className="finTitle">
+          <h3>گردش ماهانهٔ اشتراک‌ها</h3>
+          <button
+            onClick={() =>
+              excel("دفتر مالی", [
+                ["تاریخ", "شناسه", "دانش‌آموز", "مبلغ", "سهم", "وضعیت"],
+                ...data.orders.map((o) => [
+                  date(o.at),
+                  o._id,
+                  student(o.student),
+                  o.amount,
+                  o.paid ? o.payout : 0,
+                  settlementState(o),
+                ]),
+              ]).catch((e) => inform(e.message))
+            }
+          >
+            اکسل تراکنش‌ها
+          </button>
+        </div>
+        <p>
+          گزارش فروش و هزینه‌های ثبت‌شده در دفتر اشتراک‌ها، پیش از محاسبهٔ حقوق
+          دوره.
+        </p>
+        {!months.length && (
+          <p className="finEmpty">
+            هنوز فروش یا هزینه‌ای برای گزارش وجود ندارد.
+          </p>
+        )}
         {months.map((m) => {
           const income = info.monthly.find((x) => x._id === m),
             cost = info.expenses.find((x) => x._id === m)?.cost || 0;
+          const net = (income?.income || 0) - (income?.share || 0) - cost;
           return (
-            <p key={m}>
-              <bdi>{m}</bdi> • فروش {fa(income?.income || 0)} • سهم مشاوران{" "}
-              {fa(income?.share || 0)} • هزینه {fa(cost)} • خالص{" "}
-              {fa((income?.income || 0) - (income?.share || 0) - cost)} تومان
-            </p>
+            <details key={m}>
+              <summary>
+                <bdi>{m}</bdi> · {net < 0 ? "کسری" : "مانده"}{" "}
+                {fa(Math.abs(net))} تومان
+              </summary>
+              <div className="finBreak">
+                <div>
+                  <span>فروش</span>
+                  <b>{fa(income?.income || 0)} تومان</b>
+                </div>
+                <div>
+                  <span>سهم مشاوران</span>
+                  <b>{fa(income?.share || 0)} تومان</b>
+                </div>
+                <div>
+                  <span>هزینه‌ها</span>
+                  <b>{fa(cost)} تومان</b>
+                </div>
+              </div>
+            </details>
           );
         })}
-        <div className="pair">
+        <details>
+          <summary>ثبت هزینه و مشاهدهٔ سوابق</summary>
           <Form
             label="ثبت هزینه"
             save={async (v, f) => {
@@ -91,6 +125,14 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
             <Field name="title" label="شرح" />
             <Field name="amount" label="تومان" type="number" />
           </Form>
+          {info.costs.map((c, i) => (
+            <p key={i}>
+              {date(c.at)} • {c.title} • {fa(c.amount)} تومان
+            </p>
+          ))}
+        </details>
+        <details>
+          <summary>کدهای تخفیف</summary>
           <Form
             label="ثبت یا تغییر تخفیف"
             save={async (v, f) => {
@@ -110,18 +152,13 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
               type="number"
             />
           </Form>
-        </div>
-        {info.coupons.map((c) => (
-          <p key={c.code}>
-            {c.code} • {fa(c.percent)}٪ تا {date(c.expires)}
-          </p>
-        ))}
-        {info.costs.map((c, i) => (
-          <p key={i}>
-            {date(c.at)} • {c.title} • {fa(c.amount)} تومان
-          </p>
-        ))}
-      </details>
+          {info.coupons.map((c) => (
+            <p key={c.code}>
+              {c.code} • {fa(c.percent)}٪ تا {date(c.expires)}
+            </p>
+          ))}
+        </details>
+      </div>
     );
   if (tab === 2)
     return (

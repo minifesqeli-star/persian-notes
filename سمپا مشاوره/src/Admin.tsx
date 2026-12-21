@@ -1,9 +1,5 @@
 import { TaskPage } from "./Navigation";
-import {
-  RefreshIcon,
-  ClockCircleIcon,
-  ChartSquareIcon,
-} from "@solar-icons/react/bold-duotone";
+import { RefreshIcon, ClockCircleIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -11,12 +7,15 @@ import {
   UsersGroupRoundedIcon,
   Book2Icon,
   WalletIcon,
-  DownloadIcon,
   PenIcon,
   ArrowLeftIcon,
   ShieldCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { api, fa, digits, Field, Form } from "./ui";
+import { lazy, Suspense } from "react";
+const FinanceHub = lazy(() =>
+  import("./FinanceHub").then(({ FinanceHub }) => ({ default: FinanceHub })),
+);
 import { Office } from "./Office";
 import { Library } from "./Exams";
 import { Student, Coach } from "./types";
@@ -27,7 +26,6 @@ import {
   tiers,
   totals,
   date,
-  csv,
   orderState,
   normalize,
 } from "./adminData";
@@ -48,7 +46,7 @@ const icons = [
 ];
 const names = Object.keys(tiers) as Tier[];
 const money = (n: number) => fa(n) + " تومان";
-const states = ["در انتظار تسویه", "تسویه‌شده", "در انتظار پرداخت", "رایگان"];
+
 type Action =
   | { kind: "student" | "grant"; s: Student }
   | { kind: "coach"; c?: Coach }
@@ -74,7 +72,7 @@ async function fetchAdmin() {
     stats,
   } as AdminData;
 }
-export function Admin() {
+export function Admin({ economy }: { economy: boolean }) {
   const [data, set] = useState<AdminData>(),
     [message, notify] = useState(""),
     [error, fail] = useState(""),
@@ -143,7 +141,13 @@ export function Admin() {
     );
   return (
     <>
-      <Console data={data} busy={busy} reload={load} notify={notify} />
+      <Console
+        economy={economy}
+        data={data}
+        busy={busy}
+        reload={load}
+        notify={notify}
+      />
       {message && (
         <div role="status" className="toast">
           {message}
@@ -153,11 +157,13 @@ export function Admin() {
   );
 }
 function Console({
+  economy,
   data,
   busy,
   reload,
   notify,
 }: {
+  economy: boolean;
   data: AdminData;
   busy: boolean;
   reload: () => Promise<void>;
@@ -168,7 +174,6 @@ function Console({
     [filter, setFilter] = useState(""),
     [q, search] = useState(""),
     [action, edit] = useState<Action>(),
-    [period, range] = useState(0),
     [tier, plan] = useState<Tier>("base"),
     [limit, more] = useState(20);
   const coach = new Map(coaches.map((c) => [c.uid, c])),
@@ -188,7 +193,6 @@ function Console({
     c.active ? Math.max(0, c.capacity - count(c)) : 0;
   const enabled = coaches.filter((c) => c.active);
   const price = offers.find((p) => p.tier === tier);
-  const since = Date.now() - period * 86400000;
   const matches = (...parts: string[]) =>
     normalize(parts.join(" ")).includes(normalize(q));
   const lastExpiry = new Map<string, number>();
@@ -221,21 +225,7 @@ function Console({
             ? !c.active
             : free(c) > 0)),
   );
-  const ledger = orders.filter(
-    (o) =>
-      (!period || Date.parse(o.at) >= since) &&
-      (!filter || filter === orderState(o)) &&
-      matches(
-        o.student,
-        student.get(o.student)?.name || "",
-        who(o.coach),
-        tiers[o.tier],
-        o.ref || "",
-        o.receipt || "",
-        o.number,
-      ),
-  );
-  const sum = totals(tab === 3 ? ledger : orders);
+  const sum = totals(orders);
   const max = Math.max(
     1,
     ...names.map((t) => totals(orders.filter((o) => o.tier === t)).income),
@@ -256,7 +246,6 @@ function Console({
     go(i);
     search("");
     setFilter(f);
-    range(0);
     more(20);
     edit(undefined);
   };
@@ -280,39 +269,6 @@ function Console({
     close();
     await reload();
     notify("تغییر ثبت شد.");
-  }
-  function download() {
-    const contents = csv([
-      [
-        "تاریخ",
-        "شماره سفارش",
-        "دانش‌آموز",
-        "مشاور",
-        "طرح",
-        "مبلغ تومان",
-        "سهم مشاور تومان",
-        "وضعیت",
-        "رسید",
-      ],
-      ...ledger.map((o) => [
-        date(o.at),
-        o.number,
-        student.get(o.student)?.name || "",
-        who(o.coach),
-        tiers[o.tier],
-        o.amount,
-        o.paid ? o.payout : 0,
-        orderState(o),
-        o.receipt || "",
-      ]),
-    ]);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([contents], { type: "text/csv;charset=utf-8" }),
-    );
-    a.download = "sampa-finance.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
   function people(rows: Student[]) {
     return rows.map((s) => {
@@ -352,37 +308,6 @@ function Console({
       );
     });
   }
-  function payments(rows: Order[]) {
-    return rows.map((o) => (
-      <button
-        className="record"
-        key={o._id}
-        onClick={() => edit({ kind: "order", o })}
-      >
-        <span>
-          <b>{student.get(o.student)?.name || "پرونده قدیمی"}</b>
-          <small>
-            {date(o.at)} • {tiers[o.tier]}
-          </small>
-        </span>
-        <span>{who(o.coach)}</span>
-        <span>
-          {money(o.amount)}
-          <small>
-            سهم مشاور {o.paid ? money(o.payout) : "در انتظار پرداخت"}
-          </small>
-        </span>
-        <span
-          className={
-            "chip " + (o.paid && (!o.payout || o.settled) ? "ok" : "warn")
-          }
-        >
-          {o.requested && !o.settled ? "درخواست تسویه" : orderState(o)}
-        </span>
-        <ArrowLeftIcon />
-      </button>
-    ));
-  }
   const filters =
     tab === 1
       ? [
@@ -394,23 +319,14 @@ function Console({
         ]
       : tab === 2
         ? ["فعال", "غیرفعال", "دارای ظرفیت"]
-        : states;
-  const n =
-    tab === 1 ? roster.length : tab === 2 ? staff.length : ledger.length;
-  const metrics =
-    tab === 3
-      ? ([
-          ["پرداخت موفق", sum.income],
-          ["سهم مجموعه", sum.net],
-          ["سهم مشاوران", sum.payout],
-          ["تسویه‌نشده", sum.due],
-        ] as const)
-      : ([
-          ["دانش‌آموز", cases.length],
-          ["مشاور فعال", enabled.length],
-          ["نیازمند پیگیری", intake.length],
-          ["سهم تسویه‌نشده", sum.due],
-        ] as const);
+        : [];
+  const n = tab === 1 ? roster.length : staff.length;
+  const metrics = [
+    ["دانش‌آموز", cases.length],
+    ["مشاور فعال", enabled.length],
+    ["نیازمند پیگیری", intake.length],
+    ["سهم تسویه‌نشده", sum.due],
+  ] as const;
   return (
     <div className="admin stack">
       <div className="row split adminHero">
@@ -449,8 +365,24 @@ function Console({
           );
         })}
       </div>
-      {tab !== 0 && <Office data={data} tab={tab} />}
-      {tab === 4 ? (
+      {tab !== 0 && tab !== 3 && <Office data={data} tab={tab} />}
+      {tab === 3 ? (
+        <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
+          <FinanceHub
+            key={filter + "-" + q}
+            economy={economy}
+            orders={orders}
+            students={cases}
+            admin={{
+              data,
+              initialQuery: q,
+              settlements: filter === "settlements",
+              onOrder: (o) => edit({ kind: "order", o }),
+              onOffer: () => edit({ kind: "offer" }),
+            }}
+          />
+        </Suspense>
+      ) : tab === 4 ? (
         <>
           <Library admin />
           <details className="panel">
@@ -478,16 +410,14 @@ function Console({
         </>
       ) : (
         <>
-          {tab === 0 || tab === 3 ? (
+          {tab === 0 ? (
             <div className="metrics">
               {metrics.map(([label, value], i) => (
                 <article className="panel" key={label}>
                   <div className="row split">
                     <small>{label}</small>
                     <span className="symbol">
-                      {tab === 3 ? (
-                        <WalletIcon />
-                      ) : i === 0 ? (
+                      {i === 0 ? (
                         <UsersGroupRoundedIcon />
                       ) : i === 1 ? (
                         <ShieldCheckIcon />
@@ -499,7 +429,7 @@ function Console({
                     </span>
                   </div>
                   <b>
-                    {fa(value)} {(tab === 3 || i === 3) && <small>تومان</small>}
+                    {fa(value)} {i === 3 && <small>تومان</small>}
                   </b>
                 </article>
               ))}
@@ -537,7 +467,7 @@ function Console({
                       </div>
                     );
                   })}
-                  <button onClick={() => nav(3, states[0])}>
+                  <button onClick={() => nav(3, "settlements")}>
                     پیگیری تسویه‌ها <ArrowLeftIcon />
                   </button>
                 </article>
@@ -614,7 +544,7 @@ function Console({
               <section className="panel stack">
                 <div className="row split">
                   <h2>
-                    {tab === 3 ? "دفتر مالی" : tabs[tab]} • {fa(n)}
+                    {tabs[tab]} • {fa(n)}
                   </h2>
                   {tab === 2 && (
                     <button
@@ -624,27 +554,12 @@ function Console({
                       افزودن مشاور
                     </button>
                   )}
-                  {tab === 3 && (
-                    <div className="row">
-                      <button onClick={() => edit({ kind: "offer" })}>
-                        تعرفه‌ها
-                      </button>
-                      <button onClick={download} disabled={!n}>
-                        <DownloadIcon />
-                        دریافت CSV
-                      </button>
-                    </div>
-                  )}
                 </div>
                 <div className="filters">
                   <input
                     type="search"
                     aria-label="جست‌وجو"
-                    placeholder={
-                      tab === 3
-                        ? "نام، طرح یا شماره پیگیری"
-                        : "جست‌وجو در " + tabs[tab]
-                    }
+                    placeholder={"جست‌وجو در " + tabs[tab]}
                     value={q}
                     onChange={(e) => {
                       search(e.target.value);
@@ -673,58 +588,34 @@ function Console({
                       </optgroup>
                     )}
                   </select>
-                  {tab === 3 && (
-                    <select
-                      aria-label="بازه مالی"
-                      value={period}
-                      onChange={(e) => range(+e.target.value)}
-                    >
-                      <option value={0}>کل دوره</option>
-                      {[7, 30, 90].map((t) => (
-                        <option key={t} value={t}>
-                          {fa(t)} روز اخیر
-                        </option>
-                      ))}
-                    </select>
-                  )}
                 </div>
-                {tab === 3 && (
-                  <small>
-                    جمع‌ها و فایل خروجی مطابق فیلترهای انتخابی هستند. مبالغ
-                    پرداخت‌نشده در جمع درآمد لحاظ نمی‌شوند.
-                  </small>
-                )}
                 {!n ? (
                   <p>موردی پیدا نشد.</p>
                 ) : (
                   <div>
                     {tab === 1
                       ? people(roster.slice(0, limit))
-                      : tab === 3
-                        ? payments(ledger.slice(0, limit))
-                        : staff.slice(0, limit).map((c) => (
-                            <button
-                              className="record"
-                              key={c.uid}
-                              onClick={() => edit({ kind: "coach", c })}
-                            >
-                              <span>
-                                <b>{c.name}</b>
-                                <small dir="ltr">{c.email}</small>
-                              </span>
-                              <span>{c.bio}</span>
-                              <span>
-                                {fa(count(c))} از {fa(c.capacity)} دانش‌آموز
-                                <progress value={count(c)} max={c.capacity} />
-                              </span>
-                              <span
-                                className={"chip " + (c.active ? "ok" : "")}
-                              >
-                                {c.active ? "فعال" : "غیرفعال"}
-                              </span>
-                              <PenIcon />
-                            </button>
-                          ))}
+                      : staff.slice(0, limit).map((c) => (
+                          <button
+                            className="record"
+                            key={c.uid}
+                            onClick={() => edit({ kind: "coach", c })}
+                          >
+                            <span>
+                              <b>{c.name}</b>
+                              <small dir="ltr">{c.email}</small>
+                            </span>
+                            <span>{c.bio}</span>
+                            <span>
+                              {fa(count(c))} از {fa(c.capacity)} دانش‌آموز
+                              <progress value={count(c)} max={c.capacity} />
+                            </span>
+                            <span className={"chip " + (c.active ? "ok" : "")}>
+                              {c.active ? "فعال" : "غیرفعال"}
+                            </span>
+                            <PenIcon />
+                          </button>
+                        ))}
                   </div>
                 )}
                 {limit < n && (
@@ -949,6 +840,9 @@ function Console({
             {money(action.o.paid ? action.o.payout : 0)}
           </span>
           <small>شمارهٔ سفارش {action.o.number}</small>
+          {action.o.requested && (
+            <small>تاریخ درخواست تسویه {date(action.o.requested)}</small>
+          )}
           {action.o.paid && <Invoice order={action.o} />}
           {action.o.ref && <small>کد پیگیری {action.o.ref}</small>}
           {action.o.paid && action.o.payout > 0 && !action.o.settled ? (
