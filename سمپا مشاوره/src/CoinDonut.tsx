@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { AltArrowLeftIcon } from "@solar-icons/react/bold-duotone";
+import {
+  AltArrowLeftIcon,
+  AltArrowDownIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Distribution } from "../economy/distribution";
 import { shareLabel } from "../economy/distribution";
 import { fixed, type Data } from "./Economy";
@@ -31,7 +34,7 @@ function Ring({
   slices: Slice[];
   total: bigint;
   selected?: Slice;
-  choose: (value: string) => void;
+  choose?: (value: string) => void;
   headcount: boolean;
 }) {
   const format = (v: bigint) => (headcount ? fa(Number(v)) : fixed(String(v)));
@@ -39,49 +42,58 @@ function Ring({
   let offset = 0;
   const label = selected?.label || (headcount ? "سایر اعضا" : "کل استخراج");
   const amount = format(selected?.amount ?? total);
+  const chart = (
+    <svg viewBox="0 0 220 220" aria-hidden="true">
+      <circle
+        cx="110"
+        cy="110"
+        r="90"
+        fill="none"
+        stroke="var(--soft)"
+        strokeWidth="22"
+      />
+      <g
+        transform="rotate(-90 110 110)"
+        fill="none"
+        pointerEvents="visibleStroke"
+      >
+        {slices.map(({ id, amount, label }, i) => {
+          if (!amount || !total) return null;
+          const size = Number((amount * 100000000n) / total) / 1000000;
+          const gap = amount === total ? 0 : Math.min(size / 12, 0.64);
+          const start = offset + gap / 2;
+          offset += size;
+          return (
+            <circle
+              key={id}
+              cx="110"
+              cy="110"
+              r="90"
+              pathLength="100"
+              stroke={tones[i]}
+              strokeWidth={selected?.id === id ? 28 : 22}
+              strokeDasharray={String(size - gap) + " 100"}
+              strokeDashoffset={-start}
+              onClick={choose && (() => choose(id))}
+            >
+              <title>
+                {label} · {format(amount)} {unit}
+              </title>
+            </circle>
+          );
+        })}
+      </g>
+    </svg>
+  );
+  if (!choose)
+    return (
+      <span className="scmMini" aria-hidden>
+        {chart}
+      </span>
+    );
   return (
     <div className="scmRing">
-      <svg viewBox="0 0 220 220" aria-hidden="true">
-        <circle
-          cx="110"
-          cy="110"
-          r="90"
-          fill="none"
-          stroke="var(--soft)"
-          strokeWidth="22"
-        />
-        <g
-          transform="rotate(-90 110 110)"
-          fill="none"
-          pointerEvents="visibleStroke"
-        >
-          {slices.map(({ id, amount, label }, i) => {
-            if (!amount || !total) return null;
-            const size = Number((amount * 100000000n) / total) / 1000000;
-            const gap = amount === total ? 0 : Math.min(size / 12, 0.64);
-            const start = offset + gap / 2;
-            offset += size;
-            return (
-              <circle
-                key={id}
-                cx="110"
-                cy="110"
-                r="90"
-                pathLength="100"
-                stroke={tones[i]}
-                strokeWidth={selected?.id === id ? 28 : 22}
-                strokeDasharray={String(size - gap) + " 100"}
-                strokeDashoffset={-start}
-                onClick={() => choose(id)}
-              >
-                <title>
-                  {label} · {format(amount)} {unit}
-                </title>
-              </circle>
-            );
-          })}
-        </g>
-      </svg>
+      {chart}
       <div className="scmCenter" aria-live="polite" aria-atomic="true">
         <span>{label}</span>
         <b className={amount.length > 10 ? "scmLong" : ""} dir="ltr">
@@ -162,9 +174,11 @@ function Comparison({
   data,
   names,
   admin,
+  preview,
 }: {
   data: Distribution;
   names: Map<string, string>;
+  preview?: boolean;
   admin: boolean;
 }) {
   const [picked, pick] = useState("");
@@ -207,6 +221,8 @@ function Comparison({
       { id: group, label: "سایر اعضا", amount: total - own },
     ];
   }
+  if (preview)
+    return <Ring slices={slices} total={total} headcount={headcount} />;
   const selected = slices.find((item) => item.id === picked);
   const choose = (id: string) => {
     if (detailed && id === group) return show(true);
@@ -226,8 +242,7 @@ function Comparison({
           {detailed ? (
             <div className="scmMeta">
               <span>
-                {fa(data.active)} نفر از {fa(data.members)} عضو استخراج
-                داشته‌اند
+                {fa(data.active)} عضو فعال از {fa(data.members)} نفر
               </span>
               {items.length > 5 && (
                 <button className="scmMore" onClick={() => show(true)}>
@@ -277,14 +292,12 @@ function Comparison({
           ))}
           {!detailed && !headcount && (
             <p className="scmHint">
-              {fa(data.ahead)} نفر بیشتر، {fa(data.tied)} نفر برابر و{" "}
-              {fa(behind)} نفر کمتر از شما استخراج کرده‌اند.
+              بیشتر از من {fa(data.ahead)} نفر · برابر {fa(data.tied)} · کمتر{" "}
+              {fa(behind)}
             </p>
           )}
           {headcount && (
-            <p className="scmHint">
-              برای حفظ حریم خصوصی، نمودار تعداد افراد را مقایسه می‌کند.
-            </p>
+            <p className="scmHint">مقایسه بر اساس تعداد افراد است.</p>
           )}
         </div>
       </div>
@@ -307,57 +320,56 @@ export function CoinDonut({
   d,
   admin,
   busy,
-  error,
   load,
 }: {
-  d?: Data;
+  d: Data;
   admin: boolean;
   busy: boolean;
-  error: boolean;
   load: (period: string) => Promise<void>;
 }) {
   const [byPeriod, scope] = useState(false);
-  const report = d?.scm?.distribution;
-  const current = byPeriod && report?.period;
-  const selected: Distribution | undefined = current || report?.all;
+  const report = d.scm.distribution;
+  const current = byPeriod && report.period;
+  const selected: Distribution = current || report.all;
   const names = new Map<string, string>(
-    d?.people.map((p: Data) => [p._id, p.name]),
+    d.people.map((p: Data) => [p._id, p.name]),
   );
-  const active = selected && selected.active > 0;
-  const message = error
-    ? "اطلاعات استخراج دریافت نشد."
-    : !d && busy
-      ? "در حال دریافت اطلاعات…"
-      : !d?.scm
-        ? "سمپا کوین برای این حساب فعال نیست."
-        : !d.scm.v
-          ? "خزانهٔ سمپا کوین هنوز راه‌اندازی نشده است."
-          : !selected
-            ? "گزارش استخراج برای این حساب فعال نیست."
-            : current
-              ? "برای این دوره هنوز استخراجی تأیید نشده است."
-              : "هنوز هیچ استخراجی تأیید نشده است.";
+  const overall = admin && selected.total !== null;
+  const amount = overall ? selected.total! : selected.mine;
   return (
-    <section
-      className="finBlock scmBlock"
-      aria-label="استخراج سمپا کوین"
-      aria-busy={busy}
-    >
+    <details className="finFold scmBlock" aria-busy={busy}>
+      <summary>
+        <Comparison data={selected} names={names} admin={admin} preview />
+        <span>
+          {overall ? "کل استخراج" : "استخراج من"}
+          {current ? (
+            <small>
+              {d.periods.find((p: Data) => p._id === d.period)?.title}
+            </small>
+          ) : !overall && BigInt(amount) > 0n ? (
+            <small>
+              رتبهٔ {fa(selected.ahead + 1)} از {fa(selected.members)}
+            </small>
+          ) : null}
+        </span>
+        <bdi>{fixed(amount)} SCM</bdi>
+        <AltArrowDownIcon aria-hidden />
+      </summary>
       <div className="finTitle">
-        <h3>استخراج سمپا کوین</h3>
-        {report?.period && (
+        <h3>سهم اعضا</h3>
+        {report.period && (
           <select
             aria-label="بازهٔ استخراج"
             disabled={busy}
-            value={current ? d!.period : ""}
+            value={current ? d.period : ""}
             onChange={async (e) => {
               const id = e.target.value;
-              if (id && id !== d!.period) await load(id);
+              if (id && id !== d.period) await load(id);
               scope(!!id);
             }}
           >
             <option value="">از ابتدا</option>
-            {d!.periods.map((p: Data) => (
+            {d.periods.map((p: Data) => (
               <option key={p._id} value={p._id}>
                 {p.title}
               </option>
@@ -365,25 +377,16 @@ export function CoinDonut({
           </select>
         )}
       </div>
-      {active ? (
-        <>
-          <Comparison
-            key={current ? d!.period : "all"}
-            admin={admin}
-            names={names}
-            data={selected}
-          />
-          <p className="scmNote">
-            فقط تبدیل‌های قطعی حق‌الزحمه محاسبه می‌شوند. بازخرید از مقدار
-            استخراج کم نمی‌کند.
-          </p>
-        </>
+      {selected.active ? (
+        <Comparison
+          key={current ? d.period : "all"}
+          admin={admin}
+          names={names}
+          data={selected}
+        />
       ) : (
-        <div className="scmNone" role="status">
-          <i aria-hidden="true">{selected ? "۰" : "—"}</i>
-          <span>{message}</span>
-        </div>
+        <p role="status">هنوز استخراجی ثبت نشده است.</p>
       )}
-    </section>
+    </details>
   );
 }

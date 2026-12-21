@@ -102,14 +102,14 @@ export function SCMSettlement({ d, live, reload }: Props) {
     try {
       await api("economy/scm.redemption", {
         input: { tokens: review.tokens, quote: review.quote, consent: true },
-        reason: reason.trim(),
+        reason: reason.trim()
+          ? "بازخرید سمپا کوین · " + reason.trim()
+          : "بازخرید سمپا کوین به تومان",
         nonce: review.nonce,
       });
       check(undefined);
       input("");
-      notify(
-        "درخواست بازخرید ثبت شد. سکه‌ها تا تعیین تکلیف درخواست قفل می‌مانند.",
-      );
+      notify("درخواست ثبت شد. سکه‌ها در انتظار تسویه‌اند.");
       await reload();
     } catch (e) {
       fail((e as Error).message);
@@ -121,9 +121,9 @@ export function SCMSettlement({ d, live, reload }: Props) {
   return (
     <section className="finBlock scmSettle" aria-label="تسویهٔ سمپا کوین">
       <div className="finTitle">
-        <h3>تسویهٔ سمپا کوین</h3>
+        <h3>مقدار تبدیل</h3>
         <span>
-          موجودی آزاد <bdi>{fixed(w.active)} SCM</bdi>
+          آزاد <bdi>{fixed(w.active)} SCM</bdi>
         </span>
       </div>
       <form
@@ -134,7 +134,6 @@ export function SCMSettlement({ d, live, reload }: Props) {
       >
         <div className="scmInputs">
           <label>
-            مقدار تبدیل
             <span className="scmInput">
               <input
                 dir="ltr"
@@ -171,13 +170,13 @@ export function SCMSettlement({ d, live, reload }: Props) {
           </div>
         </div>
         <div className="scmResult">
-          <span>معادل تومانی</span>
+          <span>دریافتی</span>
           <output aria-live="polite" dir="rtl">
             {amount === null ? "—" : money(amount)} <small>تومان</small>
           </output>
           <small>
             {rate
-              ? "هر SCM معادل " + displayRate(rate) + " تومان"
+              ? "هر SCM برابر " + displayRate(rate) + " تومان"
               : "هنوز قیمتی تعیین نشده"}
           </small>
         </div>
@@ -187,9 +186,7 @@ export function SCMSettlement({ d, live, reload }: Props) {
             aria-live="polite"
             className={issue || paused ? "scmWarn" : ""}
           >
-            {issue ||
-              paused ||
-              "مبلغ نهایی با نرخ تأییدشدهٔ خزانه و به تومان کامل محاسبه می‌شود."}
+            {issue || paused}
           </span>
           <button type="submit" className="primary" disabled={busy || blocked}>
             {busy ? "در حال بررسی…" : "بررسی تسویه"} <AltArrowLeftIcon />
@@ -200,8 +197,7 @@ export function SCMSettlement({ d, live, reload }: Props) {
       {error && !review && <p role="alert">{error}</p>}
       {review && (
         <PlannerDrawer
-          title="تأیید بازخرید"
-          subtitle="تسویهٔ سمپا کوین"
+          title="تأیید تسویه"
           pending={busy}
           compact
           close={() => {
@@ -253,23 +249,20 @@ export function SCMSettlement({ d, live, reload }: Props) {
                 }}
               >
                 <p>
-                  با ثبت درخواست، این مقدار از موجودی‌ات قفل می‌شود. پرداخت پس
-                  از بررسی انجام می‌شود و در صورت تغییر نرخ ممکن است به درخواست
-                  تازه نیاز باشد.
+                  سکه‌ها تا بررسی درخواست قفل می‌شوند. تغییر نرخ ممکن است به
+                  درخواست تازه نیاز داشته باشد.
                 </p>
-                <label>
-                  دلیل ثبت
+                <details className="scmReason">
+                  <summary>یادداشت اختیاری</summary>
                   <input
+                    aria-label="یادداشت تسویه"
                     name="reason"
-                    required
-                    minLength={3}
-                    maxLength={240}
-                    defaultValue="بازخرید سمپا کوین به تومان"
+                    maxLength={210}
                   />
-                </label>
+                </details>
                 <label className="scmConsent">
                   <input type="checkbox" required />
-                  تعداد سکه و مبلغ درخواست را تأیید می‌کنم.
+                  تعداد و مبلغ را تأیید می‌کنم.
                 </label>
                 {error && <p role="alert">{error}</p>}
                 <button
@@ -277,7 +270,7 @@ export function SCMSettlement({ d, live, reload }: Props) {
                   type="submit"
                   disabled={busy || blocked}
                 >
-                  {busy ? "در حال ثبت…" : "ثبت درخواست بازخرید"}
+                  {busy ? "در حال ثبت…" : "ثبت درخواست"}
                 </button>
               </form>
             )}

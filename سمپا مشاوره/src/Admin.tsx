@@ -329,27 +329,33 @@ function Console({
   ] as const;
   return (
     <div className="admin stack">
-      <div className="row split adminHero">
-        <div>
-          <h1>
-            مدیریت مجموعه
-            <span className="sr-only" aria-live="polite">
-              {" "}
-              • {tabs[tab]}
-            </span>
-          </h1>
-          <small>
-            {new Date().toLocaleDateString("fa-IR", {
-              dateStyle: "full",
-              timeZone: "Asia/Tehran",
-            })}
-          </small>
+      {tab === 3 ? (
+        <h1 className="sr-only" aria-live="polite">
+          مدیریت مجموعه · {tabs[tab]}
+        </h1>
+      ) : (
+        <div className="row split adminHero">
+          <div>
+            <h1>
+              مدیریت مجموعه
+              <span className="sr-only" aria-live="polite">
+                {" "}
+                • {tabs[tab]}
+              </span>
+            </h1>
+            <small>
+              {new Date().toLocaleDateString("fa-IR", {
+                dateStyle: "full",
+                timeZone: "Asia/Tehran",
+              })}
+            </small>
+          </div>
+          <button onClick={reload} disabled={busy}>
+            <RefreshIcon />
+            {busy ? "در حال دریافت…" : "به‌روزرسانی"}
+          </button>
         </div>
-        <button onClick={reload} disabled={busy}>
-          <RefreshIcon />
-          {busy ? "در حال دریافت…" : "به‌روزرسانی"}
-        </button>
-      </div>
+      )}
       <div className="adminTabs" role="navigation" aria-label="بخش‌های مدیریت">
         {tabs.map((t, i) => {
           const Icon = icons[i];
@@ -375,6 +381,8 @@ function Console({
             students={cases}
             admin={{
               data,
+              refresh: reload,
+              busy,
               initialQuery: q,
               settlements: filter === "settlements",
               onOrder: (o) => edit({ kind: "order", o }),

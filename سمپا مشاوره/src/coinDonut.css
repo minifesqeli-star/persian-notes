@@ -1,5 +1,13 @@
-.finHub .scmBlock {
-  padding-block: 22px 18px;
+.scmMini,
+.scmMini svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.scmMini {
+  max-width: 48px;
 }
 .scmBlock .finTitle {
   gap: 8px;
@@ -187,27 +195,11 @@
   background: var(--soft);
   color: var(--accent);
 }
-.desk .scmBlock :is(.scmHint, .scmNote) {
+.desk .scmBlock .scmHint {
   font-size: 0.81rem;
   color: var(--muted);
   margin: 8px 0 0;
   line-height: 1.95;
-}
-.scmNone {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-.scmNone i {
-  flex: 0 0 58px;
-  aspect-ratio: 1;
-  border: 7px solid var(--soft);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-style: normal;
 }
 @container finance (max-width:680px) {
   .scmChart {

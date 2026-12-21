@@ -21,9 +21,16 @@ def verify(browser, width, height, coach=False):
         target = q('.adminTabs') if not coach else q('.mobile-tabs:visible, .body aside:visible')
         target.get_by_role('button',name="امور مالی",exact=True).first.click()
         base = os.environ.get('TEST_BASE') == '1'
-        q('.finHero' if base else '.finQuick').wait_for()
-        if base:
-            assert not q('.finQuick').count()
+        # Wait for the account snapshot before inspecting computed disclosure styles.
+        if os.environ.get('TEST_DONUT') == '1':
+            q('.scmMarket').wait_for()
+        elif not base:
+            q('.scmNone').filter(has_text='راه‌اندازی نشده').wait_for()
+        q('.finIncome').wait_for()
+        assert q('.finReload:visible').count() == 1
+        assert not q('.adminHero:visible').count()
+        assert q('.finIncome summary').evaluate("e => getComputedStyle(e, '::after').content === 'none'")
+        assert not q('.finOrder').count()
         assert not page.get_by_role("button", name="اقتصاد سمپا").count()
         page.evaluate("document.fonts.ready")
 
@@ -42,15 +49,25 @@ def verify(browser, width, height, coach=False):
 
         role = 'coach' if coach else 'manager'
         if os.environ.get("TEST_DONUT") == "1":
-            q('.scmChart').wait_for()
             q('.scmGraph polyline').wait_for()
+            q('.scmMini svg').wait_for()
+            preview = q('.scmMini svg').bounding_box()
+            assert abs(preview['width'] - preview['height']) < 1
+            assert not q('.scmChart').is_visible()
+            assert not q('.finIncome .finBreak').is_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
             assert '۱٬۲۵۰٫۳۷۵' in q('.scmUnit').inner_text()
             assert ('۲۴۷٫۵' if coach else '۸۵') in q('.scmHolding .finValue').inner_text()
             capture(role+'market')
-            q('.scmTrendHead button').first.click()
-            assert q('.scmTrendHead button').first.get_attribute('aria-pressed') == 'true'
+            q('.finIncome summary').click()
+            q('.finIncome .finBreak').wait_for()
+            q('.finIncome summary').press('Enter')
+            q('.scmTrendHead select').select_option('7')
+            assert q('.scmTrendHead select').input_value() == '7'
             q('.scmGraph input').press("ArrowLeft")
             assert 'تومان' in q('.scmAxis').inner_text()
+            q('.scmBlock summary').click()
+            q('.scmChart').wait_for()
             q('.scmBlock').evaluate('(e)=>e.scrollIntoView({block:"center",behavior:"instant"})')
             capture(role+'donut')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
@@ -88,7 +105,26 @@ def verify(browser, width, height, coach=False):
             q('.scmBlock select').select_option("")
             q('.scmCenter').get_by_text('۱٬۰۰۰',exact=True).wait_for()
             assert not errors,errors
+            q('.scmBlock summary').press("Enter")
+            assert not q('.scmChart').is_visible()
+            if width == 390:
+                tab("کیف پول" if coach else "خزانه")
+                q('.ecoLead').wait_for()
+                assert q('.finHub button[aria-label^="به‌روزرسانی"]').count() == 1
+                assert q('.scmAmount small').evaluate("e => getComputedStyle(e).display === 'inline'")
+                capture(role+'coinTool')
+                assert not q('.ecoChart').is_visible()
+                q('.ecoContent summary').filter(has_text='تاریخچهٔ قیمت و پشتوانه').click()
+                q('.ecoChart svg').wait_for()
+                q('.finTop nav').get_by_text('خلاصه',exact=True).click()
+            q('.finQueue').click()
+            assert not q('.scmInput').count()
+            assert q('.finOrder').count() == 1
+            q('.finMethods button').first.click()
+            q('.scmInput').wait_for()
+            q('.finTop nav').get_by_text('خلاصه',exact=True).click()
             q('.scmHolding button').click()
+            assert not q('.finOrder').count()
             field = q('.scmInput input')
             field.fill('۲٫۵')
             assert '۳٬۱۲۵' in q('.scmResult output').inner_text()
@@ -111,7 +147,10 @@ def verify(browser, width, height, coach=False):
             q('.scmProceed button').click()
             q('dialog .scmConfirm').wait_for()
             assert '۳٬۱۲۵' in q('dialog .scmConfirm').inner_text()
+            assert not q('dialog .scmReason input').is_visible()
             capture(role+'review')
+            q('.scmReason summary').click()
+            q('.scmReason input').fill("تسویهٔ آزمایشی")
             if coach and width==1360:
                 q('.scmConfirm input[type=checkbox]').check()
                 q('.scmConfirm button[type=submit]').click()
@@ -122,7 +161,12 @@ def verify(browser, width, height, coach=False):
             assert not errors,errors
             print("SCM passed",role,width,flush=True)
             return
+        if not base:
+            q('.finMenuButton').wait_for()
         q('.scmNone').wait_for()
+        assert q('.scmNone').count() == 1
+        assert not q('.scmMarket').count()
+        assert not q('.scmBlock').count()
         assert ('فعال نیست' if base else 'راه‌اندازی نشده') in q('.scmNone').inner_text()
         capture(role)
         if q('.finMenuButton').count():
@@ -148,6 +192,12 @@ def verify(browser, width, height, coach=False):
                 rows = file.read().splitlines()
             assert len(rows) == 2 and 'آریا صادقی' in rows[1]
         q('.finTop nav').get_by_text('تراکنش‌ها',exact=True).click()
+        assert not q('.finFilters select').count()
+        q('.finFilterToggle').click()
+        q('.finFilters select').last.select_option("30")
+        q('.finFilterToggle').click()
+        assert q('.finFilterToggle').get_attribute('data-set') == 'true'
+        q('.finCaption button').click()
         q('input[type=search]:visible').fill("نیلوفر")
         assert q('.finOrder').count() == 1
         if coach:

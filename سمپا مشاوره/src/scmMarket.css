@@ -1,13 +1,22 @@
-.finHub .finSummary {
-  display: block;
-  padding-bottom: 18px;
+.scmNone {
+  display: flex;
+  padding: 18px var(--fin-pad);
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.scmNone svg {
+  width: 21px;
+  color: var(--accent);
 }
 .finHub .scmMarket {
   display: grid;
+  margin: var(--fin-pad) var(--fin-pad) 4px;
   grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.24fr);
   align-items: stretch;
   gap: clamp(22px, 3.8cqi, 44px);
-  padding: clamp(22px, 3cqi, 38px);
+  padding: clamp(20px, 2.5cqi, 30px);
   background: linear-gradient(112deg, #2c1a39 15%, #392145 84%, #472654);
 }
 .finHub .scmMarket > div {
@@ -18,11 +27,9 @@
   justify-content: center;
   gap: 0;
 }
-.scmHolding h2,
 .scmHolding .finValue,
 .scmRate,
 .scmTrendHead,
-.scmTrendHead div,
 .scmLive,
 .scmAxis,
 .scmInput,
@@ -32,19 +39,15 @@
   align-items: center;
   gap: 8px;
 }
-.scmHolding h2 svg {
-  color: var(--lime);
-  width: 23px;
-}
 .finHub .scmHolding .finValue {
   justify-content: flex-end;
   align-items: baseline;
-  margin: 8px 0 0;
+  margin: 0;
   font-size: clamp(2.2rem, 4.4cqi, 3.35rem);
   gap: 10px;
 }
 .scmHolding .finValue bdi {
-  line-height: 1.55;
+  line-height: 1.38;
   max-width: 100%;
 }
 .scmMarket .scmHolding .finValue small {
@@ -66,7 +69,7 @@
   align-self: start;
   align-items: center;
   gap: 14px;
-  margin-top: 22px;
+  margin-top: 18px;
   font-weight: bold;
   box-shadow: none;
   border: 0;
@@ -109,16 +112,17 @@
 }
 .scmUnit {
   font:
-    normal clamp(1.7rem, 2.7cqi, 2.28rem)/1.35 Hasti,
+    normal clamp(1.48rem, 2.3cqi, 1.9rem)/1.35 Hasti,
     Vazir;
-  margin-top: 5px;
+  margin: 0;
 }
 .scmMarket .scmUnit small {
   color: #f5eafa;
   font-size: 0.88rem;
 }
 .scmTrendHead {
-  margin-top: 7px;
+  gap: 14px;
+  margin: 0;
   color: #eddef6;
   min-height: 44px;
   font-size: 0.82rem;
@@ -126,40 +130,53 @@
 }
 .scmTrendHead bdi {
   font: bold 0.9rem Vazir;
+  direction: ltr;
+  unicode-bidi: isolate;
   color: var(--lime);
 }
 .scmTrendHead bdi[data-down="true"] {
   color: #ffbfd1;
 }
-.scmTrendHead div {
+.scmWindow {
+  position: relative;
   margin-inline-start: auto;
-  gap: 2px;
+  display: flex;
+  align-items: center;
 }
-.desk .scmTrendHead button {
-  min-height: 40px;
-  min-width: 40px;
-  border: 0;
+.desk .scmWindow select {
+  font: 700 0.82rem/1.5 Vazir;
+  cursor: pointer;
+  color: #f1e7fa;
+  width: auto;
+  min-height: 44px;
+  appearance: none;
   background: transparent;
-  padding: 6px 9px;
-  border-radius: 11px;
-  color: #e4d7ed;
-  font-size: 0.78rem;
-  font-weight: bold;
+  border: 0;
+  border-radius: 10px;
   box-shadow: none;
-  transform: none;
+  padding: 6px 8px 6px 22px;
 }
-.desk .scmTrendHead button[aria-pressed="true"],
-.desk .scmTrendHead button:hover {
-  background: #ffffff1a;
-  color: var(--lime);
+.scmWindow select:hover {
+  background: #fff1;
 }
-.desk .scmMarket button:focus-visible {
+.scmWindow option {
+  background: #33203f;
+  color: white;
+}
+.scmWindow svg {
+  position: absolute;
+  inset-inline-end: 2px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.desk .scmMarket :is(button, select):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
 .scmGraph {
   position: relative;
-  height: clamp(114px, 15cqi, 156px);
+  height: clamp(96px, 12cqi, 132px);
   width: 100%;
   margin: 4px 0 0;
   touch-action: pan-y;
@@ -213,43 +230,6 @@
 .scmAxis span {
   white-space: nowrap;
 }
-.finIncome {
-  padding-top: 14px;
-}
-.finIncome .finTitle {
-  margin: 0 0 8px;
-}
-.finIncome .finBreak {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-}
-.finIncome .finBreak > div,
-.desk .finIncome .finBreak button {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 5px;
-  border-top: 0;
-  padding: 2px 12px;
-  border-inline-start: 1px solid var(--line);
-  border-radius: 0;
-}
-.finIncome .finBreak > div:first-child {
-  padding-inline-start: 0;
-  border: 0;
-}
-.finIncome .finBreak b {
-  font-size: 1rem;
-}
-.finIncome .finBreak > div span,
-.desk .finIncome .finBreak button {
-  font-size: 0.83rem;
-}
-.finIncome .finTitle h3 small {
-  margin-inline-start: 6px;
-}
 .scmSettle .finTitle > span {
   color: var(--muted);
   font-size: 0.88rem;
@@ -260,11 +240,10 @@
 }
 .scmSettle > form {
   display: grid;
-  grid-template-columns: 1fr 0.95fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
   gap: 16px 5cqi;
   padding: 6px 0 10px;
 }
-.scmInputs label,
 .scmResult > span {
   font-size: 0.9rem;
   font-weight: bold;
@@ -273,7 +252,6 @@
   display: block;
 }
 .scmInput {
-  margin-top: 6px;
   min-height: 56px;
   gap: 14px;
   background: var(--bg);
@@ -334,14 +312,17 @@
 }
 .scmProceed {
   grid-column: 1/-1;
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
+  padding-top: 6px;
+  justify-content: flex-end;
   gap: 12px;
 }
 .scmProceed span {
   color: var(--muted);
   font-size: 0.87rem;
   flex: 1;
+}
+.scmProceed span:empty {
+  display: none;
 }
 .scmProceed .scmWarn,
 .scmSettle [role="alert"] {
@@ -374,30 +355,31 @@
   flex: none;
   padding: 0;
 }
+.scmReason {
+  padding-block: 0;
+  border: none;
+}
+.scmReason summary {
+  font-size: 0.86rem;
+  cursor: pointer;
+  color: var(--muted);
+  padding-block: 10px;
+}
 .scmConfirm p {
   margin-block: 10px;
   line-height: 1.9;
 }
-@container finance (max-width: 860px) {
-  .finIncome .finBreak > div,
-  .desk .finIncome .finBreak button {
-    padding-inline: 7px;
-  }
-  .scmTrendHead > span {
-    display: none;
-  }
-}
 @container finance (max-width: 700px) {
   .finHub .scmMarket {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 20px;
+    gap: 15px;
+    padding: 18px;
   }
   .scmQuote {
     border-inline-start: 0;
     border-top: 1px solid #fff2;
     padding-inline-start: 0;
-    padding-top: 14px;
+    padding-top: 12px;
   }
   .desk .scmMarket .scmHolding {
     display: grid;
@@ -406,11 +388,11 @@
     gap: 0 8px;
   }
   .scmHolding h2 {
-    grid-column: 1/-1;
+    grid-column: 1;
   }
   .scmMarket .scmHolding .finValue {
     font-size: 2.05rem;
-    grid-column: 1/-1;
+    grid-column: 1;
     gap: 7px;
     margin: 2px 0;
   }
@@ -421,7 +403,7 @@
   }
   .desk .scmHolding button {
     grid-column: 2;
-    grid-row: 3/4;
+    grid-row: 1/4;
     align-self: center;
     margin: 0;
     padding: 7px 11px;
@@ -429,53 +411,16 @@
     gap: 4px;
   }
   .scmTrendHead {
-    gap: 4px;
-  }
-  .scmTrendHead div {
-    gap: 0;
+    gap: 10px;
   }
   .scmTrendHead bdi {
     font-size: 0.78rem;
-  }
-  .desk .scmTrendHead button {
-    padding: 6px;
-    min-height: 44px;
-    font-size: 0.75rem;
   }
   .scmMarket .scmLive {
     font-size: 0.72rem;
   }
   .scmGraph {
-    height: 112px;
-  }
-  .finIncome .finBreak {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 16px;
-  }
-  .finIncome .finBreak > div,
-  .desk .finIncome .finBreak button {
-    border-inline-start: 0;
-    border-top: 1px solid var(--line);
-    padding: 10px 0;
-    gap: 2px;
-  }
-  .finIncome .finBreak > div:first-child {
-    border-top: 1px solid var(--line);
-  }
-  .finIncome .finBreak > :last-child:nth-child(odd) {
-    grid-column: 1/-1;
-    flex-direction: row;
-    align-items: center;
-  }
-  .finIncome .finTitle h3 small {
-    display: none;
-  }
-  .finIncome .finBreak b::after {
-    content: " تومان";
-    font-size: 0.75rem;
-    color: var(--muted);
-    font-weight: 400;
+    height: 90px;
   }
   .scmSettle > form {
     grid-template-columns: minmax(0, 1fr);
@@ -494,7 +439,7 @@
     font-size: 1.85rem;
   }
 }
-@container finance (max-width:350px) {
+@container finance (max-width:330px) {
   .finHub .scmMarket {
     padding: 16px;
   }
@@ -509,4 +454,25 @@
   .scmGraph {
     height: 90px;
   }
+}
+.finHub .scmMarket:not(:has(.scmQuote)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.finHub .scmHolding:has(.scmPrecise) .finValue {
+  font-size: clamp(1.55rem, 3.8cqi, 2.7rem);
+}
+@container finance (max-width: 520px) {
+  .desk .scmHolding:has(.scmPrecise) button {
+    grid-row: auto;
+    grid-column: 1/-1;
+    margin-top: 12px;
+  }
+  .scmHolding:has(.scmPrecise) .finValue {
+    grid-column: 1/-1;
+  }
+}
+.ecoLead .scmAmount small {
+  display: inline;
+  margin-inline-start: 5px;
+  font-weight: 700;
 }

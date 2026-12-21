@@ -1385,14 +1385,12 @@ function CoinDesk({
     : requests;
   return (
     <>
-      {!configured && (
-        <p role="status">
-          عملیات خزانه تا تکمیل مصوبات و مجوز مالک غیرفعال است.
-        </p>
+      {v && !configured && (
+        <p role="status">عملیات خزانه در انتظار مجوز است.</p>
       )}
       {!v ? (
         <>
-          <Empty>خزانه هنوز راه‌اندازی نشده. هیچ سکه‌ای صادر نشده است.</Empty>
+          <Empty>خزانه هنوز راه‌اندازی نشده است.</Empty>
           {configured &&
             can("policy") &&
             !personal &&
@@ -1414,13 +1412,13 @@ function CoinDesk({
       ) : personal ? (
         <>
           <div className="ecoLead">
-            <small>موجودی فعال من</small>
-            <h2>{fixed(w.active)} SCM</h2>
-            <p>
-              ارزش موجودی آزاد ·{" "}
-              {price ? money(toman(BigInt(w.active), price)) + " تومان" : "—"}
-            </p>
-            <p>قیمت هر SCM · {price ? displayRate(price) + " تومان" : "—"}</p>
+            <small>موجودی آزاد</small>
+            <h2 className="scmAmount">
+              <bdi dir="ltr">
+                {fixed(w.active)} <small>SCM</small>
+              </bdi>
+            </h2>
+            {price && <p>{money(toman(BigInt(w.active), price))} تومان</p>}
             <div className="ecoActions">
               {d.flags.conversion &&
                 configured &&
@@ -1458,25 +1456,36 @@ function CoinDesk({
               <button onClick={redeem}>تسویه به تومان</button>
             </div>
           </div>
-          <Line title="قفل بازخرید" value={fixed(w.locked) + " SCM"} />
-          <Line title="دریافت‌شده" value={fixed(w.received) + " SCM"} />
-          <Line title="بازخریدشده" value={fixed(w.redeemed) + " SCM"} />
-          <Line title="بهای تمام‌شدهٔ موجودی" value={money(w.cost) + " تومان"} />
-          <Line
-            title="تغییر ارزش تحقق‌نیافته"
-            sub="این مبلغ دریافتی نقدی نیست."
-            value={money(w.change)}
-          />
-          <Line title="تغییر ارزش تحقق‌یافته" value={money(w.realized)} />
-          <Line
-            title="ماندهٔ حق‌الزحمهٔ نقدی دوره"
-            sub="پس از کسر درخواست‌های باز"
-            value={money(statement?.cashActivity)}
-          />
+          {BigInt(w.locked) > 0n && (
+            <Line title="در انتظار تسویه" value={fixed(w.locked) + " SCM"} />
+          )}
+          <details>
+            <summary>عملکرد کیف پول</summary>
+            {price && (
+              <Line title="قیمت هر SCM" value={displayRate(price) + " تومان"} />
+            )}
+            <Line title="دریافت‌شده" value={fixed(w.received) + " SCM"} />
+            <Line title="بازخریدشده" value={fixed(w.redeemed) + " SCM"} />
+            <Line
+              title="بهای تمام‌شدهٔ موجودی"
+              value={money(w.cost) + " تومان"}
+            />
+            <Line
+              title="تغییر ارزش تحقق‌نیافته"
+              sub="این مبلغ دریافتی نقدی نیست."
+              value={money(w.change)}
+            />
+            <Line title="تغییر ارزش تحقق‌یافته" value={money(w.realized)} />
+            <Line
+              title="ماندهٔ حق‌الزحمهٔ نقدی دوره"
+              sub="پس از کسر درخواست‌های باز"
+              value={money(statement?.cashActivity)}
+            />
+          </details>
           {configured && d.flags.conversion && (
             <Line
-              title="پیشنهاد تبدیل"
-              sub="درصد ذخیره‌شده هیچ پرداختی را خودکار تبدیل نمی‌کند."
+              title="درصد پیشنهادی تبدیل"
+              sub="تبدیل فقط با تأیید شما انجام می‌شود."
               value={Number(w.percent) / 100 + "٪"}
             >
               <button
@@ -1498,6 +1507,7 @@ function CoinDesk({
           )}
           <details>
             <summary>گردش کیف پول</summary>
+            {!w.transactions.length && <Empty>تراکنشی ثبت نشده است.</Empty>}
             {w.transactions.map((j: Data) => (
               <Line
                 key={j._id}
@@ -1511,8 +1521,16 @@ function CoinDesk({
       ) : (
         <>
           <div className="ecoLead">
-            <small>ارزش بازخرید یک SCM</small>
-            <h2>{price ? displayRate(price) + " تومان" : "هنوز تعریف نشده"}</h2>
+            <small>قیمت هر SCM</small>
+            <h2 className="scmAmount">
+              {price ? (
+                <>
+                  {displayRate(price)} <small>تومان</small>
+                </>
+              ) : (
+                "هنوز تعریف نشده"
+              )}
+            </h2>
             <p>
               {d.scm.check === true
                 ? "آخرین تطبیق موفق"
@@ -1522,24 +1540,27 @@ function CoinDesk({
               {d.scm.checkedAt && dt(d.scm.checkedAt)}
             </p>
           </div>
-          <div className="ecoCycle">
-            {[
-              ["frozen", "فریز"],
-              ["reserved", "رزرو"],
-              ["active", "فعال"],
-              ["locked", "قفل بازخرید"],
-            ].map(([k, name]) => (
-              <div key={k}>
-                <small>{name}</small>
-                <strong>{fixed(v[k])}</strong>
-              </div>
-            ))}
-          </div>
-          <Line title="کل عرضه" value={fixed(d.scm.total) + " SCM"} />
           <Line title="پشتوانهٔ تأییدشده" value={money(v.cash) + " تومان"} />
-          <Line title="ذخیرهٔ تخصیص‌نیافته" value={money(v.unallocated)} />
-          <Line title="پرداخت در جریان" value={money(committed)} />
-          <Line title="پشتوانهٔ آزاد" value={money(free)} />
+          <details>
+            <summary>عرضه و ذخیره</summary>
+            <div className="ecoCycle">
+              {[
+                ["frozen", "فریز"],
+                ["reserved", "رزرو"],
+                ["active", "فعال"],
+                ["locked", "قفل بازخرید"],
+              ].map(([k, name]) => (
+                <div key={k}>
+                  <small>{name}</small>
+                  <strong>{fixed(v[k])}</strong>
+                </div>
+              ))}
+            </div>
+            <Line title="کل عرضه" value={fixed(d.scm.total) + " SCM"} />
+            <Line title="ذخیرهٔ تخصیص‌نیافته" value={money(v.unallocated)} />
+            <Line title="پرداخت در جریان" value={money(committed)} />
+            <Line title="پشتوانهٔ آزاد" value={money(free)} />
+          </details>
           {d.scm.flow && (
             <details>
               <summary>پوشش و گردش پشتوانه</summary>
@@ -1582,9 +1603,13 @@ function CoinDesk({
             )}
         </>
       )}
-      {v && <HistoryChart prices={prices} />}
-      <h3>درخواست‌ها</h3>
-      {!pending.length && <Empty>درخواستی ثبت نشده است.</Empty>}
+      {v && prices.length > 0 && (
+        <details>
+          <summary>تاریخچهٔ قیمت و پشتوانه</summary>
+          <HistoryChart prices={prices} />
+        </details>
+      )}
+      {pending.length > 0 && <h3>درخواست‌ها</h3>}
       {pending.map((r: Data) => {
         const info =
           eventTitle[r.kind] +

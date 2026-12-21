@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { AltArrowLeftIcon, WalletIcon } from "@solar-icons/react/bold-duotone";
+import { AltArrowDownIcon, WalletIcon } from "@solar-icons/react/bold-duotone";
 import { fa } from "./ui";
 import { fixed, money, type Data } from "./Economy";
 import {
@@ -7,6 +7,7 @@ import {
   displayRate,
   toman,
   type MarketPoint,
+  type Rate,
 } from "./marketModel";
 import "./scmMarket.css";
 
@@ -27,8 +28,10 @@ export type LiveMarket = { stamp?: string; stale: boolean };
 function PriceTrend({
   history,
   stamp,
+  rate,
 }: {
   history: MarketPoint[];
+  rate: Rate;
   stamp?: string;
 }) {
   const [days, range] = useState(30),
@@ -55,28 +58,32 @@ function PriceTrend({
   return (
     <div className="scmTrend">
       <div className="scmTrendHead">
-        <span>روند قیمت</span>
+        <div className="scmUnit">
+          {displayRate(rate)} <small>تومان</small>
+        </div>
         {growth !== null && (
           <bdi dir="ltr" data-down={growth < 0n}>
             {growth > 0n ? "+" : ""}
             {fa(Number(growth) / 100)}٪
           </bdi>
         )}
-        <div role="group" aria-label="بازهٔ نمودار قیمت">
-          {[7, 30, 90, 0].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => {
-                range(n);
-                inspect(undefined);
-              }}
-              aria-pressed={days === n}
-            >
-              {n ? fa(n) + " روز" : "همه"}
-            </button>
-          ))}
-        </div>
+        <label className="scmWindow">
+          <select
+            aria-label="بازهٔ نمودار قیمت"
+            value={days}
+            onChange={(e) => {
+              range(+e.target.value);
+              inspect(undefined);
+            }}
+          >
+            {[7, 30, 90, 0].map((n) => (
+              <option key={n} value={n}>
+                {n ? fa(n) + " روز" : "همه"}
+              </option>
+            ))}
+          </select>
+          <AltArrowDownIcon aria-hidden />
+        </label>
       </div>
       {first && point && last ? (
         <>
@@ -108,7 +115,7 @@ function PriceTrend({
               <path
                 d="M9 14H491 M9 70H491 M9 126H491"
                 stroke="#fff"
-                strokeOpacity=".17"
+                strokeOpacity=".10"
                 strokeDasharray="4 5"
               />
               {points.length > 1 && (
@@ -167,23 +174,17 @@ function PriceTrend({
                 {displayRate(point.rate)} تومان
               </span>
             ) : points.length === 1 ? (
-              <span dir="rtl">اولین نرخ در این بازه · {day(first.time)}</span>
+              <span dir="rtl">اولین نرخ · {day(first.time)}</span>
             ) : (
               <>
-                <span dir="rtl">
-                  {day(first.time)} · {displayRate(first.rate)}
-                </span>
-                <span dir="rtl">
-                  {day(last.time)} · {displayRate(last.rate)}
-                </span>
+                <span dir="rtl">{day(first.time)}</span>
+                <span dir="rtl">{day(last.time)}</span>
               </>
             )}
           </div>
         </>
       ) : (
-        <div className="scmQuiet">
-          در این بازه نرخ تأییدشده‌ای ثبت نشده است.
-        </div>
+        <div className="scmQuiet">بدون سابقه در این بازه</div>
       )}
     </div>
   );
@@ -207,58 +208,64 @@ export function SCMMarket({
   const active = w && s.v ? BigInt(w.active) : undefined;
   const locked = BigInt(w?.locked ?? 0);
   const value = active != null && price ? toman(active, price) : null;
-  const paused = failed
-    ? "اطلاعات مالی در دسترس نیست."
-    : !d && busy
-      ? "دریافت اطلاعات…"
-      : !s
-        ? "سمپا کوین برای این حساب فعال نیست."
-        : !s.v
-          ? "خزانه هنوز راه‌اندازی نشده است."
-          : !w
-            ? "کیف پول برای این حساب فعال نیست."
-            : "هنوز نرخی برای بازخرید ثبت نشده است.";
+  const display = active == null ? "—" : fixed(String(active));
+  if (failed) return null;
+  if (!s?.v)
+    return (
+      <div className="scmNone" role="status">
+        <WalletIcon aria-hidden />
+        {!d && busy
+          ? "دریافت موجودی…"
+          : !s
+            ? "کیف پول SCM فعال نیست."
+            : "خزانه هنوز راه‌اندازی نشده است."}
+      </div>
+    );
   return (
     <section className="finHero scmMarket" aria-label="موجودی و قیمت سمپا کوین">
       <div className="scmHolding">
-        <h2>
-          <WalletIcon /> موجودی آزاد من
-        </h2>
+        <h2>موجودی آزاد</h2>
         <div className="finValue" dir="ltr">
-          <bdi>{active == null ? "—" : fixed(String(active))}</bdi>{" "}
+          <bdi className={display.length > 7 ? "scmPrecise" : undefined}>
+            {display}
+          </bdi>{" "}
           <small>SCM</small>
         </div>
         <span className="scmWorth">
-          {value === null ? paused : "معادل " + money(value) + " تومان"}
+          {!w
+            ? "کیف پول غیرفعال است"
+            : value === null
+              ? "در انتظار نرخ خزانه"
+              : money(value) + " تومان"}
         </span>
         {!!locked && (
-          <span className="scmLock">
-            {fixed(String(locked))} SCM در انتظار تسویه
-          </span>
+          <span className="scmLock">{fixed(String(locked))} SCM قفل‌شده</span>
         )}
         {w && s.v && (
           <button type="button" onClick={settle}>
-            تسویه به تومان <AltArrowLeftIcon />
+            تسویه به تومان
           </button>
         )}
       </div>
-      <div className="scmQuote">
-        <div className="scmRate">
-          <h3>
-            قیمت هر <bdi>SCM</bdi>
-          </h3>
-          {price && (
-            <small className="scmLive" data-stale={live.stale}>
-              {live.stale ? "آخرین نرخ ذخیره‌شده" : "زنده"}{" "}
-              {live.stamp && clock(live.stamp)}
+      {price && (
+        <div className="scmQuote">
+          <div className="scmRate">
+            <h3>
+              قیمت هر <bdi>SCM</bdi>
+            </h3>
+            <small
+              className="scmLive"
+              data-stale={live.stale}
+              title={live.stamp && "آخرین بررسی " + clock(live.stamp)}
+            >
+              {live.stale
+                ? "آخرین نرخ " + (live.stamp ? clock(live.stamp) : "")
+                : "زنده"}
             </small>
-          )}
+          </div>
+          <PriceTrend rate={price} history={s.prices} stamp={live.stamp} />
         </div>
-        <div className="scmUnit">
-          {price ? displayRate(price) : "—"} <small>تومان</small>
-        </div>
-        {s?.v && <PriceTrend history={s.prices} stamp={live.stamp} />}
-      </div>
+      )}
     </section>
   );
 }
