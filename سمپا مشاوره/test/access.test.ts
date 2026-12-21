@@ -152,8 +152,15 @@ test("registration, counselor assignment and isolation", async (t) => {
   await manager
     .post("admin/office/coupon", { code: "SALE", percent: 20, days: 2 })
     .expect(200);
+  await student.post("billing/order", { tier: "all" }).expect(400);
   const discounted = await student
-    .post("billing/order", { tier: "all", code: "sale", installments: 2 })
+    .post("billing/order", {
+      tier: "all",
+      code: "sale",
+      installments: 2,
+      acceptTerms: true,
+      termsVersion: "2026-12-21",
+    })
     .expect(200);
   assert.equal(new URL(discounted.body.url).searchParams.get("amount"), "40");
   await dbForTest();
@@ -165,7 +172,12 @@ test("registration, counselor assignment and isolation", async (t) => {
   const link = new URL(
     (
       await student
-        .post("billing/order", { tier: "all", amount: 1 })
+        .post("billing/order", {
+          tier: "all",
+          amount: 1,
+          acceptTerms: true,
+          termsVersion: "2026-12-21",
+        })
         .expect(200)
     ).body.url,
   );

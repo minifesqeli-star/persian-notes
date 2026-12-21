@@ -156,6 +156,8 @@ billing.post(
   "/order",
   handle(async (req: Req, res) => {
     if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
+    if (req.body.acceptTerms !== true || req.body.termsVersion !== "2026-12-21")
+      throw new ApiError(400, "پذیرش شرایط خرید لازم است.");
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
     const offer = await db("offers").findOne({
@@ -195,6 +197,7 @@ billing.post(
     await db("orders").insertOne({
       student,
       coach,
+      terms: { version: "2026-12-21", acceptedAt: new Date() },
       at: new Date(),
       tier: plan,
       pricing: {

@@ -2,12 +2,17 @@ import { PageIntro, Feedback } from "./Experience";
 import { WalletIcon, CalendarIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useState } from "react";
-import { api, fa, Form, Field } from "./ui";
+import { api, fa } from "./ui";
 import { tiers, Offer, Order, date } from "./adminData";
 type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
 export function Finance() {
   const [account, set] = useState<Account>(),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [selection, select] = useState<string>(),
+    [installments, setInstallments] = useState(1),
+    [coupon, setCoupon] = useState(""),
+    [accepted, setAccepted] = useState(false),
+    [submitting, setSubmitting] = useState(false);
   function refresh() {
     fail("");
     api("billing")
@@ -57,50 +62,141 @@ export function Finance() {
         <WalletIcon />
       </div>
 
-      {!account.on && <small>درگاه پرداخت آنلاین فعلاً فعال نیست.</small>}
-      {account.offers.map((o) => (
-        <div key={o.tier} className="panel row split">
-          <b>
-            {tiers[o.tier]} • {fa(o.days)} روز • {fa(o.amount)} تومان
-          </b>
-          {account.on && !account.level && (
-            <Form
-              label="رفتن به درگاه"
-              save={async (v) => {
-                location.assign(
-                  (
-                    await api("billing/order", {
-                      tier: o.tier,
-                      code: v.code,
-                      installments: +v.installments,
-                    })
-                  ).url,
-                );
+      <section className="panel stack" aria-label="انتخاب طرح">
+        <h3>طرح‌های مشاوره</h3>
+        {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
+        {account.offers.map((o) => (
+          <div key={o.tier} className="row split">
+            <span>
+              <b>
+                همراه{" "}
+                {o.tier === "base"
+                  ? "پایه"
+                  : o.tier === "smart"
+                    ? "آزمون"
+                    : "نزدیک"}
+              </b>
+              <br />
+              <small>
+                {fa(o.days)} روز · {fa(o.amount)} تومان
+              </small>
+            </span>
+            <button
+              type="button"
+              aria-pressed={selection === o.tier}
+              onClick={() => {
+                select(o.tier);
+                setInstallments(1);
+                setAccepted(false);
+                fail("");
               }}
             >
-              <Field name="code" optional label="کد تخفیف" />
+              {" "}
+              {selection === o.tier ? "انتخاب شد" : "افزودن به سبد"}
+            </button>
+          </div>
+        ))}
+      </section>
+      {selection &&
+        (() => {
+          const offer = account.offers.find((o) => o.tier === selection);
+          if (!offer) return null;
+          return (
+            <section className="panel stack" aria-label="سبد خرید">
+              <div className="row split">
+                <h3>سبد خرید</h3>
+                <button type="button" onClick={() => select(undefined)}>
+                  حذف طرح
+                </button>
+              </div>
+              <p>
+                همراه{" "}
+                {offer.tier === "base"
+                  ? "پایه"
+                  : offer.tier === "smart"
+                    ? "آزمون"
+                    : "نزدیک"}{" "}
+                · {fa(offer.days)} روز · {fa(offer.amount)} تومان
+              </p>
               <label>
-                دوره پرداخت
-                <select name="installments">
+                دورهٔ پرداخت{" "}
+                <select
+                  value={installments}
+                  onChange={(e) => setInstallments(+e.target.value)}
+                >
                   {[1, 2, 3]
-                    .filter((n) => o.days % n === 0 && o.amount >= n)
+                    .filter((n) => offer.days % n === 0 && offer.amount >= n)
                     .map((n) => (
                       <option key={n} value={n}>
-                        {n === 1 ? "کامل" : "پرداخت مرحله‌ای"} •{" "}
-                        {fa(o.days / n)} روز، {fa(Math.ceil(o.amount / n))}{" "}
-                        تومان
+                        {n === 1 ? "پرداخت کامل" : "پرداخت مرحله‌ای"} ·{" "}
+                        {fa(offer.days / n)} روز ·{" "}
+                        {fa(Math.ceil(offer.amount / n))} تومان
                       </option>
                     ))}
                 </select>
               </label>
               <small>
-                هر پرداخت فقط همان دوره را فعال می‌کند. تمدید دستی با تعرفه روز
-                است.
+                هر پرداخت فقط همان دوره را فعال می‌کند. تخفیف در زمان ثبت سفارش
+                بررسی می‌شود.
               </small>
-            </Form>
-          )}
-        </div>
-      ))}
+              <label>
+                کد تخفیف (اختیاری)
+                <input
+                  value={coupon}
+                  onChange={(e) => setCoupon(e.target.value)}
+                />
+              </label>
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={accepted}
+                  onChange={(e) => setAccepted(e.target.checked)}
+                />{" "}
+                <span>
+                  <a href="/terms.html" target="_blank" rel="noreferrer">
+                    شرایط استفاده و انصراف
+                  </a>{" "}
+                  را خوانده‌ام و می‌پذیرم.
+                </span>
+              </label>
+              {!account.on && (
+                <p role="status">درگاه پرداخت آنلاین فعلاً فعال نیست.</p>
+              )}
+              {account.level > 0 && (
+                <p role="status">
+                  تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.
+                </p>
+              )}
+              {error && <p role="alert">{error}</p>}
+              <button
+                type="button"
+                className="primary"
+                disabled={
+                  !accepted || !account.on || !!account.level || submitting
+                }
+                onClick={async () => {
+                  setSubmitting(true);
+                  fail("");
+                  try {
+                    const result = await api("billing/order", {
+                      tier: offer.tier,
+                      code: coupon,
+                      installments,
+                      acceptTerms: true,
+                      termsVersion: "2026-12-21",
+                    });
+                    location.assign(result.url);
+                  } catch (e) {
+                    fail((e as Error).message);
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                {submitting ? "در حال انتقال…" : "تأیید و پرداخت"}
+              </button>
+            </section>
+          );
+        })()}
       <h3>سوابق مالی</h3>
       {!account.orders.length && (
         <Feedback
