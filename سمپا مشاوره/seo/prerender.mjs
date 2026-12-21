@@ -11,7 +11,7 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/render.mjs",
 });
-const { home, sample, logo, faqs, posts, paths, plans } =
+const { home, logo, faqs, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
@@ -195,26 +195,7 @@ await writeFile(
       () => '<div id="root">' + home + "</div>",
     ),
 );
-data.push({
-  slug: "sample",
-  title: "نمونه برنامهٔ هفتگی کنکور تجربی",
-  lead: "برنامهٔ هفت روز مرور و تمرین با زمان‌بندی، موضوع هر درس و تعداد تست‌ها را ببین و قالب برنامه را دریافت کن.",
-  type: "WebPage",
-});
 for (const p of data) {
-  if (p.slug === "sample") {
-    await writeFile(
-      "dist/sample.html",
-      template
-        .replace(/<title>.*?<\/title>/, () => metadata(p))
-        .replace(
-          '<div id="root"></div>',
-          () => '<div id="root">' + sample + "</div>",
-        )
-        .replace(/<link rel="preload"[^>]+>/g, ""),
-    );
-    continue;
-  }
   const guide = p.type === "Article";
   const html =
     '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg">' +

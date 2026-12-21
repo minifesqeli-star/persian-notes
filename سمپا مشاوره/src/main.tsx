@@ -22,12 +22,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 const Desk = lazy(() => import("./Desk"));
 import { finish } from "./Bridge";
-if (location.pathname === "/sample.html") {
-  import("./Sample").then(({ SamplePage }) =>
-    createRoot(document.getElementById("root")!).render(<SamplePage />),
-  );
-} else
-  finish()
+finish()
     .catch((e) => inform(e.message))
     .finally(() => {
       createRoot(document.getElementById("root")!).render(

@@ -15,8 +15,7 @@
   #root {
     padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
   }
-  .landing,
-  .samplePage {
+  .landing {
     padding-bottom: var(--safe-bottom);
   }
   .landing .lp-header,
@@ -43,8 +42,7 @@
   }
   .desk .brand,
   .auth-top .brand,
-  .lp-header .brand,
-  .samplePage .brand {
+  .lp-header .brand {
     display: flex;
     align-items: center;
     min-height: 44px;
@@ -80,8 +78,7 @@
   }
   .landing .lp-read a,
   .landing .footerUp,
-  .landing .lp-sec-head a,
-  .samplePage .row a {
+  .landing .lp-sec-head a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;

@@ -249,9 +249,6 @@ export function Landing() {
                 aria-label="منوی اصلی"
               >
                 {links}
-                <a href="/sample.html">
-                  نمونه برنامه <ArrowLeftIcon />
-                </a>
                 <a href="/guides.html">
                   مجلهٔ سمپا <ArrowLeftIcon />
                 </a>
@@ -315,10 +312,6 @@ export function Landing() {
                 }}
               >
                 درخواست مشاوره <ArrowLeftIcon />
-              </a>
-              <a href="/sample.html" className="btn ghost">
-                <Book2Icon />
-                دیدن نمونه برنامه
               </a>
             </div>
             <ul className="lp-trust">
@@ -727,28 +720,6 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="band lp-band">
-          <div>
-            <span className="kicker lp-kicker-dark">
-              <Book2Icon />
-              نمونهٔ رایگان
-            </span>
-            <h2>قبل از شروع، یک هفته نمونه رو ببین</h2>
-            <p>
-              نمونهٔ برنامهٔ یک هفته مرور کنکور تجربی رو باز کن، روزها رو عوض کن و
-              ببین برنامهٔ سمپا چطور چیده می‌شه.
-            </p>
-          </div>
-          <div className="row">
-            <a href="/sample.html" className="btn">
-              دیدن نمونه برنامه <ArrowLeftIcon />
-            </a>
-            <button className="lp-ghost-light" onClick={go}>
-              درخواست مشاوره
-            </button>
-          </div>
-        </section>
-
         <section className="lp-sec" id="faq">
           <div className="lp-sec-head">
             <span className="kicker">
@@ -837,9 +808,6 @@ export function Landing() {
               <button className="lp-link" onClick={go}>
                 ثبت‌نام و درخواست
               </button>
-              <a href="/sample.html" className="lp-link">
-                نمونه برنامه
-              </a>
               <a href="/about.html">درباره و پشتیبانی</a>
               <a href="/terms.html">شرایط استفاده و انصراف</a>
               <a href="/privacy.html">حریم خصوصی</a>

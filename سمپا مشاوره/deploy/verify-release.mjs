@@ -86,12 +86,8 @@ try {
   assert.ok(html.includes("<h1") && html.includes("application/ld+json"));
   assert.ok(!html.includes("google-site-verification"));
   const xml = await (await fetch(base + "/sitemap.xml")).text();
-  assert.ok(html.includes('href="/sample.html"'));
-  const sample = await (await fetch(base + "/sample.html")).text();
-  assert.ok(
-    sample.includes('download="sampa-week.json"') &&
-      sample.includes('href="/#/signup"'),
-  );
+  assert.ok(!html.includes('href="/sample.html"'));
+  assert.ok(!xml.includes("/sample.html"));
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => new URL(m[1]),
   );
