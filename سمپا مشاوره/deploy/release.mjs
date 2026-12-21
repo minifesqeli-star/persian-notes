@@ -30,6 +30,7 @@ try {
       start: "api/start.ts",
       admin: "api/admin.ts",
       migrate: "api/economy/migrate.ts",
+      "launch-offers": "api/launchOffersCommand.ts",
     },
     outdir: join(dest, "api"),
     outExtension: { ".js": ".mjs" },
