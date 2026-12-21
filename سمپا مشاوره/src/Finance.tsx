@@ -14,7 +14,14 @@ export function Finance() {
     [installments, setInstallments] = useState(1),
     [coupon, setCoupon] = useState(""),
     [accepted, setAccepted] = useState(false),
-    [submitting, setSubmitting] = useState(false);
+    [submitting, setSubmitting] = useState(false),
+    [quote, setQuote] = useState<{
+      amount: number;
+      discount: number;
+      days: number;
+    }>(),
+    [quoting, setQuoting] = useState(false),
+    [quoteAttempt, retryQuote] = useState(0);
   function refresh() {
     fail("");
     api("billing")
@@ -22,6 +29,31 @@ export function Finance() {
       .catch((e) => fail(e.message));
   }
   useEffect(refresh, []);
+  useEffect(() => {
+    setQuote(undefined);
+    if (!selection) return;
+    let active = true;
+    setQuoting(true);
+    const timer = window.setTimeout(() => {
+      api("billing/quote", { tier: selection, code: coupon, installments })
+        .then((q) => {
+          if (active) {
+            setQuote(q);
+            fail("");
+          }
+        })
+        .catch((e) => {
+          if (active) fail(e.message);
+        })
+        .finally(() => {
+          if (active) setQuoting(false);
+        });
+    }, 350);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [selection, coupon, installments, quoteAttempt]);
   if (!account)
     return error ? (
       <Feedback
@@ -155,6 +187,24 @@ export function Finance() {
                   onChange={(e) => setCoupon(e.target.value)}
                 />
               </label>
+              <div aria-live="polite">
+                {quoting ? (
+                  "در حال محاسبه…"
+                ) : quote ? (
+                  <>
+                    <b>مبلغ قابل پرداخت {fa(quote.amount)} تومان</b>
+                    <small>
+                      {" "}
+                      · {fa(quote.days)} روز
+                      {quote.discount
+                        ? " · تخفیف " + fa(quote.discount) + "٪"
+                        : ""}
+                    </small>
+                  </>
+                ) : (
+                  "مبلغ را بررسی کن"
+                )}
+              </div>
               <label className="row">
                 <input
                   type="checkbox"
@@ -176,12 +226,27 @@ export function Finance() {
                   تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.
                 </p>
               )}
-              {error && <p role="alert">{error}</p>}
+              {error && (
+                <p role="alert">
+                  {error}{" "}
+                  <button
+                    type="button"
+                    onClick={() => retryQuote((n) => n + 1)}
+                  >
+                    محاسبه دوباره
+                  </button>
+                </p>
+              )}
               <button
                 type="button"
                 className="primary"
                 disabled={
-                  !accepted || !account.on || !!account.level || submitting
+                  !accepted ||
+                  !account.on ||
+                  !!account.level ||
+                  submitting ||
+                  !quote ||
+                  quoting
                 }
                 onClick={async () => {
                   setSubmitting(true);
@@ -189,6 +254,7 @@ export function Finance() {
                   try {
                     const result = await api("billing/order", {
                       tier: offer.tier,
+                      expectedAmount: quote!.amount,
                       code: coupon,
                       installments,
                       acceptTerms: true,
@@ -197,6 +263,7 @@ export function Finance() {
                     location.assign(result.url);
                   } catch (e) {
                     fail((e as Error).message);
+                    setQuote(undefined);
                     setSubmitting(false);
                   }
                 }}

@@ -153,6 +153,20 @@ test("registration, counselor assignment and isolation", async (t) => {
     .post("admin/office/coupon", { code: "SALE", percent: 20, days: 2 })
     .expect(200);
   await student.post("billing/order", { tier: "all" }).expect(400);
+  const quoted = await student
+    .post("billing/quote", { tier: "all", code: "sale", installments: 2 })
+    .expect(200);
+  assert.equal(quoted.body.amount, 40);
+  await student
+    .post("billing/order", {
+      tier: "all",
+      code: "sale",
+      installments: 2,
+      acceptTerms: true,
+      termsVersion: "2026-12-21",
+      expectedAmount: 39,
+    })
+    .expect(409);
   const discounted = await student
     .post("billing/order", {
       tier: "all",
@@ -160,6 +174,7 @@ test("registration, counselor assignment and isolation", async (t) => {
       installments: 2,
       acceptTerms: true,
       termsVersion: "2026-12-21",
+      expectedAmount: 40,
     })
     .expect(200);
   assert.equal(new URL(discounted.body.url).searchParams.get("amount"), "40");
@@ -175,6 +190,7 @@ test("registration, counselor assignment and isolation", async (t) => {
         .post("billing/order", {
           tier: "all",
           amount: 1,
+          expectedAmount: 100,
           acceptTerms: true,
           termsVersion: "2026-12-21",
         })
@@ -182,6 +198,56 @@ test("registration, counselor assignment and isolation", async (t) => {
     ).body.url,
   );
   const number = link.searchParams.get("number");
+  // Simulate the direct gateway against an isolated database and mocked provider.
+  const simulated = randomUUID();
+  const authority = "A".repeat(36);
+  await mongoose.connection
+    .collection("consult_orders")
+    .insertOne({
+      number: simulated,
+      authority,
+      amount: 100,
+      days: 30,
+      paid: false,
+    });
+  process.env.CONSULT_ZARIN_MERCHANT = "test-merchant";
+  const originalFetch = globalThis.fetch;
+  let verifications = 0;
+  try {
+    globalThis.fetch = async () => {
+      verifications++;
+      return new Response(
+        JSON.stringify({ data: { code: 100, ref_id: 12345 } }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+    await api
+      .get("/api/payments/zarin")
+      .query({ Status: "NOK", order: simulated, Authority: authority })
+      .expect(302)
+      .expect("Location", "/?payment=cancelled");
+    assert.equal(verifications, 0);
+    await api
+      .get("/api/payments/zarin")
+      .query({ Status: "OK", order: simulated, Authority: authority })
+      .expect(302)
+      .expect("Location", "/?payment=verified");
+    await api
+      .get("/api/payments/zarin")
+      .query({ Status: "OK", order: simulated, Authority: authority })
+      .expect(302);
+    assert.equal(verifications, 1);
+    const completed = await mongoose.connection
+      .collection("consult_orders")
+      .findOne({ number: simulated });
+    assert.equal(completed?.paid, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.CONSULT_ZARIN_MERCHANT;
+    await mongoose.connection
+      .collection("consult_orders")
+      .deleteOne({ number: simulated });
+  }
   const payload2 = { number, ref: "test", amount: 100 };
   const { createHmac } = await import("node:crypto");
   const sign = createHmac("sha256", process.env.CONSULT_PAYMENT_SECRET)

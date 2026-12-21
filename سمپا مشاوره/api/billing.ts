@@ -152,6 +152,50 @@ billing.get(
     });
   }),
 );
+async function priceOffer(body: any) {
+  const offer = await db("offers").findOne({
+    tier: tier.parse(body.tier),
+    enabled: true,
+  });
+  if (!offer) throw new ApiError(400, "طرح فعال نیست.");
+  const installments = z
+    .union([z.literal(1), z.literal(2), z.literal(3)])
+    .default(1)
+    .parse(body.installments);
+  if (offer.days % installments !== 0 || offer.amount < installments)
+    throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
+  const discount = body.code
+    ? await db("coupons").findOne({
+        code: code.parse(body.code),
+        expires: { $gt: new Date() },
+      })
+    : null;
+  if (body.code && !discount) throw new ApiError(400, "کد تخفیف معتبر نیست.");
+  return {
+    offer,
+    installments,
+    discount,
+    amount: Math.ceil(
+      (offer.amount * (100 - (discount?.percent || 0))) / (100 * installments),
+    ),
+  };
+}
+billing.post(
+  "/quote",
+  handle(async (req: Req, res) => {
+    const { offer, installments, discount, amount } = await priceOffer(
+      req.body,
+    );
+    res.json({
+      tier: offer.tier,
+      list: offer.amount,
+      days: offer.days / installments,
+      installments,
+      discount: discount?.percent || 0,
+      amount,
+    });
+  }),
+);
 billing.post(
   "/order",
   handle(async (req: Req, res) => {
@@ -160,39 +204,22 @@ billing.post(
       throw new ApiError(400, "پذیرش شرایط خرید لازم است.");
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
-    const offer = await db("offers").findOne({
-      tier: tier.parse(req.body.tier),
-      enabled: true,
-    });
-    if (!coach || !offer) throw new ApiError(400, "مشاور و طرح فعال لازم است.");
+    const { offer, installments, discount, amount } = await priceOffer(
+      req.body,
+    );
+    if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
     if (await level(student))
       throw new ApiError(
         409,
         "تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.",
       );
-    const discount = req.body.code
-      ? await db("coupons").findOne({
-          code: code.parse(req.body.code),
-          expires: { $gt: new Date() },
-        })
-      : null;
-    if (req.body.code && !discount)
-      throw new ApiError(400, "کد تخفیف معتبر نیست.");
+    if (req.body.expectedAmount !== amount)
+      throw new ApiError(409, "مبلغ تغییر کرده است. دوباره مبلغ را بررسی کن.");
     const owner = await db("coaches").findOne({ uid: coach, active: true });
     if (!owner) throw new ApiError(409, "مشاور غیرفعال است.");
-    const installments = z
-      .union([z.literal(1), z.literal(2), z.literal(3)])
-      .default(1)
-      .parse(req.body.installments);
-    if (offer.days % installments !== 0 || offer.amount < installments)
-      throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
     const share = owner.commission ?? offer.share,
       plan = offer.tier,
-      days = offer.days / installments,
-      amount = Math.ceil(
-        (offer.amount * (100 - (discount?.percent || 0))) /
-          (100 * installments),
-      );
+      days = offer.days / installments;
     const number = randomUUID();
     await db("orders").insertOne({
       student,
