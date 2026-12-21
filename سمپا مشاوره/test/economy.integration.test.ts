@@ -278,7 +278,12 @@ test("HTTP → real Mongo transaction → payroll, partial settlements, voluntar
   });
   assert.equal(issued.period.total, quote.tokens);
   assert.deepEqual(issued.all, issued.period);
-  const ownReport = (await m.get().expect(200)).body.scm.distribution;
+  const coachSnapshot = (await m.get().expect(200)).body;
+  assert.equal(coachSnapshot.scm.wallet.active, quote.tokens);
+  assert.equal(coachSnapshot.scm.wallet.received, quote.tokens);
+  assert.equal(coachSnapshot.scm.wallet.locked, "0");
+  assert.equal(coachSnapshot.marketRevision, updated.revision);
+  const ownReport = coachSnapshot.scm.distribution;
   assert.equal(ownReport.all.rows, undefined);
   assert.equal(ownReport.all.mine, quote.tokens);
   assert.equal(ownReport.period.ahead, 0);
