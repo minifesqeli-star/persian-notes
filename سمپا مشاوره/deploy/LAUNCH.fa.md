@@ -7,9 +7,9 @@
 ۲. راهنمای اتصال Search Console در BUNDLE.fa.md را اجرا کنید. پس از استقرار، این بررسی را از بیرون سرور انجام دهید. نتیجهٔ مورد انتظار، ۱۲ آدرس و پاسخ موفق تصویر است.
 
 ```bash
-curl -fsS https://my.sampanote.ir/sitemap.xml | grep -c '<loc>'
-curl -fsSI https://my.sampanote.ir/sampa-consulting.jpg
-curl -fsS https://my.sampanote.ir/ | grep -o 'google-site-verification'
+curl -fsS https://sampastudy.ir/sitemap.xml | grep -c '<loc>'
+curl -fsSI https://sampastudy.ir/sampa-consulting.jpg
+curl -fsS https://sampastudy.ir/ | grep -o 'google-site-verification'
 ```
 
 دستور سوم فقط در روش تأیید تگ HTML کاربرد دارد. نسخهٔ صفحه و نشانی canonical انتخابی گوگل را در URL Inspection بررسی کنید. robots.txt دسترسی به صفحات عمومی را برای خزنده‌های جست‌وجو و پاسخ‌گو باز می‌گذارد. llms.txt راهنمای تکمیلی است و تضمینی برای استفاده از محتوا در پاسخ‌ها وجود ندارد.

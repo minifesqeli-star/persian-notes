@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://my.sampanote.ir/sitemap.xml
+Sitemap: https://sampastudy.ir/sitemap.xml
