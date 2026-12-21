@@ -1,3 +1,4 @@
+import { firstMonthPrice } from "./launchPricing";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import { direct, begin } from "./zarin";
@@ -21,6 +22,20 @@ export async function financeIndexes() {
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
+  await db("orders").createIndex(
+    { checkoutStudent: 1 },
+    {
+      unique: true,
+      partialFilterExpression: { checkoutStudent: { $type: "string" } },
+    },
+  );
+  await db("orders").createIndex(
+    { introStudent: 1 },
+    {
+      unique: true,
+      partialFilterExpression: { introStudent: { $type: "string" } },
+    },
+  );
   await db("orders").createIndex({ coach: 1, paid: 1, _id: -1 });
 }
 export async function level(student: string) {
@@ -79,6 +94,7 @@ export const callback = handle(async (req, res) => {
           ref,
           until: new Date(Date.now() + order.days * 86400000),
         },
+        $unset: { checkoutStudent: "" },
       },
     );
   if (!(await db("orders").findOne({ number, ref, paid: true })))
@@ -152,7 +168,7 @@ billing.get(
     });
   }),
 );
-async function priceOffer(body: any) {
+async function priceOffer(body: any, student: string) {
   const offer = await db("offers").findOne({
     tier: tier.parse(body.tier),
     enabled: true,
@@ -171,24 +187,37 @@ async function priceOffer(body: any) {
       })
     : null;
   if (body.code && !discount) throw new ApiError(400, "کد تخفیف معتبر نیست.");
+  const firstPrice = firstMonthPrice({
+    tier: String(offer.tier),
+    amount: Number(offer.amount),
+    days: Number(offer.days),
+  });
+  const intro =
+    installments === 1 &&
+    firstPrice !== null &&
+    !(await db("orders").findOne({ student, paid: true }));
+  const base = intro ? firstPrice! : offer.amount;
   return {
     offer,
     installments,
     discount,
+    intro: !!intro,
+    base,
     amount: Math.ceil(
-      (offer.amount * (100 - (discount?.percent || 0))) / (100 * installments),
+      (base * (100 - (discount?.percent || 0))) / (100 * installments),
     ),
   };
 }
 billing.post(
   "/quote",
   handle(async (req: Req, res) => {
-    const { offer, installments, discount, amount } = await priceOffer(
-      req.body,
-    );
+    const { offer, installments, discount, amount, intro, base } =
+      await priceOffer(req.body, req.user!.id);
     res.json({
       tier: offer.tier,
       list: offer.amount,
+      firstMonth: intro,
+      base,
       days: offer.days / installments,
       installments,
       discount: discount?.percent || 0,
@@ -200,13 +229,15 @@ billing.post(
   "/order",
   handle(async (req: Req, res) => {
     if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
-    if (req.body.acceptTerms !== true || req.body.termsVersion !== "2026-12-21-v2")
+    if (
+      req.body.acceptTerms !== true ||
+      req.body.termsVersion !== "2026-12-21-v2"
+    )
       throw new ApiError(400, "پذیرش شرایط خرید لازم است.");
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
-    const { offer, installments, discount, amount } = await priceOffer(
-      req.body,
-    );
+    const { offer, installments, discount, amount, intro, base } =
+      await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
     if (await level(student))
       throw new ApiError(
@@ -221,34 +252,73 @@ billing.post(
       plan = offer.tier,
       days = offer.days / installments;
     const number = randomUUID();
-    await db("orders").insertOne({
-      student,
-      coach,
-      terms: { version: "2026-12-21-v2", acceptedAt: new Date() },
-      at: new Date(),
-      tier: plan,
-      pricing: {
-        offer: String(offer._id),
-        list: offer.amount,
-        days: offer.days,
-        share,
-        discount: discount?.percent || 0,
-      },
-      installments,
-      coupon: discount?.code,
-      days,
-      amount,
-      payout: Math.floor((amount * share) / 100),
-      number,
-      paid: false,
-    });
-    if (direct()) return res.json({ url: await begin(number, amount) });
+    try {
+      await db("orders").insertOne({
+        student,
+        coach,
+        checkoutStudent: student,
+        ...(intro ? { introStudent: student } : {}),
+        terms: { version: "2026-12-21-v2", acceptedAt: new Date() },
+        at: new Date(),
+        tier: plan,
+        pricing: {
+          offer: String(offer._id),
+          list: offer.amount,
+          firstMonth: intro,
+          base,
+          days: offer.days,
+          share,
+          discount: discount?.percent || 0,
+        },
+        installments,
+        coupon: discount?.code,
+        days,
+        amount,
+        payout: Math.floor((amount * share) / 100),
+        number,
+        paid: false,
+      });
+    } catch (e) {
+      if ((e as { code?: number }).code === 11000) {
+        const existing = await db("orders").findOne({
+          checkoutStudent: student,
+          paid: false,
+        });
+        if (
+          existing &&
+          existing.tier === plan &&
+          existing.amount === amount &&
+          existing.installments === installments &&
+          existing.coach === coach &&
+          existing.days === days &&
+          existing.checkoutUrl
+        )
+          return res.json({ url: existing.checkoutUrl });
+        throw new ApiError(
+          409,
+          "سفارش قبلی در حال بررسی است. برای پیگیری با پشتیبانی تماس بگیر.",
+        );
+      }
+      throw e;
+    }
+    if (direct()) {
+      const url = await begin(number, amount);
+      await db("orders").updateOne(
+        { number, paid: false },
+        { $set: { checkoutUrl: url } },
+      );
+      return res.json({ url });
+    }
     const target = new URL(process.env.CONSULT_CHECKOUT_URL!);
     target.searchParams.set("number", number);
     target.searchParams.set("amount", String(amount));
     target.searchParams.set(
       "signature",
       signature("order." + number + "." + amount),
+    );
+    await db("orders").updateOne(
+      { number, paid: false },
+      { $set: { checkoutUrl: target.href } },
     );
     res.json({ url: target.href });
   }),

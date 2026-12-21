@@ -70,6 +70,7 @@ export const verify = handle(async (req, res) => {
           at: new Date(),
           until: new Date(Date.now() + order.days * 86400000),
         },
+        $unset: { checkoutStudent: "" },
       },
     );
   }

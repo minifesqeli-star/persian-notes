@@ -19,6 +19,8 @@ export function Finance() {
       amount: number;
       discount: number;
       days: number;
+      firstMonth?: boolean;
+      list?: number;
     }>(),
     [quoting, setQuoting] = useState(false),
     [quoteAttempt, retryQuote] = useState(0);
@@ -193,6 +195,12 @@ export function Finance() {
                 ) : quote ? (
                   <>
                     <b>مبلغ قابل پرداخت {fa(quote.amount)} تومان</b>
+                    {quote.firstMonth && (
+                      <small>
+                        {" "}
+                        · قیمت ماه اول · تمدید {fa(quote.list!)} تومان
+                      </small>
+                    )}
                     <small>
                       {" "}
                       · {fa(quote.days)} روز

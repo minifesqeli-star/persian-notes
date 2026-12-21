@@ -134,7 +134,7 @@ const sections = [
 export function Landing() {
   const [menu, toggle] = useState(false);
   const [offers, setOffers] = useState<
-    { tier: string; amount: number; days: number }[]
+    { tier: string; amount: number; days: number; firstMonth?: number | null }[]
   >([]);
   useEffect(() => {
     api("offers")
@@ -295,7 +295,11 @@ export function Landing() {
                   <a key={plan.name} href="#plans">
                     <b>{plan.name}</b>
                     <span>
-                      {offer ? fa(offer.amount) + " تومان" : "قیمت اعلام نشده"}
+                      {offer
+                        ? fa(offer.firstMonth ?? offer.amount) +
+                          " تومان" +
+                          (offer.firstMonth ? " ماه اول" : "")
+                        : "قیمت اعلام نشده"}
                     </span>
                   </a>
                 );
@@ -671,10 +675,25 @@ export function Landing() {
                       ? fa(
                           offers.find(
                             (o) => o.tier === ["base", "smart", "all"][i],
-                          )!.amount,
+                          )!.firstMonth ??
+                            offers.find(
+                              (o) => o.tier === ["base", "smart", "all"][i],
+                            )!.amount,
                         ) + " تومان"
                       : "قیمت اعلام نشده"}
                   </strong>
+                  {offers.find((o) => o.tier === ["base", "smart", "all"][i])
+                    ?.firstMonth && (
+                    <small>
+                      ماه اول · تمدید{" "}
+                      {fa(
+                        offers.find(
+                          (o) => o.tier === ["base", "smart", "all"][i],
+                        )!.amount,
+                      )}{" "}
+                      تومان
+                    </small>
+                  )}
                 </div>
                 <div className="lp-plan-features-title">خدمات طرح</div>
                 <ul>

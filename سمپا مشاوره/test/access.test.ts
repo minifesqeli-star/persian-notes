@@ -153,6 +153,60 @@ test("registration, counselor assignment and isolation", async (t) => {
     .post("admin/office/coupon", { code: "SALE", percent: 20, days: 2 })
     .expect(200);
   await student.post("billing/order", { tier: "all" }).expect(400);
+  const orders = mongoose.connection.collection("consult_orders");
+  const offers = mongoose.connection.collection("consult_offers");
+  await offers.updateOne(
+    { tier: "all" },
+    { $set: { amount: 3490000, days: 30 } },
+  );
+  const intro = await student
+    .post("billing/quote", { tier: "all", installments: 1 })
+    .expect(200);
+  assert.equal(intro.body.amount, 2690000);
+  assert.equal(intro.body.firstMonth, true);
+  const input = {
+    tier: "all",
+    installments: 1,
+    acceptTerms: true,
+    termsVersion: "2026-12-21-v2",
+    expectedAmount: 2690000,
+  };
+  const pair = await Promise.all([
+    student.post("billing/order", input),
+    student.post("billing/order", input),
+  ]);
+  assert.ok(pair.some((r) => r.status === 200));
+  assert.ok(pair.every((r) => r.status === 200 || r.status === 409));
+  assert.equal(await orders.countDocuments({ introStudent: student.id }), 1);
+  const retry = await student.post("billing/order", input).expect(200);
+  assert.equal(retry.body.url, pair.find((r) => r.status === 200)!.body.url);
+  const firstOrder = await orders.findOne({ introStudent: student.id });
+  const { createHmac: signIntro } = await import("node:crypto");
+  const firstRef = "first-month";
+  const firstSignature = signIntro("sha256", process.env.CONSULT_PAYMENT_SECRET)
+    .update("paid." + firstOrder!.number + ".2690000." + firstRef)
+    .digest("hex");
+  for (let i = 0; i < 2; i++)
+    await api
+      .post("/api/payments/callback")
+      .set("x-sampa-signature", firstSignature)
+      .send({ number: firstOrder!.number, amount: 2690000, ref: firstRef })
+      .expect(200);
+  assert.equal(
+    (await orders.findOne({ introStudent: student.id }))?.paid,
+    true,
+  );
+  await orders.updateOne(
+    { introStudent: student.id },
+    { $set: { until: new Date(0) } },
+  );
+  const renewal = await student
+    .post("billing/quote", { tier: "all", installments: 1 })
+    .expect(200);
+  assert.equal(renewal.body.amount, 3490000);
+  assert.equal(renewal.body.firstMonth, false);
+  await orders.deleteOne({ introStudent: student.id });
+  await offers.updateOne({ tier: "all" }, { $set: { amount: 100, days: 30 } });
   const quoted = await student
     .post("billing/quote", { tier: "all", code: "sale", installments: 2 })
     .expect(200);
@@ -201,15 +255,13 @@ test("registration, counselor assignment and isolation", async (t) => {
   // Simulate the direct gateway against an isolated database and mocked provider.
   const simulated = randomUUID();
   const authority = "A".repeat(36);
-  await mongoose.connection
-    .collection("consult_orders")
-    .insertOne({
-      number: simulated,
-      authority,
-      amount: 100,
-      days: 30,
-      paid: false,
-    });
+  await mongoose.connection.collection("consult_orders").insertOne({
+    number: simulated,
+    authority,
+    amount: 100,
+    days: 30,
+    paid: false,
+  });
   process.env.CONSULT_ZARIN_MERCHANT = "test-merchant";
   const originalFetch = globalThis.fetch;
   let verifications = 0;

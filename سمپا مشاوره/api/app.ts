@@ -1,4 +1,5 @@
-import {accessEconomy,economy} from "./economy/routes";
+import { firstMonthPrice } from "./launchPricing";
+import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify } from "./zarin";
@@ -84,10 +85,27 @@ app.get(
     ),
   ),
 );
-app.get("/api/offers", handle(async (_, res) => {
-  const offers = await db("offers").find({ enabled: true }, { projection: { _id: 0, tier: 1, amount: 1, days: 1 } }).toArray();
-  res.json(offers);
-}));
+app.get(
+  "/api/offers",
+  handle(async (_, res) => {
+    const offers = await db("offers")
+      .find(
+        { enabled: true },
+        { projection: { _id: 0, tier: 1, amount: 1, days: 1 } },
+      )
+      .toArray();
+    res.json(
+      offers.map((offer) => ({
+        ...offer,
+        firstMonth: firstMonthPrice({
+          tier: String(offer.tier),
+          amount: Number(offer.amount),
+          days: Number(offer.days),
+        }),
+      })),
+    );
+  }),
+);
 app.post("/api/payments/callback", callback);
 app.get("/api/payments/zarin", verify);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
@@ -114,7 +132,11 @@ app.get(
       .find(coach ? { coach: uid } : { student: uid })
       .sort({ updated: -1 })
       .toArray();
-    res.json({ coach, cases, ...(accessEconomy(uid) ? {economy:true} : {}) });
+    res.json({
+      coach,
+      cases,
+      ...(accessEconomy(uid) ? { economy: true } : {}),
+    });
   }),
 );
 const profile = z.object({
