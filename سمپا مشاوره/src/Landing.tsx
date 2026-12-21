@@ -133,6 +133,14 @@ const sections = [
 ];
 export function Landing() {
   const [menu, toggle] = useState(false);
+  const [offers, setOffers] = useState<
+    { tier: string; amount: number; days: number }[]
+  >([]);
+  useEffect(() => {
+    api("offers")
+      .then(setOffers)
+      .catch(() => setOffers([]));
+  }, []);
   const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(typeof window !== "undefined");
   const links = sections.map(([key, text]) => (
@@ -278,6 +286,21 @@ export function Landing() {
               از هر آزمون برای قدم بعدی کمک بگیر. از پایه تا روز کنکور، مسیرت
               روشن و منظم می‌مونه.
             </p>
+            <div className="lp-price-strip" aria-label="طرح‌های مشاوره">
+              {plans.map((plan, i) => {
+                const offer = offers.find(
+                  (o) => o.tier === ["base", "smart", "all"][i],
+                );
+                return (
+                  <a key={plan.name} href="#plans">
+                    <b>{plan.name}</b>
+                    <span>
+                      {offer ? fa(offer.amount) + " تومان" : "قیمت اعلام نشده"}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
             <div className="row lp-hero-cta">
               <a
                 className="btn primary"
@@ -634,10 +657,19 @@ export function Landing() {
             </p>
           </div>
           <div className="lp-plans">
-            {plans.map((p) => (
+            {plans.map((p, i) => (
               <article key={p.name} className="panel lp-plan">
                 <h3>{p.name}</h3>
                 <p>{p.desc}</p>
+                <strong>
+                  {offers.find((o) => o.tier === ["base", "smart", "all"][i])
+                    ? fa(
+                        offers.find(
+                          (o) => o.tier === ["base", "smart", "all"][i],
+                        )!.amount,
+                      ) + " تومان"
+                    : "قیمت اعلام نشده"}
+                </strong>
                 <ul>
                   {p.features.map((f) => (
                     <li key={f}>
@@ -786,8 +818,7 @@ export function Landing() {
             <span
               className="lp-enamad"
               dangerouslySetInnerHTML={{
-                __html:
-                  `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'></a>`,
+                __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'></a>`,
               }}
             />
             <a className="footerUp" href="#site-header">

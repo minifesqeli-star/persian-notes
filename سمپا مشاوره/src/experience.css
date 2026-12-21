@@ -2190,3 +2190,25 @@ body select:disabled {
     min-width: 40px;
   }
 }
+
+.lp-price-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.lp-price-strip a {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 0.84rem;
+  text-decoration: none;
+}
+.lp-price-strip span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}

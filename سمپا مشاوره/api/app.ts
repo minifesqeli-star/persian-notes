@@ -84,6 +84,10 @@ app.get(
     ),
   ),
 );
+app.get("/api/offers", handle(async (_, res) => {
+  const offers = await db("offers").find({ enabled: true }, { projection: { _id: 0, tier: 1, amount: 1, days: 1 } }).toArray();
+  res.json(offers);
+}));
 app.post("/api/payments/callback", callback);
 app.get("/api/payments/zarin", verify);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
