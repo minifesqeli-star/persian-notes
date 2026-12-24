@@ -273,14 +273,14 @@ html.av-active #root {
 }
 .av-pane.av-details-pane {
   justify-content: flex-start;
-  padding-top: 16px;
-  padding-bottom: 16px;
+  padding-top: 8px;
+  padding-bottom: 12px;
 }
 .av-details-pane .av-progress-row {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
-.av-details-pane .av-sub {
-  margin: 4px 0 12px;
+.av-details-pane .av-title-gap {
+  margin-bottom: 14px;
 }
 .av-wrap {
   width: 100%;
@@ -967,14 +967,14 @@ html.av-active #root {
     margin: 10px 0 28px;
   }
   .av-pane.av-details-pane {
-    padding-top: 18px;
-    padding-bottom: 16px;
+    padding-top: 10px;
+    padding-bottom: 12px;
   }
   .av-details-pane .av-progress-row {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
-  .av-details-pane .av-sub {
-    margin: 4px 0 12px;
+  .av-details-pane .av-title-gap {
+    margin-bottom: 14px;
   }
   .av-label {
     font-size: 13px;

@@ -432,12 +432,9 @@
     var target = isPhone ? faDigits(normalizePhone(s.phone)) : s.email.trim();
     return (
       progressHtml(2, 2) +
-      '<h1 class="av-title">' +
+      '<h1 class="av-title av-title-gap">' +
       (isPhone ? "کد تأیید رو وارد کن" : "ایمیلت رو تأیید کن") +
       "</h1>" +
-      '<p class="av-sub">کد ۶ رقمی به <bdi dir="ltr">' +
-      esc(target) +
-      "</bdi> فرستاده شد.</p>" +
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-verify" novalidate>' +
       otpHtml(s.code, s.codeError) +
@@ -459,8 +456,7 @@
     var target = isPhone ? faDigits(normalizePhone(s.phone)) : s.email.trim();
     return (
       progressHtml(2, 2) +
-      '<h1 class="av-title">حسابت رو کامل کن</h1>' +
-      '<p class="av-sub">فقط نامت و یک رمز امن لازمه.</p>' +
+      '<h1 class="av-title av-title-gap">حسابت رو کامل کن</h1>' +
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-details" novalidate>' +
       '<div class="av-verified"><span>' +
@@ -594,7 +590,7 @@
       stage === "email"
         ? "ایمیل حسابت رو وارد کن تا کد بازیابی برات بفرستیم."
         : stage === "code"
-          ? 'کد ۶ رقمی به <bdi dir="ltr">' + esc(r.email.trim()) + "</bdi> فرستاده شد."
+          ? ""
           : "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
     var body = "";
     if (stage === "email") {
@@ -680,12 +676,12 @@
     }
     return (
       progressHtml(stepNum, 3) +
-      '<h1 class="av-title">' +
+      '<h1 class="av-title' +
+      (sub ? "" : " av-title-gap") +
+      '">' +
       title +
       "</h1>" +
-      '<p class="av-sub">' +
-      sub +
-      "</p>" +
+      (sub ? '<p class="av-sub">' + sub + "</p>" : "") +
       bannerHtml(r.banner) +
       body
     );
