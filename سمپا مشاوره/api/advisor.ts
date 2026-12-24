@@ -90,6 +90,13 @@ advisor.post(
         "دانش‌آموز باید ارسال داده‌های درسی به دستیار را تأیید کند.",
       );
     await feature(student, 2);
+    // An outside model stays off until the owner confirms provider terms,
+    // region and the rules for students under 18.
+    if (process.env.CONSULT_EXTERNAL_AI !== "true")
+      throw new ApiError(
+        503,
+        "دستیار بیرونی خاموش است. برنامه و تحلیل را مشاور انجام می‌دهد.",
+      );
     if (process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY)
       throw new ApiError(503, "ارائه‌دهندهٔ دستیار هنوز تنظیم نشده است.");
     if ((operation === "plan" || operation === "revise") && !plan)

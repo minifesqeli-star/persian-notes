@@ -3,9 +3,33 @@ import { WalletIcon, CalendarIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useState } from "react";
 import { api, fa } from "./ui";
-import { tiers, Offer, Order, date } from "./adminData";
-type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
-export function Finance() {
+import { Offer, Order, date } from "./adminData";
+import { ContractCopy, planName, RefundStatus, StageCard } from "./Purchase";
+import {
+  orderLabels,
+  orderState,
+  tracks,
+  type Stage,
+  type Track,
+} from "../purchase";
+type Account = {
+  offers: Offer[];
+  orders: Order[];
+  level: number;
+  on: boolean;
+  assigned: boolean;
+  seats: Record<Track, number>;
+  terms: string;
+  reservationMinutes: number;
+  guardian: boolean;
+};
+export function Finance({
+  go,
+  stage,
+}: {
+  go: (page: string) => void;
+  stage?: Stage;
+}) {
   const [account, set] = useState<Account>(),
     [error, fail] = useState(""),
     [selection, select] = useState<string>(
@@ -14,6 +38,13 @@ export function Finance() {
     [installments, setInstallments] = useState(1),
     [coupon, setCoupon] = useState(""),
     [accepted, setAccepted] = useState(false),
+    [field, setField] = useState<Track | "">(
+      () => (sessionStorage.getItem("sampa.selectedTrack") as Track) || "",
+    ),
+    [buyer, setBuyer] = useState<"" | "self" | "guardian">(""),
+    [buyerName, setBuyerName] = useState(""),
+    [earlyStart, setEarly] = useState(false),
+    [checking, check] = useState(""),
     [submitting, setSubmitting] = useState(false),
     [quote, setQuote] = useState<{
       amount: number;
@@ -66,10 +97,28 @@ export function Finance() {
     ) : (
       <p role="status">دریافت اطلاعات…</p>
     );
-  const paid = account.orders.filter((o) => o.paid);
-  const active = paid
-    .filter((o) => o.until && Date.parse(o.until) > Date.now())
+  const waiting = account.orders.find((o) => orderState(o) === "waiting");
+  const full = !account.assigned && !!field && account.seats[field] < 1;
+  const active = account.orders
+    .filter((o) => orderState(o) === "active")
     .sort((a, b) => Date.parse(b.until!) - Date.parse(a.until!))[0];
+  const missing = !account.on
+    ? "درگاه پرداخت آنلاین فعلاً فعال نیست."
+    : account.level || waiting
+      ? "تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد."
+      : !account.assigned && !field
+        ? "رشته‌ات را انتخاب کن."
+        : full
+          ? "ظرفیت این رشته الان تکمیل است."
+          : !buyer
+            ? "مشخص کن چه کسی خرید می‌کند."
+            : buyer === "guardian" && !account.guardian
+              ? "خرید توسط ولی از مسیر پشتیبانی انجام می‌شود."
+              : buyer === "guardian" && !buyerName.trim()
+                ? "نام ولی یا نماینده را بنویس."
+                : !accepted
+                  ? "برای ادامه، شرایط خرید را بخوان و بپذیر."
+                  : "";
   return (
     <div className="stack moneyPage">
       <PageIntro
@@ -77,21 +126,42 @@ export function Finance() {
         title="اشتراک من"
         hint="اعتبار طرح، پرداخت‌ها و صورتحساب‌ها"
       />
+      {stage && ["payment", "profile"].includes(stage) && (
+        <StageCard
+          stage={stage}
+          go={(page) =>
+            page === "امور مالی"
+              ? document
+                  .getElementById("my-orders")
+                  ?.scrollIntoView({ block: "start" })
+              : go(page)
+          }
+        />
+      )}
       <div className="balance">
         <div>
           <small>طرح فعلی</small>
           <h2>
-            {["مشاوره با تأیید مدیر", "پایه", "هوشمند", "جامع"][account.level]}
+            {active
+              ? planName(active.tier)
+              : waiting
+                ? planName(waiting.tier) + "، منتظر شروع"
+                : account.level
+                  ? "دسترسی فعال"
+                  : "بدون دورهٔ فعال"}
           </h2>
           {active ? (
             <p>
-              <CalendarIcon /> اعتبار تا {date(active.until!)}
+              <CalendarIcon /> از {date(active.startedAt || active.at)} تا{" "}
+              {date(active.until!)}
             </p>
           ) : (
             <p>
               {account.level
                 ? "دسترسی از طریق حساب متصل"
-                : "پس از تخصیص مشاور می‌توانی طرح بگیری."}
+                : waiting
+                  ? "دوره از روز تعیین مشاور شروع می‌شه."
+                  : "طرح و رشته‌ات رو انتخاب کن."}
             </p>
           )}
         </div>
@@ -104,14 +174,7 @@ export function Finance() {
         {account.offers.map((o) => (
           <div key={o.tier} className="row split">
             <span>
-              <b>
-                همراه{" "}
-                {o.tier === "base"
-                  ? "پایه"
-                  : o.tier === "smart"
-                    ? "آزمون"
-                    : "نزدیک"}
-              </b>
+              <b>{planName(o.tier)}</b>
               <br />
               <small>
                 {fa(o.days)} روز · {fa(o.amount)} تومان
@@ -153,13 +216,8 @@ export function Finance() {
                 </button>
               </div>
               <p>
-                همراه{" "}
-                {offer.tier === "base"
-                  ? "پایه"
-                  : offer.tier === "smart"
-                    ? "آزمون"
-                    : "نزدیک"}{" "}
-                · {fa(offer.days)} روز · {fa(offer.amount)} تومان
+                {planName(offer.tier)} · {fa(offer.days)} روز ·{" "}
+                {fa(offer.amount)} تومان
               </p>
               <label>
                 دورهٔ پرداخت{" "}
@@ -213,6 +271,93 @@ export function Finance() {
                   "مبلغ را بررسی کن"
                 )}
               </div>
+              {!account.assigned && (
+                <label>
+                  رشته
+                  <select
+                    required
+                    value={field}
+                    onChange={(e) => {
+                      setField(e.target.value as Track);
+                      sessionStorage.setItem(
+                        "sampa.selectedTrack",
+                        e.target.value,
+                      );
+                    }}
+                  >
+                    <option value="" disabled>
+                      انتخاب کن
+                    </option>
+                    {tracks.map((t) => (
+                      <option key={t} value={t}>
+                        {t} ·{" "}
+                        {account.seats[t]
+                          ? fa(account.seats[t]) + " جای خالی"
+                          : "ظرفیت تکمیل"}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    با رفتن به درگاه، جای تو {fa(account.reservationMinutes)}{" "}
+                    دقیقه نگه داشته می‌شه.
+                  </small>
+                </label>
+              )}
+              {full && (
+                <p role="status">
+                  برای خبر گرفتن از باز شدن ظرفیت، به{" "}
+                  <a href="/support.html">پشتیبانی</a> پیام بده.
+                </p>
+              )}
+              <fieldset>
+                <legend>چه کسی خرید می‌کند؟</legend>
+                <label className="row">
+                  <input
+                    type="radio"
+                    name="buyer"
+                    checked={buyer === "self"}
+                    onChange={() => setBuyer("self")}
+                  />
+                  خودم، ۱۸ سالم تموم شده
+                </label>
+                <label className="row">
+                  <input
+                    type="radio"
+                    name="buyer"
+                    checked={buyer === "guardian"}
+                    onChange={() => setBuyer("guardian")}
+                  />
+                  ولی یا نمایندهٔ قانونی
+                </label>
+                {buyer === "guardian" &&
+                  (account.guardian ? (
+                    <label>
+                      نام و نام خانوادگی ولی یا نماینده
+                      <input
+                        value={buyerName}
+                        maxLength={140}
+                        autoComplete="name"
+                        onChange={(e) => setBuyerName(e.target.value)}
+                      />
+                    </label>
+                  ) : (
+                    <p role="status">
+                      برای این حالت، احراز نمایندگی لازمه. از{" "}
+                      <a href="/support.html">پشتیبانی</a> درخواست بده.
+                    </p>
+                  ))}
+              </fieldset>
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={earlyStart}
+                  onChange={(e) => setEarly(e.target.checked)}
+                />
+                <span>
+                  درخواست می‌کنم خدمت قبل از پایان مهلت قانونی انصراف شروع بشه.
+                  (اختیاری، حق انصراف قانونی رو از بین نمی‌بره)
+                </span>
+              </label>
               <label className="row">
                 <input
                   type="checkbox"
@@ -221,19 +366,13 @@ export function Finance() {
                 />{" "}
                 <span>
                   <a href="/terms.html" target="_blank" rel="noreferrer">
-                    شرایط استفاده و انصراف
+                    شرایط خرید و انصراف
                   </a>{" "}
-                  را خوانده‌ام و می‌پذیرم.
+                  (نسخهٔ <bdi dir="ltr">{account.terms}</bdi>) را خوانده‌ام و
+                  می‌پذیرم.
                 </span>
               </label>
-              {!account.on && (
-                <p role="status">درگاه پرداخت آنلاین فعلاً فعال نیست.</p>
-              )}
-              {account.level > 0 && (
-                <p role="status">
-                  تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.
-                </p>
-              )}
+              {missing && <p role="status">{missing}</p>}
               {error && (
                 <p role="alert">
                   {error}{" "}
@@ -248,14 +387,7 @@ export function Finance() {
               <button
                 type="button"
                 className="primary"
-                disabled={
-                  !accepted ||
-                  !account.on ||
-                  !!account.level ||
-                  submitting ||
-                  !quote ||
-                  quoting
-                }
+                disabled={!!missing || submitting || !quote || quoting}
                 onClick={async () => {
                   setSubmitting(true);
                   fail("");
@@ -266,8 +398,13 @@ export function Finance() {
                       code: coupon,
                       installments,
                       acceptTerms: true,
-                      termsVersion: "2026-12-21-v2",
+                      termsVersion: account.terms,
+                      buyer,
+                      ...(buyer === "guardian" ? { buyerName } : {}),
+                      earlyStart,
+                      ...(account.assigned ? {} : { field }),
                     });
+                    sessionStorage.removeItem("sampa.selectedOffer");
                     location.assign(result.url);
                   } catch (e) {
                     fail((e as Error).message);
@@ -281,29 +418,74 @@ export function Finance() {
             </section>
           );
         })()}
-      <h3>سوابق مالی</h3>
+      <h3 id="my-orders">سفارش‌های من</h3>
       {!account.orders.length && (
         <Feedback
-          title="هنوز تراکنشی ثبت نشده"
+          title="هنوز سفارشی ثبت نشده"
           body="پرداخت‌ها و وضعیت آن‌ها اینجا نمایش داده می‌شوند."
         />
       )}
-      {account.orders.map((o) => (
-        <article key={o._id} className="panel receipt">
-          <div>
-            <small>{date(o.at)}</small>
-            <b>
-              {tiers[o.tier]} • {fa(o.amount)} تومان
-            </b>
-            <p>
-              {o.paid && o.until
-                ? "فعال‌سازی تا " + date(o.until)
-                : "در انتظار پرداخت"}
-            </p>
-          </div>
-          {o.paid && <Invoice order={o} />}
-        </article>
-      ))}
+      {account.orders.map((o) => {
+        const state = o.state || orderState(o);
+        return (
+          <article key={o._id} className="panel stack">
+            <div className="row split">
+              <div>
+                <small>
+                  {date(o.paidAt || o.at)} · سفارش <bdi dir="ltr">{o._id}</bdi>
+                </small>
+                <br />
+                <b>
+                  {planName(o.tier)}
+                  {o.field ? " · " + o.field : ""} · {fa(o.amount)} تومان
+                </b>
+                <p>
+                  {orderLabels[state]}
+                  {o.until &&
+                    ["active", "ended"].includes(state) &&
+                    " · از " +
+                      date(o.startedAt || o.at) +
+                      " تا " +
+                      date(o.until)}
+                </p>
+              </div>
+              <div className="row">
+                <ContractCopy order={o} />
+                {o.paid && <Invoice order={o} />}
+              </div>
+            </div>
+            {!o.paid && (
+              <div className="row">
+                <button
+                  type="button"
+                  disabled={!!checking}
+                  onClick={async () => {
+                    check(o._id);
+                    fail("");
+                    try {
+                      const r = await api("billing/recheck", { order: o._id });
+                      if (r.state !== state) location.reload();
+                      else if (r.state === "pending")
+                        fail(
+                          "هنوز پاسخی از درگاه نرسیده. کمی بعد دوباره بررسی کن.",
+                        );
+                    } catch (e) {
+                      fail((e as Error).message);
+                    } finally {
+                      check("");
+                    }
+                  }}
+                >
+                  {checking === o._id ? "در حال بررسی…" : "بررسی دوبارهٔ پرداخت"}
+                </button>
+                <a href="/support.html">مبلغ کم شده ولی تأیید نشده؟</a>
+              </div>
+            )}
+            <RefundStatus order={o} reload={refresh} />
+          </article>
+        );
+      })}
+      {!selection && error && <p role="alert">{error}</p>}
     </div>
   );
 }

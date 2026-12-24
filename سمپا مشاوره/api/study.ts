@@ -1,6 +1,7 @@
 import { diff } from "../revisions";
 import type { Plan } from "../plan";
 import { signal } from "./live";
+import { track } from "./funnel";
 import { feature } from "./billing";
 import { Router } from "express";
 import { z } from "zod";
@@ -328,6 +329,7 @@ async function publish(
     inherited,
     changes: changes.map((t) => t.key),
   });
+  await track("first_plan", student);
   signal(student, coach, student);
 }
 export async function publishDue() {

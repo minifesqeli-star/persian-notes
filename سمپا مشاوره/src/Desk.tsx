@@ -39,6 +39,8 @@ import { MobileNav } from "./MobileNav";
 import { Alerts, usePulse } from "./Insights";
 import { Exams } from "./Exams";
 import { Finance } from "./Finance";
+import { LockedProfile, StageCard } from "./Purchase";
+import type { Stage } from "../purchase";
 import { lazy, Suspense, useEffect, useState, useRef, Fragment } from "react";
 import {
   CalendarIcon,
@@ -59,7 +61,14 @@ const CoachFinance = lazy(() =>
   })),
 );
 type Identity = { id: string; name: string; role: string };
-type Overview = { economy?: boolean; coach: Coach | null; cases: Student[] };
+type Overview = {
+  economy?: boolean;
+  coach: Coach | null;
+  cases: Student[];
+  checkout?: boolean;
+  stage?: Stage;
+  field?: string;
+};
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -144,12 +153,28 @@ export default function Desk() {
     } else if (
       !info &&
       !overview.coach &&
-      overview.cases.length &&
+      (overview.cases.length || overview.checkout) &&
       sessionStorage.getItem("sampa.selectedOffer")
+    ) {
+      go("امور مالی");
+    } else if (
+      !info &&
+      overview.checkout &&
+      !overview.cases.length &&
+      !new URLSearchParams(location.search).has("payment") &&
+      (overview.stage === "choose" || overview.stage === "payment")
     ) {
       go("امور مالی");
     } else if (!info && new URLSearchParams(location.search).has("payment")) {
       go("امور مالی");
+      notify(
+        {
+          verified: "پرداختت تأیید شد.",
+          failed: "پرداخت انجام نشد. می‌تونی دوباره تلاش کنی.",
+          pending: "پرداخت هنوز تأیید نشده. وضعیت سفارش رو بررسی کن.",
+          cancelled: "از پرداخت برگشتی. وضعیت سفارشت پایین همین صفحه‌ست.",
+        }[new URLSearchParams(location.search).get("payment") || ""] || "",
+      );
       history.replaceState(null, "", "/");
     } else if (
       !info &&
@@ -193,6 +218,8 @@ export default function Desk() {
     } finally {
       sessionStorage.removeItem(token);
       sessionStorage.removeItem("preferred");
+      for (const key of Object.keys(sessionStorage))
+        if (key.startsWith("sampa.")) sessionStorage.removeItem(key);
       location.href = "/";
     }
   }
@@ -358,7 +385,7 @@ export default function Desk() {
                 />
               </Suspense>
             ) : (
-              <Finance />
+              <Finance go={go} stage={info.stage} />
             )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
@@ -373,9 +400,19 @@ export default function Desk() {
               pick={pick}
               load={load}
             />
+          ) : !s &&
+            info.checkout &&
+            (info.stage === "choose" || info.stage === "payment") ? (
+            info.stage === "choose" ? (
+              <LockedProfile go={go} />
+            ) : (
+              <StageCard stage="payment" go={go} />
+            )
           ) : page === "پرونده" || !s ? (
             <Profile
               s={s}
+              field={info.field}
+              uid={user.id}
               saved={async () => {
                 await load();
                 go("خانه");
@@ -386,6 +423,7 @@ export default function Desk() {
               students={info.cases}
               switchStudent={select}
               key={s.student}
+              stage={info.stage}
               {...{ s, coach, page, go, notify, revision, homeVisit }}
               name={user.name}
             />
@@ -404,6 +442,7 @@ type Props = Picker &
   Pick<Context, "coach" | "s" | "notify" | "name"> & {
     page: string;
     go: (p: string) => void;
+    stage?: Stage;
     revision: number;
     homeVisit: number;
   };
@@ -451,14 +490,7 @@ function Case(props: Props) {
       />
     );
   if (!s.coach)
-    return (
-      <Feedback
-        title={s.name + "، درخواستت ثبت شد"}
-        body="بعد از تعیین مشاور، برنامه و گفت‌وگو اینجا فعال می‌شن."
-        action="بررسی وضعیت"
-        onClick={() => location.reload()}
-      />
-    );
+    return <StageCard stage={props.stage || "assign"} go={go} />;
   const ctx = { ...props, base, data, reload };
   if (page === "برنامه" && coach)
     return (

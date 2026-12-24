@@ -61,6 +61,12 @@ function passwordScore(value: string) {
   return Math.min(4, Math.max(1, score));
 }
 
+/** Leaves the login address behind, so refresh and back stay inside the panel. */
+function enter() {
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+}
+
 const strengthLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "قوی"];
 
 function PasswordMeter({ value }: { value: string }) {
@@ -143,7 +149,7 @@ function AuthField({
           }
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + "-error" : undefined}
-          dir={name === "name" || !value ? "rtl" : "ltr"}
+          dir={name === "name" ? "rtl" : "ltr"}
         />
         {trailing}
       </div>
@@ -356,6 +362,13 @@ export default function AuthPage({
   }, [resendIn]);
 
   const verify = verification === "required";
+  // Phone keyboards may insert local digits, spaces or direction marks.
+  const cleanEmail = (v: string) =>
+    v
+      .split("")
+      .map(normalizeDigit)
+      .join("")
+      .replace(/[\s\u200c-\u200f\u202a-\u202e\u2066-\u2069]/g, "");
   const steps: { id: SignupStep; label: string; icon: StepIcon }[] = verify
     ? [
         { id: "profile", label: "مشخصات", icon: UserIcon },
@@ -441,7 +454,7 @@ export default function AuthPage({
         password,
       });
       sessionStorage.setItem(token, data.token);
-      location.reload();
+      enter();
     } catch (e) {
       setBanner({ tone: "error", text: (e as Error).message });
     } finally {
@@ -546,7 +559,7 @@ export default function AuthPage({
         marketingOptIn: marketing,
       });
       sessionStorage.setItem(token, data.token);
-      location.reload();
+      enter();
     } catch (e) {
       setBanner({ tone: "error", text: (e as Error).message });
     } finally {
@@ -891,7 +904,7 @@ export default function AuthPage({
                     icon={<LetterIcon />}
                     value={email}
                     onChange={(v) => {
-                      setEmail(v);
+                      setEmail(cleanEmail(v));
                       clearField("email");
                     }}
                     error={errors.email}
@@ -948,6 +961,17 @@ export default function AuthPage({
 
               {screen === "signup" && step === "profile" && (
                 <>
+                  <p className="auth-sub">
+                    نام و ایمیلت فقط برای ساخت حساب و تماس دربارهٔ همین خدمت
+                    ذخیره می‌شه.{" "}
+                    <a href="/privacy.html" target="_blank" rel="noopener">
+                      حریم خصوصی
+                    </a>{" "}
+                    و{" "}
+                    <a href="/terms.html" target="_blank" rel="noopener">
+                      شرایط استفاده
+                    </a>
+                  </p>
                   <AuthField
                     label="نام و نام خانوادگی"
                     name="name"
@@ -969,6 +993,7 @@ export default function AuthPage({
                     icon={<LetterIcon />}
                     value={email}
                     onChange={(v) => {
+                      v = cleanEmail(v);
                       setEmail(v);
                       if (v.trim() !== email.trim()) {
                         setEmailProof("");
@@ -1176,7 +1201,7 @@ export default function AuthPage({
                     icon={<LetterIcon />}
                     value={resetEmail}
                     onChange={(v) => {
-                      setResetEmail(v);
+                      setResetEmail(cleanEmail(v));
                       clearField("resetEmail");
                     }}
                     error={errors.resetEmail}
@@ -1336,6 +1361,12 @@ export default function AuthPage({
                 <button type="button" disabled={busy} onClick={cancelReset}>
                   بازگشت به ورود
                 </button>
+              </p>
+            )}
+            {screen !== "signup" && (
+              <p className="auth-alt">
+                به ایمیلت دسترسی نداری یا وارد نمی‌شی؟{" "}
+                <a href="/support.html">کمک بگیر</a>
               </p>
             )}
             {screen === "signup" && step === "password" && (

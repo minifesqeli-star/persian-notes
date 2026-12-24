@@ -11,7 +11,9 @@ import { api, digits, fa } from "./ui";
 import { PageIntro } from "./Experience";
 import { Bridge } from "./Bridge";
 import { Requests } from "./Office";
-import { Coach, Student } from "./types";
+import { PrivacyPanel } from "./Purchase";
+import { tracks } from "../purchase";
+import { Student } from "./types";
 import "./profile.css";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
@@ -75,23 +77,61 @@ export function StudyDetails({ data }: { data: Partial<Student> }) {
     </div>
   );
 }
+const grades = ["دهم", "یازدهم", "دوازدهم", "فارغ‌التحصیل"];
+type Draft = {
+  data: Record<string, string>;
+  hours: string;
+  mins: string;
+  step: number;
+};
+const draftKey = (uid: string) => "sampa.profile." + uid;
+function readDraft(uid: string): Draft | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(draftKey(uid)) || "null");
+    return d && typeof d.data === "object" ? d : null;
+  } catch {
+    return null;
+  }
+}
 const normalize = (value: string) =>
   digits(value).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632));
 export function Profile({
   s,
+  field: bought,
+  uid,
   saved,
 }: {
   s?: Student;
+  field?: string;
+  uid: string;
   saved: () => Promise<void>;
 }) {
-  const [step, setStep] = useState(0),
-    [visited, visit] = useState(s ? 3 : 0);
+  // Unsent answers survive a refresh in this tab and are removed after saving.
+  const [draft] = useState(() => readDraft(uid));
+  const [step, setStep] = useState(draft?.step || 0),
+    [visited, visit] = useState(s ? 3 : draft?.step || 0);
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
-  const [coaches, setCoaches] = useState<Coach[]>([]);
+  const [coaches, setCoaches] = useState<
+    { uid: string; name: string; fields: string[]; open: boolean }[]
+  >([]);
+  const [year, setYear] = useState(
+      () =>
+        draft?.data.year ||
+        grades.find((g) => s?.grade.trim().startsWith(g)) ||
+        "",
+    ),
+    [track, setTrack] = useState(
+      () =>
+        draft?.data.track ||
+        s?.track ||
+        bought ||
+        tracks.find((t) => s?.grade.includes(t)) ||
+        "",
+    ),
+    [issues, mark] = useState<{ [name: string]: string }>({});
   const [data, set] = useState({
-    grade: s?.grade || "",
     goal: s?.goal || "",
     school: s?.school || "",
     average: s?.average || "",
@@ -104,13 +144,35 @@ export function Profile({
     courses: s?.courses || "",
     exams: s?.exams || "",
     examResult: s?.examResult || "",
+    ...Object.fromEntries(
+      Object.entries(draft?.data || {}).filter(
+        ([k]) => k !== "year" && k !== "track",
+      ),
+    ),
   });
   const [hours, setHours] = useState(
-    minutes(s) ? String(Math.floor(minutes(s) / 60)) : "",
+    draft?.hours ?? (minutes(s) ? String(Math.floor(minutes(s) / 60)) : ""),
   );
   const [mins, setMins] = useState(
-    minutes(s) % 60 ? String(minutes(s) % 60) : "",
+    draft?.mins ?? (minutes(s) % 60 ? String(minutes(s) % 60) : ""),
   );
+  const [kept, keep] = useState(false),
+    first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        draftKey(uid),
+        JSON.stringify({ data: { ...data, year, track }, hours, mins, step }),
+      );
+      keep(true);
+    } catch {}
+  }, [data, year, track, hours, mins, step]);
+  // Older profiles hold free text. It stays valid until a year is chosen.
+  const grade = year && track ? year + " " + track : s?.grade || "";
   const [consent, agree] = useState(false);
   const dailyMinutes = Number(hours) * 60 + Number(mins);
   const validTime =
@@ -136,24 +198,36 @@ export function Profile({
     });
   }
   function check(n: number) {
-    const issue =
-      !data.grade.trim() || !data.goal.trim()
-        ? 0
-        : !validTime
-          ? 1
-          : -1;
-    if (issue >= 0 && issue < n) {
-      go(issue);
-      fail(
-        [
-          "پایه و هدف رو بنویس.",
-          "زمان روزانه باید بین صفر و ۲۴ ساعت و دقیقه کمتر از ۶۰ باشه.",
-        ][issue],
-      );
-      return false;
+    const found: { [name: string]: string } = {};
+    if (n > 0) {
+      if (!grade && !year) found.year = "پایه‌ات رو انتخاب کن.";
+      if (!grade && !track) found.track = "رشته‌ات رو انتخاب کن.";
+      if (!data.goal.trim())
+        found.goal = "هدف و سال کنکورت رو بنویس، مثلاً پزشکی ۱۴۰۶.";
     }
-    return true;
+    const early = Object.keys(found).length > 0;
+    if (n > 1 && !validTime)
+      found.hours = "زمان روزانه بین صفر تا ۲۴ ساعت و دقیقه کمتر از ۶۰ باشه.";
+    mark(found);
+    if (!Object.keys(found).length) return true;
+    const target = early ? 0 : 1;
+    if (target !== step) go(target);
+    fail("این مورد رو درست کن: " + Object.values(found).join(" "));
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          '.profileForm [name="' + Object.keys(found)[0] + '"]',
+        )
+        ?.focus(),
+    );
+    return false;
   }
+  const problem = (name: string) =>
+    issues[name] ? (
+      <small id={"issue-" + name} className="fieldIssue">
+        {issues[name]}
+      </small>
+    ) : null;
   function field(
     name: keyof typeof data,
     label: string,
@@ -170,8 +244,14 @@ export function Profile({
           maxLength={max}
           value={data[name]}
           placeholder={example}
-          onChange={(e) => set({ ...data, [name]: e.target.value })}
+          aria-invalid={!!issues[name] || undefined}
+          aria-describedby={issues[name] ? "issue-" + name : undefined}
+          onChange={(e) => {
+            set({ ...data, [name]: e.target.value });
+            if (issues[name]) mark({ ...issues, [name]: "" });
+          }}
         />
+        {problem(name)}
       </label>
     );
   }
@@ -218,10 +298,13 @@ export function Profile({
           try {
             await api("profile", {
               ...data,
+              grade,
+              ...(track ? { track } : {}),
               subjects: rows,
               consent,
               ...(s && dailyMinutes === minutes(s) ? {} : { dailyMinutes }),
             });
+            sessionStorage.removeItem(draftKey(uid));
             await saved();
           } catch (err) {
             fail((err as Error).message);
@@ -236,14 +319,49 @@ export function Profile({
         {step === 0 && (
           <>
             <div className="pair">
-              {field("grade", "پایه و رشته", "مثلاً دوازدهم تجربی", 140, true)}
-              {field(
-                "goal",
-                "هدف و سال کنکور",
-                "مثلاً پزشکی شیراز، ۱۴۰۶",
-                140,
-                true,
-              )}
+              <label>
+                پایه
+                <select
+                  name="year"
+                  value={year}
+                  aria-invalid={!!issues.year || undefined}
+                  aria-describedby={issues.year ? "issue-year" : undefined}
+                  onChange={(e) => {
+                    setYear(e.target.value);
+                    mark({ ...issues, year: "" });
+                  }}
+                >
+                  <option value="">
+                    {s?.grade && !year ? s.grade : "انتخاب کن"}
+                  </option>
+                  {grades.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+                {problem("year")}
+              </label>
+              <label>
+                رشته
+                <select
+                  name="track"
+                  value={track}
+                  disabled={!!bought && !s}
+                  aria-invalid={!!issues.track || undefined}
+                  aria-describedby={issues.track ? "issue-track" : undefined}
+                  onChange={(e) => {
+                    setTrack(e.target.value);
+                    mark({ ...issues, track: "" });
+                  }}
+                >
+                  <option value="">انتخاب کن</option>
+                  {tracks.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+                {bought && !s && <small>مطابق سفارشت</small>}
+                {problem("track")}
+              </label>
+              {field("goal", "هدف و سال کنکور", "مثلاً پزشکی شیراز، ۱۴۰۶", 140)}
             </div>
             <div className="pair">
               {field("school", "مدرسه (اختیاری)", "نام مدرسه", 140)}
@@ -269,17 +387,13 @@ export function Profile({
                 </span>
                 <small>جمع هفتگی</small>
                 <b>
-                  {dailyMinutes
-                    ? weeklyLabel({ dailyMinutes })
-                    : "تعیین نشده"}
+                  {dailyMinutes ? weeklyLabel({ dailyMinutes }) : "تعیین نشده"}
                 </b>
               </div>
             </div>
             <div className="stack timeGoal">
               <label htmlFor="profileHours">هدف مطالعهٔ روزانه (اختیاری)</label>
-              <small>
-                زمان مطالعهٔ شخصی رو بدون ساعت مدرسه و کلاس وارد کن.
-              </small>
+              <small>زمان مطالعهٔ شخصی رو بدون ساعت مدرسه و کلاس وارد کن.</small>
               <div className="profileChoices">
                 {[2, 4, 6, 8].map((n) => (
                   <button
@@ -303,6 +417,8 @@ export function Profile({
                   <input
                     id="profileHours"
                     name="hours"
+                    aria-invalid={!!issues.hours || undefined}
+                    aria-describedby={issues.hours ? "issue-hours" : undefined}
                     inputMode="numeric"
                     maxLength={2}
                     placeholder="۰"
@@ -328,6 +444,7 @@ export function Profile({
                   />
                 </label>
               </div>
+              {problem("hours")}
             </div>
             <label>
               چه ساعت‌هایی آزاد یا سر کلاس هستی؟ (اختیاری)
@@ -358,7 +475,7 @@ export function Profile({
           <>
             <div className="profileReview">
               <b>
-                {data.grade} · {data.goal}
+                {grade} · {data.goal}
               </b>
               <div>
                 {[data.school, data.average && "معدل " + data.average]
@@ -381,12 +498,19 @@ export function Profile({
                   !coaches.some((c) => c.uid === data.preferred) && (
                     <option value={data.preferred}>انتخاب قبلی</option>
                   )}
-                {coaches.map((c) => (
-                  <option key={c.uid} value={c.uid}>
-                    {c.name}
-                  </option>
-                ))}
+                {coaches
+                  .filter((c) => !track || c.fields.includes(track))
+                  .map((c) => (
+                    <option key={c.uid} value={c.uid} disabled={!c.open}>
+                      {c.name}
+                      {c.open ? "" : " · ظرفیت تکمیل"}
+                    </option>
+                  ))}
               </select>
+              <small>
+                انتخابت ثبت می‌شه و مدیر با توجه به ظرفیت، مشاور نهایی رو تعیین
+                می‌کنه. اگر مشاوری نباشه، می‌تونی منتظر بمونی یا انصراف بدی.
+              </small>
             </label>
             <label className="profileConsent">
               <input
@@ -406,6 +530,9 @@ export function Profile({
           </>
         )}
         {error && <div role="alert">{error}</div>}
+        {kept && !error && (
+          <small role="status">پیش‌نویس در همین مرورگر نگه داشته شد.</small>
+        )}
         <div className="profileActions">
           {step > 0 && (
             <button type="button" disabled={busy} onClick={() => go(step - 1)}>
@@ -427,6 +554,7 @@ export function Profile({
       </form>
       <Bridge />
       {s && <Requests />}
+      <PrivacyPanel />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { stats } from "./health";
+import { User } from "../../server/src/models/User.js";
 import { Router, type RequestHandler } from "express";
 import { db, access, ApiError, handle, Req, text, line, oid } from "./db";
 import { z } from "zod";
@@ -121,7 +122,9 @@ office.get(
                   timezone: "Asia/Tehran",
                 },
               },
-              income: { $sum: "$amount" },
+              income: {
+                $sum: { $subtract: ["$amount", { $ifNull: ["$refund.paid", 0] }] },
+              },
               share: { $sum: "$payout" },
             },
           },
@@ -211,10 +214,15 @@ service.post(
   "/request",
   handle(async (req: Req, res) => {
     const student = req.user!.id,
-      { coach } = await access(student, student, "student");
+      coach = (await db("cases").findOne({ student }))?.coach || "";
     const data = z
       .object({
-        kind: z.enum(["تغییر مشاور", "انصراف", "حذف اطلاعات"]),
+        kind: z.enum([
+          "تغییر مشاور",
+          "انصراف",
+          "اصلاح اطلاعات",
+          "حذف اطلاعات",
+        ]),
         reason: text.min(1),
       })
       .parse(req.body);
@@ -244,6 +252,92 @@ service.get(
         .toArray(),
     ),
   ),
+);
+service.get(
+  "/privacy",
+  handle(async (req: Req, res) => {
+    const uid = req.user!.id;
+    const [user, record] = await Promise.all([
+      User.findById(uid).select("marketingOptIn"),
+      db("cases").findOne({ student: uid }, { projection: { ai: 1 } }),
+    ]);
+    res.json({
+      marketing: !!user?.marketingOptIn,
+      ai: !!record?.ai,
+      external: process.env.CONSULT_EXTERNAL_AI === "true",
+    });
+  }),
+);
+service.post(
+  "/privacy",
+  handle(async (req: Req, res) => {
+    const uid = req.user!.id;
+    const { marketing, ai } = z
+      .object({
+        marketing: z.boolean().optional(),
+        // Consent is given beside the assistant. Here it can only be withdrawn.
+        ai: z.literal(false).optional(),
+      })
+      .strict()
+      .parse(req.body);
+    if (marketing !== undefined)
+      await User.updateOne({ _id: uid }, { $set: { marketingOptIn: marketing } });
+    if (ai === false)
+      await db("cases").updateOne({ student: uid }, { $set: { ai: false } });
+    res.json({ ok: true });
+  }),
+);
+/** The student's own copy. Private notes of the coach are not included. */
+service.get(
+  "/export",
+  handle(async (req: Req, res) => {
+    const student = req.user!.id;
+    const hide = { _id: 0, coach: 0, slot: 0 };
+    const [user, record, orders, reports, results, tickets, messages] =
+      await Promise.all([
+        User.findById(student).select("name email createdAt marketingOptIn"),
+        db("cases").findOne({ student }, { projection: hide }),
+        db("orders")
+          .find(
+            { student },
+            {
+              projection: {
+                at: 1,
+                paidAt: 1,
+                until: 1,
+                tier: 1,
+                amount: 1,
+                paid: 1,
+                contract: 1,
+                terms: 1,
+                refund: 1,
+              },
+            },
+          )
+          .toArray(),
+        db("reports").find({ student }, { projection: hide }).toArray(),
+        db("results").find({ student }, { projection: hide }).toArray(),
+        db("tickets").find({ student }, { projection: hide }).toArray(),
+        db("events")
+          .find(
+            { student, author: student },
+            { projection: { _id: 0, at: 1, kind: 1, body: 1 } },
+          )
+          .toArray(),
+      ]);
+    for (const o of orders) if (o.refund) delete o.refund.by;
+    for (const t of tickets) delete t.by;
+    res.json({
+      at: new Date(),
+      user,
+      profile: record,
+      orders,
+      reports,
+      results,
+      requests: tickets,
+      messages,
+    });
+  }),
 );
 service.post(
   "/settlement",

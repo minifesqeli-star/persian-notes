@@ -79,6 +79,17 @@ export function Library({
             </small>
           )}
           <Field name="title" label="عنوان" />
+          <label>
+            حقوق محتوا
+            <select name="rights" required defaultValue="">
+              <option value="" disabled>
+                انتخاب کن
+              </option>
+              <option>تألیفی سمپا</option>
+              <option>دارای مجوز یا قرارداد</option>
+              {mode !== "آزمون" && <option>فقط ارجاع</option>}
+            </select>
+          </label>
           {mode !== "آزمون" && (
             <details>
               <summary>مشخصات مشترک مباحث</summary>

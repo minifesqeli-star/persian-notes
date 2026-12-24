@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handle, ApiError, db } from "./db";
+import { closePending, confirmPaid } from "./orders";
 export const direct = () => !!process.env.CONSULT_ZARIN_MERCHANT;
 const host = () =>
   process.env.CONSULT_ZARIN_SANDBOX === "true"
@@ -23,8 +24,11 @@ async function post(action: string, data: object) {
       redirect: "error",
     },
   );
-  if (!r.ok) throw new ApiError(502, "ارتباط با درگاه برقرار نشد.");
-  return (await r.json()).data;
+  const body = await r.json().catch(() => null);
+  // Rejections arrive as an error code, sometimes with a non-2xx status.
+  if (typeof body?.errors?.code === "number") return { code: body.errors.code };
+  if (!r.ok || !body) throw new ApiError(502, "ارتباط با درگاه برقرار نشد.");
+  return body.data;
 }
 export async function begin(number: string, amount: number) {
   const result = await post("request", {
@@ -47,32 +51,61 @@ export async function begin(number: string, amount: number) {
     a
   );
 }
-export const verify = handle(async (req, res) => {
-  if (!direct() || req.query.Status !== "OK")
-    return res.redirect("/?payment=cancelled");
-  const number = z.string().uuid().parse(req.query.order),
-    a = authority.parse(req.query.Authority);
-  const order = await db("orders").findOne({ number, authority: a });
-  if (!order) throw new ApiError(404, "سفارش یافت نشد");
-  if (!order.paid) {
-    const result = await post("verify", {
-      authority: a,
+/** Asks the provider. Anything it does not state clearly stays pending. */
+export async function check(order: {
+  number: string;
+  authority?: string;
+  amount: number;
+}): Promise<"paid" | "failed" | "pending"> {
+  if (!direct() || !order.authority) return "pending";
+  const filter = { number: order.number, authority: order.authority };
+  let result;
+  try {
+    result = await post("verify", {
+      authority: order.authority,
       amount: order.amount * 10,
     });
-    if (![100, 101].includes(result?.code) || !result.ref_id)
-      throw new ApiError(409, "درگاه پرداخت را تأیید نکرد.");
-    await db("orders").updateOne(
-      { number, authority: a, paid: false },
-      {
-        $set: {
-          paid: true,
-          ref: "zp_" + result.ref_id,
-          at: new Date(),
-          until: new Date(Date.now() + order.days * 86400000),
-        },
-        $unset: { checkoutStudent: "" },
-      },
-    );
+  } catch {
+    return "pending";
   }
-  res.redirect("/?payment=verified");
+  if ([100, 101].includes(result?.code) && result.ref_id) {
+    await confirmPaid(filter, "zp_" + result.ref_id);
+    return "paid";
+  }
+  // -51 is the provider's explicit "payment was not successful".
+  if (result?.code === -51) {
+    await closePending(filter, "failed");
+    return "failed";
+  }
+  return "pending";
+}
+export const verify = handle(async (req, res) => {
+  if (!direct()) return res.redirect("/?payment=cancelled");
+  const number = z.string().uuid().safeParse(req.query.order),
+    a = authority.safeParse(req.query.Authority);
+  if (!number.success || !a.success) return res.redirect("/?payment=cancelled");
+  const order = await db("orders").findOne({
+    number: number.data,
+    authority: a.data,
+  });
+  if (req.query.Status !== "OK") {
+    // The return address is not proof. Only the provider's answer can fail an
+    // order, while a cancelled visit just stays open for a later check.
+    if (order && !order.paid) {
+      await db("orders").updateOne(
+        { _id: order._id, paid: false },
+        { $set: { returnedAt: new Date() } },
+      );
+    }
+    return res.redirect("/?payment=cancelled");
+  }
+  if (!order) throw new ApiError(404, "سفارش یافت نشد");
+  const state = order.paid
+    ? "paid"
+    : await check({
+        number: order.number,
+        authority: order.authority,
+        amount: order.amount,
+      });
+  res.redirect("/?payment=" + (state === "paid" ? "verified" : state));
 });

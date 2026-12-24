@@ -17,6 +17,8 @@ const FinanceHub = lazy(() =>
   import("./FinanceHub").then(({ FinanceHub }) => ({ default: FinanceHub })),
 );
 import { Office } from "./Office";
+import { RefundDesk, SupportDesk } from "./Purchase";
+import { orderState as phase, tracks } from "../purchase";
 import { Library } from "./Exams";
 import { Student, Coach } from "./types";
 import {
@@ -180,15 +182,19 @@ function Console({
     student = new Map(cases.map((s) => [s.student, s]));
   const who = (id: string) => coach.get(id)?.name || "بدون مشاور";
   const count = (c: Coach) => cases.filter((s) => s.coach === c.uid).length;
+  const running = (s: Student) =>
+    orders.some((o) => o.student === s.student && phase(o) === "active");
   const state = (s: Student) =>
     s.closed
       ? "بایگانی"
       : !s.coach
         ? "بدون مشاور"
         : coach.get(s.coach)?.active
-          ? "تخصیص‌یافته"
+          ? running(s)
+            ? "تخصیص‌یافته"
+            : "بدون دورهٔ فعال"
           : "نیازمند پیگیری";
-  const intake = cases.filter((s) => !s.closed && state(s) !== "تخصیص‌یافته");
+  const intake = cases.filter((s) => !s.closed && !["تخصیص‌یافته", "بدون دورهٔ فعال"].includes(state(s)));
   const free = (c: Coach) =>
     c.active ? Math.max(0, c.capacity - count(c)) : 0;
   const enabled = coaches.filter((c) => c.active);
@@ -296,7 +302,14 @@ function Console({
           <span>
             {active
               ? tiers[active.tier] + " تا " + date(active.until!)
-              : "بدون اشتراک فعال"}
+              : orders.some(
+                    (o) => o.student === s.student && phase(o) === "waiting",
+                  )
+                ? "پرداخت‌شده، منتظر مشاور"
+                : lastExpiry.has(s.student)
+                  ? "پایان‌یافته " +
+                    date(new Date(lastExpiry.get(s.student)!).toISOString())
+                  : "بدون خرید"}
           </span>
           <span
             className={"chip " + (state(s) === "تخصیص‌یافته" ? "ok" : "warn")}
@@ -313,6 +326,7 @@ function Console({
       ? [
           "بدون مشاور",
           "تخصیص‌یافته",
+          "بدون دورهٔ فعال",
           "نیازمند پیگیری",
           "نزدیک تمدید",
           "بایگانی",
@@ -371,6 +385,7 @@ function Console({
           );
         })}
       </div>
+      {tab === 0 && <SupportDesk />}
       {tab !== 0 && tab !== 3 && <Office data={data} tab={tab} />}
       {tab === 3 ? (
         <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
@@ -736,6 +751,9 @@ function Console({
                 active: !!v.active,
                 limited: !!v.limited,
                 commission: v.commission ? +v.commission : null,
+                publicName: v.publicName,
+                fields: tracks.filter((t) => v["field-" + t]),
+                published: !!v.published,
               })
             }
           >
@@ -759,6 +777,34 @@ function Console({
               label="درصد سهم اختصاصی (خالی برای تعرفهٔ عادی)"
               value={action.c?.commission ?? ""}
             />
+            <Field
+              name="publicName"
+              optional
+              max={80}
+              label="نام و نام خانوادگی برای نمایش در سایت"
+              value={action.c?.publicName || ""}
+            />
+            <fieldset>
+              <legend>رشته‌های مجاز</legend>
+              {tracks.map((t) => (
+                <label className="row" key={t}>
+                  <input
+                    type="checkbox"
+                    name={"field-" + t}
+                    defaultChecked={action.c?.fields?.includes(t)}
+                  />
+                  {t}
+                </label>
+              ))}
+            </fieldset>
+            <label className="row">
+              <input
+                type="checkbox"
+                name="published"
+                defaultChecked={action.c?.published}
+              />
+              نام، سابقه و رضایت انتشار بررسی شده؛ در سایت و ظرفیت فروش بیاید
+            </label>
             <Field name="bio" label="معرفی عمومی" value={action.c?.bio} />
             <Field
               name="capacity"
@@ -772,7 +818,7 @@ function Console({
                 name="active"
                 defaultChecked={action.c?.active ?? true}
               />
-              فعال و قابل نمایش در سایت
+              حساب فعال
             </label>
           </Form>
           {action.c && (
@@ -852,6 +898,11 @@ function Console({
             <small>تاریخ درخواست تسویه {date(action.o.requested)}</small>
           )}
           {action.o.paid && <Invoice order={action.o} />}
+          {action.o.field && <small>رشته {action.o.field}</small>}
+          <RefundDesk
+            order={action.o}
+            save={(v) => save("finance/refund", v)}
+          />
           {action.o.ref && <small>کد پیگیری {action.o.ref}</small>}
           {action.o.paid && action.o.payout > 0 && !action.o.settled ? (
             <Form

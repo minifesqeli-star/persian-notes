@@ -268,6 +268,7 @@ export function Requests() {
           <select name="kind">
             <option>تغییر مشاور</option>
             <option>انصراف</option>
+            <option>اصلاح اطلاعات</option>
             <option>حذف اطلاعات</option>
           </select>
         </label>
