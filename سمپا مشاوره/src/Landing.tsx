@@ -2,118 +2,199 @@ import { useEffect, useState } from "react";
 import {
   ArrowLeftIcon,
   HamburgerMenuIcon,
+  HomeSmileIcon,
   CalendarIcon,
+  CalendarDateIcon,
   ChatSquareIcon,
-  GraphUpIcon,
+  CheckIcon,
+  CheckReadIcon,
   CheckCircleIcon,
+  ClockCircleIcon,
+  FireIcon,
+  ChartSquareIcon,
+  DownloadIcon,
+  AltArrowDownIcon,
+  ListCheckIcon,
+  TargetIcon,
+  BellIcon,
   StarsIcon,
   Book2Icon,
-  ClockCircleIcon,
-  ClipboardCheckIcon,
   CompassIcon,
   DocumentTextIcon,
   LightbulbIcon,
   MedalStarIcon,
   QuestionCircleIcon,
   RocketIcon,
-  ChartSquareIcon,
   ShieldCheckIcon,
   BoltIcon,
   DiplomaIcon,
+  MicrophoneIcon,
+  PaperclipIcon,
+  ClipboardCheckIcon,
+  GraphUpIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api, fa } from "./ui";
 import { useTitle } from "./Experience";
 import AuthPage from "./AuthPage";
 import { useDisclosure } from "./Navigation";
-
-const tools = [
-  [
-    CalendarIcon,
-    "برنامهٔ شخصی هفتگی",
-    "ساعت کلاس، زمان استراحت و هدفت رو کنار هم می‌ذاریم تا برنامه‌ات واقع‌بینانه و قابل اجرا باشه.",
-    "برنامه‌ریزی",
-  ],
-  [
-    ChatSquareIcon,
-    "پیگیری روزانه",
-    "زمان مطالعه و تعداد تست‌هات رو ثبت کن. مشاورت گزارش رو می‌بینه و هر روز باهات در ارتباطه.",
-    "پیگیری",
-  ],
-  [
-    GraphUpIcon,
-    "تحلیل آزمون",
-    "با بررسی پاسخ‌ها و مبحث‌های هر آزمون، برای مرور و تمرین هفتهٔ بعد تصمیم درست بگیر.",
-    "تحلیل",
-  ],
-  [
-    StarsIcon,
-    "آزمون‌های آمادگی",
-    "در طرح پیشنهادی همراه نزدیک، برگزاری آزمون به وضعیت مجوز و آماده شدن سؤال‌های مجاز بستگی داره.",
-    "ارزیابی",
-  ],
-  [
-    Book2Icon,
-    "مرور و جمع‌بندی",
-    "برای هر مبحث، زمان مرور مشخص می‌کنیم تا مطالب مهم قبل از آزمون از ذهنت نرن.",
-    "مرور",
-  ],
-  [
-    ChartSquareIcon,
-    "گزارش پیشرفت",
-    "روند مطالعه، درصد اجرای برنامه و رشدت رو در یک نگاه ببین و هدف هفتهٔ بعد رو مشخص کن.",
-    "گزارش",
-  ],
-] as const;
-
-const steps = [
-  [
-    "درخواستت رو ثبت کن",
-    "پایه، رشته، هدف و زمان‌هایی که می‌تونی درس بخونی رو در فرم کوتاه درخواست بنویس.",
-  ],
-  [
-    "مشاورت رو بشناس",
-    "مشاور مناسب پایه و رشته‌ات درخواستت رو بررسی می‌کنه و برای هدف‌گذاری باهات صحبت می‌کنه.",
-  ],
-  [
-    "برنامهٔ اختصاصی بگیر",
-    "بر اساس ساعت‌های آزاد، وضعیت درسی و آزمون‌های پیش‌رو، برنامهٔ هفتگی شخصی‌ات آماده می‌شه.",
-  ],
-  [
-    "پیگیری کن و اصلاح کن",
-    "هر روز گزارش بده، هر آزمون رو تحلیل کن و هفته‌به‌هفته مسیرت رو دقیق‌تر کن.",
-  ],
-] as const;
-
-const weekRows: [string, string, string, string][] = [
-  ["شنبه", "۱۶:۰۰ تا ۱۸:۰۰", "زیست‌شناسی", "فصل ۵ • ۲۰ تست"],
-  ["یک‌شنبه", "۰۸:۰۰ تا ۱۰:۰۰", "شیمی", "استوکیومتری • ۱۵ تست"],
-  ["دوشنبه", "۱۶:۰۰ تا ۱۸:۰۰", "ریاضی", "توابع • ۲۰ تست"],
-  ["سه‌شنبه", "۱۰:۰۰ تا ۱۲:۰۰", "فیزیک", "دینامیک • ۱۵ تست"],
-  ["چهارشنبه", "۱۶:۰۰ تا ۱۷:۳۰", "مرور و جمع‌بندی", "اشتباه‌های هفته"],
-];
-
-const examRows: [string, number][] = [
-  ["زیست‌شناسی", 76],
-  ["شیمی", 64],
-  ["ریاضی", 58],
-  ["فیزیک", 66],
-];
-
-const reportRows: [string, number][] = [
-  ["اجرای برنامه", 86],
-  ["ساعت مطالعه", 72],
-  ["تست هفته", 64],
-];
-
 import { posts, faqs, paths, plans } from "./publicContent";
-type Tab = "week" | "exam" | "report";
-const tabs: [Tab, string][] = [
+import { CheckoutModal } from "./CheckoutModal";
+
+type DeskTab = "خانه" | "برنامه" | "گفت‌وگو" | "آزمون";
+type ShowcaseTab = "week" | "exam" | "report";
+type AuthMode = "" | "login" | "signup";
+
+interface SampleStep {
+  key: string;
+  subject: string;
+  topic: string;
+  range: string;
+  tests: number;
+  minutes: number;
+  note: string;
+  defaultDone: boolean;
+}
+
+const sampleSteps: SampleStep[] = [
+  {
+    key: "bio",
+    subject: "زیست‌شناسی",
+    topic: "فصل ۵ • تنظیم عصبی",
+    range: "۰۸:۰۰ تا ۱۰:۰۰",
+    tests: 20,
+    minutes: 120,
+    note: "مطالعهٔ متن کتاب درسی و حل ۲۰ تست آموزشی بدون محدودیت زمان.",
+    defaultDone: true,
+  },
+  {
+    key: "chem",
+    subject: "شیمی",
+    topic: "استوکیومتری و مسائل حجمی",
+    range: "۱۰:۳۰ تا ۱۲:۰۰",
+    tests: 15,
+    minutes: 90,
+    note: "مرور فرمول‌های تبدیل واحد و ثبت خطاهای محاسباتی در دفتر مرور.",
+    defaultDone: true,
+  },
+  {
+    key: "math",
+    subject: "ریاضی",
+    topic: "تابع و معادلات مثلثاتی",
+    range: "۱۶:۰۰ تا ۱۸:۰۰",
+    tests: 20,
+    minutes: 120,
+    note: "۲۰ تست زمان‌دار و علامت‌زدن سؤال‌های نیازمند بررسی مشاور.",
+    defaultDone: false,
+  },
+];
+
+const weekData = [
+  [
+    { day: "22", month: "آذر", name: "شنبه", today: true, minutes: 180, summary: "زیست‌شناسی، شیمی", done: 2, total: 3 },
+    { day: "23", month: "آذر", name: "یک‌شنبه", today: false, minutes: 210, summary: "ریاضی، فیزیک", done: 0, total: 3 },
+    { day: "24", month: "آذر", name: "دوشنبه", today: false, minutes: 150, summary: "زیست‌شناسی، مرور خطا", done: 0, total: 2 },
+    { day: "25", month: "آذر", name: "سه‌شنبه", today: false, minutes: 180, summary: "شیمی، ریاضی", done: 0, total: 3 },
+    { day: "26", month: "آذر", name: "چهارشنبه", today: false, minutes: 120, summary: "جمع‌بندی و تست زمان‌دار", done: 0, total: 2 },
+  ],
+  [
+    { day: "29", month: "آذر", name: "شنبه", today: false, minutes: 195, summary: "فیزیک، زیست‌شناسی", done: 0, total: 3 },
+    { day: "30", month: "آذر", name: "یک‌شنبه", today: false, minutes: 165, summary: "شیمی، ریاضی", done: 0, total: 3 },
+    { day: "01", month: "دی", name: "دوشنبه", today: false, minutes: 180, summary: "آزمون آمادگی مبحثی", done: 0, total: 2 },
+    { day: "02", month: "دی", name: "سه‌شنبه", today: false, minutes: 150, summary: "تحلیل آزمون و اصلاح برنامه", done: 0, total: 2 },
+  ],
+];
+
+const heatLevels = [
+  0.14, 0.45, 0.72, 0.55, 0.9, 0.68, 0.25, 0.85, 0.95, 0.62,
+  0.38, 0.78, 0.5, 0.16, 0.88, 0.7, 0.92, 0.44, 0.6, 0.84,
+  0.96, 0.52, 0.76, 0.3, 0.8, 0.94, 0.66, 0.86, 0.48, 1.0,
+];
+
+const examRows: [string, number, string][] = [
+  ["زیست‌شناسی", 76, "۳۴ تست • ۲۶ درست"],
+  ["فیزیک", 66, "۲۵ تست • ۱۷ درست"],
+  ["شیمی", 64, "۳۰ تست • ۲۰ درست"],
+  ["ریاضی", 58, "۲۵ تست • ۱۵ درست"],
+];
+
+const progressSubjects = [
+  { name: "زیست‌شناسی", pct: 86, actual: 300, planned: 350, tests: 90, acc: 82 },
+  { name: "شیمی", pct: 75, actual: 225, planned: 300, tests: 75, acc: 76 },
+  { name: "ریاضی", pct: 67, actual: 200, planned: 300, tests: 65, acc: 71 },
+  { name: "فیزیک", pct: 67, actual: 180, planned: 270, tests: 55, acc: 74 },
+];
+
+const deskTabs: Array<{ id: DeskTab; icon: typeof HomeSmileIcon; sub: string }> = [
+  { id: "خانه", icon: HomeSmileIcon, sub: "مسیر امروز" },
+  { id: "برنامه", icon: CalendarIcon, sub: "نمای هفتگی" },
+  { id: "گفت‌وگو", icon: ChatSquareIcon, sub: "با مشاور" },
+  { id: "آزمون", icon: StarsIcon, sub: "تحلیل درصد" },
+];
+
+const showcaseTabs: [ShowcaseTab, string][] = [
   ["week", "برنامهٔ هفتگی"],
-  ["exam", "تحلیل آزمون"],
+  ["exam", "کارنامه و آزمون"],
   ["report", "گزارش مطالعه"],
 ];
 
-type AuthMode = "" | "login" | "signup";
+const navLinks = [
+  ["plans", "طرح‌ها"],
+  ["services", "امکانات"],
+  ["preview", "پنل دانش‌آموز"],
+  ["how", "مسیر مشاوره"],
+  ["coaches", "مشاورها"],
+  ["faq", "سوال‌ها"],
+] as const;
+
+const steps = [
+  ["درخواستت رو ثبت کن", "پایه، رشته، هدف و ساعت‌های آزادت رو توی فرم کوتاه درخواست وارد کن."],
+  ["مشاور اختصاصیت رو بشناس", "مشاور متناسب با رشته و پایه‌ات، درخواست رو بررسی و هدف‌گذاری رو شروع می‌کنه."],
+  ["برنامهٔ هفتگی واقعی بگیر", "ساعت مدرسه، کلاس و استراحت لحاظ می‌شه تا برنامه واقعاً قابل اجرا باشه."],
+  ["پیگیری روزانه و اصلاح مسیر", "گزارش مطالعه و تحلیل آزمون، مسیر هفتهٔ بعد رو دقیق‌تر و مطمئن‌تر می‌کنه."],
+] as const;
+
+const outcomes = [
+  ["همان محیط واقعی پنل", "همین نمایی که این‌جا می‌بینی، دقیقاً ساختار واقعی پنل دانش‌آموز پس از ورود است."],
+  ["تصمیم بر اساس دادهٔ واقعی", "درصدها، تداوم مطالعه و خطاهای پرتکرار کنار هم قرار می‌گیرند تا هفتهٔ بعد دقیق‌تر شود."],
+  ["همراهی انسانی مشاور", "ساختار دقیق پنل در خدمت گفت‌وگوی واقعی تو و مشاور اختصاصی‌ات است."],
+] as const;
+
+function CompletionRing({
+  done,
+  count,
+  label,
+  cover = false,
+}: {
+  done: number;
+  count: number;
+  label: string;
+  cover?: boolean;
+}) {
+  const percent = count ? Math.round((done * 100) / count) : 0;
+  return (
+    <div
+      className={"sp-w-ring" + (cover ? " is-cover" : "")}
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={percent}
+      aria-valuetext={fa(done) + " از " + fa(count)}
+    >
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" />
+        <circle
+          cx="32"
+          cy="32"
+          r="28"
+          pathLength="100"
+          strokeDasharray="100"
+          strokeDashoffset={100 - percent}
+        />
+      </svg>
+      <b>{fa(percent)}٪</b>
+    </div>
+  );
+}
+
 const authFromHash = (): AuthMode =>
   typeof location === "undefined"
     ? ""
@@ -123,39 +204,42 @@ const authFromHash = (): AuthMode =>
         ? "login"
         : "";
 
-const sections = [
-  ["services", "خدمات"],
-  ["how", "مسیر مشاوره"],
-  ["preview", "پنل دانش‌آموز"],
-  ["coaches", "انتخاب مشاور"],
-  ["plans", "طرح‌ها"],
-  ["faq", "سوال‌ها"],
-];
 export function Landing() {
   const [menu, toggle] = useState(false);
+  const [motionReady, setMotionReady] = useState(false);
   const [offers, setOffers] = useState<
     { tier: string; amount: number; days: number; firstMonth?: number | null }[]
   >([]);
-  useEffect(() => {
-    api("offers")
-      .then(setOffers)
-      .catch(() => setOffers([]));
-  }, []);
   const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(typeof window !== "undefined");
-  const links = sections.map(([key, text]) => (
-    <a key={key} href={"#" + key} onClick={() => toggle(false)}>
-      {text}
-      <ArrowLeftIcon aria-hidden="true" />
-    </a>
-  ));
+  const [deskTab, setDeskTab] = useState<DeskTab>("خانه");
+  const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(sampleSteps.map((s) => [s.key, s.defaultDone])),
+  );
+  const [openStep, setOpenStep] = useState<string>("math");
+  const [hideDone, setHideDone] = useState(false);
+  const [heroWeek, setHeroWeek] = useState<0 | 1>(0);
+  const [pickedDay, setPickedDay] = useState(0);
+  const [tab, setTab] = useState<ShowcaseTab>("week");
+  const [showcaseWeek, setShowcaseWeek] = useState<0 | 1>(0);
+  const [auth, setAuth] = useState<AuthMode>(() => authFromHash());
+  const [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>([]);
+  const [unavailable, fail] = useState(false);
+  const [checkoutTier, setCheckoutTier] = useState<"base" | "smart" | "all" | null>(null);
   const disclosure = useDisclosure(menu, () => toggle(false));
-  const [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
-    [tab, setTab] = useState<Tab>("week"),
-    [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>(
-      [],
-    ),
-    [unavailable, fail] = useState(false);
+
+  const doneCount = sampleSteps.filter((s) => doneMap[s.key]).length;
+  const totalMinutes = sampleSteps
+    .filter((s) => doneMap[s.key])
+    .reduce((sum, s) => sum + s.minutes, 0);
+  const doneTests = sampleSteps
+    .filter((s) => doneMap[s.key])
+    .reduce((sum, s) => sum + s.tests, 0);
+  const leftTests = sampleSteps
+    .filter((s) => !doneMap[s.key])
+    .reduce((sum, s) => sum + s.tests, 0);
+  const visibleSteps = sampleSteps.filter((s) => !(hideDone && doneMap[s.key] && doneCount < sampleSteps.length));
+
   useTitle(
     auth === "login"
       ? "ورود"
@@ -163,6 +247,41 @@ export function Landing() {
         ? "ثبت‌نام"
         : "مشاوره و برنامه‌ریزی کنکور",
   );
+
+  useEffect(() => {
+    setMotionReady(true);
+    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (!els.length || typeof IntersectionObserver === "undefined") {
+      els.forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add("is-in");
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { threshold: 0.02, rootMargin: "0px 0px 80px 0px" },
+    );
+    els.forEach((el) => {
+      if (el.getBoundingClientRect().top < window.innerHeight + 80) {
+        el.classList.add("is-in");
+      } else {
+        io.observe(el);
+      }
+    });
+    return () => io.disconnect();
+  }, [auth, coaches.length, loading]);
+
+  useEffect(() => {
+    api("offers")
+      .then(setOffers)
+      .catch(() => setOffers([]));
+  }, []);
+
   useEffect(() => {
     const sync = () => setAuth(authFromHash());
     window.addEventListener("hashchange", sync);
@@ -172,6 +291,7 @@ export function Landing() {
       window.removeEventListener("popstate", sync);
     };
   }, []);
+
   const showAuth = (mode: "login" | "signup") => {
     toggle(false);
     setAuth(mode);
@@ -190,6 +310,7 @@ export function Landing() {
     history.pushState(null, "", location.pathname + location.search);
     window.scrollTo(0, 0);
   };
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -214,624 +335,1213 @@ export function Landing() {
       active = false;
     };
   }, [attempt]);
+
   const go = () => showAuth("signup");
-  if (auth)
-    return (
-      <AuthPage
-        key={auth}
-        mode={auth}
-        onSwitch={switchAuth}
-        onHome={closeAuth}
-      />
-    );
+
+  if (auth) {
+    return <AuthPage key={auth} mode={auth} onSwitch={switchAuth} onHome={closeAuth} />;
+  }
+
   return (
-    <div className="landing">
-      <header id="site-header" className="lp-header">
-        <div className="wrap lp-header-in">
+    <div className={"sp-root" + (motionReady ? " sp-motion" : "")}>
+      {/* ── Sticky Header ── */}
+      <header id="site-header" className="sp-header">
+        <div className="sp-container sp-header-inner">
           <Brand />
-          <nav aria-label="منوی اصلی">{links} </nav>
-          <div className="row">
+          <nav className="sp-nav" aria-label="منوی اصلی">
+            {navLinks.map(([key, label]) => (
+              <a key={key} href={"#" + key}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="sp-header-actions">
             <Theme />
+            <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
+              شروع کنید
+            </button>
             <button
               type="button"
-              className="menuOpen icon"
+              className="sp-menu-btn"
               aria-label="منوی اصلی"
               {...disclosure.button}
               onClick={() => toggle(!menu)}
             >
               <HamburgerMenuIcon />
             </button>
-            {menu && (
-              <div
-                {...disclosure.panel}
-                className="sectionLinks siteLinks"
-                role="navigation"
-                aria-label="منوی اصلی"
-              >
-                {links}
-                <a href="/guides.html">
-                  مجلهٔ سمپا <ArrowLeftIcon />
-                </a>
-                <a href="/about.html">
-                  پشتیبانی <ArrowLeftIcon />
-                </a>
-                <button type="button" className="primary" onClick={go}>
-                  درخواست مشاوره <ArrowLeftIcon />
-                </button>
-              </div>
-            )}
-            <button className="ink" onClick={() => showAuth("login")}>
-              ورود و ثبت‌نام
-            </button>
           </div>
         </div>
       </header>
-      <main className="wrap" id="content" tabIndex={-1}>
-        <section className="hero lp-hero">
-          <article>
-            <span className="kicker">
-              <StarsIcon />
-              مشاوره و برنامه‌ریزی کنکور
-            </span>
-            <h1>
-              هر روز یک قدم
-              <br />
-              نزدیک‌تر به <em>هدفت</em>
-            </h1>
-            <p>
-              با مشاور اختصاصی سمپا، برنامهٔ درسی خودت رو بساز، پیشرفتت رو ببین و
-              از هر آزمون برای قدم بعدی کمک بگیر. از پایه تا روز کنکور، مسیرت
-              روشن و منظم می‌مونه.
-            </p>
-            <div className="lp-price-strip" aria-label="طرح‌های مشاوره">
-              {plans.map((plan, i) => {
-                const offer = offers.find(
-                  (o) => o.tier === ["base", "smart", "all"][i],
-                );
-                return (
-                  <a key={plan.name} href="#plans">
-                    <b>{plan.name}</b>
-                    <span>
-                      {offer
-                        ? fa(offer.firstMonth ?? offer.amount) +
-                          " تومان" +
-                          (offer.firstMonth ? " ماه اول" : "")
-                        : "قیمت اعلام نشده"}
-                    </span>
+
+      {menu && (
+        <>
+          <div className="sp-drawer-backdrop" aria-hidden="true" onClick={() => toggle(false)} />
+          <div {...disclosure.panel} className="sp-drawer" role="navigation" aria-label="منوی موبایل">
+            {navLinks.map(([key, label]) => (
+              <a key={key} href={"#" + key} onClick={() => toggle(false)}>
+                {label}
+                <ArrowLeftIcon aria-hidden="true" />
+              </a>
+            ))}
+            <a href="/guides.html" onClick={() => toggle(false)}>
+              مجلهٔ سمپا
+              <ArrowLeftIcon aria-hidden="true" />
+            </a>
+            <a href="/about.html" onClick={() => toggle(false)}>
+              پشتیبانی
+              <ArrowLeftIcon aria-hidden="true" />
+            </a>
+            <div className="sp-drawer-ctas">
+              <a className="sp-btn sp-btn-secondary sp-btn-sm" href="#plans" onClick={() => toggle(false)}>
+                طرح‌ها
+              </a>
+              <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
+                ثبت‌نام
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      <main id="content" tabIndex={-1}>
+        {/* ── Hero + 1:1 Real Student Dashboard Replica ── */}
+        <section className="sp-hero">
+          <div className="sp-hero-dots" aria-hidden="true" />
+          <div className="sp-hero-container">
+            <div className="sp-hero-grid">
+              <div className="sp-hero-copy">
+                <span className="sp-hero-eyebrow">
+                  <StarsIcon />
+                  مشاوره و برنامه‌ریزی کنکور
+                </span>
+                <h1>
+                  برنامه، تحلیل، پیشرفت.
+                  <br />
+                  یک <span className="sp-hero-mark">مسیر واقعی</span> تا کنکور.
+                </h1>
+                <div className="sp-hero-ctas">
+                  <a className="sp-btn sp-btn-primary" href="#plans">
+                    شروع مشاوره و انتخاب طرح
+                    <ArrowLeftIcon />
                   </a>
+                </div>
+              </div>
+
+              {/* ── Real Desk.tsx Interactive Replica ── */}
+              <div className="sp-desk-stage">
+                <img
+                  className="sp-mascot-perch"
+                  src="/mascot.webp"
+                  alt="ماسکات رسمی سمپا"
+                  width="720"
+                  height="460"
+                />
+                <div className="sp-desk-halo">
+                <div className="sp-desk-frame" aria-label="نمای تعاملی واقعی پنل دانش‌آموز سمپا">
+                  {/* Real Desk header */}
+                  <div className="sp-desk-header">
+                    <div className="sp-desk-brand">
+                      <Brand />
+                      <span>{deskTab}</span>
+                      <small className="sp-desk-live">
+                        <i aria-hidden="true" />
+                        نمونهٔ زنده
+                      </small>
+                    </div>
+                  <div className="sp-desk-user">
+                    <span className="sp-desk-bell" aria-hidden="true">
+                      <BellIcon />
+                    </span>
+                    <div className="sp-desk-acct">
+                      <span className="sp-desk-acct-av">س</span>
+                      <div>
+                        <b>سارا رضایی (نمونه)</b>
+                        <small>دانش‌آموز</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Real Desk body: aside + main */}
+                <div className="sp-desk-body">
+                  <aside className="sp-desk-aside" aria-label="منوی پنل نمونه">
+                    <small className="sp-desk-aside-label">پنل شخصی</small>
+                    {deskTabs.map(({ id, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={deskTab === id ? "active" : ""}
+                        aria-current={deskTab === id ? "page" : undefined}
+                        onClick={() => setDeskTab(id)}
+                      >
+                        <Icon />
+                        {id}
+                      </button>
+                    ))}
+                  </aside>
+
+                  <div className="sp-desk-main sp-pane-anim" key={deskTab}>
+                    {deskTab === "خانه" && (
+                      <>
+                        {/* Real Highlights / studyStats */}
+                        <div className="sp-w-studystats">
+                          <div className="sp-w-sstat">
+                            <span className="sp-w-sstat-ico"><ClockCircleIcon /></span>
+                            <span>
+                              <b>{fa(Math.floor(totalMinutes / 60))} س {fa(totalMinutes % 60)} د</b>
+                              <small>مطالعهٔ امروز</small>
+                            </span>
+                          </div>
+                          <div className="sp-w-sstat">
+                            <span className="sp-w-sstat-ico"><FireIcon /></span>
+                            <span>
+                              <b>۵ روز</b>
+                              <small>تداوم مطالعه</small>
+                            </span>
+                          </div>
+                          <div className="sp-w-sstat">
+                            <span className="sp-w-sstat-ico"><ChartSquareIcon /></span>
+                            <span>
+                              <b>{fa(Math.round((doneCount / sampleSteps.length) * 100))}٪</b>
+                              <small>اجرای برنامه</small>
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Real studentPlan studyHome (DailyTrack + PlanCover) */}
+                        <div className="sp-w-card">
+                          <div className="sp-w-cover">
+                            <div className="sp-w-cover-info">
+                              <span>
+                                <CalendarDateIcon />
+                                ۲۲ آذر تا ۲۸ آذر
+                              </span>
+                              <h3>برنامهٔ هفتهٔ جاری — دوازدهم تجربی</h3>
+                              <span>
+                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت امروز انجام شده
+                              </span>
+                            </div>
+                            <span className="sp-w-cover-btn" aria-hidden="true">
+                              <DownloadIcon />
+                              دریافت برنامه
+                            </span>
+                            <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت روز" cover />
+                          </div>
+
+                          <div className="sp-w-trackbody">
+                            <div className="sp-w-trackover">
+                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های امروز" />
+                              <div className="sp-w-tracktotals">
+                                <b>{fa(doneCount)} از {fa(sampleSteps.length)} فعالیت انجام شده</b>
+                                <div>
+                                  <span>
+                                    <ClockCircleIcon />
+                                    {fa(totalMinutes)} دقیقه مطالعه
+                                  </span>
+                                  <span>
+                                    <ListCheckIcon />
+                                    {fa(doneTests)} تست ثبت‌شده
+                                  </span>
+                                  {leftTests > 0 && (
+                                    <span>
+                                      <TargetIcon />
+                                      {fa(leftTests)} تست باقی‌مانده
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                className="sp-w-filter"
+                                aria-pressed={hideDone}
+                                onClick={() => setHideDone((v) => !v)}
+                              >
+                                {hideDone ? "نمایش همه" : "فقط ناتمام‌ها"}
+                              </button>
+                            </div>
+
+                            <ol className="sp-w-path" aria-label="فعالیت‌های روز نمونه">
+                              {visibleSteps.map((s, idx) => {
+                                const done = !!doneMap[s.key];
+                                const nextKey = sampleSteps.find((st) => !doneMap[st.key])?.key;
+                                const active = !done && s.key === nextKey;
+                                const state = done ? "done" : active ? "active" : "pending";
+                                const isOpen = openStep === s.key;
+                                return (
+                                  <li key={s.key} data-state={state}>
+                                    <button
+                                      type="button"
+                                      className="sp-w-step"
+                                      aria-expanded={isOpen}
+                                      onClick={() => setOpenStep(isOpen ? "" : s.key)}
+                                    >
+                                      <span className="sp-w-node" aria-hidden="true">
+                                        {done ? <CheckIcon /> : fa(idx + 1)}
+                                      </span>
+                                      <span className="sp-w-step-name">
+                                        <strong>{s.subject}</strong>
+                                        <span>{s.topic}</span>
+                                        <small>
+                                          {s.range} · {fa(s.tests)} تست
+                                        </small>
+                                      </span>
+                                      <span className="sp-w-state">
+                                        {done ? "انجام شد" : active ? "پیش رو" : "در انتظار"}
+                                      </span>
+                                      <AltArrowDownIcon className="sp-w-arrow" aria-hidden="true" />
+                                    </button>
+                                    {isOpen && (
+                                      <div className="sp-w-detail">
+                                        <span>{s.note}</span>
+                                        <button
+                                          type="button"
+                                          className={"sp-w-toggle-btn" + (done ? "" : " is-primary")}
+                                          onClick={() =>
+                                            setDoneMap((prev) => ({ ...prev, [s.key]: !prev[s.key] }))
+                                          }
+                                        >
+                                          {done ? "برگشت به ناتمام" : "ثبت به‌عنوان انجام‌شده"}
+                                        </button>
+                                      </div>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ol>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {deskTab === "برنامه" && (
+                      <div className="sp-w-card">
+                        <div className="sp-w-cover">
+                          <div className="sp-w-cover-info">
+                            <span><CalendarDateIcon />۲۲ آذر تا ۲ دی</span>
+                            <h3>نمای هفتگی برنامه</h3>
+                            <span>برای دیدن هر روز روی همان ردیف کلیک کن</span>
+                          </div>
+                          <CompletionRing done={doneCount} count={13} label="پیشرفت کل برنامه" cover />
+                        </div>
+                        <div className="sp-w-weekwrap">
+                          <div className="sp-w-weeks" role="group" aria-label="هفتهٔ برنامه">
+                            {[0, 1].map((w) => (
+                              <button
+                                key={w}
+                                type="button"
+                                aria-pressed={heroWeek === w}
+                                onClick={() => { setHeroWeek(w as 0 | 1); setPickedDay(0); }}
+                              >
+                                {w === 0 ? "هفتهٔ اول" : "هفتهٔ دوم"}
+                                <small>{w === 0 ? "۲۲ تا ۲۶ آذر" : "۲۹ آذر تا ۲ دی"}</small>
+                              </button>
+                            ))}
+                          </div>
+                          <div className="sp-w-weeklist">
+                            {weekData[heroWeek].map((d, i) => (
+                              <button
+                                key={d.day + d.month}
+                                type="button"
+                                className="sp-w-dayrow"
+                                aria-current={d.today ? "date" : undefined}
+                                aria-pressed={pickedDay === i}
+                                onClick={() => setPickedDay(i)}
+                              >
+                                <span className="sp-w-date">
+                                  {fa(+d.day)}
+                                  <small>{d.month}</small>
+                                </span>
+                                <span className="sp-w-topics">
+                                  <strong>
+                                    {d.name}
+                                    {d.today && <em>امروز</em>}
+                                  </strong>
+                                  <small>
+                                    {fa(d.minutes)} دقیقه · {d.summary}
+                                  </small>
+                                </span>
+                                <span className="sp-w-dayprog">
+                                  <small>{fa(d.done)}/{fa(d.total)}</small>
+                                  <i><i style={{ width: `${Math.round((d.done / d.total) * 100)}%` }} /></i>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {deskTab === "گفت‌وگو" && (
+                      <div className="sp-w-card">
+                        <div className="sp-w-cover" style={{ paddingBlock: 16 }}>
+                          <div className="sp-w-cover-info">
+                            <span><ChatSquareIcon />گفت‌وگوی مستقیم پرونده</span>
+                            <h3>ارتباط با مشاور اختصاصی</h3>
+                          </div>
+                        </div>
+                        <div className="sp-w-thread">
+                          <div className="sp-w-bubble own">
+                            امروز زیست و شیمی تموم شد، ولی سر تست‌های زمان‌دار ریاضی یکم زمان کم آوردم. فایل ویس توضیح هم می‌ذارم.
+                            <small>
+                              <CheckReadIcon />
+                              ۲۰:۱۵ • خوانده شد
+                            </small>
+                          </div>
+                          <div className="sp-w-bubble">
+                            دمت گرم که دقیق گزارش دادی. فردا یه بازهٔ ۴۵ دقیقه‌ای تمرین زمان‌دار با بررسی اشتباه‌ها به برنامه‌ات اضافه می‌کنم تا سرعتت متعادل بشه.
+                            <small>۲۰:۲۸ • مشاور اختصاصی</small>
+                          </div>
+                          <div className="sp-w-bubble own">
+                            عالیه، مرسی! پس همون تایم عصر اجراش می‌کنم.
+                            <small>
+                              <CheckReadIcon />
+                              ۲۰:۳۲ • خوانده شد
+                            </small>
+                          </div>
+                        </div>
+                        <div className="sp-w-compose">
+                          <span>پیام یا گزارش کوتاه بنویس…</span>
+                          <span className="sp-w-compose-icons" aria-hidden="true">
+                            <PaperclipIcon />
+                            <MicrophoneIcon />
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {deskTab === "آزمون" && (
+                      <>
+                        <div className="sp-w-examstats">
+                          <div>
+                            <small>آزمون‌های اخیر</small>
+                            <b>۱۲</b>
+                          </div>
+                          <div>
+                            <small>آخرین درصد</small>
+                            <b>۶۶٪</b>
+                          </div>
+                          <div>
+                            <small>کارنامه‌ها</small>
+                            <b>۴</b>
+                          </div>
+                        </div>
+                        <div className="sp-w-card">
+                          <div className="sp-w-bars">
+                            {examRows.map(([name, pct, meta]) => (
+                              <div className="sp-w-bar-item" key={name}>
+                                <div className="sp-w-bar-head">
+                                  <b>{name}</b>
+                                  <span>{meta} • {fa(pct)}٪</span>
+                                </div>
+                                <div className="sp-w-progress">
+                                  <i style={{ width: pct + "%" }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="sp-w-compose">
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--sp-accent)", fontWeight: 700 }}>
+                              <ClipboardCheckIcon />
+                              ثبت پاسخ‌نامه و کلید یک مبحث (نمرهٔ منفی یک‌سوم)
+                            </span>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 3-Tier Plans ── */}
+        <section className="sp-plans-band" id="plans">
+          <div className="sp-container">
+            <div className="sp-sec-head is-center" >
+              <span className="sp-eyebrow">
+                <BoltIcon />
+                طرح‌های مشاوره
+              </span>
+              <h2>طرحی که با نیاز و هدفت<br className="sp-desk-br" /> هماهنگ است</h2>
+              <p>
+                خدمات و هزینهٔ طرح‌های فعال را مقایسه کن.{" "}
+                <a href="/plans.html" style={{ color: "var(--sp-accent)", fontWeight: 700 }}>
+                  جزئیات کامل طرح‌ها
+                </a>
+              </p>
+            </div>
+            <div className="sp-plans">
+              {plans.map((p, i) => {
+                const tier = ["base", "smart", "all"][i];
+                const offer = offers.find((o) => o.tier === tier);
+                const featured = i === 1;
+                return (
+                  <article key={p.name} className={"sp-plan" + (featured ? " is-featured" : "")} >
+                    {featured && <span className="sp-plan-badge">پیشنهاد سمپا</span>}
+                    <div>
+                      <h3>{p.name}</h3>
+                      <p className="sp-plan-desc">{p.desc}</p>
+                    </div>
+                    <div className="sp-plan-price">
+                      <small>هزینهٔ طرح</small>
+                      <strong>
+                        {offer ? fa(offer.firstMonth ?? offer.amount) + " تومان" : "قیمت اعلام نشده"}
+                      </strong>
+                      {offer?.firstMonth ? (
+                        <small>ماه اول · تمدید {fa(offer.amount)} تومان</small>
+                      ) : (
+                        <small>ماهانه</small>
+                      )}
+                    </div>
+                    <ul>
+                      {p.features.map((f) => (
+                        <li key={f}>
+                          <CheckCircleIcon />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="sp-plan-actions">
+                      {offer && (
+                        <button
+                          type="button"
+                          className={"sp-btn " + (featured ? "sp-btn-lime" : "sp-btn-primary")}
+                          onClick={() => {
+                            sessionStorage.setItem("sampa.selectedOffer", tier);
+                            setCheckoutTier(tier as "base" | "smart" | "all");
+                          }}
+                        >
+                          انتخاب طرح
+                          <ArrowLeftIcon />
+                        </button>
+                      )}
+                      <a
+                        className={"sp-btn sp-btn-sm " + (featured ? "sp-btn-dark-ghost" : "sp-btn-secondary")}
+                        href="/plans.html"
+                      >
+                        جزئیات و شرایط
+                      </a>
+                    </div>
+                  </article>
                 );
               })}
             </div>
-            <div className="row lp-hero-cta">
-              <a
-                className="btn primary"
-                href="/#/signup"
-                onClick={(event) => {
-                  event.preventDefault();
-                  go();
-                }}
-              >
-                درخواست مشاوره <ArrowLeftIcon />
-              </a>
+          </div>
+        </section>
+
+
+        {/* ── 4-Metric Bar (Section 3 intro) ── */}
+        <div className="sp-container">
+          <div className="sp-metrics-strip" aria-label="سمپا در یک نگاه">
+            <div className="sp-metric-cell">
+              <strong>۳</strong>
+              <span>رشتهٔ تحصیلی</span>
+              <small>تجربی، ریاضی و انسانی</small>
             </div>
-            <ul className="lp-trust">
-              <li>
-                <CheckCircleIcon /> مشاور اختصاصی
-              </li>
-              <li>
-                <CheckCircleIcon /> برنامهٔ کاملاً شخصی
-              </li>
-              <li>
-                <CheckCircleIcon /> پیگیری و تحلیل آزمون
-              </li>
-            </ul>
-          </article>
-          <div className="scene" aria-hidden="true">
-            <div className="orbit"></div>
-            <StarsIcon className="spark" />
-            <img
-              src="/mentor.webp"
-              alt=""
-              width="800"
-              height="800"
-              style={{ height: "auto" }}
-            />
-            <div className="hero-chip">
-              <ClipboardCheckIcon /> برنامهٔ هفته آماده است
+            <div className="sp-metric-cell">
+              <strong>۳</strong>
+              <span>پایهٔ تحصیلی</span>
+              <small>دهم، یازدهم و دوازدهم</small>
             </div>
-            <div className="sample">
-              <div className="row split">
-                <b>برنامهٔ امروز</b>
-                <span>۲ از ۳</span>
-              </div>
-              <progress max="3" value="2" />
-              {["زیست‌شناسی", "شیمی", "ریاضی"].map((s, i) => (
-                <div className="row" key={s}>
-                  {i === 2 ? <ClockCircleIcon /> : <CheckCircleIcon />}
-                  {s}
-                  <small>{fa(8 + i * 2)}:۰۰</small>
+            <div className="sp-metric-cell">
+              <strong>۷ روز</strong>
+              <span>برنامهٔ هفتگی</span>
+              <small>متناسب با زمان واقعی تو</small>
+            </div>
+            <div className="sp-metric-cell">
+              <strong>۱</strong>
+              <span>مشاور اختصاصی</span>
+              <small>همراه تا روز کنکور</small>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Asymmetric Bento Grid (1:1 Mini Widgets from Real Dashboard) ── */}
+        <section className="sp-sec" id="services">
+          <div className="sp-container">
+            <div className="sp-sec-head" data-reveal="">
+              <span className="sp-eyebrow">
+                <CompassIcon />
+                امکانات سمپا
+              </span>
+              <h2 className="sp-bento-title">همه ابزارایی که واسه موفقیت تو کنکور نیاز داری،<br className="sp-bento-br" /> در اختیار تو</h2>
+              <p>
+                هر بخش دقیقاً از همان ساختار پنل واقعی دانش‌آموز می‌آید — بدون
+                ابزارک‌های نمایشی و بی‌ربط.
+              </p>
+            </div>
+
+            <div className="sp-bento">
+              <article className="sp-bento-card sp-bento-7" data-reveal="">
+                <div className="sp-bento-copy">
+                  <span className="sp-bento-kicker">
+                    <CalendarIcon />
+                    برنامهٔ هفتگی
+                  </span>
+                  <h3>نمای هفته مثل همان چیزی که بهش نیاز داری</h3>
+                  <p>
+                    ساعت مدرسه، کلاس و استراحت از قبل لحاظ می‌شوند تا هر روز با
+                    جمع‌بندی زمان و پیشرفت مشخصی جلو برود.
+                  </p>
                 </div>
-              ))}
-            </div>
-            <div className="bubble">
-              <GraphUpIcon />{" "}
-              <div>
-                زمان مطالعه<b>۴ ساعت و ۳۰ دقیقه</b>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-stats" aria-label="سمپا مشاوره در یک نگاه">
-          <div className="lp-stat">
-            <strong>۳</strong>
-            <span>رشتهٔ تحصیلی</span>
-            <small>تجربی، ریاضی و انسانی</small>
-          </div>
-          <div className="lp-stat">
-            <strong>۳</strong>
-            <span>پایهٔ تحصیلی</span>
-            <small>دهم، یازدهم و دوازدهم</small>
-          </div>
-          <div className="lp-stat">
-            <strong>۷ روز</strong>
-            <span>برنامهٔ هفتگی</span>
-            <small>متناسب با شرایط تو</small>
-          </div>
-          <div className="lp-stat">
-            <strong>۱</strong>
-            <span>مشاور اختصاصی</span>
-            <small>متناسب با دورهٔ انتخابی</small>
-          </div>
-        </section>
-
-        <section className="lp-sec" id="services">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <CompassIcon />
-              ابزارهای سمپا
-            </span>
-            <h2>همه‌چیز برای یک مسیر منظم</h2>
-            <p>
-              سمپا فقط یک برنامهٔ درسی نیست. از برنامه‌ریزی و پیگیری روزانه تا
-              تحلیل آزمون و گزارش پیشرفت، همه‌چیز در یک پروندهٔ شخصی کنار هم قرار
-              می‌گیره.
-            </p>
-          </div>
-          <div className="lp-services">
-            {tools.map(([Icon, t, p, tag]) => (
-              <article key={t} className="panel lp-service">
-                <span className="lp-ico">
-                  <Icon />
-                </span>
-                <h3>{t}</h3>
-                <p>{p}</p>
-                <span className="lp-tag">{tag}</span>
+                <div className="sp-vignette" aria-hidden="true">
+                  <div className="sp-w-weeklist">
+                    {weekData[0].slice(0, 3).map((d) => (
+                      <div
+                        key={d.day}
+                        className="sp-w-dayrow"
+                        aria-current={d.today ? "date" : undefined}
+                        aria-pressed={d.today}
+                        style={{ cursor: "default" }}
+                      >
+                        <span className="sp-w-date">
+                          {fa(+d.day)}
+                          <small>{d.month}</small>
+                        </span>
+                        <span className="sp-w-topics">
+                          <strong>{d.name}{d.today && <em>امروز</em>}</strong>
+                          <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
+                        </span>
+                        <span className="sp-w-dayprog">
+                          <small>{fa(d.done)}/{fa(d.total)}</small>
+                          <i><i style={{ width: `${Math.round((d.done / d.total) * 100)}%` }} /></i>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </article>
-            ))}
+
+              <article className="sp-bento-card sp-bento-5" data-reveal="">
+                <div className="sp-bento-copy">
+                  <span className="sp-bento-kicker">
+                    <GraphUpIcon />
+                    تحلیل آزمون
+                  </span>
+                  <h3>آمار واقعی کارنامه و مبحث‌های ضعیف</h3>
+                  <p>
+                    کارت‌های آزمون و نمودار درصدها همان نمای صفحهٔ آزمون در پنل
+                    تو هستند.
+                  </p>
+                </div>
+                <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 10 }}>
+                  <div className="sp-w-examstats">
+                    <div style={{ padding: 10 }}>
+                      <small>آزمون</small>
+                      <b style={{ fontSize: "1.08rem" }}>۱۲</b>
+                    </div>
+                    <div style={{ padding: 10 }}>
+                      <small>آخرین</small>
+                      <b style={{ fontSize: "1.08rem" }}>۶۶٪</b>
+                    </div>
+                    <div style={{ padding: 10 }}>
+                      <small>کارنامه</small>
+                      <b style={{ fontSize: "1.08rem" }}>۴</b>
+                    </div>
+                  </div>
+                  <div style={{ display: "grid", gap: 7 }}>
+                    {examRows.slice(0, 3).map(([name, pct]) => (
+                      <div key={name} className="sp-w-bar-item">
+                        <div className="sp-w-bar-head" style={{ fontSize: "0.78rem" }}>
+                          <b>{name}</b>
+                          <span>{fa(pct)}٪</span>
+                        </div>
+                        <div className="sp-w-progress">
+                          <i style={{ width: pct + "%" }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </article>
+
+              <article className="sp-bento-card sp-bento-4" data-reveal="">
+                <div className="sp-bento-copy">
+                  <span className="sp-bento-kicker">
+                    <ChatSquareIcon />
+                    گفت‌وگوی روزانه
+                  </span>
+                  <h3>پیام، ویس و گزارش در یک جا</h3>
+                  <p>
+                    وضعیت خوانده شدن پیام‌ها و پاسخ مشاور مستقیم روی همان پرونده
+                    ثبت می‌شود.
+                  </p>
+                </div>
+                <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 8 }}>
+                  <div className="sp-w-bubble own" style={{ padding: "9px 12px", fontSize: "0.8rem" }}>
+                    گزارش زیست و شیمی ثبت شد.
+                    <small><CheckReadIcon />خوانده شد</small>
+                  </div>
+                  <div className="sp-w-bubble" style={{ padding: "9px 12px", fontSize: "0.8rem" }}>
+                    عالیه؛ مرور شیمی رو اضافه کردم.
+                  </div>
+                </div>
+              </article>
+
+              <article className="sp-bento-card sp-bento-4" data-reveal="">
+                <div className="sp-bento-copy">
+                  <span className="sp-bento-kicker">
+                    <Book2Icon />
+                    مسیر روزانه
+                  </span>
+                  <h3>گام‌به‌گام با حلقهٔ پیشرفت</h3>
+                  <p>
+                    فعالیت‌های انجام‌شده، پیش رو و در انتظار روی یک مسیر عمودی
+                    روشن چیده می‌شوند.
+                  </p>
+                </div>
+                <div className="sp-vignette" aria-hidden="true" style={{ paddingInline: 14 }}>
+                  <ol className="sp-w-path" style={{ ["--node" as string]: "26px", ["--indent" as string]: "38px" }}>
+                    <li data-state="done">
+                      <div className="sp-w-step" style={{ paddingBlock: 7, gridTemplateColumns: "26px 1fr auto" }}>
+                        <span className="sp-w-node"><CheckIcon /></span>
+                        <span className="sp-w-step-name"><strong style={{ fontSize: "0.84rem" }}>زیست‌شناسی</strong></span>
+                        <span className="sp-w-state">انجام شد</span>
+                      </div>
+                    </li>
+                    <li data-state="active">
+                      <div className="sp-w-step" style={{ paddingBlock: 7, gridTemplateColumns: "26px 1fr auto" }}>
+                        <span className="sp-w-node">۲</span>
+                        <span className="sp-w-step-name"><strong style={{ fontSize: "0.84rem" }}>ریاضی</strong></span>
+                        <span className="sp-w-state">پیش رو</span>
+                      </div>
+                    </li>
+                    <li data-state="pending">
+                      <div className="sp-w-step" style={{ paddingBlock: 7, gridTemplateColumns: "26px 1fr auto" }}>
+                        <span className="sp-w-node">۳</span>
+                        <span className="sp-w-step-name"><strong style={{ fontSize: "0.84rem" }}>مرور خطا</strong></span>
+                        <span className="sp-w-state">در انتظار</span>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+              </article>
+
+              <article className="sp-bento-card sp-bento-4" data-reveal="">
+                <div className="sp-bento-copy">
+                  <span className="sp-bento-kicker">
+                    <ChartSquareIcon />
+                    نقشهٔ استمرار
+                  </span>
+                  <h3>گزارش ۶۰ روزهٔ واقعی مطالعه</h3>
+                  <p>
+                    درست مثل صفحهٔ پیشرفت داشبورد، شدت رنگ هر خانه زمان مطالعهٔ
+                    همان روز را نشان می‌دهد.
+                  </p>
+                </div>
+                <div className="sp-vignette" aria-hidden="true">
+                  <div className="sp-w-heat sp-w-heat-compact">
+                    {heatLevels.map((op, i) => (
+                      <i key={i} style={{ opacity: op }} />
+                    ))}
+                  </div>
+                </div>
+              </article>
+
+              <article className="sp-bento-card sp-bento-12" data-reveal="">
+                <div className="sp-bento-copy">
+                  <span className="sp-bento-kicker">
+                    <StarsIcon />
+                    آزمون‌های آمادگی
+                  </span>
+                  <h3>آزمون‌های آمادگی در طرح همراه نزدیک</h3>
+                  <p>
+                    در طرح همراه نزدیک، علاوه بر برنامهٔ هفتگی و تحلیل تخصصی آزمون، هر دو هفته
+                    یک آزمون آمادگی به‌همراه بررسی نتیجه و جلسات رفع اشکال ارائه می‌شود.
+                  </p>
+                </div>
+                <a className="sp-btn sp-btn-secondary" href="#plans">
+                  مقایسهٔ طرح‌ها
+                  <ArrowLeftIcon />
+                </a>
+              </article>
+            </div>
           </div>
         </section>
 
-        <section className="lp-sec" id="how">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <RocketIcon />
-              مسیر مشاوره
-            </span>
-            <h2>از ثبت درخواست تا برنامهٔ منظم در چهار قدم</h2>
-            <p>
-              مسیر ساده‌ست؛ تو فقط هدف و ساعت‌های آزادت رو می‌گی، بقیهٔ مسیر رو
-              با مشاورت قدم‌به‌قدم جلو می‌بریم.
-            </p>
-          </div>
-          <ol className="lp-steps">
-            {steps.map(([t, p], i) => (
-              <li key={t} className="panel">
-                <span className="lp-num">{fa(i + 1)}</span>
-                <h3>{t}</h3>
-                <p>{p}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {/* ── Full-Bleed SamPa Aubergine Showcase (Exact Real Views) ── */}
+        <section className="sp-dark-band" id="preview">
+          <div className="sp-container">
+            <div className="sp-sec-head is-center" data-reveal="">
+              <span className="sp-eyebrow sp-eyebrow-dark">
+                <DocumentTextIcon />
+                پنل واقعی دانش‌آموز
+              </span>
+              <h2 className="sp-dark-title">هر سه نمای اصلی پنل، دقیقاً همان‌طور که هست</h2>
+              <p>
+                برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه — با همان زبان
+                طراحی و ساختار پنل واقعی سمپا مشاوره.
+              </p>
+            </div>
 
-        <section className="lp-sec" id="preview">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <DocumentTextIcon />
-              پنل دانش‌آموز
-            </span>
-            <h2>هر چیزی که لازم داری، در یک نگاه</h2>
-            <p>
-              برنامهٔ هفته، کارنامهٔ آزمون و گزارش مطالعه‌ات همیشه در دسترسه تا
-              بدونی کجای مسیری و قدم بعدی چیه.
-            </p>
-          </div>
-          <div className="lp-preview panel">
-            <div
-              className="lp-tabs"
-              role="tablist"
-              aria-label="نمای پنل دانش‌آموز"
-            >
-              {tabs.map(([key, label]) => (
+            <div className="sp-showcase-tabs" role="tablist" aria-label="نمای پنل دانش‌آموز">
+              {showcaseTabs.map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
                   role="tab"
                   id={"lp-" + key}
                   aria-controls="lp-pane"
+                  aria-selected={tab === key}
                   tabIndex={tab === key ? 0 : -1}
+                  className={tab === key ? "is-active" : ""}
+                  onClick={() => setTab(key)}
                   onKeyDown={(e) => {
-                    const i = tabs.findIndex(([id]) => id === key);
+                    const i = showcaseTabs.findIndex(([id]) => id === key);
                     const next = (
                       {
                         ArrowLeft: i + 1,
                         ArrowRight: i - 1,
                         Home: 0,
-                        End: tabs.length - 1,
+                        End: showcaseTabs.length - 1,
                       } as Record<string, number>
                     )[e.key];
                     if (typeof next !== "number") return;
                     e.preventDefault();
-                    const target = tabs[(next + tabs.length) % tabs.length][0];
+                    const target = showcaseTabs[(next + showcaseTabs.length) % showcaseTabs.length][0];
                     setTab(target);
                     document.getElementById("lp-" + target)?.focus();
                   }}
-                  aria-selected={tab === key}
-                  className={tab === key ? "on" : ""}
-                  onClick={() => setTab(key)}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div
-              className="lp-dash"
-              role="tabpanel"
-              id="lp-pane"
-              aria-labelledby={"lp-" + tab}
-              tabIndex={0}
-            >
-              {tab === "week" && (
-                <>
-                  <div className="lp-dash-head">
-                    <b>برنامهٔ هفتگی</b>
-                    <span className="lp-chip">۸۶٪ اجرا</span>
-                  </div>
-                  <div className="lp-week">
-                    {weekRows.map(([day, time, subject, topic], i) => (
-                      <div className="lp-week-row" key={day}>
-                        <b>{day}</b>
-                        <span dir="ltr">{time}</span>
-                        <div>
-                          <strong>{subject}</strong>
-                          <small>{topic}</small>
-                        </div>
-                        {i === 0 ? <CheckCircleIcon /> : <ClockCircleIcon />}
+
+            <div className="sp-showcase-frame" role="tabpanel" id="lp-pane" aria-labelledby={"lp-" + tab}>
+              <div className="sp-pane-anim" key={tab} style={{ display: "grid", gap: 14 }}>
+                {tab === "week" && (
+                  <div className="sp-w-card">
+                    <div className="sp-w-cover">
+                      <div className="sp-w-cover-info">
+                        <span><CalendarDateIcon />۲۲ آذر تا ۲ دی</span>
+                        <h3>برنامهٔ دوهفته‌ای — دوازدهم تجربی</h3>
+                        <span>۲ از ۱۳ فعالیت تکمیل شده</span>
                       </div>
-                    ))}
-                  </div>
-                </>
-              )}
-              {tab === "exam" && (
-                <>
-                  <div className="lp-dash-head">
-                    <b>کارنامهٔ آزمون آزمایشی</b>
-                    <span className="lp-chip">آزمون ۱۲</span>
-                  </div>
-                  <div className="lp-exam">
-                    {examRows.map(([name, pct]) => (
-                      <div className="lp-exam-row" key={name}>
-                        <span>{name}</span>
-                        <div className="lp-bar">
-                          <i style={{ width: pct + "%" }} />
-                        </div>
-                        <b>{fa(pct)}٪</b>
+                      <span className="sp-w-cover-btn" aria-hidden="true">
+                        <DownloadIcon />
+                        دریافت برنامه
+                      </span>
+                      <CompletionRing done={2} count={13} label="پیشرفت کل" cover />
+                    </div>
+                    <div className="sp-w-weekwrap">
+                      <div className="sp-w-weeks">
+                        {[0, 1].map((w) => (
+                          <button
+                            key={w}
+                            type="button"
+                            aria-pressed={showcaseWeek === w}
+                            onClick={() => setShowcaseWeek(w as 0 | 1)}
+                          >
+                            {w === 0 ? "هفتهٔ اول" : "هفتهٔ دوم"}
+                            <small>{w === 0 ? "۲۲ تا ۲۶ آذر" : "۲۹ آذر تا ۲ دی"}</small>
+                          </button>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                  <p className="lp-insight">
-                    <LightbulbIcon />
-                    پیشنهاد مشاور: این هفته فصل ۳ شیمی رو مرور کن و ۳۰ تست
-                    زمان‌دار از مبحث‌های ضعیف بزن.
-                  </p>
-                </>
-              )}
-              {tab === "report" && (
-                <>
-                  <div className="lp-dash-head">
-                    <b>گزارش مطالعهٔ هفته</b>
-                    <span className="lp-chip">هفتهٔ جاری</span>
-                  </div>
-                  <div className="lp-metrics">
-                    <div className="lp-metric">
-                      <b>۲۸ ساعت</b>
-                      <small>مطالعه این هفته</small>
-                    </div>
-                    <div className="lp-metric">
-                      <b>۴۲۰</b>
-                      <small>تست زده‌شده</small>
-                    </div>
-                    <div className="lp-metric">
-                      <b>۵ از ۶</b>
-                      <small>روز فعال</small>
+                      <div className="sp-w-weeklist">
+                        {weekData[showcaseWeek].map((d) => (
+                          <div
+                            key={d.day + d.month}
+                            className="sp-w-dayrow"
+                            aria-current={d.today ? "date" : undefined}
+                            aria-pressed={d.today}
+                            style={{ cursor: "default" }}
+                          >
+                            <span className="sp-w-date">
+                              {fa(+d.day)}
+                              <small>{d.month}</small>
+                            </span>
+                            <span className="sp-w-topics">
+                              <strong>{d.name}{d.today && <em>امروز</em>}</strong>
+                              <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
+                            </span>
+                            <span className="sp-w-dayprog">
+                              <small>{fa(d.done)}/{fa(d.total)}</small>
+                              <i><i style={{ width: `${Math.round((d.done / d.total) * 100)}%` }} /></i>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                  <div className="lp-report">
-                    {reportRows.map(([label, pct]) => (
-                      <div className="lp-report-row" key={label}>
-                        <div>
-                          <span>{label}</span>
-                          <b>{fa(pct)}٪</b>
-                        </div>
-                        <div className="lp-bar">
-                          <i style={{ width: pct + "%" }} />
+                )}
+
+                {tab === "exam" && (
+                  <>
+                    <div className="sp-w-examstats">
+                      <div>
+                        <small>آزمون‌های اخیر</small>
+                        <b>۱۲</b>
+                      </div>
+                      <div>
+                        <small>آخرین درصد</small>
+                        <b>۶۶٪</b>
+                      </div>
+                      <div>
+                        <small>کارنامه‌ها</small>
+                        <b>۴</b>
+                      </div>
+                    </div>
+                    <div className="sp-w-card">
+                      <div className="sp-w-bars">
+                        {examRows.map(([name, pct, meta]) => (
+                          <div className="sp-w-bar-item" key={name}>
+                            <div className="sp-w-bar-head">
+                              <b>{name}</b>
+                              <span>{meta} • {fa(pct)}٪</span>
+                            </div>
+                            <div className="sp-w-progress">
+                              <i style={{ width: pct + "%" }} />
+                            </div>
+                          </div>
+                        ))}
+                        <div
+                          style={{
+                            marginTop: 6,
+                            padding: "12px 14px",
+                            borderRadius: 14,
+                            background: "var(--sp-soft)",
+                            color: "var(--sp-ink)",
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 8,
+                            fontSize: "0.86rem",
+                          }}
+                        >
+                          <LightbulbIcon style={{ color: "#c7821c", width: 20, height: 20, flexShrink: 0, marginTop: 2 }} />
+                          <span>
+                            پیشنهاد مشاور: این هفته فصل ۳ شیمی را مرور کن و ۳۰ تست زمان‌دار از مبحث‌های دارای خطای تکرارشونده بزن.
+                          </span>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </>
-              )}
+                    </div>
+                  </>
+                )}
+
+                {tab === "report" && (
+                  <>
+                    <div className="sp-w-report-hero">
+                      <div>
+                        <small>سمپا مشاوره • هفت روز اخیر</small>
+                        <h3>۱۶۸۰ دقیقه مطالعه</h3>
+                        <p>۵ روز پیوسته • رکورد روزانهٔ ۶۰ روز اخیر ۳۲۰ دقیقه</p>
+                        <strong>به مسیرت ادامه بده</strong>
+                      </div>
+                      <img src="/mentor.webp" alt="" aria-hidden="true" width="224" height="224" />
+                    </div>
+                    <div className="sp-w-card" style={{ padding: 18, display: "grid", gap: 14 }}>
+                      <div className="sp-w-heat">
+                        {heatLevels.map((op, i) => (
+                          <i key={i} style={{ opacity: op }} />
+                        ))}
+                      </div>
+                      <div style={{ display: "grid", gap: 10 }}>
+                        {progressSubjects.map((sub) => (
+                          <div className="sp-w-bar-item" key={sub.name}>
+                            <div className="sp-w-bar-head">
+                              <b>{sub.name} • {fa(sub.pct)}٪</b>
+                              <span>{fa(sub.actual)} از {fa(sub.planned)} دقیقه</span>
+                            </div>
+                            <div className="sp-w-progress">
+                              <i style={{ width: sub.pct + "%" }} />
+                            </div>
+                            <small style={{ fontSize: "0.75rem", color: "var(--sp-muted)" }}>
+                              {fa(sub.tests)} تست • دقت پاسخ‌های ثبت‌شده {fa(sub.acc)}٪
+                            </small>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
-            <small>
-              این یک نمایش نمونه از پنل دانش‌آموز در سمپا مشاوره است.
-            </small>
+
+            <div className="sp-outcomes">
+              {outcomes.map(([title, body]) => (
+                <div className="sp-outcome" key={title} data-reveal="">
+                  <h3>
+                    <CheckCircleIcon />
+                    {title}
+                  </h3>
+                  <p>{body}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section className="lp-sec" id="coaches">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <MedalStarIcon />
-              مشاورها
-            </span>
-            <h2>مشاورت رو انتخاب کن</h2>
-            <p>
-              {unavailable
-                ? "دریافت فهرست مشاورها ممکن نشد."
-                : coaches.length
-                  ? "در فرم درخواست، مشاور مورد نظرت رو مشخص کن."
-                  : "با ثبت پایه، رشته و هدفت، برای انتخاب مشاور درخواست بده."}
-            </p>
-          </div>
-          {loading ? (
-            <div className="panel" role="status">
-              در حال دریافت فهرست مشاورها…
+        {/* ── 4-Step Process ── */}
+        <section className="sp-sec" id="how">
+          <div className="sp-container">
+            <div className="sp-sec-head" data-reveal="">
+              <span className="sp-eyebrow">
+                <RocketIcon />
+                مسیر مشاوره
+              </span>
+              <h2>از ثبت درخواست تا برنامهٔ منظم<br className="sp-desk-br" /> در چهار قدم</h2>
+              <p>
+                شروع کار ساده و بدون پیچیدگی است؛ هدف و ساعت‌های آزادت را ثبت
+                می‌کنی و مسیر را با مشاورت قدم‌به‌قدم جلو می‌بری.
+              </p>
             </div>
-          ) : coaches.length ? (
-            <div className="lp-coaches">
-              {coaches.map((c) => (
-                <article key={c.uid} className="panel lp-coach">
-                  <div className="lp-avatar">{c.name.slice(0, 1)}</div>
-                  <h3>{c.name}</h3>
-                  <p>{c.bio}</p>
-                  <button
-                    onClick={() => {
-                      sessionStorage.setItem("preferred", c.uid);
-                      go();
-                    }}
-                  >
-                    انتخاب مشاور <ArrowLeftIcon />
+            <ol className="sp-steps">
+              {steps.map(([title, desc], i) => (
+                <li className="sp-step" key={title} data-reveal="">
+                  <span className="sp-step-num">{fa(i + 1)}</span>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ── Coaches Spotlight ── */}
+        <section className="sp-sec" id="coaches">
+          <div className="sp-container">
+            <div className="sp-sec-head" data-reveal="">
+              <span className="sp-eyebrow">
+                <MedalStarIcon />
+                مشاورها
+              </span>
+              <h2>مشاورت رو بشناس<br className="sp-desk-br" /> و انتخاب کن</h2>
+              <p>
+                {unavailable
+                  ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
+                  : coaches.length
+                    ? "در فرم درخواست می‌توانی مشاور مورد نظرت را مشخص کنی."
+                    : "با ثبت پایه، رشته و هدفت، مشاور مناسب با شرایطت هماهنگ می‌شود."}
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="sp-skel-row" role="status" aria-label="در حال بارگذاری">
+                <div className="sp-skel-card" />
+                <div className="sp-skel-card" />
+                <div className="sp-skel-card" />
+              </div>
+            ) : coaches.length ? (
+              <div className="sp-coaches">
+                {coaches.map((c) => (
+                  <article key={c.uid} className="sp-coach">
+                    <div className="sp-coach-avatar">{c.name.slice(0, 1).toUpperCase()}</div>
+                    <h3 dir="auto">{c.name}</h3>
+                    <p>{c.bio}</p>
+                    <button
+                      type="button"
+                      className="sp-btn sp-btn-secondary sp-btn-sm"
+                      onClick={() => {
+                        sessionStorage.setItem("preferred", c.uid);
+                        go();
+                      }}
+                    >
+                      درخواست با این مشاور
+                      <ArrowLeftIcon />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            ) : unavailable ? (
+              <div className="sp-empty-card">
+                <div>
+                  <h3>فهرست مشاورها موقتاً در دسترس نیست</h3>
+                  <p>می‌توانی دوباره تلاش کنی یا مستقیم درخواستت را ثبت کنی.</p>
+                </div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={() => retry((n) => n + 1)}>
+                    تلاش مجدد
                   </button>
+                  <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
+                    ثبت درخواست
+                    <ArrowLeftIcon />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="sp-empty-card">
+                <div>
+                  <h3>درخواست مشاوره برای تمام پایه‌ها فعال است</h3>
+                  <p>پایه و رشته‌ات را ثبت کن تا مشاور مناسب با تو هماهنگ شود.</p>
+                </div>
+                <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
+                  ثبت درخواست
+                  <ArrowLeftIcon />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── Sticky Split FAQ ── */}
+        <section className="sp-sec" id="faq">
+          <div className="sp-container">
+            <div className="sp-faq-layout">
+              <div className="sp-faq-sticky sp-sec-head" style={{ marginBottom: 0 }}>
+                <span className="sp-eyebrow">
+                  <QuestionCircleIcon />
+                  سوال‌های پرتکرار
+                </span>
+                <h2>هر چیزی که قبل از شروع<br className="sp-desk-br" /> خوبه بدونی</h2>
+                <p>
+                  اگر سوالی خارج از این فهرست داری، حساب بساز و مستقیم با مشاور
+                  در میان بگذار.
+                </p>
+              </div>
+              <div className="sp-faq-list">
+                {faqs.map(([q, a]) => (
+                  <details className="sp-faq-item" key={q}>
+                    <summary>{q}</summary>
+                    <p>{a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Study Journal ── */}
+        <section className="sp-sec" id="read">
+          <div className="sp-container">
+            <div className="sp-sec-head" data-reveal="">
+              <span className="sp-eyebrow">
+                <DiplomaIcon />
+                مجلهٔ سمپا
+              </span>
+              <h2>راهنمای عملی مطالعه<br className="sp-desk-br" /> و تحلیل آزمون</h2>
+              <p>نکته‌های کوتاه و کاربردی برای اینکه هر هفته را هوشمندانه‌تر جمع کنی.</p>
+            </div>
+            <div className="sp-journal">
+              {posts.map(([t, p], i) => (
+                <article className="sp-article" key={t} data-reveal="">
+                  <details>
+                    <summary>{t}</summary>
+                    <p>{p}</p>
+                  </details>
+                  <a className="sp-article-link" href={"/" + (paths[i] ?? "guides") + ".html"}>
+                    مطالعهٔ کامل راهنما
+                    <ArrowLeftIcon />
+                  </a>
                 </article>
               ))}
             </div>
-          ) : (
-            <div className="panel lp-empty">
+          </div>
+        </section>
+
+        {/* ── Closing CTA with Mascot ── */}
+        <div className="sp-container">
+          <div className="sp-cta-wrap" data-reveal="">
+            <img className="sp-cta-mascot" src="/mascot.webp" alt="" aria-hidden="true" width="720" height="460" />
+            <section className="sp-cta-band">
               <div>
-                <h3>
-                  {unavailable
-                    ? "فهرست مشاورها الان در دسترس نیست."
-                    : "مشاور مناسب پایه و رشته‌ات رو برات انتخاب می‌کنیم."}
-                </h3>
+                <span className="sp-eyebrow sp-eyebrow-dark">
+                  <ShieldCheckIcon />
+                  شروع امن و شفاف
+                </span>
+                <h2>آماده‌ای مسیرت رو<br className="sp-desk-br" /> منظم کنی؟</h2>
                 <p>
-                  {unavailable
-                    ? "دوباره تلاش کن یا بدون انتخاب مشاور درخواستت رو بفرست."
-                    : "درخواستت رو ثبت کن؛ با دونستن پایه، رشته و هدفت، مشاور مناسب برات معرفی می‌شه."}
+                  پایه، هدفت و ساعت‌های آزادت را ثبت کن. بعد از تخصیص مشاور،
+                  زمان شروع و جزئیات برنامه را با هم هماهنگ کنید.
                 </p>
               </div>
-              {unavailable && (
-                <button onClick={() => retry((n) => n + 1)}>تلاش دوباره</button>
-              )}
-              <button className="primary" onClick={go}>
-                ثبت درخواست <ArrowLeftIcon />
+              <button type="button" className="sp-btn sp-btn-lime" onClick={go}>
+                ثبت درخواست مشاوره
+                <ArrowLeftIcon />
               </button>
-            </div>
-          )}
-        </section>
-
-        <section className="lp-sec" id="plans">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <BoltIcon />
-              طرح‌های مشاوره
-            </span>
-            <h2>مقایسهٔ طرح‌های ماهانهٔ مشاوره</h2>
-            <p>
-              خدمات و قیمت طرح‌های فعال را مقایسه کن.{" "}
-              <a href="/plans.html">جزئیات طرح‌ها و شرایط شروع</a>
-            </p>
+            </section>
           </div>
-          <div className="lp-plans">
-            {plans.map((p, i) => (
-              <article
-                key={p.name}
-                className={"panel lp-plan" + (i === 1 ? " featured" : "")}
-              >
-                {i === 1 && <span className="lp-badge">پیشنهاد سمپا</span>}
-                <h3>{p.name}</h3>
-                <p>{p.desc}</p>
-                <div className="lp-plan-price">
-                  <small>هزینهٔ طرح</small>
-                  <strong>
-                    {offers.find((o) => o.tier === ["base", "smart", "all"][i])
-                      ? fa(
-                          offers.find(
-                            (o) => o.tier === ["base", "smart", "all"][i],
-                          )!.firstMonth ??
-                            offers.find(
-                              (o) => o.tier === ["base", "smart", "all"][i],
-                            )!.amount,
-                        ) + " تومان"
-                      : "قیمت اعلام نشده"}
-                  </strong>
-                  {offers.find((o) => o.tier === ["base", "smart", "all"][i])
-                    ?.firstMonth && (
-                    <small>
-                      ماه اول · تمدید{" "}
-                      {fa(
-                        offers.find(
-                          (o) => o.tier === ["base", "smart", "all"][i],
-                        )!.amount,
-                      )}{" "}
-                      تومان
-                    </small>
-                  )}
-                </div>
-                <div className="lp-plan-features-title">خدمات طرح</div>
-                <ul>
-                  {p.features.map((f) => (
-                    <li key={f}>
-                      <CheckCircleIcon />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                {offers.some((o) => o.tier === ["base", "smart", "all"][i]) && (
-                  <button
-                    className="btn primary"
-                    type="button"
-                    onClick={() => {
-                      sessionStorage.setItem(
-                        "sampa.selectedOffer",
-                        ["base", "smart", "all"][i],
-                      );
-                      showAuth("signup");
-                    }}
-                  >
-                    انتخاب طرح <ArrowLeftIcon />
-                  </button>
-                )}
-                <a className="btn" href="/plans.html">
-                  جزئیات و شرایط <ArrowLeftIcon />
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="lp-sec" id="faq">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <QuestionCircleIcon />
-              سوال‌های پرتکرار
-            </span>
-            <h2>هر چیزی که قبل از شروع خوبه بدونی</h2>
-            <p>
-              اگر جواب سوالت رو اینجا پیدا نکردی، حساب بساز و در پنل با مشاور در
-              میون بذار.
-            </p>
-          </div>
-          <div className="lp-faq">
-            {faqs.map(([q, a]) => (
-              <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section className="lp-sec" id="read">
-          <div className="lp-sec-head">
-            <span className="kicker">
-              <DiplomaIcon />
-              مجلهٔ سمپا
-            </span>
-            <h2>راهنمای مطالعه و تحلیل آزمون</h2>
-            <p>
-              چند نکتهٔ کاربردی برای اینکه بین آزمون‌ها گیج نشی و از هر هفته
-              بیشترین استفاده رو ببری.
-            </p>
-          </div>
-          <div className="lp-read">
-            {posts.map(([t, p], i) => (
-              <details key={t} className="panel">
-                <summary>{t}</summary>
-                <p>{p}</p>
-                <a href={"/" + paths[i] + ".html"}>راهنمای کامل · {t}</a>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section className="band lp-cta">
-          <div>
-            <span className="kicker lp-kicker-dark">
-              <ShieldCheckIcon />
-              شروع امن و مطمئن
-            </span>
-            <h2>آماده‌ای مسیرت رو منظم کنی؟</h2>
-            <p>
-              پایه، هدفت و ساعت‌های آزادت رو ثبت کن. بعد از تعیین مشاور، زمان
-              شروع و جزئیات برنامه رو با هم هماهنگ کنید.
-            </p>
-          </div>
-          <button onClick={go}>
-            ثبت درخواست مشاوره <ArrowLeftIcon />
-          </button>
-        </section>
+        </div>
       </main>
 
-      <footer className="lp-footer">
-        <div className="wrap">
-          <div className="lp-foot-grid">
-            <div className="lp-foot-about">
-              <Brand />
+      {/* ── Footer ── */}
+      <footer className="sp-footer">
+        <div className="sp-container">
+          <div className="sp-foot-grid">
+            <div className="sp-foot-brand">
+              <div className="sp-foot-brand-top">
+                <Brand />
+                <p>
+                  همراه مسیر مطالعه و برنامه‌ریزی کنکور؛ اتصال برنامهٔ هفتگی،
+                  پیگیری روزانه و تحلیل آزمون زیر نظر مشاور اختصاصی.
+                </p>
+              </div>
+              <div className="sp-foot-cta">
+                <a className="sp-btn sp-btn-primary sp-btn-sm" href="#plans">
+                  انتخاب طرح
+                  <ArrowLeftIcon />
+                </a>
+                <span className="sp-foot-tags">دهم تا دوازدهم · تجربی، ریاضی، انسانی</span>
+              </div>
             </div>
-            <div>
+            <div className="sp-foot-col">
               <h3>بخش‌ها</h3>
-              <a href="#services">خدمات مشاوره</a>
-              <a href="#how">مسیر مشاوره</a>
-              <a href="#plans">طرح‌ها</a>
-              <a href="#faq">سوال‌های پرتکرار</a>
+              <div className="sp-foot-links">
+                <a href="#plans">طرح‌ها</a>
+                <a href="#services">امکانات</a>
+                <a href="#preview">پنل دانش‌آموز</a>
+                <a href="#how">مسیر مشاوره</a>
+                <a href="#faq">سوال‌ها</a>
+              </div>
             </div>
-            <div>
+            <div className="sp-foot-col">
               <h3>دسترسی</h3>
-              <button className="lp-link" onClick={() => showAuth("login")}>
-                ورود به پنل
-              </button>
-              <button className="lp-link" onClick={go}>
-                ثبت‌نام و درخواست
-              </button>
-              <a href="/about.html">درباره و پشتیبانی</a>
-              <a href="/terms.html">شرایط استفاده و انصراف</a>
-              <a href="/privacy.html">حریم خصوصی</a>
-              <a href="https://sampanote.ir">سمپا نوت ↗</a>
+              <div className="sp-foot-links">
+                <a
+                  href="/#/signup"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    showAuth("signup");
+                  }}
+                >
+                  ثبت‌نام
+                </a>
+                <a href="/about.html">درباره و پشتیبانی</a>
+                <a href="/terms.html">شرایط استفاده و انصراف</a>
+                <a href="/privacy.html">حریم خصوصی</a>
+                <a href="https://sampanote.ir">سمپا نوت ↗</a>
+              </div>
             </div>
-            <div>
+            <div className="sp-foot-col sp-foot-col-wide">
               <h3>راهنما</h3>
-              <a href="/guides.html">مجلهٔ سمپا</a>
-              <a href="/consulting.html">راهنمای مشاوره تحصیلی</a>
-              <a href="/daily-study.html">هدف مطالعهٔ روزانه</a>
-              <a href="#coaches">انتخاب مشاور</a>
-              <a href="#preview">پنل دانش‌آموز</a>
+              <div className="sp-foot-links">
+                <a href="/guides.html">مجلهٔ سمپا</a>
+                <a href="/consulting.html">راهنمای مشاوره تحصیلی</a>
+                <a href="/daily-study.html">هدف مطالعهٔ روزانه</a>
+                <a href="#coaches">انتخاب مشاور</a>
+              </div>
             </div>
           </div>
-          <div className="row split lp-foot-bottom">
-            <small>© {fa(1405)} سمپا مشاوره</small>
+
+          <div className="sp-foot-bottom">
+            <small>© {fa(1405)} سمپا مشاوره · تمام حقوق محفوظ است.</small>
             <span
-              className="lp-enamad"
+              className="sp-enamad"
               dangerouslySetInnerHTML={{
                 __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'></a>`,
               }}
             />
-            <a className="footerUp" href="#site-header">
-              بازگشت به بالای صفحه ↑
-            </a>
+            <a className="sp-backtop" href="#site-header">بازگشت به بالا ↑</a>
           </div>
         </div>
       </footer>
+
+      {checkoutTier && (
+        <CheckoutModal
+          initialTier={checkoutTier}
+          offers={offers}
+          coaches={coaches}
+          onClose={() => setCheckoutTier(null)}
+          onCompleteSignup={(t, cUid) => {
+            sessionStorage.setItem("sampa.selectedOffer", t);
+            if (cUid) sessionStorage.setItem("preferred", cUid);
+            setCheckoutTier(null);
+            showAuth("signup");
+          }}
+        />
+      )}
     </div>
   );
 }

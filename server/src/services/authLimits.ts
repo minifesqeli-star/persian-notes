@@ -9,7 +9,7 @@ const schema = new mongoose.Schema({
 });
 const Bucket = mongoose.model('AuthLimit', schema);
 const windowMs = 15 * 60_000;
-const caps = { login: 10, signupMail: 12, resetMail: 8, adminCode: 6, loginAddress: 30, loginNetwork: 120 };
+const caps = { login: 10, signupMail: 12, signupSms: 12, resetMail: 8, adminCode: 6, loginAddress: 30, loginNetwork: 120 };
 type Limit = keyof typeof caps;
 let connection: Redis | undefined;
 function store() {

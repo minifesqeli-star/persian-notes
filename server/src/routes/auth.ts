@@ -12,7 +12,9 @@ import {
 import { allowed, clearLimit } from '../services/authLimits.js';
 import { confirmFactor, endAdminSession, factorStatus, isOperator } from '../services/adminFactor.js';
 import { PendingEmail } from '../models/PendingEmail.js';
+import { PendingPhone } from '../models/PendingPhone.js';
 import { PasswordReset } from '../models/PasswordReset.js';
+import { sendVerificationSms, smsConfigured } from '../services/sms.js';
 import { exchangeGoogleCode, googleConfigured, type GoogleIdentity } from '../services/googleOAuth.js';
 import { Settings } from '../models/Settings.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
@@ -45,9 +47,25 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+const PHONE_RE = /^09\d{9}$/;
+const PHONE_EMAIL_SUFFIX = '@phone.sampastudy.ir';
+
+/** ۰۹۱۲…, +98912…, 98912… and 912… all become 0912… */
+function normalizePhone(value: string): string {
+  let digits = value
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/\D/g, '');
+  if (digits.startsWith('0098')) digits = digits.slice(4);
+  else if (digits.startsWith('98')) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith('9')) digits = '0' + digits;
+  return digits;
+}
+
 const registerSchema = z.object({
   name: z.string().min(2, 'نام باید حداقل ۲ حرف باشد').max(80),
-  email: z.string().email('ایمیل معتبر نیست').max(200),
+  email: z.string().email('ایمیل معتبر نیست').max(200).optional(),
+  phone: z.string().max(20).optional(),
   /* length (not artificial complexity) is what makes passwords strong;
      12 ≈ far beyond brute-force reach with bcrypt cost 12 */
   password: z.string().min(8, 'رمز عبور باید حداقل ۸ کاراکتر باشد').max(128),
@@ -56,12 +74,16 @@ const registerSchema = z.object({
   /* proof that this address received the mailed code (see /email/confirm).
      Required only where verification is switched on. */
   emailProof: z.string().max(4096).optional(),
+  phoneProof: z.string().max(4096).optional(),
   /* the two consents from the last signup step. Optional so an older client
      (or a native app) can still register; an EXPLICIT refusal of the terms
      never creates an account. */
   acceptTerms: z.boolean().optional(),
   /* announcement mail — absence and false both mean «no» */
   marketingOptIn: z.boolean().optional(),
+}).refine((data) => Boolean(data.email || data.phone), {
+  message: 'ایمیل یا شماره موبایل را وارد کنید.',
+  path: ['email'],
 });
 
 const BCRYPT_COST = 12;
@@ -86,12 +108,15 @@ function effectiveRole(user: { email: string; role?: 'user' | 'admin' }): 'user'
   return env.adminEmails.includes(user.email.toLowerCase()) ? 'admin' : 'user';
 }
 
-function publicUser(user: { _id: unknown; name: string; email: string; createdAt: Date; lastLoginAt?: Date | null; avatar?: string | null; username?: string | null; role?: 'user' | 'admin'; emailVerified?: boolean }) {
-  /* NEVER include passwordHash (or any credential material) in a response */
+function publicUser(user: { _id: unknown; name: string; email: string; phone?: string | null; createdAt: Date; lastLoginAt?: Date | null; avatar?: string | null; username?: string | null; role?: 'user' | 'admin'; emailVerified?: boolean }) {
+  /* NEVER include passwordHash (or any credential material) in a response.
+     A phone-only account keeps an internal placeholder address; it is not a
+     real inbox, so the client sees an empty email and the phone instead. */
   return {
     id: user._id,
     name: user.name,
-    email: user.email,
+    email: user.email.endsWith(PHONE_EMAIL_SUFFIX) ? '' : user.email,
+    phone: user.phone ?? null,
     avatar: user.avatar ?? null,
     username: user.username ?? null,
     /* false → the client shows the «ایمیل را تأیید کنید» notice */
@@ -113,27 +138,40 @@ router.post(
     if (data.acceptTerms === false) {
       throw new ApiError(400, 'برای ساخت حساب باید قوانین و شرایط را بپذیرید.');
     }
-    /* normalize BEFORE every lookup/write — see normalizeEmail above */
-  data.email = normalizeEmail(data.email);
-    /* the code was confirmed BEFORE this call; without that proof nothing is
-       created, which is what actually keeps fake addresses out */
-    if (env.mail.verificationEnabled && !featureEnabled()) {
+    const email = data.email ? normalizeEmail(data.email) : '';
+    const phone = data.phone ? normalizePhone(data.phone) : '';
+    if (!email && !phone) throw new ApiError(400, 'ایمیل یا شماره موبایل را وارد کنید.');
+    if (phone && !PHONE_RE.test(phone)) {
+      throw new ApiError(400, 'شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.');
+    }
+    /* every supplied identity needs its own verified proof */
+    if (env.mail.verificationEnabled && email && !featureEnabled()) {
       throw new ApiError(503, 'سرویس تأیید ایمیل در دسترس نیست. لطفاً بعداً تلاش کنید.');
     }
-    if (featureEnabled()) assertEmailProof(data.emailProof, data.email);
-    else if (env.nodeEnv === 'production' && env.adminEmails.includes(data.email)) {
+    if (email && featureEnabled()) assertEmailProof(data.emailProof, email);
+    else if (email && env.nodeEnv === 'production' && env.adminEmails.includes(email)) {
       throw new ApiError(403, 'ثبت‌نام این حساب به تأیید ایمیل نیاز دارد.');
     }
-  if (data.username) {
+    if (phone) {
+      if (!phoneFeatureEnabled()) throw new ApiError(503, 'ثبت‌نام با شماره موبایل هنوز فعال نشده است.');
+      assertPhoneProof(data.phoneProof, phone);
+    }
+    if (data.username) {
       const taken = await User.findOne({ username: data.username });
       if (taken) throw new ApiError(409, 'این آیدی قبلاً گرفته شده است.');
     }
-    const exists = await User.findOne({ email: data.email });
-    if (exists) throw new ApiError(409, 'با این ایمیل قبلاً حساب ساخته شده است.');
+    const internalEmail = email || phone + PHONE_EMAIL_SUFFIX;
+    const exists = await User.findOne({ $or: [{ email: internalEmail }, ...(phone ? [{ phone }] : [])] });
+    if (exists) {
+      throw new ApiError(409, phone && exists.phone === phone
+        ? 'با این شماره موبایل قبلاً حساب ساخته شده است.'
+        : 'با این ایمیل قبلاً حساب ساخته شده است.');
+    }
     try {
       const user = await User.create({
         name: data.name,
-        email: data.email,
+        email: internalEmail,
+        ...(phone ? { phone, phoneVerified: true } : {}),
         passwordHash: await bcrypt.hash(data.password, BCRYPT_COST),
         tokenVersion: 0,
         lastLoginAt: new Date(),
@@ -166,19 +204,30 @@ router.post(
   asyncHandler(async (req, res) => {
     const data = z
       .object({
-        email: z.string().email('ایمیل معتبر نیست').max(200),
+        /* the field stays «email» for older clients; it now accepts a phone
+           number too, so phone-only accounts can sign back in */
+        email: z.string().trim().min(3, 'ایمیل یا شماره موبایل را وارد کنید').max(200),
         password: z.string().min(1, 'رمز عبور را وارد کنید').max(128),
       })
       .parse(req.body);
 
-    data.email = normalizeEmail(data.email);
+    const rawIdentity = data.email;
+    const phone = normalizePhone(rawIdentity);
+    const isPhone = !rawIdentity.includes('@') && PHONE_RE.test(phone);
+    const email = isPhone ? '' : normalizeEmail(rawIdentity);
+    if (!isPhone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new ApiError(400, 'ایمیل یا شماره موبایل معتبر نیست.');
+    }
+    const identity = isPhone ? phone : email;
     const network = req.ip ?? 'unknown';
-    const limiterKey = network + '|' + data.email;
+    const limiterKey = network + '|' + identity;
     if (!await allowed('loginNetwork', network) || !await allowed('login', limiterKey) ||
-        !await allowed('loginAddress', data.email)) {
+        !await allowed('loginAddress', identity)) {
       throw new ApiError(429, 'تعداد تلاش‌های ورود زیاد است. کمی بعد دوباره تلاش کنید.');
     }
-    const user = await User.findOne({ email: data.email });
+    const user = isPhone
+      ? await User.findOne({ phone })
+      : await User.findOne({ email });
     /* ONE generic failure for «no such user» AND «wrong password» — the
        error is identical so the endpoint cannot be used to enumerate emails.
        A dummy compare keeps the timing similar for unknown emails. */
@@ -186,7 +235,7 @@ router.post(
       ? await bcrypt.compare(data.password, user.passwordHash)
       : await bcrypt.compare(data.password, '$2a$12$C6UzMDM.H6dfI/f/IKcEeO7VTgxjrpU8k95Lxvtqk1PGCvXnLBDF6');
     if (!user || !ok) {
-      throw new ApiError(401, 'ایمیل یا رمز عبور اشتباه است.');
+      throw new ApiError(401, 'ایمیل یا شماره موبایل یا رمز عبور اشتباه است.');
     }
     /* a blocked account cannot start a new session (requireAuth gates the
        already-issued tokens) */
@@ -196,7 +245,7 @@ router.post(
 
     /* a SUCCESSFUL login clears the bucket — only failed attempts count
        toward the brute-force cap, or heavy legit use gets locked out */
-    await Promise.all([clearLimit('login', limiterKey), clearLimit('loginAddress', data.email)]);
+    await Promise.all([clearLimit('login', limiterKey), clearLimit('loginAddress', identity)]);
 
     user.lastLoginAt = new Date();
     await user.save();
@@ -209,7 +258,7 @@ router.get(
   '/me',
   requireAuth,
   asyncHandler(async (req: AuthRequest, res) => {
-    const user = await User.findById(req.user!.id).select('name email avatar username role createdAt lastLoginAt emailVerified');
+    const user = await User.findById(req.user!.id).select('name email phone avatar username role createdAt lastLoginAt emailVerified');
     if (!user) throw new ApiError(401, 'برای ادامه باید وارد حساب خود شوید.');
     res.json({ user: publicUser(user) });
   })
@@ -295,6 +344,10 @@ function featureEnabled(): boolean {
   return env.mail.verificationEnabled && (mailConfigured() || env.mail.debug);
 }
 
+function phoneFeatureEnabled(): boolean {
+  return smsConfigured() || env.sms.debug;
+}
+
 /* ── email verification: proof of a confirmed address ─────────────────
    /email/confirm returns a short-lived JWT (never stored) that /register
    demands, so the account can only be created for an address whose code was
@@ -312,6 +365,19 @@ function assertEmailProof(proof: string | undefined, email: string) {
   }
   if (claims.purpose !== 'email-proof' || normalizeEmail(String(claims.email ?? '')) !== email) {
     throw new ApiError(400, 'تأیید ایمیل با این نشانی هم‌خوان نیست؛ دوباره کد بگیرید.');
+  }
+}
+
+function assertPhoneProof(proof: string | undefined, phone: string) {
+  if (!proof) throw new ApiError(400, 'ابتدا شماره موبایل را تأیید کنید.');
+  let claims: { purpose?: string; phone?: string };
+  try {
+    claims = jwt.verify(proof, env.jwtSecret, { algorithms: ['HS256'] }) as { purpose?: string; phone?: string };
+  } catch {
+    throw new ApiError(400, 'تأیید شماره موبایل منقضی شده است؛ دوباره کد بگیرید.');
+  }
+  if (claims.purpose !== 'phone-proof' || normalizePhone(String(claims.phone ?? '')) !== phone) {
+    throw new ApiError(400, 'تأیید شماره موبایل با این شماره هم‌خوان نیست؛ دوباره کد بگیرید.');
   }
 }
 
@@ -366,6 +432,7 @@ const PENDING_MAX_ATTEMPTS = 6;
 router.get('/features', (_req, res) => {
   res.json({
     emailVerification: featureEnabled(),
+    phoneVerification: phoneFeatureEnabled(),
             /* public by nature (it is printed in every Google button); null → the
        client does not draw the button at all. The secret stays here. */
     googleClientId: googleConfigured() ? env.google.clientId : null,
@@ -457,6 +524,103 @@ router.post(
       { expiresIn: PROOF_TTL, algorithm: 'HS256' } as jwt.SignOptions,
     );
     res.json({ emailProof });
+  })
+);
+
+/* ── pre-signup phone verification (sms.ir Verify) ──────────────────────
+   Same shape as the email flow: /phone/start texts a 6-digit code before
+   the account exists, /phone/confirm returns a short-lived proof, and
+   /register refuses a phone without that proof. The code is stored only as
+   a SHA-256 hash, never in a response. */
+const phoneField = z
+  .string()
+  .trim()
+  .max(20)
+  .transform(normalizePhone)
+  .refine((value) => PHONE_RE.test(value), 'شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.');
+
+router.post(
+  '/phone/start',
+  asyncHandler(async (req, res) => {
+    if (!phoneFeatureEnabled()) throw new ApiError(503, 'ثبت‌نام با شماره موبایل هنوز فعال نشده است.');
+    const phone = phoneField.parse((req.body as { phone?: unknown })?.phone);
+    if (!await allowed('signupSms', req.ip ?? 'unknown')) {
+      throw new ApiError(429, 'درخواست‌های زیاد؛ کمی بعد دوباره تلاش کنید.');
+    }
+    const taken = await User.findOne({ phone }).select('_id');
+    if (taken) throw new ApiError(409, 'با این شماره موبایل قبلاً حساب ساخته شده است.');
+
+    const pending = await PendingPhone.findOne({ phone });
+    const wait = (pending?.sentAt?.getTime() ?? 0) + PENDING_RESEND_MS - Date.now();
+    if (wait > 0) throw new ApiError(429, `برای ارسال دوباره ${Math.ceil(wait / 1000)} ثانیه صبر کنید.`);
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await PendingPhone.findOneAndUpdate(
+      { phone, $or: [{ sentAt: null }, { sentAt: { $lte: new Date(Date.now() - PENDING_RESEND_MS) } }] },
+      {
+        $set: {
+          codeHash: verifyCodeHash(phone, code),
+          expiresAt: new Date(Date.now() + PENDING_TTL_MS),
+          sentAt: new Date(),
+          attempts: 0,
+        },
+      },
+      { upsert: true },
+    ).catch(err => {
+      if (err?.code === 11000) throw new ApiError(429, 'برای ارسال مجدد کمی صبر کنید.');
+      throw err;
+    });
+
+    const sent = await sendVerificationSms(phone, code);
+    if (!sent.ok) {
+      await PendingPhone.deleteOne({ phone, codeHash: verifyCodeHash(phone, code) });
+      throw new ApiError(503, 'ارسال پیامک در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.');
+    }
+    res.json({ ok: true });
+  })
+);
+
+router.post(
+  '/phone/confirm',
+  asyncHandler(async (req, res) => {
+    if (!phoneFeatureEnabled()) throw new ApiError(503, 'ثبت‌نام با شماره موبایل هنوز فعال نشده است.');
+    const body = z
+      .object({
+        phone: phoneField,
+        code: z.string().trim().regex(/^\d{6}$/, 'کد تأیید ۶ رقم است.'),
+      })
+      .parse(req.body);
+
+    const pending = await PendingPhone.findOne({ phone: body.phone });
+    if (!pending?.codeHash || !pending.expiresAt) {
+      throw new ApiError(400, 'کدی برای این شماره صادر نشده است؛ دوباره درخواست دهید.');
+    }
+    if (pending.expiresAt.getTime() <= Date.now()) {
+      throw new ApiError(400, 'کد منقضی شده است؛ کد جدید بگیرید.');
+    }
+    if (pending.attempts >= PENDING_MAX_ATTEMPTS) {
+      throw new ApiError(429, 'تلاش‌های اشتباه زیاد شد؛ کد جدید بگیرید.');
+    }
+    const active = {
+      _id: pending._id, codeHash: pending.codeHash,
+      expiresAt: { $gt: new Date() }, attempts: { $lt: PENDING_MAX_ATTEMPTS },
+    };
+    const expected = Buffer.from(pending.codeHash, 'hex');
+    const given = Buffer.from(verifyCodeHash(body.phone, body.code), 'hex');
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
+      await PendingPhone.updateOne(active, { $inc: { attempts: 1 } });
+      throw new ApiError(400, 'کد تأیید اشتباه است.');
+    }
+
+    const claimed = await PendingPhone.findOneAndDelete(active);
+    if (!claimed) throw new ApiError(400, 'کد معتبر نیست یا قبلاً استفاده شده است.');
+
+    const phoneProof = jwt.sign(
+      { purpose: 'phone-proof', phone: body.phone, jti: randomUUID() },
+      env.jwtSecret,
+      { expiresIn: PROOF_TTL, algorithm: 'HS256' } as jwt.SignOptions,
+    );
+    res.json({ phoneProof });
   })
 );
 

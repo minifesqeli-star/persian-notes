@@ -5,6 +5,9 @@ export type UserRole = 'user' | 'admin';
 export interface IUser extends Document {
   name: string;
   email: string;
+  /** Optional mobile sign-in identity, normalized to 09xxxxxxxxx. */
+  phone?: string | null;
+  phoneVerified?: boolean;
   passwordHash: string;
   /** 'admin' unlocks /api/admin (user + resource management). Everyone else
    *  is 'user'; unknown/legacy documents default to it, so no migration. */
@@ -56,6 +59,8 @@ const UserSchema = new Schema<IUser>(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    phone: { type: String, default: null, trim: true },
+    phoneVerified: { type: Boolean, default: false },
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ['user', 'admin'], default: 'user', index: true },
     consultPasswordOnlyFor: { type: String, select: false },
@@ -102,6 +107,12 @@ UserSchema.index(
 UserSchema.index(
   { googleId: 1 },
   { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } }
+);
+
+/* the phone identity is optional, but when present it is unique. */
+UserSchema.index(
+  { phone: 1 },
+  { unique: true, partialFilterExpression: { phone: { $type: 'string' } } }
 );
 
 export const User = model<IUser>('User', UserSchema);

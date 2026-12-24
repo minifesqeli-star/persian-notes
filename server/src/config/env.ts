@@ -150,6 +150,15 @@ export const env = {
     clientId: (process.env.GOOGLE_CLIENT_ID ?? '').trim(),
     clientSecret: (process.env.GOOGLE_CLIENT_SECRET ?? '').trim(),
   },
+  /* ── SMS (signup phone verification) ─────────────────────────────────
+     sms.ir Verify API sends the one-time code from an approved template.
+     The key is server-only. Without it (or with SMS_DEBUG in development)
+     the phone signup option stays hidden or logs the code locally. */
+  sms: {
+    apiKey: (process.env.SMSIR_API_KEY ?? '').trim(),
+    templateId: Math.max(1, Number(process.env.SMSIR_TEMPLATE_ID ?? 555765) || 555765),
+    debug: env_nodeEnv() !== 'production' && process.env.SMS_DEBUG === 'true',
+  },
   /* Optional web-research source. Serper is a Google Search API, NOT an LLM:
      it only supplies real snippets/links that the local structurer can turn
      into a source-faithful draft. The key is server-only. */

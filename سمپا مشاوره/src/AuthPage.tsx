@@ -21,6 +21,7 @@ import {
   LetterIcon,
   LockIcon,
   RefreshIcon,
+  SmartphoneIcon,
   StarsIcon,
   UserIcon,
 } from "@solar-icons/react/bold-duotone";
@@ -29,11 +30,13 @@ import { Brand, Theme, api, token } from "./ui";
 type Mode = "login" | "signup";
 type Screen = Mode | "reset";
 type SignupStep = "profile" | "verify" | "password";
+type SignupMethod = "email" | "phone";
 type ResetStep = "email" | "code" | "password";
 type Verification = "loading" | "required" | "disabled" | "unavailable";
 type StepIcon = typeof UserIcon;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^09\d{9}$/;
 const PASSWORD_MIN = 8;
 const RESEND_SECONDS = 60;
 
@@ -50,6 +53,14 @@ const normalizeDigit = (d: string) => {
 };
 const onlyDigits = (text: string) =>
   text.split("").map(normalizeDigit).join("").replace(/\D/g, "");
+
+const normalizePhone = (text: string) => {
+  let digits = onlyDigits(text);
+  if (digits.startsWith("0098")) digits = digits.slice(4);
+  else if (digits.startsWith("98")) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith("9")) digits = "0" + digits;
+  return digits;
+};
 
 function passwordScore(value: string) {
   if (!value) return 0;
@@ -301,16 +312,20 @@ export default function AuthPage({
 }) {
   const [screen, setScreen] = useState<Screen>(mode);
   const [verification, setVerification] = useState<Verification>("loading");
+  const [phoneEnabled, setPhoneEnabled] = useState(false);
   const [verifyTry, setVerifyTry] = useState(0);
   const [step, setStep] = useState<SignupStep>("profile");
+  const [signupMethod, setSignupMethod] = useState<SignupMethod>("email");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [emailProof, setEmailProof] = useState("");
+  const [phoneProof, setPhoneProof] = useState("");
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState("");
 
@@ -337,6 +352,7 @@ export default function AuthPage({
       .then((x) => {
         if (!alive) return;
         setVerification(x.emailVerification ? "required" : "disabled");
+        setPhoneEnabled(Boolean(x.phoneVerification));
       })
       .catch(() => {
         if (alive) setVerification("unavailable");
@@ -356,10 +372,16 @@ export default function AuthPage({
   }, [resendIn]);
 
   const verify = verification === "required";
-  const steps: { id: SignupStep; label: string; icon: StepIcon }[] = verify
+  const phoneSignup = signupMethod === "phone";
+  const needsCode = phoneSignup ? phoneEnabled : verify;
+  const steps: { id: SignupStep; label: string; icon: StepIcon }[] = needsCode
     ? [
         { id: "profile", label: "مشخصات", icon: UserIcon },
-        { id: "verify", label: "ایمیل و تأیید", icon: LetterIcon },
+        {
+          id: "verify",
+          label: phoneSignup ? "موبایل و تأیید" : "ایمیل و تأیید",
+          icon: phoneSignup ? SmartphoneIcon : LetterIcon,
+        },
         { id: "password", label: "رمز عبور", icon: LockIcon },
       ]
     : [
@@ -385,7 +407,7 @@ export default function AuthPage({
       title = "ثبت‌نام در سمپا مشاوره";
       subtitle = "";
     } else if (step === "verify") {
-      title = "ایمیلت رو تأیید کن";
+      title = phoneSignup ? "شماره‌ات رو تأیید کن" : "ایمیلت رو تأیید کن";
       subtitle = "";
     } else {
       title = "یک رمز انتخاب کن";
@@ -420,6 +442,10 @@ export default function AuthPage({
     setConfirm("");
     setInfo("");
     setStep("profile");
+    setPhone("");
+    setEmailProof("");
+    setPhoneProof("");
+    setSignupMethod("email");
     setShowPw(false);
     setShowConfirm(false);
     onSwitch(next === "signup");
@@ -427,9 +453,11 @@ export default function AuthPage({
 
   const submitLogin = async () => {
     const errs: Record<string, string> = {};
-    if (!email.trim()) errs.email = "ایمیل رو وارد کن.";
-    else if (!EMAIL_RE.test(email.trim()))
-      errs.email = "ایمیل واردشده معتبر نیست.";
+    const loginPhone = normalizePhone(email);
+    const loginIsPhone = !email.includes("@") && PHONE_RE.test(loginPhone);
+    if (!email.trim()) errs.email = "ایمیل یا شماره موبایل رو وارد کن.";
+    else if (!loginIsPhone && !EMAIL_RE.test(email.trim()))
+      errs.email = "ایمیل یا شماره موبایل معتبر نیست.";
     if (!password) errs.password = "رمز عبور رو وارد کن.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -437,7 +465,7 @@ export default function AuthPage({
     setBanner(null);
     try {
       const data = await api("auth/login", {
-        email: email.trim(),
+        email: loginIsPhone ? loginPhone : email.trim(),
         password,
       });
       sessionStorage.setItem(token, data.token);
@@ -452,11 +480,26 @@ export default function AuthPage({
   const profileNext = async () => {
     const errs: Record<string, string> = {};
     if (name.trim().length < 2) errs.name = "نام باید حداقل ۲ حرف باشد.";
-    if (!email.trim()) errs.email = "ایمیل رو وارد کن.";
-    else if (!EMAIL_RE.test(email.trim()))
-      errs.email = "ایمیل واردشده معتبر نیست.";
+    if (phoneSignup) {
+      const cleanPhone = normalizePhone(phone);
+      if (!cleanPhone) errs.phone = "شماره موبایل رو وارد کن.";
+      else if (!PHONE_RE.test(cleanPhone))
+        errs.phone = "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.";
+    } else {
+      if (!email.trim()) errs.email = "ایمیل رو وارد کن.";
+      else if (!EMAIL_RE.test(email.trim()))
+        errs.email = "ایمیل واردشده معتبر نیست.";
+    }
     setErrors(errs);
     if (Object.keys(errs).length) return;
+    if (phoneSignup) {
+      if (!phoneEnabled) {
+        setBanner({ tone: "error", text: "ثبت‌نام با شماره موبایل در دسترس نیست." });
+        return;
+      }
+      await sendPhoneCode(true);
+      return;
+    }
     if (verification === "unavailable") {
       setBanner({
         tone: "error",
@@ -494,6 +537,29 @@ export default function AuthPage({
     }
   };
 
+  const sendPhoneCode = async (first: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setBanner(null);
+    setCodeErr("");
+    try {
+      await api("auth/phone/start", { phone: normalizePhone(phone) });
+      setCode("");
+      setResendIn(RESEND_SECONDS);
+      if (first) setStep("verify");
+      else
+        setBanner({
+          tone: "ok",
+          text: "کد تازه به شماره موبایلت پیامک شد.",
+        });
+    } catch (e) {
+      if (first) setBanner({ tone: "error", text: (e as Error).message });
+      else setCodeErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const confirmVerify = async (override?: string) => {
     if (busy) return;
     const clean = onlyDigits(override ?? code);
@@ -505,11 +571,19 @@ export default function AuthPage({
     setCodeErr("");
     setBanner(null);
     try {
-      const res = await api("auth/email/confirm", {
-        email: email.trim(),
-        code: clean,
-      });
-      setEmailProof(res.emailProof);
+      if (phoneSignup) {
+        const res = await api("auth/phone/confirm", {
+          phone: normalizePhone(phone),
+          code: clean,
+        });
+        setPhoneProof(res.phoneProof);
+      } else {
+        const res = await api("auth/email/confirm", {
+          email: email.trim(),
+          code: clean,
+        });
+        setEmailProof(res.emailProof);
+      }
       setCode("");
       setStep("password");
     } catch (e) {
@@ -520,6 +594,19 @@ export default function AuthPage({
     }
   };
 
+  const chooseMethod = (method: SignupMethod) => {
+    if (busy) return;
+    setSignupMethod(method);
+    setStep("profile");
+    setEmailProof("");
+    setPhoneProof("");
+    setCode("");
+    setCodeErr("");
+    setResendIn(0);
+    setBanner(null);
+    setErrors({});
+  };
+
   const registerSubmit = async () => {
     const errs: Record<string, string> = {};
     if (password.length < PASSWORD_MIN)
@@ -527,7 +614,12 @@ export default function AuthPage({
     if (confirm !== password)
       errs.confirm = "تکرار رمز عبور با رمز عبور یکسان نیست.";
     if (!acceptTerms) errs.terms = "برای ساخت حساب باید قوانین را بپذیری.";
-    if (verify && !emailProof) {
+    if (phoneSignup && !phoneProof) {
+      setErrors(errs);
+      setStep("verify");
+      return;
+    }
+    if (!phoneSignup && verify && !emailProof) {
       setErrors(errs);
       setStep("verify");
       return;
@@ -539,9 +631,9 @@ export default function AuthPage({
     try {
       const data = await api("auth/register", {
         name: name.trim(),
-        email: email.trim(),
+        ...(phoneSignup ? { phone: normalizePhone(phone) } : { email: email.trim() }),
         password,
-        ...(verify ? { emailProof } : {}),
+        ...(phoneSignup ? { phoneProof } : verify ? { emailProof } : {}),
         acceptTerms: true,
         marketingOptIn: marketing,
       });
@@ -558,7 +650,7 @@ export default function AuthPage({
     if (busy) return;
     setScreen("reset");
     setResetStep("email");
-    setResetEmail(email.trim());
+    setResetEmail(email.includes("@") ? email.trim() : "");
     setResetCode("");
     setResetPw("");
     setResetConfirm("");
@@ -690,21 +782,22 @@ export default function AuthPage({
       setStep("profile");
       setBanner(null);
       setErrors({});
-    } else if (target === "verify" && verify) {
+    } else if (target === "verify" && needsCode) {
       setStep("verify");
       setBanner(null);
       setErrors({});
-    } else if (target === "password" && (!verify || emailProof)) {
+    } else if (target === "password" && (!needsCode || emailProof || phoneProof)) {
       setStep("password");
       setBanner(null);
       setErrors({});
     }
   };
 
-  const changeEmail = () => {
+  const changeContact = () => {
     if (busy) return;
     setStep("profile");
     setEmailProof("");
+    setPhoneProof("");
     setCode("");
     setCodeErr("");
     setResendIn(0);
@@ -816,10 +909,10 @@ export default function AuthPage({
                     const done = itemIdx < idx;
                     const canGo =
                       (item.id === "profile" && step !== "profile") ||
-                      (item.id === "verify" && verify && step === "password") ||
+                      (item.id === "verify" && needsCode && step === "password") ||
                       (item.id === "password" &&
                         step !== "password" &&
-                        (!verify || Boolean(emailProof)));
+                        (!needsCode || Boolean(emailProof || phoneProof)));
                     const Icon = item.icon;
                     return (
                       <li key={item.id} className="auth-step">
@@ -855,7 +948,7 @@ export default function AuthPage({
               </div>
             )}
 
-            {screen === "signup" && verification === "unavailable" && (
+            {screen === "signup" && signupMethod === "email" && verification === "unavailable" && (
               <div className="auth-banner" role="alert">
                 <DangerCircleIcon />
                 <span>
@@ -885,19 +978,18 @@ export default function AuthPage({
               {screen === "login" && (
                 <>
                   <AuthField
-                    label="ایمیل"
+                    label="ایمیل یا شماره موبایل"
                     name="email"
-                    type="email"
-                    icon={<LetterIcon />}
+                    type="text"
+                    icon={<UserIcon />}
                     value={email}
                     onChange={(v) => {
                       setEmail(v);
                       clearField("email");
                     }}
                     error={errors.email}
-                    placeholder="ایمیلت رو بنویس"
-                    autoComplete="email"
-                    inputMode="email"
+                    placeholder="ایمیل یا ۰۹۱۲…"
+                    autoComplete="username"
                     autoFocus
                   />
                   <AuthField
@@ -962,34 +1054,87 @@ export default function AuthPage({
                     autoComplete="name"
                     autoFocus
                   />
-                  <AuthField
-                    label="ایمیل"
-                    name="email"
-                    type="email"
-                    icon={<LetterIcon />}
-                    value={email}
-                    onChange={(v) => {
-                      setEmail(v);
-                      if (v.trim() !== email.trim()) {
-                        setEmailProof("");
-                        setCode("");
-                        setCodeErr("");
-                        setResendIn(0);
-                      }
-                      clearField("email");
-                    }}
-                    error={errors.email}
-                    placeholder="example@mail.com"
-                    autoComplete="email"
-                    inputMode="email"
-                  />
+                  {phoneEnabled && (
+                    <div
+                      className="auth-method-switch"
+                      role="group"
+                      aria-label="روش ثبت‌نام"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={signupMethod === "phone"}
+                        className={signupMethod === "phone" ? "is-active" : ""}
+                        onClick={() => chooseMethod("phone")}
+                      >
+                        <SmartphoneIcon />
+                        شماره موبایل
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={signupMethod === "email"}
+                        className={signupMethod === "email" ? "is-active" : ""}
+                        onClick={() => chooseMethod("email")}
+                      >
+                        <LetterIcon />
+                        ایمیل
+                      </button>
+                    </div>
+                  )}
+                  {phoneSignup ? (
+                    <AuthField
+                      label="شماره موبایل"
+                      name="phone"
+                      type="tel"
+                      icon={<SmartphoneIcon />}
+                      value={phone}
+                      onChange={(v) => {
+                        setPhone(v);
+                        if (normalizePhone(v) !== normalizePhone(phone)) {
+                          setPhoneProof("");
+                          setCode("");
+                          setCodeErr("");
+                          setResendIn(0);
+                        }
+                        clearField("phone");
+                      }}
+                      error={errors.phone}
+                      placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                      autoComplete="tel"
+                      inputMode="numeric"
+                      maxLength={13}
+                    />
+                  ) : (
+                    <AuthField
+                      label="ایمیل"
+                      name="email"
+                      type="email"
+                      icon={<LetterIcon />}
+                      value={email}
+                      onChange={(v) => {
+                        setEmail(v);
+                        if (v.trim() !== email.trim()) {
+                          setEmailProof("");
+                          setCode("");
+                          setCodeErr("");
+                          setResendIn(0);
+                        }
+                        clearField("email");
+                      }}
+                      error={errors.email}
+                      placeholder="example@mail.com"
+                      autoComplete="email"
+                      inputMode="email"
+                    />
+                  )}
                   <button
                     type="submit"
                     className="primary auth-submit"
                     disabled={
                       busy ||
-                      verification === "loading" ||
-                      verification === "unavailable"
+                      (phoneSignup
+                        ? !phoneEnabled
+                        : verification === "loading" ||
+                          verification === "unavailable")
                     }
                   >
                     {busy ? (
@@ -997,8 +1142,10 @@ export default function AuthPage({
                         <span className="auth-spin" aria-hidden="true" />
                         کمی صبر کن…
                       </>
-                    ) : verification === "loading" ? (
+                    ) : !phoneSignup && verification === "loading" ? (
                       "در حال بررسی…"
+                    ) : phoneSignup ? (
+                      "دریافت کد تأیید"
                     ) : (
                       "ادامه"
                     )}
@@ -1008,6 +1155,15 @@ export default function AuthPage({
 
               {screen === "signup" && step === "verify" && (
                 <>
+                  <p className="auth-sub auth-verify-to">
+                    کد ۶ رقمی به{" "}
+                    {phoneSignup ? (
+                      <bdi dir="ltr">{normalizePhone(phone)}</bdi>
+                    ) : (
+                      <bdi dir="ltr">{email.trim()}</bdi>
+                    )}{" "}
+                    فرستادیم.
+                  </p>
                   <CodeBoxes
                     value={code}
                     onChange={(v) => {
@@ -1029,15 +1185,20 @@ export default function AuthPage({
                     <button
                       type="button"
                       className="auth-link"
-                      onClick={changeEmail}
+                      onClick={changeContact}
                       disabled={busy}
                     >
-                      <LetterIcon /> تغییر ایمیل
+                      {phoneSignup ? <SmartphoneIcon /> : <LetterIcon />}{" "}
+                      {phoneSignup ? "تغییر شماره" : "تغییر ایمیل"}
                     </button>
                     <button
                       type="button"
                       className="auth-link"
-                      onClick={() => void sendVerifyCode(false)}
+                      onClick={() =>
+                        void (phoneSignup
+                          ? sendPhoneCode(false)
+                          : sendVerifyCode(false))
+                      }
                       disabled={busy || resendIn > 0}
                     >
                       <RefreshIcon />
