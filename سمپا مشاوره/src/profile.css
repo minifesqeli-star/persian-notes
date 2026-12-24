@@ -263,3 +263,25 @@
 .profileForm * {
   box-shadow: none !important;
 }
+
+.fieldIssue {
+  color: #b3261e;
+}
+.dark .fieldIssue {
+  color: #ffb4ab;
+}
+.profileForm fieldset,
+.moneyPage fieldset,
+.admin fieldset {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.moneyPage label.row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.moneyPage label.row input {
+  flex: none;
+}

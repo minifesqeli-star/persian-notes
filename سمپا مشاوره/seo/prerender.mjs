@@ -227,9 +227,20 @@ for (const p of data) {
       )
       .map(link)
       .join("") +
-    '</section></main><footer><a href="/">سمپا مشاوره</a><a href="/plans.html">مقایسه طرح‌ها</a><a href="/about.html">پشتیبانی</a><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></footer></body></html>';
+    '</section></main><footer><a href="/">سمپا مشاوره</a><a href="/plans.html">مقایسه طرح‌ها</a><a href="/support.html">پشتیبانی</a><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></footer>' +
+    (p.script ? '<script src="' + p.script + '" defer></script>' : "") +
+    "</body></html>";
   await writeFile("dist" + loc(p), html);
 }
+// Served with a real 404 status. It stays out of the index and the sitemap.
+await writeFile(
+  "dist/404.html",
+  '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>صفحه پیدا نشد | سمپا مشاوره</title><link rel="icon" href="/mark.svg">' +
+    css +
+    '<link rel="stylesheet" href="/reading.css"></head><body class="reading"><header>' +
+    logo +
+    '</header><main><h1>این صفحه پیدا نشد</h1><p>نشانی تغییر کرده یا درست وارد نشده است.</p><section><a href="/">صفحهٔ اصلی</a><a href="/plans.html">مقایسهٔ طرح‌ها</a><a href="/support.html">پشتیبانی</a></section></main></body></html>',
+);
 await writeFile(
   "dist/sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

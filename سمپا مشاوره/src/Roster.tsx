@@ -290,6 +290,8 @@ export function Roster({
                       )}
                     </span>
                     <small>
+                      {s.service === "ended" && "دورهٔ پایان‌یافته · "}
+                      {s.service === "none" && "بدون دورهٔ خریداری‌شده · "}
                       {[s.grade, s.goal, p?.tag].filter(Boolean).join(" · ")}
                     </small>
                   </span>

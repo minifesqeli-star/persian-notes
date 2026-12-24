@@ -619,7 +619,7 @@ export function FinanceHub({
           )}
         </div>
       )}
-      {page === subscription && <Finance />}
+      {page === subscription && <Finance go={() => {}} />}
       {!direct || isTool ? (
         <div className="finTool">
           <div className="finTitle">

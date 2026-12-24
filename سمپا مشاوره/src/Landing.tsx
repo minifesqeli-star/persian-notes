@@ -25,6 +25,7 @@ import { Brand, Theme, api, fa } from "./ui";
 import { useTitle } from "./Experience";
 import AuthPage from "./AuthPage";
 import { useDisclosure } from "./Navigation";
+import { useOffers } from "./useOffers";
 
 const tools = [
   [
@@ -67,12 +68,12 @@ const tools = [
 
 const steps = [
   [
-    "درخواستت رو ثبت کن",
-    "پایه، رشته، هدف و زمان‌هایی که می‌تونی درس بخونی رو در فرم کوتاه درخواست بنویس.",
+    "طرح و رشته‌ات رو انتخاب کن",
+    "حساب بساز، ظرفیت رشته‌ات رو ببین و مبلغ نهایی رو قبل از پرداخت بررسی کن.",
   ],
   [
-    "مشاورت رو بشناس",
-    "مشاور مناسب پایه و رشته‌ات درخواستت رو بررسی می‌کنه و برای هدف‌گذاری باهات صحبت می‌کنه.",
+    "فرم رو کامل کن و مشاورت رو بشناس",
+    "بعد از تأیید پرداخت، پایه، هدف و ساعت‌های آزادت رو می‌نویسی و مشاورت تعیین می‌شه.",
   ],
   [
     "برنامهٔ اختصاصی بگیر",
@@ -133,14 +134,7 @@ const sections = [
 ];
 export function Landing() {
   const [menu, toggle] = useState(false);
-  const [offers, setOffers] = useState<
-    { tier: string; amount: number; days: number; firstMonth?: number | null }[]
-  >([]);
-  useEffect(() => {
-    api("offers")
-      .then(setOffers)
-      .catch(() => setOffers([]));
-  }, []);
+  const offers = useOffers();
   const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(typeof window !== "undefined");
   const links = sections.map(([key, text]) => (
@@ -152,9 +146,15 @@ export function Landing() {
   const disclosure = useDisclosure(menu, () => toggle(false));
   const [auth, setAuth] = useState<AuthMode>(() => authFromHash()),
     [tab, setTab] = useState<Tab>("week"),
-    [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>(
-      [],
-    ),
+    [coaches, list] = useState<
+      {
+        uid: string;
+        name: string;
+        bio: string;
+        fields: string[];
+        open: boolean;
+      }[]
+    >([]),
     [unavailable, fail] = useState(false);
   useTitle(
     auth === "login"
@@ -252,7 +252,7 @@ export function Landing() {
                 <a href="/guides.html">
                   مجلهٔ سمپا <ArrowLeftIcon />
                 </a>
-                <a href="/about.html">
+                <a href="/support.html">
                   پشتیبانی <ArrowLeftIcon />
                 </a>
                 <button type="button" className="primary" onClick={go}>
@@ -285,23 +285,29 @@ export function Landing() {
             </p>
             <div className="lp-price-strip" aria-label="طرح‌های مشاوره">
               {plans.map((plan, i) => {
-                const offer = offers.find(
-                  (o) => o.tier === ["base", "smart", "all"][i],
-                );
+                const tier = ["base", "smart", "all"][i],
+                  offer = offers.find(tier);
                 return (
                   <a key={plan.name} href="#plans">
                     <b>{plan.name}</b>
                     <span>
-                      {offer
-                        ? fa(offer.firstMonth ?? offer.amount) +
-                          " تومان" +
-                          (offer.firstMonth ? " ماه اول" : "")
-                        : "قیمت اعلام نشده"}
+                      {offers.text(tier)}
+                      {offer?.firstMonth ? " ماه اول" : ""}
                     </span>
                   </a>
                 );
               })}
             </div>
+            {(offers.state === "stale" || offers.state === "error") && (
+              <p role="status">
+                {offers.state === "stale"
+                  ? "قیمت‌ها مربوط به " + offers.updated + " است. "
+                  : "دریافت قیمت‌ها ممکن نشد. "}
+                <button type="button" onClick={offers.retry}>
+                  تلاش دوباره
+                </button>
+              </p>
+            )}
             <div className="row lp-hero-cta">
               <a
                 className="btn primary"
@@ -418,7 +424,7 @@ export function Landing() {
               <RocketIcon />
               مسیر مشاوره
             </span>
-            <h2>از ثبت درخواست تا برنامهٔ منظم در چهار قدم</h2>
+            <h2>از انتخاب طرح تا برنامهٔ منظم در چهار قدم</h2>
             <p>
               مسیر ساده‌ست؛ تو فقط هدف و ساعت‌های آزادت رو می‌گی، بقیهٔ مسیر رو
               با مشاورت قدم‌به‌قدم جلو می‌بریم.
@@ -605,7 +611,12 @@ export function Landing() {
                   <div className="lp-avatar">{c.name.slice(0, 1)}</div>
                   <h3>{c.name}</h3>
                   <p>{c.bio}</p>
+                  <small>
+                    {c.fields.join("، ")} ·{" "}
+                    {c.open ? "ظرفیت دارد" : "ظرفیت تکمیل"}
+                  </small>
                   <button
+                    disabled={!c.open}
                     onClick={() => {
                       sessionStorage.setItem("preferred", c.uid);
                       go();
@@ -653,70 +664,61 @@ export function Landing() {
             </p>
           </div>
           <div className="lp-plans">
-            {plans.map((p, i) => (
-              <article
-                key={p.name}
-                className={"panel lp-plan" + (i === 1 ? " featured" : "")}
-              >
-                {i === 1 && <span className="lp-badge">پیشنهاد سمپا</span>}
-                <h3>{p.name}</h3>
-                <p>{p.desc}</p>
-                <div className="lp-plan-price">
-                  <small>هزینهٔ طرح</small>
-                  <strong>
-                    {offers.find((o) => o.tier === ["base", "smart", "all"][i])
-                      ? fa(
-                          offers.find(
-                            (o) => o.tier === ["base", "smart", "all"][i],
-                          )!.firstMonth ??
-                            offers.find(
-                              (o) => o.tier === ["base", "smart", "all"][i],
-                            )!.amount,
-                        ) + " تومان"
-                      : "قیمت اعلام نشده"}
-                  </strong>
-                  {offers.find((o) => o.tier === ["base", "smart", "all"][i])
-                    ?.firstMonth && (
+            {plans.map((p, i) => {
+              const tier = ["base", "smart", "all"][i],
+                offer = offers.find(tier);
+              return (
+                <article
+                  key={p.name}
+                  className={"panel lp-plan" + (i === 1 ? " featured" : "")}
+                >
+                  <h3>{p.name}</h3>
+                  <p>{p.desc}</p>
+                  <div className="lp-plan-price" aria-live="polite">
                     <small>
-                      ماه اول · تمدید{" "}
-                      {fa(
-                        offers.find(
-                          (o) => o.tier === ["base", "smart", "all"][i],
-                        )!.amount,
-                      )}{" "}
-                      تومان
+                      {offer ? "هزینهٔ " + fa(offer.days) + " روز" : "هزینهٔ طرح"}
                     </small>
+                    <strong>{offers.text(tier)}</strong>
+                    {offer?.firstMonth && (
+                      <small>ماه اول · تمدید {fa(offer.amount)} تومان</small>
+                    )}
+                    {offers.state === "stale" && offer && (
+                      <small>آخرین دریافت: {offers.updated}</small>
+                    )}
+                  </div>
+                  <div className="lp-plan-features-title">خدمات طرح</div>
+                  <ul>
+                    {p.features.map((f) => (
+                      <li key={f}>
+                        <CheckCircleIcon />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  {offer && offers.state === "ready" ? (
+                    <button
+                      className="btn primary"
+                      type="button"
+                      onClick={() => {
+                        sessionStorage.setItem("sampa.selectedOffer", tier);
+                        showAuth("signup");
+                      }}
+                    >
+                      انتخاب طرح <ArrowLeftIcon />
+                    </button>
+                  ) : (
+                    ["stale", "error"].includes(offers.state) && (
+                      <button type="button" onClick={offers.retry}>
+                        دریافت دوبارهٔ قیمت
+                      </button>
+                    )
                   )}
-                </div>
-                <div className="lp-plan-features-title">خدمات طرح</div>
-                <ul>
-                  {p.features.map((f) => (
-                    <li key={f}>
-                      <CheckCircleIcon />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                {offers.some((o) => o.tier === ["base", "smart", "all"][i]) && (
-                  <button
-                    className="btn primary"
-                    type="button"
-                    onClick={() => {
-                      sessionStorage.setItem(
-                        "sampa.selectedOffer",
-                        ["base", "smart", "all"][i],
-                      );
-                      showAuth("signup");
-                    }}
-                  >
-                    انتخاب طرح <ArrowLeftIcon />
-                  </button>
-                )}
-                <a className="btn" href="/plans.html">
-                  جزئیات و شرایط <ArrowLeftIcon />
-                </a>
-              </article>
-            ))}
+                  <a className="btn" href="/plans.html">
+                    جزئیات و شرایط <ArrowLeftIcon />
+                  </a>
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -728,8 +730,8 @@ export function Landing() {
             </span>
             <h2>هر چیزی که قبل از شروع خوبه بدونی</h2>
             <p>
-              اگر جواب سوالت رو اینجا پیدا نکردی، حساب بساز و در پنل با مشاور در
-              میون بذار.
+              اگر جواب سوالت رو اینجا پیدا نکردی، بدون ساخت حساب به{" "}
+              <a href="/support.html">پشتیبانی</a> پیام بده.
             </p>
           </div>
           <div className="lp-faq">
@@ -804,7 +806,8 @@ export function Landing() {
               <button className="lp-link" onClick={go}>
                 ثبت‌نام و درخواست
               </button>
-              <a href="/about.html">درباره و پشتیبانی</a>
+              <a href="/support.html">پشتیبانی و شکایت</a>
+              <a href="/about.html">دربارهٔ سمپا مشاوره</a>
               <a href="/terms.html">شرایط استفاده و انصراف</a>
               <a href="/privacy.html">حریم خصوصی</a>
               <a href="https://sampanote.ir">سمپا نوت ↗</a>
@@ -820,6 +823,14 @@ export function Landing() {
           </div>
           <div className="row split lp-foot-bottom">
             <small>© {fa(1405)} سمپا مشاوره</small>
+            <a
+              referrerPolicy="origin"
+              target="_blank"
+              rel="noopener"
+              href="https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD"
+            >
+              بررسی اینماد در سایت مرجع ↗
+            </a>
             <span
               className="lp-enamad"
               dangerouslySetInnerHTML={{

@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
+import { termsVersion } from "../purchase";
 test("registration, counselor assignment and isolation", async (t) => {
   process.env.ADMIN_EMAILS = "manager@example.org";
   const { app, init } = await import("../api/app");
@@ -168,7 +169,8 @@ test("registration, counselor assignment and isolation", async (t) => {
     tier: "all",
     installments: 1,
     acceptTerms: true,
-    termsVersion: "2026-12-21-v2",
+    termsVersion,
+    buyer: "self",
     expectedAmount: 2690000,
   };
   const pair = await Promise.all([
@@ -217,7 +219,8 @@ test("registration, counselor assignment and isolation", async (t) => {
       code: "sale",
       installments: 2,
       acceptTerms: true,
-      termsVersion: "2026-12-21-v2",
+      termsVersion,
+      buyer: "self",
       expectedAmount: 39,
     })
     .expect(409);
@@ -227,7 +230,8 @@ test("registration, counselor assignment and isolation", async (t) => {
       code: "sale",
       installments: 2,
       acceptTerms: true,
-      termsVersion: "2026-12-21-v2",
+      termsVersion,
+      buyer: "self",
       expectedAmount: 40,
     })
     .expect(200);
@@ -246,7 +250,8 @@ test("registration, counselor assignment and isolation", async (t) => {
           amount: 1,
           expectedAmount: 100,
           acceptTerms: true,
-          termsVersion: "2026-12-21-v2",
+          termsVersion,
+          buyer: "self",
         })
         .expect(200)
     ).body.url,
@@ -370,6 +375,7 @@ test("registration, counselor assignment and isolation", async (t) => {
       title: "آزمون تستی",
       kind: "آزمون",
       items,
+      rights: "تألیفی سمپا",
       body: "",
       date: "",
     })

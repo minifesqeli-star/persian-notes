@@ -96,3 +96,56 @@ body.reading {
     row-gap: 4px;
   }
 }
+
+.reading .tableWrap {
+  overflow-x: auto;
+  margin: 1.2em 0;
+}
+.reading table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+.reading th,
+.reading td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.reading thead th {
+  background: var(--soft);
+}
+.reading tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bg);
+}
+.reading form {
+  display: grid;
+  gap: 14px;
+  margin: 1em 0 2em;
+}
+.reading form[hidden] {
+  display: none;
+}
+.reading label {
+  display: grid;
+  gap: 6px;
+}
+.reading input,
+.reading select,
+.reading textarea {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+.reading textarea {
+  min-height: 130px;
+}
+.reading output {
+  overflow-wrap: anywhere;
+}

@@ -19,6 +19,7 @@ const resource = z.object({
   date: z.string().max(40),
   body: text,
   source: line.optional(),
+  rights: z.enum(["تألیفی سمپا", "دارای مجوز یا قرارداد", "فقط ارجاع"]),
   edition: line.optional(),
   pages: line.optional(),
   difficulty: line.optional(),
@@ -35,6 +36,11 @@ library.post(
     const entry = resource.parse(req.body);
     if ((entry.kind === "آزمون") !== !!entry.items)
       throw new ApiError(400, "سؤالات آزمون را بررسی کن.");
+    if (entry.items && entry.rights === "فقط ارجاع")
+      throw new ApiError(
+        400,
+        "سؤال کامل فقط با تألیف سمپا یا مجوز نشر منتشر می‌شود.",
+      );
     await db("resources").insertOne({
       ...entry,
       at: new Date(),
