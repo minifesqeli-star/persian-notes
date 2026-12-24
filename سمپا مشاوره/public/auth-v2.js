@@ -396,7 +396,6 @@
           maxlength: "13",
           icon: ICONS.phone,
           errors: s.errors,
-          hint: "کد تأیید به همین شماره ارسال می‌شه.",
         })
       : fieldHtml({
           id: "av-signup-email",
@@ -411,17 +410,11 @@
           maxlength: "200",
           icon: ICONS.mail,
           errors: s.errors,
-          hint: "کد تأیید به همین ایمیل ارسال می‌شه.",
         });
 
     return (
       progressHtml(1, 2) +
-      '<h1 class="av-title">ساخت حساب کاربری</h1>' +
-      '<p class="av-sub">' +
-      (isPhone
-        ? "شماره موبایلت رو وارد کن تا حساب سمپات رو بسازی."
-        : "ایمیلت رو وارد کن تا حساب سمپات رو بسازی.") +
-      "</p>" +
+      '<h1 class="av-title av-title-gap">ساخت حساب کاربری</h1>' +
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-contact" novalidate>' +
       field +
@@ -542,8 +535,7 @@
   function loginHtml() {
     var l = S.login;
     return (
-      '<h1 class="av-title">خوش برگشتی!</h1>' +
-      '<p class="av-sub">برای ادامه مسیرت وارد شو.</p>' +
+      '<h1 class="av-title av-title-gap">خوش برگشتی!</h1>' +
       bannerHtml(l.banner) +
       '<form class="av-form" data-form="login" novalidate>' +
       fieldHtml({
@@ -841,6 +833,10 @@
     if (!shell || !active) return;
     opts = opts || {};
     pane.innerHTML = paneHtml();
+    var detailsStage = S.route === "signup" && S.signup.stage === "details";
+    if (pane.parentNode) {
+      pane.parentNode.classList.toggle("av-details-pane", detailsStage);
+    }
     var form = pane.querySelector("form");
     if (S.route === "signup" && S.signup.stage === "verify") {
       var s = S.signup;

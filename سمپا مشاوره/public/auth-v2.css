@@ -271,6 +271,17 @@ html.av-active #root {
   padding: 28px clamp(30px, 4.6vw, 62px);
   min-width: 0;
 }
+.av-pane.av-details-pane {
+  justify-content: flex-start;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.av-details-pane .av-progress-row {
+  margin-bottom: 14px;
+}
+.av-details-pane .av-sub {
+  margin: 4px 0 12px;
+}
 .av-wrap {
   width: 100%;
   max-width: 424px;
@@ -315,6 +326,9 @@ html.av-active #root {
   line-height: 1.5;
   text-align: center;
   color: var(--av-ink);
+}
+.av-title-gap {
+  margin-bottom: 22px;
 }
 .av-sub {
   margin: 8px 0 26px;
@@ -945,9 +959,22 @@ html.av-active #root {
     font-size: clamp(29px, 8.6vw, 36px);
     line-height: 1.55;
   }
+  .av-title-gap {
+    margin-bottom: 20px;
+  }
   .av-sub {
     font-size: 12.5px;
     margin: 10px 0 28px;
+  }
+  .av-pane.av-details-pane {
+    padding-top: 18px;
+    padding-bottom: 16px;
+  }
+  .av-details-pane .av-progress-row {
+    margin-bottom: 16px;
+  }
+  .av-details-pane .av-sub {
+    margin: 4px 0 12px;
   }
   .av-label {
     font-size: 13px;
