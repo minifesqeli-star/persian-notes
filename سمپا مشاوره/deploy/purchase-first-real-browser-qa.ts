@@ -67,7 +67,7 @@ try {
    const attempt=records.get(order.id);assert.ok(attempt);assert.equal(attempt.amount,1190000);
    // First browser return is NOT proof of payment; server independently checks.
    await page.locator("[data-fixture-return]").click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");
-   await main.getByText("پروندهٔ تحصیلی قفل است",{exact:true}).waitFor();assert.equal(await level(student.id),0);
+   await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();await nav("پرونده");await main.getByText("پروندهٔ تحصیلی قفل است",{exact:true}).waitFor();assert.equal(await level(student.id),0);
    assert.equal((await db("purchase_v2_orders").findOne({id:order.id}))?.payment.state,"pending");
    await nav("امور مالی");await main.getByRole("button",{name:"ورود به درگاه پرداخت"}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
    // The mock provider is switched only here, independently of browser query.
