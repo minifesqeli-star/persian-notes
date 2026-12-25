@@ -59,9 +59,22 @@ try{
    await page.getByRole("complementary",{name:"پیشنهاد دستی"}).getByText("مبحث با شواهد کافی",{exact:false}).waitFor();
    await page.evaluate(()=>document.fonts.ready);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+   const geometry=await page.evaluate(()=>{
+    const rect=(el:Element)=>el.getBoundingClientRect();
+    const rows=[...document.querySelectorAll(".loadDays button")];
+    const validRows=rows.every(el=>{
+      const [label,bar,value]=[...el.children].map(rect);
+      return label.width>0&&bar.width>=30&&value.width>0&&label.left>=bar.right-1&&bar.left>=value.right-1&&
+        getComputedStyle(el).display==="grid"&&getComputedStyle(el.children[0]).whiteSpace==="nowrap";
+    });
+    const panel=document.querySelector(".planningEvidence")!,footer=document.querySelector(".qa-chosen")!;
+    const last=panel.lastElementChild!;
+    return {validRows,panelContainsLast:rect(panel).bottom>=rect(last).bottom-1,footerBelowPanel:rect(footer).top>=rect(panel).bottom+4};
+   });
+   assert.deepEqual(geometry,{validRows:true,panelContainsLast:true,footerBelowPanel:true});
    assert.deepEqual(errors,[]);
    await page.screenshot({path:resolve(output,device.name+"-coach-evidence.png"),fullPage:true,animations:"disabled"});
-   observations.push({device:device.name,passed:true,missingNotCarried:true,smallSampleNotProposed:true,unsupportedScoreWithheld:true,manualReviewedAction:true});
+   observations.push({device:device.name,passed:true,missingNotCarried:true,smallSampleNotProposed:true,unsupportedScoreWithheld:true,manualReviewedAction:true,geometry});
   }catch(error){observations.push({device:device.name,passed:false,errors,visible:(await page.locator("body").innerText().catch(()=>"")).slice(0,800)});
     await page.screenshot({path:resolve(output,device.name+"-failure.png"),fullPage:true}).catch(()=>{});throw error;
   }finally{await ctx.close();}
