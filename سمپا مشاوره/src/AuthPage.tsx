@@ -1499,6 +1499,9 @@ export default function AuthPage({
                 </button>
               </p>
             )}
+            <a className="privacyLink" href="/about.html#direct-support" target="_blank" rel="noopener">
+              راهنمای ورود و پشتیبانی ↗
+            </a>
             {screen === "signup" && step === "password" && (
               <a
                 className="privacyLink"
