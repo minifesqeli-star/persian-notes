@@ -11,7 +11,7 @@ assert(/^[a-f0-9]{64}$/.test(expected), "Malformed bundle checksum");
 assert.equal(createHash("sha256").update(await readFile(archive)).digest("hex"), expected, "Bundle checksum differs");
 const files = new Set(execFileSync("tar", ["-tzf", archive], {encoding:"utf8"}).split("\n").filter(Boolean));
 const prefix = "sampa-consulting/";
-for (const required of ["RELEASE-MANIFEST.json","README.md","api/start.mjs","dist/index.html","dist/offline.html","dist/sitemap.xml","deploy/QA-GATE.fa.md","deploy/ROADMAP-CANDIDATE.fa.md"])
+for (const required of ["RELEASE-MANIFEST.json","README.md","api/start.mjs","dist/index.html","dist/offline.html","dist/sitemap.xml","deploy/QA-GATE.fa.md","deploy/qa-environment-preflight.mjs","deploy/ROADMAP-CANDIDATE.fa.md"])
   assert(files.has(prefix+required), "Missing bundle file: "+required);
 for (const guide of researchGuides.filter((g)=>g.indexable===false))
   assert(!files.has(prefix+"dist/"+guide.slug+".html"), "Editorial draft in deployable bundle: "+guide.slug);
