@@ -2,17 +2,18 @@ import {useEffect,useRef,useState} from "react";
 import { StarsIcon, ClipboardCheckIcon } from "@solar-icons/react/bold-duotone";
 import {api,fa} from "./ui";
 import type {Result} from "../academic";
+import {createExamPlanHandoff,type ExamPlanHandoff} from "../examPlanHandoff";
 import {buildExamReviewWorkspace,localExamDraft,reviewActionLabel,validateExamModelDraft,type ExamModelDraft,type ExamWorkspace} from "../examAnalysisWorkspace";
 import "./coachExamAnalysis.css";
 type Choice={selected:boolean;note:string};
 type Draft={source:"local"|"model";data:ExamModelDraft};
 const reasonText={ "unsupported-rule":"قاعدهٔ نمره‌دهی پشتیبانی نمی‌شود.", "missing-rows":"جزئیات پاسخ‌ها در کارنامه موجود نیست.", "invalid-rows":"ردیف‌های کارنامه ناقص یا تکراری‌اند.", "inconsistent-score":"جمع پاسخ‌ها با درصد ثبت‌شده سازگار نیست." };
-export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason}:{result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string}){
+export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason,onPlan}:{result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
  const workspace=buildExamReviewWorkspace(result,history);
  if(workspace.status!=="ready")return <div className="coachAnalysisNotice" role="status">{reasonText[workspace.reason]} برای بازبینی، ابتدا داده کارنامه را اصلاح کن.</div>;
- return <ReviewSurface key={result._id+":"+workspace.signature} workspace={workspace} result={result} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason}/>;
+ return <ReviewSurface key={result._id+":"+workspace.signature} workspace={workspace} result={result} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>;
 }
-function ReviewSurface({workspace,result,advisor,externalAvailable,disabledReason}:{workspace:ExamWorkspace;result:Result;advisor:string;externalAvailable:boolean;disabledReason:string}){
+function ReviewSurface({workspace,result,advisor,externalAvailable,disabledReason,onPlan}:{workspace:ExamWorkspace;result:Result;advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
  const [filter,setFilter]=useState<"غلط"|"نزده"|"همه">("همه"),[draft,setDraft]=useState<Draft>(),[choices,setChoices]=useState<Record<string,Choice>>({}),[working,setWorking]=useState(false),[error,setError]=useState(""),[reviewed,setReviewed]=useState(false);
  const mounted=useRef(true),preview=useRef<HTMLTextAreaElement>(null);
  const [copied,markCopied]=useState(false);
@@ -80,7 +81,7 @@ function ReviewSurface({workspace,result,advisor,externalAvailable,disabledReaso
        </div>;
      })}
      <button type="button" disabled={!selected.length||reviewed} onClick={()=>setReviewed(true)}>مرور نهایی {selected.length?fa(selected.length)+" پیشنهاد":""}</button>
-     {reviewed&&<div className="coachAnalysisReview"><div className="coachAnalysisReviewHead"><b>پیش‌نویس منتخب مشاور</b><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(accepted);markCopied(true);}catch{preview.current?.focus();preview.current?.select();}}}>{copied?"کپی شد":"کپی متن"}</button></div><small className="coachAnalysisMeta">هنوز برای دانش‌آموز ارسال نشده.</small><textarea ref={preview} aria-label="پیش‌نویس منتخب مشاور" rows={Math.min(10,selected.length*3+2)} readOnly value={accepted}/></div>}
+     {reviewed&&<div className="coachAnalysisReview"><div className="coachAnalysisReviewHead"><b>پیش‌نویس منتخب مشاور</b><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(accepted);markCopied(true);}catch{preview.current?.focus();preview.current?.select();}}}>{copied?"کپی شد":"کپی متن"}</button></div><small className="coachAnalysisMeta">هنوز برای دانش‌آموز ارسال نشده.</small><textarea ref={preview} aria-label="پیش‌نویس منتخب مشاور" rows={Math.min(10,selected.length*3+2)} readOnly value={accepted}/>{onPlan&&<button type="button" className="primary" onClick={()=>{try{onPlan(createExamPlanHandoff(advisor.replace(/^advisor\//,""),result,workspace,selected.map(x=>({...x,note:choices[x.evidenceId]?.note||""}))));}catch(e){setError((e as Error).message);}}}>انتقال پیشنهادهای بازبینی‌شده به برنامه‌ساز</button>}</div>}
    </div>}
  </section>;
 }
