@@ -1,5 +1,10 @@
 // Only an operations-approved PUBLIC business address may be set at build time.
 // Never fall back to owner/admin account credentials, phone numbers or a home address.
+// Owner-confirmed public business contact, not an authentication credential.
+export const PUBLIC_SUPPORT_EMAIL = "sampaforstudy@gmail.com";
+export function configuredSupportContact(value) {
+  return supportContactBlock(value === undefined ? PUBLIC_SUPPORT_EMAIL : value);
+}
 export function supportContactBlock(value) {
   const email = typeof value === "string" ? value.trim() : "";
   if (!email)
