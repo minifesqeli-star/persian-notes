@@ -1392,12 +1392,12 @@ function CoinDesk({
       {!v ? (
         <>
           <Empty>خزانه هنوز راه‌اندازی نشده است.</Empty>
-          <section className="panel stack" aria-label="آمادگی مدل سمپا کوین">
-            <Line title="عرضه ثابت مدل (نه موجودی ایجادشده)" value={money(referenceRatebookReadiness().totalWholeScm) + " SCM"} />
-            <Line title="ردیف‌های کاتالوگ مرجع فعالیت" value={money(referenceRatebookReadiness().referenceCount)} />
-            <Line title="مجموع امتیاز مرجع (CP)" value={money(referenceRatebookReadiness().referencePointSum)} />
+          <section className="panel stack" aria-label="وضعیت راه‌اندازی سمپا کوین">
+            <Line title="سقف عرضهٔ برنامه‌ریزی‌شده (نه موجودی کیف پول)" value={money(referenceRatebookReadiness().totalWholeScm) + " SCM"} />
+            <Line title="تعداد فعالیت‌های نرخ‌نامهٔ مرجع" value={money(referenceRatebookReadiness().referenceCount)} />
+            <Line title="مجموع امتیاز فعالیت (CP)" value={money(referenceRatebookReadiness().referencePointSum)} />
             <Line title="واحدهای فعالیت نیازمند تصویب" value={money(referenceRatebookReadiness().unitsPending)} />
-            <p>امتیاز فعالیت CP، موجودی SCM یا حقوق تضمینی نیست. قیمت و شرایط تسویه نیازمند تصویب جداگانه‌اند؛ این نما سکه ایجاد یا تبدیل نمی‌کند.</p>
+            <p>امتیاز فعالیت (CP) معادل موجودی SCM یا حقوق تضمینی نیست. قیمت و شرایط تسویه باید جداگانه تصویب شوند؛ مشاهدهٔ این اطلاعات سکه‌ای ایجاد نمی‌کند.</p>
           </section>
           {configured &&
             can("policy") &&

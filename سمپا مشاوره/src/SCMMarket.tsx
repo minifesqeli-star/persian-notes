@@ -243,7 +243,7 @@ export function SCMMarket({
             : !s
               ? "کیف پول SCM فعال نیست."
               : "خزانه هنوز راه‌اندازی نشده است."}
-          {d && <div className="scmReadinessFacts"><small>عرضه ثابت مدل</small><strong><bdi>{money(referenceRatebookReadiness().totalWholeScm)} SCM</bdi></strong><small>موجودی و ارزش نقدی: پس از تأیید خزانه. امتیاز فعالیت معادل سکه یا حقوق نیست.</small></div>}
+          {d && <div className="scmReadinessFacts"><small>سقف عرضهٔ برنامه‌ریزی‌شده</small><strong><bdi>{money(referenceRatebookReadiness().totalWholeScm)} SCM</bdi></strong><small>این رقم موجودی کیف پول یا ارزش نقدی نیست. امتیاز فعالیت معادل سکه یا حقوق نیست.</small></div>}
         </div>
       </div>
     );

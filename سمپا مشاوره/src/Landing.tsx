@@ -164,7 +164,7 @@ const steps = [
 ] as const;
 
 const outcomes = [
-  ["پیش‌نمایش امکانات پنل", "قبل از شروع، با محیط پنل و ابزارهای برنامه‌ریزی آشنا شو."],
+  ["آشنایی با امکانات پنل", "قبل از شروع، با محیط پنل و ابزارهای برنامه‌ریزی آشنا شو."],
   ["تصمیم بر اساس دادهٔ واقعی", "درصدها، تداوم مطالعه و خطاهای پرتکرار کنار هم قرار می‌گیرند تا هفتهٔ بعد دقیق‌تر شود."],
   ["همراهی انسانی مشاور", "ساختار دقیق پنل در خدمت گفت‌وگوی واقعی تو و مشاور اختصاصی‌ات است."],
 ] as const;
@@ -481,14 +481,14 @@ export function Landing() {
                   decoding="async"
                 />
                 <div className="sp-desk-halo">
-                <div className="sp-desk-frame" aria-label="پیش‌نمایش تعاملی پنل دانش‌آموز؛ اعداد و اطلاعات نمایشی‌اند">
+                <div className="sp-desk-frame" aria-label="آشنایی تعاملی با پنل دانش‌آموز؛ اعداد و اطلاعات نمونه‌اند">
                   {/* Real Desk header */}
                   <div className="sp-desk-header">
                     <div className="sp-desk-brand">
                       <Brand />
                       <span>{deskTab}</span>
                       <small className="sp-desk-live">
-                        داده نمایشی
+                        داده‌های نمونه
                       </small>
                     </div>
                   <div className="sp-desk-user">
@@ -507,7 +507,7 @@ export function Landing() {
 
                 {/* Real Desk body: aside + main */}
                 <div className="sp-desk-body">
-                  <aside className="sp-desk-aside" aria-label="منوی پیش‌نمایش پنل">
+                  <aside className="sp-desk-aside" aria-label="منوی نمونه پنل">
                     <small className="sp-desk-aside-label">پنل شخصی</small>
                     {deskTabs.map(({ id, icon: Icon }) => (
                       <button
@@ -1131,12 +1131,11 @@ export function Landing() {
             <div className="sp-sec-head is-center" data-reveal="">
               <span className="sp-eyebrow sp-eyebrow-dark">
                 <DocumentTextIcon />
-                پیش‌نمایش پنل دانش‌آموز
+                آشنایی با پنل دانش‌آموز
               </span>
               <h2 className="sp-dark-title">هر سه نمای اصلی پنل دانش‌آموز</h2>
               <p>
-                برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه — با همان زبان
-                ساختار پنل سمپا مشاوره. اعداد و تاریخ‌ها برای نمایش امکانات هستند، نه نتایج واقعی دانش‌آموزان.
+                برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه را در بخش‌های پنل ببین. اعداد و تاریخ‌ها نمونه‌اند و به پروندهٔ واقعی دانش‌آموزان تعلق ندارند.
               </p>
             </div>
 

@@ -126,6 +126,15 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     assert(privacy.includes(label), "Missing privacy notice section: " + label);
   assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
   assert(pageHtml.get("index.html")?.includes("شروع مشاوره و هزینه‌ها"), "Current signup and payment FAQ missing");
+  // Production-facing copy must never turn example metrics into student data,
+  // or expose internal editorial placeholders in public articles.
+  const home = pageHtml.get("index.html");
+  assert(home.includes("آشنایی با پنل دانش‌آموز") && home.includes("داده‌های نمونه"), "Example panel disclosure is missing");
+  assert(home.includes("به پروندهٔ واقعی دانش‌آموزان تعلق ندارند"), "Example data must not be presented as a real student record");
+  assert.doesNotMatch(home, /پیش‌نمایش امکانات پنل|پیش‌نمایش پنل دانش‌آموز|داده نمایشی/);
+  for (const [name] of mapped) {
+    assert.doesNotMatch(pageHtml.get(name), /نویسنده و بازبین نام‌برده: ثبت نشده‌اند|تاریخ آخرین بازبینی: ثبت نشده\.|پیش‌نویس آموزشی تاریخ/, "An internal editorial placeholder leaked into " + name);
+  }
   }
   // Crawl links inside generated public HTML, not the live site. This enforces
   // a reachable public page graph and catches broken page/fragment links.

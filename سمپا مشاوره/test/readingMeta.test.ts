@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {readingEditorial,readingContents,legalVersionNotice} from "../seo/readingMeta.mjs";
 test("editorial metadata distinguishes unknown review date from draft timestamp",()=>{
   const existing=readingEditorial({type:"Article"});
-  assert.match(existing,/تاریخ آخرین بازبینی: ثبت نشده/);
+  assert.doesNotMatch(existing,/تاریخ آخرین بازبینی: ثبت نشده|نویسنده و بازبین نام‌برده: ثبت نشده/);
+  assert.match(readingEditorial({type:"Article",indexable:false}),/تاریخ آخرین بازبینی: ثبت نشده/);
   assert.doesNotMatch(existing,/<time/);
   assert.match(readingEditorial({type:"Article",draftedAt:"2026-12-25",indexable:false,sources:[{}]}),/<time datetime="2026-12-25">/);
   assert.equal(readingEditorial({type:"WebPage"}),"");
@@ -17,11 +18,12 @@ test("contents anchors preserve original heading and body text; legal notice nev
   assert.equal(legalVersionNotice("about"),"");
 });
 
-test("compact metadata still retains publisher, unknown authors, reviewer and independent source status",()=>{
+test("public compact metadata shows publisher and honest source status; draft metadata remains explicit",()=>{
   const existing=readingEditorial({type:"Article"});
   assert.match(existing,/ناشر: سمپا مشاوره/);
-  assert.match(existing,/نویسنده و بازبین نام‌برده: ثبت نشده‌اند/);
-  assert.match(existing,/منبع مستقل برای این راهنما در صفحه ثبت نشده است/);
+  assert.doesNotMatch(existing,/نویسنده و بازبین نام‌برده: ثبت نشده‌اند/);
+  assert.match(readingEditorial({type:"Article",indexable:false}),/نویسنده و بازبین نام‌برده: ثبت نشده‌اند/);
+  assert.match(existing,/در این راهنما منبع مستقلی ذکر نشده است/);
   assert.match(existing,/reading-editorial-meta/);
   const collapsed=readingContents("<h2>عنوان</h2><p>متن</p>","فهرست مطالب");
   assert.match(collapsed.contents,/<details[^>]*>/);

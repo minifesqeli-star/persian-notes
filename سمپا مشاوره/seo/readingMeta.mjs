@@ -3,9 +3,14 @@ const escape = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").rep
 export function readingEditorial(page) {
   if (page.type !== "Article") return "";
   const drafted = page.indexable === false && /^\d{4}-\d{2}-\d{2}$/.test(page.draftedAt || "");
-  return '<aside class="reading-editorial reading-editorial-meta" aria-label="اطلاعات تحریریه"><p><span>ناشر: سمپا مشاوره</span><span>نویسنده و بازبین نام‌برده: ثبت نشده‌اند.</span><span>تاریخ آخرین بازبینی: ثبت نشده.</span>'+
+  // Public readers need the known publisher and source information, not
+  // empty workflow fields. Keep missing-review details on editorial drafts.
+  const reviewNotice = page.indexable === false
+    ? '<span>نویسنده و بازبین نام‌برده: ثبت نشده‌اند.</span><span>تاریخ آخرین بازبینی: ثبت نشده.</span>'
+    : "";
+  return '<aside class="reading-editorial reading-editorial-meta" aria-label="اطلاعات تحریریه"><p><span>ناشر: سمپا مشاوره</span>'+reviewNotice+
     (drafted ? '<span>تاریخ تهیهٔ پیش‌نویس: <time datetime="'+escape(page.draftedAt)+'">'+escape(page.draftedAt)+'</time>.</span>' : "") +
-    (page.sources?.length ? '<span>منابع در پایان مقاله آمده‌اند.</span>' : '<span>منبع مستقل برای این راهنما در صفحه ثبت نشده است.</span>')+'</p></aside>';
+    (page.sources?.length ? '<span>منابع در پایان مقاله آمده‌اند.</span>' : '<span>در این راهنما منبع مستقلی ذکر نشده است.</span>')+'</p></aside>';
 }
 export function readingContents(body, collapsedLabel = "") {
   const links=[];
