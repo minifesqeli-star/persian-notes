@@ -18,8 +18,10 @@ plan.cells["0_0"]=cell.parse({subject:"زیست‌شناسی",topic:"مرور م
 plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تست آموزشی نمونه",categoryId:"study",testCount:15});
 plan.cells["0_2"]=cell.parse({subject:"ریاضی",topic:"مرور خطاها و تمرین",categoryId:"study",testCount:12});
 const now=new Date().toISOString(),version:Version={_id:"fixture-v",plan,at:now};
+const oldPlan=structuredClone(plan);oldPlan.startDate=when(today(),-7);oldPlan.meta.title="برنامهٔ قبلی نمونه";
+const older:Version={_id:"fixture-old",plan:oldPlan,at:new Date(Date.now()-7*86400000).toISOString()};
 const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
-const active:RecordData={current:version,versions:[version],draft:null,events:[{_id:"fixture-msg",kind:"message",author:"fixture-coach",body:"پیام آموزشی نمونه برای بررسی رابط",at:now}],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
+const active:RecordData={current:version,versions:[version,older],draft:null,events:[{_id:"fixture-msg",kind:"message",author:"fixture-coach",body:"پیام آموزشی نمونه برای بررسی رابط",at:now}],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
 const browser=await chromium.launch(),results:unknown[]=[];
 try{
@@ -36,7 +38,7 @@ try{
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
       if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);
-      if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
+      if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(u.pathname.endsWith("/"+older._id)?older:version);
       if(u.pathname==="/api/catalog")return json([{title:"آزمون نمونه",kind:"آزمون",date:dayString(when(today(),5))}]);
       if(u.pathname.includes("pulse"))return json([]);
       if(u.pathname.startsWith("/api/exams/"))return json({results:[]});
@@ -91,6 +93,48 @@ try{
       assert((await rows.count())>0);
       await rows.first().click();assert.equal(await rows.first().getAttribute("aria-expanded"),"true");
       await rows.first().click();assert.equal(await rows.first().getAttribute("aria-expanded"),"false");
+     }
+     if(index===3){
+      const section=page.locator(".subjectOverview");assert.equal(await section.count(),1);
+      assert.equal(await section.locator(".weekReport").count(),0);
+      assert.equal(await section.locator(".subjectProgressRow").count(),scenario==="active"?3:0);
+      const fold=section.locator(".subjectHistoryFold");assert.equal(await fold.evaluate((e:HTMLDetailsElement)=>e.open),false);
+      await fold.locator("summary").focus();await page.keyboard.press("Enter");
+      assert.equal(await fold.evaluate((e:HTMLDetailsElement)=>e.open),true);
+      assert.equal(await fold.locator(".heat i").count(),60);
+      assert.equal(await fold.getByRole("button",{name:"اشتراک تصویر بدون نام"}).count(),1);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-subjects-expanded.png"),fullPage:true,animations:"disabled"});
+      await fold.locator("summary").click();
+     }
+     if(index===4&&scenario==="active"){
+      const archive=page.locator(".archiveOverview");assert.equal(await archive.count(),1);
+      const select=page.getByRole("combobox",{name:"تاریخچه برنامه"});
+      assert.equal(await select.locator("option").count(),2);
+      assert.equal(await archive.locator(".archiveDay[open]").count(),0);
+      const day=archive.locator(".archiveDay").first();
+      await day.locator("summary").focus();await page.keyboard.press("Enter");
+      assert.equal(await day.evaluate((e:HTMLDetailsElement)=>e.open),true);
+      assert((await day.locator(".archiveActivity").count())>0);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-history-expanded.png"),fullPage:true,animations:"disabled"});
+      await select.selectOption(older._id);
+      await archive.getByRole("heading",{name:"برنامهٔ قبلی نمونه"}).waitFor();
+      assert.equal(await archive.locator(".archiveDay[open]").count(),0);
+      await select.selectOption(version._id);
+      await archive.getByRole("heading",{name:"برنامهٔ هفتگی نمونه"}).waitFor();
+      assert.equal(await archive.getByRole("button",{name:"دانلود PDF",exact:true}).count(),1);
+      const formats=archive.locator(".archiveExports");
+      await formats.locator("summary").click();
+      assert.equal(await formats.getByRole("button").count(),5);
+      await formats.locator("summary").click();
+     }
+     if(index===4&&scenario==="waiting")assert.match(await page.locator(".homeTabPanel").innerText(),/هنوز نسخه‌ای از برنامه منتشر نشده/);
+     if(index===3||index===4){
+       const toggle=page.getByRole("button",{name:"پوستهٔ تیره"});
+       if(await toggle.count()){
+         await toggle.click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+         await page.screenshot({path:resolve(out,scenario+"-"+name+"-"+label+"-dark.png"),fullPage:true,animations:"disabled"});
+         await toggle.click();
+       }
      }
      tabsReports.push({label,activeAttr,overflow,buttonCount:buttons.length,smallTargets:buttons.filter(x=>x.h<40||x.w<24),disabledPointer:buttons.filter(x=>x.disabled&&x.cursor==="pointer"),head:state.slice(0,220)});
     }

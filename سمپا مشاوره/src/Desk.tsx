@@ -397,7 +397,9 @@ function Case(props: Props) {
     base = "study/" + s.student;
   const [data, set] = useState<RecordData>(),
     [error, fail] = useState(""),
-    [history, show] = useState<Version>();
+    [history, show] = useState<Version>(),
+    [historyLoading, loadingHistory] = useState(false);
+  const historyRequests=useRef(createLatestRequestGate());
   const requests=useRef(createLatestRequestGate());
   const reload = async () => {
     const generation=requests.current.begin();
@@ -408,8 +410,9 @@ function Case(props: Props) {
   };
   useEffect(() => {
     show(undefined);
+    loadingHistory(false);
     reload().catch((e) => fail(e.message));
-    return ()=>requests.current.invalidate();
+    return ()=>{requests.current.invalidate();historyRequests.current.invalidate();};
   }, [page, revision]);
   if (error)
     return (
@@ -534,28 +537,37 @@ function Case(props: Props) {
         )}
       >
         {data.versions.length > 0 && (
-          <label>
-            تاریخچهٔ برنامه
+          <label className="archiveVersionSelect">
+            نسخهٔ برنامه
             <select
               aria-label="تاریخچه برنامه"
+              disabled={historyLoading}
               value={history?._id || data.current?._id || ""}
               onChange={async (e) => {
+                const id = e.target.value;
+                const request = historyRequests.current.begin();
+                if (id === data.current?._id) {show(undefined);return;}
+                loadingHistory(true);
                 try {
-                  show(await api(base + "/history/" + e.target.value));
+                  const receipt = await api(base + "/history/" + id);
+                  if(historyRequests.current.isCurrent(request)) show(receipt);
                 } catch (e) {
-                  notify(String(e));
+                  if(historyRequests.current.isCurrent(request)) notify("دریافت نسخهٔ برنامه انجام نشد.");
+                } finally {
+                  if(historyRequests.current.isCurrent(request)) loadingHistory(false);
                 }
               }}
             >
               {data.versions.map((v) => (
                 <option key={v._id} value={v._id}>
-                  {v.plan.meta.title} • {stamp(v.at)}
+                  {v.plan.meta.title || "برنامهٔ مطالعه"} • {stamp(v.at)}
                 </option>
               ))}
             </select>
           </label>
         )}
-        <Timeline {...ctx} version={history || data.current} archive />
+        {historyLoading && <small role="status">در حال دریافت نسخه…</small>}
+        <Timeline {...ctx} key={history?._id || data.current?._id} version={history || data.current} archive />
       </ReportDesk>
       {coach && (
         <details className="panel">
@@ -732,7 +744,7 @@ function Timeline({
   const timer = useClock(base);
 
   if (!p || !version)
-    return (
+    return archive && !coach ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
       <Feedback
         title="هنوز برنامه‌ای منتشر نشده"
         body={
@@ -940,6 +952,69 @@ function Timeline({
   const tasks = tasksFor(p);
   const active = tasks.filter((t) => t.categoryId !== "rest");
   const done = active.filter((t) => report(t.key)?.done).length;
+  if (!coach) {
+    const days = [...new Set(tasks.map(t => t.day))];
+    return (
+      <section className="archiveOverview">
+        <header className="archiveSummary">
+          <div className="archiveSummaryTitle">
+            <h3>{p.meta.title || "برنامهٔ مطالعه"}</h3>
+            <small>{when(p.startDate).caption} تا {when(p.startDate, p.weeksCount*7-1).caption}</small>
+          </div>
+          <div className="archiveProgress">
+            <div className="row split"><small>{fa(done)} از {fa(active.length)} فعالیت انجام شده</small><strong>{active.length ? fa(Math.round(done*100/active.length))+"٪" : "—"}</strong></div>
+            <progress aria-label="پیشرفت کل برنامه" value={done} max={Math.max(1,active.length)}/>
+          </div>
+          <div className="archiveFileActions">
+            <PdfButton plan={p}/>
+            <details className="archiveExports"><summary>خروجی‌های دیگر</summary><Exports p={p} inline={<></>}/></details>
+          </div>
+        </header>
+        {(version.reason || !!version.changes?.length || p.meta.notes) && (
+          <details className="archiveNotes">
+            <summary>یادداشت و تغییرات برنامه</summary>
+            {version.reason && <p>{version.reason}</p>}
+            {p.meta.notes && <p>{p.meta.notes}</p>}
+            {version.changes?.map(k=> {
+              const [d,i] = k.split("_").map(Number);
+              return <p key={k}>{when(p.startDate,d).caption} · {k.includes("_g") ? "هدف روزانه" : "فعالیت "+fa(i+1)+" · "+(p.cells[k]?.subject || "حذف شده")}</p>;
+            })}
+          </details>
+        )}
+        <div className="archiveDays">
+          <h3>فعالیت‌های برنامه</h3>
+          {!days.length && <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>برای این نسخه فعالیتی ثبت نشده.</p></div>}
+          {days.map(day=>{
+            const dayTasks=tasks.filter(t=>t.day===day);
+            const dayActive=dayTasks.filter(t=>t.categoryId!=="rest");
+            const completed=dayActive.filter(t=>report(t.key)?.done).length;
+            return <details className="archiveDay" key={day}>
+              <summary>
+                <span className="archiveDayIcon"><CalendarDateIcon aria-hidden="true"/></span>
+                <span className="archiveDayTitle"><b>{when(p.startDate,day).caption}</b><small>{fa(dayTasks.length)} فعالیت</small></span>
+                <span className="archiveDayCount">{fa(completed)} از {fa(dayActive.length)}</span>
+              </summary>
+              <div className="archiveDayActivities">
+                {dayTasks.map(t=>{
+                  const r=report(t.key);
+                  return <article className="archiveActivity" key={t.key}>
+                    <span className={"archiveActivityIcon"+(r?.done?" completed":"")}>{r?.done?<CheckCircleIcon aria-hidden="true"/>:<BookBookmarkIcon aria-hidden="true"/>}</span>
+                    <div className="archiveActivityBody">
+                      <div className="archiveActivityTitle"><b>{t.part<0?t.topic:t.subject||"فعالیت"}</b><small><bdi>{(t.part<0?"هدف روزانه":times(p,t.day)[t.part].range).replace(/[0-9]/g,n=>fa(+n))}</bdi></small></div>
+                      {t.part>=0 && t.topic && <p>{t.topic}</p>}
+                      <small>{[t.grade,t.chapter,t.source,t.pages&&"صفحه "+t.pages,t.testsRange&&"تست "+t.testsRange,t.priority,t.difficulty,p.categories.find(c=>c.id===t.categoryId)?.label,t.testCount&&fa(t.tests)+" تست"].filter(Boolean).join(" · ")}</small>
+                      {t.instruction&&<p>{t.instruction}</p>}
+                      {extras(t)}
+                    </div>
+                  </article>;
+                })}
+              </div>
+            </details>;
+          })}
+        </div>
+      </section>
+    );
+  }
   return (
     <div className="stack schedule">
       <section className="panel scheduleHead">
