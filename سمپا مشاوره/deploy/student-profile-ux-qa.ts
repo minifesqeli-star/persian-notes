@@ -73,7 +73,7 @@ try{
      const fill=form.locator("[name=grade]");
      await fill.focus();assert.notEqual(await fill.evaluate((e:HTMLElement)=>getComputedStyle(e).outlineStyle),"none");
      const primary=await submit.evaluate((e:HTMLElement)=>getComputedStyle(e).backgroundImage);assert.equal(primary,"none");
-     if(scenario==="incomplete"){await submit.click();await form.locator('[name="grade"][aria-invalid=true]').waitFor();assert.equal(await fill.evaluate((e:HTMLElement)=>e===document.activeElement),true);assert.equal(writes.length,0);await snap("01-invalid");}
+     if(scenario==="incomplete"){await submit.click();await form.locator('[name="grade"][aria-invalid=true]').waitFor();await p.waitForFunction(()=>document.activeElement===document.querySelector(".profileForm > form [name=grade]"));assert.equal(await fill.evaluate((e:HTMLElement)=>e===document.activeElement),true);assert.equal(writes.length,0);await snap("01-invalid");}
    }
    if(scenario==="incomplete"){await form.locator('[name=grade]').fill("یازدهم ریاضی");await form.locator('[name=goal]').fill("هدف نمونه ۱۴۰۷");}
    await submit.click();await form.locator('[name=hours]').waitFor();await snap("02-time");
