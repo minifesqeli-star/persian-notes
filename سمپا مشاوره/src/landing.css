@@ -524,11 +524,19 @@ body:has(.sp-root) {
 .dark .sp-hero-mark::after {
   background: color-mix(in srgb, var(--sp-accent) 44%, transparent);
 }
+.sp-hero-lead {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  color: var(--sp-muted);
+  font-size: clamp(.9rem, 1.15vw, 1.02rem);
+  line-height: 1.85;
+  text-wrap: pretty;
+}
 .sp-hero-ctas {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  margin-top: 32px;
+  margin-top: 22px;
 }
 .sp-hero-ctas .sp-btn {
   min-height: 52px;

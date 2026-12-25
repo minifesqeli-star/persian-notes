@@ -460,9 +460,10 @@ export function Landing() {
                   <br />
                   یک <span className="sp-hero-mark">مسیر واقعی</span> تا کنکور.
                 </h1>
+                <p className="sp-hero-lead">برنامه‌ریزی هفتگی، پیگیری روزانه و تحلیل آزمون با مشاور انسانی؛ امکانات هر طرح رو قبل از خرید مقایسه کن.</p>
                 <div className="sp-hero-ctas">
                   <a className="sp-btn sp-btn-primary" href="#plans">
-                    شروع مشاوره و انتخاب طرح
+                    مقایسه طرح‌های مشاوره
                     <ArrowLeftIcon />
                   </a>
                 </div>
@@ -906,8 +907,8 @@ export function Landing() {
           <div className="sp-metrics-strip" aria-label="سمپا در یک نگاه">
             <div className="sp-metric-cell">
               <strong>۳</strong>
-              <span>رشتهٔ تحصیلی</span>
-              <small>تجربی، ریاضی و انسانی</small>
+              <span>رشتهٔ هدف</span>
+              <small>تجربی، ریاضی و انسانی · پذیرش بر اساس ظرفیت رشته</small>
             </div>
             <div className="sp-metric-cell">
               <strong>۳</strong>
@@ -922,7 +923,7 @@ export function Landing() {
             <div className="sp-metric-cell">
               <strong>۱</strong>
               <span>مشاور اختصاصی</span>
-              <small>همراه تا روز کنکور</small>
+              <small>در دورهٔ فعال پس از تخصیص</small>
             </div>
           </div>
         </div>
