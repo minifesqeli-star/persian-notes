@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Suggestion, proposals, propose } from "../suggestions";
 import { Plan, when, sessions, today, serial } from "../plan";
 import type { Student, RecordData, Version } from "./types";
+import type { Result } from "../academic";
 import { buildPersonalContext, historyIds, historyWindow, placePersonalContext, type PersonalEvidence } from "../personalPlanSuggestion";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
@@ -30,6 +31,7 @@ export function Assistant({
     [chosen, pick] = useState<number[]>([]),
     [source, setSource] = useState<"local" | "personal" | "external">("local"),
     [history,setHistory] = useState<Version[] | null>(),
+    [exams,setExams] = useState<Result[] | null>(),
     [historyAttempt,retryHistory] = useState(0),
     [personalEvidence,setPersonalEvidence] = useState<PersonalEvidence[]>([]),
     [planningConsentRequired,setPlanningConsentRequired] = useState(false),
@@ -49,8 +51,13 @@ export function Assistant({
       .catch(()=>{if(active)setHistory(null);});
     return()=>{active=false;};
   },[idsKey,base,student,data.current,historyAttempt]);
-  const evidence=buildPersonalContext(p,profile,history||[],data.reports,now);
-  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,idsKey,history,data.reports,serial(now)]);
+  useEffect(()=>{
+    let active=true;setExams(undefined);
+    api("exams/"+student).then(v=>{if(active)setExams(Array.isArray(v.results)?v.results:[]);}).catch(()=>{if(active)setExams(null);});
+    return()=>{active=false;};
+  },[student,historyAttempt]);
+  const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[]);
+  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,idsKey,history,exams,data.reports,serial(now)]);
   const currentContext=useRef(context),requestRevision=useRef(0);
   currentContext.current=context;
   const stale=(items.length>0||unplaced.length>0)&&!draftContextMatches(draftContext,context);
@@ -62,7 +69,7 @@ export function Assistant({
     let active = true;
     setExternalAvailable(false);setPlanningConsentRequired(false);
     api("advisor/" + student + "/availability").then((data) => {
-      if (active) {setExternalAvailable(data.available === true);setPlanningConsentRequired(data.planningConsentRequired === true);}
+      if (active) {setExternalAvailable(data.planningAvailable===true||(data.planningAvailable===undefined&&data.available===true&&data.planningConsentRequired!==true));setPlanningConsentRequired(data.planningConsentRequired === true);}
     }).catch(() => {});
     return () => { active = false; };
   }, [student]);
@@ -103,7 +110,8 @@ export function Assistant({
             <div className="assistantEvidenceMetrics" aria-label="شواهد هفته اخیر"><div><strong>{fa(evidence.reported)}</strong><small>گزارش معتبر</small></div><div><strong>{fa(evidence.unfinished)}</strong><small>ناتمام قطعی</small></div><div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div></div>
             <p className="assistantHistoryNote">{fa(evidence.covered)} روز دارای برنامه از ۷ روز گذشته · {fa(evidence.profileWeak)} درس نیازمند بررسی در پرونده</p>
             {!!evidence.reported&&<p className="assistantHistoryNote">زمان برنامه: {fa(evidence.plannedMinutes)} دقیقه · زمان ثبت‌شده: {fa(evidence.actualMinutes)} دقیقه{evidence.unreported>0||evidence.covered!==7?" (پوشش ناقص؛ قابل مقایسه نیست)":""}</p>}
-            {evidence.candidates.length>0?<><p>پیشنهادها از فعالیت‌های واقعی و گزارش معتبر ساخته می‌شوند؛ فعالیت بی‌گزارش به معنی انجام‌نشده نیست.</p><button type="button" className="primary assistantBuildPersonal" onClick={()=>{
+            {exams===undefined?<p role="status">در حال بررسی آزمون اخیر…</p>:exams===null?<p className="assistantHistoryNote">آزمون در دسترس نبود؛ پیشنهاد بر اساس گزارش مطالعه است.</p>:evidence.examMatches>0?<p className="assistantHistoryNote">{fa(evidence.examMatches)} تطابق مبحث گزارش و آزمون اخیر در اولویت است.</p>:null}
+            {evidence.candidates.length>0?<><p>پیشنهادها از فعالیت‌های واقعی و گزارش معتبر ساخته می‌شوند؛ فعالیت بی‌گزارش به معنی انجام‌نشده نیست.</p><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined} onClick={()=>{
               reset();setSource("personal");
               const draft=placePersonalContext(p,evidence,capacity);
               setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setPersonalEvidence(draft.evidence);
