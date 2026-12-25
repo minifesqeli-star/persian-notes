@@ -1,9 +1,10 @@
 import { PageIntro, Feedback } from "./Experience";
 import { WalletIcon, CalendarIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, fa } from "./ui";
 import { tiers, Offer, Order, date } from "./adminData";
+import { checkoutKey, currentCheckoutQuote, decodeCheckoutQuote, type QuoteSnapshot } from "./checkoutQuoteState";
 type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
 export function Finance() {
   const [account, set] = useState<Account>(),
@@ -13,17 +14,16 @@ export function Finance() {
     ),
     [installments, setInstallments] = useState(1),
     [coupon, setCoupon] = useState(""),
-    [accepted, setAccepted] = useState(false),
+    [acceptedKey, setAcceptedKey] = useState<string>(),
     [submitting, setSubmitting] = useState(false),
-    [quote, setQuote] = useState<{
-      amount: number;
-      discount: number;
-      days: number;
-      firstMonth?: boolean;
-      list?: number;
-    }>(),
+    [snapshot, setSnapshot] = useState<QuoteSnapshot>(),
     [quoting, setQuoting] = useState(false),
     [quoteAttempt, retryQuote] = useState(0);
+  const inFlight = useRef(false);
+  const input = { tier: selection, code: coupon, installments, attempt: quoteAttempt };
+  const key = checkoutKey(input);
+  const quote = currentCheckoutQuote(snapshot, key);
+  const accepted = !!quote && acceptedKey === key;
   function refresh() {
     fail("");
     api("billing")
@@ -32,15 +32,17 @@ export function Finance() {
   }
   useEffect(refresh, []);
   useEffect(() => {
-    setQuote(undefined);
-    if (!selection) return;
+    setSnapshot(undefined);
+    setAcceptedKey(undefined);
+    if (!selection) { setQuoting(false); return; }
     let active = true;
+    const controller = new AbortController();
     setQuoting(true);
     const timer = window.setTimeout(() => {
-      api("billing/quote", { tier: selection, code: coupon, installments })
+      api("billing/quote", { tier: selection, code: coupon, installments }, controller.signal)
         .then((q) => {
           if (active) {
-            setQuote(q);
+            setSnapshot({ key, quote: decodeCheckoutQuote(q, input) });
             fail("");
           }
         })
@@ -53,6 +55,7 @@ export function Finance() {
     }, 350);
     return () => {
       active = false;
+      controller.abort();
       window.clearTimeout(timer);
     };
   }, [selection, coupon, installments, quoteAttempt]);
@@ -81,7 +84,7 @@ export function Finance() {
         <div>
           <small>طرح فعلی</small>
           <h2>
-            {["مشاوره با تأیید مدیر", "پایه", "هوشمند", "جامع"][account.level]}
+            {["بدون اشتراک فعال", "پایه", "هوشمند", "جامع"][account.level]}
           </h2>
           {active ? (
             <p>
@@ -114,7 +117,7 @@ export function Finance() {
               </b>
               <br />
               <small>
-                {fa(o.days)} روز · {fa(o.amount)} تومان
+                {fa(o.days)} روز · تعرفه عادی {fa(o.amount)} تومان
               </small>
             </span>
             <button
@@ -124,7 +127,7 @@ export function Finance() {
                 select(o.tier);
                 sessionStorage.setItem("sampa.selectedOffer", o.tier);
                 setInstallments(1);
-                setAccepted(false);
+                setAcceptedKey(undefined);
                 fail("");
               }}
             >
@@ -217,7 +220,8 @@ export function Finance() {
                 <input
                   type="checkbox"
                   checked={accepted}
-                  onChange={(e) => setAccepted(e.target.checked)}
+                  disabled={!quote || quoting || submitting}
+                  onChange={(e) => setAcceptedKey(e.target.checked ? key : undefined)}
                 />{" "}
                 <span>
                   <a href="/terms.html" target="_blank" rel="noreferrer">
@@ -257,6 +261,8 @@ export function Finance() {
                   quoting
                 }
                 onClick={async () => {
+                  if (inFlight.current || !quote || !accepted || quoting || !account.on || account.level) return;
+                  inFlight.current = true;
                   setSubmitting(true);
                   fail("");
                   try {
@@ -271,7 +277,9 @@ export function Finance() {
                     location.assign(result.url);
                   } catch (e) {
                     fail((e as Error).message);
-                    setQuote(undefined);
+                    setSnapshot(undefined);
+                    setAcceptedKey(undefined);
+                    inFlight.current = false;
                     setSubmitting(false);
                   }
                 }}
