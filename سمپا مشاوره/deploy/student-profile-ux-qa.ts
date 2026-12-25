@@ -37,7 +37,7 @@ try{
       if(u.pathname==="/api/auth/me")return json({user:{id:basic.student,name:basic.name,role:"user"}});
       if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases});
       if(u.pathname==="/api/study/"+basic.student)return json(empty);
-      if(u.pathname==="/api/coaches"){coachCalls++;return failedCoach&&coachCalls===1?json({error:"Synthetic unavailable"},503):json([{uid:basic.preferred,name:"مشاور نمونه",bio:"نمونه"}]);}
+      if(u.pathname==="/api/coaches"){coachCalls++;return failedCoach&&coachCalls===1?json({error:"Synthetic unavailable"},503):json([{uid:basic.preferred,name:"مشاور نمونه",bio:"نمونه",profile:{approvedAt:"2026-12-25T00:00:00Z",fields:["تجربی"],education:"",rankContext:"",followUp:""}},{uid:"0123456789abcdef01234568",name:"مشاور معرفی‌نشده",bio:"نمونه"}]);}
       if(u.pathname==="/api/bridge/status")return json({enabled:false,linked:false});
       if(u.pathname==="/api/service")return json([]);
       if(u.pathname==="/api/catalog"||u.pathname.includes("pulse"))return json([]);
@@ -92,6 +92,12 @@ try{
      if(failedCoach){
        await form.getByRole("button",{name:"تلاش مجدد"}).click();await form.locator('[name=preferred]:enabled').waitFor();assert.equal(coachCalls,2);
      }else await form.locator('[name=preferred]:enabled').waitFor();
+     const preferred=form.locator('[name=preferred]'),originalPreference=await preferred.inputValue();
+     await preferred.selectOption(basic.preferred);const publicLink=form.locator(".profileCoachPublicLink");
+     assert.equal(await publicLink.getAttribute("href"),"/coach/"+basic.preferred);assert.equal(await publicLink.getAttribute("target"),"_blank");
+     await snap("04a-reviewed-coach-profile-link");
+     await preferred.selectOption("0123456789abcdef01234568");assert.equal(await publicLink.count(),0);
+     await preferred.selectOption(originalPreference);
      await submit.click();const consent=form.locator('[name=consent]');await form.locator('[name="consent"][aria-invalid="true"]').waitFor();assert.equal(writes.length,0);await snap("04-consent-required");
      assert.equal(await form.locator('a[href="/privacy.html"]').count(),1);
      if(scenario==="active"){
