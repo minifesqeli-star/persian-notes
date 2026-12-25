@@ -213,6 +213,15 @@ try{
         await evidence.locator(":scope > summary").click();
         assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
         assert.match(await evidence.innerText(),/نمونه کم/);
+        assert.equal(await evidence.locator(".coachEvidenceSubject").count(),2);
+        assert.equal(await evidence.locator(".coachEvidenceBar").count(),2);
+        const topic=evidence.locator(".coachEvidenceTopic").first();await topic.locator(":scope > summary").click();assert.match(await topic.innerText(),/سؤال‌های/);
+        await topic.locator(":scope > summary").click();
+        await evidence.getByRole("combobox",{name:"نمایش مباحث"}).selectOption("review");assert.ok(await evidence.locator(".coachEvidenceTopic").count()>0);
+        await evidence.locator(".coachEvidencePicker select").selectOption("fixture-old-result");assert.equal(await evidence.getByRole("combobox",{name:"نمایش مباحث"}).inputValue(),"all");
+        await evidence.locator(".coachEvidencePicker select").selectOption("fixture-result");
+        const checklist=evidence.locator(".coachEvidenceChecklist");if(await checklist.count()){await checklist.locator(":scope > summary").click();assert.match(await checklist.innerText(),/انتخاب تمرین و انتشار برنامه با مشاور است/);await checklist.locator(":scope > summary").click();}
+
         await page.screenshot({path:resolve(out,scenario+"-"+name+"-coach-evidence.png"),fullPage:true,animations:"disabled"});
         await evidence.locator(":scope > summary").click();
       }
