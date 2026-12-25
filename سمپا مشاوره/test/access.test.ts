@@ -6,6 +6,15 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 test("registration, counselor assignment and isolation", async (t) => {
   process.env.ADMIN_EMAILS = "manager@example.org";
+  // Synthetic configuration only. Every gateway call is intercepted before app creation.
+  process.env.AI_PROVIDER="openai";process.env.OPENAI_API_KEY="fixture-not-a-provider-key";process.env.OPENAI_BASE_URL="https://api.openai.com/v1";process.env.CONSULT_EXTERNAL_AI_ENABLED="false";
+  const {aiGateway}=await import("../../server/src/services/ai/gateway.js");
+  let fakeCalls=0,invalidRank=false;
+  t.mock.method(aiGateway,"chat",async (req:Parameters<typeof aiGateway.chat>[0])=>{
+    assert.equal(req.operation,"consult.plan-priority");fakeCalls++;
+    const incoming=JSON.parse(req.messages[1].content);assert.deepEqual(Object.keys(incoming),["candidates"]);assert(!JSON.stringify(incoming).includes("student"));
+    return {content:JSON.stringify({order:invalidRank?["C1","C1"]:["C2","C1"]}),usage:{totalTokens:7}} as Awaited<ReturnType<typeof aiGateway.chat>>;
+  });
   const { app, init } = await import("../api/app");
   const mongo = await MongoMemoryServer.create();
   t.after(async () => {
@@ -514,6 +523,12 @@ test("registration, counselor assignment and isolation", async (t) => {
     .expect(403);
   // The selected-report endpoint must never invoke the external model in this test.
   const selectedAnalysis="advisor/"+student.id+"/exam-analysis";
+  const planPriority="advisor/"+student.id+"/plan-priority";
+  const rankRequest={candidates:[{id:"C1",kind:"unfinished",priority:0,minutes:20,tests:3,profileMatch:true,examErrors:2,examTotal:5},{id:"C2",kind:"review",priority:3,minutes:30,tests:4,profileMatch:false,examErrors:null,examTotal:null}]};
+  await student.post(planPriority,rankRequest).expect(403);
+  await other.post(planPriority,rankRequest).expect(403);
+  await coach.post(planPriority,rankRequest).expect(403);
+  assert.equal(fakeCalls,0);
   const requestDraft={resultId:data.results[0]._id,signature:"abc"};
   await student.post(selectedAnalysis,requestDraft).expect(403);
   await other.post(selectedAnalysis,requestDraft).expect(403);
@@ -523,6 +538,10 @@ test("registration, counselor assignment and isolation", async (t) => {
   await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{ai:true}});
   try{
     await coach.post(selectedAnalysis,requestDraft).expect(503);
+    await coach.post(planPriority,rankRequest).expect(403);
+    await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{aiContextVersion:"planning-history-v1"}});
+    await coach.post(planPriority,rankRequest).expect(503);
+    assert.equal(fakeCalls,0);
     const availability=await coach.get("advisor/"+student.id+"/availability").expect(200);
     assert.equal(availability.body.available,false);
     assert.equal(availability.body.eligible,false);
@@ -530,6 +549,16 @@ test("registration, counselor assignment and isolation", async (t) => {
     await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{ai:false}});
     if(oldExternalEnabled===undefined)delete process.env.CONSULT_EXTERNAL_AI_ENABLED;else process.env.CONSULT_EXTERNAL_AI_ENABLED=oldExternalEnabled;
   }
+  // Valid test-only policy/eligibility and consent: route reaches the mocked gateway, never a provider.
+  const policy={version:"test-policy-v1",provider:"openai",environment:"test",providerTermsReview:"fixture review",supportedRegionReview:"fixture review",legalReview:"fixture review",privacyReview:"fixture review",adultEligibilityProcessReview:"fixture review",ownerApproval:"fixture review",expiresAt:new Date(Date.now()+3600000).toISOString()};
+  process.env.CONSULT_EXTERNAL_AI_POLICY=JSON.stringify(policy);process.env.CONSULT_EXTERNAL_AI_ENABLED="true";
+  await mongoose.connection.collection("consult_ai_eligibility").insertOne({student:student.id,policyVersion:policy.version,adultVerified:true,regionEligible:true,reviewRef:"fixture approval",expiresAt:new Date(Date.now()+1800000)});
+  await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{ai:true,aiContextVersion:"planning-history-v1"}});
+  try{
+    const ranked=await coach.post(planPriority,rankRequest).expect(200);assert.deepEqual(ranked.body,{order:["C2","C1"],source:"model",status:"review-required"});assert.equal(fakeCalls,1);
+    await coach.post(planPriority,{...rankRequest,studentName:"not permitted"}).expect(400);assert.equal(fakeCalls,1);
+    invalidRank=true;await coach.post(planPriority,rankRequest).expect(503);assert.equal(fakeCalls,2);
+  }finally{process.env.CONSULT_EXTERNAL_AI_ENABLED="false";delete process.env.CONSULT_EXTERNAL_AI_POLICY;await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{ai:false,aiContextVersion:null}});}
   await student
     .post(exam + "/external", {
       title: "ماز",

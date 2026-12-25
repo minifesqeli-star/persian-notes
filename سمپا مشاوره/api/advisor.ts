@@ -10,6 +10,7 @@ import { appConfig, type AIResolution } from "../../server/src/services/ai/provi
 import { schema, sessions, Plan, publishable, dayString } from "../plan";
 import { buildExamReviewWorkspace, examModelContext, validateExamModelDraft } from "../examAnalysisWorkspace";
 import type { Result } from "../academic";
+import {copilotRankInput,rankWithExternal} from "../plannerCopilot";
 import { PLANNING_AI_CONTEXT_VERSION, approvedLessonHistory, planningCapacity, enforcePlanningCapacity, validateExternalRevision, consultAiAvailability } from "../advisorPlanningContext";
 export const advisor = Router();
 export async function advisorIndexes() {
@@ -139,6 +140,28 @@ advisor.post(
     }catch(e){if(e instanceof ApiError)throw e;throw new ApiError(503,"پیشنهاد معتبر آماده نشد؛ شواهد و محاسبات محلی حفظ شده‌اند.");}
   }),
 );
+// Optional bounded ranking for the local planner copilot. No names, topics,
+// prompt text, report notes, dates or account identifiers enter model messages.
+advisor.post("/:sid/plan-priority",handle(async(req:Req,res)=>{
+  const uid=req.user!.id;
+  const {student,coach,ai,aiContextVersion}=await access(uid,req.params.sid,"coach");
+  if(!coach||!ai||aiContextVersion!==PLANNING_AI_CONTEXT_VERSION)
+    throw new ApiError(403,"رضایت معتبر دانش‌آموز برای دستیار برنامه لازم است.");
+  await feature(student,2);
+  if(!await externalEligibility(student).catch(()=>false))throw new ApiError(503,"مدل بیرونی فعال نیست؛ پیشنهادهای محلی را ادامه بده.");
+  const input=copilotRankInput.parse(req.body);
+  const resolved=approvedExternalResolution();
+  if(!resolved)throw new ApiError(503,"مدل بیرونی فعال نیست.");
+  const day=await reserveDailyCall(student);
+  try{
+    const ranked=await rankWithExternal(input,async messages=>{
+      const response=await aiGateway.chat({resolved,userId:uid,operation:"consult.plan-priority",messages,temperature:0.1,maxTokens:200});
+      return {content:response.content,tokens:response.usage.totalTokens||0};
+    });
+    await db("usage").updateOne({student,day},{$inc:{tokens:ranked.tokens}});
+    res.json({order:ranked.order,source:"model",status:"review-required"});
+  }catch(e){if(e instanceof ApiError)throw e;throw new ApiError(503,"اولویت‌بندی بیرونی معتبر نبود؛ پیشنهادهای محلی حفظ شده‌اند.");}
+}));
 advisor.post(
   "/:sid",
   handle(async (req: Req, res) => {

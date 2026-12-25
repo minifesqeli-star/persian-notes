@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Suggestion, proposals, propose } from "../suggestions";
+import type { Suggestion } from "../suggestions";
+import {compareCopilotDays,reorderCandidates,toRankInput} from "../plannerCopilot";
 import { Plan, when, sessions, today, serial } from "../plan";
 import type { Student, RecordData, Version } from "./types";
 import type { Result } from "../academic";
@@ -29,7 +30,11 @@ export function Assistant({
 }) {
   const [items, set] = useState<Suggestion[]>([]),
     [chosen, pick] = useState<number[]>([]),
-    [source, setSource] = useState<"local" | "personal" | "external">("local"),
+    [source, setSource] = useState<"local" | "personal" | "ranked">("local"),
+    [strategy,setStrategy]=useState<"balanced"|"early">("balanced"),
+    [priorityMode,setPriorityMode]=useState<"evidence"|"catchup"|"exam">("evidence"),
+    [ranking,setRanking]=useState(false),[rankingError,setRankingError]=useState(""),
+    [estimates,setEstimates]=useState<Record<number,{selected:boolean;minutes:string;tests:string}>>({}),
     [history,setHistory] = useState<Version[] | null>(),
     [exams,setExams] = useState<Result[] | null>(),
     [historyAttempt,retryHistory] = useState(0),
@@ -39,6 +44,7 @@ export function Assistant({
     [taskCount, setTaskCount] = useState(1),
     [unplaced, setUnplaced] = useState<(ReturnType<typeof localPlanBatch>["unplaced"][number]&{reason?:string})[]>([]),
     [draftContext,setDraftContext] = useState<string>(),[lateNotice,setLateNotice]=useState(false);
+  const weekly=profile.weekly||0;
   const now=today();
   const prior=historyWindow(p,now);
   const versions = data.current && !data.versions.some(v=>v._id===data.current?._id) ? [data.current,...data.versions] : data.versions;
@@ -57,13 +63,14 @@ export function Assistant({
     return()=>{active=false;};
   },[student,historyAttempt]);
   const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[]);
-  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,idsKey,history,exams,data.reports,serial(now)]);
+  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,weekly,strategy,priorityMode,idsKey,history,exams,data.reports,serial(now)]);
   const currentContext=useRef(context),requestRevision=useRef(0);
   currentContext.current=context;
+  useEffect(()=>{setEstimates({})},[context]);
   const stale=(items.length>0||unplaced.length>0)&&!draftContextMatches(draftContext,context);
   function reset(){
     requestRevision.current++;
-    set([]);pick([]);setUnplaced([]);setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);
+    set([]);pick([]);setUnplaced([]);setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);setRankingError("");
   }
   useEffect(() => {
     let active = true;
@@ -89,35 +96,60 @@ export function Assistant({
   if (!stale && chosen.length)
     try {
       const selected = items.filter((_, i) => chosen.includes(i));
-      candidate = source !== "external"
-        ? validateLocalPlanBatch(p, selected, capacity)
-        : propose(p, selected, capacity);
+      candidate = validateLocalPlanBatch(p, selected, capacity,weekly);
     } catch (e) {
       error = (e as Error).message;
     }
+  const known=[...evidence.candidates].sort((a,b)=>priorityMode==="catchup"?Number(b.kind==="unfinished")-Number(a.kind==="unfinished")||a.priority-b.priority:priorityMode==="exam"?Number(!!b.examTotal)-Number(!!a.examTotal)||a.priority-b.priority:a.priority-b.priority);
+  const selectedEstimates=evidence.missing.map((x,i)=>({x,i,e:estimates[i]})).filter(x=>x.x.actionable&&x.e?.selected);
+  function makeDraft(candidates:PersonalEvidence[],nextSource:"personal"|"ranked"){
+    reset();setSource(nextSource);
+    const draft=placePersonalContext(p,{...evidence,candidates},capacity,weekly,strategy);
+    setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setPersonalEvidence(draft.evidence);
+  }
+  async function rankKnown(){
+    if(!externalAvailable||ranking||known.length<2)return;
+    setRanking(true);setRankingError("");
+    const revision=++requestRevision.current,requested=context;
+    try{
+      const response=await api("advisor/"+student+"/plan-priority",toRankInput(known));
+      if(revision!==requestRevision.current)return;
+      if(!draftContextMatches(requested,currentContext.current)){setLateNotice(true);return;}
+      if(response?.source!=="model"||response?.status!=="review-required")throw Error("پاسخ مدل معتبر نیست.");
+      makeDraft(reorderCandidates(known,response.order),"ranked");
+    }catch{if(revision===requestRevision.current)setRankingError("اولویت‌بندی بیرونی آماده نشد؛ پیشنهادهای محلی در دسترس‌اند.");}
+    finally{setRanking(false);}
+  }
+  function createEstimated(){
+    if(!selectedEstimates.length||selectedEstimates.length>5)return;
+    if(selectedEstimates.some(({e})=>!/^\\d+$/.test(e.minutes.trim())||!/^\\d+$/.test(e.tests.trim())||+e.minutes<1||+e.minutes>360||+e.tests<0||+e.tests>500)){setRankingError("برای فعالیت‌های انتخاب‌شده مدت و تعداد تست را مشخص کن؛ صفر تست مجاز است.");return;}
+    makeDraft(selectedEstimates.map(({x,i,e})=>({id:"estimated:"+i,subject:x.subject,topic:x.topic,kind:"coach",source:x.source||"بررسی مشاور",reason:x.reason+" حجم با تأیید مشاور تعیین شد.",date:"",priority:5,task:{subject:x.subject.slice(0,120),topic:x.topic.slice(0,300),minutes:+e.minutes,tests:+e.tests}})),"personal");
+  }
+  const comparison=candidate?compareCopilotDays(p,candidate,capacity,weekly):undefined;
   return (
     <section className="planAssistant" aria-label="دستیار برنامه‌ساز">
       <div className="assistantInput" hidden={reviewing}>
         <div className="assistantHeader">
           <StarsIcon aria-hidden="true" />
-          <div><h3>پیشنهاد برنامهٔ شخصی</h3><span>محلی · بدون ارسال داده</span></div>
+          <div><h3>دستیار برنامهٔ شخصی</h3><span>موتور محلی · بدون ارسال داده</span></div>
         </div>
         <div className="assistantPersonal">
           <div className="assistantStudent"><strong>{profile.name}</strong><small>{[profile.grade,profile.level].filter(Boolean).join(" · ")}</small></div>
-          <div className="assistantCapacity"><span>ظرفیت ثبت‌شده</span><strong>{capacity>0?fa(capacity)+" دقیقه در روز":"نامشخص"}</strong></div>
+          <div className="assistantCapacity"><span>ظرفیت ثبت‌شده</span><strong>{capacity>0?fa(capacity)+" دقیقه در روز":"روزانه: نامشخص"}{weekly>0?" · "+fa(weekly)+" ساعت در هفته":""}</strong></div>
+          {profile.availability&&<small className="assistantHistoryNote">زمان در دسترسِ ثبت‌شده: {profile.availability} · زمان‌بندی بر اساس ظرفیت و محدودیت‌های برنامه است.</small>}
           {profile.goal&&<p className="assistantProfileGoal">هدف: {profile.goal}</p>}
-          {history===undefined?<p role="status">در حال بررسی تاریخچه و گزارش‌ها…</p>:history===null?<div className="assistantNotice"><p>دسترسی به تاریخچه ناموفق بود، پیشنهاد شخصی متوقف شد.</p><button onClick={()=>retryHistory(n=>n+1)}>تلاش دوباره</button></div>:<>
+          {history===undefined?<p role="status">در حال بررسی تاریخچه و گزارش‌ها…</p>:<>{history===null&&<div className="assistantNotice"><p>تاریخچه در دسترس نیست؛ فقط داده‌های موجود استفاده می‌شوند.</p><button type="button" onClick={()=>retryHistory(n=>n+1)}>تلاش دوباره</button></div>}
             <div className="assistantEvidenceMetrics" aria-label="شواهد هفته اخیر"><div><strong>{fa(evidence.reported)}</strong><small>گزارش معتبر</small></div><div><strong>{fa(evidence.unfinished)}</strong><small>ناتمام قطعی</small></div><div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div></div>
             <div className="assistantHistorySummary"><span>روزهای دارای برنامه</span><b>{fa(evidence.covered)} از ۷</b><span>درس نیازمند بررسی</span><b>{fa(evidence.profileWeak)}</b>{!!evidence.reported&&<><span>زمان برنامه</span><b>{fa(evidence.plannedMinutes)} دقیقه</b><span>زمان ثبت‌شده</span><b>{fa(evidence.actualMinutes)} دقیقه</b></>}</div>
             {!!evidence.reported&&(evidence.unreported>0||evidence.covered!==7)&&<small className="assistantHistoryNote">پوشش ناقص؛ بدون مقایسهٔ زمان</small>}
             {exams===undefined?<p role="status">در حال بررسی آزمون اخیر…</p>:exams===null?<p className="assistantHistoryNote">آزمون در دسترس نبود؛ پیشنهاد بر اساس گزارش مطالعه است.</p>:evidence.examMatches>0?<p className="assistantHistoryNote">{fa(evidence.examMatches)} مبحث مرتبط با آزمون اخیر</p>:null}
             {evidence.unreported>0&&<small className="assistantHistoryNote">بی‌گزارش به معنی انجام‌نشده نیست.</small>}
-            {evidence.candidates.length>0?<><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined} onClick={()=>{
-              reset();setSource("personal");
-              const draft=placePersonalContext(p,evidence,capacity);
-              setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setPersonalEvidence(draft.evidence);
-            }}>ساخت {fa(evidence.candidates.length)} پیشنهاد شخصی</button></>:<p className="assistantNotice">برای ساخت پیشنهاد شخصی، هنوز فعالیت دارای گزارش معتبر و حجم مشخص پیدا نشد. از افزودن دستی استفاده کن.</p>}
-            {evidence.missing.length>0&&<details className="assistantMissing"><summary>نیاز به تصمیم مشاور ({fa(evidence.missing.length)})</summary>{evidence.missing.map((x,i)=><div key={i}><strong>{x.subject} · {x.topic}</strong><small>{x.reason}</small></div>)}</details>}
+            {known.length>0?<><div className="assistantStrategy"><label htmlFor="assistantPriority">تمرکز پیش‌نویس</label><select id="assistantPriority" value={priorityMode} onChange={e=>setPriorityMode(e.target.value as "evidence"|"catchup"|"exam")}><option value="evidence">اولویت شواهد</option><option value="catchup">جبران ناتمام‌ها</option><option value="exam">مباحث آزمون</option></select></div><div className="assistantStrategy"><label htmlFor="assistantStrategy">شیوهٔ توزیع</label><select id="assistantStrategy" value={strategy} onChange={e=>setStrategy(e.target.value as "balanced"|"early")}><option value="balanced">متعادل بین روزها</option><option value="early">اولین زمان آزاد</option></select></div><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined||ranking} onClick={()=>makeDraft(known,"personal")}>ساخت {fa(known.length)} پیشنهاد شخصی</button></>:<p className="assistantNotice">فعالیت دارای گزارش معتبر و حجم مشخص پیدا نشد. موارد تکمیلی یا افزودن دستی در دسترس‌اند.</p>}
+            {evidence.missing.length>0&&<details className="assistantMissing"><summary>نیاز به تصمیم مشاور ({fa(evidence.missing.length)})</summary>{evidence.missing.map((x,i)=>{
+              const e=estimates[i]||{selected:false,minutes:"",tests:""};
+              const update=(v:Partial<typeof e>)=>setEstimates(old=>({...old,[i]:{...e,...v}}));
+              return <div key={i}><strong>{x.subject} · {x.topic}</strong><small>{x.reason}</small>{x.actionable&&<><label className="assistantEstimateChoice"><input type="checkbox" checked={e.selected} disabled={!e.selected&&selectedEstimates.length>=5} onChange={v=>update({selected:v.target.checked})}/><span>تعیین حجم و افزودن به پیشنهاد</span></label>{e.selected&&<div className="assistantNumbers assistantTask"><label>مدت (دقیقه)<input type="number" min={1} max={360} aria-label={"مدت مورد تکمیلی "+fa(i+1)} value={e.minutes} placeholder="تعیین کن" onChange={v=>update({minutes:v.target.value})}/></label><label>تعداد تست<input type="number" min={0} max={500} aria-label={"تست مورد تکمیلی "+fa(i+1)} value={e.tests} placeholder="تعیین کن" onChange={v=>update({tests:v.target.value})}/></label></div>}</>}</div>;
+              })}{selectedEstimates.length>0&&<button type="button" className="primary" onClick={createEstimated}>ساخت پیش‌نویس {fa(selectedEstimates.length)} مورد تکمیلی</button>}</details>}
             {prior.fromDay>=p.weeksCount*7&&<p role="status" className="assistantNotice">این برنامه در گذشته است؛ برای جایگذاری شخصی هفتهٔ جدید را انتخاب کن.</p>}
             {!p.parts.length&&<p className="assistantNotice">ابتدا پارت‌بندی برنامه را مشخص کن؛ هیچ زمان پیش‌فرضی ساخته نمی‌شود.</p>}
           </>}
@@ -130,7 +162,7 @@ export function Assistant({
             subject: v["subject"+i], topic: v["topic"+i],
             minutes: Number(v["minutes"+i]), tests: Number(v["tests"+i]),
           }));
-          const draft = localPlanBatch(p, tasks, capacity);
+          const draft = localPlanBatch(p, tasks, capacity,weekly);
           setDraftContext(context); set(draft.items); pick(draft.items.map((_,i)=>i)); setUnplaced(draft.unplaced);
         }}>
           {Array.from({ length: taskCount }, (_, i) => <fieldset key={i} className="assistantTask">
@@ -149,29 +181,18 @@ export function Assistant({
         </Form>
         </details>
         {!externalAvailable ? <small className="assistantExternalStatus" role="status">مدل بیرونی برای این پرونده فعال نیست.{planningConsentRequired&&" رضایت تازه برای استفاده از سابقه لازم است."}</small> : <details className="assistantExternal">
-          <summary>پیشنهاد مدل بیرونی</summary>
-          <p>با رضایت دانش‌آموز، درس، مبحث، زمان‌ها و عملکرد درسی برای تحلیل ارسال می‌شود. در متن نام و اطلاعات شخصی ننویس.</p>
-          <Form label="دریافت پیشنهاد" save={async (v) => {
-            reset();
-            const revision=requestRevision.current;
-            const requestedContext=context;
-            setSource("external");
-            const r = await api("advisor/" + student, {operation:"revise",plan:p,prompt:v.prompt});
-            if(revision!==requestRevision.current) return;
-            if(!draftContextMatches(requestedContext,currentContext.current)){setLateNotice(true);return;}
-            const list=proposals.parse(r.items);
-            setDraftContext(requestedContext);set(list);pick(list.map((_, i) => i));
-          }}>
-            <label>درخواست<textarea required name="prompt" placeholder="تغییر مورد نظر در برنامه" /></label>
-          </Form>
+          <summary>اولویت‌بندی با مدل بیرونی</summary>
+          <p>در صورت رضایت و دسترسی معتبر، فقط شناسه‌های موقت و آمار عددی پیشنهادها ارسال می‌شود. هیچ نام، درس، مبحث یا یادداشت به مدل نمی‌رود. مدل حجم و فعالیت جدید تعیین نمی‌کند.</p>
+          <button type="button" disabled={ranking||known.length<2||history===undefined||exams===undefined} onClick={()=>void rankKnown()}>{ranking?"در حال بررسی اولویت‌ها…":"اولویت‌بندی همین پیشنهادها"}</button>
         </details>}
+        {rankingError&&<p role="alert" className="assistantNotice">{rankingError}</p>}
       </div>
       {(stale||lateNotice)&&<p className="assistantNotice" role="status">برنامه، ظرفیت یا گزارش تغییر کرده است؛ پیشنهاد تازه بساز.</p>}
       {reviewing && (
         <div className="assistantReview">
           <div className="assistantHeader">
             <CheckCircleIcon aria-hidden="true"/>
-            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"پیشنهاد مدل بیرونی"} · قبل از انتشار</span></div>
+            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"اولویت مدل بیرونی · جایگذاری محلی"} · قبل از انتشار</span></div>
           </div>
           {!stale && <>
             <div className="assistantReviewStats">
@@ -185,17 +206,19 @@ export function Assistant({
                   <strong>{t.op==="add" ? t.subject+" · "+t.topic : p.cells[t.key]?.subject || "تغییر پارت"}</strong>
                   <small>{label(t.key)}{t.op==="move" ? " ← "+label(t.to) : ""}</small>
                   {t.op!=="move"&&<span className="assistantProposalMeta"><ClockCircleIcon aria-hidden="true"/> {fa(t.duration)} دقیقه {t.op==="add"&&<>· {fa(t.tests)} تست</>}</span>}
-                  {source==="personal"&&personalEvidence[i]&&<small className="assistantEvidenceSource">{personalEvidence[i].source}</small>}
+                  {source!=="local"&&personalEvidence[i]&&<small className="assistantEvidenceSource">{personalEvidence[i].source}</small>}
                 </span>
-              </label>{source==="personal"&&personalEvidence[i]&&<details className="assistantReason"><summary>دلیل پیشنهاد</summary><small>{personalEvidence[i].reason}</small></details>}</div>)}
+              </label>{source!=="local"&&personalEvidence[i]&&<details className="assistantReason"><summary>دلیل پیشنهاد</summary><small>{personalEvidence[i].reason}</small></details>}</div>)}
             </div>}
-            {source==="personal"&&items.length>0&&<details className="assistantAdjust"><summary>ویرایش زمان و تعداد تست پیشنهادها</summary>{items.map((t,i)=>t.op==="add"&&<fieldset className="assistantTask" key={i}><legend>{t.subject} · {t.topic}</legend><div className="assistantNumbers"><label>مدت (دقیقه)<input aria-label={"مدت پیشنهاد "+fa(i+1)} type="number" min={1} max={360} value={t.duration} onChange={e=>set(items.map((x,j)=>i===j?{...t,duration:Number(e.target.value)}:x))}/></label><label>تعداد تست<input aria-label={"تست پیشنهاد "+fa(i+1)} type="number" min={0} max={500} value={t.tests} onChange={e=>set(items.map((x,j)=>i===j?{...t,tests:Number(e.target.value)}:x))}/></label></div></fieldset>)}</details>}
+            {source!=="local"&&items.length>0&&<details className="assistantAdjust"><summary>ویرایش زمان و تعداد تست پیشنهادها</summary>{items.map((t,i)=>t.op==="add"&&<fieldset className="assistantTask" key={i}><legend>{t.subject} · {t.topic}</legend><div className="assistantNumbers"><label>مدت (دقیقه)<input aria-label={"مدت پیشنهاد "+fa(i+1)} type="number" min={1} max={360} value={t.duration} onChange={e=>set(items.map((x,j)=>i===j?{...t,duration:Number(e.target.value)}:x))}/></label><label>تعداد تست<input aria-label={"تست پیشنهاد "+fa(i+1)} type="number" min={0} max={500} value={t.tests} onChange={e=>set(items.map((x,j)=>i===j?{...t,tests:Number(e.target.value)}:x))}/></label></div></fieldset>)}</details>}
             {!!unplaced.length && <section className="assistantNotice" role="status">
               <strong>در ظرفیت موجود جا نشد ({fa(unplaced.length)})</strong>
               <ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}{t.reason ? " — "+t.reason:""}</li>)}</ul>
             </section>}
             {error && <p role="alert" className="assistantNotice">{error}</p>}
+            {source!=="local"&&chosen.length>0&&<button type="button" onClick={()=>makeDraft(items.flatMap((t,i)=>chosen.includes(i)&&t.op==="add"&&personalEvidence[i]?[{...personalEvidence[i],task:{subject:t.subject,topic:t.topic,minutes:t.duration,tests:t.tests}}]:[]),"personal")}>بازچینی فعالیت‌های انتخاب‌شده</button>}
             {candidate && <Changes before={p} after={candidate}/>}
+            {comparison&&<details className="assistantLoadCompare"><summary>حجم قبل و بعد</summary>{comparison.weeks.map(x=><p key={x.week}>هفته {fa(x.week+1)} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}{comparison.days.map(x=><p key={x.day}>{when(p.startDate,x.day).caption} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}</details>
             {candidate && <button className="primary assistantApply" type="button" onClick={()=>{
               if(candidate&&draftContextMatches(draftContext,currentContext.current)){apply(candidate);reset();}
             }}>اعمال {fa(chosen.length)} پیشنهاد در پیش‌نویس</button>}
