@@ -1,0 +1,13 @@
+.qa-scm-pilot{max-width:860px;margin:auto;padding:16px;display:grid;gap:14px;min-width:0}
+.qa-scm-pilot .panel{border-radius:20px;padding:18px;min-width:0}
+.qa-scm-pilot :is(h1,h2,h3,h4){font-family:Sahel,Vazir,Arial,sans-serif;font-weight:700;line-height:1.75}
+.qa-scm-pilot h1{font-size:23px}
+.qa-scm-pilot label{display:grid;gap:5px}
+.qa-scm-pilot :is(input,select){min-height:44px;width:100%;margin:0;padding:10px}
+.qa-scm-pilot .row{flex-wrap:wrap;gap:8px}
+.scm-pilot-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.scm-pilot-stats>div{border:1px solid var(--line);border-radius:13px;padding:12px;display:grid;gap:4px;background:var(--bg)}
+.scm-pilot-stats strong{font-size:16px}
+.qa-scm-pilot .scm-pilot-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.qa-scm-pilot :is(p,small,bdi){overflow-wrap:anywhere;line-height:1.8}
+@media(max-width:500px){.qa-scm-pilot{padding:10px}.qa-scm-pilot .panel{padding:12px}}
