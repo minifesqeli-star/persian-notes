@@ -36,6 +36,7 @@ import {
   type LifecycleStatus,
 } from "../studentLifecycle";
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
+import { enrollmentSnapshot } from "../enrollmentSnapshot";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
 const tabs = [
@@ -230,6 +231,7 @@ function Console({
     })),
   ];
   const student = new Map(lifecycleRows.map((row) => [row.student, row]));
+  const enrollment = enrollmentSnapshot(lifecycleRows, orders);
   const followUp = new Set<LifecycleStatus>([
     "review", "paid-profile-pending", "subscribed-awaiting-counselor",
     "profile-awaiting-counselor", "profile-incomplete",
@@ -481,6 +483,22 @@ function Console({
           {tab === 0 ? (
             <>
               <Office data={data} tab={tab} />
+              <details className="panel stack">
+                <summary>نمای وضعیت عضویت تا شروع خدمت</summary>
+                <small>این اعداد نمای لحظه‌ای حساب‌ها و پرونده‌های موجودند، نه نرخ تبدیل یک کمپین یا دوره زمانی.</small>
+                {([
+                  ["حساب و پرونده متمایز", enrollment.accountsAndCases],
+                  ["افراد با سابقه پرداخت مثبت تأییدشده", enrollment.everPaid],
+                  ["پرونده تکمیل‌شده", enrollment.completeProfiles],
+                  ["خرید معتبر؛ در انتظار تکمیل پرونده", enrollment.waitingProfile],
+                  ["پرونده آماده؛ در انتظار تخصیص", enrollment.waitingCoach],
+                  ["خدمت فعال پرداخت‌شده", enrollment.activePaidService],
+                  ["خدمت فعال با اعتبار رایگان", enrollment.activeGrantedService],
+                ] as const).map(([label, count]) => (
+                  <div className="row split" key={label}><span>{label}</span><b>{fa(count)}</b></div>
+                ))}
+                <small>شاخص انتشار اولین برنامه، منشأ جذب و نرخ تمدید هنوز به مجموعه داده این نما متصل نشده‌اند.</small>
+              </details>
               <div className="adminPair">
                 <article className="panel stack">
                   <div className="row split">
