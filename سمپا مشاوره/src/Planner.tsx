@@ -610,9 +610,9 @@ export function Planner({
       <header><CalendarDateIcon aria-hidden="true"/><strong>{dates[day].caption}</strong>{dayClosed&&<span className="plannerInlineDayClosed">تعطیل</span>}{showCapacityAction&&<button type="button" onClick={()=>dayCommand("زمان و ظرفیت روز")}>تنظیم ظرفیت</button>}</header>
       {!dayClosed&&<>
         <dl>
-          <div><ClipboardCheckIcon aria-hidden="true"/><dt>پارت ثبت‌شده</dt><dd>{fa(daySessions.length)}</dd></div>
-          <div><ClockCircleIcon aria-hidden="true"/><dt>زمان مطالعه</dt><dd>{fa(dayStudyMinutes)} دقیقه</dd></div>
-          <div><LockKeyholeIcon aria-hidden="true"/><dt>پارت قفل‌شده</dt><dd>{fa(dayLocked)}</dd></div>
+          <div><dt><ClipboardCheckIcon aria-hidden="true"/><span>پارت ثبت‌شده</span></dt><dd>{fa(daySessions.length)}</dd></div>
+          <div><dt><ClockCircleIcon aria-hidden="true"/><span>زمان مطالعه</span></dt><dd>{fa(dayStudyMinutes)} دقیقه</dd></div>
+          <div><dt><LockKeyholeIcon aria-hidden="true"/><span>پارت قفل‌شده</span></dt><dd>{fa(dayLocked)}</dd></div>
         </dl>
         <div className={"plannerInlineDayCapacity"+(dayCapacity&&dayStudyMinutes>dayCapacity?" over":"")}>
           <span>ظرفیت مطالعه: <strong>{dayCapacity?fa(dayCapacity)+" دقیقه":"ثبت نشده"}</strong></span>
@@ -1222,8 +1222,8 @@ export function Planner({
         >
           <div className="plannerMaturityPart" aria-label="ویرایش پارت">
             <div className="plannerMaturityContext">
-              <ClockCircleIcon aria-hidden="true"/><div><small>زمان برنامه‌ریزی‌شده</small><strong dir="ltr">{localizedTime(times(p,+key.split("_")[0])[+key.split("_")[1]]?.range||"")}</strong></div>
-              <div><small>پارت انتخابی</small><strong>{fa(partTargets.length)}</strong></div>
+              <div className="plannerPartMetric"><ClockCircleIcon aria-hidden="true"/><div><small>زمان پارت</small><strong><bdi dir="ltr">{localizedTime(times(p,+key.split("_")[0])[+key.split("_")[1]]?.range||"")}</bdi></strong></div></div>
+              <div className="plannerPartMetric"><ClipboardCheckIcon aria-hidden="true"/><div><small>پارت انتخابی</small><strong>{fa(partTargets.length)}</strong></div></div>
             </div>
             {partLocked&&<div className="plannerMaturityLock" role="status"><LockKeyholeIcon aria-hidden="true"/><div><strong>پارت قفل‌شده</strong><small>برای ویرایش باید قفل باز شود.</small></div>
               {singleLocked?<button type="button" onClick={async()=>{if(await askUser("باز کردن قفل پارت","این پارت پس از باز شدن قفل قابل ویرایش است.","باز کردن قفل"))change(x=>{x.cells[key]={...x.cells[key],locked:false}},true);}}>باز کردن قفل</button>:<button type="button" onClick={()=>choose([])}>لغو انتخاب گروهی</button>}
@@ -1520,9 +1520,9 @@ export function Planner({
           {modal === "حجم مطالعه" && (
             <section className="plannerInlineInterior workloadTool" aria-label="حجم و تعادل مطالعه">
               <dl className="plannerInlineStats" aria-label="مجموع برنامه">
-                <div><dt>پارت</dt><dd>{fa(all.length)}</dd></div>
-                <div><dt>مطالعه (دقیقه)</dt><dd>{fa(studyMinutes)}</dd></div>
-                <div><dt>تست</dt><dd>{fa(all.reduce((n,t)=>n+t.tests,0))}</dd></div>
+                <div><dt><CalendarDateIcon aria-hidden="true"/><span>پارت</span></dt><dd>{fa(all.length)}</dd></div>
+                <div><dt><ClockCircleIcon aria-hidden="true"/><span>مطالعه (دقیقه)</span></dt><dd>{fa(studyMinutes)}</dd></div>
+                <div><dt><ClipboardCheckIcon aria-hidden="true"/><span>تست</span></dt><dd>{fa(all.reduce((n,t)=>n+t.tests,0))}</dd></div>
               </dl>
               <div className="plannerInlineSection">
                 <h3>سهم درس‌ها</h3>
@@ -1645,8 +1645,8 @@ export function Planner({
           {modal === "انتشار برنامه" && (
             <>
               <div className="plannerPublishTarget" aria-label="پرونده مقصد انتشار">
-                <UserRoundedIcon aria-hidden="true"/><div><small>مقصد انتشار</small><strong>{s.name}</strong>
-                <small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi> · {studentDisplay(s).state}</small></div>
+                <div className="plannerPublishIdentity"><UserRoundedIcon aria-hidden="true"/><div><small>مقصد انتشار</small><strong>{s.name}</strong></div></div>
+                <div className="plannerPublishMeta"><small>{studentDisplay(s).grade}</small><small><bdi>{studentDisplay(s).reference}</bdi></small><small>{studentDisplay(s).state}</small></div>
               </div>
               {planHint || (
                 <p className={publishable(p)?"plannerInlineWarning":"plannerInlineNote"}>
