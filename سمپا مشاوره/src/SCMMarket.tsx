@@ -11,6 +11,7 @@ import {
   type Rate,
 } from "./marketModel";
 import "./scmMarket.css";
+import "./panelDensity.css";
 
 const clock = (date: number | string) =>
   new Date(date).toLocaleTimeString("fa-IR", {
@@ -243,7 +244,7 @@ export function SCMMarket({
             : !s
               ? "کیف پول SCM فعال نیست."
               : "خزانه هنوز راه‌اندازی نشده است."}
-          {d && <p>عرضه ثابت مدل: {money(referenceRatebookReadiness().totalWholeScm)} SCM. موجودی و ارزش نقدی تا تأیید خزانه قابل اعلام نیست؛ امتیاز فعالیت معادل سکه یا حقوق نیست.</p>}
+          {d && <div className="scmReadinessFacts"><small>عرضه ثابت مدل</small><strong><bdi>{money(referenceRatebookReadiness().totalWholeScm)} SCM</bdi></strong><small>موجودی و ارزش نقدی: پس از تأیید خزانه. امتیاز فعالیت معادل سکه یا حقوق نیست.</small></div>}
         </div>
       </div>
     );
