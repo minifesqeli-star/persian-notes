@@ -1484,7 +1484,7 @@ export function Planner({
                   const full=offsets.length===7,target=(s.weekly||0)*60;
                   return <div className="workloadWeek" key={week.startOffset}>
                     <div className="workloadWeekTitle"><div><strong>{calendarWeekName(index)}</strong><small>{stamp(week.days[0].date)} تا {stamp(week.days[6].date)}</small></div><b>{fa(minutes)} دقیقه</b></div>
-                    {full&&target>0?<><progress aria-label={"بار هفته "+fa(index+1)} max={target} value={minutes}/><small>{minutes>target?"بیشتر از هدف هفتگی":"هدف هفتگی"} · {fa(s.weekly)} ساعت</small></>:<small>{full?"هدف هفتگی ثبت نشده":"بازهٔ ناقص؛ مقایسهٔ هفتگی انجام نمی‌شود."}</small>}
+                    {full&&target>0?<><progress aria-label={"بار هفته "+fa(index+1)} max={target} value={minutes}/><small>{minutes>target?"بیشتر از هدف هفتگی":"هدف هفتگی"} · {fa(s.weekly||0)} ساعت</small></>:<small>{full?"هدف هفتگی ثبت نشده":"بازهٔ ناقص؛ مقایسهٔ هفتگی انجام نمی‌شود."}</small>}
                     {full&&previous>0&&minutes>previous*1.3&&<p className="plannerInlineWarning" role="status">بیش از ۳۰٪ بیشتر از گزارش هفتهٔ اخیر؛ کامل بودن گزارش‌ها را بررسی کن.</p>}
                   </div>;
                 })}
