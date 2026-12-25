@@ -1,0 +1,50 @@
+/* Existing dashboard data, flatter typography. No metrics, gates, routes or
+   actual heatmap cells are removed; these selectors apply only to the revised
+   high-density summaries. */
+.studyHome .subjectFacts:has(.subjectAccuracyMetric) {grid-template-columns:repeat(4,minmax(0,1fr));}
+.studyHome .subjectFacts dd {line-height:1.6;}
+.subjectAccuracyMetric dd {color:var(--accent);}
+.subjectReviewTitle {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.weeklyReportLegend {display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;min-width:0;font-size:.79rem;color:var(--muted);}
+.weeklyReportLegend > div {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;}
+.weeklyReportLegend > div span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.weeklyReportLegend b {display:grid;place-items:center;width:17px;height:17px;border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:.77rem;}
+.weeklyReportLegend span:first-child b {border-style:dashed;color:var(--muted);}
+.weeklyReportLegend small strong {color:var(--ink);}
+.coachAnalysisCounts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;min-width:0;}
+.coachAnalysisCounts > div {display:grid;gap:3px;min-width:0;padding-inline:8px;border-inline-end:1px solid var(--line);}
+.coachAnalysisCounts > div:first-child {padding-inline-start:0;}
+.coachAnalysisCounts > div:last-child {border-inline-end:0;}
+.coachAnalysisCounts dt {font-size:.76rem;color:var(--muted);}
+.coachAnalysisCounts dd {margin:0;font-size:1rem;line-height:1.5;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+.coachAnalysisCounts > div:nth-child(2) dd {color:var(--action);}
+.coachAnalysisSource {display:block;color:var(--muted);font-size:.78rem;line-height:1.7;}
+.coachAnalysisComparisonValue {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding-block-start:6px;min-width:0;}
+.coachAnalysisComparisonValue small {line-height:1.65;color:var(--muted);}
+.coachAnalysisComparisonValue strong {font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;}
+.adminDensityList,.adminDensityStats {margin:6px 0;min-width:0;}
+.adminDensityList {display:grid;gap:0;}
+.adminDensityList > div {display:flex;justify-content:space-between;gap:12px;align-items:center;border-block-end:1px solid var(--line);padding:8px 0;}
+.adminDensityList > div:last-child {border:0;}
+.adminDensityList dt,.adminDensityStats dt {min-width:0;color:var(--muted);font-size:.81rem;line-height:1.65;}
+.adminDensityList dd,.adminDensityStats dd {margin:0;font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink);}
+.adminDensityList dd {min-width:28px;text-align:end;white-space:nowrap;}
+.adminDensityStats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 0;}
+.adminDensityStats > div {display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0;padding-inline:12px;border-inline-start:1px solid var(--line);}
+.adminDensityStats > div:nth-child(odd) {padding-inline-start:0;border-inline-start:0;}
+.adminDensityStats dd {font-size:1.13rem;line-height:1.55;overflow-wrap:anywhere;}
+.adminDensityStats.adminPeriodStats {grid-template-columns:repeat(4,minmax(0,1fr));}
+.adminPeriodStats > div:nth-child(odd) {padding-inline-start:12px;border-inline-start:1px solid var(--line);}
+.adminPeriodStats > div:nth-child(4n+1) {padding-inline-start:0;border-inline-start:0;}
+.adminDensityNote {display:block;color:var(--muted);font-size:.79rem;line-height:1.75;margin:2px 0;}
+.scmReadinessFacts {display:grid;gap:3px;margin-block-start:8px;min-width:0;}
+.scmReadinessFacts small {color:var(--muted);font-size:.8rem;line-height:1.75;}
+.scmReadinessFacts strong {font-size:1.16rem;font-weight:800;color:var(--ink);overflow-wrap:anywhere;}
+@media(max-width:600px) {
+  .studyHome .subjectFacts:has(.subjectAccuracyMetric) {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 11px;}
+  .weeklyReportLegend {font-size:.75rem;gap:6px;}
+  .coachAnalysisCounts > div {padding-inline:5px;}
+  .coachAnalysisCounts dt {font-size:.7rem;}
+  .adminDensityStats.adminPeriodStats {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .adminPeriodStats > div:nth-child(odd) {padding-inline-start:0;border-inline-start:0;}
+}
