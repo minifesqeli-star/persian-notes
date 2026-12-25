@@ -91,7 +91,7 @@ try{
         const canvas=document.createElement("canvas").getContext("2d")!;canvas.font=[p.fontWeight,p.fontSize,p.fontFamily].join(" ");
         return {align:c.textAlign,dir:c.direction,placeholderAlign:p.textAlign,placeholderColor:p.color,cursor:c.cursor,fit:canvas.measureText(e.placeholder).width<=r.width-parseFloat(c.paddingRight)-parseFloat(c.paddingLeft)-2,clearance:icon.left-(r.right-parseFloat(c.paddingRight)-parseFloat(c.borderRightWidth))};
       });
-      assert.equal(geometry.align,"right");assert.equal(geometry.placeholderAlign,"right");assert.equal(geometry.dir,"rtl");assert.equal(geometry.cursor,"text");assert.notEqual(geometry.placeholderColor,"rgba(0, 0, 0, 0)");assert.ok(geometry.fit);assert.ok(geometry.clearance>=4);
+      assert.equal(geometry.align,"right");assert.equal(geometry.placeholderAlign,"right");assert.equal(geometry.dir,"rtl");assert.equal(geometry.cursor,"text");assert.notEqual(geometry.placeholderColor,"rgba(0, 0, 0, 0)");assert.ok(geometry.fit,JSON.stringify(geometry));assert.ok(geometry.clearance>=4,JSON.stringify(geometry));
       if(width<=760){assert.equal(await group.isVisible(),false);assert.equal(await excel.isVisible(),false);assert.equal(await refresh.isVisible(),false);await ensureActions();}
       for(const btn of [filter,group,excel,refresh]){const r=await btn.boundingBox();assert.ok(r.width>=44&&r.height>=44);}
       assert.equal(await group.isDisabled(),scenario!=="mixed");
