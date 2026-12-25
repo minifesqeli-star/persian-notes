@@ -74,7 +74,9 @@
       .replace(/\D/g, "");
   }
   function normalizePhone(text) {
-    var digits = onlyDigits(text);
+    var raw=String(text || "").split("").map(normalizeDigit).join("").trim();
+    if (!/^[+\d\s()-]*$/.test(raw)) return "";
+    var digits = raw.replace(/\D/g, "");
     if (digits.indexOf("0098") === 0) digits = digits.slice(4);
     else if (digits.indexOf("98") === 0) digits = digits.slice(2);
     if (digits.length === 10 && digits.charAt(0) === "9") digits = "0" + digits;
@@ -201,10 +203,10 @@
       "</span></div>"
     );
   }
-  function fieldErrorHtml(errors, key) {
+  function fieldErrorHtml(errors, key, id) {
     if (!errors || !errors[key]) return "";
     return (
-      '<p class="av-error" role="alert">' +
+      '<p id="' + id + '-error" class="av-error" role="alert">' +
       ICONS.alert +
       "<span>" +
       esc(errors[key]) +
@@ -246,7 +248,8 @@
 
   function fieldHtml(opts) {
     var id = opts.id;
-    var invalid = opts.error ? ' aria-invalid="true"' : "";
+    var invalid = opts.errors && opts.errors[opts.key]
+      ? ' aria-invalid="true" aria-describedby="' + id + '-error"' : "";
     var controlClass = "av-control " + (opts.controlClass || "");
     return (
       '<div class="av-field">' +
@@ -278,14 +281,14 @@
       '" maxlength="' +
       (opts.maxlength || "120") +
       '" dir="' +
-      (opts.dir || "rtl") +
+      (opts.dir || (opts.key === "email" || opts.key === "phone" ? "ltr" : "rtl")) +
       '"' +
       (opts.inputClass ? ' class="' + opts.inputClass + '"' : "") +
       invalid +
       " />" +
       (opts.trailing || "") +
       "</div>" +
-      fieldErrorHtml(opts.errors, opts.key) +
+      fieldErrorHtml(opts.errors, opts.key, id) +
       (opts.hint ? '<p class="av-field-hint">' + esc(opts.hint) + "</p>" : "") +
       "</div>"
     );
@@ -334,7 +337,7 @@
         '" aria-label="رقم ' +
         faNum(i + 1) +
         '"' +
-        (error ? ' class="invalid" aria-invalid="true"' : "") +
+        (error ? ' class="invalid" aria-invalid="true" aria-describedby="av-otp-error"' : "") +
         " />";
     }
     return (
@@ -342,7 +345,7 @@
       boxes +
       "</div>" +
       (error
-        ? '<p class="av-error av-code-error" role="alert">' +
+        ? '<p id="av-otp-error" class="av-error av-code-error" role="alert">' +
           ICONS.alert +
           "<span>" +
           esc(error) +
@@ -393,7 +396,7 @@
           placeholder: "۰۹۱۲ ۳۴۵ ۶۷۸۹",
           autocomplete: "tel",
           inputmode: "numeric",
-          maxlength: "13",
+          maxlength: "20",
           icon: ICONS.phone,
           errors: s.errors,
         })
@@ -544,7 +547,7 @@
         placeholder: "ایمیل یا شماره موبایل",
         autocomplete: "username",
         maxlength: "200",
-        dir: "rtl",
+        dir: "ltr",
         icon: ICONS.user,
         errors: l.errors,
       }) +
@@ -606,7 +609,7 @@
           placeholder: "ایمیل یا شماره موبایل",
           autocomplete: "username",
           maxlength: "200",
-          dir: "rtl",
+          dir: "ltr",
           icon: ICONS.user,
           errors: r.errors,
         }) +

@@ -27,6 +27,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api, token } from "./ui";
 import { recoveryContact } from "./recoveryContact";
+import { normalizeContactDigits, normalizeContactPhone } from "./authContactNormalization";
 
 type Mode = "login" | "signup";
 type Screen = Mode | "reset";
@@ -45,23 +46,8 @@ const faNum = (n: number) => n.toLocaleString("fa-IR");
 const mmss = (seconds: number) =>
   `${faNum(Math.floor(seconds / 60))}:${faNum(seconds % 60).padStart(2, "۰")}`;
 
-const normalizeDigit = (d: string) => {
-  const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
-  if (fa >= 0) return String(fa);
-  const ar = "٠١٢٣٤٥٦٧٨٩".indexOf(d);
-  if (ar >= 0) return String(ar);
-  return d;
-};
-const onlyDigits = (text: string) =>
-  text.split("").map(normalizeDigit).join("").replace(/\D/g, "");
-
-const normalizePhone = (text: string) => {
-  let digits = onlyDigits(text);
-  if (digits.startsWith("0098")) digits = digits.slice(4);
-  else if (digits.startsWith("98")) digits = digits.slice(2);
-  if (digits.length === 10 && digits.startsWith("9")) digits = "0" + digits;
-  return digits;
-};
+const onlyDigits = (text: string) => normalizeContactDigits(text).replace(/\D/g, "");
+const normalizePhone = normalizeContactPhone;
 
 function passwordScore(value: string) {
   if (!value) return 0;
@@ -155,7 +141,7 @@ function AuthField({
           }
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + "-error" : undefined}
-          dir={name === "name" || !value ? "rtl" : "ltr"}
+          dir={["email","phone","resetEmail"].includes(name) ? "ltr" : name === "name" || !value ? "rtl" : "ltr"}
         />
         {trailing}
       </div>
@@ -290,7 +276,7 @@ function CodeBoxes({
           onFocus={(e) => e.target.select()}
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
-          maxLength={1}
+          maxLength={index === 0 ? 6 : 1}
           disabled={disabled}
           className={invalid ? "invalid" : ""}
           aria-invalid={invalid || undefined}
@@ -1099,7 +1085,7 @@ export default function AuthPage({
                       placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                       autoComplete="tel"
                       inputMode="numeric"
-                      maxLength={13}
+                      maxLength={20}
                     />
                   ) : (
                     <AuthField
