@@ -21,7 +21,6 @@ import {
   LockIcon,
   RefreshIcon,
   SmartphoneIcon,
-  StarsIcon,
   UserIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api, token } from "./ui";
@@ -47,34 +46,6 @@ const mmss = (seconds: number) =>
 
 const onlyDigits = (text: string) => normalizeContactDigits(text).replace(/\D/g, "");
 const normalizePhone = normalizeContactPhone;
-
-function passwordScore(value: string) {
-  if (!value) return 0;
-  let score = 0;
-  if (value.length >= PASSWORD_MIN) score++;
-  if (value.length >= 12) score++;
-  if (/[A-Za-zآ-ی]/.test(value) && /[0-9٠-٩]/.test(value)) score++;
-  if (/[^A-Za-z0-9آ-ی٠-٩]/.test(value)) score++;
-  return Math.min(4, Math.max(1, score));
-}
-
-const strengthLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "قوی"];
-
-function PasswordMeter({ value }: { value: string }) {
-  if (!value) return null;
-  const score = passwordScore(value);
-  return (
-    <div className={`pw-meter s${score}`} aria-live="polite">
-      <div className="pw-bars" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <small>قدرت رمز: {strengthLabels[score]}</small>
-    </div>
-  );
-}
 
 function AuthField({
   label,
@@ -398,7 +369,7 @@ export default function AuthPage({
   let subtitle = "";
   if (screen === "login") {
     title = "خوش برگشتی!";
-    subtitle = info || "برای ادامه مسیرت وارد شو.";
+    subtitle = info;
   } else if (screen === "signup") {
     if (step === "profile") {
       title = "ثبت‌نام در سمپا مشاوره";
@@ -408,17 +379,17 @@ export default function AuthPage({
       subtitle = "";
     } else {
       title = "یک رمز انتخاب کن";
-      subtitle = "این آخرین مرحلهٔ ساخت حسابه.";
+      subtitle = "";
     }
   } else if (resetStep === "email") {
     title = "بازیابی رمز عبور";
-    subtitle = phoneEnabled ? "ایمیل یا موبایل تأییدشدهٔ حسابت را وارد کن." : "ایمیل تأییدشدهٔ حسابت را وارد کن؛ برای موبایل، وضعیت پیامک را بررسی کن.";
+    subtitle = "";
   } else if (resetStep === "code") {
     title = "کد بازیابی رو وارد کن";
-    subtitle = "اگر این راه تماس برای بازیابی قابل استفاده باشد، کد ۶ رقمی دریافت می‌کنی.";
+    subtitle = "در صورت امکان بازیابی، کد ارسال می‌شود.";
   } else {
     title = "رمز تازه انتخاب کن";
-    subtitle = "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
+    subtitle = "";
   }
 
   const clearField = (key: string) =>
@@ -999,7 +970,6 @@ export default function AuthPage({
                       clearField("password");
                     }}
                     error={errors.password}
-                    placeholder="رمز ورود به حساب"
                     autoComplete="current-password"
                     trailing={
                       <EyeButton
@@ -1246,7 +1216,6 @@ export default function AuthPage({
                       />
                     }
                   />
-                  <PasswordMeter value={password} />
                   <AuthField
                     label="تکرار رمز عبور"
                     name="confirm"
@@ -1258,7 +1227,6 @@ export default function AuthPage({
                       clearField("confirm");
                     }}
                     error={errors.confirm}
-                    placeholder="تکرار همان رمز"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
@@ -1345,7 +1313,6 @@ export default function AuthPage({
                     inputMode="text"
                     autoFocus
                   />
-                  <p><a href="/about.html">به راه تماس ثبت‌شده دسترسی نداری؟ راهنمای پشتیبانی</a></p>
                 </>
               )}
 
@@ -1417,7 +1384,6 @@ export default function AuthPage({
                       />
                     }
                   />
-                  <PasswordMeter value={resetPw} />
                   <AuthField
                     label="تکرار رمز تازه"
                     name="resetConfirm"
@@ -1429,7 +1395,6 @@ export default function AuthPage({
                       clearField("resetConfirm");
                     }}
                     error={errors.resetConfirm}
-                    placeholder="تکرار همان رمز"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
@@ -1499,19 +1464,13 @@ export default function AuthPage({
                 </button>
               </p>
             )}
-            <a className="privacyLink" href="/about.html#direct-support" target="_blank" rel="noopener">
-              راهنمای ورود و پشتیبانی ↗
-            </a>
-            {screen === "signup" && step === "password" && (
-              <a
-                className="privacyLink"
-                href="/privacy.html"
-                target="_blank"
-                rel="noopener"
-              >
-                حریم خصوصی و نگهداری اطلاعات ↗
-              </a>
-            )}
+            <div className="auth-legal-links">
+              <a className="privacyLink" href="/about.html#direct-support" target="_blank" rel="noopener">پشتیبانی</a>
+              {!(screen === "signup" && step === "password") && <>
+                <a className="privacyLink" href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
+                <a className="privacyLink" href="/terms.html" target="_blank" rel="noopener">قوانین</a>
+              </>}
+            </div>
           </section>
 
           <aside className="auth-aside">
@@ -1524,16 +1483,11 @@ export default function AuthPage({
               alt=""
               draggable={false}
             />
-            <span className="kicker auth-aside-kicker">
-              <StarsIcon />
-              سمپا مشاوره
-            </span>
             <h2>
               مسیرت رو
               <br />
               <span>به سمپا بسپر!</span>
             </h2>
-            <p>یک همراه برای برنامه‌ریزی، مطالعه و رسیدن به هدفت.</p>
             <ul className="auth-features">
               <li className="auth-feature">
                 <span className="tile tf1">
