@@ -16,6 +16,7 @@ const { home, logo, faqs, posts, paths, plans } =
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
 import { buildSeoInventory } from "./inventory.mjs";
+import { readingEditorial, readingContents, legalVersionNotice } from "./readingMeta.mjs";
 import { configuredSupportContact } from "./support.mjs";
 const origin = "https://sampastudy.ir",
   brand = "سمپا مشاوره",
@@ -201,6 +202,10 @@ await writeFile(
 );
 for (const p of data) {
   const guide = p.type === "Article";
+  const articleBody = (p.body || "") +
+    p.sections.map(([t, b]) => "<h2>" + t + "</h2><p>" + b + "</p>").join("") +
+    (Array.isArray(p.sources) && p.sources.length ? '<h2>منابع علمی</h2><ul>' + p.sources.map((source) => '<li><a href="' + esc(source.url) + '">' + esc(source.title) + '</a></li>').join("") + '</ul>' : "");
+  const readingLayout=readingContents(articleBody);
   const html =
     '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-180.png">' +
     metadata(p) +
@@ -217,9 +222,8 @@ for (const p of data) {
     p.lead +
     "</p>" +
     (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
-    (p.body || "") +
-    p.sections.map(([t, b]) => "<h2>" + t + "</h2><p>" + b + "</p>").join("") +
-    (Array.isArray(p.sources) && p.sources.length ? '<h2>منابع علمی</h2><ul>' + p.sources.map((source) => '<li><a href="' + esc(source.url) + '">' + esc(source.title) + '</a></li>').join("") + '</ul>' : "") +
+    readingEditorial(p) + legalVersionNotice(p.slug) +
+    readingLayout.contents + readingLayout.body +
     "</article><section><h2>" +
     (p.slug === "guides" ? "راهنماهای مطالعه" : "بیشتر بخوان") +
     "</h2>" +

@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readingEditorial,readingContents,legalVersionNotice} from "../seo/readingMeta.mjs";
+test("editorial metadata distinguishes unknown review date from draft timestamp",()=>{
+  const existing=readingEditorial({type:"Article"});
+  assert.match(existing,/تاریخ آخرین بازبینی: ثبت نشده/);
+  assert.doesNotMatch(existing,/<time/);
+  assert.match(readingEditorial({type:"Article",draftedAt:"2026-12-25",indexable:false,sources:[{}]}),/<time datetime="2026-12-25">/);
+  assert.equal(readingEditorial({type:"WebPage"}),"");
+});
+test("contents anchors preserve original heading and body text; legal notice never claims approval",()=>{
+  const source="<p>متن کامل</p><h2>عنوان یک</h2><p>شرایط اصلی</p>";
+  const result=readingContents(source);
+  assert.equal(result.body.replace(' id="reading-section-1"',''),source);
+  assert.match(result.contents,/href="#reading-section-1"/);
+  assert.match(legalVersionNotice("terms"),/تأیید نشده/);
+  assert.equal(legalVersionNotice("about"),"");
+});
