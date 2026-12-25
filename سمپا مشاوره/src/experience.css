@@ -2299,13 +2299,13 @@ body select:disabled {
 
 /* Match registration spacing in the React fallback, without reintroducing
    content-driven card height or vertical centering. */
-.auth-shell .auth-pane-signup-profile,
-.auth-shell .auth-pane-signup-verify { padding-block-start:clamp(40px,7vh,60px); }
-.auth-shell .auth-pane-signup-password { padding-block-start:30px; }
+.auth-shell .auth-pane.auth-pane-signup-profile,
+.auth-shell .auth-pane.auth-pane-signup-verify { padding-block-start:clamp(40px,7vh,60px); }
+.auth-shell .auth-pane.auth-pane-signup-password { padding-block-start:30px; }
 @media (max-width:760px) {
-  .auth-shell .auth-pane-signup-profile,
-  .auth-shell .auth-pane-signup-verify { padding-block-start:40px; }
+  .auth-shell .auth-pane.auth-pane-signup-profile,
+  .auth-shell .auth-pane.auth-pane-signup-verify { padding-block-start:40px; }
 }
 @media (max-height:520px) {
-  .auth-shell .auth-pane-signup { padding-block-start:20px; }
+  .auth-shell .auth-pane.auth-pane-signup { padding-block-start:20px; }
 }
