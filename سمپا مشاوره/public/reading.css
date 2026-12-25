@@ -282,7 +282,7 @@ body.reading {
 .reading[data-page="exam-percentage"] .examPercentActions svg { width:20px; height:20px; flex:none; }
 .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary {
   width:100%; min-width:0; min-height:50px; border:1px solid transparent;
-  border-radius:12px; color:#fff; background:linear-gradient(115deg,#762a8e,#8e2c72); box-shadow:0 6px 16px #62247a26;
+  border-radius:12px; color:#fff; background:var(--action); box-shadow:0 6px 16px #62247a26;
 }
 .reading[data-page="exam-percentage"] .examPercentActions .examCalcReset {
   min-height:44px; padding:6px 10px; color:var(--muted);
@@ -291,7 +291,7 @@ body.reading {
 }
 .reading[data-page="exam-percentage"] .examPercentActions .examCalcReset svg { width:17px; height:17px; }
 @media (hover:hover) and (pointer:fine) {
-  .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary:hover { background:linear-gradient(115deg,#68247e,#7b245f); }
+  .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary:hover { background:color-mix(in srgb,var(--action) 86%,#281137); }
   .reading[data-page="exam-percentage"] .examPercentActions .examCalcReset:hover { color:var(--accent); background:var(--soft); }
 }
 
