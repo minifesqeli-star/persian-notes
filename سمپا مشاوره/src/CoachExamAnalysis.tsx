@@ -1,0 +1,81 @@
+import {useEffect,useRef,useState} from "react";
+import { StarsIcon, ClipboardCheckIcon } from "@solar-icons/react/bold-duotone";
+import {api,fa} from "./ui";
+import type {Result} from "../academic";
+import {buildExamReviewWorkspace,localExamDraft,reviewActionLabel,validateExamModelDraft,type ExamModelDraft,type ExamWorkspace} from "../examAnalysisWorkspace";
+import "./coachExamAnalysis.css";
+type Choice={selected:boolean;note:string};
+type Draft={source:"local"|"model";data:ExamModelDraft};
+const reasonText={ "unsupported-rule":"قاعدهٔ نمره‌دهی پشتیبانی نمی‌شود.", "missing-rows":"جزئیات پاسخ‌ها در کارنامه موجود نیست.", "invalid-rows":"ردیف‌های کارنامه ناقص یا تکراری‌اند.", "inconsistent-score":"جمع پاسخ‌ها با درصد ثبت‌شده سازگار نیست." };
+export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason}:{result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string}){
+ const workspace=buildExamReviewWorkspace(result,history);
+ if(workspace.status!=="ready")return <div className="coachAnalysisNotice" role="status">{reasonText[workspace.reason]} برای بازبینی، ابتدا داده کارنامه را اصلاح کن.</div>;
+ return <ReviewSurface key={result._id+":"+workspace.signature} workspace={workspace} result={result} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason}/>;
+}
+function ReviewSurface({workspace,result,advisor,externalAvailable,disabledReason}:{workspace:ExamWorkspace;result:Result;advisor:string;externalAvailable:boolean;disabledReason:string}){
+ const [filter,setFilter]=useState<"غلط"|"نزده"|"همه">("همه"),[draft,setDraft]=useState<Draft>(),[choices,setChoices]=useState<Record<string,Choice>>({}),[working,setWorking]=useState(false),[error,setError]=useState(""),[reviewed,setReviewed]=useState(false);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+ const seed=localExamDraft(workspace);
+ const modelAllowed=externalAvailable&&workspace.sourceRule==="verified"&&seed.items.length>0;
+ const reason=workspace.sourceRule!=="verified"?"قاعدهٔ نمره‌دهی نسخه قدیمی ثبت نشده؛ تحلیل آنلاین غیرفعال است.":disabledReason;
+ function beginDraft(data:ExamModelDraft,source:Draft["source"]){
+   setDraft({data,source});setChoices(Object.fromEntries(data.items.map(x=>[x.evidenceId,{selected:false,note:""}])));setReviewed(false);
+ }
+ async function requestModel(){
+   if(!modelAllowed||working)return;
+   setWorking(true);setError("");setReviewed(false);
+   try{
+     const reply=await api(advisor+"/exam-analysis",{resultId:result._id,signature:workspace.signature});
+     if(!mounted.current)return;
+     if(reply?.signature!==workspace.signature||reply?.source!=="model"||reply?.status!=="review-required")throw Error("پاسخ مربوط به این کارنامه نیست.");
+     beginDraft(validateExamModelDraft(reply.draft,workspace),"model");
+   } catch(e) {if(mounted.current)setError((e as Error).message||"پیشنهاد آماده نشد؛ شواهد محلی حفظ شده‌اند.");}
+   finally{if(mounted.current)setWorking(false);}
+ }
+ function update(id:string,value:Partial<Choice>){setChoices(prev=>({...prev,[id]:{...prev[id],...value}}));setReviewed(false);}
+ const selected=draft?.data.items.filter(x=>choices[x.evidenceId]?.selected)||[];
+ const accepted=selected.map(item=>{
+   const topic=workspace.topics.find(x=>x.evidenceId===item.evidenceId)!;
+   return `${topic.subject} · ${topic.topic}: ${fa(topic.wrong)} غلط و ${fa(topic.blank)} نزده از ${fa(topic.total)} سؤال. ${topic.sampleSmall?"نمونه کم است. ":""}${reviewActionLabel[item.action]}${choices[item.evidenceId].note.trim()?"\nیادداشت مشاور: "+choices[item.evidenceId].note.trim():""}`;
+ }).join("\n\n");
+ const reviewRows=workspace.rows.filter(r=>r.status!=="درست"&&(filter==="همه"||r.status===filter));
+ return <section className="coachAnalysisWorkspace" aria-label="بازبینی تخصصی کارنامه">
+   <div className="coachAnalysisHeader"><div><small>شواهد کارنامه منتخب</small><h4>بازبینی و اقدام اصلاحی</h4></div><ClipboardCheckIcon aria-hidden="true"/></div>
+   <div className="coachAnalysisMetrics">
+     <div><small>درصد با نمره منفی</small><strong>{fa(workspace.netPercent!)}٪</strong></div>
+     <div><small>پاسخ داده‌شده</small><strong>{fa(workspace.attemptPercent)}٪</strong></div>
+     <div><small>دقت پاسخ‌داده‌ها</small><strong>{workspace.attemptedAccuracy===null?"—":fa(workspace.attemptedAccuracy)+"٪"}</strong></div>
+   </div>
+   <p className="coachAnalysisMeta">{fa(workspace.totals.total)} سؤال · {fa(workspace.totals.correct)} درست · {fa(workspace.totals.wrong)} غلط · {fa(workspace.totals.blank)} نزده · {result.source||"منبع نامشخص"}{workspace.sourceRule==="legacy-local"?" · قاعده نسخه قدیمی؛ فقط محاسبه محلی":""}</p>
+   <div className="coachAnalysisCompare"><b>مقایسه تاریخی</b>{workspace.comparison?<p>همان نسخهٔ آزمون: {workspace.comparison.title} · {fa(workspace.comparison.percent)}٪ → {fa(result.percent)}٪ ({fa(Math.abs(workspace.comparison.delta))} واحد درصد {workspace.comparison.delta>0?"بیشتر":workspace.comparison.delta<0?"کمتر":"بدون تغییر"})</p>:<p>کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده؛ تفاوت تاریخ یا منبع مبنای ادعای پیشرفت نیست.</p>}</div>
+   <details className="coachAnalysisQuestions"><summary>مرور غلط و نزده ({fa(workspace.totals.wrong+workspace.totals.blank)})</summary>
+     <div className="coachAnalysisFilters" aria-label="فیلتر پاسخ‌ها">{(["همه","غلط","نزده"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>
+     {reviewRows.length?<div className="coachAnalysisQuestionList">{reviewRows.map(r=><div key={r.number}><span className="coachAnalysisNumber">{fa(r.number)}</span><span><b>{r.subject} · {r.topic}</b><small>علت و زمان پاسخ ثبت نشده</small></span><strong data-status={r.status}>{r.status}</strong></div>)}</div>:<p role="status">در این فیلتر موردی ثبت نشده است.</p>}
+   </details>
+   <div className="coachAnalysisAction">
+     <h4><StarsIcon aria-hidden="true"/> پیش‌نویس بازبینی</h4>
+     <p>پیشنهادها از شمارش همین کارنامه ساخته می‌شوند. تصمیم درباره علت خطا، تمرین و زمان آن با مشاور است.</p>
+     {seed.items.length?<div className="coachAnalysisButtons"><button type="button" disabled={working} onClick={()=>{setError("");beginDraft(seed,"local")}}>ساخت چک‌لیست محلی</button><button type="button" disabled={!modelAllowed||working} onClick={()=>void requestModel()}>{working?"در حال تهیه پیش‌نویس…":"پیشنهاد تحلیل با AI"}</button></div>:<p role="status">در این کارنامه غلط یا نزده ثبت نشده است.</p>}
+     {!modelAllowed&&seed.items.length>0&&<small className="coachAnalysisMeta" role="status">{reason||"مدل بیرونی برای این پرونده فعال نیست."}</small>}
+     {error&&<p role="alert">{error}</p>}
+   </div>
+   {draft&&<div className="coachAnalysisDraft">
+     <div className="coachAnalysisDraftHead"><b>{draft.source==="model"?"پیشنهاد مدل بیرونی":"چک‌لیست محلی"}</b><span>در انتظار بررسی مشاور</span></div>
+     {draft.data.items.map((item,index)=>{
+       const t=workspace.topics.find(topic=>topic.evidenceId===item.evidenceId)!;
+       const choice=choices[item.evidenceId]||{selected:false,note:""};
+       return <div key={item.evidenceId} className="coachAnalysisDraftItem">
+         <div><b>{fa(index+1)}. {t.subject} · {t.topic}</b><small>{fa(t.wrong+t.blank)} از {fa(t.total)} سؤال غیرصحیح{t.sampleSmall?" · نمونه کم":""}</small></div>
+         {!!t.wrongNumbers.length&&<small>غلط: {t.wrongNumbers.map(fa).join("، ")}</small>}
+         {!!t.blankNumbers.length&&<small>نزده: {t.blankNumbers.map(fa).join("، ")}</small>}
+         <p>{reviewActionLabel[item.action]}</p>
+         <label>یادداشت اصلاحی مشاور (اختیاری)<textarea rows={2} maxLength={300} value={choice.note} onChange={event=>update(item.evidenceId,{note:event.target.value})}/></label>
+         <label className="coachAnalysisApprove"><input type="checkbox" checked={choice.selected} onChange={event=>update(item.evidenceId,{selected:event.target.checked})}/> انتخاب برای پیش‌نویس نهایی</label>
+       </div>;
+     })}
+     <button type="button" disabled={!selected.length||reviewed} onClick={()=>setReviewed(true)}>مرور نهایی {selected.length?fa(selected.length)+" پیشنهاد":""}</button>
+     {reviewed&&<div className="coachAnalysisReview"><b>پیش‌نویس منتخب مشاور</b><p>برای دانش‌آموز ارسال نشده است؛ فقط متن را برای استفاده در یادداشت یا برنامهٔ دستی بردار.</p><textarea aria-label="پیش‌نویس منتخب مشاور" rows={Math.min(12,selected.length*3+2)} readOnly value={accepted}/></div>}
+   </div>}
+ </section>;
+}
