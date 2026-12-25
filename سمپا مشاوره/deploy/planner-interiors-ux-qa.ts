@@ -99,9 +99,14 @@ try{
       await planner.getByRole("button",{name:width<1120?"گزینه‌های برنامه":"عملیات بیشتر",exact:true}).click();await drawer.waitFor();
       if(width<1120)await drawer.getByRole("button",{name:"نما و عملیات روز",exact:true}).click();
       await drawer.getByRole("button",{name:"عملیات روز",exact:true}).click();
+      if(current){const summary=drawer.getByRole("region",{name:"جزئیات روز"});assert.match(await summary.innerText(),/۱۳۵ دقیقه/);assert.match(await summary.innerText(),/۱۸۰ دقیقه/);assert.match(await summary.innerText(),/۴۵ دقیقه باقی‌مانده/);assert.equal(await summary.locator("dl dd").count(),3);assert.equal(await summary.locator("dl dd").first().innerText(),"۳");assert.equal(await summary.locator("dl dd").last().innerText(),"۱");}
+      await snap("05a-day-detail");
       await drawer.getByRole("button",{name:"زمان و ظرفیت روز",exact:true}).click();await drawer.locator('input[name="capacity"]').waitFor();
       if(current){const start=drawer.locator('form input[name="start"]').first(),limit=drawer.locator('input[name="limit"]');const x=await start.boundingBox(),y=await limit.boundingBox();assert.ok(x&&y&&Math.abs(x.y-y.y)<=3);assert.equal(await drawer.locator(".plannerInlineSection").count(),2);assert.equal(await drawer.locator(".plannerBusyList > div").count(),1);assert.match(await drawer.locator(".plannerBusyList").innerText(),/مدرسه/);assert.ok(await drawer.getByRole("button",{name:"بازگشت به ساعت‌های عمومی",exact:true}).isDisabled());}
       await snap("05-day-capacity");await close();
+      if(width>=1120){await planner.getByRole("button",{name:"عملیات بیشتر",exact:true}).click();await drawer.getByRole("button",{name:"روزانه",exact:true}).click();}
+      await planner.locator(".studioGrid.daily").waitFor();if(current){const summary=planner.getByRole("region",{name:"جزئیات روز"});assert.match(await summary.innerText(),/۱۳۵ دقیقه/);assert.ok(await summary.getByRole("button",{name:"تنظیم ظرفیت",exact:true}).isVisible());}
+      await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-05b-daily-view.png"),fullPage:true,animations:"allow"});
       await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.waitFor();
       assert.match(await drawer.locator('[aria-label="پرونده مقصد انتشار"]').innerText(),/دانش‌آموز نمونه/);
       assert.equal(await drawer.locator('input[name="due"]').count(),1);assert.equal(await drawer.getByRole("button",{name:"تأیید انتشار",exact:true}).count(),1);

@@ -57,7 +57,7 @@ import {
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./writing.css";
-import "./plannerInlinebar.css";
+import "./plannerToolbar.css";
 import "./plannerDensity.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
@@ -579,6 +579,28 @@ export function Planner({
       </button>
     </p>
   );
+  const daySessions = all.filter(task=>task.day===day);
+  const dayStudyMinutes = daySessions.filter(task=>task.categoryId!=="rest").reduce((n,task)=>n+task.duration,0);
+  const dayCapacity = p.days?.[day]?.capacity || s.dailyMinutes || 0;
+  const dayClosed = p.blocked.includes(day);
+  const dayLocked = daySessions.filter(task=>task.locked).length;
+  const daySummary = (showCapacityAction=false) => (
+    <section className="plannerInlineDaySummary" aria-label="جزئیات روز">
+      <header><CalendarDateIcon aria-hidden="true"/><strong>{dates[day].caption}</strong>{dayClosed&&<span className="plannerInlineDayClosed">تعطیل</span>}{showCapacityAction&&<button type="button" onClick={()=>dayCommand("زمان و ظرفیت روز")}>تنظیم ظرفیت</button>}</header>
+      {!dayClosed&&<>
+        <dl>
+          <div><ClipboardCheckIcon aria-hidden="true"/><dt>پارت ثبت‌شده</dt><dd>{fa(daySessions.length)}</dd></div>
+          <div><ClockCircleIcon aria-hidden="true"/><dt>زمان مطالعه</dt><dd>{fa(dayStudyMinutes)} دقیقه</dd></div>
+          <div><LockKeyholeIcon aria-hidden="true"/><dt>پارت قفل‌شده</dt><dd>{fa(dayLocked)}</dd></div>
+        </dl>
+        <div className={"plannerInlineDayCapacity"+(dayCapacity&&dayStudyMinutes>dayCapacity?" over":"")}>
+          <span>ظرفیت مطالعه: <strong>{dayCapacity?fa(dayCapacity)+" دقیقه":"ثبت نشده"}</strong></span>
+          {dayCapacity>0&&<span>{dayStudyMinutes>dayCapacity?fa(dayStudyMinutes-dayCapacity)+" دقیقه بیش از ظرفیت":fa(dayCapacity-dayStudyMinutes)+" دقیقه باقی‌مانده"}</span>}
+          {dayCapacity>0&&<progress value={Math.min(dayStudyMinutes,dayCapacity)} max={dayCapacity} aria-label="زمان مطالعه نسبت به ظرفیت"/>}
+        </div>
+      </>}
+    </section>
+  );
   const dayPanel = !preview && !goals && (
     <>
       <div className="row dayTools">
@@ -874,6 +896,7 @@ export function Planner({
               role="region"
               aria-label="جدول برنامهٔ درسی"
             >
+              {!preview && view === "daily" && daySummary(true)}
               <div className={"sheet " + (preview ? "preview" : "")}>
                 <h3 className={preview ? undefined : "plannerSheetTitle"}>
                   {preview ? <>{p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}{p.meta.counselor}</> :
@@ -1324,7 +1347,7 @@ export function Planner({
         >
           {analysis}
           {modal === "نما و عملیات روز" && (
-            <div className="dayViewPanel">{dayPanel}</div>
+            <div className="dayViewPanel">{daySummary()}{dayPanel}</div>
           )}
           {modal === "گزینه‌های برنامه" && (
             <CompactOptions
@@ -1387,7 +1410,7 @@ export function Planner({
           )}
           {modal === "عملیات روز" && (
             <div className="dayCommands">
-              {" "}
+              {daySummary()}
               <button
                 onClick={() =>
                   change((x) => {

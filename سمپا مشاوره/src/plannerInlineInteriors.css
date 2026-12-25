@@ -53,3 +53,22 @@ body .planDrawer .plannerBusyList button {min-width:44px;min-height:44px;width:4
  .planDrawer .plannerInlineStats > div {padding-inline:5px;}
  .planDrawer .plannerInlineStats dt {font-size:.7rem;}
 }
+
+/* Selected-day facts derive from the draft, never from invented completion. */
+.planStudio .plannerInlineDaySummary,.planDrawer .plannerInlineDaySummary {min-width:0;width:100%;display:grid;gap:8px;padding:12px;border:1px solid var(--line);background:var(--surface);border-radius:14px;text-align:right;color:var(--ink);box-sizing:border-box;}
+.planStudio .tableBox > .plannerInlineDaySummary {margin-block:0 10px;}
+.plannerInlineDaySummary > header {display:flex;min-width:0;align-items:center;gap:7px;flex-wrap:wrap;}
+.plannerInlineDaySummary header svg,.plannerInlineDaySummary dl svg {color:var(--accent);width:20px;height:20px;flex:none;}
+.plannerInlineDaySummary header strong {font-size:.93rem;flex:1;min-width:0;}
+body .plannerInlineDaySummary header button {height:auto;min-height:44px;padding:4px 8px;box-shadow:none;font-size:.8rem;background:transparent;color:var(--accent);white-space:nowrap;}
+.plannerInlineDaySummary dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;min-width:0;}
+.plannerInlineDaySummary dl > div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 5px;padding:6px 7px;min-width:0;border-inline-end:1px solid var(--line);}
+.plannerInlineDaySummary dl > div:last-child {border-inline-end:0;}
+.plannerInlineDaySummary dt {font-size:.74rem;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;}
+.plannerInlineDaySummary dd {grid-column:1 / -1;margin:0;font-weight:750;font-size:.88rem;white-space:normal;line-height:1.5;}
+.plannerInlineDayCapacity {display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.76rem;color:var(--muted);line-height:1.7;}
+.plannerInlineDayCapacity strong {color:var(--ink);}
+.plannerInlineDayCapacity progress {width:100%;height:5px;accent-color:var(--accent);}
+.plannerInlineDayCapacity.over,.plannerInlineDayClosed {color:var(--alert);}
+@media(max-width:359px){.plannerInlineDaySummary dl > div {grid-template-columns:1fr;padding:5px;gap:3px;} .plannerInlineDaySummary dl svg {width:18px;height:18px;}}
+@media print {.plannerInlineDaySummary {display:none!important;}}
