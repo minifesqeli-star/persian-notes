@@ -1,6 +1,7 @@
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
+import { serviceDeliveryEvidence } from "../serviceDeliveryEvidence";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
 import { PlannerDrawer } from "./PlannerDrawer";
@@ -473,7 +474,12 @@ function Case(props: Props) {
     );
   if (page === "گفت‌وگو" || page === "آزمون")
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
-  if (page === "برنامه") return <PlanDelivery data={data} />;
+  if (page === "برنامه") return (
+    <div className="stack">
+      <PlanDelivery data={data} />
+      <ServiceEvidence data={data} coachId={s.coach} />
+    </div>
+  );
   const next = data.events
     .filter((e) => e.kind === "meeting" && Date.parse(e.date!) > Date.now())
     .sort((a, b) => a.date!.localeCompare(b.date!))[0];
@@ -642,6 +648,24 @@ function Highlights({
     </div>
   );
 }
+function ServiceEvidence({ data, coachId }: { data: RecordData; coachId: string }) {
+  const evidence = serviceDeliveryEvidence(data, coachId);
+  const date = (value: string) => new Date(value).toLocaleString("fa-IR", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran",
+  });
+  return (
+    <section className="panel stack" aria-label="شواهد تحویل خدمت">
+      <h3>پیگیری خدمات مشاوره</h3>
+      <p>این بخش فقط سوابق قابل مشاهده در پرونده را نشان می‌دهد؛ تعداد تعهدات و موعدهای قرارداد باید جداگانه تأیید شوند.</p>
+      <div className="row split"><b>آخرین برنامهٔ منتشرشده</b><span>{evidence.publishedAt ? date(evidence.publishedAt) : "هنوز منتشر نشده"}</span></div>
+      <div className="row split"><b>جلسهٔ بعدی ثبت‌شده</b><span>{evidence.upcomingMeetingAt ? date(evidence.upcomingMeetingAt) : "زمانی ثبت نشده"}</span></div>
+      {evidence.previousScheduledMeetingAt && <small>آخرین زمان جلسهٔ گذشته: {date(evidence.previousScheduledMeetingAt)}؛ برگزار شدن جلسه از ثبت زمان به تنهایی مشخص نیست.</small>}
+      <div className="row split"><b>آخرین تحلیل ثبت‌شدهٔ مشاور</b><span>{evidence.latestAnalysisAt ? date(evidence.latestAnalysisAt) : "در سوابق موجود ثبت نشده"}</span></div>
+      <a href="/about.html">گزارش مشکل در دریافت خدمات یا پیگیری پشتیبانی</a>
+    </section>
+  );
+}
+
 function PlanDelivery({ data }: { data: RecordData }) {
   const { current, planStatus } = data;
   const p = current?.plan;
