@@ -32,7 +32,8 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const post=(a:typeof student,path:string,body:object)=>api.post("/api/purchase-v2/"+path).set("Authorization",a.auth).send(body);
  const profile=(a:typeof student,grade="دوازدهم تجربی")=>api.post("/api/profile").set("Authorization",a.auth).send({grade,goal:"هدف آزمایشی",dailyMinutes:180,resources:"منبع نمونه",availability:"عصر",level:"متوسط",preferred:"",consent:true});
  async function approve(a:typeof student,type:"self-adult"|"guardian"="guardian"){
-   await post(a,"buyer/request",{buyerType:type}).expect(200);
+   const pending=await post(a,"buyer/request",{buyerType:type}).expect(200);assert.equal(pending.body.buyerStatus,"pending");const saved=await db("purchase_v2_buyers").findOne({studentId:a.id});
+   await post(a,"buyer/request",{buyerType:type}).expect(200);assert.equal((await db("purchase_v2_buyers").findOne({studentId:a.id}))?.requestedAt,saved?.requestedAt);
    await api.post("/api/admin/purchase-v2/buyer-decision").set("Authorization",a.auth).send({studentId:a.id,decision:"approved",reviewRef:"fixture-review",confirmed:true,validUntil:now+DAY}).expect(403);
    const review=await api.post("/api/admin/purchase-v2/buyer-decision").set("Authorization",admin.auth).send({studentId:a.id,decision:"approved",reviewRef:"fixture-review",confirmed:true,validUntil:now+DAY}).expect(200);assert.equal(review.body.ok,true);
  }
@@ -68,7 +69,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  await post(student,"coach/select",{orderId,coachId:mc.id}).expect(400);
  const assigned=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;
  assert.equal(assigned.view.journey.state,"active");assert.equal(assigned.view.order.endsAt-assigned.view.order.startsAt,30*DAY);assert.equal(await level(student.id),1);
- assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);
+ assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
  const again=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;assert.equal(again.view.order.startsAt,assigned.view.order.startsAt);assert.equal(again.view.order.endsAt,assigned.view.order.endsAt);
  // Late independently confirmed payment after the original field seat becomes unavailable.
  const q2=(await post(second,"quote",{tier:"base",field:"humanities"}).expect(200)).body;

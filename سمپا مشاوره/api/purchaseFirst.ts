@@ -71,8 +71,8 @@ export async function initPurchaseFirstIndexes(){
   await c("attempts").createIndex({orderId:1},{unique:true});
   await c("attempts").createIndex({trackId:1},{unique:true,sparse:true});
   // The lock is a small singleton; orders/holds are separate documents.
-  await c("lock").updateOne({key:"capacity"},{$setOnInsert:{key:"capacity",revision:0}},{upsert:true});
   await c("lock").createIndex({key:1},{unique:true});
+  await c("lock").updateOne({key:"capacity"},{$setOnInsert:{key:"capacity",revision:0}},{upsert:true}).catch(async e=>{if((e as {code?:number}).code!==11000||!await c("lock").findOne({key:"capacity"}))throw e;});
 }
 async function transaction<T>(run:(s:ClientSession)=>Promise<T>):Promise<T>{
   const s=await mongoose.startSession();
@@ -121,7 +121,7 @@ function message(e:unknown){const code=e instanceof Error?e.message:"";const mes
   ORDER_NOT_FOUND:"سفارش در دسترس نیست.",QUOTE_UNAVAILABLE:"پیشنهاد را دوباره دریافت کن.",QUOTE_EXPIRED:"مهلت پیشنهاد پایان یافته.",PRICE_CHANGED:"مبلغ تغییر کرده؛ پیشنهاد را دوباره بررسی کن.",TERMS_REQUIRED:"نسخه شرایط را بررسی و تأیید کن.",BUYER_NOT_CONFIRMED:"تأیید خریدار یا سرپرست هنوز ثبت نشده.",CAPACITY_UNAVAILABLE:"ظرفیت مناسب فعلاً قابل رزرو نیست.",SELECTED_COACH_UNAVAILABLE:"مشاور انتخابی فعلاً ظرفیت ندارد.",STUDENT_PURCHASE_UNRESOLVED:"سفارش قبلی هنوز تعیین تکلیف نشده است.",PAYMENT_REQUIRED:"پرداخت هنوز تأیید نشده است.",PROFILE_REQUIRED:"پرونده تحصیلی را تکمیل کن.",PROFILE_EVIDENCE_REQUIRED:"پرونده کامل و رشته منطبق ثبت نشده است.",FIELD_MISMATCH:"رشته پرونده باید با رشته سفارش یکسان باشد.",PAYMENT_REVIEW_REQUIRED:"تراکنش در انتظار بررسی است؛ سفارش تکراری ثبت نکن.",PAYMENT_ALREADY_REQUESTED:"درخواست پرداخت ثبت شده و لغو خودکار ممکن نیست.",ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی پشتیبانی است.",LEGACY_EXISTING:"حساب از مسیر اشتراک فعلی استفاده می‌کند.",V2_CLOSED:"خرید از مسیر جدید هنوز فعال نیست.",ORDER_NOT_AWAITING_PAYMENT:"سفارش در انتظار پرداخت نیست.",BUYER_REQUEST_REQUIRED:"درخواست بررسی خریدار ثبت نشده.",ASSIGNMENT_CONFLICT:"تغییر مشاور نیازمند بررسی جداگانه است.",RENEWAL_REVIEW_REQUIRED:"تمدید با مشاور دیگر نیازمند بررسی جداگانه است.",PAYMENT_REFERENCE_ALREADY_RECORDED:"مرجع پرداخت قبلاً ثبت شده است.",
 };return {code:Object.hasOwn(messages,code)?code:"PURCHASE_REVIEW_REQUIRED",message:messages[code]||"وضعیت نیازمند بررسی است؛ خرید تکراری ثبت نکن."};}
 export function purchaseProfileError(e:unknown){return new ApiError(409,message(e).message);}
-function response(res:Response,e:unknown){if(process.env.NODE_ENV==="test"&&e instanceof Error&&message(e).code==="PURCHASE_REVIEW_REQUIRED")console.warn("purchase fixture:",e.name,e.message);if(e instanceof z.ZodError)return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات را دوباره بررسی کن.",error:"اطلاعات را دوباره بررسی کن."});const m=message(e);return res.status(m.code==="ORDER_NOT_FOUND"?404:m.code==="PURCHASE_REVIEW_REQUIRED"?503:409).json({...m,error:m.message});}
+function response(res:Response,e:unknown){if(e instanceof z.ZodError)return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات را دوباره بررسی کن.",error:"اطلاعات را دوباره بررسی کن."});const m=message(e);return res.status(m.code==="ORDER_NOT_FOUND"?404:m.code==="PURCHASE_REVIEW_REQUIRED"?503:409).json({...m,error:m.message});}
 export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   async function released(){
     const approval=d.tariffApproval();if(!d.newOrdersEnabled()||!d.provider()||!approval||approval.length>120||!await d.transactionReady())return undefined;
@@ -134,7 +134,9 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const mode=orders.length||gate&&!legacy?"v2":"legacy";
     const view=mode==="v2"?studentView(orders,studentId,now):null;
     const attempt=view?.order?await c("attempts").findOne({orderId:view.order.id},{projection:{_id:0,phase:1},...options(session)}):null;
-    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved:approvedBuyer(await buyer(studentId,session),now),view:view?{...view,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none"}:null}:null};
+    const b=await buyer(studentId,session),buyerApproved=approvedBuyer(b,now);
+    const buyerStatus=buyerApproved?"approved":b?.status==="approved"?"expired":b?.status||"not-requested";
+    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none"}:null}:null};
   }
   async function requireNew(studentId:string,s:ClientSession){
     const terms=await released();need(terms,"V2_CLOSED");
@@ -292,7 +294,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const verified=row.payment.confirmation;
       // Existing read/entitlement authority receives its first V2-compatible
       // paid service row only at assignment, atomically with the case.
-      await db("orders").insertOne({number:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,payout:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:0},v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
+      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,payout:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:0},v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
       await db("cases").updateOne({student:studentId},{$set:{coach:coach.uid,slot,preferred:coach.uid,closed:false,updated:new Date(now),v2AssignmentOrder:row.id}},{session:s});
       await persist(before,next,s);
     });return state(studentId);
@@ -308,7 +310,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     need(await released(),"V2_CLOSED");
     await transaction(async s=>{
       need(!await legacyConflict(studentId,await ownOrders(studentId,s),s),"LEGACY_EXISTING");
-      const b=await buyer(studentId,s);if(approvedBuyer(b,d.now()))return;
+      const b=await buyer(studentId,s);if(approvedBuyer(b,d.now())||b?.status==="pending"&&b.buyerType===type)return;
       await c("buyers").replaceOne({studentId},{studentId,buyerType:type,status:"pending",requestedAt:d.now()},{upsert:true,session:s});
     });return state(studentId);
   }
