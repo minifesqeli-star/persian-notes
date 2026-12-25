@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-planner-interiors-evidence-v3]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -53,62 +55,47 @@ jobs:
           npm run release
           npm run test:release
 
-  visual:
-    if: ${{ inputs.visual_comparison }}
+  planner-interiors:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
+          ref: c2422bf4c0d8fe16d943c3e131f9cb87e895bc87
           path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Candidate shared dependencies
+      - name: Candidate and baseline dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Candidate web build
-        working-directory: سمپا مشاوره
+        run: |
+          npm ci --no-audit --no-fund
+          (cd baseline && npm ci --no-audit --no-fund)
+      - name: Build candidate and baseline
         env:
           NODE_ENV: test
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
+          (cd "سمپا مشاوره" && npm ci --no-audit --no-fund && npm run build)
+          (cd "baseline/سمپا مشاوره" && npm ci --no-audit --no-fund && npm run build)
+      - name: Browser fixture
         working-directory: سمپا مشاوره
         run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
-        working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+          COACH_CASE_QA_OUT=build/planner-tool-before node --import tsx deploy/planner-interiors-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+          COACH_CASE_QA_OUT=build/planner-tool-after PLANNER_INTERIORS_ASSERT=1 node --import tsx deploy/planner-interiors-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
+          name: planner-interior-before-after
+          path: |
+            سمپا مشاوره/build/planner-tool-before/
+            سمپا مشاوره/build/planner-tool-after/
           if-no-files-found: warn
           retention-days: 3
