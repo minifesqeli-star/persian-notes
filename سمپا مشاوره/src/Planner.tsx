@@ -1868,7 +1868,7 @@ export function Planner({
             <Revisions {...shared} data={data} backlog={backlog} base={base} />
           )}
           {modal === "دستیار برنامه‌ساز" && (
-            <Assistant key={s.student} {...shared} student={s.student} />
+            <Assistant key={s.student} {...shared} student={s.student} profile={s} data={data} base={base} />
           )}
           {modal === "قالب‌ها" && (
             <Templates

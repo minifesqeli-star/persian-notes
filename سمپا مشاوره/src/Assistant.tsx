@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Suggestion, proposals, propose } from "../suggestions";
-import { Plan, when, sessions } from "../plan";
+import { Plan, when, sessions, today, serial } from "../plan";
+import type { Student, RecordData, Version } from "./types";
+import type { Result } from "../academic";
+import { buildPersonalContext, historyIds, historyWindow, placePersonalContext, type PersonalEvidence } from "../personalPlanSuggestion";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
 import { localPlanBatch, validateLocalPlanBatch } from "../localPlanSuggestion";
@@ -12,32 +15,61 @@ export function Assistant({
   student,
   capacity,
   apply,
+  profile,
+  data,
+  base,
 }: {
   p: Plan;
   student: string;
+  profile: Student;
+  data: RecordData;
+  base: string;
   capacity: number;
   apply: (v: Plan) => void;
 }) {
   const [items, set] = useState<Suggestion[]>([]),
     [chosen, pick] = useState<number[]>([]),
-    [source, setSource] = useState<"local" | "external">("local"),
+    [source, setSource] = useState<"local" | "personal" | "external">("local"),
+    [history,setHistory] = useState<Version[] | null>(),
+    [exams,setExams] = useState<Result[] | null>(),
+    [historyAttempt,retryHistory] = useState(0),
+    [personalEvidence,setPersonalEvidence] = useState<PersonalEvidence[]>([]),
+    [planningConsentRequired,setPlanningConsentRequired] = useState(false),
     [externalAvailable, setExternalAvailable] = useState(false),
     [taskCount, setTaskCount] = useState(1),
-    [unplaced, setUnplaced] = useState<ReturnType<typeof localPlanBatch>["unplaced"]>([]),
+    [unplaced, setUnplaced] = useState<(ReturnType<typeof localPlanBatch>["unplaced"][number]&{reason?:string})[]>([]),
     [draftContext,setDraftContext] = useState<string>(),[lateNotice,setLateNotice]=useState(false);
-  const context=planDraftContext(student,p,capacity);
+  const now=today();
+  const prior=historyWindow(p,now);
+  const versions = data.current && !data.versions.some(v=>v._id===data.current?._id) ? [data.current,...data.versions] : data.versions;
+  const ids = historyIds(p,versions,now);
+  const idsKey = ids.join("|");
+  useEffect(()=>{
+    let active=true;setHistory(undefined);
+    Promise.all(ids.map(id=>data.current?._id===id?Promise.resolve(data.current):api(base+"/history/"+id)))
+      .then(items=>{if(active)setHistory(items);})
+      .catch(()=>{if(active)setHistory(null);});
+    return()=>{active=false;};
+  },[idsKey,base,student,data.current,historyAttempt]);
+  useEffect(()=>{
+    let active=true;setExams(undefined);
+    api("exams/"+student).then(v=>{if(active)setExams(Array.isArray(v.results)?v.results:[]);}).catch(()=>{if(active)setExams(null);});
+    return()=>{active=false;};
+  },[student,historyAttempt]);
+  const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[]);
+  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,idsKey,history,exams,data.reports,serial(now)]);
   const currentContext=useRef(context),requestRevision=useRef(0);
   currentContext.current=context;
   const stale=(items.length>0||unplaced.length>0)&&!draftContextMatches(draftContext,context);
   function reset(){
     requestRevision.current++;
-    set([]);pick([]);setUnplaced([]);setDraftContext(undefined);setLateNotice(false);
+    set([]);pick([]);setUnplaced([]);setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);
   }
   useEffect(() => {
     let active = true;
-    setExternalAvailable(false);
+    setExternalAvailable(false);setPlanningConsentRequired(false);
     api("advisor/" + student + "/availability").then((data) => {
-      if (active) setExternalAvailable(data.available === true);
+      if (active) {setExternalAvailable(data.planningAvailable===true||(data.planningAvailable===undefined&&data.available===true&&data.planningConsentRequired!==true));setPlanningConsentRequired(data.planningConsentRequired === true);}
     }).catch(() => {});
     return () => { active = false; };
   }, [student]);
@@ -57,7 +89,7 @@ export function Assistant({
   if (!stale && chosen.length)
     try {
       const selected = items.filter((_, i) => chosen.includes(i));
-      candidate = source === "local"
+      candidate = source !== "external"
         ? validateLocalPlanBatch(p, selected, capacity)
         : propose(p, selected, capacity);
     } catch (e) {
@@ -68,8 +100,30 @@ export function Assistant({
       <div className="assistantInput" hidden={reviewing}>
         <div className="assistantHeader">
           <StarsIcon aria-hidden="true" />
-          <div><h3>پیشنهاد برنامه</h3><span>محلی · بدون ارسال داده</span></div>
+          <div><h3>پیشنهاد برنامهٔ شخصی</h3><span>محلی · بدون ارسال داده</span></div>
         </div>
+        <div className="assistantPersonal">
+          <div className="assistantStudent"><strong>{profile.name}</strong><small>{[profile.grade,profile.level].filter(Boolean).join(" · ")}</small></div>
+          <div className="assistantCapacity"><span>ظرفیت ثبت‌شده</span><strong>{capacity>0?fa(capacity)+" دقیقه در روز":"نامشخص"}</strong></div>
+          {profile.goal&&<p className="assistantProfileGoal">هدف: {profile.goal}</p>}
+          {history===undefined?<p role="status">در حال بررسی تاریخچه و گزارش‌ها…</p>:history===null?<div className="assistantNotice"><p>دسترسی به تاریخچه ناموفق بود، پیشنهاد شخصی متوقف شد.</p><button onClick={()=>retryHistory(n=>n+1)}>تلاش دوباره</button></div>:<>
+            <div className="assistantEvidenceMetrics" aria-label="شواهد هفته اخیر"><div><strong>{fa(evidence.reported)}</strong><small>گزارش معتبر</small></div><div><strong>{fa(evidence.unfinished)}</strong><small>ناتمام قطعی</small></div><div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div></div>
+            <p className="assistantHistoryNote">{fa(evidence.covered)} روز دارای برنامه از ۷ روز گذشته · {fa(evidence.profileWeak)} درس نیازمند بررسی در پرونده</p>
+            {!!evidence.reported&&<p className="assistantHistoryNote">زمان برنامه: {fa(evidence.plannedMinutes)} دقیقه · زمان ثبت‌شده: {fa(evidence.actualMinutes)} دقیقه{evidence.unreported>0||evidence.covered!==7?" (پوشش ناقص؛ قابل مقایسه نیست)":""}</p>}
+            {exams===undefined?<p role="status">در حال بررسی آزمون اخیر…</p>:exams===null?<p className="assistantHistoryNote">آزمون در دسترس نبود؛ پیشنهاد بر اساس گزارش مطالعه است.</p>:evidence.examMatches>0?<p className="assistantHistoryNote">{fa(evidence.examMatches)} تطابق مبحث گزارش و آزمون اخیر در اولویت است.</p>:null}
+            {evidence.candidates.length>0?<><p>پیشنهادها از فعالیت‌های واقعی و گزارش معتبر ساخته می‌شوند؛ فعالیت بی‌گزارش به معنی انجام‌نشده نیست.</p><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined} onClick={()=>{
+              reset();setSource("personal");
+              const draft=placePersonalContext(p,evidence,capacity);
+              setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setPersonalEvidence(draft.evidence);
+            }}>ساخت {fa(evidence.candidates.length)} پیشنهاد شخصی</button></>:<p className="assistantNotice">برای ساخت پیشنهاد شخصی، هنوز فعالیت دارای گزارش معتبر و حجم مشخص پیدا نشد. از افزودن دستی استفاده کن.</p>}
+            {evidence.missing.length>0&&<details className="assistantMissing"><summary>نیاز به تصمیم مشاور ({fa(evidence.missing.length)})</summary>{evidence.missing.map((x,i)=><div key={i}><strong>{x.subject} · {x.topic}</strong><small>{x.reason}</small></div>)}</details>}
+            {evidence.unreported>0&&<p className="assistantHistoryNote">فعالیت‌های بی‌گزارش خودکار منتقل نمی‌شوند.</p>}
+            {prior.fromDay>=p.weeksCount*7&&<p role="status" className="assistantNotice">این برنامه در گذشته است؛ برای جایگذاری شخصی هفتهٔ جدید را انتخاب کن.</p>}
+            {!p.parts.length&&<p className="assistantNotice">ابتدا پارت‌بندی برنامه را مشخص کن؛ هیچ زمان پیش‌فرضی ساخته نمی‌شود.</p>}
+          </>}
+        </div>
+        <details className="assistantManual" open={!evidence.candidates.length}>
+        <summary>افزودن فعالیت به‌صورت دستی</summary>
         <Form label="ساخت پیش‌نویس محلی" save={async (v) => {
           reset(); setSource("local");
           const tasks = Array.from({length:taskCount}, (_,i)=>({
@@ -93,7 +147,8 @@ export function Assistant({
             {taskCount>1 && <button type="button" aria-label="حذف فعالیت آخر" title="حذف فعالیت آخر" onClick={()=>setTaskCount(n=>n-1)}><CloseIcon aria-hidden="true"/> حذف آخر</button>}
           </div>
         </Form>
-        {!externalAvailable ? <small className="assistantExternalStatus" role="status">مدل بیرونی برای این پرونده فعال نیست.</small> : <details className="assistantExternal">
+        </details>
+        {!externalAvailable ? <small className="assistantExternalStatus" role="status">مدل بیرونی برای این پرونده فعال نیست.{planningConsentRequired&&" رضایت تازه برای استفاده از سابقه لازم است."}</small> : <details className="assistantExternal">
           <summary>پیشنهاد مدل بیرونی</summary>
           <p>با رضایت دانش‌آموز، درس، مبحث، زمان‌ها و عملکرد درسی برای تحلیل ارسال می‌شود. در متن نام و اطلاعات شخصی ننویس.</p>
           <Form label="دریافت پیشنهاد" save={async (v) => {
@@ -111,12 +166,12 @@ export function Assistant({
           </Form>
         </details>}
       </div>
-      {(stale||lateNotice)&&<p className="assistantNotice" role="status">برنامه یا ظرفیت تغییر کرده است؛ پیشنهاد تازه بساز.</p>}
+      {(stale||lateNotice)&&<p className="assistantNotice" role="status">برنامه، ظرفیت یا گزارش تغییر کرده است؛ پیشنهاد تازه بساز.</p>}
       {reviewing && (
         <div className="assistantReview">
           <div className="assistantHeader">
             <CheckCircleIcon aria-hidden="true"/>
-            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="local"?"پیشنهاد محلی":"پیشنهاد مدل بیرونی"} · قبل از انتشار</span></div>
+            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"پیشنهاد مدل بیرونی"} · قبل از انتشار</span></div>
           </div>
           {!stale && <>
             <div className="assistantReviewStats">
@@ -130,12 +185,14 @@ export function Assistant({
                   <strong>{t.op==="add" ? t.subject+" · "+t.topic : p.cells[t.key]?.subject || "تغییر پارت"}</strong>
                   <small>{label(t.key)}{t.op==="move" ? " ← "+label(t.to) : ""}</small>
                   {t.op!=="move"&&<span className="assistantProposalMeta"><ClockCircleIcon aria-hidden="true"/> {fa(t.duration)} دقیقه {t.op==="add"&&<>· {fa(t.tests)} تست</>}</span>}
+                  {source==="personal"&&personalEvidence[i]&&<><small className="assistantEvidenceSource">{personalEvidence[i].source}</small><small>{personalEvidence[i].reason}</small></>}
                 </span>
               </label>)}
             </div>}
+            {source==="personal"&&items.length>0&&<details className="assistantAdjust"><summary>ویرایش زمان و تعداد تست پیشنهادها</summary>{items.map((t,i)=>t.op==="add"&&<fieldset className="assistantTask" key={i}><legend>{t.subject} · {t.topic}</legend><div className="assistantNumbers"><label>مدت (دقیقه)<input aria-label={"مدت پیشنهاد "+fa(i+1)} type="number" min={1} max={360} value={t.duration} onChange={e=>set(items.map((x,j)=>i===j?{...t,duration:Number(e.target.value)}:x))}/></label><label>تعداد تست<input aria-label={"تست پیشنهاد "+fa(i+1)} type="number" min={0} max={500} value={t.tests} onChange={e=>set(items.map((x,j)=>i===j?{...t,tests:Number(e.target.value)}:x))}/></label></div></fieldset>)}</details>}
             {!!unplaced.length && <section className="assistantNotice" role="status">
               <strong>در ظرفیت موجود جا نشد ({fa(unplaced.length)})</strong>
-              <ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}</li>)}</ul>
+              <ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}{t.reason ? " — "+t.reason:""}</li>)}</ul>
             </section>}
             {error && <p role="alert" className="assistantNotice">{error}</p>}
             {candidate && <Changes before={p} after={candidate}/>}

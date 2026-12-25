@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile,mkdir,writeFile } from "node:fs/promises";
 import {resolve,relative,extname,sep} from "node:path";
 import {createRequire} from "node:module";
-import {cell,newWeek,today,when,tasksFor,dayString} from "../plan";
+import {cell,newWeek,today,when,tasksFor,dayString,saturday} from "../plan";
 import type {RecordData,Report,Student,Version} from "../src/types";
 import {score,type Result} from "../academic";
 const {chromium}=createRequire(import.meta.url)("playwright");
@@ -20,16 +20,20 @@ plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تست آموزشی نم
 plan.cells["0_2"]=cell.parse({subject:"ریاضی",topic:"مرور خطاها و تمرین",categoryId:"study",testCount:12});
 const now=new Date().toISOString(),version:Version={_id:"fixture-v",plan,at:now};
 const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
+const priorPlan=structuredClone(plan);priorPlan.startDate=when(saturday(today()),-7);priorPlan.meta.title="برنامهٔ هفته قبل نمونه";
+const priorVersion:Version={_id:"fixture-prior-v",plan:priorPlan,at:new Date(Date.now()-7*86400000).toISOString()};
+const priorTasks=tasksFor(priorPlan).filter(t=>t.categoryId!=="rest");
+const priorReports:Report[]=priorTasks.slice(0,2).map((t,i)=>({version:priorVersion._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:"",at:priorVersion.at}));
 const questions=Array.from({length:6},(_,i)=>({subject:i<4?"زیست‌شناسی":"شیمی",topic:i<4?"مبحث نمونه":"مرور نمونه",difficulty:"متوسط" as const,answer:1}));
 const score1:Result={...score(questions,[1,1,2,0,1,0]),title:"آزمون هفتگی نمونه",_id:"fixture-result",at:now,source:"مدرسه",examDate:"2026-12-21",scoringRule:"four-choice-negative-third-v1",scaled:5800,rank:120};
 const score2:Result={...score(questions,[1,2,2,2,0,0]),title:"آزمون قبلی نمونه",_id:"fixture-old-result",at:new Date(Date.now()-86400000*7).toISOString(),source:"سایر",scoringRule:"four-choice-negative-third-v1"};
-const active:RecordData={current:version,versions:[version],draft:{rev:1,plan},events:[
+const active:RecordData={current:version,versions:[version,priorVersion],draft:{rev:1,plan},events:[
   {_id:"fixture-exam",kind:"exam",author:student.student,body:"کارنامه برای بررسی",at:now,seen:now},
   {_id:"fixture-analysis",kind:"analysis",author:student.coach,body:"تحلیل نمونه: پاسخ‌های غلط را مرور کن.",at:now,seen:now},
   {_id:"fixture-msg1",kind:"message",author:student.student,body:"گزارش نمونه و درخواست راهنمایی",at:now,seen:now,pinned:true},
   {_id:"fixture-msg2",kind:"message",author:student.coach,body:"پاسخ نمونهٔ مشاور",at:now,seen:now},
   {_id:"fixture-meeting",kind:"meeting",author:student.coach,body:"جلسهٔ نمونه",at:now,date:new Date(Date.now()+86400000).toISOString(),seen:now},
-],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
+],reports:[...reports,...priorReports],templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
 const browser=await chromium.launch(),results:unknown[]=[];
 const check=process.env.COACH_CASE_ASSERT==="1";
@@ -47,7 +51,7 @@ try{
       if(u.pathname==="/api/auth/me")return json({user:{id:student.coach,name:"مشاور نمونه",role:"coach"}});
       if(u.pathname==="/api/desk")return json({coach:{uid:student.coach,name:"مشاور نمونه",bio:"نمونه",capacity:10,active:true,email:"fixture@example.invalid"},economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);
-      if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
+      if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(u.pathname.endsWith(priorVersion._id)?priorVersion:version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname===("/api/advisor/"+student.student+"/availability"))return json({eligible:false,consented:false});
       if(u.pathname===("/api/exams/"+student.student))return json({results:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:1});
@@ -104,9 +108,23 @@ try{
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-viewport.png"),animations:"disabled"});
     const plannerButtons=await planner.locator("button:visible").evaluateAll((els:HTMLElement[])=>els.map(e=>({label:e.getAttribute("aria-label")||e.innerText,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,cursor:getComputedStyle(e).cursor})));
     const analysis=planner.getByRole("button",{name:"تحلیل",exact:true});
-    if(await analysis.count()&&await analysis.isVisible()){
-      await analysis.click();const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await page.screenshot({path:resolve(out,scenario+"-"+name+"-evidence.png"),fullPage:true,animations:"disabled"});
-      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+    if(await analysis.count()&&await analysis.isVisible())await analysis.click();
+    else {await planner.getByRole("button",{name:"ابزارها",exact:true}).click();await page.locator(".planDrawer[open]").getByRole("button",{name:/تحلیل و عملکرد/}).click();}
+    {
+      const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();const evidence=drawer.locator(".planningEvidenceRefined");await evidence.waitFor();
+      if(scenario==="active"){
+        await evidence.locator(".planningPriorCounts").waitFor();
+        assert.deepEqual(await evidence.locator(".planningPriorCounts strong").allTextContents(),["۱","۱","۱"]);
+        assert.match(await evidence.locator(".planningPriorMeasure").innerText(),/۶۰ دقیقه/);
+        const missing=evidence.locator(".planningPriorFold").filter({hasText:"فعالیت‌های بدون گزارش"});await missing.locator(":scope > summary").click();
+        assert.match(await missing.innerText(),/بدون گزارش به معنی انجام‌نشدن نیست/);assert.equal(await missing.locator("button").count(),0);
+        await missing.locator(":scope > summary").click();
+        const unfinished=evidence.locator(".planningPriorFold").filter({hasText:"فعالیت‌های ناتمام"});await unfinished.locator(":scope > summary").click();assert.equal(await unfinished.getByRole("button").count(),1);await unfinished.locator(":scope > summary").click();
+      }
+      const examSummary=evidence.locator(".planningExamFold > summary").first();if(await examSummary.count()){const geometry=await examSummary.evaluate((e:HTMLElement)=>{const a=e.querySelector("span")!.getBoundingClientRect(),b=e.querySelector("b")!.getBoundingClientRect();return {gap:a.left-b.right,inside:e.getBoundingClientRect().left<=b.left};});assert.ok(geometry.gap>=4&&geometry.inside,JSON.stringify(geometry));}
+      await evidence.locator(".planningPrior").first().scrollIntoViewIfNeeded();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-evidence-refined.png"),animations:"disabled"});
+      await page.keyboard.press("Escape");if(await drawer.isVisible())await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
     }
     if(check&&process.env.COACH_PLANNER_ASSERT==="1"){
       const choose=planner.locator(".chooseStudent");
@@ -133,6 +151,7 @@ try{
       await planner.getByRole("button",{name:"ابزارها",exact:true}).click();
       const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
       await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
+      const manual=drawer.locator(".assistantManual");if(await manual.count()&&!(await manual.evaluate((e:HTMLDetailsElement)=>e.open)))await manual.locator(":scope > summary").click();
       await drawer.locator('input[name="subject0"]').waitFor();
       assert.match(await drawer.locator(".assistantHeader").innerText(),/محلی/);
       assert.match(await drawer.locator(".assistantExternalStatus").innerText(),/مدل بیرونی برای این پرونده فعال نیست/);

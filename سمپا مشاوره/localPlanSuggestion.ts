@@ -24,13 +24,13 @@ export function validateLocalPlanSuggestion(p: Plan, suggestion: Suggestion, cap
     throw Error("ظرفیت یا زمان پارت‌های موجود اجازه این پیشنهاد را نمی‌دهد.");
   return next;
 }
-export function localPlanSuggestion(p: Plan, input: ManualStudyTask, capacity: number): Suggestion | null {
+export function localPlanSuggestion(p: Plan, input: ManualStudyTask, capacity: number, fromDay = 0): Suggestion | null {
   // Validate user-entered work; do not infer minutes/tests or invent content.
   proposals.parse([{ op: "add", key: "0_0", subject: input.subject.trim(), topic: input.topic.trim(),
     tests: input.tests, duration: input.minutes }]);
   const days = Array.from({ length: p.weeksCount * 7 }, (_, day) => ({
     day, max: capacityOn(p, day, capacity),
-  })).filter(({ day, max }) => !p.blocked.includes(day) && validCapacity(max));
+  })).filter(({ day, max }) => day >= fromDay && !p.blocked.includes(day) && validCapacity(max));
   if (!days.length) throw Error("ابتدا ظرفیت روزهای مطالعه را مشخص کن.");
   days.sort((a,b) => loadDay(p,a.day)/a.max - loadDay(p,b.day)/b.max || a.day-b.day);
   for (const { day, max } of days) {
