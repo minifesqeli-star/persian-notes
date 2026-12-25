@@ -476,6 +476,8 @@ export function Landing() {
                   alt="ماسکات رسمی سمپا"
                   width="720"
                   height="460"
+                  fetchPriority="high"
+                  decoding="async"
                 />
                 <div className="sp-desk-halo">
                 <div className="sp-desk-frame" aria-label="نمای تعاملی پنل دانش‌آموز با داده نمونه">
@@ -1296,7 +1298,7 @@ export function Landing() {
                         <p>۵ روز پیوسته • رکورد روزانهٔ ۶۰ روز اخیر ۳۲۰ دقیقه</p>
                         <strong>به مسیرت ادامه بده</strong>
                       </div>
-                      <img src="/mentor.webp" alt="" aria-hidden="true" width="224" height="224" />
+                      <img src="/mentor.webp" alt="" aria-hidden="true" width="224" height="224" loading="lazy" decoding="async" />
                     </div>
                     <div className="sp-w-card" style={{ padding: 18, display: "grid", gap: 14 }}>
                       <div className="sp-w-heat">
@@ -1522,7 +1524,7 @@ export function Landing() {
         {/* ── Closing CTA with Mascot ── */}
         <div className="sp-container">
           <div className="sp-cta-wrap" data-reveal="">
-            <img className="sp-cta-mascot" src="/mascot.webp" alt="" aria-hidden="true" width="720" height="460" />
+            <img className="sp-cta-mascot" src="/mascot.webp" alt="" aria-hidden="true" width="720" height="460" loading="lazy" decoding="async" />
             <section className="sp-cta-band">
               <div>
                 <span className="sp-eyebrow sp-eyebrow-dark">
