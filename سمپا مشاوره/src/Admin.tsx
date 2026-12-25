@@ -450,7 +450,7 @@ function Console({
           );
         })}
       </div>
-      {tab !== 0 && tab !== 1 && tab !== 3 && <Office data={data} tab={tab} />}
+      {tab === 4 && <Office data={data} tab={tab} />}
       {tab === 3 ? (
         <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
           <FinanceHub
@@ -657,7 +657,7 @@ function Console({
             </>
           ) : (
             <>
-              <section className={"panel stack"+(tab===1?" adminStudents":"")}>
+              <section className={"panel stack"+(tab===1?" adminStudents":" adminCoaches")}>
                 <div className="row split">
                   <h2>
                     {tabs[tab]} • {fa(n)}
@@ -688,33 +688,13 @@ function Console({
                   <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={e=>{setRosterFilters(f=>({...f,grade:e.target.value}));more(20);}}><option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>{gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}</select>
                   <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={e=>{setRosterFilters(f=>({...f,billing:e.target.value}));more(20);}}><option value="">همهٔ وضعیت‌های پرداخت</option>{billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
                   <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={e=>{setRosterFilters(f=>({...f,registered:e.target.value}));more(20);}}><option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option></select>
-                </div></>:<div className="filters">
-                  <input
-                    type="search"
-                    aria-label="جست‌وجو"
-                    placeholder={"جست‌وجو در " + tabs[tab]}
-                    value={q}
-                    onChange={(e) => {
-                      search(e.target.value);
-                      more(20);
-                    }}
-                  />
-                  <select
-                    aria-label="فیلتر وضعیت"
-                    value={filter}
-                    onChange={(e) => {
-                      setFilter(e.target.value);
-                      more(20);
-                    }}
-                  >
-                    <option value="">همهٔ وضعیت‌ها</option>
-                    {filters.map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </select>
-                  <button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>
-                </div>}
-                <div className="adminRosterResult"><small role="status">{fa(n)} نتیجه</small>{tab===1&&rosterHasFilters&&<button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>}</div>
+                </div></>:<>
+                  <div className="adminQuickRoster adminCoachFilters" aria-label="وضعیت مشاوران">
+                    {([{label:"همه",value:"",count:coaches.length},{label:"فعال",value:"فعال",count:coaches.filter(c=>c.active).length},{label:"غیرفعال",value:"غیرفعال",count:coaches.filter(c=>!c.active).length},{label:"ظرفیت اسمی",value:"دارای ظرفیت اسمی",count:coaches.filter(c=>c.publicEligible===true&&free(c)>0).length}]).map(group=><button type="button" key={group.label} aria-label={group.value||"همه مشاوران"} aria-pressed={filter===group.value} onClick={()=>{setFilter(group.value);search("");more(20);}}><b>{fa(group.count)}</b><span>{group.label}</span></button>)}
+                  </div>
+                  <div className="adminCoachSearch"><input type="search" aria-label="جست‌وجو" placeholder="جست‌وجوی مشاور…" value={q} onChange={e=>{search(e.target.value);more(20);}}/></div>
+                </>}
+                <div className="adminRosterResult"><small role="status">{fa(n)} نتیجه</small>{(tab===1?rosterHasFilters:!!(q||filter))&&<button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>}</div>
                 {!n ? (
                   <p>با این ترکیب فیلترها موردی پیدا نشد؛ فیلترها را پاک یا تغییر بده.</p>
                 ) : (
@@ -723,21 +703,22 @@ function Console({
                       ? people(roster.slice(0, limit))
                       : staff.slice(0, limit).map((c) => (
                           <button
-                            className="record"
+                            className="record adminCoachRecord"
+                            aria-label={"ویرایش مشاور "+c.name}
                             key={c.uid}
                             onClick={() => edit({ kind: "coach", c })}
                           >
-                            <span>
+                            <span className="adminCoachIdentity">
                               <b>{c.name}</b>
-                              <small dir="ltr">{c.email}</small>
+                              <small dir="ltr" className="adminCoachEmail">{c.email}</small>
                             </span>
-                            <span>{c.bio}</span>
-                            <span>
-                              {fa(count(c))} از {fa(c.capacity)} دانش‌آموز
-                              <progress value={count(c)} max={c.capacity} />
+                            <span className="adminCoachBio">{c.bio}</span>
+                            <span className="adminCoachCapacity">
+                              <span>{Number.isFinite(c.capacity)&&c.capacity>0?fa(count(c))+" از "+fa(c.capacity)+" دانش‌آموز": "ظرفیت نامشخص"}</span>
+                              {Number.isFinite(c.capacity)&&c.capacity>0&&<progress aria-label={"ظرفیت ثبت‌شده "+c.name} value={Math.min(count(c),c.capacity)} max={c.capacity}/>}
                             </span>
-                            <span className={"chip " + (c.active ? "ok" : "")}>
-                              {c.active ? (c.publicEligible ? "فعال · قابل معرفی" : "فعال · نیازمند بررسی") : "غیرفعال"}
+                            <span className={"chip adminCoachState "+(c.active?(c.publicEligible?"ok":"warn"):"")}>
+                              {c.active?(c.publicEligible?"فعال · قابل معرفی":"فعال · نیازمند بررسی"):"غیرفعال"}
                             </span>
                             <PenIcon />
                           </button>
@@ -748,7 +729,7 @@ function Console({
                   <button onClick={() => more(limit + 20)}>نمایش بیشتر</button>
                 )}
               </section>
-              {tab===1&&<Office data={data} tab={tab}/>}
+              {(tab===1||tab===2)&&<Office data={data} tab={tab}/>}
             </>
           )}
         </>

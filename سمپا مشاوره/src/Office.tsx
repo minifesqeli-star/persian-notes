@@ -164,25 +164,14 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
     );
   if (tab === 2)
     return (
-      <details className="panel">
-        <summary>عملکرد مشاوران در ۳۰ روز و رضایت کلی</summary>
-        {data.coaches.map((c) => {
-          const r = info.reviews.find((x) => x._id === c.uid),
-            t = info.times[c.uid];
-          return (
-            <p key={c.uid}>
-              {c.name} •{" "}
-              {fa(info.plans.find((x) => x._id === c.uid)?.count || 0)} برنامه •
-              پاسخ اولیه{" "}
-              {t ? fa(Math.round(t.sum / t.n / 60000)) + " دقیقه" : "—"} •{" "}
-              {r
-                ? fa(Math.round(r.rating * 10) / 10) +
-                  " از ۵ با " +
-                  fa(r.votes) +
-                  " رأی"
-                : "بدون رأی"}
-            </p>
-          );
+      <details className="panel adminCoachPerformance">
+        <summary>عملکرد ۳۰ روزه و رضایت</summary>
+        {data.coaches.map(c=>{
+          const r=info.reviews.find(x=>x._id===c.uid),t=info.times[c.uid];
+          return <div key={c.uid} className="adminCoachPerformanceRow">
+            <strong>{c.name}</strong>
+            <dl><div><dt>برنامه</dt><dd>{fa(info.plans.find(x=>x._id===c.uid)?.count||0)}</dd></div><div><dt>پاسخ اولیه</dt><dd>{t&&t.n>0?fa(Math.round(t.sum/t.n/60000))+" دقیقه":"—"}</dd></div><div><dt>رضایت</dt><dd>{r&&r.votes>0?fa(Math.round(r.rating*10)/10)+" از ۵":"بدون رأی"}</dd>{r&&r.votes>0&&<small>{fa(r.votes)} رأی</small>}</div></dl>
+          </div>;
         })}
       </details>
     );
