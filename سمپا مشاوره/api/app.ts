@@ -1,4 +1,5 @@
 import { firstMonthPrice } from "./launchPricing";
+import { readPublicCoaches } from "../publicCoach";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
@@ -77,13 +78,22 @@ app.get("/api/health", health);
 app.use("/api/auth", auth);
 app.get(
   "/api/coaches",
-  handle(async (_, res) =>
-    res.json(
+  handle(async (_, res) => {
+    const candidates = readPublicCoaches(
       await db("coaches")
-        .find({ active: true }, { projection: { name: 1, bio: 1, uid: 1 } })
+        .find({ active: true }, { projection: { _id: 0, name: 1, bio: 1, uid: 1 } })
         .toArray(),
-    ),
-  ),
+    );
+    // An active coach record must also belong to a nonblocked ordinary account.
+    // Legacy records with no role retain the shared User model's user default.
+    const eligible = await User.find({
+      _id: { $in: candidates.map((coach) => coach.uid) },
+      blocked: { $ne: true },
+      $or: [{ role: "user" }, { role: { $exists: false } }],
+    }).select("_id").lean();
+    const allowed = new Set(eligible.map((account) => String(account._id)));
+    res.json(candidates.filter((coach) => allowed.has(coach.uid)));
+  }),
 );
 app.get(
   "/api/offers",
