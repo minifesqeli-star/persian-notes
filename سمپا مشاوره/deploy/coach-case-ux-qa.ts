@@ -143,7 +143,7 @@ try{
         const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")!;ctx.font=st.font;
         return {input:r.toJSON(),media:m.toJSON(),send:b.toJSON(),available:r.width-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight),required:ctx.measureText(input.placeholder).width};
       });
-      assert(geometry.available>=geometry.required-1,"Full placeholder fits coach composer");
+      assert(geometry.available>=geometry.required-1,"Full placeholder fits coach composer "+JSON.stringify(geometry));
       assert(Math.abs(geometry.input.y+geometry.input.height/2-geometry.media.y-geometry.media.height/2)<3&&Math.abs(geometry.input.y+geometry.input.height/2-geometry.send.y-geometry.send.height/2)<3);
       await chat.locator(".canned summary").click();
       await chat.locator(".canned button").first().click();assert((await chat.locator("#composer").inputValue()).length>0);await chat.locator("#composer").fill("");
