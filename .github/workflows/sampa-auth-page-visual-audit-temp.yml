@@ -33,22 +33,15 @@ jobs:
         run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Audit before and after from fixture-only origin
+      - name: Dark mode fixture audit
         working-directory: سمپا مشاوره
         env:
-          AUTH_COMPARE_BASE: b506887a42253273de5a1667cd810f5ed172a3c5
           AUTH_CAPTURE_DIR: ${{ runner.temp }}/auth-preview
-        run: node deploy/auth-ux.browser.cjs
-      - name: Existing visual QA suite
-        if: always()
-        working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist
+        run: node deploy/auth-dark-ux.qa.cjs
       - name: Upload rendered screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: auth-page-before-after
-          path: |
-            ${{ runner.temp }}/auth-preview/*.png
-            سمپا مشاوره/build/visual-qa/
+          name: auth-dark-mode
+          path: ${{ runner.temp }}/auth-preview/*.png
           if-no-files-found: warn
