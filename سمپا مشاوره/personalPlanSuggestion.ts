@@ -9,6 +9,7 @@ export const personalLimit = 5;
 const normalize=(x:string)=>x.trim().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c]+/g," ");
 const sig=(s:string,t:string)=>normalize(s)+"|"+normalize(t);
 const integer=(n:unknown,max:number):n is number=>typeof n==="number"&&Number.isInteger(n)&&n>=0&&n<=max;
+const exactTests=(s:string)=>/^\d+$/.test(s.replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).trim());
 export function historyWindow(p:Plan,now=today()){
  const fromDay=Math.max(0,serial(now)-serial(p.startDate));
  const anchor=Math.min(serial(now),serial(p.startDate)+Math.min(fromDay,p.weeksCount*7));
@@ -57,7 +58,7 @@ export function buildPersonalContext(p:Plan,profile:Student,history:Version[],re
    const {t,r,v}=row;if(!r||!validPriorReport(r)||existing.has(key))continue;
    const match=weak.find(s=>normalize(s.subject)===normalize(t.subject));
    const date=when(v.plan.startDate,t.day).caption;
-   if(!integer(r.minutes,1440)||!integer(r.tests,500)||!integer(t.tests,500)){
+   if(!integer(r.minutes,1440)||!integer(r.tests,500)||!integer(t.tests,500)||(!exactTests(t.testCount)&&(t.tests>0||v.plan.categories.some(c=>c.id===t.categoryId&&c.hasTest)))){
       missing.push({subject:t.subject,topic:t.topic,reason:"زمان یا تعداد تست گزارش معتبر نیست؛ با مشاور بررسی شود."});continue;
    }
    const source=date+" · برنامه و گزارش ثبت‌شده · "+(r.done?"انجام‌شده":"ناتمام");

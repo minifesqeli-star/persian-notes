@@ -2,6 +2,9 @@ import {createRoot} from "react-dom/client";
 import {useState} from "react";
 import {Assistant} from "../src/Assistant";
 import {blank,cell} from "../plan";
+import type {Student,RecordData} from "../src/types";
+const profile:Student={student:"fixture-student",coach:"fixture-coach",name:"دانش‌آموز نمونه",grade:"دوازدهم",goal:"",level:"",availability:"",resources:"",preferred:""};
+const data:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[]};
 import "../src/style.css";
 import "./assistant-context-preview.css";
 const initial=blank("دانش‌آموز نمونه","دوازدهم","مشاور نمونه");initial.weeksCount=1;
@@ -13,7 +16,7 @@ function Preview(){
    <h2>برنامه نمونه</h2><p>ظرفیت: {capacity} دقیقه · تعداد پارت: {Object.keys(p.cells).length}</p>
    <div className="row"><button onClick={()=>setCapacity(120)}>تغییر ظرفیت نمونه</button><button onClick={()=>setP(v=>({...v,cells:{...v.cells,"6_0":cell.parse({subject:"فعالیت ثبت‌شده",duration:20,categoryId:"review_book"})}}))}>ویرایش نمونه برنامه</button></div>
   </div>
-  <div className="panel stack"><Assistant p={p} student="fixture-student" capacity={capacity} apply={setP}/></div>
+  <div className="panel stack"><Assistant p={p} student="fixture-student" capacity={capacity} apply={setP} profile={profile} data={data} base="study/fixture-student"/></div>
  </main>;
 }
 createRoot(document.getElementById("root")!).render(<Preview/>);
