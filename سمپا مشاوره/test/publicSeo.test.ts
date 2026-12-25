@@ -41,3 +41,24 @@ test("SEO gate rejects duplicate sitemap or offline inclusion", async () => {
     await assert.rejects(verifyPublicSeo(dir), /Offline page/);
   });
 });
+
+test("SEO gate catches broken internal links and missing in-page targets",async()=>{
+  await fixture(async(dir)=>{
+    await writeFile(join(dir,"index.html"),home().replace("</body>",'<a href="/missing.html">missing</a></body>'));
+    await assert.rejects(verifyPublicSeo(dir),/missing or non-indexed page/);
+    await writeFile(join(dir,"index.html"),home().replace("</body>",'<a href="#missing">missing</a></body>'));
+    await assert.rejects(verifyPublicSeo(dir),/Missing public fragment/);
+  });
+});
+test("SEO gate rejects an orphan indexed page and accepts it after adding an internal link",async()=>{
+  await fixture(async(dir)=>{
+    const guide=home(site+"/guide.html").replace('content="'+site+'/"','content="'+site+'/guide.html"')
+      .replace("<title>سمپا</title>","<title>راهنما</title>").replace('content="مشاوره"','content="راهنمای مطالعه"');
+    await writeFile(join(dir,"guide.html"),guide);
+    await writeFile(join(dir,"sitemap.xml"),`<urlset><url><loc>${site}/</loc></url><url><loc>${site}/guide.html</loc></url></urlset>`);
+    await writeFile(join(dir,"llms.txt"),`# Sampa\n- [Home](${site}/)\n- [Guide](${site}/guide.html)\n`);
+    await assert.rejects(verifyPublicSeo(dir),/Orphan indexed page/);
+    await writeFile(join(dir,"index.html"),home().replace("</body>",'<a href="/guide.html">راهنما</a></body>'));
+    assert.equal((await verifyPublicSeo(dir)).publicPages,2);
+  });
+});

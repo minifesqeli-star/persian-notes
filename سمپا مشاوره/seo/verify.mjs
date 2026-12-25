@@ -47,8 +47,11 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
   }
   assert.equal(mapped.get("index.html"), origin + "/", "Homepage canonical must use /");
 
+  const pageHtml = new Map();
+  const uniqueTitles = new Set(), uniqueDescriptions = new Set();
   for (const name of names) {
     const html = await readFile(resolve(root, name), "utf8");
+    pageHtml.set(name, html);
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? "";
     assert(head, `Missing head: ${name}`);
     const meta = tags(head, "meta");
@@ -65,6 +68,9 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
     const descriptions = meta.filter((m) => m.name === "description");
     assert.equal(descriptions.length, 1, `Expected one description: ${name}`);
     assert(descriptions[0].content?.trim(), `Empty description: ${name}`);
+    const description = descriptions[0].content.trim().replace(/\s+/g," ");
+    assert(!uniqueDescriptions.has(description), `Duplicate public description: ${name}`);
+    uniqueDescriptions.add(description);
     assert.equal((html.match(/<h1\b/gi) ?? []).length, 1, `Expected one H1: ${name}`);
     const rootHtml = tags(html, "html")[0];
     assert(rootHtml?.lang?.startsWith("fa") && rootHtml.dir === "rtl", `Expected Persian RTL: ${name}`);
@@ -73,6 +79,9 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
     assert.equal(og[0].content, mapped.get(name), `OG URL differs: ${name}`);
     const title = head.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim();
     assert(title, `Missing page title: ${name}`);
+    const normalizedTitle = htmlDecode(title).replace(/\s+/g," ");
+    assert(!uniqueTitles.has(normalizedTitle), `Duplicate public title: ${name}`);
+    uniqueTitles.add(normalizedTitle);
     let jsonLdCount = 0;
     for (const m of head.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
       if (attributes(m[1]).type !== "application/ld+json") continue;
@@ -83,6 +92,52 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
     }
     assert(jsonLdCount >= 1, `Missing JSON-LD: ${name}`);
   }
+  // Crawl links inside generated public HTML, not the live site. This enforces
+  // a reachable public page graph and catches broken page/fragment links.
+  const neighbors = new Map();
+  for (const [name, loc] of mapped) {
+    const html = pageHtml.get(name);
+    const links = tags(html, "a");
+    const outgoing = new Set();
+    for (const link of links) {
+      if (!link.href) continue;
+      const url = new URL(link.href, loc);
+      if (url.protocol === "mailto:" || url.protocol === "tel:") continue;
+      assert(["https:", "http:"].includes(url.protocol), `Unexpected public anchor protocol: ${name}`);
+      if (url.origin !== origin) continue;
+      const target = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
+      assert(!url.pathname.startsWith("/api/"), `Public anchor targets API: ${name}`);
+      const file = resolve(root, target);
+      assert(relative(root,file) && !relative(root,file).startsWith(".."+sep), `Invalid public link: ${name}`);
+      if (target.endsWith(".html")) {
+        assert(mapped.has(target), `Public page links to missing or non-indexed page: ${name} -> ${target}`);
+        outgoing.add(target);
+        if (url.hash) {
+          const hash = decodeURIComponent(url.hash.slice(1));
+          if (hash.startsWith("/")) {
+            assert(target === "index.html" && ["/login","/signup"].includes(hash), `Unknown app fragment: ${name}`);
+          } else {
+            const ids = [...pageHtml.get(target).matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)]
+              .map((m) => htmlDecode(m[1] ?? m[2]));
+            assert(ids.includes(hash), `Missing public fragment: ${name} -> ${target}#${hash}`);
+          }
+        }
+      } else {
+        const exists = await stat(file).then((s) => s.isFile()).catch(() => false);
+        assert(exists, `Missing public linked asset: ${name} -> ${target}`);
+      }
+    }
+    neighbors.set(name,outgoing);
+  }
+  const reachable = new Set(), queue = ["index.html"];
+  while (queue.length) {
+    const current = queue.pop();
+    if (reachable.has(current)) continue;
+    reachable.add(current);
+    for (const next of neighbors.get(current) || []) if (!reachable.has(next)) queue.push(next);
+  }
+  for (const name of mapped.keys()) assert(reachable.has(name), `Orphan indexed page: ${name}`);
+
   const robots = await readFile(resolve(root, "robots.txt"), "utf8");
   assert(robots.includes("Sitemap: " + origin + "/sitemap.xml"), "robots.txt missing canonical sitemap");
   assert(/^Disallow:\s*\/api\//m.test(robots), "robots.txt must exclude API crawling");
