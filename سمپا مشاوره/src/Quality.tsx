@@ -6,6 +6,7 @@ import { api, fa } from "./ui";
 import { metrics } from "./Progress";
 import { RecordData, Student } from "./types";
 import type { Result } from "../academic";
+import { subjectQualityEvidence,subjectReportCoverage } from "../subjectQualityEvidence";
 export function Quality({
   p,
   data,
@@ -25,17 +26,15 @@ export function Quality({
     issues = warnings(p, s.dailyMinutes || 0, data.reports).filter(
       (w) => !ignored.includes(w.key + w.reason),
     );
-  const old = data.current ? sessions(data.current.plan) : [];
-  const actual = old.flatMap(
-    (t) => reportFor(data.reports, data.current!, t.key) ?? [],
-  );
+  const old = data.current ? sessions(data.current.plan).filter(t=>t.categoryId!=="rest") : [];
+  const actual = old.map(t=>({subject:t.subject,report:reportFor(data.reports,data.current!,t.key)}));
   const subjects = [
     ...new Set(
-      [...old, ...tasks, ...actual].map((t) => t.subject).filter(Boolean),
+      [...old, ...tasks.filter(t=>t.categoryId!=="rest")].map((t) => t.subject).filter(Boolean),
     ),
   ];
   const sum = (list: typeof tasks, subject: string) =>
-    list.reduce((a, t) => a + (t.subject === subject ? t.duration : 0), 0);
+    list.reduce((a, t) => a + (t.subject === subject && t.categoryId!=="rest" ? t.duration : 0), 0);
   return (
     <details open className="panel">
       <summary>
@@ -64,7 +63,7 @@ export function Quality({
       {!!ignored.length && (
         <button onClick={() => ignore([])}>نمایش همه</button>
       )}
-      <p>مقایسه به دقیقه · گزارش ثبت‌نشده با خط تیره مشخص شده</p>
+      <p>زمان گزارش‌شده فقط از فعالیت‌های دارای گزارش معتبر محاسبه می‌شود؛ پوشش ناقص در ستون گزارش مشخص است.</p>
       <div className="tableBox">
         <table>
           <thead>
@@ -75,23 +74,18 @@ export function Quality({
             </tr>
           </thead>
           <tbody>
-            {subjects.map((t) => (
-              <tr key={t}>
+            {subjects.map((t) => {
+              const evidence=subjectReportCoverage(actual.filter(r=>r.subject===t).map(r=>r.report));
+              return <tr key={t}>
                 <th>{t}</th>
                 <td>{fa(sum(old, t))}</td>
                 <td>
-                  {actual.some((r) => r.subject === t)
-                    ? fa(
-                        actual.reduce(
-                          (a, r) => a + (r.subject === t ? r.minutes : 0),
-                          0,
-                        ),
-                      )
-                    : "—"}
+                  {evidence.reported?fa(evidence.minutes):"—"}
+                  {evidence.total>0&&<small> · {fa(evidence.reported)} از {fa(evidence.total)} گزارش معتبر{!evidence.complete?" · پوشش ناقص":""}</small>}
                 </td>
                 <td>{fa(sum(tasks, t))}</td>
-              </tr>
-            ))}
+              </tr>;
+            })}
           </tbody>
         </table>
       </div>
@@ -125,11 +119,7 @@ export function Evidence({
   }, [s.student, attempt]);
   const rows = data.reports.filter((r) => r.subject === subject),
     review = s.subjects?.find((r) => r.subject === subject);
-  const scores = (results || [])
-    .map((r) => r.rows.filter((q) => q.subject === subject))
-    .filter((r) => r.length)
-    .slice(0, 3);
-  const all = scores.flat();
+  const scores=subjectQualityEvidence(results||[],subject);
   const observed = metrics(data.reports);
   const summarize = (days: number) => {
     const count = observed.reported.slice(0, days).filter(Boolean).length;
@@ -162,26 +152,14 @@ export function Evidence({
         <p>دریافت کارنامه‌ها انجام نشد؛ این وضعیت به معنی نبود کارنامه نیست.</p>
         <button type="button" onClick={() => retry((n) => n + 1)}>تلاش دوباره</button>
       </div>}
-      {Array.isArray(results) && !all.length && <p>برای این درس نتیجهٔ سؤال‌به‌سؤال در کارنامه‌های دریافت‌شده ثبت نشده.</p>}
-      {!!all.length && (
-        <p>
-          درصد با نمره منفی در {fa(scores.length)} آزمون اخیر ·{" "}
-          {fa(
-            Math.round(
-              (100 *
-                (all.filter((r) => r.status === "درست").length -
-                  all.filter((r) => r.status === "غلط").length / 3)) /
-                all.length,
-            ),
-          )}
-          ٪ از {fa(all.length)} سؤال دارای داده · مباحث غلط یا نزده{" "}
-          {Array.from(
-            new Set(all.filter((r) => r.status !== "درست").map((r) => r.topic)),
-          )
-            .slice(0, 5)
-            .join("، ") || "ندارد"}
-        </p>
-      )}
+      {Array.isArray(results)&&!scores.length&&<p>کارنامه‌ای ثبت نشده است.</p>}
+      {scores.length>0&&<small>نتیجه هر آزمون جداگانه است؛ درصدها با توجه به تفاوت مباحث و سطح تجمیع نمی‌شوند.</small>}
+      {scores.map(score=><div key={score.id} className="stack">
+        <b>{score.title}</b>
+        {score.kind==="unavailable"?<small>اطلاعات سؤال‌به‌سؤال ناقص یا ناسازگار است؛ درصد محاسبه نمی‌شود.</small>
+          :score.kind==="not-in-exam"?<small>این درس در سؤال‌های ثبت‌شده آزمون وجود ندارد.</small>
+          :<p>{score.percent===null?"—":fa(score.percent)+"٪"} · {fa(score.total)} سؤال · {fa(score.wrong)} غلط و {fa(score.blank)} نزده{score.total<5?" · نمونه کم":""}{score.topics.length?" · مباحث قابل بررسی: "+score.topics.join("، "):""}</p>}
+      </div>)}
     </details>
   );
 }
