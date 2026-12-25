@@ -1,0 +1,45 @@
+name: Isolated auth page visual audit
+on:
+  push:
+    branches: [dot/qa-auth-page-audit-125]
+permissions:
+  contents: read
+jobs:
+  auth-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared app dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Install consulting app dependencies
+        working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - name: Compile actual consulting website
+        working-directory: سمپا مشاوره
+        run: npm run build
+      - name: Install browser test runner (temporary runner only)
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Audit before and after from fixture-only origin
+        working-directory: سمپا مشاوره
+        env:
+          AUTH_COMPARE_BASE: b506887a42253273de5a1667cd810f5ed172a3c5
+          AUTH_CAPTURE_DIR: ${{ runner.temp }}/auth-preview
+        run: node deploy/auth-ux.browser.cjs
+      - name: Upload rendered screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auth-page-before-after
+          path: ${{ runner.temp }}/auth-preview/*.png
+          if-no-files-found: warn
