@@ -32,7 +32,7 @@ async function verifyFields(page, selector, expected=true) {
     const rightEdge=r.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth);
     const leftEdge=r.left+parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth);
     const context=document.createElement('canvas').getContext('2d');
-    context.font=placeholder.font || style.font;
+    context.font=[placeholder.fontWeight||style.fontWeight,placeholder.fontSize||style.fontSize,placeholder.fontFamily||style.fontFamily].join(' ');
     return {id:input.id,text:input.placeholder,alignment:style.textAlign,placeholderAlignment:placeholder.textAlign,
       direction:style.direction,placeholderDirection:placeholder.direction,declaredDirection:input.getAttribute('dir'),
       rightClearance:rightIcon?rightIcon.getBoundingClientRect().left-rightEdge:null,
@@ -199,6 +199,7 @@ const snapshot = async (page,variant,width,stage) => {
     // Phone registration synthetic provider and email-without-verification fixtures.
     for (const variant of variants) for (const width of [390,1366]) for (const phoneEnabled of [true,false]) {
       const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+      if(variant.dark) await context.addInitScript(()=>{localStorage.setItem('consult.theme','dark');});
       const page=await context.newPage();
       const requests=[];
       try {
@@ -224,6 +225,7 @@ const snapshot = async (page,variant,width,stage) => {
         await page.goto('https://auth-fixture.test/#/signup');
         const field=page.locator(phoneEnabled?'#av-signup-phone':'#av-signup-email');
         await field.waitFor();
+        if(variant.dark){await page.evaluate(()=>document.documentElement.classList.add('dark'));assert.equal(await page.locator('html').evaluate(e=>e.classList.contains('dark')),true);}
         await page.waitForFunction(()=>!document.querySelector('.av-form button[type=submit]').disabled);
         assert.equal(await field.getAttribute('dir'),'ltr'); if(variant.label.startsWith('after'))await verifyFields(page,'.av-control input');
         await snapshot(page,variant.label,width,phoneEnabled?'10-phone-contact':'11-feature-off-contact');

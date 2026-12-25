@@ -2956,6 +2956,7 @@ header,
 }
 
 .auth-pane .auth-input input[dir="ltr"] { direction: ltr; text-align: right; }
+.auth-pane .auth-input input[dir="rtl"] { direction: rtl; text-align: right; }
 .auth-shell .auth-pane .auth-input input[dir="ltr"]::placeholder { direction: ltr; text-align: right; }
 
 /* React auth fallback uses the same tablet/mobile policy as the public shell. */
