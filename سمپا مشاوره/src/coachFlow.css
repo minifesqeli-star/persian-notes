@@ -831,3 +831,20 @@
   .desk .coachConversation .compose[data-compose-kind=message] form {padding:3px;}
   .desk .coachConversation .compose[data-compose-kind=message] #composer {font-size:.79rem;padding-inline:3px;}
 }
+/* Explicit grid areas avoid the canned-reply row consuming mobile composer space. */
+.desk .coachConversation .compose[data-compose-kind=message] form {
+  display:grid;grid-template-columns:minmax(0,1fr) auto 44px;
+  grid-template-areas:"quick quick quick" "message media send";
+  align-items:center;gap:4px;
+}
+.desk .coachConversation .compose[data-compose-kind=message] form > .composeTop {grid-area:quick;}
+.desk .coachConversation .compose[data-compose-kind=message] form > label:has(#composer) {grid-area:message;width:100%;min-width:0;}
+.desk .coachConversation .compose[data-compose-kind=message] form > .mediaTools {grid-area:media;justify-self:end;}
+.desk .coachConversation .compose[data-compose-kind=message] form > button.primary {grid-area:send;}
+.desk .coachConversation .compose[data-compose-kind=message] form:has(.voiceReview,.voiceRecorder,.attachmentDraft) {
+  grid-template-areas:"quick quick quick" "draft draft draft" "message media send";
+}
+.desk .coachConversation .compose[data-compose-kind=message] form > :is(.voiceReview,.voiceRecorder,.attachmentDraft) {grid-area:draft;}
+@media(max-width:760px) {
+  .desk .coachConversation .compose[data-compose-kind=message] form {gap:0;}
+}
