@@ -1,6 +1,8 @@
 name: Sampa native preview QA
 on:
   workflow_dispatch:
+  push:
+    branches: [dot/sampa-native-qa-once-102]
 permissions:
   contents: read
 concurrency:
@@ -13,12 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            target: android
           - os: windows-latest
             target: windows
-          - os: macos-latest
-            target: ios
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
