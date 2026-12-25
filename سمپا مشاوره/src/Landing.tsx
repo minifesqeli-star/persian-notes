@@ -476,7 +476,6 @@ export function Landing() {
                   alt="ماسکات رسمی سمپا"
                   width="720"
                   height="460"
-                  fetchPriority="high"
                   decoding="async"
                 />
                 <div className="sp-desk-halo">

@@ -287,6 +287,7 @@ export default function Desk() {
           <Theme />
           <Account
             name={user.name}
+            publicName={info.coach?.name}
             role={
               coach ? "مشاور" : user.role === "admin" ? "مدیر" : "دانش‌آموز"
             }
