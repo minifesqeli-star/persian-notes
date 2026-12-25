@@ -1,0 +1,27 @@
+
+/* Work forms, not directory: stable footer and one visible primary action. */
+.planDrawer .plannerMaturityPart {display:grid;gap:14px;min-width:0;}
+.planDrawer .plannerMaturityContext {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:0 0 10px;}
+.planDrawer .plannerMaturityContext > svg,.planDrawer .plannerMaturityLock > svg {width:23px;height:23px;color:var(--accent);flex:none;}
+.planDrawer .plannerMaturityContext > div,.planDrawer .plannerMaturityLock > div {display:grid;gap:2px;min-width:0;}
+.planDrawer .plannerMaturityContext small,.planDrawer .plannerMaturityLock small {color:var(--muted);font-size:.75rem;line-height:1.6;}
+.planDrawer .plannerMaturityContext strong {font-size:.94rem;}
+.planDrawer .plannerMaturityLock {display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;background:var(--soft);padding:9px;}
+.planDrawer .plannerMaturityLock > div {flex:1;min-width:100px;}
+.planDrawer .plannerMaturityLock button {min-height:44px;white-space:normal;font-size:.82rem;color:var(--accent);box-shadow:none;}
+.planDrawer .plannerMaturityForm form > button.primary {display:none;}
+.planDrawer .plannerMaturityInputs {display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0;}
+.planDrawer .plannerMaturityInputs :is(input:not([type=checkbox]),select,textarea) {min-height:44px;text-align:right;min-width:0;width:100%;}
+.planDrawer .plannerMaturityInputs input::placeholder,.planDrawer .plannerMaturityInputs textarea::placeholder {text-align:right;}
+.planDrawer .plannerMaturityInputs .partPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.planDrawer .plannerMaturityInputs :disabled {cursor:not-allowed;}
+.planDrawer .plannerMaturityPartActions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-top:1px solid var(--line);padding-block-start:9px;}
+.planDrawer .plannerMaturityPartActions button {min-width:0;min-height:44px;padding-inline:6px;font-size:.8rem;box-shadow:none;background:transparent;}
+.planDrawer .plannerMaturityPartActions button:disabled {opacity:.5;cursor:not-allowed;}
+.planDrawer .plannerMaturityPartActions .plannerMaturityDelete {color:var(--alert);}
+.planDrawer .plannerMaturityDelete svg {width:16px;height:16px;}
+.planDrawer .plannerMaturityFooter {display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-width:0;}
+.planDrawer .plannerMaturityFooter > span {flex:1;min-width:90px;color:var(--muted);font-size:.8rem;line-height:1.6;}
+.planDrawer .plannerMaturityFooter > button {min-height:46px;min-width:108px;background:var(--action);box-shadow:none;}
+.planDrawer .plannerMaturityFooter > button:disabled {cursor:not-allowed;}
+@media(max-width:359px){.planDrawer .plannerMaturityPartActions button{font-size:.74rem;padding-inline:3px}.planDrawer .plannerMaturityFooter > button{min-width:95px}}

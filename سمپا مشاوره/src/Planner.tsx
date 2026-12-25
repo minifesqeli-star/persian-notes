@@ -29,6 +29,7 @@ import { Goals, stamp } from "./Goals";
 import { newWeek, calendarWeeks, editedPlanStart, correctedPlanDay, hasDatedPlanContent, tasksFor } from "../plan";
 import "./plannerCalendar.css";
 import "./plannerInlineInteriors.css";
+import "./plannerMaturity.css";
 import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
@@ -423,14 +424,27 @@ export function Planner({
     .map((t) => t.trim())
     .filter(Boolean);
   const [helper, assist] = useState("");
+  const [partDirty, setPartDirty] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const partForm = useRef<HTMLDivElement>(null);
   const [parsed, fill] = useState<Cell>();
   useEffect(() => {
     if (!key) {
       fill(undefined);
       assist("");
+      setPartDirty(false);
     }
   }, [key]);
   const current = parsed || p.cells[key] || cell.parse({});
+  const partTargets = [...new Set([...selected,key])].filter(Boolean);
+  const partLocked = partTargets.some(id=>p.cells[id]?.locked);
+  const singleLocked = partTargets.length===1 && !!p.cells[key]?.locked;
+  const confirmPartDiscard = () => !partDirty || askUser("تغییرات ذخیره نشده","اگر ادامه دهید تغییرات این فرم حفظ نمی‌شوند.","ادامه بدون ذخیره");
+  async function previewPart(v: Cell) {
+    if(partLocked || !(await confirmPartDiscard()))return;
+    fill(v);setPartDirty(true);assist("");
+  }
+
   function apply(v?: Cell) {
     if (
       !change((x) => {
@@ -447,9 +461,11 @@ export function Planner({
           x.cells = scheduleReviews(x, s.dailyMinutes || 0).cells;
       })
     )
-      return;
+      return false;
+    setPartDirty(false);
     edit("");
     choose([]);
+    return true;
   }
   function copyDay(a: number, b: number, x: Plan) {
     p.parts.forEach((_, i) => {
@@ -1193,7 +1209,20 @@ export function Planner({
           }
           title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
           close={() => edit("")}
+          confirmDismiss={confirmPartDiscard}
+          footer={<div className="plannerMaturityFooter">
+            <span role="status">{partLocked?"قفل‌شده":partDirty?"تغییرات ذخیره نشده":"پیش‌نویس پارت"}</span>
+            <button type="button" className="primary" disabled={partLocked} onClick={()=>partForm.current?.querySelector("form")?.requestSubmit()}>ذخیره</button>
+          </div>}
         >
+          <div className="plannerMaturityPart" aria-label="ویرایش پارت">
+            <div className="plannerMaturityContext">
+              <ClockCircleIcon aria-hidden="true"/><div><small>زمان برنامه‌ریزی‌شده</small><strong dir="ltr">{localizedTime(times(p,+key.split("_")[0])[+key.split("_")[1]]?.range||"")}</strong></div>
+              <div><small>پارت انتخابی</small><strong>{fa(partTargets.length)}</strong></div>
+            </div>
+            {partLocked&&<div className="plannerMaturityLock" role="status"><LockKeyholeIcon aria-hidden="true"/><div><strong>پارت قفل‌شده</strong><small>برای ویرایش باید قفل باز شود.</small></div>
+              {singleLocked?<button type="button" onClick={async()=>{if(await askUser("باز کردن قفل پارت","این پارت پس از باز شدن قفل قابل ویرایش است.","باز کردن قفل"))change(x=>{x.cells[key]={...x.cells[key],locked:false}},true);}}>باز کردن قفل</button>:<button type="button" onClick={()=>choose([])}>لغو انتخاب گروهی</button>}
+            </div>}
           <div className="partHelpers">
             <div
               className="helperSwitch"
@@ -1204,6 +1233,7 @@ export function Planner({
                 <button
                   key={t}
                   aria-expanded={helper === t}
+                  disabled={partLocked&&t!=="عملکرد"}
                   onClick={() => assist(helper === t ? "" : t)}
                 >
                   {t}
@@ -1216,19 +1246,21 @@ export function Planner({
                 booksForStudent={books}
                 plan={p}
                 rows={data.reports}
-                apply={apply}
+                apply={previewPart}
               />
             )}
             {helper === "عملکرد" && (
               <Evidence s={s} data={data} subject={current.subject} />
             )}
             {helper === "ورود سریع" && (
-              <Quick books={books} subjects={subjects} fill={fill} />
+              <Quick books={books} subjects={subjects} fill={previewPart} />
             )}
           </div>
+          <div className="plannerMaturityForm" ref={partForm} onChangeCapture={()=>setPartDirty(true)}>
           <Form
             key={JSON.stringify(current)}
             save={async (v) => {
+              if(partLocked)throw Error("ابتدا قفل پارت را باز کن");
               const offsets = [
                 ...new Set(
                   latin(v.intervals || "")
@@ -1242,16 +1274,17 @@ export function Planner({
                 offsets.length > 8
               )
                 throw Error("حداکثر ۸ فاصله بین ۱ تا ۹۰ روز وارد کن");
-              apply(
+              if(!apply(
                 cell.parse({
                   ...current,
                   ...v,
                   offsets,
                   floating: !!v.floating,
                 }),
-              );
+              ))throw Error("تغییر ثبت نشد؛ اطلاعات پارت را بررسی کن.");
             }}
           >
+            <fieldset className="plannerMaturityInputs" disabled={partLocked}>
             <label>
               درس
               <input
@@ -1312,22 +1345,16 @@ export function Planner({
             </div>{" "}
             <details className="partDetails" open={key === timingKey}>
               <summary>جزئیات پارت، مرور و پیوند جزوه</summary>
-              <PartDetails current={current} books={books} />
-            </details>{" "}
+              <PartDetails current={current} books={books} onEdit={()=>setPartDirty(true)} />
+            </details>
+            </fieldset>
           </Form>
-          <div className="row">
-            <button
-              onClick={() => {
-                copy(current);
-                edit("");
-              }}
-            >
-              کپی
-            </button>
-            <button disabled={!clip} onClick={() => apply(clip)}>
-              چسباندن
-            </button>
-            <button onClick={() => apply()}>پاک کردن</button>
+          </div>
+          <div className="plannerMaturityPartActions" aria-label="عملیات پارت">
+            <button type="button" disabled={!p.cells[key]} onClick={()=>copy(p.cells[key])}>{clip===p.cells[key]?"کپی شد":"کپی"}</button>
+            <button type="button" disabled={!clip||partLocked} onClick={()=>clip&&void previewPart(clip)}>چسباندن</button>
+            <button type="button" className="plannerMaturityDelete" disabled={partLocked||!partTargets.some(id=>p.cells[id])} onClick={async()=>{if(await askUser("پاک کردن پارت","پارت‌های انتخاب‌شده از پیش‌نویس حذف می‌شوند.","پاک کردن"))apply();}}><TrashBinTrashIcon aria-hidden="true"/>پاک کردن</button>
+          </div>
           </div>
         </PlannerDrawer>
       )}
@@ -1342,6 +1369,7 @@ export function Planner({
             stamp(dates[day])
           }
           reference={reference}
+          pending={modal==="انتشار برنامه"&&publishing}
           back={panelStack.length ? back : undefined}
           close={() => open("")}
         >
@@ -1630,9 +1658,12 @@ export function Planner({
                       : undefined;
                     if (due && Date.parse(due) <= Date.now())
                       throw Error("زمان آینده را انتخاب کن");
-                    const outcome = await save("publish", v.reason, due);
-                    if (outcome.kind === "failed") throw Error("ثبت انتشار تأیید نشد؛ " + outcome.error.message);
-                    open("");
+                    setPublishing(true);
+                    try {
+                      const outcome = await save("publish", v.reason, due);
+                      if (outcome.kind === "failed") throw Error("ثبت انتشار تأیید نشد؛ " + outcome.error.message);
+                      open("");
+                    } finally {setPublishing(false);}
                   }}
                 >
                   <label>
@@ -2000,7 +2031,7 @@ export function Planner({
     </div>
   );
 }
-function PartDetails({ current, books }: { current: Cell; books: string[] }) {
+function PartDetails({ current, books, onEdit }: { current: Cell; books: string[]; onEdit:()=>void }) {
   const [offsets, setOffsets] = useState<number[]>(current.offsets || []);
   const reviewDays = Array.from(new Set([1, 3, 7, 14, 30, ...offsets])).sort(
     (a, b) => a - b,
@@ -2008,6 +2039,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
   const priorities = ["ضروری", "زیاد", "متوسط", "کم"];
   const difficulties = ["آسان", "متوسط", "سخت"];
   function toggle(n: number) {
+    onEdit();
     setOffsets((prev) =>
       prev.includes(n)
         ? prev.filter((v) => v !== n)

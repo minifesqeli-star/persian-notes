@@ -53,6 +53,7 @@ export function PlannerDrawer({
   pending = false,
   reference = false,
   compact = false,
+  confirmDismiss,
   children,
 }: {
   title: string;
@@ -63,6 +64,7 @@ export function PlannerDrawer({
   pending?: boolean;
   reference?: boolean;
   compact?: boolean;
+  confirmDismiss?: () => boolean | Promise<boolean>;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -156,9 +158,14 @@ export function PlannerDrawer({
         previous.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }, [title]);
-  function dismiss(action: () => void) {
+  const confirming = useRef(false);
+  async function dismiss(action: () => void) {
     const el = ref.current;
-    if (!el || leave.current || pending) return;
+    if (!el || leave.current || pending || confirming.current) return;
+    confirming.current=true;
+    try { if(confirmDismiss && !(await confirmDismiss()))return; }
+    finally {confirming.current=false;}
+    if(!el.isConnected)return;
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || !el.animate)
       return action();
     const position = getComputedStyle(el).transform;
