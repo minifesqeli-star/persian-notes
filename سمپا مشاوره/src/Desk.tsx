@@ -474,12 +474,20 @@ function Case(props: Props) {
     (e) => e.kind === "message" || e.kind === "analysis",
   );
   const homeState = studentHomeState(data);
+  const dayExtras = <>
+    {next && <button onClick={() => go("گفت‌وگو")}>جلسه بعدی • {stamp(next.date!)} • {next.body}</button>}
+    {latest && <button className="row split" onClick={() => go(latest.kind === "analysis" ? "آزمون" : "گفت‌وگو")}>
+      آخرین پیام • {latest.body.slice(0, 90)}<small>{stamp(latest.at)}</small>
+    </button>}
+    {!coach && <Countdown open={() => go("آزمون")} />}
+  </>;
   return (
     <div className="stack studyHome">
       <ReportDesk
         ctx={ctx}
         key={page + props.homeVisit}
         startOnReports={page === "گزارش‌ها"}
+        dayExtras={coach ? undefined : dayExtras}
         header={(openToday) => (
           <div className="band welcome studentCover">
             <div>
@@ -490,16 +498,14 @@ function Case(props: Props) {
                   </>
                 ) : (
                   <>
-                    سلام <bdi>{s.name}</bdi>!
+                    سلام <bdi title={s.name}>{s.name.trim().split(/\s+/)[0] || s.name}</bdi>!
                   </>
                 )}
               </h2>
               <p>
-                {s.grade} • {s.goal}
+                {[s.grade, s.goal].filter(Boolean).join(" • ")}
               </p>
-              {!coach && <p className="dayCaption" role="status">{homeState.status}
-                {"count" in homeState && homeState.count != null ? " · " + fa(homeState.done) + " از " + fa(homeState.count) : ""}
-              </p>}
+              {!coach && !("count" in homeState) && <p className="dayCaption" role="status">{homeState.status}</p>}
               <button onClick={() => coach || homeState.target === "plan" ? go("برنامه") : openToday()}>
                 {coach ? "طراحی برنامه" : homeState.action}
                 <AltArrowLeftIcon aria-hidden="true" />
@@ -563,21 +569,7 @@ function Case(props: Props) {
           <p>زمان آزاد • {s.availability}</p>
         </details>
       )}
-      {next && (
-        <button onClick={() => go("گفت‌وگو")}>
-          جلسه بعدی • {stamp(next.date!)} • {next.body}
-        </button>
-      )}
-      {latest && (
-        <button
-          className="row split"
-          onClick={() => go(latest.kind === "analysis" ? "آزمون" : "گفت‌وگو")}
-        >
-          آخرین پیام • {latest.body.slice(0, 90)}
-          <small>{stamp(latest.at)}</small>
-        </button>
-      )}
-      {!coach && <Countdown open={() => go("آزمون")} />}
+      {coach && dayExtras}
     </div>
   );
 }
@@ -599,15 +591,17 @@ function Highlights({
   const entries = [
     {
       label: "مطالعهٔ ثبت‌شدهٔ ۷ روز",
+      short: "مطالعهٔ ۷ روز",
       value:
         m.reportedWeek === 0 ? "—" : m.week >= 60
           ? fa(Math.floor(m.week / 60)) + " س " + fa(m.week % 60) + " د"
           : fa(m.week) + " دقیقه",
       icon: ClockCircleIcon,
     },
-    { label: "تداوم مطالعه", value: m.reportedWeek ? fa(m.streak) + " روز" : "—", icon: FireIcon },
+    { label: "تداوم مطالعه", short:"تداوم مطالعه", value: m.reportedWeek ? fa(m.streak) + " روز" : "—", icon: FireIcon },
     {
       label: "فعالیت‌های تکمیل‌شدهٔ برنامه",
+      short: "پیشرفت برنامه",
       value: total.length
         ? fa(done) + " از " + fa(total.length)
         : "—",
@@ -616,10 +610,11 @@ function Highlights({
   ];
   return (
     <div className="studyStats">
-      {entries.map(({ label, value, icon: Icon }, index) => (
+      {entries.map(({ label, short, value, icon: Icon }, index) => (
         <button
           key={label}
           onClick={() => openTab(index === 2 ? "follow" : "subjects")}
+          aria-label={label + " · " + value}
           title={index === 2 ? "پیگیری فعالیت‌ها" : "عملکرد مطالعه"}
         >
           <span className="symbol">
@@ -627,7 +622,7 @@ function Highlights({
           </span>
           <span>
             <b>{value}</b>
-            <small>{label}</small>
+            <small>{ctx.coach ? label : short}</small>
           </span>
           <AltArrowLeftIcon />
         </button>

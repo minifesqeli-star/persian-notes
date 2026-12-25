@@ -105,14 +105,14 @@
   transform: none;
   box-shadow: none;
 }
-.desk .homeTabs button:is(:hover, [aria-pressed="true"]) {
+.desk .homeTabs button:is(:hover, [aria-selected="true"]) {
   color: var(--accent);
   background: linear-gradient(
     transparent,
     color-mix(in srgb, var(--soft) 64%, transparent)
   );
 }
-.homeTabs button[aria-pressed="true"]::after {
+.homeTabs button[aria-selected="true"]::after {
   content: "";
   height: 3px;
   position: absolute;
@@ -855,4 +855,36 @@
     min-height: 220px;
     align-content: center;
   }
+}
+
+/* Student home: persistent tab controls, simpler metric strip, no repeated
+   hero or day-only notices inside the secondary report sections. */
+.studyHome .homeTabPanel { min-width:0; }
+.desk .studyHome .homeTabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:7px; }
+.desk .reportDesk--student .studyStats {
+  gap:0; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden;
+}
+.desk .reportDesk--student .studyStats button {
+  min-height:74px; gap:9px; margin:0; padding:12px 10px;
+  background:transparent; border:0; border-radius:0; box-shadow:none;
+}
+.desk .reportDesk--student .studyStats button + button { border-inline-start:1px solid var(--line); }
+.desk .reportDesk--student .studyStats button:hover { background:var(--soft); }
+.desk .reportDesk--student .studyStats button:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; }
+.desk .reportDesk--student .studyStats button > svg { flex:none; }
+.desk .reportDesk--student .flowReview { padding:10px 12px; border-radius:10px; }
+.desk .reportDesk--student .flowReview button {
+  min-height:44px; padding:6px 12px; background:transparent; color:var(--accent); box-shadow:none;
+}
+.desk .reportDesk--student .flowReview button:hover { background:var(--card); }
+@container study (width < 620px) {
+  .desk .reportDesk--student .studyStats button {
+    flex-direction:column; justify-content:center; padding:8px 3px; gap:4px;
+    min-height:80px;
+  }
+  .desk .reportDesk--student .studyStats .symbol { width:27px; height:27px; min-width:27px; border-radius:8px; }
+  .desk .reportDesk--student .studyStats .symbol svg { width:16px; height:16px; }
+  .desk .reportDesk--student .studyStats button > svg { display:none; }
+  .desk .reportDesk--student .studyStats b { font-size:.96rem; }
+  .desk .reportDesk--student .studyStats small { font-size:.72rem; line-height:1.55; }
 }
