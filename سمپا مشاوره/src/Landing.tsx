@@ -39,7 +39,7 @@ import AuthPage from "./AuthPage";
 import { useDisclosure } from "./Navigation";
 import { posts, faqs, paths, plans } from "./publicContent";
 import { CheckoutModal } from "./CheckoutModal";
-import { readPublicCoaches, type PublicCoach } from "../publicCoach";
+import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../publicCoach";
 import {
   beginPublicOffers,
   failPublicOffers,
@@ -1421,6 +1421,9 @@ export function Landing() {
                       {c.profile.rank && <small className="sp-coach-rank">رتبه {fa(c.profile.rank)} <span>· {c.profile.rankContext}</span></small>}
                       {c.profile.followUp && <small>{c.profile.followUp}</small>}
                     </div> : <p className="sp-coach-placeholder">درخواست مشاوره پس از بررسی ظرفیت نهایی می‌شود.</p>}
+                    {!loading && !unavailable && publicCoachProfileHref(c) && (
+                      <a className="sp-coach-profile-link" href={publicCoachProfileHref(c)} aria-label={"معرفی کامل "+c.name}>معرفی کامل مشاور <ArrowLeftIcon aria-hidden="true"/></a>
+                    )}
                     <button
                       type="button"
                       className="sp-btn sp-btn-secondary sp-btn-sm"

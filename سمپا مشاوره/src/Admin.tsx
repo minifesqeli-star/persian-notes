@@ -40,6 +40,7 @@ import { enrollmentSnapshot } from "../enrollmentSnapshot";
 import { repeatPositivePurchases } from "../serviceMilestoneSnapshot";
 import { normalizeAdminSection } from "../deskRoute";
 import { COACH_FIELDS } from "../coachPublicProfile";
+import { publicCoachProfileHref } from "../publicCoach";
 import { finishAdminWrite } from "../adminWriteOutcome";
 import { askUser } from "./Prompt";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
@@ -864,6 +865,7 @@ function Console({
               <div className="panel stack">
                 <h3>پروفایل عمومی مشاور</h3>
                 <small>{action.c.publicProfile?"پروفایل بازبینی‌شده در فهرست مشاوران فعال قابل نمایش است.":"جزئیات عمومی هنوز تأیید نشده است."} ثبت پروفایل به معنی تأیید ظرفیت فروش نیست.</small>
+                {action.c.publicEligible===true&&publicCoachProfileHref(action.c)&&<a className="btn" target="_blank" rel="noopener" href={publicCoachProfileHref(action.c)}>مشاهده پروفایل عمومی <ArrowLeftIcon aria-hidden="true"/></a>}
                 <Form label="ذخیرهٔ پروفایل عمومی" save={v=>save("coach-public-profile",{
                   uid:action.c!.uid,action:v.action,confirmed:!!v.confirmed,
                   draft:{fields:COACH_FIELDS.filter((_,i)=>!!v["field"+i]),education:v.education,rank:v.rank?+v.rank:undefined,rankContext:v.rankContext,followUp:v.followUp,photoPath:v.photoPath||undefined},

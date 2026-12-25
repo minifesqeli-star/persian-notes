@@ -3282,3 +3282,8 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
    makes the two closed neighbours look expanded when one article opens. */
 .sp-journal { align-items: start; }
 .sp-journal > .sp-article { align-self: start; }
+
+/* Reviewed public profiles are a separate, revalidated destination. */
+.sp-root .sp-coach-profile-link {display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;color:var(--sp-accent);font-size:.86rem;font-weight:700;cursor:pointer;text-decoration:none;border-block-start:1px solid var(--sp-line);padding-block:7px;}
+.sp-root .sp-coach-profile-link:hover {text-decoration:underline;text-underline-offset:4px;}
+.sp-root .sp-coach-profile-link svg {width:18px;height:18px;flex:none;}
