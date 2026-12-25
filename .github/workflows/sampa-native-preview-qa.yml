@@ -71,8 +71,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
           flutter analyze
           if ($LASTEXITCODE -ne 0) { throw 'Dart analysis failed' }
+          $env:SAMPA_CAPTURE = "1"
           flutter test
           if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed' }
+      - name: Retain actual native widget screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-native-ui-${{ matrix.target }}
+          path: ${{ runner.temp }}/sampa-native-fixture/build/sampa-native-preview/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build offline prototype (no signing/publishing)
         shell: pwsh
         run: |

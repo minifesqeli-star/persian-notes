@@ -1,17 +1,66 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sampa_consulting_native/app_contract.dart';
 import 'package:sampa_consulting_native/main.dart';
 
+AppContract fixture() => AppContract.fromJson(
+  jsonDecode(File('assets/contract-fixture.json').readAsStringSync()) as Map<String,dynamic>);
 void main() {
-  testWidgets('offline student prototype labels its fixture and navigates to notifications', (tester) async {
-    final raw=jsonDecode(File('assets/contract-fixture.json').readAsStringSync()) as Map<String,dynamic>;
-    await tester.pumpWidget(SampaNativeApp(contract:AppContract.fromJson(raw)));
+  testWidgets('offline student fixture navigates to notifications without real accounts', (tester) async {
+    await tester.pumpWidget(SampaNativeApp(contract:fixture()));
     await tester.pumpAndSettle();
     expect(find.text('پیش‌نمایش آفلاین توسعه • سرویس واقعی فعال نیست'), findsOneWidget);
-    await tester.tap(find.text('اعلان‌ها').last);
+    await tester.tap(find.byTooltip('اعلان‌ها'));
     await tester.pumpAndSettle();
     expect(find.text('اعلانی دریافت نشده است.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
+  for(final size in const [Size(320,720),Size(390,844),Size(1366,900)]){
+    testWidgets('website-aligned responsive fixture at '+size.width.toString(),(tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(()=>tester.binding.setSurfaceSize(null));
+      final capture=Platform.environment['SAMPA_CAPTURE']=='1';
+      if(capture) {
+        await tester.runAsync(() async {
+          final sahel=FontLoader('Sahel');
+          for(final asset in ['Sahel.ttf','Sahel-SemiBold.ttf','Sahel-Bold.ttf']){
+            sahel.addFont(rootBundle.load('assets/'+asset));
+          }
+          await sahel.load();
+          await (FontLoader('Hasti')..addFont(rootBundle.load('assets/Hasti-Heavy.ttf'))).load();
+        });
+      }
+      final key=GlobalKey();
+      await tester.pumpWidget(RepaintBoundary(key:key,child:SampaNativeApp(contract:fixture())));
+      await tester.pumpAndSettle();
+      expect(find.text('سلام دانش‌آموز!'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      Future<void> save(String name) async{
+        if(!capture) return;
+        await tester.runAsync(() async{
+          final image=await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio:1);
+          final data=await image.toByteData(format:ui.ImageByteFormat.png);
+          Directory('build/sampa-native-preview').createSync(recursive:true);
+          File('build/sampa-native-preview/'+size.width.toInt().toString()+'-'+name+'.png').writeAsBytesSync(data!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+      await save('home-light');
+      await tester.tap(find.text('برنامه').last);
+      await tester.pumpAndSettle();
+      expect(find.text('برنامهٔ مطالعه'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      await save('week-light');
+      await tester.tap(find.byTooltip('تغییر پوسته'));
+      await tester.pumpAndSettle();
+      expect(find.text('برنامهٔ مطالعه'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      await save('week-dark');
+    });
+  }
 }
