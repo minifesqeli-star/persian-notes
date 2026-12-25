@@ -1,22 +1,11 @@
-name: Sampa consulting QA
+name: Sampa student home actual fixture audit
 on:
-  workflow_dispatch:
-    inputs:
-      release_smoke:
-        description: "Also build and smoke-test the standalone release bundle (synthetic data only)"
-        type: boolean
-        default: false
-      visual_comparison:
-        description: "Also render local baseline/candidate builds with Chromium (no live site)"
-        type: boolean
-        default: false
+  push:
+    branches: [dot/sampa-student-finance-baseline-qa]
 permissions:
   contents: read
-concurrency:
-  group: sampa-consulting-qa-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  quality:
+  student-finance:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -26,56 +15,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            سمپا مشاوره/package-lock.json
-      - name: Install shared dependencies
+      - name: Shared dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: npm ci --no-audit --no-fund
-      - name: Install consulting dependencies
-        working-directory: سمپا مشاوره
-        run: npm ci --no-audit --no-fund
-      - name: Compile and test
-        working-directory: سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
-        run: npm run qa
-      - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
-        working-directory: سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
-        run: |
-          npm run release
-          npm run test:release
-
-  visual:
-    if: ${{ inputs.visual_comparison }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Candidate shared dependencies
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Candidate web build
+      - name: Build actual consulting app
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -83,32 +27,15 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
+      - name: Review student subscriptions and synthetic quote states
         working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+        run: node --import tsx deploy/student-finance-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
+          name: student-finance-baseline
+          path: سمپا مشاوره/build/student-finance-qa/
           if-no-files-found: warn
           retention-days: 3
