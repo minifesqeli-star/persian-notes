@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k \"tsx watch api/start.ts\" \"vite\"",
-    "build": "tsc --noEmit && vite build && node seo/prerender.mjs",
+    "build": "tsc --noEmit && node deploy/build-web.mjs",
     "test": "node deploy/run-tests.mjs all",
     "start": "tsx api/start.ts",
     "release": "npm run build && node deploy/release.mjs",
