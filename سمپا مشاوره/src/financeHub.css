@@ -870,3 +870,12 @@ dialog .finTools[data-view="coach"] .finLink {
 .finHub[data-view="coach"] .finIncome > summary > b {color:var(--accent);}
 .dark .finHub[data-view="coach"] .finIncome .finBreak {color:var(--accent);}
 @container finance (max-width:480px) {.desk .finHub[data-view="coach"] .finTop .finReload {min-width:44px;width:44px;}}
+
+/* Management finance: keep the original flat summary, authorized full distribution. */
+.desk .finHub[data-view="admin"] .finTop nav button {cursor:pointer;min-height:44px;}
+.desk .finHub[data-view="admin"] .finTop .finReload {min-width:44px;min-height:44px;cursor:pointer;}
+.finHub[data-view="admin"] .finFilters input {text-align:right;direction:rtl;}
+.finHub[data-view="admin"] .finFilters input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.finHub[data-view="admin"] :is(button,input,select,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.finHub[data-view="admin"] .finState {max-width:100%;white-space:normal;text-align:center;}
+@container finance (max-width:360px){.desk .finHub[data-view="admin"] .finTop nav button {font-size:.77rem;white-space:nowrap;min-width:0;padding-inline:1px;}.finHub[data-view="admin"] .finTop {gap:3px;padding-inline:9px;}}
