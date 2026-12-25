@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-student-profile-integration]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -110,5 +112,75 @@ jobs:
         with:
           name: sampa-visual-qa
           path: سمپا مشاوره/build/visual-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  student-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Review integrated student profile
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/student-profile-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-profile-integrated
+          path: سمپا مشاوره/build/student-profile-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  student-home:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Review integrated student home all tabs
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/student-home-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-home-integrated
+          path: سمپا مشاوره/build/student-home-qa/
           if-no-files-found: warn
           retention-days: 3
