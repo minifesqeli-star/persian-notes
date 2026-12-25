@@ -110,3 +110,13 @@ body.reading {
 .reading .examPercentTool [data-result]:not(:empty) { font-weight: 700; background: var(--soft); border-radius: 12px; padding: 8px 12px; }
 .reading .examPercentTool [data-error]:not([hidden]) { color: var(--alert); }
 @media (max-width: 420px) { .reading .examPercentFields { grid-template-columns: 1fr; } }
+
+.reading .planCompare {
+  max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px;
+}
+.reading .planCompare table { border-collapse: collapse; width: 100%; min-width: 620px; text-align: start; font-size: .9rem; }
+.reading .planCompare caption { padding: 10px 12px; text-align: start; color: var(--muted); }
+.reading .planCompare :is(th,td) { padding: 10px 12px; border-block-end: 1px solid var(--line); vertical-align: top; }
+.reading .planCompare th { background: var(--soft); }
+.reading .planCompare td { background: var(--card); }
+.reading .planCompare a { text-decoration: underline; }
