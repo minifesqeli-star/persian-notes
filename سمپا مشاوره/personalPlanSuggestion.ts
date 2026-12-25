@@ -33,7 +33,7 @@ export type PersonalMissing={subject:string;topic:string;reason:string;actionabl
 export type PersonalContext={candidates:PersonalEvidence[];missing:PersonalMissing[];covered:number;reported:number;unreported:number;unfinished:number;done:number;fromDay:number;plannedMinutes:number;actualMinutes:number;profileWeak:number;examMatches:number;examReview:number};
 type PriorTask=ReturnType<typeof tasksFor>[number];
 type Row={t:PriorTask;r:Report|undefined;v:Version;index:number};
-export function buildPersonalContext(p:Plan,profile:Student,history:Version[],reports:Report[],now=today(),exams:Result[]=[]):PersonalContext{
+export function buildPersonalContext(p:Plan,profile:Student,history:Version[],reports:Report[],now=today(),exams:Result[]=[],maxCandidates=personalLimit):PersonalContext{
  const {first,fromDay}=historyWindow(p,now);
  const rows:Row[]=[];let covered=0;
  for(let i=0;i<7;i++){
@@ -93,7 +93,7 @@ export function buildPersonalContext(p:Plan,profile:Student,history:Version[],re
       missing.push({subject:s.subject,topic:(s.weak||"").trim()||"نیاز به تعیین مبحث",reason:"نقطه ضعف پرونده ثبت شده، اما زمان یا فعالیت هم‌خوان گزارش نشده؛ مشاور باید حجم را تعیین کند.",actionable:!!(s.weak||"").trim(),source:"پروفایل دانش‌آموز · نقطه ضعف ثبت‌شده"});
  }
  const uniqueMissing=[...new Map(missing.map(x=>[sig(x.subject,x.topic),x])).values()];
- return {candidates:candidates.reverse().sort((a,b)=>a.priority-b.priority).slice(0,personalLimit),missing:uniqueMissing.slice(0,10),covered,reported,unreported,unfinished,done,fromDay,plannedMinutes,actualMinutes,profileWeak:weak.length,examMatches,examReview:examTopics.length};
+ return {candidates:candidates.reverse().sort((a,b)=>a.priority-b.priority).slice(0,Math.max(1,Math.min(30,maxCandidates))),missing:uniqueMissing.slice(0,10),covered,reported,unreported,unfinished,done,fromDay,plannedMinutes,actualMinutes,profileWeak:weak.length,examMatches,examReview:examTopics.length};
 }
 export function placePersonalContext(p:Plan,context:PersonalContext,capacity:number,weeklyHours?:number,strategy:"balanced"|"early"="balanced"){
  let draft=p;
