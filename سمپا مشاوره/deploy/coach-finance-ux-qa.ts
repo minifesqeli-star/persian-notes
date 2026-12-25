@@ -260,7 +260,7 @@ try {
           });
         };
         if (mode === "wallet" || chartOnly) await hub.locator(".scmMarket").waitFor();
-        if(mode==="readiness"){await hub.getByText(/خزانه هنوز راه‌اندازی نشده است/).waitFor();assert.match(await hub.locator(".scmNone").innerText(),/امتیاز فعالیت معادل سکه یا حقوق نیست/);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await hub.locator(".scmReadinessFacts strong").count(),1);assert.match(await hub.locator(".scmReadinessFacts").innerText(),/عرضه ثابت مدل/);}await shot("overview");await page.getByRole("button",{name:"پوستهٔ تیره"}).click();await shot("dark");assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);results.push({mode,name,width,mutations,errors,unknown});continue;}
+        if(mode==="readiness"){await hub.getByText(/خزانه هنوز راه‌اندازی نشده است/).waitFor();assert.match(await hub.locator(".scmNone").innerText(),/امتیاز فعالیت معادل سکه یا حقوق نیست/);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await hub.locator(".scmReadinessFacts strong").count(),1);assert.match(await hub.locator(".scmReadinessFacts").innerText(),/سقف عرضهٔ برنامه‌ریزی‌شده/);}await shot("overview");await page.getByRole("button",{name:"پوستهٔ تیره"}).click();await shot("dark");assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);results.push({mode,name,width,mutations,errors,unknown});continue;}
         await shot("overview");
         if (check) {
           assert.equal(await hub.getAttribute("data-view"), "coach");

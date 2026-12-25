@@ -11,7 +11,7 @@ import { api, digits, fa } from "./ui";
 import { Bridge } from "./Bridge";
 import { StudentServiceViews, type StudentServiceView } from "./StudentServiceViews";
 import { Student } from "./types";
-import { readPublicCoaches, type PublicCoach } from "../publicCoach";
+import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../publicCoach";
 import "./profile.css";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
@@ -439,6 +439,9 @@ export function Profile({
                 ))}
               </select>
             </label>
+            {coachState === "ready" && publicCoachProfileHref(coaches.find(c=>c.uid===data.preferred)) && (
+              <a className="profileCoachPublicLink" href={publicCoachProfileHref(coaches.find(c=>c.uid===data.preferred))} target="_blank" rel="noopener">معرفی کامل مشاور انتخاب‌شده <AltArrowLeftIcon aria-hidden="true"/></a>
+            )}
             {coachState === "loading" && <small role="status">دریافت فهرست مشاوران…</small>}
             {coachState === "error" && (
               <div role="alert" className="stack">

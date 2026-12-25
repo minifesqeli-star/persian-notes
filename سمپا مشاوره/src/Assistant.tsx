@@ -156,12 +156,12 @@ export function Assistant({
       <div className="assistantInput" hidden={reviewing}>
         <div className="assistantHeader">
           <StarsIcon aria-hidden="true" />
-          <div><h3>دستیار برنامهٔ شخصی</h3><span>موتور محلی · بدون ارسال داده</span></div>
+          <div><h3>دستیار برنامهٔ شخصی</h3><span>پیشنهاد محلی · بدون ارسال داده به سرویس بیرونی</span></div>
         </div>
         <ScopeChooser p={p} scope={scope} fromDay={prior.fromDay} onChange={setScope}/>
         <section className="assistantReady" aria-label="پیشنهاد آمادهٔ دستیار">
-          <div className="assistantReadyHead"><span className="assistantReadyMark"><StarsIcon aria-hidden="true"/></span><div><h4>{pending?"در حال آماده‌سازی":readyDraft?.items.length?"پیشنهاد آمادهٔ بازبینی":"پیشنهاد نیازمند تکمیل"}</h4><small>{pending?"پرونده و گزارش‌ها بررسی می‌شوند":readyDraft?.items.length?"پیش‌نویس محلی · هنوز ذخیره نشده":"بدون حدسِ زمان یا حجم"}</small></div></div>
-          {pending?<div role="status" className="assistantReadyPending"><i/><span>دریافت شواهد…</span></div>:known.length>0?<><div className="assistantReadyMetrics" aria-label="نتیجهٔ محلی"><div><strong>{fa(readyDraft?.items.length||0)}</strong><small>پارت قابل افزودن</small></div><div><strong>{fa(readyMinutes)}</strong><small>دقیقه برنامه</small></div><div><strong>{fa(readyDays)}</strong><small>روز دارای پیشنهاد</small></div></div>
+          <div className="assistantReadyHead"><span className="assistantReadyMark"><StarsIcon aria-hidden="true"/></span><div><h4>{pending?"در حال آماده‌سازی":readyDraft?.items.length?"پیشنهاد آمادهٔ بازبینی":"پیشنهاد نیازمند تکمیل"}</h4><small>{pending?"پرونده و گزارش‌ها بررسی می‌شوند":readyDraft?.items.length?"پیشنهاد آماده است · هنوز ذخیره نشده":"زمان و تعداد تمرین را مشخص کن"}</small></div></div>
+          {pending?<div role="status" className="assistantReadyPending"><i/><span>بررسی گزارش‌ها و کارنامه‌ها…</span></div>:known.length>0?<><div className="assistantReadyMetrics" aria-label="نتیجهٔ پیشنهادها"><div><strong>{fa(readyDraft?.items.length||0)}</strong><small>پارت قابل افزودن</small></div><div><strong>{fa(readyMinutes)}</strong><small>دقیقه برنامه</small></div><div><strong>{fa(readyDays)}</strong><small>روز دارای پیشنهاد</small></div></div>
             {!!readyDraft?.unplaced.length&&<small className="assistantReadyCaution">{fa(readyDraft.unplaced.length)} فعالیت در این محدوده جا نشد.</small>}
             {!!readyDraft?.remaining&&<small className="assistantHistoryNote">{fa(readyDraft.remaining)} گزینه برای محدوده‌ای دیگر باقی مانده.</small>}
             <div className="assistantFocusChips" role="group" aria-label="تمرکز پیشنهادی"><button type="button" aria-pressed={priorityMode==="evidence"} onClick={()=>setPriorityMode("evidence")}><StarsIcon aria-hidden="true"/>شواهد</button>{catchupCount>0&&<button type="button" aria-pressed={priorityMode==="catchup"} onClick={()=>setPriorityMode("catchup")}><ClockCircleIcon aria-hidden="true"/>جبران {fa(catchupCount)}</button>}{examCount>0&&<button type="button" aria-pressed={priorityMode==="exam"} onClick={()=>setPriorityMode("exam")}><Book2Icon aria-hidden="true"/>آزمون {fa(examCount)}</button>}</div>
@@ -232,7 +232,7 @@ export function Assistant({
         <div className="assistantReview">
           <div className="assistantHeader">
             <CheckCircleIcon aria-hidden="true"/>
-            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"اولویت مدل بیرونی · جایگذاری محلی"} · قبل از انتشار</span></div>
+            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"اولویت مدل بیرونی · تنظیم در پنل"} · قبل از انتشار</span></div>
           </div>
           {!stale && <>
             <div className="assistantReviewStats">
