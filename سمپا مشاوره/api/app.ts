@@ -1,5 +1,6 @@
 import { firstMonthPrice } from "./launchPricing";
 import { hasCompleteProfile } from "../studentLifecycle";
+import { describeCoachService } from "../coachServiceState";
 import { readPublicCoaches } from "../publicCoach";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
@@ -143,9 +144,39 @@ app.get(
       .find(coach ? { coach: uid } : { student: uid })
       .sort({ updated: -1 })
       .toArray();
+    // Batch current entitlement evidence for this coach's existing roster.
+    // Keep historical cases, but separate them from the active work queue.
+    const serviceCases = coach ? await (async () => {
+      const students = [...new Set(cases.map((record) => String(record.student)).filter((student) => /^[a-f0-9]{24}$/.test(student)))];
+      const now = new Date();
+      const [orders, linked, accounts] = await Promise.all([
+        db("orders").find({ student: { $in: students }, paid: true, until: { $gt: now } },
+          { projection: { _id: 0, student: 1, tier: 1 } }).toArray(),
+        enabled() ? db("links").find({ uid: { $in: students }, until: { $gt: now } },
+          { projection: { _id: 0, uid: 1 } }).toArray() : Promise.resolve([]),
+        User.find({ _id: { $in: students } }).select("_id blocked").lean(),
+      ]);
+      const byAccount = new Map(accounts.map((account) => [String(account._id), account]));
+      const tiersByStudent = new Map<string, unknown[]>();
+      for (const order of orders) {
+        const student = String(order.student);
+        if (!tiersByStudent.has(student)) tiersByStudent.set(student, []);
+        tiersByStudent.get(student)!.push(order.tier);
+      }
+      const linkedStudents = new Set(linked.map((row) => String(row.uid)));
+      return cases.map((record) => {
+        const student = String(record.student);
+        const account = byAccount.get(student);
+        return { ...record, serviceState: describeCoachService({
+          closed: record.closed === true, accountPresent: !!account, accountBlocked: account?.blocked === true,
+          profileComplete: hasCompleteProfile({ grade: record.grade, goal: record.goal, consent: record.consent }),
+          currentTiers: tiersByStudent.get(student) || [], linkedEntitlement: linkedStudents.has(student),
+        }) };
+      });
+    })().catch(() => cases.map((record) => ({ ...record, serviceState: "review" as const }))) : cases;
     res.json({
       coach,
-      cases,
+      cases: serviceCases,
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });
   }),
