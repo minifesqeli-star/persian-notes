@@ -769,3 +769,6 @@
   .desk .studentConversation .compose form {padding:3px;}
   .desk .studentConversation .compose #composer {font-size:.79rem;padding-inline:3px;}
 }
+.desk .studentConversation .compose form {align-items:center;}
+.desk .studentConversation .compose form label:has(#composer) {display:block;margin:0;}
+.desk .studentConversation .compose #composer {display:block;margin:0;}
