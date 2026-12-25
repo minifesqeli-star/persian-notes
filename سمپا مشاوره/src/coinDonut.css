@@ -228,3 +228,26 @@
     font-size: 0.77rem;
   }
 }
+
+/* A flat visible coach overview; the admin disclosure stays intact. */
+.finHub[data-view="coach"] .scmCoachExpanded {
+  margin-inline: var(--fin-pad);
+  padding: 16px 0 12px;
+  border-block: 0;
+  border-bottom: 1px solid var(--line);
+}
+.finHub[data-view="coach"] .scmCoachExpanded > .finTitle {
+  margin-bottom: 8px;
+}
+.finHub[data-view="coach"] .scmCoachExpanded .scmShareEmpty {
+  margin: 6px 0 4px;
+  color: var(--muted);
+  font-size: .86rem;
+}
+@container finance (max-width: 360px) {
+  .finHub[data-view="coach"] .scmCoachExpanded .scmRing { width: min(190px, 100%); }
+  .finHub[data-view="coach"] .scmCoachExpanded .scmEntry {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(42px, auto);
+    min-width: 0;
+  }
+}
