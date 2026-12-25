@@ -120,7 +120,8 @@ try{
       await drawer.locator("summary").filter({hasText:"جزئیات پارت، مرور و پیوند جزوه"}).click();
       const review=drawer.locator(".reviewChips button").first();await review.click();assert.equal(await review.getAttribute("aria-pressed"),"true");
       if(current){assert.match(await drawer.locator(".reviewDays legend").innerText(),/روز پس از مطالعه/);assert.equal(await drawer.locator(".reviewDays > small").count(),0);}
-      assert.equal(await drawer.locator('[name="topic"]').inputValue(),"تست آموزشی نمونه");await snap("06-part-review-selected");await close();
+      assert.equal(await drawer.locator('[name="topic"]').inputValue(),"تست آموزشی نمونه");await snap("06-part-review-selected");
+       if(current){await page.keyboard.press("Escape");const confirm=page.getByRole("dialog",{name:"تغییرات ذخیره نشده"});await confirm.waitFor();await confirm.getByRole("button",{name:"ادامه بدون ذخیره",exact:true}).click();await drawer.waitFor({state:"detached"});await page.waitForTimeout(220);}else await close();
       drawer=await openTools();await drawer.locator('button[data-tool="دستیار برنامه‌ساز"]').click();await drawer.locator(".assistantHeader").waitFor();assert.match(await drawer.locator(".assistantHeader").innerText(),/محلی/);await snap("07-assistant");await close();
       if(width<=760){await planner.getByRole("button",{name:"گزینه‌های برنامه",exact:true}).click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await drawer.getByRole("button",{name:"پیش‌نمایش",exact:true}).click();}
       else await planner.getByRole("button",{name:"پیش‌نمایش",exact:true}).click();
