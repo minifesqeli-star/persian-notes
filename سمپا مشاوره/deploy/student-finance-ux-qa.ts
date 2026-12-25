@@ -60,7 +60,7 @@ try{
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
     const nav=page.getByRole("button",{name:"امور مالی",exact:true});
     const more=page.locator(".mobile-tabs").getByRole("button",{name:"بیشتر",exact:true});
-    if(await more.isVisible()&&!(await nav.first().isVisible()))await more.click();
+    if(width<=760){await more.waitFor();await more.click();}
     await nav.first().waitFor();await nav.first().click();
     const finance=page.locator(".moneyPage");await finance.waitFor();await page.evaluate(()=>document.fonts.ready);
     const dom=await finance.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
