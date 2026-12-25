@@ -1,0 +1,45 @@
+name: Isolated Saturday-first calendar regression
+on:
+  push:
+    branches: [dot/qa-saturday-calendar-147]
+permissions:
+  contents: read
+jobs:
+  calendar-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install candidate shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build and check calendar/plan units
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --import tsx --test test/calendarWeeks.test.ts test/plan.test.ts test/studio.test.ts test/coaching.test.ts test/plannerCapacityUnknown.test.ts test/goalEditing.test.ts test/studyTrack.test.ts
+      - name: Install isolated browser runner
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual coach planner calendar and legacy draft fixture
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/calendar-week-ux-qa.ts dist
+      - name: Upload real screen and geometry evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saturday-calendar-evidence
+          path: سمپا مشاوره/build/calendar-week-qa/
+          if-no-files-found: warn
