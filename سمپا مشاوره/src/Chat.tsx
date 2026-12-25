@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { api, token, fa } from "./ui";
 import { Activity, Context } from "./types";
+import { attachmentDraftError } from "../attachmentDraft";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
 });
@@ -81,6 +82,8 @@ export function Media({ ctx }: { ctx: Context }) {
   const acc = useRef(0);
   const elapsedRef = useRef(0);
   const [draft, preview] = useState<{ blob: Blob; seconds: number }>();
+  const [fileDraft, setFileDraft] = useState<File>();
+  const [fileError, setFileError] = useState("");
   const [phase, setPhase] = useState<"idle" | "recording" | "paused">("idle");
   const [elapsed, setElapsed] = useState(0);
   const [busy, wait] = useState(false);
@@ -322,7 +325,7 @@ export function Media({ ctx }: { ctx: Context }) {
       catch { markMediaStale(true); }
       return true;
     } catch (e) {
-      ctx.notify(e instanceof Error ? e.message : String(e));
+      ctx.notify((e instanceof Error ? e.message : String(e)) + " پیش از ارسال مجدد، وضعیت پیام را بررسی کن.");
       return false;
     } finally {
       sendingRef.current = false;
@@ -354,6 +357,11 @@ export function Media({ ctx }: { ctx: Context }) {
             if (await send(draft.blob)) preview(undefined);
           }}
         />
+      )}
+      {fileError && <p role="alert" className="attachmentDraftError">{fileError}</p>}
+      {fileDraft && (
+        <FilePreview file={fileDraft} busy={busy} cancel={() => setFileDraft(undefined)}
+          post={async () => { if (await send(fileDraft)) setFileDraft(undefined); }}/>
       )}
       {phase !== "idle" && (
         <section
@@ -414,12 +422,16 @@ export function Media({ ctx }: { ctx: Context }) {
             ارسال تصویر یا PDF، حداکثر ۵ مگابایت
           </span>
           <input
-            disabled={busy || phase !== "idle" || !!draft}
+            disabled={busy || phase !== "idle" || !!draft || !!fileDraft}
             type="file"
             accept="image/png,image/jpeg,application/pdf"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void send(f);
+              if (f) {
+                const error = attachmentDraftError(f);
+                setFileError(error || "");
+                if (!error) setFileDraft(f);
+              }
               e.target.value = "";
             }}
           />
@@ -429,7 +441,7 @@ export function Media({ ctx }: { ctx: Context }) {
             <button
               type="button"
               className="voiceButton"
-              disabled={busy || !!draft || phase === "paused"}
+              disabled={busy || !!draft || !!fileDraft || phase === "paused"}
               title={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
               aria-label={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
               aria-pressed={phase !== "idle"}
@@ -447,6 +459,29 @@ export function Media({ ctx }: { ctx: Context }) {
       </div>
     </>
   );
+}
+function FilePreview({ file, busy, cancel, post }: {
+  file: File; busy: boolean; cancel: () => void; post: () => Promise<void>;
+}) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!file.type.startsWith("image/")) return;
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  return <section className="attachmentDraft" aria-label="بررسی پیوست قبل از ارسال">
+    {url && <img src={url} alt="پیش‌نمایش تصویر انتخاب‌شده"/>}
+    <div className="attachmentDraftInfo">
+      <strong dir="auto">{file.name}</strong>
+      <small>{file.type === "application/pdf" ? "سند PDF" : "تصویر"} · {fa(Math.max(1, Math.ceil(file.size / 1024)))} کیلوبایت</small>
+      <small>تا تأیید شما فایل ارسال نمی‌شود.</small>
+    </div>
+    <div className="promptActions">
+      <button type="button" disabled={busy} onClick={cancel}>حذف</button>
+      <button type="button" className="primary" disabled={busy} onClick={() => void post()}>{busy ? "در حال ارسال…" : "ارسال پیوست"}</button>
+    </div>
+  </section>;
 }
 function VoicePreview({
   clip,
