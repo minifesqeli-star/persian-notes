@@ -1,12 +1,12 @@
 // Bind an accepted quote to the exact current cart and request generation.
 // Never use a previous server response after cart details or retry change.
 export type CheckoutQuote = {
-  tier: string; installments: number; amount: number; discount: number;
+  tier: string; installments: 1; amount: number; discount: number;
   days: number; firstMonth?: boolean; list?: number;
 };
-export type CheckoutInput = { tier: string; code: string; installments: number; attempt: number };
+export type CheckoutInput = { tier: string; code: string; attempt: number };
 export const checkoutKey = (input: CheckoutInput) =>
-  JSON.stringify([input.tier, input.code, input.installments, input.attempt]);
+  JSON.stringify([input.tier, input.code, input.attempt]);
 export function decodeCheckoutQuote(raw: unknown, input: CheckoutInput): CheckoutQuote {
   if (!raw || typeof raw !== "object") throw Error("مبلغ معتبر دریافت نشد.");
   const q = raw as Partial<CheckoutQuote>;
@@ -14,8 +14,8 @@ export function decodeCheckoutQuote(raw: unknown, input: CheckoutInput): Checkou
     typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max;
   if (
     !["base", "smart", "all"].includes(input.tier) || q.tier !== input.tier ||
-    q.installments !== input.installments || !integer(q.installments, 1, 3) ||
-    !integer(q.amount, 0, 1_000_000_000) || !integer(q.days, 1, 360) ||
+    q.installments !== 1 ||
+    !integer(q.amount, 0, 1_000_000_000) || !integer(q.days, 1, 366) ||
     !integer(q.discount, 0, 100) ||
     (q.firstMonth != null && typeof q.firstMonth !== "boolean") ||
     (q.firstMonth && !integer(q.list, 1, 1_000_000_000))

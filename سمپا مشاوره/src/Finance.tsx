@@ -13,7 +13,6 @@ export function Finance() {
     [selection, select] = useState<string>(
       () => sessionStorage.getItem("sampa.selectedOffer") || "",
     ),
-    [installments, setInstallments] = useState(1),
     [coupon, setCoupon] = useState(""),
     [acceptedKey, setAcceptedKey] = useState<string>(),
     [submitting, setSubmitting] = useState(false),
@@ -21,7 +20,7 @@ export function Finance() {
     [quoting, setQuoting] = useState(false),
     [quoteAttempt, retryQuote] = useState(0);
   const inFlight = useRef(false);
-  const input = { tier: selection, code: coupon, installments, attempt: quoteAttempt };
+  const input = { tier: selection, code: coupon, attempt: quoteAttempt };
   const key = checkoutKey(input);
   const quote = currentCheckoutQuote(snapshot, key);
   const accepted = !!quote && acceptedKey === key;
@@ -40,7 +39,7 @@ export function Finance() {
     const controller = new AbortController();
     setQuoting(true);
     const timer = window.setTimeout(() => {
-      api("billing/quote", { tier: selection, code: coupon, installments }, controller.signal)
+      api("billing/quote", { tier: selection, code: coupon }, controller.signal)
         .then((q) => {
           if (active) {
             setSnapshot({ key, quote: decodeCheckoutQuote(q, input) });
@@ -59,7 +58,7 @@ export function Finance() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [selection, coupon, installments, quoteAttempt]);
+  }, [selection, coupon, quoteAttempt]);
   if (!account)
     return error ? (
       <Feedback
@@ -119,7 +118,6 @@ export function Finance() {
               onClick={() => {
                 select(o.tier);
                 sessionStorage.setItem("sampa.selectedOffer", o.tier);
-                setInstallments(1);
                 setAcceptedKey(undefined);
                 fail("");
               }}
@@ -152,26 +150,9 @@ export function Finance() {
                 {tiers[offer.tier]}{" "}
                 · {fa(offer.days)} روز · {fa(offer.amount)} تومان
               </p>
-              <label>
-                دورهٔ پرداخت{" "}
-                <select
-                  value={installments}
-                  onChange={(e) => setInstallments(+e.target.value)}
-                >
-                  {[1, 2, 3]
-                    .filter((n) => offer.days % n === 0 && offer.amount >= n)
-                    .map((n) => (
-                      <option key={n} value={n}>
-                        {n === 1 ? "پرداخت کامل" : "پرداخت مرحله‌ای"} ·{" "}
-                        {fa(offer.days / n)} روز ·{" "}
-                        {fa(Math.ceil(offer.amount / n))} تومان
-                      </option>
-                    ))}
-                </select>
-              </label>
               <small>
-                هر پرداخت فقط همان دوره را فعال می‌کند. تخفیف در زمان ثبت سفارش
-                بررسی می‌شود.
+                هزینهٔ کامل دوره به‌صورت یکجا پرداخت می‌شود. مبلغ نهایی و تخفیف
+                در زمان ثبت سفارش بررسی می‌شوند.
               </small>
               <label>
                 کد تخفیف (اختیاری)
@@ -258,7 +239,6 @@ export function Finance() {
                       tier: offer.tier,
                       expectedAmount: quote!.amount,
                       code: coupon,
-                      installments,
                       acceptTerms: true,
                       termsVersion: "2026-12-21-v2",
                     });
@@ -272,7 +252,7 @@ export function Finance() {
                   }
                 }}
               >
-                {submitting ? "در حال انتقال…" : "تأیید و پرداخت"}
+                {submitting ? "در حال انتقال…" : "تأیید و پرداخت کامل"}
               </button>
             </section>
           );
