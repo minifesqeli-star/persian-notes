@@ -48,7 +48,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
   assert.equal(mapped.get("index.html"), origin + "/", "Homepage canonical must use /");
 
   const pageHtml = new Map();
-  const uniqueTitles = new Set(), uniqueDescriptions = new Set();
+  const uniqueTitles = new Set(), uniqueDescriptions = new Set(), uniqueHeadings = new Set();
   for (const name of names) {
     const html = await readFile(resolve(root, name), "utf8");
     pageHtml.set(name, html);
@@ -72,6 +72,9 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
     assert(!uniqueDescriptions.has(description), `Duplicate public description: ${name}`);
     uniqueDescriptions.add(description);
     assert.equal((html.match(/<h1\b/gi) ?? []).length, 1, `Expected one H1: ${name}`);
+    const heading = htmlDecode(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, " ").trim() ?? "").replace(/\s+/g," ");
+    assert(heading && !uniqueHeadings.has(heading), `Missing or duplicate public heading: ${name}`);
+    uniqueHeadings.add(heading);
     const rootHtml = tags(html, "html")[0];
     assert(rootHtml?.lang?.startsWith("fa") && rootHtml.dir === "rtl", `Expected Persian RTL: ${name}`);
     const og = meta.filter((m) => m.property === "og:url");
@@ -82,12 +85,32 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
     const normalizedTitle = htmlDecode(title).replace(/\s+/g," ");
     assert(!uniqueTitles.has(normalizedTitle), `Duplicate public title: ${name}`);
     uniqueTitles.add(normalizedTitle);
+    for (const [property, value] of [["og:title", normalizedTitle], ["og:description", description]]) {
+      const match = meta.filter(m => m.property === property);
+      assert.equal(match.length, 1, `Expected one ${property}: ${name}`);
+      assert.equal(match[0].content?.trim().replace(/\s+/g," "), value, `OG metadata differs: ${name}`);
+    }
+    const image = meta.find(m=>m.property==="og:image")?.content;
+    assert(image, `Missing OG image: ${name}`);
+    assert.equal(new URL(image).origin, origin, `OG image origin differs: ${name}`);
+    const imageFile=resolve(root, decodeURIComponent(new URL(image).pathname.slice(1)));
+    assert(relative(root,imageFile) && !relative(root,imageFile).startsWith(".."+sep), `Invalid OG image path: ${name}`);
+    assert((await stat(imageFile)).isFile(), `OG image missing: ${name}`);
     let jsonLdCount = 0;
     for (const m of head.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
       if (attributes(m[1]).type !== "application/ld+json") continue;
       const data = JSON.parse(m[2]);
       assert.equal(data["@context"], "https://schema.org", `Invalid schema context: ${name}`);
       assert(Array.isArray(data["@graph"]) && data["@graph"].length, `Empty structured data: ${name}`);
+      const page = data["@graph"].find(node => node && node["@id"] === mapped.get(name) + "#page");
+      assert(page && ["WebPage","AboutPage","CollectionPage","Article"].includes(page["@type"]), `Missing page schema: ${name}`);
+      assert.equal(page.url, mapped.get(name), `Schema URL differs: ${name}`);
+      assert.equal(page.inLanguage, "fa-IR", `Schema language differs: ${name}`);
+      assert(page.name && page.description, `Schema page metadata missing: ${name}`);
+      if (page["@type"] === "Article") {
+        assert.equal(page.mainEntityOfPage, mapped.get(name), `Article canonical differs: ${name}`);
+        assert(page.headline && page.author?.["@id"], `Article attribution missing: ${name}`);
+      }
       jsonLdCount++;
     }
     assert(jsonLdCount >= 1, `Missing JSON-LD: ${name}`);

@@ -15,6 +15,7 @@ const { home, logo, faqs, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
+import { buildSeoInventory } from "./inventory.mjs";
 import { configuredSupportContact } from "./support.mjs";
 const origin = "https://sampastudy.ir",
   brand = "سمپا مشاوره",
@@ -256,6 +257,7 @@ await writeFile(
     "\n",
 );
 
+await writeFile("build/seo-inventory.json", JSON.stringify({ scope: "generated HTML only; no Search Console verification", pages: buildSeoInventory([main, ...data], origin) }, null, 2));
 const { verifyPublicSeo } = await import("./verify.mjs");
 const seoCheck = await verifyPublicSeo("dist", origin);
 console.log(
