@@ -312,7 +312,7 @@ export function Roster({
                       )}
                     </span>
                     <small className="pupilMeta">
-                      <span>{studentDisplay(s).grade}</span><span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi>
+                      <span>{studentDisplay(s).grade}</span><span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span><span className="pupilMetaSeparator" aria-hidden="true">·</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi>
                     </small>
                     {flags.length>0&&<small className="pupilMobileFlag" title={flags.join(" · ")} aria-label={flags.join("، ")}>{flags[0]}{flags.length>1&&" +"+fa(flags.length-1)}</small>}
                   </span>

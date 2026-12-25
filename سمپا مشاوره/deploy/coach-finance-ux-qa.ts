@@ -226,6 +226,11 @@ try {
         await shot("overview");
         if (check) {
           assert.equal(await hub.getAttribute("data-view"), "coach");
+          const layout = await hub.locator(".finIncome").evaluate((el:HTMLElement)=>{const s=getComputedStyle(el),summary=el.querySelector("summary")!,b=summary.querySelector("b")!,r=summary.getBoundingClientRect(),v=b.getBoundingClientRect();return {background:s.backgroundColor,border:s.borderTopWidth,inside:v.left>=r.left-1&&v.right<=r.right+1};});
+          assert.equal(layout.border,"0px");assert.equal(layout.background,"rgba(0, 0, 0, 0)");assert.ok(layout.inside);
+          if(mode==="wallet"){const wallet=await hub.locator(".scmMarket").boundingBox(),income=await hub.locator(".finIncome").boundingBox();assert.ok(wallet.y<income.y,"Wallet placed before earnings");}
+          const pending=hub.locator(".finQueue");if(await pending.count()){assert.equal(await pending.evaluate((e:HTMLElement)=>getComputedStyle(e).borderRadius),"0px");}
+
           assert.equal(
             await hub.locator(".finIncome > summary b").innerText(),
             (mode === "empty" ? 0 : 410000).toLocaleString("fa-IR") + " تومان",
