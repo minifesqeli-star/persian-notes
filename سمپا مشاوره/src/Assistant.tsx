@@ -218,7 +218,7 @@ export function Assistant({
             {error && <p role="alert" className="assistantNotice">{error}</p>}
             {source!=="local"&&chosen.length>0&&<button type="button" onClick={()=>makeDraft(items.flatMap((t,i)=>chosen.includes(i)&&t.op==="add"&&personalEvidence[i]?[{...personalEvidence[i],task:{subject:t.subject,topic:t.topic,minutes:t.duration,tests:t.tests}}]:[]),"personal")}>بازچینی فعالیت‌های انتخاب‌شده</button>}
             {candidate && <Changes before={p} after={candidate}/>}
-            {comparison&&<details className="assistantLoadCompare"><summary>حجم قبل و بعد</summary>{comparison.weeks.map(x=><p key={x.week}>هفته {fa(x.week+1)} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}{comparison.days.map(x=><p key={x.day}>{when(p.startDate,x.day).caption} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}</details>
+            {comparison&&<details className="assistantLoadCompare"><summary>حجم قبل و بعد</summary>{comparison.weeks.map(x=><p key={x.week}>هفته {fa(x.week+1)} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}{comparison.days.map(x=><p key={x.day}>{when(p.startDate,x.day).caption} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}</details>}
             {candidate && <button className="primary assistantApply" type="button" onClick={()=>{
               if(candidate&&draftContextMatches(draftContext,currentContext.current)){apply(candidate);reset();}
             }}>اعمال {fa(chosen.length)} پیشنهاد در پیش‌نویس</button>}
