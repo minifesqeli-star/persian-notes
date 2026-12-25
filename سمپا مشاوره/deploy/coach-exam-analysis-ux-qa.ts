@@ -176,7 +176,8 @@ try{
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-unplaced.png"),animations:"disabled"});
       await drawer.getByRole("button",{name:"ویرایش فعالیت‌ها",exact:true}).click();
       
-      assert.equal(await drawer.locator('textarea[name="prompt"]').count(),scenario==="active"?1:0);
+      assert.match(await drawer.locator(".assistantExternalStatus").innerText(),/مدل بیرونی برای این پرونده فعال نیست/);
+      assert.equal(await drawer.locator('textarea[name="prompt"]').count(),0);
       await page.keyboard.press("Escape");if(await drawer.isVisible())await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
