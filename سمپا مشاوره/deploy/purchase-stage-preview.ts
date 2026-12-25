@@ -67,6 +67,14 @@ try{
      const shot=async(name:string)=>{
        await page.evaluate(()=>document.fonts.ready);
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,"Horizontal overflow "+device.name+" "+name);
+       const aligned=await page.evaluate(()=>{
+         const title=document.querySelector(".purchaseJourney > header h2"),desc=document.querySelector(".purchaseJourney > header p");
+         const top=document.querySelector(".qa-header"),content=document.querySelector(".qa-content");
+         if(!title||!desc||!top||!content)return false;
+         return desc.getBoundingClientRect().top>=title.getBoundingClientRect().bottom+2 &&
+           content.getBoundingClientRect().top>=top.getBoundingClientRect().bottom;
+       });
+       assert(aligned,"Stage header overlap "+device.name+" "+name);
        await page.screenshot({path:resolve(output,device.name+"-"+name+".png"),fullPage:true,animations:"disabled"});
      };
      await page.goto(origin+"/",{waitUntil:"load"});
