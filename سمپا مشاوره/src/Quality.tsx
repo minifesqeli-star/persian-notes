@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { warnings } from "../quality";
 import { Plan, sessions, when } from "../plan";
 import { api, fa } from "./ui";
+import { metrics } from "./Progress";
 import { RecordData, Student } from "./types";
 import type { Result } from "../academic";
 export function Quality({
@@ -106,32 +107,43 @@ export function Evidence({
   data: RecordData;
   subject: string;
 }) {
-  const [results, set] = useState<Result[]>([]);
+  const [loaded, set] = useState<{ student: string; results: Result[] | null }>();
+  const [attempt, retry] = useState(0);
+  const results = loaded?.student === s.student ? loaded.results : undefined;
   useEffect(() => {
-    api("exams/" + s.student)
-      .then((v) => set(v.results))
-      .catch(() => set([]));
-  }, [s.student]);
+    const stop = new AbortController();
+    const student = s.student;
+    set(undefined);
+    api("exams/" + student, undefined, stop.signal)
+      .then((v) => {
+        if (!stop.signal.aborted) set({ student, results: Array.isArray(v.results) ? v.results : null });
+      })
+      .catch(() => {
+        if (!stop.signal.aborted) set({ student, results: null });
+      });
+    return () => stop.abort();
+  }, [s.student, attempt]);
   const rows = data.reports.filter((r) => r.subject === subject),
     review = s.subjects?.find((r) => r.subject === subject);
-  const scores = results
+  const scores = (results || [])
     .map((r) => r.rows.filter((q) => q.subject === subject))
     .filter((r) => r.length)
     .slice(0, 3);
   const all = scores.flat();
-  const recent = (days: number) =>
-    data.reports
-      .filter((r) => Date.parse(r.at) > Date.now() - days * 86400000)
-      .reduce((a, r) => a + r.minutes, 0);
+  const observed = metrics(data.reports);
+  const summarize = (days: number) => {
+    const count = observed.reported.slice(0, days).filter(Boolean).length;
+    const total = observed.totals.slice(0, days).reduce((a, n) => a + n, 0);
+    return count ? fa(Math.round(total / count)) + " دقیقه (" + fa(count) + " روز دارای گزارش)" : "بدون گزارش";
+  };
   return (
     <details open>
       <summary>
         شواهد عملکرد {subject} · {fa(rows.length)} گزارش
       </summary>
       <p>
-        میانگین روزانه کل با احتساب روزهای بدون گزارش · ۷ روز{" "}
-        {fa(Math.round(recent(7) / 7))} و ۳۰ روز{" "}
-        {fa(Math.round(recent(30) / 30))} دقیقه
+        میانگین زمان ثبت‌شدهٔ کل، فقط روزهای دارای گزارش · ۷ روز:{" "}
+        {summarize(7)}؛ ۳۰ روز: {summarize(30)}
       </p>
       {review && (
         <p>
@@ -145,6 +157,12 @@ export function Evidence({
           {fa(rows.filter((r) => r.done).length)} تکمیل‌شده از {fa(rows.length)}
         </p>
       )}
+      {results === undefined && <p role="status">در حال دریافت کارنامه‌ها…</p>}
+      {results === null && <div role="alert">
+        <p>دریافت کارنامه‌ها انجام نشد؛ این وضعیت به معنی نبود کارنامه نیست.</p>
+        <button type="button" onClick={() => retry((n) => n + 1)}>تلاش دوباره</button>
+      </div>}
+      {Array.isArray(results) && !all.length && <p>برای این درس نتیجهٔ سؤال‌به‌سؤال در کارنامه‌های دریافت‌شده ثبت نشده.</p>}
       {!!all.length && (
         <p>
           درصد با نمره منفی در {fa(scores.length)} آزمون اخیر ·{" "}
@@ -156,7 +174,7 @@ export function Evidence({
                 all.length,
             ),
           )}
-          ٪ · مباحث غلط یا نزده{" "}
+          ٪ از {fa(all.length)} سؤال دارای داده · مباحث غلط یا نزده{" "}
           {Array.from(
             new Set(all.filter((r) => r.status !== "درست").map((r) => r.topic)),
           )
