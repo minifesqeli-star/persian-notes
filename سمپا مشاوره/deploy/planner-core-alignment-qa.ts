@@ -81,9 +81,9 @@ try{
       await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-"+stage+".png"),fullPage:true,animations:"allow"});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));};
     async function metricGeometry(root:any,selector:string){
       const values=await root.locator(selector).evaluateAll((items:HTMLElement[])=>items.map(item=>{
-        const box=(e:Element|null)=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
         const label=item.querySelector("dt span")||item.querySelector("small"),value=item.querySelector("dd")||item.querySelector("strong"),icon=item.querySelector("svg");
-        return {item:box(item),label:box(label),value:box(value),icon:box(icon),direction:value?.querySelector("bdi")?getComputedStyle(value.querySelector("bdi")!).direction:null,textAlign:value?getComputedStyle(value).textAlign:null,inner:value?.querySelector("bdi")?box(value.querySelector("bdi")):null};
+        const [itemBox,labelBox,valueBox,iconBox,innerBox]=[item,label,value,icon,value?.querySelector("bdi")].map(e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};});
+        return {item:itemBox,label:labelBox,value:valueBox,icon:iconBox,direction:value?.querySelector("bdi")?getComputedStyle(value.querySelector("bdi")!).direction:null,textAlign:value?getComputedStyle(value).textAlign:null,inner:innerBox};
       }));
       for(const v of values){assert.ok(v.item&&v.label&&v.value&&v.icon);for(const b of [v.label,v.value,v.icon]){assert.ok(b.x>=v.item.x-1&&b.right<=v.item.right+1&&b.y>=v.item.y-1&&b.bottom<=v.item.bottom+1,"metric containment "+JSON.stringify(v));}
         assert.ok(v.label.bottom<=v.value.y+1,"label overlaps value "+JSON.stringify(v));assert.ok(v.icon.right<=v.label.x+1||v.icon.x>=v.label.right-1||v.icon.bottom<=v.label.y+1,"icon/label overlap "+JSON.stringify(v));}
@@ -101,7 +101,7 @@ try{
     if(width<1120)await drawer.getByRole("button",{name:"نما و عملیات روز",exact:true}).click();
     await drawer.getByRole("button",{name:"عملیات روز",exact:true}).click();await snap("04-day-details");if(current)assert.equal((await metricGeometry(drawer,".plannerInlineDaySummary dl > div")).length,3);await close();
     await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.waitFor();await snap("05-publish");
-    if(current){const layout=await drawer.locator(".plannerPublishTarget").evaluate((e:HTMLElement)=>{const b=(s:string)=>{const r=e.querySelector(s)!.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};};return {icon:b("svg"),name:b("strong"),title:b(".plannerPublishIdentity small"),meta:b(".plannerPublishMeta")};});assert.ok(layout.icon.x>=layout.name.right+3&&layout.meta.y>=layout.name.bottom-1&&Math.abs(layout.title.right-layout.name.right)<=2,"publish icon/name grouping "+JSON.stringify(layout));}
+    if(current){const layout=await drawer.locator(".plannerPublishTarget").evaluate((e:HTMLElement)=>{const [icon,name,title,meta]=["svg","strong",".plannerPublishIdentity small",".plannerPublishMeta"].map(s=>{const r=e.querySelector(s)!.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,bottom:r.bottom};});return {icon,name,title,meta};});assert.ok(layout.icon.x>=layout.name.right+3&&layout.meta.y>=layout.name.bottom-1&&Math.abs(layout.title.right-layout.name.right)<=2,"publish icon/name grouping "+JSON.stringify(layout));}
     await close();
     assert.equal(mutations,0);assert.equal(modelCalls,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
     results.push({variant:v.label,name,scenario,geometry});console.log("PLANNER ALIGNMENT PASS",v.label,name,scenario);
