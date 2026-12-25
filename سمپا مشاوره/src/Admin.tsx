@@ -45,7 +45,6 @@ import { askUser } from "./Prompt";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
-import "./panelDensity.css";
 const tabs = [
   "نمای کلی",
   "دانش‌آموزان",

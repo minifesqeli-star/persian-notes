@@ -5,7 +5,6 @@ import type {Result} from "../academic";
 import {createExamPlanHandoff,type ExamPlanHandoff} from "../examPlanHandoff";
 import {buildExamReviewWorkspace,localExamDraft,reviewActionLabel,validateExamModelDraft,type ExamModelDraft,type ExamWorkspace} from "../examAnalysisWorkspace";
 import "./coachExamAnalysis.css";
-import "./panelDensity.css";
 type Choice={selected:boolean;note:string};
 type Draft={source:"local"|"model";data:ExamModelDraft};
 const reasonText={ "unsupported-rule":"قاعدهٔ نمره‌دهی پشتیبانی نمی‌شود.", "missing-rows":"جزئیات پاسخ‌ها در کارنامه موجود نیست.", "invalid-rows":"ردیف‌های کارنامه ناقص یا تکراری‌اند.", "inconsistent-score":"جمع پاسخ‌ها با درصد ثبت‌شده سازگار نیست." };

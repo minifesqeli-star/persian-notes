@@ -11,7 +11,6 @@ import {
   type Rate,
 } from "./marketModel";
 import "./scmMarket.css";
-import "./panelDensity.css";
 
 const clock = (date: number | string) =>
   new Date(date).toLocaleTimeString("fa-IR", {
