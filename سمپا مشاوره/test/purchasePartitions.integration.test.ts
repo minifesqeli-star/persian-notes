@@ -131,3 +131,22 @@ test("purchase stage HTTP refund review releases capacity only after synthetic v
   assert.equal((await student.read()).journey?.state,"refunded");
   assert.equal((await repository.read()).capacity.holds[0].status,"released");
 });
+test("synthetic approved quote and exact terms persist across store recreation without overwrite",async(t)=>{
+  const {createHash}=await import("node:crypto");
+  const {createPurchaseQuoteFixtureStore}=await import("../api/purchaseQuoteFixture");
+  const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
+  const client=new MongoClient(mongo.getUri());
+  t.after(async()=>{ await client.close(); await mongo.stop(); });
+  await client.connect();
+  const termsText="قرارداد مصنوعی تست";
+  const input=fixture("student-quote","order-quote");
+  const quote={...input.quote,termsDigest:createHash("sha256").update(termsText).digest("hex")};
+  const store=createPurchaseQuoteFixtureStore(client,"fixture-quote-archive");
+  await store.save(quote,termsText);
+  await store.save(quote,termsText);
+  const reopened=createPurchaseQuoteFixtureStore(client,"fixture-quote-archive");
+  assert.deepEqual(await reopened.readForStudent(quote.studentId,quote.id),{quote,termsText});
+  assert.equal(await reopened.readForStudent("other-fixture-student",quote.id),undefined);
+  await assert.rejects(reopened.save({...quote,termsVersion:"fixture-different-terms"},termsText),/QUOTE_SNAPSHOT_CONFLICT/);
+  assert.deepEqual(await reopened.readForStudent(quote.studentId,quote.id),{quote,termsText});
+});
