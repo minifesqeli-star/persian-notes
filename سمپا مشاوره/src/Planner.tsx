@@ -1109,7 +1109,7 @@ export function Planner({
                                       </small>}
                                       {(cat?.label||!!c.testCount)&&<small className="planCellFacts">
                                         {cat?.label&&<span>{cat.label}</span>}
-                                        {!!c.testCount&&<span>{fa(c.testCount)} تست</span>}
+                                        {!!c.testCount&&<span>{localizedTime(c.testCount)} تست</span>}
                                       </small>}
                                     </>
                                   ) : !preview ? (
