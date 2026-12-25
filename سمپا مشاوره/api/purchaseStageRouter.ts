@@ -23,6 +23,8 @@ const readableErrors:Record<string,string>={
   PROFILE_REQUIRED:"ابتدا پرونده تحصیلی را کامل کن.",
   SELECTED_COACH_UNAVAILABLE:"مشاور انتخابی در حال حاضر ظرفیت ندارد.",
   ASSIGNMENT_CONFLICT:"تغییر مشاور به پیگیری جداگانه نیاز دارد.",
+  ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی طبق سیاست مصوب است.",
+  REFUND_CONFLICT:"وضعیت درخواست استرداد نیازمند بررسی است.",
 };
 function errorResponse(res:Response,error:unknown) {
   if(error instanceof z.ZodError) return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات فرم را دوباره بررسی کن."});
@@ -55,6 +57,7 @@ export function createPurchaseStageRouter(service:StageService,resolveStudent:(r
   router.get("/state",handle(student=>student.read()));
   router.post("/checkout",handle((student,req)=>student.begin(start.parse(req.body))));
   router.post("/profile/complete",handle((student,req)=>student.completeProfile(profile.parse(req.body).orderId)));
+  router.post("/refund/request",handle((student,req)=>student.requestRefund(profile.parse(req.body).orderId)));
   router.post("/coach/select",handle((student,req)=>{const input=assignment.parse(req.body);return student.selectCoach(input.orderId,input.coachId);}));
   return router;
 }

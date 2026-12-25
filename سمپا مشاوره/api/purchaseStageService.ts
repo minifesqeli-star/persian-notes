@@ -1,4 +1,4 @@
-import { beginPurchase, completePurchaseProfile, activatePurchase, persistPurchaseTransition, confirmPurchase, failPurchase, type PurchaseRepositoryV2 } from "../purchaseAggregateV2";
+import { beginPurchase, completePurchaseProfile, activatePurchase, persistPurchaseTransition, confirmPurchase, failPurchase, requestPurchaseRefund, confirmPurchaseRefund, type PurchaseRepositoryV2 } from "../purchaseAggregateV2";
 import { readStudentPurchase } from "../purchaseReadModel";
 import type { OrderServiceV2, ServerQuote, VerifiedPaymentEvidence } from "../orderServiceV2";
 
@@ -9,13 +9,14 @@ type Outcome = {kind:"verified"; evidence:VerifiedPaymentEvidence} |
 type StageDependencies = {
   repository:PurchaseRepositoryV2;
   now:()=>number;
-  nextId:(kind:"order"|"hold"|"assignment"|"capacity")=>string;
+  nextId:(kind:"order"|"hold"|"assignment"|"capacity"|"refund")=>string;
   // All of these sources belong to the isolated server fixture. None may
   // be populated directly from the student's request body.
   quoteFor:(studentId:string,quoteId:string)=>Promise<ServerQuote|undefined>;
   eligibilityFor:(studentId:string,quote:ServerQuote)=>Promise<string|undefined>;
   profileFor:(studentId:string,order:OrderServiceV2)=>Promise<{studentId:string;revisionId:string;completedAt:number}|undefined>;
   verifiedOutcomeFor:(orderId:string)=>Promise<Outcome|undefined>;
+  verifiedRefundFor?:(orderId:string)=>Promise<{orderId:string;requestId:string;refundId:string;amountToman:number;confirmedAt:number}|undefined>;
 };
 function need(value:unknown,code:string):asserts value {if(!value)throw Error(code);}
 const validId=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0&&v.length<=160;
@@ -70,6 +71,19 @@ export function createPurchaseStageService(d:StageDependencies) {
           const next=await persistPurchaseTransition(d.repository,state.version,s=>completePurchaseProfile(s,order.id,evidence));
           return readStudentPurchase(next,studentId,time());
         },
+        // Synthetic cancellation/refund review only. Actual legal policy
+        // and provider activation remain outside this stage.
+        async requestRefund(orderId:string) {
+          testScope();
+          const {state,order}=await ownOrder(studentId,orderId);
+          const now=time();
+          if(order.payment.state==="refund-pending"||order.payment.state==="refunded")
+            return readStudentPurchase(state,studentId,now);
+          const next=await persistPurchaseTransition(d.repository,state.version,s=>requestPurchaseRefund(s,{
+            orderId:order.id,requestId:id("refund"),requestedAt:now,
+          }));
+          return readStudentPurchase(next,studentId,now);
+        },
         async selectCoach(orderId:string,coachId:string) {
           testScope();
           need(validId(coachId),"SELECTED_COACH_UNAVAILABLE");
@@ -90,6 +104,15 @@ export function createPurchaseStageService(d:StageDependencies) {
     },
     // Not exposed through the student interface. Only the server fixture's
     // independently supplied verified outcome may advance payment state.
+    async reconcileFixtureRefund(orderId:string) {
+      testScope();
+      const state=await d.repository.read();
+      const order=state.orders.find(o=>o.id===orderId);
+      need(order,"ORDER_NOT_FOUND");
+      const evidence=await d.verifiedRefundFor?.(orderId);
+      need(evidence&&evidence.orderId===orderId&&evidence.confirmedAt<=time(),"VERIFIED_REFUND_REQUIRED");
+      await persistPurchaseTransition(d.repository,state.version,s=>confirmPurchaseRefund(s,evidence));
+    },
     async reconcileFixtureOutcome(orderId:string) {
       testScope();
       const state=await d.repository.read();
