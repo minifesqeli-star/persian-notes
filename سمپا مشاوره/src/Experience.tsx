@@ -13,6 +13,8 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { useDisclosure } from "./Navigation";
 import { watchPhoneKeyboard } from "./phoneViewport";
+import { api, Field, Form } from "./ui";
+import { ticketReference } from "./ticketStatus";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -159,6 +161,7 @@ export function Account({
   switchPanel?: () => void;
 }) {
   const [view, set] = useState("");
+  const [dataRequestNotice, setDataRequestNotice] = useState("");
   const menu = useDisclosure(!!view, () => set(""));
   const [large, zoom] = useState(
     document.documentElement.classList.contains("readable"),
@@ -208,6 +211,23 @@ export function Account({
                 </button>
               </div>
             </>
+          ) : view === "درخواست اطلاعات من" ? (
+            <section className="stack" aria-label="درخواست اصلاح یا حذف اطلاعات">
+              <h3>اطلاعات من</h3>
+              <p>درخواست به مدیریت ثبت می‌شود، اما ثبت درخواست به معنی اصلاح یا حذف فوری اطلاعات نیست. رسیدگی طبق سیاست مصوب انجام می‌شود.</p>
+              <Form label="ثبت درخواست بررسی" save={async (v, form) => {
+                const result = await api("service/request", { kind:v.kind, reason:v.reason });
+                const reference = ticketReference(result?.reference);
+                setDataRequestNotice(reference ? "درخواست ثبت شد. شماره پیگیری: " + reference : "درخواست ثبت شد.");
+                form.reset();
+              }}>
+                <label>نوع درخواست<select name="kind"><option>اصلاح اطلاعات حساب</option><option>حذف اطلاعات</option></select></label>
+                <Field name="reason" label="توضیح کوتاه درخواست؛ رمز یا مدارک حساس نفرست" type="area" />
+              </Form>
+              {dataRequestNotice && <p role="status">{dataRequestNotice}</p>}
+              <a href="/about.html#direct-support" target="_blank" rel="noopener">پیگیری مستقل از پشتیبانی</a>
+              <button type="button" onClick={() => set("حساب و تنظیمات")}>بازگشت به تنظیمات</button>
+            </section>
           ) : (
             <>
               <div className="accountInfo">
@@ -267,6 +287,9 @@ export function Account({
               >
                 <ShieldCheckIcon /> حریم خصوصی
               </a>
+              <button type="button" onClick={() => { setDataRequestNotice(""); set("درخواست اطلاعات من"); }}>
+                <ShieldCheckIcon /> درخواست اصلاح یا حذف اطلاعات من
+              </button>
               <button className="signOut" onClick={() => set("خروج از حساب")}>
                 <LogoutIcon />
                 خروج از حساب

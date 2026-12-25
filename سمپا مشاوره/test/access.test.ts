@@ -46,6 +46,11 @@ test("registration, counselor assignment and isolation", async (t) => {
       active: true,
     })
     .expect(200);
+  // A synthetic registered account has a privacy-request path before purchase or profile creation.
+  const privacyRequest = (await student.post("service/request", { kind: "اصلاح اطلاعات حساب", reason: "درخواست آزمایشی" }).expect(200)).body;
+  assert.match(privacyRequest.reference, /^[a-f0-9]{24}$/);
+  const ownPrivacyRequests = (await student.get("service").expect(200)).body;
+  assert.ok(ownPrivacyRequests.some((row: { _id: string }) => row._id === privacyRequest.reference));
   const beforeProfile = (await manager.get("admin/overview").expect(200)).body;
   assert.deepEqual(
     beforeProfile.registeredAccounts.map((account: { student: string }) => account.student).sort(),
