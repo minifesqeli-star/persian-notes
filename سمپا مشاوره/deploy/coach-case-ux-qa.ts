@@ -111,6 +111,33 @@ try{
     await nav("گفت‌وگو","گفت‌وگو");
     const chat=page.locator(".conversation");await chat.waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
+    if(check&&process.env.COACH_CHAT_ASSERT==="1"){
+      const modes=chat.locator(".flowNav button");assert.equal(await modes.count(),5);
+      const positions=await modes.evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
+      assert(positions.every(x=>x.w>=44&&x.h>=44));
+      assert(Math.max(...positions.map(x=>x.w))-Math.min(...positions.map(x=>x.w))<2);
+      const geometry=await chat.locator(".compose form").evaluate((form:HTMLElement)=>{
+        const input=form.querySelector("textarea")!,media=form.querySelector(".mediaTools")!,send=form.querySelector("button.primary")!;
+        const r=input.getBoundingClientRect(),m=media.getBoundingClientRect(),b=send.getBoundingClientRect(),st=getComputedStyle(input);
+        const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")!;ctx.font=st.font;
+        return {input:r.toJSON(),media:m.toJSON(),send:b.toJSON(),available:r.width-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight),required:ctx.measureText(input.placeholder).width};
+      });
+      assert(geometry.available>=geometry.required-1,"Full placeholder fits coach composer");
+      assert(Math.abs(geometry.input.y+geometry.input.height/2-geometry.media.y-geometry.media.height/2)<3&&Math.abs(geometry.input.y+geometry.input.height/2-geometry.send.y-geometry.send.height/2)<3);
+      await chat.locator(".canned summary").click();
+      await chat.locator(".canned button").first().click();assert((await chat.locator("#composer").inputValue()).length>0);await chat.locator("#composer").fill("");
+      await modes.nth(1).click();await chat.locator("[data-compose-kind=meeting]").waitFor();
+      assert.equal(await chat.locator('input[type="datetime-local"]').count(),1);
+      const meetingButton=chat.getByRole("button",{name:"ثبت جلسه",exact:true});
+      const meetingRect=await meetingButton.boundingBox();assert(meetingRect&&meetingRect.width>=140&&meetingRect.height>=44);
+      if(scenario==="active")assert((await chat.locator(".bubbleMsg.meeting .chatTime").innerText()).length>8);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat-meeting.png"),fullPage:true,animations:"disabled"});
+      await modes.nth(4).click();await chat.locator("[data-compose-kind=private]").waitFor();
+      assert.match(await chat.locator(".flowHead").innerText(),/فقط برای مشاور/);
+      assert.equal(await chat.locator(".mediaTools").count(),0);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat-private.png"),fullPage:true,animations:"disabled"});
+      await modes.first().click();
+    }
     await nav("آزمون","آزمون");
     const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examStats").waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam.png"),fullPage:true,animations:"disabled"});

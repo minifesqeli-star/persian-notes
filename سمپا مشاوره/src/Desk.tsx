@@ -1105,7 +1105,7 @@ function Events(ctx: Context & { exam: boolean }) {
     find(false);
   };
   return (
-    <div className={exam ? "stack examsPage" + (!coach ? " examsPage--student" : "") : "coachFlow conversation" + (!coach ? " studentConversation" : "")}>
+    <div className={exam ? "stack examsPage" + (!coach ? " examsPage--student" : "") : "coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
       {!exam && (
         <>
           <div className="flowHead">
@@ -1114,12 +1114,8 @@ function Events(ctx: Context & { exam: boolean }) {
                 {(coach ? ctx.s.name : "مشاور").slice(0, 1)}
               </span>
               <div>
-                <h3>{coach ? ctx.s.name : "مشاور من"}</h3>
-                {coach && <small>
-                  {channel === "private"
-                    ? "فقط برای مشاور"
-                    : fa(filtered.length) + " مورد"}
-                </small>}
+                <h3 title={coach?ctx.s.name:undefined}>{coach ? ctx.s.name : "مشاور من"}</h3>
+                {coach && channel === "private" && <small>فقط برای مشاور</small>}
               </div>
             </div>
             <button
@@ -1139,7 +1135,7 @@ function Events(ctx: Context & { exam: boolean }) {
                 aria-pressed={id === channel}
                 onClick={() => changeChannel(id)}
               >
-                {t}
+                {coach && id==="private" ? <span aria-label="یادداشت خصوصی">خصوصی</span> : t}
               </button>
             ))}
           </nav>
@@ -1235,13 +1231,13 @@ function Events(ctx: Context & { exam: boolean }) {
             >
               <b>
                 {e.pinned ? "سنجاق‌شده · " : ""}
-                {!exam && !coach && e.kind === "message"
-                  ? e.author === ctx.s.student ? "من" : "مشاور"
-                  : !exam && !coach && e.kind === "meeting"
+                {!exam && e.kind === "message"
+                  ? coach ? (e.author === ctx.s.coach ? "من" : "دانش‌آموز") : (e.author === ctx.s.student ? "من" : "مشاور")
+                  : !exam && e.kind === "meeting"
                     ? "جلسهٔ ثبت‌شده"
                     : kinds[e.kind] + " • " + (e.author === ctx.s.student ? "دانش‌آموز" : "مشاور")}
               </b>{" "}
-              <small className="chatTime">{!exam&&!coach&&e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
+              <small className="chatTime">{!exam&&e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
               {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
               <p>{e.body}</p>
               {e.media && <Attachment e={e} ctx={ctx} />}
@@ -1314,6 +1310,7 @@ function Events(ctx: Context & { exam: boolean }) {
       {!(!coach && channel === "meeting") && (
         <article
           className={"panel compose " + (kind === "private" ? "private" : "")}
+          data-compose-kind={kind}
         >
           <Form
             key={kind}
