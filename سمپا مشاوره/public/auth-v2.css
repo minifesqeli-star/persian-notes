@@ -1115,3 +1115,28 @@ html.av-active #root {
   overflow-wrap: anywhere;
 }
 .av-verify-to bdi { color: var(--av-ink); font-weight: 700; }
+
+/* Auth interaction polish: consistent physical hit targets, no viewport zoom. */
+.av-shell .av-card { zoom: 1; }
+.av-shell .av-control input { cursor: text; }
+.av-shell .av-control input:disabled, .av-shell button:disabled { cursor: not-allowed; }
+.av-shell .av-control input::placeholder { color: var(--av-muted); }
+.av-shell .av-eye { width: 44px; height: 44px; left: 2px; }
+.av-shell .av-link-btn, .av-shell .av-switch button { min-height: 36px; padding-inline: 3px; border-radius: 6px; }
+.av-shell .av-otp-meta { flex-wrap: wrap; }
+.av-shell .av-reset-edit { align-self: flex-start; }
+.av-shell a:focus-visible { outline: 2px solid var(--av-accent-2); outline-offset: 3px; border-radius: 3px; }
+.av-shell .av-switch a, .av-shell .av-terms a { color: var(--av-accent); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .av-shell .av-control input:not(:disabled):not(:focus):not([aria-invalid="true"]):hover { border-color: var(--av-line-strong); }
+  .av-shell .av-otp input:not(:disabled):not(:focus):not(.invalid):hover { border-color: var(--av-line-strong); }
+}
+@media (max-width: 760px) {
+  .av-shell .av-pane, .av-shell .av-pane.av-reset-pane { padding-top: 28px; }
+  .av-shell .av-progress-row { margin-bottom: 20px; }
+  .av-shell .av-switch { margin-top: 12px; }
+  .av-shell .av-terms { font-size: 12px; margin-top: 10px; }
+  .av-shell .av-link-btn, .av-shell .av-switch button { min-height: 44px; }
+}
+
+.av-shell .av-contact-only { background: var(--av-field-bg); color: var(--av-muted); }

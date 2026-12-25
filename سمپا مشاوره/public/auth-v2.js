@@ -273,7 +273,7 @@
       (opts.type || "text") +
       '" value="' +
       esc(opts.value) +
-      '" placeholder="' +
+      '" name="' + esc(opts.key) + '" placeholder="' +
       esc(opts.placeholder || "") +
       '" autocomplete="' +
       (opts.autocomplete || "off") +
@@ -334,7 +334,7 @@
         '<input type="text" inputmode="numeric" autocomplete="' +
         (i === 0 ? "one-time-code" : "off") +
         '" maxlength="6" value="' +
-        esc(code.charAt(i) || "") +
+        esc((code.charAt(i) || "").trim()) +
         '" aria-label="رقم ' +
         faNum(i + 1) +
         '"' +
@@ -422,7 +422,7 @@
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-contact" novalidate>' +
       field +
-      spinnerBtn(features.loaded ? "دریافت کد تأیید" : "در حال بررسی روش ورود…", "کمی صبر کن…", s.busy || !features.loaded) +
+      spinnerBtn(features.loaded && !isPhone && features.emailVerification === "disabled" ? "ادامه" : features.loaded ? "دریافت کد تأیید" : "در حال بررسی روش ورود…", "کمی صبر کن…", s.busy || !features.loaded) +
       "</form>" +
       (features.loaded && features.emailVerification === "unavailable" && !features.phoneVerification
         ? '<p role="status">بررسی روش ثبت‌نام ناموفق بود.</p><button type="button" class="av-btn av-btn-outline" data-action="retry-features">تلاش مجدد</button>' : "") +
@@ -466,11 +466,11 @@
       '<h1 class="av-title av-title-gap">حسابت رو کامل کن</h1>' +
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-details" novalidate>' +
-      '<div class="av-verified"><span>' +
-      ICONS.check +
+      '<div class="av-verified' + ((isPhone ? s.phoneProof : s.emailProof) ? "" : " av-contact-only") + '"><span>' +
+      ((isPhone ? s.phoneProof : s.emailProof) ? ICONS.check : iconNameForMethod(s.method)) +
       "<span>" +
       (isPhone ? "شماره موبایل" : "ایمیل") +
-      ' تأیید شد: <bdi dir="ltr">' +
+      ((isPhone ? s.phoneProof : s.emailProof) ? ' تأیید شد: <bdi dir="ltr">' : ': <bdi dir="ltr">') +
       esc(target) +
       "</bdi></span></span>" +
       '<button type="button" class="av-link-btn" data-action="edit-contact">ویرایش</button>' +
@@ -579,7 +579,7 @@
       spinnerBtn("وارد شو", "در حال ورود…", l.busy) +
       "</form>" +
       switchSignupHtml() +
-      termsHtml()
+      '<p class="av-terms"><a href="/about.html#direct-support">راهنمای ورود و پشتیبانی</a></p>'
     );
   }
 
@@ -625,6 +625,7 @@
     } else if (stage === "code") {
       body =
         '<form class="av-form" data-form="reset-code" novalidate>' +
+        '<p class="av-verify-to"><bdi dir="ltr">' + esc(r.email.trim()) + '</bdi></p>' +
         otpHtml(r.code, r.codeError) +
         '<div class="av-otp-meta">' +
         resendButtonHtml(r.resendIn, r.busy) +
@@ -676,6 +677,7 @@
           ),
           errors: r.errors,
         }) +
+        '<button type="button" class="av-link-btn av-reset-edit" data-action="reset-edit-code">ویرایش کد بازیابی</button>' +
         spinnerBtn("ثبت رمز جدید", "در حال تغییر رمز…", r.busy) +
         "</form>" +
         '<p class="av-switch">' +
@@ -744,63 +746,61 @@
     );
     if (!inputs.length) return;
     function sync() {
-      scope.code = inputs
-        .map(function (inp) {
-          return onlyDigits(inp.value).charAt(0);
-        })
-        .join("");
+      scope.code = inputs.map(function (inp) {
+        return onlyDigits(inp.value).charAt(0) || " ";
+      }).join("").trimEnd();
+      scope.codeError = "";
+      inputs.forEach(function (x) {
+        x.classList.remove("invalid");
+        x.removeAttribute("aria-invalid");
+        x.removeAttribute("aria-describedby");
+      });
+      var err = rootEl.querySelector(".av-code-error");
+      if (err) err.remove();
     }
     function complete() {
-      if (scope.code.length === 6 && onComplete) onComplete();
+      if (/^\d{6}$/.test(scope.code) && onComplete) onComplete();
+    }
+    function fill(raw, idx) {
+      if (scope.busy) return;
+      raw = onlyDigits(raw);
+      if (!raw) return;
+      var start = raw.length >= 6 ? 0 : idx;
+      if (raw.length >= 6) inputs.forEach(function (inp) { inp.value = ""; });
+      raw.slice(0, 6-start).split("").forEach(function(d,k) { inputs[start+k].value=d; });
+      sync();
+      inputs[Math.min(start + raw.length, 5)].focus();
+      complete();
     }
     inputs.forEach(function (inp, idx) {
+      inp.addEventListener("paste", function(e) {
+        e.preventDefault();
+        fill(e.clipboardData.getData("text"), idx);
+      });
       inp.addEventListener("input", function () {
+        if (scope.busy) return;
         var raw = onlyDigits(inp.value);
-        if (raw.length > 1) {
-          inputs.forEach(function (x) {
-            x.value = "";
-          });
-          raw
-            .slice(0, 6)
-            .split("")
-            .forEach(function (d, k) {
-              if (inputs[k]) inputs[k].value = d;
-            });
-          sync();
-          var next = raw.length < 6 ? raw.length : 5;
-          if (inputs[raw.length]) inputs[raw.length].focus();
-          else inputs[5].focus();
-          complete();
-          return;
-        }
+        if (raw.length > 1) { fill(raw, idx); return; }
         inp.value = raw;
         sync();
-        inputs.forEach(function (x) {
-          x.classList.remove("invalid");
-          x.removeAttribute("aria-invalid");
-        });
-        var err = rootEl.querySelector(".av-code-error");
-        if (err) err.remove();
         if (raw && idx < 5) inputs[idx + 1].focus();
         complete();
       });
       inp.addEventListener("keydown", function (e) {
         if (e.key === "Backspace" && !inp.value && idx > 0) {
-          inputs[idx - 1].focus();
           inputs[idx - 1].value = "";
+          inputs[idx - 1].focus();
           sync();
           e.preventDefault();
-        } else if (e.key === "ArrowLeft" && idx < 5) {
+        } else if (e.key === "ArrowRight" && idx < 5) {
           inputs[idx + 1].focus();
           e.preventDefault();
-        } else if (e.key === "ArrowRight" && idx > 0) {
+        } else if (e.key === "ArrowLeft" && idx > 0) {
           inputs[idx - 1].focus();
           e.preventDefault();
         }
       });
-      inp.addEventListener("focus", function () {
-        inp.select();
-      });
+      inp.addEventListener("focus", function () { inp.select(); });
     });
   }
 
@@ -808,35 +808,8 @@
     if (!shell || !active) return;
     var card = shell.querySelector(".av-card");
     if (!card) return;
-    var wide = window.innerWidth > 1000;
-    var maxZoom =
-      S.route === "reset"
-        ? 1
-        : wide
-          ? window.innerHeight <= 700
-            ? 0.82
-            : 0.92
-          : 1;
-    var cur = parseFloat(getComputedStyle(card).zoom);
-    if (!cur || !isFinite(cur)) cur = 1;
-    var natural = card.getBoundingClientRect().height / cur;
-    if (!natural) return;
-    var top = shell.querySelector(".av-top");
-    var foot = shell.querySelector(".av-foot");
-    var main = shell.querySelector(".av-main");
-    var ms = main ? getComputedStyle(main) : null;
-    var pad = ms
-      ? (parseFloat(ms.paddingTop) || 0) + (parseFloat(ms.paddingBottom) || 0)
-      : 0;
-    var used =
-      (top ? top.getBoundingClientRect().height : 0) +
-      (foot ? foot.getBoundingClientRect().height : 0) +
-      pad;
-    var avail = shell.clientHeight - used - 2;
-    var z = Math.min(maxZoom, avail / natural);
-    if (!isFinite(z) || z <= 0) z = maxZoom;
-    z = Math.max(0.6, Math.min(maxZoom, z));
-    card.style.zoom = z.toFixed(4);
+    // Allow the shell to scroll instead of shrinking the user's text and touch targets.
+    card.style.zoom = "1";
   }
 
   function render(opts) {
@@ -849,6 +822,11 @@
       pane.parentNode.classList.toggle("av-reset-pane", S.route === "reset");
     }
     var form = pane.querySelector("form");
+    var scope = S[S.route];
+    if (form) form.setAttribute("aria-busy", scope.busy ? "true" : "false");
+    if (scope.busy) pane.querySelectorAll("input, button").forEach(function(control) {
+      control.disabled = true;
+    });
     if (S.route === "signup" && S.signup.stage === "verify") {
       var s = S.signup;
       bindOtp(pane, s, function () {
@@ -858,7 +836,7 @@
             active &&
             S.route === "signup" &&
             S.signup.stage === "verify" &&
-            S.signup.code.length === 6 &&
+            /^\d{6}$/.test(S.signup.code) &&
             !S.signup.busy
           ) {
             confirmSignupCode();
@@ -935,6 +913,7 @@
   function clearFieldError(input) {
     if (!input) return;
     input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
     var field = input.closest(".av-field");
     if (!field) return;
     var err = field.querySelector(".av-error");
@@ -955,7 +934,11 @@
       delete scope.errors[key];
       clearFieldError(input);
     }
-    if (scope.banner && scope.banner.tone === "error") scope.banner = null;
+    if (scope.banner && scope.banner.tone === "error") {
+      scope.banner = null;
+      var banner = pane.querySelector(".av-banner:not(.ok)");
+      if (banner) banner.remove();
+    }
     input.removeAttribute("aria-invalid");
   }
 
@@ -1061,11 +1044,27 @@
       });
       return;
     }
+    if (action === "reset-edit-code") {
+      e.preventDefault();
+      S.reset.stage = "code";
+      S.reset.password = "";
+      S.reset.confirm = "";
+      S.reset.showPw = false;
+      S.reset.showConfirm = false;
+      S.reset.errors = {};
+      S.reset.banner = null;
+      render({ otpFocus: true, scrollTop: true });
+      return;
+    }
     if (action === "reset-edit-email") {
       e.preventDefault();
       var rs = S.reset;
       rs.stage = "email";
       rs.code = "";
+      rs.password = "";
+      rs.confirm = "";
+      rs.showPw = false;
+      rs.showConfirm = false;
       rs.codeError = "";
       rs.resendIn = 0;
       rs.banner = null;
@@ -1138,6 +1137,7 @@
   function submitSignupContact() {
     var s = S.signup;
     if (s.busy || !features.loaded) return;
+    s.banner = null;
     var errs = {};
     if (s.method === "phone") {
       var cleanPhone = normalizePhone(s.phone);
@@ -1226,7 +1226,7 @@
     var s = S.signup;
     if (s.busy) return;
     var clean = onlyDigits(s.code);
-    if (clean.length !== 6) {
+    if (!/^\d{6}$/.test(s.code)) {
       s.codeError = "کد تأیید ۶ رقم است.";
       render({ otpFocus: true });
       return;
@@ -1407,7 +1407,7 @@
     var r = S.reset;
     if (r.busy) return;
     var clean = onlyDigits(r.code);
-    if (clean.length !== 6) {
+    if (!/^\d{6}$/.test(r.code)) {
       r.codeError = "کد بازیابی ۶ رقم است.";
       render({ otpFocus: true });
       return;

@@ -261,7 +261,8 @@ function CodeBoxes({
       dir="ltr"
       onPaste={(e) => {
         e.preventDefault();
-        fill(e.clipboardData.getData("text"), 0);
+        const index = refs.current.indexOf(e.target as HTMLInputElement);
+        fill(e.clipboardData.getData("text"), Math.max(index, 0));
       }}
     >
       {chars.map((char, index) => (
@@ -905,7 +906,7 @@ export default function AuthPage({
                       (item.id === "verify" && needsCode && step === "password") ||
                       (item.id === "password" &&
                         step !== "password" &&
-                        (!needsCode || Boolean(emailProof || phoneProof)));
+                        Boolean(emailProof || phoneProof));
                     const Icon = item.icon;
                     return (
                       <li key={item.id} className="auth-step">
