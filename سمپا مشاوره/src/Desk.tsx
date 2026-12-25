@@ -180,7 +180,8 @@ export default function Desk() {
       return () => clearTimeout(t);
     }
   }, [notice]);
-  const pulse = usePulse(user?.id, revision);
+  const pulseState = usePulse(user?.id, revision);
+  const pulse = pulseState.rows;
   async function logout() {
     try {
       if ("serviceWorker" in navigator)
@@ -277,8 +278,11 @@ export default function Desk() {
         </div>
         <div className="row">
           <Alerts
+            key={user.id}
             rows={pulse}
             coach={coach}
+            status={pulseState.status}
+            retry={pulseState.retry}
             visit={(id, p) => {
               select(id);
               go(p);
