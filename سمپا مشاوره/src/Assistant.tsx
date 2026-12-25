@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Suggestion, proposals, propose } from "../suggestions";
 import { Plan, when, sessions } from "../plan";
 import { Form, api, fa } from "./ui";
@@ -17,7 +17,16 @@ export function Assistant({
 }) {
   const [items, set] = useState<Suggestion[]>([]),
     [chosen, pick] = useState<number[]>([]),
-    [source, setSource] = useState<"local" | "external">("local");
+    [source, setSource] = useState<"local" | "external">("local"),
+    [externalAvailable, setExternalAvailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setExternalAvailable(false);
+    api("advisor/" + student + "/availability").then((data) => {
+      if (active) setExternalAvailable(data.available === true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [student]);
   const label = (k: string) => {
     const [d, i] = k.split("_").map(Number);
     return when(p.startDate, d).caption + " · پارت " + fa(i + 1);
@@ -56,6 +65,7 @@ export function Assistant({
       </Form>
       <details>
         <summary>پیشنهاد مدل بیرونی (در صورت فعال بودن)</summary>
+      {!externalAvailable ? <p role="status">مدل بیرونی برای این پرونده فعال نیست. پیشنهاد محلی در دسترس است.</p> : <>
       <p>
         با رضایت دانش‌آموز، درس، مبحث، زمان‌ها و عملکرد درسی برای تحلیل ارسال
         می‌شود. در متن نام و اطلاعات شخصی ننویس.
@@ -85,6 +95,7 @@ export function Assistant({
           />
         </label>
       </Form>
+      </>}
       </details>
       {items.map((t, i) => (
         <label key={i}>
