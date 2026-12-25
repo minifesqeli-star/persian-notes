@@ -111,7 +111,7 @@ try{
      await drawer.locator('select[name="mode"]').selectOption("full");
      await drawer.getByRole("button",{name:"پیش‌نمایش قالب"}).click();
      await drawer.getByRole("button",{name:"اعمال قالب"}).waitFor();
-     await shot("template-preview");await drawer.getByRole("button",{name:"انصراف",exact:true}).click();
+     await shot("template-preview");if(check){await drawer.locator('select[name="mode"]').selectOption("add");assert.equal(await drawer.getByRole("button",{name:"اعمال قالب"}).count(),0);await drawer.getByRole("button",{name:"پیش‌نمایش قالب"}).click();await drawer.getByRole("button",{name:"اعمال قالب"}).waitFor();}await drawer.getByRole("button",{name:"انصراف",exact:true}).click();
      await drawer.locator('input[name="title"]').fill("قالب آزمایشی");
      await drawer.getByRole("button",{name:"ذخیره در کتابخانه"}).click();
      await drawer.getByText("قالب ذخیره شد",{exact:true}).waitFor();
@@ -130,7 +130,7 @@ try{
     await drawer.getByRole("button",{name:"محاسبه و پیش‌نمایش"}).click();
     await drawer.getByRole("button",{name:"افزودن به پیش‌نویس"}).waitFor();
     if(check)assert.ok(await drawer.locator(".distributionTool .ptoolPreview .ptoolRow").count()>0);
-    await shot("distribution-preview");await drawer.locator('select[name="mode"]').selectOption("reverse");
+    await shot("distribution-preview");if(check){await drawer.getByRole("button",{name:"انصراف",exact:true}).click();assert.equal(await drawer.getByRole("button",{name:"افزودن به پیش‌نویس"}).count(),0);await drawer.locator(".ptoolMore summary").click();await drawer.locator('input[name="source"]').fill("منبع نمونه");await drawer.locator(".ptoolMore summary").click();}await drawer.locator('select[name="mode"]').selectOption("reverse");
     await drawer.locator('input[name="steps"]').first().waitFor();await shot("distribution-reverse");
     await close();
     // Review queue: real schedule evidence & empty disabled state.
@@ -143,7 +143,7 @@ try{
     await open("ویرایش گروهی");await drawer.locator('select[name="op"]').waitFor();
     if(check){assert.equal(await drawer.locator('select[name="op"] optgroup').count(),4);assert.equal(await drawer.locator('select[name="op"]').inputValue(),"find");}
     await drawer.locator('input[name="q"]').fill("نمونه");await drawer.locator('input[name="text"]').fill("نمونهٔ اصلاح‌شده");
-    await shot("batch");await drawer.getByRole("button",{name:"اعمال عملیات"}).click();await drawer.waitFor({state:"detached"});
+    await shot("batch");if(check){await drawer.getByRole("button",{name:"پیش‌نمایش عملیات"}).click();await drawer.getByRole("button",{name:"اعمال عملیات"}).waitFor();assert.equal(await drawer.locator(".ptoolBatchDelta").count(),scenario==="active"?2:5);await shot("batch-preview");await drawer.getByRole("button",{name:"انصراف",exact:true}).click();assert.equal(await drawer.getByRole("button",{name:"اعمال عملیات"}).count(),0);await drawer.getByRole("button",{name:"پیش‌نمایش عملیات"}).click();await drawer.getByRole("button",{name:"اعمال عملیات"}).waitFor();}await drawer.getByRole("button",{name:"اعمال عملیات"}).click();await drawer.waitFor({state:"detached"});
     // Day writer: actual capacity error, then a valid preview and local draft apply.
     await open("نوشتن گروهی روز");
     if(scenario==="empty"&&check){await drawer.getByText("برای این روز خانهٔ آزاد وجود ندارد.").waitFor();await shot("daywriter-empty");}
@@ -155,7 +155,7 @@ try{
       await area.fill("زیست مرور فصل ۲ تست ۱ تا ۱۰ ۳۰ دقیقه");await drawer.getByRole("button",{name:"بررسی سطرها"}).click();
       const apply=drawer.getByRole("button",{name:"ثبت یک‌جای پارت‌ها"});await apply.waitFor();
       if(check)assert.equal(await drawer.locator(".dayWriterTool .ptoolPreview .ptoolRow").count(),1);
-      await shot("daywriter-preview");await apply.click();await drawer.waitFor({state:"detached"});
+      await shot("daywriter-preview");if(check){await drawer.getByRole("button",{name:"انصراف",exact:true}).click();assert.equal(await apply.count(),0);await drawer.getByRole("button",{name:"بررسی سطرها"}).click();await apply.waitFor();}await apply.click();await drawer.waitFor({state:"detached"});
      }
     }
     await close();

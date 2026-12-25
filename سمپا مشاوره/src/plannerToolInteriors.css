@@ -262,3 +262,15 @@
   .ptool .ptoolFields:not(.ptoolFieldsThree) { grid-template-columns: 1fr; }
   .ptool .ptoolChoiceGrid { grid-template-columns: 1fr; }
 }
+
+/* Workflow-only disclosure and actual before/after changes. */
+.ptool .ptoolMore { border-block: 1px solid var(--line); padding-block: 6px; min-width:0; }
+.ptool .ptoolMore summary { display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:44px; color:var(--accent); font-size:.86rem; font-weight:700; cursor:pointer; list-style:none; }
+.ptool .ptoolMore summary::after { content:"+"; flex:none; font-size:1.2rem; }
+.ptool .ptoolMore[open] summary::after { content:"−"; }
+.ptool .ptoolMore summary small { color:var(--muted); font-size:.72rem; font-weight:400; }
+.ptool .ptoolMore[open] > label { margin-block:10px; }
+.ptool .ptoolBatchDelta { display:grid; gap:6px; padding-block:10px; border-block-end:1px solid var(--line); min-width:0; overflow-wrap:anywhere; }
+.ptool .ptoolBatchDelta small, .ptool .ptoolBatchDelta del { color:var(--muted); font-size:.82rem; }
+.ptool .ptoolBatchDelta b { color:var(--accent); font-size:.86rem; }
+.ptool .ptoolMore summary:focus-visible, .ptool .ptoolActions button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

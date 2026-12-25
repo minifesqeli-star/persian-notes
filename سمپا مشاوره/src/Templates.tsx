@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Plan, cell, schema, sessions } from "../plan";
 import { distribute } from "../scheduling";
 import { Form, api, fa } from "./ui";
@@ -23,6 +23,8 @@ export function Templates({
 } & StudioProps) {
   const [candidate, set] = useState<Plan>(),
     [msg, tell] = useState("");
+  const request = useRef(0);
+  const invalidate = () => { request.current++; set(undefined); };
   return (
     <section className="ptool templateTool">
       <section className="ptoolGroup" aria-label="ذخیره قالب">
@@ -115,10 +117,13 @@ export function Templates({
       <section className="ptoolGroup" aria-label="قالب‌های موجود">
         <div className="ptoolHead"><h3>قالب‌های موجود</h3><small>{fa(data.templates.length)} قالب</small></div>
       {data.templates.length ? (
-        <Form
+        <div onChange={invalidate}><Form
           label="پیش‌نمایش قالب"
           save={async (v) => {
+            const ticket = ++request.current;
+            set(undefined);
             const source = schema.parse(await api(base + "/template/" + v.id));
+            if (ticket !== request.current) return;
             if (v.mode === "full") {
               set({
                 ...source,
@@ -178,14 +183,15 @@ export function Templates({
             </select>
           </label>
           </div>
-        </Form>
+        </Form></div>
       ) : <p className="ptoolEmpty" role="status">هنوز قالبی ذخیره نشده است.</p>}
       </section>
       {candidate && (
         <section className="ptoolPreview" aria-label="پیش‌نمایش تغییرات قالب">
           <div className="ptoolHead"><h3>پیش‌نمایش تغییرات</h3><small>پیش از اعمال</small></div>
           <Changes before={p} after={candidate} />
-          <div className="ptoolActions"><button className="primary" type="button" onClick={() => apply(candidate)}>اعمال قالب</button><button className="ptoolSecondary" type="button" onClick={() => set(undefined)}>انصراف</button></div>
+          <p className="ptoolHint">پیش‌نمایش روی برنامهٔ جاری اعمال نشده است.</p>
+          <div className="ptoolActions"><button className="primary" type="button" onClick={() => apply(candidate)}>اعمال قالب</button><button className="ptoolSecondary" type="button" onClick={invalidate}>انصراف</button></div>
         </section>
       )}
     </section>
