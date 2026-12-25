@@ -1,5 +1,5 @@
 import { TaskPage } from "./Navigation";
-import { RefreshIcon, ClockCircleIcon } from "@solar-icons/react/bold-duotone";
+import { RefreshIcon, ClockCircleIcon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -205,6 +205,7 @@ function Console({
   const [tab, go] = useState<number>(() => normalizeAdminSection(history.state?.section)),
     [filter, setFilter] = useState(""),
     [rosterFilters, setRosterFilters] = useState(emptyRosterFilters),
+    [rosterFilterOpen,setRosterFilterOpen] = useState(false),
     [q, search] = useState(""),
     [action, edit] = useState<Action>(),
     [tier, plan] = useState<Tier>("base"),
@@ -302,6 +303,7 @@ function Console({
     search("");
     setFilter(i === 1 && coach.has(f) ? "" : f);
     setRosterFilters({...emptyRosterFilters,coach:i === 1 && coach.has(f) ? f : ""});
+    setRosterFilterOpen(false);
     more(20);
     edit(undefined);
   };
@@ -339,6 +341,8 @@ function Console({
       writeInFlight.current = false;
     }
   }
+  const rosterHasFilters=!!(q||filter||Object.values(rosterFilters).some(Boolean));
+  const shortLifecycle:Record<LifecycleStatus,string>={registered:"ثبت‌نام‌شده","payment-pending":"پرداخت تأییدنشده","paid-profile-pending":"پرونده ناقص","profile-incomplete":"پرونده ناقص","subscribed-awaiting-counselor":"منتظر مشاور","profile-awaiting-counselor":"منتظر مشاور","assigned-no-subscription":"بدون اشتراک فعال",active:"فعال",expired:"پایان اشتراک",review:"نیازمند بررسی",blocked:"مسدود",archived:"بایگانی"};
   function people(rows: LifecycleRow[]) {
     return rows.map((row) => {
       const profile = row.profile;
@@ -353,7 +357,7 @@ function Console({
               : "بدون اشتراک فعال";
       const content = (
         <>
-          <span className="person">
+          <span className="person adminStudentIdentity">
             <i>{row.name.slice(0, 1)}</i>
             <span>
               <b>{row.name}</b>
@@ -361,27 +365,27 @@ function Console({
               {!profile && row.registeredAt && <small>ثبت‌نام {date(row.registeredAt)}</small>}
             </span>
           </span>
-          <span>
+          <span className="adminStudentCoach">
             {!profile ? "هنوز پرونده‌ای ثبت نشده"
               : profile.coach ? who(profile.coach)
                 : profile.preferred ? "درخواست " + who(profile.preferred)
                   : "بدون مشاور"}
           </span>
-          <span>{billingLabel}</span>
-          <span className={"chip " + (status === "active" ? "ok" : status === "registered" || status === "archived" ? "" : "warn")}>
-            {lifecycleLabels[status]}
+          <span className="adminStudentBilling">{billingLabel}</span>
+          <span className={"chip adminStudentStatus " + (status === "active" ? "ok" : status === "registered" || status === "archived" ? "" : "warn")}>
+            <span className="adminStatusFull">{lifecycleLabels[status]}</span><span className="adminStatusShort" aria-hidden="true">{shortLifecycle[status]}</span>
           </span>
         </>
       );
       // Account-only rows have no case and must not expose assignment/grant actions.
       if (!profile) return (
-        <div className="record is-account-only" key={row.student}>
+        <div className="record adminStudentRecord is-account-only" key={row.student}>
           {content}
           <span aria-hidden="true" />
         </div>
       );
       return (
-        <button className="record" key={row.student} onClick={() => edit({ kind: "student", s: profile })}>
+        <button className="record adminStudentRecord" key={row.student} onClick={() => edit({ kind: "student", s: profile })}>
           {content}
           <ArrowLeftIcon />
         </button>
@@ -446,7 +450,7 @@ function Console({
           );
         })}
       </div>
-      {tab !== 0 && tab !== 3 && <Office data={data} tab={tab} />}
+      {tab !== 0 && tab !== 1 && tab !== 3 && <Office data={data} tab={tab} />}
       {tab === 3 ? (
         <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
           <FinanceHub
@@ -653,7 +657,7 @@ function Console({
             </>
           ) : (
             <>
-              <section className="panel stack">
+              <section className={"panel stack"+(tab===1?" adminStudents":"")}>
                 <div className="row split">
                   <h2>
                     {tabs[tab]} • {fa(n)}
@@ -668,22 +672,23 @@ function Console({
                   )}
                 </div>
                 {tab === 1 && data.registeredAccounts === undefined && (
-                  <p role="status">فهرست حساب‌های بدون پرونده از نسخهٔ فعلی سرویس دریافت نشده است.</p>
+                  <p role="status">فهرست حساب‌های بدون پرونده فعلاً در دسترس نیست.</p>
                 )}
                 {tab === 1 && data.registeredAccounts !== undefined && (
-                  <div className="adminLifecycleCounts row" aria-label="گروه‌های حساب و پرونده">
-                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels.registered); more(20); }}>
-                      بدون پرونده/اشتراک • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "registered").length)}
-                    </button>
-                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels["subscribed-awaiting-counselor"]); more(20); }}>
-                      اشتراک فعال، منتظر مشاور • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "subscribed-awaiting-counselor").length)}
-                    </button>
-                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels.active); more(20); }}>
-                      اشتراک فعال و تخصیص‌یافته • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "active").length)}
-                    </button>
+                  <div className="adminLifecycleCounts adminQuickRoster" aria-label="گروه‌های حساب و پرونده">
+                    {([{label:"همه",value:"",count:lifecycleRows.length},{label:"ثبت‌نام",value:lifecycleLabels.registered,count:lifecycleRows.filter(row=>row.lifecycle.status==="registered").length},{label:"منتظر مشاور",value:lifecycleLabels["subscribed-awaiting-counselor"],count:lifecycleRows.filter(row=>row.lifecycle.status==="subscribed-awaiting-counselor").length},{label:"فعال",value:lifecycleLabels.active,count:lifecycleRows.filter(row=>row.lifecycle.status==="active").length}]).map(group=><button type="button" key={group.label} aria-label={group.value||"همه حساب‌ها و پرونده‌ها"} aria-pressed={filter===group.value} onClick={()=>{setRosterFilters(emptyRosterFilters);search("");setFilter(group.value);more(20);}}><b>{fa(group.count)}</b><span>{group.label}</span></button>)}
                   </div>
                 )}
-                <div className="filters">
+                {tab===1?<><div className="adminRosterToolbar">
+                  <input type="search" aria-label="جست‌وجو" placeholder="جست‌وجو…" value={q} onChange={e=>{search(e.target.value);more(20);}}/>
+                  <button type="button" aria-label="فیلترهای دانش‌آموزان" title="فیلترها" aria-expanded={rosterFilterOpen} aria-controls="adminRosterFilterPanel" onClick={()=>setRosterFilterOpen(v=>!v)}><Tuning2Icon aria-hidden="true"/></button>
+                </div><div className="filters adminAdvancedRoster" id="adminRosterFilterPanel" hidden={!rosterFilterOpen}>
+                  <select aria-label="فیلتر وضعیت" value={filter} onChange={e=>{setFilter(e.target.value);more(20);}}><option value="">همهٔ وضعیت‌ها</option>{filters.map(f=><option key={f}>{f}</option>)}</select>
+                  <select aria-label="فیلتر مشاور" value={rosterFilters.coach} onChange={e=>{setRosterFilters(f=>({...f,coach:e.target.value})); more(20);}}><option value="">همهٔ مشاوران</option><option value="unassigned">بدون مشاور</option>{coaches.map(c=><option key={c.uid} value={c.uid}>{c.name}</option>)}</select>
+                  <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={e=>{setRosterFilters(f=>({...f,grade:e.target.value}));more(20);}}><option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>{gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}</select>
+                  <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={e=>{setRosterFilters(f=>({...f,billing:e.target.value}));more(20);}}><option value="">همهٔ وضعیت‌های پرداخت</option>{billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+                  <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={e=>{setRosterFilters(f=>({...f,registered:e.target.value}));more(20);}}><option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option></select>
+                </div></>:<div className="filters">
                   <input
                     type="search"
                     aria-label="جست‌وجو"
@@ -707,26 +712,9 @@ function Console({
                       <option key={f}>{f}</option>
                     ))}
                   </select>
-                  {tab === 1 && <>
-                    <select aria-label="فیلتر مشاور" value={rosterFilters.coach} onChange={(e)=>{setRosterFilters(f=>({...f,coach:e.target.value})); more(20);}}>
-                      <option value="">همهٔ مشاوران</option><option value="unassigned">بدون مشاور</option>
-                      {coaches.map(c=><option key={c.uid} value={c.uid}>{c.name}</option>)}
-                    </select>
-                    <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={(e)=>{setRosterFilters(f=>({...f,grade:e.target.value})); more(20);}}>
-                      <option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>
-                      {gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}
-                    </select>
-                    <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={(e)=>{setRosterFilters(f=>({...f,billing:e.target.value})); more(20);}}>
-                      <option value="">همهٔ وضعیت‌های پرداخت</option>
-                      {billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}
-                    </select>
-                    <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={(e)=>{setRosterFilters(f=>({...f,registered:e.target.value})); more(20);}}>
-                      <option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option>
-                    </select>
-                  </>}
                   <button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>
-                </div>
-                <small role="status">{fa(n)} نتیجه</small>
+                </div>}
+                <div className="adminRosterResult"><small role="status">{fa(n)} نتیجه</small>{tab===1&&rosterHasFilters&&<button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>}</div>
                 {!n ? (
                   <p>با این ترکیب فیلترها موردی پیدا نشد؛ فیلترها را پاک یا تغییر بده.</p>
                 ) : (
@@ -760,6 +748,7 @@ function Console({
                   <button onClick={() => more(limit + 20)}>نمایش بیشتر</button>
                 )}
               </section>
+              {tab===1&&<Office data={data} tab={tab}/>}
             </>
           )}
         </>

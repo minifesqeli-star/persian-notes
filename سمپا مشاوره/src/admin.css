@@ -261,4 +261,40 @@ dialog small {
  .admin .adminHero button {min-height:44px;white-space:nowrap;}
 }
 
+/* Management student list: readable lifecycle groups, quiet search, advanced filters on demand. */
+.admin .adminStatusShort {display:none;}
+.admin .adminQuickRoster {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line);padding-bottom:6px;margin:0;}
+.admin .adminQuickRoster button {display:grid;justify-items:center;gap:3px;min-height:54px;padding:6px 3px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--muted);font-size:.82rem;cursor:pointer;text-align:center;}
+.admin .adminQuickRoster button b {font-size:1.04rem;color:var(--ink);}
+.admin .adminQuickRoster button[aria-pressed=true] {background:var(--soft);border-radius:11px;color:var(--accent);}
+.admin .adminQuickRoster button[aria-pressed=true] b {color:var(--accent);}
+.admin .adminRosterToolbar {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:7px;align-items:center;}
+.admin .adminRosterToolbar input {margin:0;min-width:0;width:100%;min-height:44px;text-align:right;direction:rtl;border-color:var(--line);padding-inline:12px;border-radius:12px;}
+.admin .adminRosterToolbar input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.admin .adminRosterToolbar button {display:grid;place-items:center;min-height:44px;width:44px;padding:0;border:1px solid var(--line);color:var(--accent);border-radius:11px;background:transparent;box-shadow:none;cursor:pointer;}
+.admin .adminRosterToolbar button[aria-expanded=true]{background:var(--soft);}
+.admin .adminRosterToolbar button svg {width:22px;height:22px;}
+.admin .adminAdvancedRoster {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.admin .adminAdvancedRoster[hidden] {display:none!important;}
+.admin .adminAdvancedRoster select {min-width:0;width:100%;max-width:none;min-height:44px;text-align:right;font-size:.81rem;border-radius:11px;}
+.admin .adminRosterResult {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.admin .adminRosterResult button {min-height:44px;font-size:.8rem;}
+.admin .adminStudents :is(button,input,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.admin .adminStudentRecord.is-account-only {cursor:default;}
+@media(max-width:760px){
+ .admin .adminQuickRoster button {font-size:clamp(.65rem,2.65vw,.78rem);white-space:nowrap;min-height:50px;}
+ .admin .adminAdvancedRoster {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .admin .adminStudentRecord {min-height:82px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"identity status" "coach billing";gap:6px 9px;padding:12px 0;}
+ .admin .adminStudentRecord .adminStudentIdentity {grid-area:identity;text-align:right;justify-self:stretch;}
+ .admin .adminStudentRecord .adminStudentCoach {grid-area:coach;color:var(--muted);text-align:right;justify-self:start;font-size:.75rem;line-height:1.55;}
+ .admin .adminStudentRecord .adminStudentBilling {grid-area:billing;justify-self:end;text-align:left;color:var(--muted);font-size:.75rem;line-height:1.55;}
+ .admin .adminStudentRecord .adminStudentStatus {grid-area:status;justify-self:end;text-align:right;align-self:start;padding:5px 8px;font-size:.73rem;line-height:1.5;max-width:100%;}
+ .admin .adminStudentRecord .adminStatusFull {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ .admin .adminStudentRecord .adminStatusShort {display:inline;}
+ .admin .adminStudentRecord .person small {font-size:.75rem;line-height:1.55;}
+ .admin .adminStudentRecord.is-account-only {grid-template-areas:"identity status" "billing billing";}
+ .admin .adminStudentRecord.is-account-only .adminStudentCoach,.admin .adminStudentRecord.is-account-only > span[aria-hidden] {display:none;}
+ .admin .adminStudentRecord.is-account-only .adminStudentBilling {justify-self:start;text-align:right;}
+}
+
 @media(max-width:760px){.admin .adminOverviewMetrics .panel:first-child .symbol {background:var(--soft);color:var(--accent);}.admin .adminOverviewMetrics .panel:first-child .symbol svg {color:inherit;}}
