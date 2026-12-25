@@ -23,6 +23,8 @@ dialog small {
   gap: 8px;
   align-items: center;
 }
+.adminDesk .filters { flex-wrap: wrap; }
+.adminDesk .filters :is(input, select) { flex: 1 1 150px; min-width: 0; }
 .adminTabs {
   padding: 6px;
   border-radius: 20px;

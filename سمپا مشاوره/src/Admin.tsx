@@ -37,6 +37,7 @@ import {
 } from "../studentLifecycle";
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import { enrollmentSnapshot } from "../enrollmentSnapshot";
+import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
 const tabs = [
@@ -189,6 +190,7 @@ function Console({
   const { cases, coaches, orders, offers, stats } = data;
   const [tab, go] = useState<number>(() => history.state?.section ?? 0),
     [filter, setFilter] = useState(""),
+    [rosterFilters, setRosterFilters] = useState(emptyRosterFilters),
     [q, search] = useState(""),
     [action, edit] = useState<Action>(),
     [tier, plan] = useState<Tier>("base"),
@@ -215,6 +217,7 @@ function Console({
       student: profile.student,
       name: profile.name,
       profile,
+      registeredAt: profile.registeredAt,
       lifecycle: deriveLifecycle(
         profile, !!profile.accountBlocked, ordersByStudent.get(profile.student) || [],
         activeCoachIds, now,
@@ -252,11 +255,17 @@ function Console({
   const roster = lifecycleRows.filter(
     (row) =>
       matches(row.name, row.profile?.grade || "", who(row.profile?.coach || ""), row.student) &&
-      (!filter ||
-        lifecycleLabels[row.lifecycle.status] === filter ||
-        row.profile?.coach === filter ||
-        (filter === "نزدیک تمدید" && renew.has(row.student))),
+      matchesRosterFilters({
+        status: row.lifecycle.status, billing: row.lifecycle.billing.status,
+        coach: row.profile?.coach, grade: row.profile?.grade,
+        registeredAt: row.registeredAt, nearRenewal: renew.has(row.student),
+      }, {...rosterFilters,status:filter}, now),
   );
+  const gradeOptions = [...new Set(lifecycleRows.map(r=>r.profile?.grade).filter((g):g is string=>!!g))].sort();
+  const billingOptions = [
+    ["active-paid","اشتراک فعال پرداخت‌شده"], ["active-grant","اشتراک فعال رایگان"],
+    ["pending","در انتظار پرداخت"], ["expired","پایان‌یافته"], ["none","بدون اشتراک"], ["review","نیازمند بررسی"]
+  ];
   const staff = coaches.filter(
     (c) =>
       matches(c.name, c.email, c.bio) &&
@@ -277,7 +286,8 @@ function Console({
       history.pushState({ ...history.state, section: i }, "");
     go(i);
     search("");
-    setFilter(f);
+    setFilter(i === 1 && coach.has(f) ? "" : f);
+    setRosterFilters({...emptyRosterFilters,coach:i === 1 && coach.has(f) ? f : ""});
     more(20);
     edit(undefined);
   };
@@ -624,13 +634,13 @@ function Console({
                 )}
                 {tab === 1 && data.registeredAccounts !== undefined && (
                   <div className="adminLifecycleCounts row" aria-label="گروه‌های حساب و پرونده">
-                    <button className="ghost" onClick={() => { setFilter(lifecycleLabels.registered); more(20); }}>
+                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels.registered); more(20); }}>
                       بدون پرونده/اشتراک • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "registered").length)}
                     </button>
-                    <button className="ghost" onClick={() => { setFilter(lifecycleLabels["subscribed-awaiting-counselor"]); more(20); }}>
+                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels["subscribed-awaiting-counselor"]); more(20); }}>
                       اشتراک فعال، منتظر مشاور • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "subscribed-awaiting-counselor").length)}
                     </button>
-                    <button className="ghost" onClick={() => { setFilter(lifecycleLabels.active); more(20); }}>
+                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels.active); more(20); }}>
                       اشتراک فعال و تخصیص‌یافته • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "active").length)}
                     </button>
                   </div>
@@ -658,19 +668,29 @@ function Console({
                     {filters.map((f) => (
                       <option key={f}>{f}</option>
                     ))}
-                    {tab === 1 && (
-                      <optgroup label="مشاور">
-                        {coaches.map((c) => (
-                          <option key={c.uid} value={c.uid}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
                   </select>
+                  {tab === 1 && <>
+                    <select aria-label="فیلتر مشاور" value={rosterFilters.coach} onChange={(e)=>{setRosterFilters(f=>({...f,coach:e.target.value})); more(20);}}>
+                      <option value="">همهٔ مشاوران</option><option value="unassigned">بدون مشاور</option>
+                      {coaches.map(c=><option key={c.uid} value={c.uid}>{c.name}</option>)}
+                    </select>
+                    <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={(e)=>{setRosterFilters(f=>({...f,grade:e.target.value})); more(20);}}>
+                      <option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>
+                      {gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}
+                    </select>
+                    <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={(e)=>{setRosterFilters(f=>({...f,billing:e.target.value})); more(20);}}>
+                      <option value="">همهٔ وضعیت‌های پرداخت</option>
+                      {billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+                    </select>
+                    <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={(e)=>{setRosterFilters(f=>({...f,registered:e.target.value})); more(20);}}>
+                      <option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option>
+                    </select>
+                  </>}
+                  <button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>
                 </div>
+                <small role="status">{fa(n)} نتیجه</small>
                 {!n ? (
-                  <p>موردی پیدا نشد.</p>
+                  <p>با این ترکیب فیلترها موردی پیدا نشد؛ فیلترها را پاک یا تغییر بده.</p>
                 ) : (
                   <div>
                     {tab === 1

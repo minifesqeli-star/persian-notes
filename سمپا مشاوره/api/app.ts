@@ -308,6 +308,7 @@ app.get(
         profileComplete: hasCompleteProfile({ grade: record.grade, goal, consent }),
         accountPresent: !!account,
         accountBlocked: account?.blocked === true,
+        registeredAt: account?.createdAt,
       };
     });
     // A legacy active flag is not evidence of public eligibility or sellable
