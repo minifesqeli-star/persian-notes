@@ -41,6 +41,22 @@ async function installLocalRoutes(context,root,{signup=false,featureGate}={}) {
 async function overflow(page) {
   return page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
 }
+async function contactLayout(field) {
+  const report=await field.evaluate(input=>{
+    const c=getComputedStyle(input), p=getComputedStyle(input,"::placeholder");
+    const icon=input.parentElement.querySelector(".av-ic,.auth-input > svg");
+    const r=input.getBoundingClientRect(), i=icon?.getBoundingClientRect();
+    const textRight=r.right-parseFloat(c.borderRightWidth)-parseFloat(c.paddingRight);
+    return {direction:c.direction,alignment:c.textAlign,placeholderDirection:p.direction,
+      placeholderAlignment:p.textAlign,iconClearance:i?i.left-textRight:null};
+  });
+  assert.equal(report.direction,"ltr","Contact value must be LTR");
+  assert.equal(report.alignment,"left","Contact value must start on left");
+  assert.equal(report.placeholderDirection,"ltr","Contact placeholder must be LTR");
+  assert.equal(report.placeholderAlignment,"left","Contact placeholder must start on left");
+  assert(report.iconClearance===null||report.iconClearance>=4,"Contact text can overlap icon");
+  return report;
+}
 async function signupSuccess(browser,root,viewport,name) {
   const context=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
   try {
@@ -51,6 +67,7 @@ async function signupSuccess(browser,root,viewport,name) {
     await phone.waitFor({state:"visible"});
     const nameField=page.locator('input[autocomplete=name]:visible').first();
     if(await nameField.count())await nameField.fill("دانش‌آموز نمونه");
+    const layout=await contactLayout(phone);
     await phone.fill(samplePhone);
     await page.evaluate(()=>document.fonts.ready);
     await page.screenshot({path:resolve(destination,"candidate-"+name+"-signup-phone-fixture.png"),animations:"disabled",fullPage:true});
@@ -69,7 +86,7 @@ async function signupSuccess(browser,root,viewport,name) {
     await page.getByRole("button",{name:/ویرایش شماره|تغییر شماره/}).first().click();
     await phone.waitFor({state:"visible"});
     assert.equal((await phone.inputValue()).replace(/\s/g,""),samplePhone);
-    return {label:"candidate",viewport:name,route:"#/signup",scenario:"mock-phone-start",sixDigits:true,destinationLtr:true,editContact:true,horizontalOverflow:false};
+    return {label:"candidate",viewport:name,route:"#/signup",scenario:"mock-phone-start",sixDigits:true,destinationLtr:true,editContact:true,contactLayout:layout,horizontalOverflow:false};
   } finally {await context.close();}
 }
 async function signupLateCapabilities(browser,root) {
@@ -82,6 +99,7 @@ async function signupLateCapabilities(browser,root) {
     await page.goto(origin+"/#/signup",{waitUntil:"load"});
     const email=page.locator("input[type=email]:visible").first();
     await email.waitFor({state:"visible"});
+    const layout=await contactLayout(email);
     await email.fill(sampleEmail);
     release();
     // Wait for the enabled mobile alternative rather than guessing elapsed time.
@@ -89,7 +107,7 @@ async function signupLateCapabilities(browser,root) {
     assert.equal(await email.inputValue(),sampleEmail);
     assert(!(await overflow(page)),"Late capability signup overflow");
     await page.screenshot({path:resolve(destination,"candidate-compact-signup-late-capability-fixture.png"),animations:"disabled",fullPage:true});
-    return {label:"candidate",viewport:"compact",route:"#/signup",scenario:"mock-late-capability",emailPreserved:true,horizontalOverflow:false};
+    return {label:"candidate",viewport:"compact",route:"#/signup",scenario:"mock-late-capability",emailPreserved:true,contactLayout:layout,horizontalOverflow:false};
   } finally {release();await context.close();}
 }
 const results=[];
@@ -146,7 +164,8 @@ try {
         await page.evaluate(()=>document.fonts.ready);
         await page.screenshot({path:resolve(destination,label+"-"+name+"-signup.png"),fullPage:true,animations:"disabled"});
         const signupOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
-        results.push({label,viewport:name,route:"#/signup",horizontalOverflow:signupOverflow});
+        const layout=label==="candidate" ? await contactLayout(page.locator('input[type=email]:visible').first()) : undefined;
+        results.push({label,viewport:name,route:"#/signup",horizontalOverflow:signupOverflow,contactLayout:layout});
         if(label==="candidate") assert(!signupOverflow,"Signup horizontal overflow on "+name);
       } finally { await context.close(); }
     }

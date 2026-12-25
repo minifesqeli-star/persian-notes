@@ -398,7 +398,24 @@ test("registration, counselor assignment and isolation", async (t) => {
       date: "",
     })
     .expect(200);
-  const entry = (await student.get("catalog")).body[0];
+  // New resources are intentionally invisible until the existing management
+  // review workflow approves an original or permission-backed source.
+  const unreviewedCatalog = (await student.get("catalog").expect(200)).body;
+  assert.ok(!unreviewedCatalog.some((resource: {title:string})=>resource.title==="آزمون تستی"));
+  const queue = (await manager.get("admin/library").expect(200)).body;
+  const draft = queue.find((resource: {title:string})=>resource.title==="آزمون تستی");
+  assert.ok(draft,"Synthetic test resource must be available to the reviewer");
+  assert.equal(draft.publicationState,"draft");
+  await manager.get("admin/library/draft/"+draft._id).expect(200);
+  await manager.post("admin/library/publish",{
+    key:draft._id,
+    rightsKind:"original",
+    rightsReference:"Synthetic original test fixture",
+    educationalReview:"Synthetic exercise review fixture",
+    confirmed:true,
+  }).expect(200);
+  const entry = (await student.get("catalog").expect(200)).body.find((resource: {_id:string})=>resource._id===draft._id);
+  assert.ok(entry,"Reviewed test resource must be visible to the student");
   assert.equal(entry.items, undefined);
   const paper = entry._id;
   assert.equal(
