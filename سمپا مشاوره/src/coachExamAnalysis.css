@@ -44,3 +44,15 @@
 @media(max-width:420px){.coachAnalysisMetrics>div{padding-inline:7px}.coachAnalysisMetrics small{font-size:.68rem}.coachAnalysisButtons button{flex-basis:100%}}
 
 .coachAnalysisSummaryHint{font-size:.73rem;color:var(--muted);font-weight:500;white-space:normal}
+
+/* Compact selected-action review; optional rationale/notes stay accessible on demand. */
+.coachAnalysisDraftItem .coachAnalysisApprove {gap:9px;justify-content:flex-start;align-items:flex-start;}
+.coachAnalysisApprove input[type=checkbox] {width:20px;min-width:20px;height:20px;min-height:20px;padding:0;flex:none;margin-top:3px;accent-color:var(--accent);}
+.coachAnalysisApprove > span {display:grid;min-width:0;gap:3px;overflow-wrap:anywhere;}
+.coachAnalysisRecommendation {padding-inline-start:29px;}
+.desk .coachAnalysisDraftDetail {margin:0 29px 0 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
+.desk .coachAnalysisDraftDetail > summary {min-height:44px;padding:8px 0 8px 24px;color:var(--accent);font-size:.77rem;cursor:pointer;}
+.coachAnalysisDraftDetail textarea {min-height:56px;resize:vertical;}
+.coachAnalysisReviewHead {display:flex;align-items:center;justify-content:space-between;gap:7px;}
+.coachAnalysisReviewHead button {min-height:44px;white-space:nowrap;font-size:.8rem;color:var(--accent);background:transparent;box-shadow:none;border:0;}
+.coachAnalysisReview .coachAnalysisMeta {margin-bottom:5px;}
