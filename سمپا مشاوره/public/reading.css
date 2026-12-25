@@ -294,3 +294,51 @@ body.reading {
   .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary:hover { background:linear-gradient(115deg,#68247e,#7b245f); }
   .reading[data-page="exam-percentage"] .examPercentActions .examCalcReset:hover { color:var(--accent); background:var(--soft); }
 }
+
+/* Dedicated calculator instrument; one meaningful readout, no invented result.
+   Inputs and action row share the same radius and visual rhythm. */
+.reading[data-page="exam-percentage"] .examPercentTool {
+  gap:15px; padding:clamp(14px,3.8vw,22px); border-radius:20px;
+  background:var(--card); border:1px solid var(--line); box-shadow:0 10px 24px #2811370c;
+}
+.reading[data-page="exam-percentage"] .examPercentReadout {
+  display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr); gap:14px; align-items:center;
+  border-radius:14px; padding:17px 18px; min-height:104px;
+  background:linear-gradient(125deg,#4a245a,#281137); color:#fff8ff;
+}
+.reading[data-page="exam-percentage"] .examPercentReadout small {
+  display:block; font-size:.8rem; color:#e7d8ed; line-height:1.55; margin-bottom:5px;
+}
+.reading[data-page="exam-percentage"] .examPercentReadout strong {
+  display:block; text-align:right; font-size:clamp(1.7rem,6.6vw,2.4rem); line-height:1.25;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.reading[data-page="exam-percentage"] .examReadoutPercent strong { color:#ddfa77; }
+.reading[data-page="exam-percentage"] .examReadoutTotal {
+  border-inline-start:1px solid #ffffff35; padding-inline-start:14px; min-width:0;
+}
+.reading[data-page="exam-percentage"] .examReadoutTotal strong { font-size:clamp(1.35rem,5vw,1.8rem); }
+.reading[data-page="exam-percentage"] .examFieldLabel {
+  display:flex; align-items:center; gap:5px; font-size:.84rem; line-height:1.5;
+}
+.reading[data-page="exam-percentage"] .examMark { width:17px; height:17px; flex:none; pointer-events:none; }
+.reading[data-page="exam-percentage"] .examMark.correct { color:#587b37; }
+.reading[data-page="exam-percentage"] .examMark.wrong { color:#8e2c72; }
+.reading[data-page="exam-percentage"] .examMark.blank { color:var(--muted); }
+.dark .reading[data-page="exam-percentage"] .examMark.correct { color:#ddfa77; }
+.dark .reading[data-page="exam-percentage"] .examMark.wrong { color:#eca8d2; }
+.reading[data-page="exam-percentage"] .examPercentFields input {
+  border-radius:11px; min-height:54px; border:1px solid var(--line); background:var(--field);
+}
+.reading[data-page="exam-percentage"] .examPercentActions { margin-block:0; gap:10px; }
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary { border-radius:11px; min-height:52px; }
+.reading[data-page="exam-percentage"] .examPercentTool .examPercentAnnouncement[data-result] {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+  padding:0; margin:0; border:0; box-shadow:none; background:none;
+}
+@media (max-width:480px) {
+  .reading[data-page="exam-percentage"] .examPercentReadout { min-height:92px; padding:13px 15px; gap:10px; }
+  .reading[data-page="exam-percentage"] .examFieldLabel { font-size:.78rem; gap:4px; }
+  .reading[data-page="exam-percentage"] .examMark { width:15px; height:15px; }
+  .reading[data-page="exam-percentage"] .examPercentFields input { min-height:50px; }
+}
