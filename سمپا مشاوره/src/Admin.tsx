@@ -411,7 +411,7 @@ function Console({
         <div className="row split adminHero">
           <div>
             <h1>
-              مدیریت مجموعه
+              {tab===0?"مدیریت مجموعه":tabs[tab]}
               <span className="sr-only" aria-live="polite">
                 {" "}
                 • {tabs[tab]}
@@ -437,10 +437,11 @@ function Console({
             <button
               key={t}
               aria-current={tab === i ? "page" : undefined}
+              aria-label={t}
               onClick={() => nav(i)}
             >
-              <Icon />
-              {t}
+              <Icon aria-hidden="true"/>
+              <span className="adminTabFull">{t}</span><span className="adminTabShort" aria-hidden="true">{i===4?"منابع":t}</span>
             </button>
           );
         })}
@@ -493,7 +494,7 @@ function Console({
       ) : (
         <>
           {tab === 0 ? (
-            <div className="metrics">
+            <div className="metrics adminOverviewMetrics">
               {metrics.map(([label, value], i) => (
                 <article className="panel" key={label}>
                   <div className="row split">
@@ -519,9 +520,10 @@ function Console({
           ) : null}
           {tab === 0 ? (
             <>
+              <section className="panel adminOverviewFoldGroup" aria-label="پیگیری و وضعیت عضویت">
               <Office data={data} tab={tab} />
               <details className="panel stack">
-                <summary>نمای وضعیت عضویت تا شروع خدمت</summary>
+                <summary>وضعیت عضویت تا شروع خدمت</summary>
                 <small>این اعداد نمای لحظه‌ای حساب‌ها و پرونده‌های موجودند، نه نرخ تبدیل یک کمپین یا دوره زمانی.</small>
                 {([
                   ["حساب و پرونده متمایز", enrollment.accountsAndCases],
@@ -536,6 +538,7 @@ function Console({
                 ))}
                 <small>شاخص انتشار اولین برنامه، منشأ جذب و نرخ تمدید هنوز به مجموعه داده این نما متصل نشده‌اند.</small>
               </details>
+              </section>
               <div className="adminPair">
                 <article className="panel stack">
                   <div className="row split">
