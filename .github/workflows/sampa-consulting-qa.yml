@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-home-page-ux-qa-126]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -110,5 +112,58 @@ jobs:
         with:
           name: sampa-visual-qa
           path: سمپا مشاوره/build/visual-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  homepage-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 63758cb37aeec3f6c8eb33692b6b34febba2dff4
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build candidate
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Shared baseline dependencies
+        working-directory: before
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual previous homepage
+        working-directory: before/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Verify homepage interaction and capture actual comparisons
+        working-directory: سمپا مشاوره
+        run: node deploy/home-page-ux-qa.mjs dist "../before/سمپا مشاوره/dist"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homepage-before-after
+          path: سمپا مشاوره/build/home-page-qa/
           if-no-files-found: warn
           retention-days: 3
