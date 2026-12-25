@@ -351,6 +351,7 @@ export function FinanceHub({
   return (
     <section
       className="finHub"
+      data-view={coach ? "coach" : admin ? "admin" : undefined}
       ref={root}
       aria-label={
         admin ? "امور مالی مجموعه" : coach ? "امور مالی مشاور" : "امور مالی من"
@@ -409,17 +410,23 @@ export function FinanceHub({
         </p>
       )}
       {page === overview && (
-        <>
+        <div className={coach ? "finCoachOverview" : "finOverviewContents"}>
           <SCMMarket
             d={d}
             live={live}
             failed={!!error}
             busy={busy || (economy && !d)}
             settle={() => change(settlements)}
+            coachSummary={!!(coach || admin)}
           />
-          {d?.scm?.distribution && (
-            <CoinDonut d={d} admin={!!admin} busy={busy} load={load} />
-          )}
+          {d?.scm?.distribution ? (
+            <CoinDonut d={d} admin={!!admin} busy={busy} load={load} coachSummary={!!(coach || admin)} />
+          ) : (coach || admin) && d?.scm?.v ? (
+            <section className="finFold scmBlock scmCoachExpanded" aria-label="سهم استخراج اعضا">
+              <h3>سهم استخراج اعضا</h3>
+              <p role="status" className="scmShareEmpty">هنوز دادهٔ سهم اعضا ثبت نشده است.</p>
+            </section>
+          ) : null}
           <details
             className="finFold finIncome"
             open={!economy || (!!d && !d.scm?.v)}
@@ -476,7 +483,7 @@ export function FinanceHub({
               <AltArrowLeftIcon aria-hidden />
             </button>
           )}
-        </>
+        </div>
       )}
       {settlement && hasWallet && !personal && (
         <div className="finMethods" role="group" aria-label="نوع تسویه">
@@ -669,7 +676,7 @@ export function FinanceHub({
           compact
           close={() => show(false)}
         >
-          <div className="finTools">
+          <div className="finTools" data-view={coach ? "coach" : undefined}>
             {admin && (
               <>
                 <h3>اشتراک‌ها</h3>
@@ -711,7 +718,7 @@ export function FinanceHub({
           subtitle={student(receipt.student)}
           close={() => details(undefined)}
         >
-          <div className="finBreak">
+          <div className="finBreak finCoachReceipt">
             <div>
               <span>طرح</span>
               <b>{tiers[receipt.tier]}</b>

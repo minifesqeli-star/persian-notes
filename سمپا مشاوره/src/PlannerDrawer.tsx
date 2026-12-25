@@ -211,6 +211,7 @@ export function PlannerDrawer({
     <dialog
       dir="rtl"
       aria-label={title}
+      aria-modal={!dock}
       ref={ref}
       className={"planDrawer" + (compact ? " phoneSheet" : " workDrawer")}
       data-dock={dock || undefined}

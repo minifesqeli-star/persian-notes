@@ -39,6 +39,14 @@ import AuthPage from "./AuthPage";
 import { useDisclosure } from "./Navigation";
 import { posts, faqs, paths, plans } from "./publicContent";
 import { CheckoutModal } from "./CheckoutModal";
+import { readPublicCoaches, type PublicCoach } from "../publicCoach";
+import {
+  beginPublicOffers,
+  failPublicOffers,
+  finishPublicOffers,
+  initialPublicOfferState,
+  publicOfferAt,
+} from "./publicOfferState";
 
 type DeskTab = "خانه" | "برنامه" | "گفت‌وگو" | "آزمون";
 type ShowcaseTab = "week" | "exam" | "report";
@@ -90,19 +98,21 @@ const sampleSteps: SampleStep[] = [
 
 const weekData = [
   [
-    { day: "22", month: "آذر", name: "شنبه", today: true, minutes: 180, summary: "زیست‌شناسی، شیمی", done: 2, total: 3 },
-    { day: "23", month: "آذر", name: "یک‌شنبه", today: false, minutes: 210, summary: "ریاضی، فیزیک", done: 0, total: 3 },
-    { day: "24", month: "آذر", name: "دوشنبه", today: false, minutes: 150, summary: "زیست‌شناسی، مرور خطا", done: 0, total: 2 },
-    { day: "25", month: "آذر", name: "سه‌شنبه", today: false, minutes: 180, summary: "شیمی، ریاضی", done: 0, total: 3 },
-    { day: "26", month: "آذر", name: "چهارشنبه", today: false, minutes: 120, summary: "جمع‌بندی و تست زمان‌دار", done: 0, total: 2 },
+    { day: "22", month: "آذر", name: "شنبه", sampleDay: true, minutes: sampleSteps.reduce((sum, step) => sum + step.minutes, 0), summary: "زیست‌شناسی، شیمی، ریاضی", done: sampleSteps.filter((step) => step.defaultDone).length, total: sampleSteps.length },
+    { day: "23", month: "آذر", name: "یک‌شنبه", sampleDay: false, minutes: 210, summary: "ریاضی، فیزیک", done: 0, total: 3 },
+    { day: "24", month: "آذر", name: "دوشنبه", sampleDay: false, minutes: 150, summary: "زیست‌شناسی، مرور خطا", done: 0, total: 2 },
+    { day: "25", month: "آذر", name: "سه‌شنبه", sampleDay: false, minutes: 180, summary: "شیمی، ریاضی", done: 0, total: 3 },
+    { day: "26", month: "آذر", name: "چهارشنبه", sampleDay: false, minutes: 120, summary: "جمع‌بندی و تست زمان‌دار", done: 0, total: 2 },
   ],
   [
-    { day: "29", month: "آذر", name: "شنبه", today: false, minutes: 195, summary: "فیزیک، زیست‌شناسی", done: 0, total: 3 },
-    { day: "30", month: "آذر", name: "یک‌شنبه", today: false, minutes: 165, summary: "شیمی، ریاضی", done: 0, total: 3 },
-    { day: "01", month: "دی", name: "دوشنبه", today: false, minutes: 180, summary: "آزمون آمادگی مبحثی", done: 0, total: 2 },
-    { day: "02", month: "دی", name: "سه‌شنبه", today: false, minutes: 150, summary: "تحلیل آزمون و اصلاح برنامه", done: 0, total: 2 },
+    { day: "29", month: "آذر", name: "شنبه", sampleDay: false, minutes: 195, summary: "فیزیک، زیست‌شناسی", done: 0, total: 3 },
+    { day: "30", month: "آذر", name: "یک‌شنبه", sampleDay: false, minutes: 165, summary: "شیمی، ریاضی", done: 0, total: 3 },
+    { day: "01", month: "دی", name: "دوشنبه", sampleDay: false, minutes: 180, summary: "آزمون آمادگی مبحثی", done: 0, total: 2 },
+    { day: "02", month: "دی", name: "سه‌شنبه", sampleDay: false, minutes: 150, summary: "تحلیل آزمون و اصلاح برنامه", done: 0, total: 2 },
   ],
 ];
+
+const samplePlanTotal = weekData.flat().reduce((sum, day) => sum + day.total, 0);
 
 const heatLevels = [
   0.14, 0.45, 0.72, 0.55, 0.9, 0.68, 0.25, 0.85, 0.95, 0.62,
@@ -147,14 +157,14 @@ const navLinks = [
 ] as const;
 
 const steps = [
-  ["درخواستت رو ثبت کن", "پایه، رشته، هدف و ساعت‌های آزادت رو توی فرم کوتاه درخواست وارد کن."],
-  ["مشاور اختصاصیت رو بشناس", "مشاور متناسب با رشته و پایه‌ات، درخواست رو بررسی و هدف‌گذاری رو شروع می‌کنه."],
-  ["برنامهٔ هفتگی واقعی بگیر", "ساعت مدرسه، کلاس و استراحت لحاظ می‌شه تا برنامه واقعاً قابل اجرا باشه."],
+  ["حساب بساز و پرونده‌ات رو تکمیل کن", "پایه، رشته، هدف و ساعت‌های آزادت رو ثبت کن."],
+  ["مشاور و طرح رو هماهنگ کن", "مدیریت با توجه به ظرفیت، درخواستت رو بررسی می‌کنه. طرح فعال و هزینهٔ قطعی رو در پنل ببین."],
+  ["برنامهٔ هفتگی بگیر", "پس از فعال شدن دوره، مشاور با توجه به مدرسه، کلاس و استراحت برنامه‌ات رو تنظیم می‌کنه."],
   ["پیگیری روزانه و اصلاح مسیر", "گزارش مطالعه و تحلیل آزمون، مسیر هفتهٔ بعد رو دقیق‌تر و مطمئن‌تر می‌کنه."],
 ] as const;
 
 const outcomes = [
-  ["همان محیط واقعی پنل", "همین نمایی که این‌جا می‌بینی، دقیقاً ساختار واقعی پنل دانش‌آموز پس از ورود است."],
+  ["پیش‌نمایش امکانات پنل", "قبل از شروع، با محیط پنل و ابزارهای برنامه‌ریزی آشنا شو."],
   ["تصمیم بر اساس دادهٔ واقعی", "درصدها، تداوم مطالعه و خطاهای پرتکرار کنار هم قرار می‌گیرند تا هفتهٔ بعد دقیق‌تر شود."],
   ["همراهی انسانی مشاور", "ساختار دقیق پنل در خدمت گفت‌وگوی واقعی تو و مشاور اختصاصی‌ات است."],
 ] as const;
@@ -207,12 +217,14 @@ const authFromHash = (): AuthMode =>
 export function Landing() {
   const [menu, toggle] = useState(false);
   const [motionReady, setMotionReady] = useState(false);
-  const [offers, setOffers] = useState<
-    { tier: string; amount: number; days: number; firstMonth?: number | null }[]
-  >([]);
+  const [offerState, setOfferState] = useState(initialPublicOfferState);
+  const [offerAttempt, retryOffer] = useState(0);
+  const offers = offerState.offers;
   const [attempt, retry] = useState(0);
-  const [loading, setLoading] = useState(typeof window !== "undefined");
+  const [loading, setLoading] = useState(true);
+  const [coachCheckedAt, setCoachCheckedAt] = useState<number | null>(null);
   const [deskTab, setDeskTab] = useState<DeskTab>("خانه");
+  const [heroExpanded, setHeroExpanded] = useState(false);
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(sampleSteps.map((s) => [s.key, s.defaultDone])),
   );
@@ -223,7 +235,7 @@ export function Landing() {
   const [tab, setTab] = useState<ShowcaseTab>("week");
   const [showcaseWeek, setShowcaseWeek] = useState<0 | 1>(0);
   const [auth, setAuth] = useState<AuthMode>(() => authFromHash());
-  const [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>([]);
+  const [coaches, list] = useState<PublicCoach[]>([]);
   const [unavailable, fail] = useState(false);
   const [checkoutTier, setCheckoutTier] = useState<"base" | "smart" | "all" | null>(null);
   const disclosure = useDisclosure(menu, () => toggle(false));
@@ -277,10 +289,29 @@ export function Landing() {
   }, [auth, coaches.length, loading]);
 
   useEffect(() => {
-    api("offers")
-      .then(setOffers)
-      .catch(() => setOffers([]));
-  }, []);
+    const controller = new AbortController();
+    let active = true;
+    setOfferState(beginPublicOffers);
+    api("offers", undefined, controller.signal)
+      .then((rows) => {
+        if (!active) return;
+        setOfferState(finishPublicOffers(rows, Date.now()));
+      })
+      .catch(() => {
+        if (active) setOfferState(failPublicOffers);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [offerAttempt]);
+
+  const refreshOffers = () => {
+    setOfferState(beginPublicOffers);
+    retryOffer((n) => n + 1);
+  };
+  const snapshotTime = (at: number) =>
+    new Date(at).toLocaleString("fa-IR", { dateStyle: "short", timeStyle: "short" });
 
   useEffect(() => {
     const sync = () => setAuth(authFromHash());
@@ -312,15 +343,18 @@ export function Landing() {
   };
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
     setLoading(true);
     fail(false);
-    api("coaches")
+    api("coaches", undefined, controller.signal)
       .then((rows) => {
         if (!active) return;
-        list(rows);
+        const publicRows = readPublicCoaches(rows);
+        list(publicRows);
+        setCoachCheckedAt(Date.now());
         const coach = new URLSearchParams(location.search).get("coach");
-        if (coach && rows.some((c: { uid: string }) => c.uid === coach)) {
+        if (coach && publicRows.some((c) => c.uid === coach)) {
           sessionStorage.setItem("preferred", coach);
           showAuth("signup");
         }
@@ -333,8 +367,15 @@ export function Landing() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [attempt]);
+
+  const refreshCoaches = () => {
+    setLoading(true);
+    fail(false);
+    retry((n) => n + 1);
+  };
 
   const go = () => showAuth("signup");
 
@@ -357,9 +398,10 @@ export function Landing() {
           </nav>
           <div className="sp-header-actions">
             <Theme />
-            <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
-              شروع کنید
-            </button>
+            <a className="sp-header-login" href="#/login">ورود به پنل</a>
+            <a className="sp-btn sp-btn-primary sp-btn-sm" href="#plans">
+              مشاهدهٔ طرح‌ها
+            </a>
             <button
               type="button"
               className="sp-menu-btn"
@@ -395,9 +437,9 @@ export function Landing() {
               <a className="sp-btn sp-btn-secondary sp-btn-sm" href="#plans" onClick={() => toggle(false)}>
                 طرح‌ها
               </a>
-              <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
-                ثبت‌نام
-              </button>
+              <a className="sp-btn sp-btn-primary sp-btn-sm" href="#/login" onClick={() => toggle(false)}>
+                ورود به پنل
+              </a>
             </div>
           </div>
         </>
@@ -419,33 +461,34 @@ export function Landing() {
                   <br />
                   یک <span className="sp-hero-mark">مسیر واقعی</span> تا کنکور.
                 </h1>
+                <p className="sp-hero-lead">برنامه‌ریزی هفتگی، پیگیری روزانه و تحلیل آزمون با مشاور انسانی.</p>
                 <div className="sp-hero-ctas">
                   <a className="sp-btn sp-btn-primary" href="#plans">
-                    شروع مشاوره و انتخاب طرح
+                    مقایسه طرح‌های مشاوره
                     <ArrowLeftIcon />
                   </a>
                 </div>
               </div>
 
               {/* ── Real Desk.tsx Interactive Replica ── */}
-              <div className="sp-desk-stage">
+              <div className={"sp-desk-stage" + (heroExpanded ? " is-expanded" : "")}>
                 <img
                   className="sp-mascot-perch"
                   src="/mascot.webp"
                   alt="ماسکات رسمی سمپا"
                   width="720"
                   height="460"
+                  decoding="async"
                 />
                 <div className="sp-desk-halo">
-                <div className="sp-desk-frame" aria-label="نمای تعاملی واقعی پنل دانش‌آموز سمپا">
+                <div className="sp-desk-frame" aria-label="پیش‌نمایش تعاملی پنل دانش‌آموز؛ اعداد و اطلاعات نمایشی‌اند">
                   {/* Real Desk header */}
                   <div className="sp-desk-header">
                     <div className="sp-desk-brand">
                       <Brand />
                       <span>{deskTab}</span>
                       <small className="sp-desk-live">
-                        <i aria-hidden="true" />
-                        نمونهٔ زنده
+                        داده نمایشی
                       </small>
                     </div>
                   <div className="sp-desk-user">
@@ -455,7 +498,7 @@ export function Landing() {
                     <div className="sp-desk-acct">
                       <span className="sp-desk-acct-av">س</span>
                       <div>
-                        <b>سارا رضایی (نمونه)</b>
+                        <b>پنل دانش‌آموز</b>
                         <small>دانش‌آموز</small>
                       </div>
                     </div>
@@ -464,7 +507,7 @@ export function Landing() {
 
                 {/* Real Desk body: aside + main */}
                 <div className="sp-desk-body">
-                  <aside className="sp-desk-aside" aria-label="منوی پنل نمونه">
+                  <aside className="sp-desk-aside" aria-label="منوی پیش‌نمایش پنل">
                     <small className="sp-desk-aside-label">پنل شخصی</small>
                     {deskTabs.map(({ id, icon: Icon }) => (
                       <button
@@ -472,7 +515,7 @@ export function Landing() {
                         type="button"
                         className={deskTab === id ? "active" : ""}
                         aria-current={deskTab === id ? "page" : undefined}
-                        onClick={() => setDeskTab(id)}
+                        onClick={() => { setDeskTab(id); setHeroExpanded(true); }}
                       >
                         <Icon />
                         {id}
@@ -480,7 +523,7 @@ export function Landing() {
                     ))}
                   </aside>
 
-                  <div className="sp-desk-main sp-pane-anim" key={deskTab}>
+                  <div id="hero-panel-details" className="sp-desk-main sp-pane-anim" key={deskTab}>
                     {deskTab === "خانه" && (
                       <>
                         {/* Real Highlights / studyStats */}
@@ -489,7 +532,7 @@ export function Landing() {
                             <span className="sp-w-sstat-ico"><ClockCircleIcon /></span>
                             <span>
                               <b>{fa(Math.floor(totalMinutes / 60))} س {fa(totalMinutes % 60)} د</b>
-                              <small>مطالعهٔ امروز</small>
+                              <small>مطالعهٔ روز</small>
                             </span>
                           </div>
                           <div className="sp-w-sstat">
@@ -514,11 +557,11 @@ export function Landing() {
                             <div className="sp-w-cover-info">
                               <span>
                                 <CalendarDateIcon />
-                                ۲۲ آذر تا ۲۸ آذر
+                                ۲۲ تا ۲۶ آذر
                               </span>
-                              <h3>برنامهٔ هفتهٔ جاری — دوازدهم تجربی</h3>
+                              <h3>برنامهٔ هفتگی — دوازدهم تجربی</h3>
                               <span>
-                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت امروز انجام شده
+                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت روز منتخب انجام شده
                               </span>
                             </div>
                             <span className="sp-w-cover-btn" aria-hidden="true">
@@ -530,7 +573,7 @@ export function Landing() {
 
                           <div className="sp-w-trackbody">
                             <div className="sp-w-trackover">
-                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های امروز" />
+                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های روز منتخب" />
                               <div className="sp-w-tracktotals">
                                 <b>{fa(doneCount)} از {fa(sampleSteps.length)} فعالیت انجام شده</b>
                                 <div>
@@ -560,7 +603,7 @@ export function Landing() {
                               </button>
                             </div>
 
-                            <ol className="sp-w-path" aria-label="فعالیت‌های روز نمونه">
+                            <ol className="sp-w-path" aria-label="فعالیت‌های روز">
                               {visibleSteps.map((s, idx) => {
                                 const done = !!doneMap[s.key];
                                 const nextKey = sampleSteps.find((st) => !doneMap[st.key])?.key;
@@ -621,7 +664,7 @@ export function Landing() {
                             <h3>نمای هفتگی برنامه</h3>
                             <span>برای دیدن هر روز روی همان ردیف کلیک کن</span>
                           </div>
-                          <CompletionRing done={doneCount} count={13} label="پیشرفت کل برنامه" cover />
+                          <CompletionRing done={doneCount} count={samplePlanTotal} label="پیشرفت کل برنامه" cover />
                         </div>
                         <div className="sp-w-weekwrap">
                           <div className="sp-w-weeks" role="group" aria-label="هفتهٔ برنامه">
@@ -643,7 +686,7 @@ export function Landing() {
                                 key={d.day + d.month}
                                 type="button"
                                 className="sp-w-dayrow"
-                                aria-current={d.today ? "date" : undefined}
+                                data-sample-day={d.sampleDay ? "true" : undefined}
                                 aria-pressed={pickedDay === i}
                                 onClick={() => setPickedDay(i)}
                               >
@@ -654,15 +697,15 @@ export function Landing() {
                                 <span className="sp-w-topics">
                                   <strong>
                                     {d.name}
-                                    {d.today && <em>امروز</em>}
+                                    {d.sampleDay && <em>روز منتخب</em>}
                                   </strong>
                                   <small>
                                     {fa(d.minutes)} دقیقه · {d.summary}
                                   </small>
                                 </span>
                                 <span className="sp-w-dayprog">
-                                  <small>{fa(d.done)}/{fa(d.total)}</small>
-                                  <i><i style={{ width: `${Math.round((d.done / d.total) * 100)}%` }} /></i>
+                                  <small>{fa(d.sampleDay ? doneCount : d.done)}/{fa(d.total)}</small>
+                                  <i><i style={{ width: `${Math.round(((d.sampleDay ? doneCount : d.done) / d.total) * 100)}%` }} /></i>
                                 </span>
                               </button>
                             ))}
@@ -750,6 +793,15 @@ export function Landing() {
                     )}
                   </div>
                 </div>
+                <button type="button" className="sp-hero-preview-toggle"
+                  aria-expanded={heroExpanded} aria-controls="hero-panel-details"
+                  onClick={() => {
+                    if (heroExpanded) { setDeskTab("خانه"); setHeroExpanded(false); }
+                    else setHeroExpanded(true);
+                  }}>
+                  {heroExpanded ? "نمایش خلاصهٔ پنل" : "نمایش کامل پنل"}
+                  <AltArrowDownIcon aria-hidden="true" />
+                </button>
               </div>
             </div>
               </div>
@@ -773,10 +825,31 @@ export function Landing() {
                 </a>
               </p>
             </div>
+            {(offerState.status !== "ready" || offers.length === 0) && (
+              <div className="sp-empty-card" aria-live="polite">
+                <div>
+                  <p>
+                    {offerState.status === "loading"
+                      ? "در حال دریافت تعرفه‌های فعال…"
+                      : offerState.status === "error"
+                        ? "دریافت تعرفه‌ها موقتاً ممکن نشد."
+                        : "در حال حاضر تعرفهٔ فعالی ثبت نشده است."}
+                    {offerState.status !== "ready" && offerState.checkedAt !== null && (
+                      <> آخرین دریافت: {snapshotTime(offerState.checkedAt)}. قیمت‌های قبلی صرفاً برای اطلاع‌اند.</>
+                    )}
+                  </p>
+                </div>
+                {offerState.status !== "loading" && (
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshOffers}>
+                    تلاش مجدد
+                  </button>
+                )}
+              </div>
+            )}
             <div className="sp-plans">
               {plans.map((p, i) => {
-                const tier = ["base", "smart", "all"][i];
-                const offer = offers.find((o) => o.tier === tier);
+                const tier = (["base", "smart", "all"] as const)[i];
+                const { offer, canSelect, stale } = publicOfferAt(offerState, tier);
                 const featured = i === 1;
                 return (
                   <article key={p.name} className={"sp-plan" + (featured ? " is-featured" : "")} >
@@ -785,16 +858,22 @@ export function Landing() {
                       <h3>{p.name}</h3>
                       <p className="sp-plan-desc">{p.desc}</p>
                     </div>
-                    <div className="sp-plan-price">
-                      <small>هزینهٔ طرح</small>
+                    <div className="sp-plan-price" aria-live="polite">
+                      <small>{stale ? "آخرین قیمت دریافتی" : "هزینهٔ طرح"}</small>
                       <strong>
-                        {offer ? fa(offer.firstMonth ?? offer.amount) + " تومان" : "قیمت اعلام نشده"}
+                        {offer
+                          ? fa(offer.firstMonth ?? offer.amount) + " تومان"
+                          : offerState.status === "loading"
+                            ? "در حال دریافت قیمت…"
+                            : offerState.status === "error"
+                              ? "دریافت قیمت ناموفق بود"
+                              : "تعرفهٔ فعال ندارد"}
                       </strong>
                       {offer?.firstMonth ? (
-                        <small>ماه اول · تمدید {fa(offer.amount)} تومان</small>
-                      ) : (
-                        <small>ماهانه</small>
-                      )}
+                        <small>ماه اول · هزینه تمدید <b>{fa(offer.amount)} تومان</b></small>
+                      ) : offer ? (
+                        <small>{fa(offer.days)} روز</small>
+                      ) : null}
                     </div>
                     <ul>
                       {p.features.map((f) => (
@@ -805,13 +884,13 @@ export function Landing() {
                       ))}
                     </ul>
                     <div className="sp-plan-actions">
-                      {offer && (
+                      {canSelect && (
                         <button
                           type="button"
                           className={"sp-btn " + (featured ? "sp-btn-lime" : "sp-btn-primary")}
                           onClick={() => {
-                            sessionStorage.setItem("sampa.selectedOffer", tier);
-                            setCheckoutTier(tier as "base" | "smart" | "all");
+                            sessionStorage.removeItem("sampa.checkoutDraft");
+                            setCheckoutTier(tier);
                           }}
                         >
                           انتخاب طرح
@@ -838,8 +917,8 @@ export function Landing() {
           <div className="sp-metrics-strip" aria-label="سمپا در یک نگاه">
             <div className="sp-metric-cell">
               <strong>۳</strong>
-              <span>رشتهٔ تحصیلی</span>
-              <small>تجربی، ریاضی و انسانی</small>
+              <span>رشتهٔ هدف</span>
+              <small>تجربی، ریاضی و انسانی · پذیرش بر اساس ظرفیت رشته</small>
             </div>
             <div className="sp-metric-cell">
               <strong>۳</strong>
@@ -854,7 +933,7 @@ export function Landing() {
             <div className="sp-metric-cell">
               <strong>۱</strong>
               <span>مشاور اختصاصی</span>
-              <small>همراه تا روز کنکور</small>
+              <small>در دورهٔ فعال پس از تخصیص</small>
             </div>
           </div>
         </div>
@@ -867,10 +946,9 @@ export function Landing() {
                 <CompassIcon />
                 امکانات سمپا
               </span>
-              <h2 className="sp-bento-title">همه ابزارایی که واسه موفقیت تو کنکور نیاز داری،<br className="sp-bento-br" /> در اختیار تو</h2>
+              <h2 className="sp-bento-title">ابزارهای مطالعه و پیگیری<br className="sp-bento-br" /> در یک پنل</h2>
               <p>
-                هر بخش دقیقاً از همان ساختار پنل واقعی دانش‌آموز می‌آید — بدون
-                ابزارک‌های نمایشی و بی‌ربط.
+                از برنامهٔ هفتگی تا تحلیل آزمون، با امکانات پنل آشنا شو؛ اعداد و سوابق نمایش‌داده‌شده صرفاً نمایشی‌اند.
               </p>
             </div>
 
@@ -881,11 +959,8 @@ export function Landing() {
                     <CalendarIcon />
                     برنامهٔ هفتگی
                   </span>
-                  <h3>نمای هفته مثل همان چیزی که بهش نیاز داری</h3>
-                  <p>
-                    ساعت مدرسه، کلاس و استراحت از قبل لحاظ می‌شوند تا هر روز با
-                    جمع‌بندی زمان و پیشرفت مشخصی جلو برود.
-                  </p>
+                  <h3>برنامهٔ هفته متناسب با وقتت</h3>
+                  <p>متناسب با ساعت مدرسه، کلاس و زمان استراحت.</p>
                 </div>
                 <div className="sp-vignette" aria-hidden="true">
                   <div className="sp-w-weeklist">
@@ -893,8 +968,8 @@ export function Landing() {
                       <div
                         key={d.day}
                         className="sp-w-dayrow"
-                        aria-current={d.today ? "date" : undefined}
-                        aria-pressed={d.today}
+                        data-sample-day={d.sampleDay ? "true" : undefined}
+                        data-demo-selected={d.sampleDay ? "true" : undefined}
                         style={{ cursor: "default" }}
                       >
                         <span className="sp-w-date">
@@ -902,7 +977,7 @@ export function Landing() {
                           <small>{d.month}</small>
                         </span>
                         <span className="sp-w-topics">
-                          <strong>{d.name}{d.today && <em>امروز</em>}</strong>
+                          <strong>{d.name}{d.sampleDay && <em>روز منتخب</em>}</strong>
                           <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
                         </span>
                         <span className="sp-w-dayprog">
@@ -921,23 +996,20 @@ export function Landing() {
                     <GraphUpIcon />
                     تحلیل آزمون
                   </span>
-                  <h3>آمار واقعی کارنامه و مبحث‌های ضعیف</h3>
-                  <p>
-                    کارت‌های آزمون و نمودار درصدها همان نمای صفحهٔ آزمون در پنل
-                    تو هستند.
-                  </p>
+                  <h3>نمای کارنامه و مبحث‌های نیازمند تمرین</h3>
+
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 10 }}>
                   <div className="sp-w-examstats">
-                    <div style={{ padding: 10 }}>
+                    <div>
                       <small>آزمون</small>
                       <b style={{ fontSize: "1.08rem" }}>۱۲</b>
                     </div>
-                    <div style={{ padding: 10 }}>
+                    <div>
                       <small>آخرین</small>
                       <b style={{ fontSize: "1.08rem" }}>۶۶٪</b>
                     </div>
-                    <div style={{ padding: 10 }}>
+                    <div>
                       <small>کارنامه</small>
                       <b style={{ fontSize: "1.08rem" }}>۴</b>
                     </div>
@@ -965,10 +1037,7 @@ export function Landing() {
                     گفت‌وگوی روزانه
                   </span>
                   <h3>پیام، ویس و گزارش در یک جا</h3>
-                  <p>
-                    وضعیت خوانده شدن پیام‌ها و پاسخ مشاور مستقیم روی همان پرونده
-                    ثبت می‌شود.
-                  </p>
+
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 8 }}>
                   <div className="sp-w-bubble own" style={{ padding: "9px 12px", fontSize: "0.8rem" }}>
@@ -988,10 +1057,7 @@ export function Landing() {
                     مسیر روزانه
                   </span>
                   <h3>گام‌به‌گام با حلقهٔ پیشرفت</h3>
-                  <p>
-                    فعالیت‌های انجام‌شده، پیش رو و در انتظار روی یک مسیر عمودی
-                    روشن چیده می‌شوند.
-                  </p>
+
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ paddingInline: 14 }}>
                   <ol className="sp-w-path" style={{ ["--node" as string]: "26px", ["--indent" as string]: "38px" }}>
@@ -1026,11 +1092,8 @@ export function Landing() {
                     <ChartSquareIcon />
                     نقشهٔ استمرار
                   </span>
-                  <h3>گزارش ۶۰ روزهٔ واقعی مطالعه</h3>
-                  <p>
-                    درست مثل صفحهٔ پیشرفت داشبورد، شدت رنگ هر خانه زمان مطالعهٔ
-                    همان روز را نشان می‌دهد.
-                  </p>
+                  <h3>استمرار مطالعه در یک نگاه</h3>
+                  <p>رنگ تیره‌تر یعنی زمان مطالعهٔ بیشتر.</p>
                 </div>
                 <div className="sp-vignette" aria-hidden="true">
                   <div className="sp-w-heat sp-w-heat-compact">
@@ -1068,12 +1131,12 @@ export function Landing() {
             <div className="sp-sec-head is-center" data-reveal="">
               <span className="sp-eyebrow sp-eyebrow-dark">
                 <DocumentTextIcon />
-                پنل واقعی دانش‌آموز
+                پیش‌نمایش پنل دانش‌آموز
               </span>
-              <h2 className="sp-dark-title">هر سه نمای اصلی پنل، دقیقاً همان‌طور که هست</h2>
+              <h2 className="sp-dark-title">هر سه نمای اصلی پنل دانش‌آموز</h2>
               <p>
                 برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه — با همان زبان
-                طراحی و ساختار پنل واقعی سمپا مشاوره.
+                ساختار پنل سمپا مشاوره. اعداد و تاریخ‌ها برای نمایش امکانات هستند، نه نتایج واقعی دانش‌آموزان.
               </p>
             </div>
 
@@ -1125,7 +1188,7 @@ export function Landing() {
                         <DownloadIcon />
                         دریافت برنامه
                       </span>
-                      <CompletionRing done={2} count={13} label="پیشرفت کل" cover />
+                      <CompletionRing done={weekData[0][0].done} count={samplePlanTotal} label="پیشرفت کل" cover />
                     </div>
                     <div className="sp-w-weekwrap">
                       <div className="sp-w-weeks">
@@ -1146,8 +1209,8 @@ export function Landing() {
                           <div
                             key={d.day + d.month}
                             className="sp-w-dayrow"
-                            aria-current={d.today ? "date" : undefined}
-                            aria-pressed={d.today}
+                            data-sample-day={d.sampleDay ? "true" : undefined}
+                            data-demo-selected={d.sampleDay ? "true" : undefined}
                             style={{ cursor: "default" }}
                           >
                             <span className="sp-w-date">
@@ -1155,7 +1218,7 @@ export function Landing() {
                               <small>{d.month}</small>
                             </span>
                             <span className="sp-w-topics">
-                              <strong>{d.name}{d.today && <em>امروز</em>}</strong>
+                              <strong>{d.name}{d.sampleDay && <em>روز منتخب</em>}</strong>
                               <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
                             </span>
                             <span className="sp-w-dayprog">
@@ -1230,7 +1293,7 @@ export function Landing() {
                         <p>۵ روز پیوسته • رکورد روزانهٔ ۶۰ روز اخیر ۳۲۰ دقیقه</p>
                         <strong>به مسیرت ادامه بده</strong>
                       </div>
-                      <img src="/mentor.webp" alt="" aria-hidden="true" width="224" height="224" />
+                      <img src="/mentor.webp" alt="" aria-hidden="true" width="224" height="224" loading="lazy" decoding="async" />
                     </div>
                     <div className="sp-w-card" style={{ padding: 18, display: "grid", gap: 14 }}>
                       <div className="sp-w-heat">
@@ -1284,8 +1347,7 @@ export function Landing() {
               </span>
               <h2>از ثبت درخواست تا برنامهٔ منظم<br className="sp-desk-br" /> در چهار قدم</h2>
               <p>
-                شروع کار ساده و بدون پیچیدگی است؛ هدف و ساعت‌های آزادت را ثبت
-                می‌کنی و مسیر را با مشاورت قدم‌به‌قدم جلو می‌بری.
+                از ساخت حساب تا فعال شدن خدمت، وضعیت هر مرحله را در پنل بررسی کن.
               </p>
             </div>
             <ol className="sp-steps">
@@ -1310,15 +1372,32 @@ export function Landing() {
               </span>
               <h2>مشاورت رو بشناس<br className="sp-desk-br" /> و انتخاب کن</h2>
               <p>
-                {unavailable
-                  ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
-                  : coaches.length
-                    ? "در فرم درخواست می‌توانی مشاور مورد نظرت را مشخص کنی."
-                    : "با ثبت پایه، رشته و هدفت، مشاور مناسب با شرایطت هماهنگ می‌شود."}
+                {loading
+                  ? "در حال دریافت فهرست مشاورها…"
+                  : unavailable
+                    ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
+                    : coaches.length
+                      ? "مشاور مورد نظرت را به‌عنوان ترجیح مشخص کن؛ معرفی در فهرست به معنی رزرو ظرفیت یا تخصیص قطعی نیست."
+                      : "در حال حاضر فهرست مشاور فعالی دریافت نشده است."}
               </p>
             </div>
 
-            {loading ? (
+            {(loading || unavailable) && coaches.length > 0 && (
+              <div className="sp-empty-card" aria-live="polite">
+                <div>
+                  <p>
+                    فهرست قبلی صرفاً برای اطلاع نمایش داده شده است.
+                    {coachCheckedAt !== null && <> آخرین دریافت: {snapshotTime(coachCheckedAt)}.</>}
+                  </p>
+                </div>
+                {unavailable && !loading && (
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshCoaches}>
+                    تلاش مجدد
+                  </button>
+                )}
+              </div>
+            )}
+            {loading && coaches.length === 0 ? (
               <div className="sp-skel-row" role="status" aria-label="در حال بارگذاری">
                 <div className="sp-skel-card" />
                 <div className="sp-skel-card" />
@@ -1328,18 +1407,31 @@ export function Landing() {
               <div className="sp-coaches">
                 {coaches.map((c) => (
                   <article key={c.uid} className="sp-coach">
-                    <div className="sp-coach-avatar">{c.name.slice(0, 1).toUpperCase()}</div>
-                    <h3 dir="auto">{c.name}</h3>
-                    <p>{c.bio}</p>
+                    <div className="sp-coach-avatar" aria-hidden="true">
+                      <span>{c.name.slice(0, 1).toUpperCase()}</span>
+                      {c.profile?.photoPath && <img src={c.profile.photoPath} alt="" loading="lazy"
+                        onError={e=>{e.currentTarget.hidden=true;}} />}
+                    </div>
+                    <div className="sp-coach-name"><h3 dir="auto">{c.name}</h3>
+                      {c.profile ? <span className="sp-coach-reviewed">معرفی بازبینی‌شده</span> : <span className="sp-coach-awaiting">مشاور تحصیلی</span>}
+                    </div>
+                    {c.profile ? <div className="sp-coach-details">
+                      <span className="sp-coach-fields">{c.profile.fields.map(field=><span key={field}>{field}</span>)}</span>
+                      {c.profile.education && <small>{c.profile.education}</small>}
+                      {c.profile.rank && <small className="sp-coach-rank">رتبه {fa(c.profile.rank)} <span>· {c.profile.rankContext}</span></small>}
+                      {c.profile.followUp && <small>{c.profile.followUp}</small>}
+                    </div> : <p className="sp-coach-placeholder">درخواست مشاوره پس از بررسی ظرفیت نهایی می‌شود.</p>}
                     <button
                       type="button"
                       className="sp-btn sp-btn-secondary sp-btn-sm"
+                      disabled={loading || unavailable}
                       onClick={() => {
+                        if (loading || unavailable) return;
                         sessionStorage.setItem("preferred", c.uid);
                         go();
                       }}
                     >
-                      درخواست با این مشاور
+                      ثبت ترجیح مشاور
                       <ArrowLeftIcon />
                     </button>
                   </article>
@@ -1352,7 +1444,7 @@ export function Landing() {
                   <p>می‌توانی دوباره تلاش کنی یا مستقیم درخواستت را ثبت کنی.</p>
                 </div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={() => retry((n) => n + 1)}>
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshCoaches}>
                     تلاش مجدد
                   </button>
                   <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
@@ -1364,8 +1456,11 @@ export function Landing() {
             ) : (
               <div className="sp-empty-card">
                 <div>
-                  <h3>درخواست مشاوره برای تمام پایه‌ها فعال است</h3>
-                  <p>پایه و رشته‌ات را ثبت کن تا مشاور مناسب با تو هماهنگ شود.</p>
+                  <h3>در حال حاضر مشاور فعالی در فهرست نیست</h3>
+                  <p>می‌توانی دوباره تلاش کنی یا برای اطلاع از ظرفیت، درخواستت را ثبت کنی.</p>
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshCoaches}>
+                    تلاش مجدد
+                  </button>
                 </div>
                 <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
                   ثبت درخواست
@@ -1387,8 +1482,7 @@ export function Landing() {
                 </span>
                 <h2>هر چیزی که قبل از شروع<br className="sp-desk-br" /> خوبه بدونی</h2>
                 <p>
-                  اگر سوالی خارج از این فهرست داری، حساب بساز و مستقیم با مشاور
-                  در میان بگذار.
+                  اگر قبل از خرید سؤالی داری، از <a href="/about.html">راه‌های پشتیبانی</a> استفاده کن.
                 </p>
               </div>
               <div className="sp-faq-list">
@@ -1434,14 +1528,14 @@ export function Landing() {
         {/* ── Closing CTA with Mascot ── */}
         <div className="sp-container">
           <div className="sp-cta-wrap" data-reveal="">
-            <img className="sp-cta-mascot" src="/mascot.webp" alt="" aria-hidden="true" width="720" height="460" />
+            <img className="sp-cta-mascot" src="/mascot.webp" alt="" aria-hidden="true" width="720" height="460" loading="lazy" decoding="async" />
             <section className="sp-cta-band">
               <div>
                 <span className="sp-eyebrow sp-eyebrow-dark">
                   <ShieldCheckIcon />
                   شروع امن و شفاف
                 </span>
-                <h2>آماده‌ای مسیرت رو<br className="sp-desk-br" /> منظم کنی؟</h2>
+                <h2>مشاوره‌ات رو شروع کن</h2>
                 <p>
                   پایه، هدفت و ساعت‌های آزادت را ثبت کن. بعد از تخصیص مشاور،
                   زمان شروع و جزئیات برنامه را با هم هماهنگ کنید.
@@ -1516,11 +1610,11 @@ export function Landing() {
           </div>
 
           <div className="sp-foot-bottom">
-            <small>© {fa(1405)} سمپا مشاوره · تمام حقوق محفوظ است.</small>
+            <small>© {(1405).toLocaleString("fa-IR",{useGrouping:false})} سمپا مشاوره · تمام حقوق محفوظ است.</small>
             <span
               className="sp-enamad"
               dangerouslySetInnerHTML={{
-                __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'></a>`,
+                __html: `<a referrerpolicy='origin' target='_blank' rel='noopener' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><span>استعلام نشان اعتماد</span></a>`,
               }}
             />
             <a className="sp-backtop" href="#site-header">بازگشت به بالا ↑</a>
@@ -1528,17 +1622,16 @@ export function Landing() {
         </div>
       </footer>
 
-      {checkoutTier && (
+      {checkoutTier && offerState.status === "ready" && (
         <CheckoutModal
           initialTier={checkoutTier}
           offers={offers}
-          coaches={coaches}
           onClose={() => setCheckoutTier(null)}
-          onCompleteSignup={(t, cUid) => {
+          onContinue={(t, mode) => {
+            // Remember only the selected plan, never personal details.
             sessionStorage.setItem("sampa.selectedOffer", t);
-            if (cUid) sessionStorage.setItem("preferred", cUid);
             setCheckoutTier(null);
-            showAuth("signup");
+            showAuth(mode);
           }}
         />
       )}

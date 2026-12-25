@@ -136,7 +136,7 @@ export const schema = z.object({
       z.object({
         start: clock,
         limit: z.number().int().min(1).max(14),
-        capacity: z.number().int().min(1).max(1440),
+        capacity: z.number().int().min(1).max(1440).optional(),
         gap: z.number().int().min(0).max(180),
       }),
     )

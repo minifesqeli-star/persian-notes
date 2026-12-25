@@ -385,3 +385,26 @@
     }
   }
 }
+
+.chooseStudent .studentPickLabel { display: grid; min-width: 0; text-align: start; gap: 1px; }
+.chooseStudent .studentPickLabel small { display: block; font-size: .68rem; line-height: 1.45; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Keep the original one-row editor toolbar; align touch targets without adding a row. */
+.desk .planStudio .editorCommands .publishPlan {min-height:44px;background-image:none;}
+.desk .planStudio .editorCommands :is(.openTools,.morePlan) {min-height:44px;min-width:44px;}
+.desk .planStudio .editorBar :is(button):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+@media (max-width:760px) {
+  .desk .planStudio .editorHeader {display:flex;flex-wrap:nowrap;align-items:center;gap:3px;padding:7px 8px;min-height:60px;}
+  .desk .planStudio .editorStudent {flex:1 1 0;min-width:0;gap:2px;}
+  .desk .planStudio .editorStudent .chooseStudent {min-width:0;flex:1 1 0;gap:4px;margin:0;padding:4px 2px;}
+  .desk .planStudio .editorStudent .studentPickLabel {min-width:0;}
+  .desk .planStudio .editorCommands {flex:0 0 auto;gap:2px;}
+  .desk .planStudio .editorCommands .publishPlan {margin-inline:0;padding-inline:12px;min-width:56px;}
+  .desk .planStudio .editorBar .saveIndicator {min-width:36px;width:36px;}
+}
+@media (max-width:359px) {
+  .desk .planStudio .editorHeader {padding-inline:6px;gap:2px;}
+  .desk .planStudio .editorCommands {gap:0;}
+  .desk .planStudio .editorCommands .publishPlan {padding-inline:8px;}
+  .desk .planStudio .editorStudent .chooseStudent {font-size:.93rem;}
+}

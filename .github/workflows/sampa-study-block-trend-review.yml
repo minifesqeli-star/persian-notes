@@ -1,0 +1,38 @@
+name: Study block trend fixture QA
+on:
+  push:
+    branches: [sampa-study-block-trend-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: MONGOMS_DISABLE_POSTINSTALL=1 npm ci
+      - name: Build and test candidate
+        working-directory: سمپا مشاوره
+        run: |
+          NODE_ENV=test npm ci
+          npm run build
+          npm run test:unit
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Capture block trend and assert
+        working-directory: سمپا مشاوره
+        env:
+          STUDY_TREND_OUT: ${{ github.workspace }}/study-trend-evidence/after
+          STUDY_TREND_ASSERT: "1"
+        run: node --import tsx deploy/study-trend-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-study-block-trend
+          path: study-trend-evidence/
+          retention-days: 7

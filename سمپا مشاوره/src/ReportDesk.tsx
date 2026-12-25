@@ -1,4 +1,4 @@
-import { ReactNode, useState, Fragment } from "react";
+import { ReactNode, useState, useRef, Fragment, useId } from "react";
 import {
   CalendarDateIcon,
   GraphUpIcon,
@@ -8,6 +8,7 @@ import {
   AltArrowLeftIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./studyHome.css";
+import "./studyTrend.css";
 import { Context } from "./types";
 import { fa } from "./ui";
 import { tasksFor, when, today, serial, saturday } from "../plan";
@@ -30,11 +31,13 @@ export function ReportDesk({
   track,
   highlights,
   startOnReports,
+  dayExtras,
   children,
 }: {
   ctx: Context;
   startOnReports: boolean;
-  header: ReactNode;
+  dayExtras?: ReactNode;
+  header: (openToday: () => void, section: Section) => ReactNode;
   track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
   highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
@@ -42,6 +45,8 @@ export function ReportDesk({
   const { data, s, coach } = ctx,
     version = data.current;
   const [expanded, expand] = useState("");
+  const dayView = useRef<HTMLDivElement>(null);
+  const tabBase = useId();
   const [tab, go] = useState<Section>(startOnReports ? "reports" : "day"),
     [offset, shift] = useState(0),
     [filter, pick] = useState("همه"),
@@ -108,24 +113,43 @@ export function ReportDesk({
   const hours = (m: number) =>
     fa(Math.floor(m / 60)) + " ساعت و " + fa(m % 60) + " دقیقه";
   return (
-    <div className="coachFlow reportDesk">
-      {header}
-      <nav className="homeTabs" aria-label="برنامه و گزارش‌ها">
-        {sections.map(({ id, title, icon: Icon }) => (
+    <>
+    <div className={"coachFlow reportDesk" + (!coach ? " reportDesk--student" : "")}>
+      {header(() => {
+        expand("");
+        go("day");
+        requestAnimationFrame(() => {
+          dayView.current?.focus({ preventScroll: true });
+          dayView.current?.scrollIntoView({ block: "start", behavior: "instant" });
+        });
+      }, tab)}
+      <div className="homeTabs" role="tablist" aria-label="برنامه و گزارش‌ها">
+        {sections.map(({ id, title, icon: Icon }, index) => (
           <button
             key={title}
-            aria-pressed={tab === id}
-            onClick={() => {
-              expand("");
-              go(id);
+            id={tabBase + "-" + id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls={tabBase + "-panel"}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => { expand(""); go(id); }}
+            onKeyDown={(e) => {
+              const next = ({ArrowLeft:index+1,ArrowRight:index-1,Home:0,End:sections.length-1} as Record<string,number>)[e.key];
+              if (next === undefined) return;
+              e.preventDefault();
+              const target = sections[(next + sections.length) % sections.length].id;
+              expand(""); go(target);
+              document.getElementById(tabBase + "-" + target)?.focus();
             }}
           >
             <Icon aria-hidden="true" />
             {title}
           </button>
         ))}
-      </nav>
-      {tab === "day" && track()}
+      </div>
+      <div id={tabBase + "-panel"} role="tabpanel" aria-labelledby={tabBase + "-" + tab} className="homeTabPanel">
+      {tab === "day" && <div ref={dayView} tabIndex={-1} aria-label="برنامهٔ امروز">{track()}</div>}
       {tab === "reports" && (
         <div className="flowBody">
           {highlights(go)}
@@ -149,6 +173,7 @@ export function ReportDesk({
                 مطالعه ثبت‌شده · {start.caption} تا {days[6].d.caption}
               </small>
               <h2>{hours(total)}</h2>
+              <small>{fa(days.filter((d) => d.rows.length > 0).length)} از ۷ روز دارای گزارش ثبت‌شده</small>
             </div>
             <div className="row">
               <button
@@ -185,7 +210,7 @@ export function ReportDesk({
               <button
                 key={i}
                 aria-pressed={date === i}
-                aria-label={d.caption + " · " + fa(time) + " دقیقه"}
+                aria-label={d.caption + " · " + (rows.length ? fa(time) + " دقیقه ثبت‌شده" : "بدون گزارش")}
                 onClick={() => set(i === date ? -1 : i)}
               >
                 <small>{rows.length ? fa(time) : "—"}</small>
@@ -198,7 +223,7 @@ export function ReportDesk({
             ))}
           </div>
           <div className="row split">
-            <small>به دقیقه · خط تیره یعنی گزارشی ثبت نشده</small>
+            <small>دقیقه · — بدون گزارش · ۰ گزارش با زمان صفر</small>
             <small>
               هدف روزانه{" "}
               {s.dailyMinutes ? fa(s.dailyMinutes) + " دقیقه" : "ثبت نشده"}
@@ -237,11 +262,13 @@ export function ReportDesk({
               روز رسیدن به هدف
             </div>
           </div>
-          {!data.reports.length && (
+          {!days.some((d) => d.rows.length) && (
             <p>
               {coach
-                ? "پس از ثبت اولین گزارش، جزئیات اینجا دیده می‌شود."
-                : "از برنامهٔ روزانه، گزارش اولین فعالیتت را ثبت کن."}
+                ? "در این هفته گزارشی ثبت نشده؛ هفته‌های دیگر را بررسی کن."
+                : offset === 0
+                  ? "برای این هفته گزارشی ثبت نشده؛ از برنامهٔ روزانه گزارش فعالیتت را ثبت کن."
+                  : "در این هفته گزارشی ثبت نشده؛ هفته‌های دیگر را بررسی کن."}
             </p>
           )}
         </div>
@@ -343,6 +370,9 @@ export function ReportDesk({
         </div>
       )}
       {tab === "history" && <div className="flowBody">{children}</div>}
+      </div>
     </div>
+    {tab === "day" && dayExtras}
+    </>
   );
 }
