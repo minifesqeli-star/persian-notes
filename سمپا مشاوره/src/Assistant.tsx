@@ -6,9 +6,8 @@ import type { Student, RecordData, Version } from "./types";
 import type { Result } from "../academic";
 import { buildPersonalContext, historyIds, historyWindow, type PersonalEvidence } from "../personalPlanSuggestion";
 import {placeScopedTasks,validateScopedPlanBatch,scopeSlots,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
-import {ScopeChooser,AssistantSchedule} from "./AssistantSchedule";
+import {ScopeChooser,AssistantSchedule,AssistantChanges} from "./AssistantSchedule";
 import { Form, api, fa } from "./ui";
-import { Changes } from "./Revisions";
 import type {ManualStudyTask} from "../localPlanSuggestion";
 import { draftContextMatches, planDraftContext } from "../planDraftContext";
 import { StarsIcon, ClockCircleIcon, CloseIcon, CheckCircleIcon, CalendarDateIcon, Book2Icon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
@@ -238,7 +237,7 @@ export function Assistant({
           {!stale && <>
             <div className="assistantReviewStats">
               <div><span>انتخاب‌شده</span><strong>{fa(chosen.length)} از {fa(items.length)}</strong></div>
-              <div><span>زمان مطالعه</span><strong>{fa(total(p))}{candidate ? " ← "+fa(total(candidate)) : ""} <small>دقیقه</small></strong></div>
+              <div><span>زمان مطالعه</span><strong className="assistantReviewTotal"><bdi>{fa(total(p))}</bdi>{candidate&&<><span aria-hidden="true">←</span><bdi>{fa(total(candidate))}</bdi></>} <small>دقیقه</small></strong></div>
             </div>
             {items.length>0&&<div className="assistantSelectionActions" role="group" aria-label="انتخاب پیشنهادها"><button type="button" disabled={chosen.length===items.length} onClick={()=>pick(items.map((_,i)=>i))}>انتخاب همه</button><button type="button" disabled={!chosen.length} onClick={()=>pick([])}>لغو انتخاب</button></div>}
             <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} preview={candidate}/>
@@ -247,8 +246,8 @@ export function Assistant({
               {items.map((t,i)=><div className="assistantProposal" key={i}><label className="assistantProposalChoice">
                 <input type="checkbox" checked={chosen.includes(i)} onChange={()=>pick(chosen.includes(i)?chosen.filter(j=>j!==i):[...chosen,i])}/>
                 <span className="assistantProposalBody">
-                  <strong>{t.op==="add" ? t.subject+" · "+t.topic : p.cells[t.key]?.subject || "تغییر پارت"}</strong>
-                  <small>{label(t.key)}{t.op==="move" ? " ← "+label(t.to) : ""}</small>
+                  <strong>{t.op==="add" ? t.subject : p.cells[t.key]?.subject || "تغییر پارت"}</strong>{t.op==="add"&&<span className="assistantProposalTopic">{t.topic}</span>}
+                  <small className="assistantProposalLocation"><CalendarDateIcon aria-hidden="true"/><span>{label(t.key)}{t.op==="move" ? " ← "+label(t.to) : ""}</span></small>
                   {t.op!=="move"&&<span className="assistantProposalMeta"><ClockCircleIcon aria-hidden="true"/> {fa(t.duration)} دقیقه {t.op==="add"&&<>· {fa(t.tests)} تست</>}</span>}
                   {source!=="local"&&personalEvidence[i]&&<><small className="assistantEvidenceSource">{personalEvidence[i].source}</small><span className="assistantProofChips"><small>{personalEvidence[i].kind==="unfinished"?"ناتمام قطعی":personalEvidence[i].kind==="review"?"مرور گزارش‌شده":"حجم با تصمیم مشاور"}</small>{personalEvidence[i].examTotal&&<small>شواهد آزمون</small>}</span></>}
                 </span>
@@ -261,7 +260,7 @@ export function Assistant({
             </section>}
             {error && <p role="alert" className="assistantNotice">{error}</p>}
             {source!=="local"&&chosen.length>0&&<button type="button" onClick={()=>makeDraft(items.flatMap((t,i)=>chosen.includes(i)&&t.op==="add"&&personalEvidence[i]?[{...personalEvidence[i],task:{subject:t.subject,topic:t.topic,minutes:t.duration,tests:t.tests}}]:[]),"personal")}>بازچینی فعالیت‌های انتخاب‌شده</button>}
-            {candidate && <Changes before={p} after={candidate}/>}
+            {candidate && <AssistantChanges before={p} after={candidate}/>}
             {comparison&&<details className="assistantLoadCompare"><summary>حجم قبل و بعد</summary>{comparison.weeks.map(x=><p key={x.week}>هفته {fa(x.week+1)} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}{comparison.days.map(x=><p key={x.day}>{when(p.startDate,x.day).caption} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}</details>}
           </>}
           <div className="assistantReviewFooter">

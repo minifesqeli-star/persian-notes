@@ -1,7 +1,8 @@
 import {useState} from "react";
-import {when,type Plan} from "../plan";
+import {when,times,tasksFor,type Plan} from "../plan";
 import {calendarScopeWeeks,scopeSnapshot,type PlannerScope} from "../plannerScope";
 import {fa} from "./ui";
+import {diff} from "../revisions";
 import {CalendarIcon,CalendarDateIcon,ClockCircleIcon,Book2Icon,LockKeyholeIcon,StarsIcon,AltArrowDownIcon} from "@solar-icons/react/bold-duotone";
 const modes=[{kind:"part" as const,label:"یک پارت",Icon:ClockCircleIcon},{kind:"day" as const,label:"یک روز",Icon:CalendarDateIcon},{kind:"week" as const,label:"یک هفته",Icon:CalendarIcon}];
 export function ScopeChooser({p,scope,fromDay,onChange}:{p:Plan;scope:PlannerScope;fromDay:number;onChange:(v:PlannerScope)=>void}){
@@ -35,7 +36,7 @@ function SlotDetail({p,preview,slot}:{p:Plan;preview?:Plan;slot:DaySlot}){
      <b>{c?.subject||(slot.state==="open"?"پارت خالی":slot.state==="rest"?"استراحت":c?"فعالیت بدون عنوان":"پارت در دسترس نیست")}</b>
      {c?.topic&&<p>{c.topic}</p>}
      <div className="assistantDayActivityMeta">
-       {slot.range&&<span><ClockCircleIcon aria-hidden="true"/>{localized(slot.range)}</span>}
+       {slot.range&&<span><ClockCircleIcon aria-hidden="true"/><TimeRange range={slot.range}/></span>}
        {c&&duration!=null&&!slot.range.includes("دقیقه")&&<span>{fa(duration)} دقیقه</span>}
        {category&&c&&slot.state!=="rest"&&<span>{category.label}</span>}
        {c?.testCount?.trim()&&slot.state!=="rest"&&<span>{localized(c.testCount)} تست</span>}
@@ -83,4 +84,45 @@ export function AssistantSchedule({p,scope,fromDay,capacity,preview,ready=false}
    <div className="assistantScheduleLegend" aria-label="راهنمای رنگ"><span data-state="open">خالی</span><span data-state="existing">ثبت‌شده</span><span data-state="locked">قفل‌شده</span>{preview&&<span data-state="suggested">پیشنهاد</span>}</div>
    <div className="assistantScheduleRows">{rows.map(row=><DayCard key={scope.kind+":"+row.day} p={p} scope={scope} row={row} preview={preview} defaultOpen={scope.kind!=="week"||!ready&&!!preview&&row.day===firstSuggested}/>)}</div>
  </section>;
+}
+
+/** Display chronological times in an isolated LTR run, without changing Persian labels. */
+export function TimeRange({range}:{range:string}){
+ const chronological=/^\d{2}:\d{2}\s*[–-]\s*\d{2}:\d{2}$/.test(range);
+ return <bdi dir={chronological?"ltr":"rtl"} className="assistantTimeRange">{localized(range)}</bdi>;
+}
+type ComparisonTask=ReturnType<typeof tasksFor>[number];
+function CompareActivity({p,task,label}:{p:Plan;task?:ComparisonTask;label:string}){
+ const category=task&&p.categories.find(x=>x.id===task.categoryId);
+ return <div className="assistantCompareSide" data-empty={!task?"yes":"no"}>
+    <small className="assistantCompareLabel">{label}</small>
+    {task?<div className="assistantCompareContent">
+      <strong>{task.subject||category?.label||"فعالیت بدون عنوان"}</strong>
+      {task.topic&&<p>{task.topic}</p>}
+      <div className="assistantCompareMeta">
+        {task.part>=0&&<span><ClockCircleIcon aria-hidden="true"/>{fa(task.duration)} دقیقه</span>}
+        {task.testCount?.trim()&&<span><Book2Icon aria-hidden="true"/>{localized(task.testCount)} تست</span>}
+        {task.part>=0&&times(p,task.day)[task.part]?.range&&<span><TimeRange range={times(p,task.day)[task.part].range}/></span>}
+        {category&&<span>{category.label}</span>}
+      </div>
+      {(task.source||task.testsRange)&&<small>{[task.source,task.testsRange].filter(Boolean).join(" · ")}</small>}
+    </div>:<span className="assistantCompareEmpty">پارت خالی</span>}
+ </div>;
+}
+export function AssistantChanges({before,after}:{before:Plan;after:Plan}){
+ const old=new Map(tasksFor(before).map(t=>[t.key,t])),next=new Map(tasksFor(after).map(t=>[t.key,t]));
+ const rows=diff(before,after);
+ return <details className="assistantCompare" open>
+  <summary>مقایسه <small>{fa(rows.length)} تغییر در پارت‌ها</small><AltArrowDownIcon aria-hidden="true"/></summary>
+  <div className="assistantCompareRows">{rows.map(row=>{
+   const a=old.get(row.key),b=next.get(row.key),task=b||a;
+   if(!task)return null;
+   return <article className="assistantCompareRow" key={row.key}>
+     <header><CalendarDateIcon aria-hidden="true"/><strong>{when((b?after:before).startDate,task.day).caption}</strong><small>{task.part<0?"هدف روزانه":"پارت "+fa(task.part+1)}</small></header>
+     <CompareActivity p={before} task={a} label="قبل"/>
+     <CompareActivity p={after} task={b} label="بعد"/>
+     {row.before===row.after&&<small>جزئیات تغییر کرده</small>}
+   </article>;
+  })}</div>
+ </details>;
 }

@@ -35,7 +35,7 @@ const examQuestions=Array.from({length:12},(_,i)=>({subject:i<5?"زیست‌شن
 const exam:Result={...score(examQuestions,[1,2,2,0,1,1,2,2,0,1,2,0]),title:"آزمون نمونه",_id:"fixture-exam",at:now,scoringRule:"four-choice-negative-third-v1"};
 const browser=await chromium.launch(),results:unknown[]=[];
 try{
- for(const [name,width,height] of [["desktop",1366,900],["phone",390,844],["compact",320,720]] as const){
+ for(const [name,width,height] of [["desktop",1366,900],["tablet",820,960],["phone",390,844],["compact",320,720]] as const){
  for(const scenario of ["workflow","missing","no-capacity"]){
  const data=active;
    const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block",acceptDownloads:true});const errors:string[]=[],unknown:string[]=[];let mutations=0,modelCalls=0;const draftWrites:any[]=[];
@@ -80,7 +80,11 @@ try{
     const ready=drawer.locator(".assistantReady"),metrics=ready.locator(".assistantReadyMetrics");
     await metrics.waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     assert.equal(draftWrites.length,0);assert.equal(modelCalls,0);
-    await ready.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,scenario+"-"+name+"-ready.png"),animations:"disabled"});
+    await ready.scrollIntoViewIfNeeded();
+    assert(await drawer.evaluate((d:HTMLElement)=>{const box=d.getBoundingClientRect();return box.left>=-1&&box.right<=innerWidth+1&&d.scrollWidth<=d.clientWidth+1}));
+    assert(await ready.locator(".assistantReadyMetrics").evaluate((g:HTMLElement)=>{const r=[...g.children].map(x=>x.getBoundingClientRect());return r.every(x=>Math.abs(x.top-r[0].top)<1&&Math.abs(x.width-r[0].width)<2)}));
+    assert(await drawer.locator(".assistantScopeOptions").evaluate((g:HTMLElement)=>{const r=[...g.children].map(x=>x.getBoundingClientRect());return r.every(x=>x.height>=44&&Math.abs(x.height-r[0].height)<1&&Math.abs(x.top-r[0].top)<1)}));
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-ready.png"),animations:"disabled"});
     if(scenario==="workflow"){
       assert.equal(await metrics.locator("strong").first().innerText(),"۳");
       const graph=drawer.locator(".assistantInput .assistantSchedule");assert.equal(await graph.locator(".assistantScheduleSlots [data-state=suggested]").count(),3);
@@ -102,7 +106,19 @@ try{
       await drawer.getByRole("button",{name:"بازچینی فعالیت‌های انتخاب‌شده",exact:true}).click();
       await proposals.first().getByText(/۲۵ دقیقه/).waitFor();assert.match(await proposals.first().innerText(),/۲۵ دقیقه/);
       await drawer.locator(".assistantLoadCompare summary").click();assert.match(await drawer.locator(".assistantLoadCompare").innerText(),/هفته/);
-      await page.screenshot({path:resolve(out,scenario+"-"+name+"-refine.png"),animations:"disabled"});
+      const compare=drawer.locator(".assistantCompare");await compare.waitFor();
+      assert(await compare.locator(":scope > summary").evaluate(e=>{const p=getComputedStyle(e,"::after");return (p.content==="none"||p.display==="none")&&e.querySelectorAll("svg").length===1;}),"Comparison has exactly one disclosure indicator");
+      const scheduleSummaries=drawer.locator(".assistantScheduleRow > summary");
+      assert(await scheduleSummaries.evaluateAll(es=>es.every(e=>{const p=getComputedStyle(e,"::after");return (p.content==="none"||p.display==="none")&&e.querySelectorAll(".assistantScheduleArrow").length===1;})),"Each day has exactly one disclosure indicator");
+      assert.equal(await compare.locator(".assistantCompareRow").count(),3);
+      assert.equal(await compare.locator(".assistantCompareSide[data-empty=yes] .assistantCompareEmpty").count(),3);
+      assert(await compare.evaluate((el:HTMLElement)=>Array.from(el.querySelectorAll(".assistantCompareRow")).every(row=>{
+        const r=row.getBoundingClientRect(),empty=row.querySelector(".assistantCompareSide[data-empty=yes]")!.getBoundingClientRect();
+        return empty.height<40&&Array.from(row.querySelectorAll("header,.assistantCompareContent,.assistantCompareSide,.assistantCompareMeta")).every(x=>{const b=x.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;});
+      })));
+      const ranges=compare.locator('.assistantTimeRange[dir=ltr]');assert.equal(await ranges.count(),3);
+      assert(await ranges.evaluateAll((els:HTMLElement[])=>els.every(x=>getComputedStyle(x).direction==="ltr"&&x.scrollWidth<=x.clientWidth+1)));
+      await compare.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,scenario+"-"+name+"-refine.png"),animations:"disabled"});
       const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();assert.equal(draftWrites.length,0);assert.match(await drawer.locator(".assistantReviewFooter").innerText(),/انتشار جداگانه/);
       await apply.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,scenario+"-"+name+"-confirm.png"),animations:"disabled"});
       await apply.click();await drawer.waitFor({state:"detached"});await page.waitForTimeout(1100);assert.equal(draftWrites.length,1);assert.equal(draftWrites[0].mode,"draft");
