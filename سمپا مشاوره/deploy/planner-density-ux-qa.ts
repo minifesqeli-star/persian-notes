@@ -77,7 +77,25 @@ try{
     const navButton=nav.getByRole("button",{name:width<=760?"برنامه":"برنامه‌ساز",exact:true});
     if(width<=760&&!(await navButton.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();
     await navButton.click();const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
-    const snap=async(stage:string)=>{await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-"+stage+".png"),animations:"allow",fullPage:true});if(current)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),stage+" page overflow");};
+    const geometry:unknown[]=[];
+    const snap=async(stage:string)=>{
+      const activeDrawer=page.locator(".planDrawer[open]");
+      if(await activeDrawer.count()){
+        // Capture the fully opened UI, not the 270ms slide-in or child transition.
+        await page.waitForTimeout(340);
+        await page.waitForFunction(()=>{const e=document.querySelector<HTMLElement>(".planDrawer[open]");if(!e)return false;const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.width>=e.offsetWidth-1;});
+        const box=await activeDrawer.evaluate((e:HTMLElement)=>{
+          const r=e.getBoundingClientRect(),body=e.querySelector<HTMLElement>(".drawerContent,.sheetBody");
+          const labels=Array.from(e.querySelectorAll<HTMLElement>(".toolGroup button[data-tool] strong"));
+          return {x:r.x,y:r.y,w:r.width,h:r.height,viewport:innerWidth,bodyOverflow:body?body.scrollWidth-body.clientWidth:0,
+            labels:labels.map(label=>({text:label.textContent,inside:label.getBoundingClientRect().left>=r.left-1&&label.getBoundingClientRect().right<=r.right+1,overflow:label.scrollWidth-label.clientWidth}))};
+        });
+        assert.ok(box.x>=-1&&box.x+box.w<=box.viewport+1&&box.w>=Math.min(box.viewport-28,354)-2,"Fully opened drawer is not inside viewport: "+JSON.stringify(box));
+        assert.ok(box.bodyOverflow<=1&&box.labels.every((label:any)=>label.inside&&label.overflow<=1),"Drawer labels clipped: "+JSON.stringify(box));
+        geometry.push({stage,box});
+      }
+      await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-"+stage+".png"),animations:"allow",fullPage:true});if(current)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),stage+" page overflow");
+    };
     const close=async()=>{await page.keyboard.press("Escape");const drawer=page.locator(".planDrawer[open]");if(await drawer.isVisible()){await page.keyboard.press("Escape");}await drawer.waitFor({state:"detached"});await page.waitForTimeout(220);};
     const openTools=async()=>{await planner.getByRole("button",{name:"ابزارها",exact:true}).click();const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();return drawer;};
     await snap("01-planner");
@@ -110,7 +128,7 @@ try{
       await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor();assert.match(await drawer.locator('[aria-label="پرونده مقصد انتشار"]').innerText(),/دانش‌آموز نمونه/);await snap("09-publish-target");await close();
     }
     assert.equal(mutations,0);assert.equal(modelCalls,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
-    results.push({variant:v.label,name,scenario,toolData,totalToolText:toolData.reduce((n:number,t:any)=>n+t.text.length,0)});console.log("PLANNER DENSITY PASS",v.label,name,scenario,toolData.length,toolData.reduce((n:number,t:any)=>n+t.text.length,0));
+    results.push({variant:v.label,name,scenario,toolData,geometry,totalToolText:toolData.reduce((n:number,t:any)=>n+t.text.length,0)});console.log("PLANNER DENSITY PASS",v.label,name,scenario,toolData.length,toolData.reduce((n:number,t:any)=>n+t.text.length,0));
    }catch(e){if(page)await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-failure.png"),fullPage:true}).catch(()=>{});results.push({variant:v.label,name,scenario,error:String(e),errors,unknown,mutations});if(current)throw e;console.warn("BASELINE OBSERVED FAILURE",name,scenario,String(e));}
    finally{await context.close();}
   }
