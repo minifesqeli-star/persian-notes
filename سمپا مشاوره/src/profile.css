@@ -360,3 +360,7 @@
   .profileForm .profileActions { flex-wrap:wrap; }
   .profileForm .profileActions .primary { min-width:0; }
 }
+
+/* Text fields need a visible focus ring even when focused after pointer navigation. */
+.profileForm form :is(input,textarea,select):focus { outline:2px solid var(--accent);outline-offset:3px; }
+.profileForm .profileConsent { min-height:44px; }
