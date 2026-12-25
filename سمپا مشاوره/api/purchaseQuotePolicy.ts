@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {availableForField,type CapacityState} from "../capacityV2";
 import type {ServerQuote,ServiceTier,StudyField} from "../orderServiceV2";
+import {releasedV2Terms,type LegalReleaseEvidence} from "./legalReleasePolicy";
 
 export type ApprovedTariff=Readonly<{tier:ServiceTier;periodDays:30;listAmountToman:number;firstAmountToman:number|null;
   active:boolean;version:string;approvalRef:string}>;
@@ -45,4 +46,12 @@ export function issuePurchaseQuote(input:{
   return Object.freeze({id,studentId,field,tier,periodDays:30,pricingVersion:tariff.version,
     termsVersion:terms.version,termsDigest:terms.contentDigest,listAmountToman:tariff.listAmountToman,
     discountToman:tariff.listAmountToman-amountToman,amountToman,introductory,issuedAt:now,expiresAt});
+}
+
+/** V2 release adapter entry: a checkout quote cannot be built from mere
+ * management approval. Legal and operational evidence must be verified by
+ * the server-side release operator before calling this method. */
+export function issueReleasedPurchaseQuote(input:Omit<Parameters<typeof issuePurchaseQuote>[0],"terms">&{releaseEvidence:LegalReleaseEvidence|undefined}):ServerQuote {
+  const {releaseEvidence,...quote}=input;
+  return issuePurchaseQuote({...quote,terms:releasedV2Terms(releaseEvidence,quote.now)});
 }
