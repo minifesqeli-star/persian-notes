@@ -319,8 +319,16 @@ app.get(
         const account = byAccount.get(c.uid);
         return !!account && account.blocked !== true;
       }).map((c) => c.uid));
+    // Existing published version records only; no extra tracking or personal
+    // identifiers returned for this snapshot. Drafts are stored separately.
+    const publishedCount = await db("versions").aggregate([
+      { $match: { student: { $in: records.map(record => String(record.student)) }, at: { $type: "date", $lte: new Date() } } },
+      { $group: { _id: "$student" } },
+      { $count: "count" },
+    ]).toArray().then(rows=>Number(rows[0]?.count??0)).catch(()=>null);
     res.json({
       cases,
+      publishedPlanCases: publishedCount,
       coaches: coaches.map((c) => ({ ...c, publicEligible: publicEligibleIds.has(String(c.uid)) })),
       registeredAccounts,
     });

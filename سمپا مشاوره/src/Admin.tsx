@@ -37,6 +37,7 @@ import {
 } from "../studentLifecycle";
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import { enrollmentSnapshot } from "../enrollmentSnapshot";
+import { repeatPositivePurchases } from "../serviceMilestoneSnapshot";
 import { normalizeAdminSection } from "../deskRoute";
 import { COACH_FIELDS } from "../coachPublicProfile";
 import { finishAdminWrite } from "../adminWriteOutcome";
@@ -616,6 +617,14 @@ function Console({
                 ) : (
                   <p>مورد نیازمند پیگیری در این گروه‌بندی دیده نشد.</p>
                 )}
+              </section>
+              <section className="panel">
+                <h2>شواهد مسیر خدمت تا امروز</h2>
+                <div className="row">
+                  <span className="tag">پرونده با سابقهٔ برنامه منتشرشده · {typeof data.publishedPlanCases==="number" ? fa(data.publishedPlanCases) : "داده در دسترس نیست"}</span>
+                  <span className="tag">حساب دارای حداقل دو خرید مثبت تأییدشده · {fa(repeatPositivePurchases(lifecycleRows.map(r=>r.student),orders,Date.now()))}</span>
+                </div>
+                <small>این شمارش سابقه است، نه نرخ تبدیل یا تمدید قطعی؛ ارتباط زمانی اولین برنامه با خرید و علت خرید دوم هنوز سنجیده نمی‌شود.</small>
               </section>
               <div className="panel">
                 <h2>عملکرد ۳۰ روز گذشته</h2>

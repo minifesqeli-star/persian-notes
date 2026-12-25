@@ -37,6 +37,7 @@ export type Order = {
 export type AdminData = {
   cases: AdminStudent[];
   registeredAccounts?: RegisteredAccount[];
+  publishedPlanCases?: number | null;
   coaches: Coach[];
   orders: Order[];
   offers: Offer[];
