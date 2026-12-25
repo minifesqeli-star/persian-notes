@@ -101,7 +101,8 @@ try{
       const fold=section.locator(".subjectHistoryFold");assert.equal(await fold.evaluate((e:HTMLDetailsElement)=>e.open),false);
       await fold.locator("summary").focus();await page.keyboard.press("Enter");
       assert.equal(await fold.evaluate((e:HTMLDetailsElement)=>e.open),true);
-      assert.equal(await fold.locator(".heat i").count(),60);
+      assert.equal(await fold.locator("g[data-day]").count(),60);
+      assert.equal(await fold.locator("g[data-day][data-state]").count(),60);
       assert.equal(await fold.getByRole("button",{name:"اشتراک تصویر بدون نام"}).count(),1);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-subjects-expanded.png"),fullPage:true,animations:"disabled"});
       await fold.locator("summary").click();
