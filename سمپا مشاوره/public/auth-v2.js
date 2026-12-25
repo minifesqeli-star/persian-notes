@@ -322,8 +322,8 @@
   }
   function termsHtml() {
     return (
-      '<p class="av-terms">با ادامه دادن، ' +
-      '<a href="/terms.html" target="_blank" rel="noopener">قوانین</a> و ' +
+      '<p class="av-terms">با ساخت حساب، ' +
+      '<a href="/terms.html" target="_blank" rel="noopener">شرایط استفاده</a> و ' +
       '<a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a> سمپا رو می‌پذیری.</p>'
     );
   }
@@ -440,8 +440,7 @@
       (features.loaded && features.emailVerification === "unavailable" && !features.phoneVerification
         ? '<div class="av-feature-retry" role="status"><span>بررسی روش ثبت‌نام ناموفق بود.</span><button type="button" class="av-link-btn" data-action="retry-features">تلاش مجدد</button></div>' : "") +
       alternate +
-      switchLoginHtml() +
-      termsHtml()
+      switchLoginHtml()
     );
   }
 
@@ -452,10 +451,10 @@
     return (
       progressHtml(2, 2) +
       '<h1 class="av-title av-title-gap">' +
-      (isPhone ? "کد تأیید رو وارد کن" : "ایمیلت رو تأیید کن") +
+      "تأیید کد" +
       "</h1>" +
       bannerHtml(s.banner) +
-      '<p class="av-verify-to">کد ۶ رقمی به <bdi dir="ltr">' + esc(target) + '</bdi> فرستاده شد.</p>' +
+      '<p class="av-verify-to">کد ارسال‌شده به <bdi dir="ltr">' + esc(target) + '</bdi></p>' +
       '<form class="av-form" data-form="signup-verify" novalidate>' +
       otpHtml(s.code, s.codeError) +
       '<div class="av-otp-meta">' +
@@ -465,8 +464,7 @@
       "</button></div>" +
       spinnerBtn("تأیید کد", "در حال بررسی…", s.busy) +
       "</form>" +
-      switchLoginHtml() +
-      termsHtml()
+      switchLoginHtml()
     );
   }
 
@@ -528,7 +526,7 @@
         key: "confirm",
         type: s.showConfirm ? "text" : "password",
         value: s.confirm,
-        placeholder: "تکرار همان رمز",
+        placeholder: "",
         autocomplete: "new-password",
         maxlength: "128",
         dir: "rtl",
@@ -541,10 +539,10 @@
         ),
         errors: s.errors,
       }) +
+      termsHtml() +
       spinnerBtn("ساخت حساب", "در حال ساخت حساب…", s.busy) +
       "</form>" +
-      switchLoginHtml() +
-      termsHtml()
+      switchLoginHtml()
     );
   }
 
@@ -575,7 +573,7 @@
         key: "password",
         type: l.showPw ? "text" : "password",
         value: l.password,
-        placeholder: "رمز ورود به حساب",
+        placeholder: "",
         autocomplete: "current-password",
         maxlength: "128",
         dir: "rtl",
@@ -605,12 +603,7 @@
         : stage === "code"
           ? "کد بازیابی رو وارد کن"
           : "رمز تازه انتخاب کن";
-    var sub =
-      stage === "email"
-        ? "ایمیل یا شماره موبایل تأییدشدهٔ حسابت را وارد کن."
-        : stage === "code"
-          ? "اگر این راه تماس برای بازیابی قابل استفاده باشد، کد ۶ رقمی دریافت می‌کنی."
-          : "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
+    var sub = stage === "code" ? "در صورت امکان بازیابی، کد ارسال می‌شود." : "";
     var body = "";
     if (stage === "email") {
       body =
@@ -631,8 +624,7 @@
         }) +
         spinnerBtn("ارسال کد بازیابی", "کمی صبر کن…", r.busy) +
         "</form>" +
-        '<p class="av-switch"><a href="/about.html">به راه تماس ثبت‌شده دسترسی نداری؟ راهنمای پشتیبانی</a></p>' +
-        '<p class="av-switch">یادت اومد؟ ' +
+        '<p class="av-switch">' +
         '<button type="button" data-action="to-login">بازگشت به ورود</button></p>';
     } else if (stage === "code") {
       body =
@@ -644,7 +636,7 @@
         '<button type="button" class="av-link-btn" data-action="reset-edit-email">ویرایش</button></div>' +
         spinnerBtn("ادامه", "در حال بررسی…", r.busy) +
         "</form>" +
-        '<p class="av-switch">یادت اومد؟ ' +
+        '<p class="av-switch">' +
         '<button type="button" data-action="to-login">بازگشت به ورود</button></p>';
     } else {
       body =
@@ -676,7 +668,7 @@
           key: "confirm",
           type: r.showConfirm ? "text" : "password",
           value: r.confirm,
-          placeholder: "تکرار همان رمز",
+          placeholder: "",
           autocomplete: "new-password",
           maxlength: "128",
           dir: "rtl",
@@ -902,16 +894,14 @@
       '<main class="av-main"><div class="av-card">' +
       '<aside class="av-aside" aria-label="سمپا مشاوره">' +
       '<span class="av-pixels" aria-hidden="true"><i></i><i></i><i></i></span>' +
-      '<span class="av-aside-kicker">مشاوره تحصیلی، تخصصی‌تر.</span>' +
       '<div class="av-arch"><img src="/mentor.webp" alt="" draggable="false" /></div>' +
       '<div class="av-aside-copy">' +
       '<span class="av-aside-dash" aria-hidden="true"></span>' +
       "<h2>درست و <em>اصولی</em> درس بخون.</h2>" +
-      "<p>از برنامه‌ریزی تا تحلیل آزمون، کنارتم.</p>" +
       "</div></aside>" +
       '<section class="av-pane"><div class="av-wrap"></div></section>' +
       "</div></main>" +
-      '<footer class="av-foot"><span>سمپا مشاوره</span><i aria-hidden="true">·</i>' +
+      '<footer class="av-foot">' +
       '<a href="/about.html">پشتیبانی و ارتباط با ما</a></footer>';
     document.body.appendChild(shell);
     pane = shell.querySelector(".av-wrap");

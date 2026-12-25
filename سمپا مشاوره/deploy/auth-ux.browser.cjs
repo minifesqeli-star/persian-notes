@@ -67,6 +67,9 @@ const snapshot = async (page,variant,width,stage) => {
       await snapshot(p,variant.label,width,'01-signup');
       if(current) {
         assert.equal(await email.getAttribute('dir'),'ltr');
+        assert.equal(await p.locator('.av-form .av-terms').count(),0);
+        assert.equal(await p.locator('.av-aside-kicker').count(),0);
+        assert.equal(await p.locator('.av-aside-copy p').count(),0);
         assert.equal(await p.locator('.av-shell').getAttribute('dir'),'rtl');
         assert.equal(await p.locator('.av-card').evaluate(e=>getComputedStyle(e).zoom),'1');
         assert.equal(await p.locator('.av-shell').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
@@ -90,6 +93,7 @@ const snapshot = async (page,variant,width,stage) => {
       }
       await otp.first().waitFor();
       await snapshot(p,variant.label,width,'03-otp');
+      if(current) assert.equal(await p.locator('.av-terms').count(),0);
       if(current) {
         await otp.nth(2).fill('۳۴');
         assert.equal(await otp.nth(2).inputValue(),'3');
@@ -103,6 +107,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('#av-signup-name').waitFor();
       assert.equal(requests.filter(x=>x==='api/auth/email/confirm').length,1);
       await snapshot(p,variant.label,width,'04-details');
+      if(current){ assert.equal(await p.locator('.av-form .av-terms').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/terms.html"]').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/privacy.html"]').count(),1); assert.equal(await p.locator('#av-signup-confirm').getAttribute('placeholder'),''); }
       await p.locator('#av-signup-name').fill('کاربر نمونه');
       await p.locator('#av-signup-password').fill('fixture1234');
       await p.locator('[data-action=toggle-signup-pw]').click();
@@ -114,6 +119,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('[data-action=to-login]').click();
       await p.locator('#av-login-email').waitFor();
       await snapshot(p,variant.label,width,'05-login');
+      if(current) assert.equal(await p.locator('#av-login-password').getAttribute('placeholder'),'');
       await p.locator("#av-login-password").fill("fixture1234");
       await p.locator("[data-action=toggle-login-pw]").click();
       assert.equal(await p.locator("#av-login-password").getAttribute("type"),"text");
@@ -123,6 +129,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('[data-action=forgot]').click();
       await p.locator('#av-reset-email').waitFor();
       await snapshot(p,variant.label,width,'06-recovery-contact');
+      if(current) assert.equal(await p.locator('.av-sub').count(),0);
       await submit.click();
       await otp.first().waitFor();
       await snapshot(p,variant.label,width,'07-recovery-otp');
@@ -131,6 +138,7 @@ const snapshot = async (page,variant,width,stage) => {
       await submit.click();
       await p.locator('#av-reset-password').waitFor();
       await snapshot(p,variant.label,width,'08-recovery-password');
+      if(current) {assert.equal(await p.locator('.av-sub').count(),0);assert.equal(await p.locator('#av-reset-password').getAttribute('placeholder'),'حداقل ۸ کاراکتر');}
       await p.locator("#av-reset-password").fill("fixture1234");
       await p.locator("[data-action=toggle-reset-pw]").click();
       assert.equal(await p.locator("#av-reset-password").getAttribute("type"),"text");

@@ -1165,3 +1165,6 @@ html.av-active #root {
   .av-shell .av-forgot { margin-top: 0; }
   .av-shell .av-foot a { padding: 8px 4px; }
 }
+
+/* Keep only the essential consent beside the final registration action. */
+.av-shell .av-form .av-terms { margin: 0; text-align: right; color: var(--av-muted); font-size: 12px; }
