@@ -51,8 +51,8 @@ jobs:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: |
-          npm run test:bundle -- --require-clean
           npm run release
+          npm run test:bundle -- --require-clean
           npm run test:release
 
   visual:
