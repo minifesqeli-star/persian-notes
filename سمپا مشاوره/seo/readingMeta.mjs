@@ -3,9 +3,9 @@ const escape = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").rep
 export function readingEditorial(page) {
   if (page.type !== "Article") return "";
   const drafted = page.indexable === false && /^\d{4}-\d{2}-\d{2}$/.test(page.draftedAt || "");
-  return '<aside class="reading-editorial" aria-label="اطلاعات تحریریه"><p>ناشر: سمپا مشاوره</p><p>نویسنده و بازبین نام‌برده: ثبت نشده‌اند.</p><p>تاریخ آخرین بازبینی: ثبت نشده.'+
-    (drafted ? ' تاریخ تهیهٔ پیش‌نویس: <time datetime="'+escape(page.draftedAt)+'">'+escape(page.draftedAt)+'</time>.' : "") +
-    '</p>'+(page.sources?.length ? '<p>منابع در پایان مقاله آمده‌اند.</p>' : '<p>منبع مستقل برای این راهنما در صفحه ثبت نشده است.</p>')+'</aside>';
+  return '<aside class="reading-editorial reading-editorial-meta" aria-label="اطلاعات تحریریه"><p><span>ناشر: سمپا مشاوره</span><span>نویسنده و بازبین نام‌برده: ثبت نشده‌اند.</span><span>تاریخ آخرین بازبینی: ثبت نشده.</span>'+
+    (drafted ? '<span>تاریخ تهیهٔ پیش‌نویس: <time datetime="'+escape(page.draftedAt)+'">'+escape(page.draftedAt)+'</time>.</span>' : "") +
+    (page.sources?.length ? '<span>منابع در پایان مقاله آمده‌اند.</span>' : '<span>منبع مستقل برای این راهنما در صفحه ثبت نشده است.</span>')+'</p></aside>';
 }
 export function readingContents(body, collapsedLabel = "") {
   const links=[];
@@ -19,5 +19,5 @@ export function readingContents(body, collapsedLabel = "") {
 }
 export function legalVersionNotice(slug) {
   if (!["terms","privacy"].includes(slug)) return "";
-  return '<aside class="reading-editorial" aria-label="وضعیت نسخه"><p>وضعیت: نسخهٔ حقوقی نهایی تأیید نشده است.</p><p>متن پیشنهادی مسیر جدید در ۴ دی ۱۴۰۵ به تأیید مدیریت رسیده است؛ تاریخ تصویب حقوقی نهایی و پذیرش اجرای آن هنوز ثبت نشده. مسیر جدید هنوز منتشر نشده است. برای چاپ یا ذخیره PDF از گزینهٔ چاپ مرورگر استفاده کن.</p></aside>';
+  return '<aside class="reading-editorial reading-legal-status" aria-label="وضعیت نسخه"><p>وضعیت: نسخهٔ حقوقی نهایی تأیید نشده است.</p><p>متن پیشنهادی مسیر جدید در ۴ دی ۱۴۰۵ به تأیید مدیریت رسیده است؛ تاریخ تصویب حقوقی نهایی و پذیرش اجرای آن هنوز ثبت نشده. مسیر جدید هنوز منتشر نشده است. برای چاپ یا ذخیره PDF از گزینهٔ چاپ مرورگر استفاده کن.</p></aside>';
 }
