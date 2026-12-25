@@ -1080,7 +1080,17 @@ html.av-active #root {
   }
 }
 
-.av-control input[dir="ltr"] { direction: ltr; text-align: left; }
+/* Keep Latin contact text and its placeholder clear of the right-hand icon,
+   even when shared global input styles are loaded after this stylesheet. */
+.av-control input[dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+  padding-right: 45px;
+  padding-left: 15px;
+}
+.av-control input[dir="ltr"].no-icon { padding-right: 15px; }
+.av-control input[dir="ltr"].has-eye { padding-left: 46px; }
+.av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
 
 /* Keep the established brand panel on tablets; mobile stays form-first. */
 @media (min-width: 761px) and (max-width: 1000px) {
