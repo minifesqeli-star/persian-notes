@@ -1213,7 +1213,7 @@ function Events(ctx: Context & { exam: boolean }) {
     find(false);
   };
   return (
-    <div className={exam ? "stack examsPage" : "coachFlow conversation"}>
+    <div className={exam ? "stack examsPage" : "coachFlow conversation" + (!coach ? " studentConversation" : "")}>
       {!exam && (
         <>
           <div className="flowHead">
@@ -1223,11 +1223,11 @@ function Events(ctx: Context & { exam: boolean }) {
               </span>
               <div>
                 <h3>{coach ? ctx.s.name : "مشاور من"}</h3>
-                <small>
+                {coach && <small>
                   {channel === "private"
                     ? "فقط برای مشاور"
                     : fa(filtered.length) + " مورد"}
-                </small>
+                </small>}
               </div>
             </div>
             <button
@@ -1343,10 +1343,13 @@ function Events(ctx: Context & { exam: boolean }) {
             >
               <b>
                 {e.pinned ? "سنجاق‌شده · " : ""}
-                {kinds[e.kind]} •{" "}
-                {e.author === ctx.s.student ? "دانش‌آموز" : "مشاور"}
+                {!exam && !coach && e.kind === "message"
+                  ? e.author === ctx.s.student ? "من" : "مشاور"
+                  : !exam && !coach && e.kind === "meeting"
+                    ? "جلسهٔ ثبت‌شده"
+                    : kinds[e.kind] + " • " + (e.author === ctx.s.student ? "دانش‌آموز" : "مشاور")}
               </b>{" "}
-              <small className="chatTime">{timeOnly(e.date || e.at)}</small>
+              <small className="chatTime">{!exam&&!coach&&e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
               {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
               <p>{e.body}</p>
               {e.media && <Attachment e={e} ctx={ctx} />}
@@ -1375,7 +1378,7 @@ function Events(ctx: Context & { exam: boolean }) {
                       {e.pinned ? "لغو سنجاق" : "سنجاق"}
                     </button>
                   ) : (
-                    e.pinned && <small>سنجاق‌شده</small>
+                    null
                   )}
                   {e.author === (coach ? ctx.s.coach : ctx.s.student) && (
                     <span

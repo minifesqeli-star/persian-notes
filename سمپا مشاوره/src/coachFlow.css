@@ -702,3 +702,55 @@
   overflow-wrap: anywhere;
 }
 .attachmentDraftError { margin: 0; }
+
+/* Student conversation: room for the message, predictable equal tabs, quiet controls. */
+.desk .studentConversation .flowNav {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:4px 10px 0;
+  gap:4px;
+  overflow:visible;
+}
+.desk .studentConversation .flowNav button {
+  min-height:44px;
+  min-width:0;
+  padding:6px 2px;
+  border-radius:0;
+  box-shadow:none;
+  transform:none;
+  background:transparent;
+  border-bottom:3px solid transparent;
+}
+.desk .studentConversation .flowNav button[aria-pressed="true"] {border-color:var(--accent);color:var(--accent);}
+.desk .studentConversation .flowNav button:hover {background:var(--soft);}
+.desk .studentConversation .flowNav button:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;border-radius:6px;}
+.desk .studentConversation > input[type="search"] {margin:8px 12px;width:calc(100% - 24px);text-align:right;min-height:44px;}
+.desk .studentConversation .flowHead > button {min-height:44px;box-shadow:none;background:var(--soft);color:var(--accent);}
+.desk .studentConversation .thread {padding:12px;min-height:110px;}
+.desk .studentConversation .bubbleMsg {padding:9px 12px;max-width:min(91%,680px);border-radius:15px 15px 15px 5px;}
+.desk .studentConversation .bubbleMsg.own {border-radius:15px 15px 5px 15px;}
+.desk .studentConversation .bubbleMsg.meeting {border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:12px;}
+.studentConversation .bubbleMsg.meeting .chatTime {display:block;margin-block-start:5px;}
+.desk .studentConversation .bubbleMsg .row button {min-height:44px;box-shadow:none;padding-inline:5px;}
+.desk .studentConversation .bubbleMsg .row button:hover {background:var(--soft);}
+.desk .studentConversation .compose .composeTop:empty {display:none;}
+.desk .studentConversation .compose form > button.primary {
+  background:var(--action);color:white;box-shadow:none;
+}
+.desk .studentConversation .compose form > button.primary:hover:not(:disabled) {background:var(--action);color:white;filter:brightness(.93);}
+.desk .studentConversation .compose #composer {text-align:right;direction:rtl;}
+@media (max-width:760px) {
+  .desk .studentConversation {
+    height:calc(100dvh - 150px - env(safe-area-inset-bottom));
+    min-height:390px;
+    max-height:none;
+  }
+  .desk .studentConversation .compose form {padding:6px;gap:4px;}
+  .desk .studentConversation .compose form label:has(#composer) {flex:1 0 100%;}
+  .desk .studentConversation .compose #composer {min-height:44px;height:44px;max-height:88px;padding:8px 10px;}
+  .desk .studentConversation .compose form > .mediaTools {margin-inline-end:auto;}
+  .desk .studentConversation .compose form > button.primary {margin-inline-start:auto;}
+  .desk .studentConversation .compose form:has(.attachmentDraft,.voiceReview,.voiceRecorder) {padding:6px;}
+  :root[data-keyboard] .desk .studentConversation {height:auto;min-height:0;max-height:none;}
+  :root[data-keyboard] .desk .studentConversation .thread {max-height:clamp(110px,calc(var(--visible-height) - 260px),320px);}
+}
