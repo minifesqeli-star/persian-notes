@@ -63,7 +63,10 @@ function advance(ticket: SupportTicket, expectedVersion: number, now: number, ev
   return Object.freeze({ ...ticket, ...changes, version: ticket.version + 1, updatedAt: now,
     history: Object.freeze([...ticket.history, Object.freeze(event)]) });
 }
-function eligible(ticket: SupportTicket, actor: TicketActor) {
+type TicketEligibility = Pick<SupportTicket,"category"> & {history:readonly Pick<TicketEvent,"kind">[]};
+export type SubjectTicketProjection = Pick<SupportTicket,"id"|"subjectRef"|"category"|"status"|"updatedAt"|"publicResponse"|"version">;
+export type OperatorTicketProjection = Pick<SupportTicket,"id"|"category"|"status"|"createdAt"|"updatedAt"|"dueAt"|"version"> & TicketEligibility & {owner?:unknown};
+function eligible(ticket: TicketEligibility, actor: TicketActor) {
   const appealed = ticket.history.some((event) => event.kind === "appealed");
   const requiresIndependent = privateCategory(ticket.category) || appealed;
   return validRef(actor.id) && (actor.role === "independent" || (actor.role === "support" && !requiresIndependent));
@@ -97,16 +100,16 @@ export function appealSupportTicket(ticket: SupportTicket, subjectRef: string, e
   });
 }
 // Minimal subject view, never internal history, operator IDs, or raw descriptions.
-export function subjectTicketSummary(ticket: SupportTicket, verifiedSubjectRef: string) {
+export function subjectTicketSummary(ticket: SubjectTicketProjection, verifiedSubjectRef: string) {
   need(ticket.subjectRef === verifiedSubjectRef, "SUBJECT_REQUIRED");
   return { id: ticket.id, category: ticket.category, status: ticket.status, updatedAt: ticket.updatedAt,
     response: ticket.publicResponse ?? null };
 }
 // Operator queue summary never contains body, private response or subject identifier.
-export function operatorTicketSummary(ticket: SupportTicket, actor: TicketActor, now: number) {
+export function operatorTicketSummary(ticket: OperatorTicketProjection, actor: TicketActor, now: number) {
   need(eligible(ticket, actor), "INDEPENDENT_REVIEW_REQUIRED");
   need(validTime(now), "INVALID_TIME");
   return { id: ticket.id, category: ticket.category, status: ticket.status, createdAt: ticket.createdAt,
-    updatedAt: ticket.updatedAt, assigned: ticket.owner !== undefined, dueAt: ticket.dueAt,
+    updatedAt: ticket.updatedAt, assigned: Boolean(ticket.owner), dueAt: ticket.dueAt,
     overdue: ticket.dueAt !== null && now > ticket.dueAt && ticket.status !== "resolved" };
 }
