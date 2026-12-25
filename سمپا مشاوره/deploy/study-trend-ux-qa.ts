@@ -59,7 +59,7 @@ try{
       const bytes=await readFile(f).catch(()=>null);
       return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
      });
-     const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
+     const page=await context.newPage();await page.clock.setFixedTime(new Date(now));page.on("pageerror",(e:Error)=>errors.push(e.message));
      await page.goto(origin+"/#/panel",{waitUntil:"load"});
      if(role==="coach"){const profile=page.locator(".roster .profileLink").first();await profile.waitFor();await profile.click();}
      const tab=page.locator(".homeTabs button").nth(3);await tab.waitFor();await tab.click();
