@@ -715,15 +715,29 @@ function resetCodeHash(email: string, code: string): string {
 router.post(
   '/password/forgot',
   asyncHandler(async (req, res) => {
-    if (!featureEnabled()) {
+    const body = z
+      .object({
+        email: z.string().trim().max(200).optional(),
+        phone: z.string().trim().max(20).optional(),
+      })
+      .parse(req.body ?? {});
+    const wantsPhone = Boolean(body.phone && body.phone.length);
+    if (wantsPhone) {
+      if (!phoneFeatureEnabled()) {
+        throw new ApiError(503, 'بازیابی رمز با شماره موبایل هنوز فعال نشده است.');
+      }
+    } else if (!featureEnabled()) {
       throw new ApiError(503, 'بازیابی رمز با ایمیل هنوز فعال نشده است.');
     }
-    const email = normalizeEmail(emailField.parse((req.body as { email?: unknown })?.email));
+    const phone = wantsPhone ? phoneField.parse(body.phone) : '';
+    const email = wantsPhone ? '' : normalizeEmail(emailField.parse(body.email));
     if (!await allowed('resetMail', req.ip ?? 'unknown')) {
       throw new ApiError(429, 'درخواست‌های زیاد؛ کمی بعد دوباره تلاش کنید.');
     }
 
-    const user = await User.findOne({ email }).select('_id name email');
+    const user = wantsPhone
+      ? await User.findOne({ phone }).select('_id name email phone')
+      : await User.findOne({ email }).select('_id name email phone');
     if (!user) {
       /* same answer, same timing as the found path — no enumeration */
       await new Promise((resolve) => setTimeout(resolve, RESET_LOOKUP_DELAY_MS));
@@ -731,7 +745,8 @@ router.post(
       return;
     }
 
-    const existing = await PasswordReset.findOne({ email });
+    const resetEmail = normalizeEmail(user.email);
+    const existing = await PasswordReset.findOne({ email: resetEmail });
     const wait = (existing?.sentAt?.getTime() ?? 0) + RESET_RESEND_MS - Date.now();
     if (wait > 0) {
       throw new ApiError(429, `برای ارسال دوباره ${Math.ceil(wait / 1000)} ثانیه صبر کنید.`);
@@ -739,10 +754,10 @@ router.post(
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await PasswordReset.findOneAndUpdate(
-      { email, $or: [{ sentAt: null }, { sentAt: { $lte: new Date(Date.now() - RESET_RESEND_MS) } }] },
+      { email: resetEmail, $or: [{ sentAt: null }, { sentAt: { $lte: new Date(Date.now() - RESET_RESEND_MS) } }] },
       {
         $set: {
-          codeHash: resetCodeHash(email, code),
+          codeHash: resetCodeHash(resetEmail, code),
           expiresAt: new Date(Date.now() + RESET_TTL_MS),
           sentAt: new Date(),
           attempts: 0,
@@ -754,10 +769,17 @@ router.post(
       throw err;
     });
 
-    const sent = await sendMail({ to: email, ...buildPasswordResetEmail(user.name, code, env.mail.publicUrl) });
+    const sent = wantsPhone
+      ? await sendVerificationSms(phone, code)
+      : await sendMail({ to: resetEmail, ...buildPasswordResetEmail(user.name, code, env.mail.publicUrl) });
     if (!sent.ok) {
-      await PasswordReset.deleteOne({ email, codeHash: resetCodeHash(email, code) });
-      throw new ApiError(503, 'ارسال ایمیل در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.');
+      await PasswordReset.deleteOne({ email: resetEmail, codeHash: resetCodeHash(resetEmail, code) });
+      throw new ApiError(
+        503,
+        wantsPhone
+          ? 'ارسال پیامک در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.'
+          : 'ارسال ایمیل در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.'
+      );
     }
     res.json({ ok: true });
   })
@@ -766,21 +788,33 @@ router.post(
 router.post(
   '/password/reset',
   asyncHandler(async (req, res) => {
-    if (!featureEnabled()) {
-      throw new ApiError(503, 'بازیابی رمز با ایمیل هنوز فعال نشده است.');
-    }
     const body = z
       .object({
-        email: emailField,
+        email: z.string().trim().max(200).optional(),
+        phone: z.string().trim().max(20).optional(),
         code: z.string().trim().regex(/^\d{6}$/, 'کد تأیید ۶ رقم است.'),
         password: z.string().min(8, 'رمز عبور باید حداقل ۸ کاراکتر باشد').max(128),
       })
-      .parse(req.body);
-    const email = normalizeEmail(body.email);
+      .parse(req.body ?? {});
+    const wantsPhone = Boolean(body.phone && body.phone.length);
+    if (wantsPhone) {
+      if (!phoneFeatureEnabled()) {
+        throw new ApiError(503, 'بازیابی رمز با شماره موبایل هنوز فعال نشده است.');
+      }
+    } else if (!featureEnabled()) {
+      throw new ApiError(503, 'بازیابی رمز با ایمیل هنوز فعال نشده است.');
+    }
+    const phone = wantsPhone ? phoneField.parse(body.phone) : '';
+    const email = wantsPhone ? '' : normalizeEmail(emailField.parse(body.email));
+    const target = wantsPhone
+      ? await User.findOne({ phone }).select('_id email')
+      : await User.findOne({ email }).select('_id email');
+    if (!target) throw new ApiError(400, 'کد تأیید اشتباه است.');
+    const resetEmail = normalizeEmail(target.email);
 
-    const record = await PasswordReset.findOne({ email });
+    const record = await PasswordReset.findOne({ email: resetEmail });
     if (!record?.codeHash || !record.expiresAt) {
-      throw new ApiError(400, 'کدی برای این ایمیل صادر نشده است؛ دوباره درخواست دهید.');
+      throw new ApiError(400, 'کدی برای این حساب صادر نشده است؛ دوباره درخواست دهید.');
     }
     if (record.expiresAt.getTime() <= Date.now()) {
       throw new ApiError(400, 'کد منقضی شده است؛ کد جدید بگیرید.');
@@ -793,7 +827,7 @@ router.post(
       expiresAt: { $gt: new Date() }, attempts: { $lt: RESET_MAX_ATTEMPTS },
     };
     const expected = Buffer.from(record.codeHash, 'hex');
-    const given = Buffer.from(resetCodeHash(email, body.code), 'hex');
+    const given = Buffer.from(resetCodeHash(resetEmail, body.code), 'hex');
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
       await PasswordReset.updateOne(active, { $inc: { attempts: 1 } });
       throw new ApiError(400, 'کد تأیید اشتباه است.');
@@ -802,7 +836,7 @@ router.post(
     const claimed = await PasswordReset.findOneAndDelete(active);
     if (!claimed) throw new ApiError(400, 'کد معتبر نیست یا قبلاً استفاده شده است.');
     // Increment in the database so a simultaneous logout cannot lose a revocation.
-    const user = await User.findOneAndUpdate({ email, blocked: { $ne: true } }, {
+    const user = await User.findOneAndUpdate({ _id: target._id, blocked: { $ne: true } }, {
       $set: { passwordHash: await bcrypt.hash(body.password, BCRYPT_COST), emailVerifyAttempts: 0 },
       $inc: { tokenVersion: 1 },
     }, { new: true });

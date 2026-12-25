@@ -282,6 +282,25 @@ html.av-active #root {
 .av-details-pane .av-title-gap {
   margin-bottom: 20px;
 }
+.av-pane.av-reset-pane {
+  padding: 24px clamp(28px, 4vw, 52px);
+}
+.av-pane.av-reset-pane .av-wrap {
+  max-width: 470px;
+}
+.av-pane.av-reset-pane .av-form {
+  gap: 18px;
+}
+.av-pane.av-reset-pane .av-switch {
+  margin-top: 20px;
+}
+.av-pane.av-reset-pane .av-control input {
+  padding-left: 20px;
+  padding-right: 49px;
+}
+.av-pane.av-reset-pane .av-control input.has-eye {
+  padding-left: 50px;
+}
 .av-wrap {
   width: 100%;
   max-width: 424px;
@@ -975,6 +994,25 @@ html.av-active #root {
   }
   .av-details-pane .av-title-gap {
     margin-bottom: 18px;
+  }
+  .av-pane.av-reset-pane {
+    padding: 46px 20px 24px;
+  }
+  .av-pane.av-reset-pane .av-wrap {
+    max-width: 430px;
+  }
+  .av-pane.av-reset-pane .av-form {
+    gap: 16px;
+  }
+  .av-pane.av-reset-pane .av-switch {
+    margin-top: 18px;
+  }
+  .av-pane.av-reset-pane .av-control input {
+    padding-left: 15px;
+    padding-right: 45px;
+  }
+  .av-pane.av-reset-pane .av-control input.has-eye {
+    padding-left: 46px;
   }
   .av-label {
     font-size: 13px;

@@ -96,7 +96,7 @@
 
   function newSignup() {
     return {
-      method: features.phoneVerification === false ? "email" : "phone",
+      method: "email",
       stage: "contact",
       phone: "",
       email: "",
@@ -588,7 +588,7 @@
           : "رمز تازه انتخاب کن";
     var sub =
       stage === "email"
-        ? "ایمیل حسابت رو وارد کن تا کد بازیابی برات بفرستیم."
+        ? "ایمیل یا شماره موبایلت رو وارد کن تا کد بازیابی برات بفرستیم."
         : stage === "code"
           ? ""
           : "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
@@ -598,17 +598,16 @@
         '<form class="av-form" data-form="reset-email" novalidate>' +
         fieldHtml({
           id: "av-reset-email",
-          label: "ایمیل",
+          label: "ایمیل یا شماره موبایل",
           state: "reset",
           key: "email",
-          type: "email",
+          type: "text",
           value: r.email,
-          placeholder: "example@mail.com",
-          autocomplete: "email",
-          inputmode: "email",
+          placeholder: "ایمیل یا شماره موبایل",
+          autocomplete: "username",
           maxlength: "200",
           dir: "rtl",
-          icon: ICONS.mail,
+          icon: ICONS.user,
           errors: r.errors,
         }) +
         spinnerBtn("ارسال کد بازیابی", "کمی صبر کن…", r.busy) +
@@ -621,7 +620,7 @@
         otpHtml(r.code, r.codeError) +
         '<div class="av-otp-meta">' +
         resendButtonHtml(r.resendIn, r.busy) +
-        '<button type="button" class="av-link-btn" data-action="reset-edit-email">ویرایش ایمیل</button></div>' +
+        '<button type="button" class="av-link-btn" data-action="reset-edit-email">ویرایش</button></div>' +
         spinnerBtn("ادامه", "در حال بررسی…", r.busy) +
         "</form>" +
         '<p class="av-switch">یادت اومد؟ ' +
@@ -802,7 +801,14 @@
     var card = shell.querySelector(".av-card");
     if (!card) return;
     var wide = window.innerWidth > 1000;
-    var maxZoom = wide ? (window.innerHeight <= 700 ? 0.82 : 0.92) : 1;
+    var maxZoom =
+      S.route === "reset"
+        ? 1
+        : wide
+          ? window.innerHeight <= 700
+            ? 0.82
+            : 0.92
+          : 1;
     var cur = parseFloat(getComputedStyle(card).zoom);
     if (!cur || !isFinite(cur)) cur = 1;
     var natural = card.getBoundingClientRect().height / cur;
@@ -832,6 +838,7 @@
     var detailsStage = S.route === "signup" && S.signup.stage === "details";
     if (pane.parentNode) {
       pane.parentNode.classList.toggle("av-details-pane", detailsStage);
+      pane.parentNode.classList.toggle("av-reset-pane", S.route === "reset");
     }
     var form = pane.querySelector("form");
     if (S.route === "signup" && S.signup.stage === "verify") {
@@ -1329,11 +1336,14 @@
   function sendResetCode(first) {
     var r = S.reset;
     if (r.busy) return;
+    var raw = r.email.trim();
+    var phone = normalizePhone(raw);
+    var isPhone = raw.indexOf("@") === -1 && PHONE_RE.test(phone);
     if (first) {
       var errs = {};
-      if (!r.email.trim()) errs.email = "ایمیل رو وارد کن.";
-      else if (!EMAIL_RE.test(r.email.trim()))
-        errs.email = "ایمیل واردشده معتبر نیست.";
+      if (!raw) errs.email = "ایمیل یا شماره موبایل رو وارد کن.";
+      else if (!isPhone && !EMAIL_RE.test(raw))
+        errs.email = "ایمیل یا شماره موبایل معتبر نیست.";
       r.errors = errs;
       if (Object.keys(errs).length) {
         focusFirstError("reset", ["email"]);
@@ -1343,7 +1353,10 @@
     r.busy = true;
     r.banner = null;
     render();
-    api("auth/password/forgot", { email: r.email.trim() })
+    api(
+      "auth/password/forgot",
+      isPhone ? { phone: phone } : { email: raw }
+    )
       .then(function () {
         r.busy = false;
         r.code = "";
@@ -1353,7 +1366,12 @@
           r.codeError = "";
           render({ otpFocus: true, scrollTop: true });
         } else {
-          r.banner = { tone: "ok", text: "کد تازه به ایمیلت فرستاده شد." };
+          r.banner = {
+            tone: "ok",
+            text: isPhone
+              ? "کد تازه به شماره موبایلت پیامک شد."
+              : "کد تازه به ایمیلت فرستاده شد.",
+          };
           render({ otpFocus: true });
         }
       })
@@ -1400,11 +1418,17 @@
     r.busy = true;
     r.banner = null;
     render();
-    api("auth/password/reset", {
-      email: r.email.trim(),
+    var rawTarget = r.email.trim();
+    var targetPhone = normalizePhone(rawTarget);
+    var targetIsPhone =
+      rawTarget.indexOf("@") === -1 && PHONE_RE.test(targetPhone);
+    var resetPayload = {
       code: onlyDigits(r.code),
       password: r.password,
-    })
+    };
+    if (targetIsPhone) resetPayload.phone = targetPhone;
+    else resetPayload.email = rawTarget;
+    api("auth/password/reset", resetPayload)
       .then(function () {
         var email = r.email.trim();
         var info = "رمزت با موفقیت عوض شد. حالا وارد شو.";
