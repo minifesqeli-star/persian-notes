@@ -84,9 +84,10 @@ try{
       assert.equal(await roster.locator(".rosterNotice").count(),0);
       if(scenario!=="empty"){
         assert.equal(await roster.locator(".pupilServiceUnknown").count(),1);
+        if(width<=760){assert.equal(await roster.locator(".pupilTime:visible").count(),0);assert.equal(await roster.locator(".pupilStatus:visible").count(),0);assert.equal(await roster.locator(".pupilMobileDetail:visible").count(),5);assert.equal(await roster.locator(".pupilReference:visible").count(),1);assert.equal(await roster.locator(".pupilMobileSignal:visible").count(),2);}
         assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/دوره نامشخص/);
-        assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/برنامه نامشخص/);
-        assert.match(await roster.locator(".pupil").filter({hasText:"آرمان نمونه"}).innerText(),/روز تا پایان برنامه/);
+        if(width>760)assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/برنامه نامشخص/);
+        assert.match(await roster.locator(".pupil").filter({hasText:"آرمان نمونه"}).innerText(),width<=760?/روز مانده/:/روز تا پایان برنامه/);
         assert.match(await roster.locator(".pupil").filter({hasText:"بهراد نمونه"}).innerText(),/بدون برنامه/);
       }
     }
@@ -118,8 +119,8 @@ try{
     }else{
       assert.equal(await items.count(),5);
       await tabs.nth(1).click();assert.equal(await items.count(),2);await snap("02-needs");
-      await tabs.nth(2).click();assert.equal(await items.count(),2);
-      await tabs.nth(3).click();assert.equal(await items.count(),1);await snap("03-meeting");
+      await tabs.nth(2).click();assert.equal(await items.count(),2);if(current&&width<=760)assert.match(await roster.locator(".pupilMobileDetail").first().innerText(),/فعالیت باز/);
+      await tabs.nth(3).click();assert.equal(await items.count(),1);if(current&&width<=760)assert.equal(await roster.locator(".pupilMobileDetail time").count(),1);await snap("03-meeting");
       await tabs.nth(4).click();assert.equal(await items.count(),3);assert.equal(await roster.locator(".pupilPlan").count(),0);await snap("04-history");
       if(current){
         assert.equal(await roster.locator(".pupilArchive").count(),3);

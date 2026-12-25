@@ -86,6 +86,7 @@ export function Roster({
     () => rosterGroups(students, pulse),
     [students, pulse],
   );
+  const nameCount = useMemo(() => {const counts = new Map<string, number>(); for (const s of students) counts.set(s.name,(counts.get(s.name) || 0)+1); return counts;}, [students]);
   const term = normalizeSearch(query);
   const matches = groups[category].filter(({ s, p }) =>
     normalizeSearch([studentDisplay(s).label, s.goal, p?.tag].join(" ")).includes(term),
@@ -108,7 +109,7 @@ export function Roster({
     filterButton.current?.focus({ preventScroll: true });
   }
   return (
-    <section className="roster" aria-label="فهرست دانش‌آموزان">
+    <section className="roster" data-category={category} aria-label="فهرست دانش‌آموزان">
       <div className="rosterHero studentCover">
         <div>
           <h2>دانش‌آموزان من</h2>
@@ -286,27 +287,31 @@ export function Roster({
             remaining === null || (remaining !== undefined && remaining <= 2);
           const lastActivity = p?.meeting || p?.latest;
           const periodUnknown = s.serviceState === undefined;
+          const duplicate = (nameCount.get(s.name) || 0) > 1;
+          const programLabel = remaining === undefined ? "برنامه نامشخص" : remaining === null ? "بدون برنامه" : remaining <= 0 ? "پایان برنامه" : fa(remaining) + " روز تا پایان برنامه";
+          const mobileStatus = periodUnknown ? "دوره نامشخص" : category === 2 ? fa(p?.pending || 0) + " فعالیت باز" : remaining !== undefined && remaining !== null && remaining > 0 ? fa(remaining) + " روز مانده" : programLabel;
           if (!working) return (
-            <article className="pupil pupilArchive" key={s.student}>
+            <article className="pupil pupilArchive" data-duplicate={duplicate || undefined} key={s.student}>
               <div className="profileLink">
-                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi></small></span></span>
+                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small className="pupilMeta"><span>{studentDisplay(s).grade}</span><span className="pupilMetaSeparator" aria-hidden="true">·</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi></small><small className="pupilMobileDetail">{coachServiceLabels[s.serviceState!]}</small></span></span>
                 <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong></span>
               </div>
             </article>
           );
           return (
-            <article className="pupil" key={s.student}>
+            <article className="pupil" data-duplicate={duplicate || undefined} key={s.student}>
               <button
                 className="profileLink"
                 onClick={() => pick(s.student)}
                 title={"پروندهٔ " + s.name}
-                aria-label={"مشاهدهٔ پروندهٔ " + studentDisplay(s).label}
+                aria-label={"مشاهدهٔ پروندهٔ " + studentDisplay(s).label + "، " + programLabel + (flags.length ? "، " + flags.join("، ") : "")}
               >
                 <span className="pupilIdentity">
                   <i aria-hidden="true">{s.name[0]}</i>
                   <span>
                     <span className="pupilName">
                       <strong>{s.name}</strong>
+                      {flags.length>0&&<span className="pupilMobileSignal" title={flags.join("، ")} aria-hidden="true">{fa(flags.length)}</span>}
                       {flags.length > 0 && (
                         <span className="pupilFlags">{flags.join(" · ")}</span>
                       )}
@@ -314,18 +319,12 @@ export function Roster({
                     <small className="pupilMeta">
                       <span>{studentDisplay(s).grade}</span><span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span><span className="pupilMetaSeparator" aria-hidden="true">·</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi>
                     </small>
-                    {flags.length>0&&<small className="pupilMobileFlag" title={flags.join(" · ")} aria-label={flags.join("، ")}>{flags[0]}{flags.length>1&&" +"+fa(flags.length-1)}</small>}
+                    <small className="pupilMobileDetail" title={periodUnknown ? "وضعیت دوره مشخص نیست" : category===3 ? "جلسهٔ بعدی" : programLabel}>{category===3&&p?.meeting ? activityTime(p.meeting) : mobileStatus}</small>
                   </span>
                 </span>
                 <span className="pupilStatus" data-needs={needs || undefined}>
                   <strong>
-                    {remaining === undefined
-                      ? "برنامه نامشخص"
-                      : remaining === null
-                        ? "بدون برنامه"
-                        : remaining <= 0
-                          ? "پایان برنامه"
-                          : fa(remaining) + " روز تا پایان برنامه"}
+                    {programLabel}
                   </strong>
                   {!!p?.pending && <small>{fa(p.pending)} فعالیت باز</small>}
                   {periodUnknown && <small className="pupilServiceUnknown" title="وضعیت دوره این پرونده مشخص نیست">دوره نامشخص</small>}
