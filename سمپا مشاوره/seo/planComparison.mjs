@@ -22,7 +22,7 @@ export function planComparison(plans) {
     '<table role="table"><caption>مقایسه خدمات سه طرح مشاوره</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">ویژگی</th>' +
     plans.map(p=>'<th scope="col" role="columnheader">'+escape(p.name)+'</th>').join("")+'</tr></thead><tbody role="rowgroup">'+
     rows.map(([label,...values])=>'<tr role="row"><th scope="row" role="rowheader">'+escape(label)+'</th>'+values.map(v=>'<td role="cell">'+escape(v)+'</td>').join("")+'</tr>').join("")+
-    '<tr role="row"><th scope="row" role="rowheader">قیمت شروع، تمدید و مدت</th><td colspan="3" role="cell"><a href="/#plans">تعرفه و شرایط فعال هر طرح را بررسی کن</a></td></tr>'+
-    '<tr role="row"><th scope="row" role="rowheader">پوشش و تعداد آزمون‌های مؤسسات</th><td colspan="3" role="cell">در محدوده خدمات و سفارش تأییدشده مشخص می‌شود؛ تعداد یا پوشش قطعی را پیش از خرید بررسی کن.</td></tr>'+
+    '<tr role="row"><th scope="row" role="rowheader">قیمت شروع، تمدید و مدت</th><td colspan="3" role="cell"><a href="/#plans">مشاهدهٔ تعرفه و مدت طرح‌ها</a></td></tr>'+
+    '<tr role="row"><th scope="row" role="rowheader">پوشش و تعداد آزمون‌های مؤسسات</th><td colspan="3" role="cell">تعداد و مؤسسات تحت پوشش را پیش از خرید در سفارش بررسی کن.</td></tr>'+
     '</tbody></table></div><p><small>مقایسهٔ طرح به معنی خرید یا رزرو قطعی نیست.</small></p>';
 }

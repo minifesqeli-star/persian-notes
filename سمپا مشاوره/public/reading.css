@@ -225,3 +225,19 @@ body.reading {
 .reading[data-page="plans"] .reading-contents summary { cursor:pointer; padding:6px 0; min-height:44px; font-weight:700; color:var(--accent); }
 .reading[data-page="plans"] .reading-contents ol { margin:0 0 10px; }
 .reading[data-page="plans"] .reading-contents a { display:inline-flex; min-height:40px; align-items:center; }
+/* Avoid planner-table defaults (rounded cells, 180px max width, sticky row
+   headers) leaking into the public comparison. */
+.reading[data-page="plans"] .planCompare :is(th,td) {
+  border-radius:0; min-width:0; max-width:none; position:static;
+  overflow-wrap:anywhere; text-align:start;
+}
+.reading[data-page="plans"] .planCompare thead th { text-align:center; }
+.reading[data-page="plans"] .planCompare td[colspan] { width:100%; max-width:none; justify-self:stretch; }
+@media (min-width:671px) {
+  .reading[data-page="plans"] .planCompare table { table-layout:fixed; }
+}
+@media (max-width:670px) {
+  .reading[data-page="plans"] .planCompare thead th:first-child {
+    position:absolute; width:1px; min-width:0; max-width:1px; height:1px; padding:0; clip-path:inset(50%);
+  }
+}

@@ -43,6 +43,9 @@ try{
      assert((await price.boundingBox()).height>=44);
      if(width<=670){
       assert(geom.scroll<=geom.visible+1,"Comparison must not require horizontal scrolling");
+      const spanWidths=await table.locator("tbody td[colspan]").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().width));
+      assert(spanWidths.every(w=>w>=geom.visible-2),"Full-width footer cells must not inherit planner max-width");
+      assert.equal(await table.locator("tbody td").first().evaluate(e=>getComputedStyle(e).borderRadius),"0px");
       const rows=await table.locator("tbody tr").evaluateAll(els=>els.map(tr=>Array.from(tr.children).map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})));
       for(const row of rows.slice(0,5)){
        const [th,...td]=row;
