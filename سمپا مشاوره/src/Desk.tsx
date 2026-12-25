@@ -31,6 +31,7 @@ import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Profile, StudyDetails, dailyLabel } from "./Profile";
 import { useLive, Attachment, Media } from "./Chat";
+import { useChatScroll } from "./useChatScroll";
 import { DailyTrack } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
 import { saveReportAndRefresh } from "./reportSaveState";
@@ -1034,10 +1035,11 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
     (e) => ["analysis", "exam"].includes(e.kind) === exam,
   );
   const [channel, switchTo] = useState("all"),
-    [finding, find] = useState(false),
-    [away, mark] = useState(false);
-  const log = useRef<HTMLDivElement>(null),
-    near = useRef(true);
+    [finding, find] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const cannedReplies = useRef<HTMLDetailsElement>(null);
   const excerpt = (id: string) =>
     data.events
       .find((e) => e._id === id && e.kind === "message")
@@ -1058,26 +1060,12 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         : Date.parse(a.at) - Date.parse(b.at),
     );
   useLive(ctx, filtered);
-  const last = filtered.at(-1),
-    self = coach ? ctx.s.coach : ctx.s.student;
-  const bottom = () => {
-    const el = log.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-      near.current = true;
-      mark(false);
-    }
-  };
+  const scroll = useChatScroll(!exam, channel + (query.trim() ? ":search" : ""), list.map(e=>e._id), filtered.map(e=>e._id));
+  const focusComposer = () => requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
   useEffect(() => {
-    if (exam) return;
-    near.current = true;
-    bottom();
-  }, [channel, query]);
-  useEffect(() => {
-    if (exam || !last) return;
-    if (near.current || last.author === self) bottom();
-    else mark(true);
-  }, [last?._id]);
+    if (!exam && finding) searchInput.current?.focus({ preventScroll: true });
+  }, [exam, finding]);
+  const changeQuery = (value: string) => { scroll.remember(); search(value); };
   const dayLabel = (s: string) =>
     new Date(s).toLocaleDateString("fa-IR", {
       timeZone: "Asia/Tehran",
@@ -1093,6 +1081,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
     ...(coach ? [["private", "یادداشت خصوصی"]] : []),
   ];
   const changeChannel = (id: string) => {
+    scroll.remember();
     const next =
       id === "private"
         ? "private"
@@ -1108,78 +1097,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
     search("");
     find(false);
   };
-  return (
-    <div className={exam ? "stack examsPage" + (coach ? " examsPage--coach" : " examsPage--student") : "coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
-      {!exam && (
-        <>
-          <div className="flowHead">
-            <div className="row">
-              <span className="chatAvatar">
-                {(coach ? ctx.s.name : "مشاور").slice(0, 1)}
-              </span>
-              <div>
-                <h3 title={coach?ctx.s.name:undefined}>{coach ? ctx.s.name : "مشاور من"}</h3>
-                {coach && channel === "private" && <small>فقط برای مشاور</small>}
-              </div>
-            </div>
-            <button
-              aria-expanded={finding}
-              onClick={() => {
-                find(!finding);
-                search("");
-              }}
-            >
-              {finding ? "بستن جست‌وجو" : "جست‌وجو"}
-            </button>
-          </div>
-          <nav className="flowNav" aria-label="فیلتر پیام‌ها">
-            {modes.map(([id, t]) => (
-              <button
-                key={id}
-                aria-pressed={id === channel}
-                onClick={() => changeChannel(id)}
-              >
-                {coach && id==="private" ? <span aria-label="یادداشت خصوصی">خصوصی</span> : t}
-              </button>
-            ))}
-          </nav>
-          {finding && (
-            <input
-              autoFocus
-              type="search"
-              aria-label="جست‌وجو در پیام‌ها"
-              placeholder="جست‌وجو در همین بخش"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          )}
-        </>
-      )}
-      {exam && (
-        <PageIntro
-          title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
-          icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
-          hint={
-            exam
-              ? ""
-              : coach
-                ? "گفت‌وگو با " + ctx.s.name
-                : "پیام‌ها و زمان جلساتت با مشاور"
-          }
-        />
-      )}
-      {exam && <Exams ctx={ctx} onPlan={ctx.onPlan} />}
-      <div
-        className="thread stack"
-        ref={log}
-        role="log"
-        aria-label="پیام‌ها"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-          if (near.current) mark(false);
-        }}
-      >
+  const threadContents = (<>
         {exam && (
           <>
             <h3>{exam ? "گفت‌وگوهای آزمون" : "پیام‌های اخیر"}</h3>
@@ -1232,6 +1150,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 e.kind
               }
               key={e._id}
+              data-chat-id={!exam ? e._id : undefined}
             >
               <b>
                 {e.pinned ? "سنجاق‌شده · " : ""}
@@ -1251,7 +1170,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                     onClick={() => {
                       changeChannel("all");
                       respond(e._id);
-                      document.getElementById("composer")?.focus();
+                      focusComposer();
                     }}
                   >
                     پاسخ
@@ -1291,14 +1210,15 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
             </article>
           </Fragment>
         ))}
-      </div>
-      {away && !exam && (
-        <button className="newMessages" onClick={bottom}>
+  </>);
+  const threadNotices = (<>
+      {scroll.away && !exam && (
+        <button type="button" className="newMessages" onClick={scroll.jumpToBottom}>
           پیام‌های جدید ↓
         </button>
       )}
       {messageStale && (
-        <div className="panel stack" role="status" aria-busy={messageRefreshing}>
+        <div className={"panel stack" + (!exam ? " chatRefreshNotice" : "")} role="status" aria-busy={messageRefreshing}>
           <strong>ارسال تأیید شد؛ نمایش پیام‌ها هنوز به‌روز نیست.</strong>
           <small>پیام را دوباره نفرست. برای دیدن آن، گفت‌وگو را به‌روزرسانی کن.</small>
           <button type="button" disabled={messageRefreshing} onClick={async () => {
@@ -1311,6 +1231,91 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
           }}>{messageRefreshing ? "در حال دریافت…" : "به‌روزرسانی گفت‌وگو"}</button>
         </div>
       )}
+  </>);
+  return (
+    <div className={exam ? "stack examsPage" + (coach ? " examsPage--coach" : " examsPage--student") : "coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
+      {!exam && (
+        <>
+          <div className="flowHead">
+            {finding ? (
+              <input ref={searchInput} className="chatSearch" type="search" dir="rtl"
+                aria-label="جست‌وجو در پیام‌ها" placeholder="جست‌وجو در همین بخش"
+                value={query} onChange={e=>changeQuery(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();scroll.remember();search("");find(false);requestAnimationFrame(()=>searchToggle.current?.focus({preventScroll:true}));}}}/>
+            ) : <div className="row">
+              <span className="chatAvatar">
+                {(coach ? ctx.s.name : "مشاور").slice(0, 1)}
+              </span>
+              <div>
+                <h3 title={coach?ctx.s.name:undefined}>{coach ? ctx.s.name : "مشاور من"}</h3>
+                {coach && channel === "private" && <small>فقط برای مشاور</small>}
+              </div>
+            </div>}
+            <button
+              type="button"
+              ref={searchToggle}
+              aria-expanded={finding}
+              onClick={() => {
+                scroll.remember();
+                find(!finding);
+                search("");
+              }}
+            >
+              {finding ? "بستن جست‌وجو" : "جست‌وجو"}
+            </button>
+          </div>
+          <nav className="flowNav" aria-label="فیلتر پیام‌ها">
+            {modes.map(([id, t]) => (
+              <button
+                key={id}
+                aria-pressed={id === channel}
+                onClick={() => changeChannel(id)}
+              >
+                {coach && id==="private" ? <span aria-label="یادداشت خصوصی">خصوصی</span> : t}
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
+      {exam && (
+        <PageIntro
+          title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
+          icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
+          hint={
+            exam
+              ? ""
+              : coach
+                ? "گفت‌وگو با " + ctx.s.name
+                : "پیام‌ها و زمان جلساتت با مشاور"
+          }
+        />
+      )}
+      {exam && <Exams ctx={ctx} onPlan={ctx.onPlan} />}
+      {exam ? (
+      <div
+        className="thread stack"
+        ref={scroll.log}
+        role="log"
+        aria-label="پیام‌ها"
+        onScroll={scroll.onScroll}
+      >
+        {threadContents}
+      </div>
+      ) : (
+        <div className="chatThreadFrame">
+      <div
+        className="thread stack"
+        ref={scroll.log}
+        role="log"
+        aria-label="پیام‌ها"
+        onScroll={scroll.onScroll}
+      >
+          <div className="chatItems" ref={scroll.content}>{threadContents}</div>
+      </div>
+          {threadNotices}
+        </div>
+      )}
+      {exam && threadNotices}
       {!(!coach && channel === "meeting") && (
         <article
           className={"panel compose " + (kind === "private" ? "private" : "")}
@@ -1318,6 +1323,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         >
           <Form
             key={kind}
+            scrollError={exam}
             label={
               kind === "private"
                 ? "ذخیرهٔ یادداشت"
@@ -1337,6 +1343,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                   : {}),
               });
               f.reset();
+              scroll.remember();
               search("");
               if (!exam && kind === "message") switchTo("all");
               ctx.notify(
@@ -1357,12 +1364,12 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 />
               )}
               {kind === "message" && reply && (
-                <button type="button" onClick={() => respond("")}>
-                  × پاسخ به {excerpt(reply)}
+                <button type="button" className="chatReplyChip" onClick={() => respond("")}>
+                  <span aria-hidden="true">×</span> <span>پاسخ به {excerpt(reply)}</span>
                 </button>
               )}
               {coach && kind === "message" && (
-                <details className="canned">
+                <details ref={cannedReplies} className="canned" onToggle={event=>{if(event.currentTarget.open && event.currentTarget.closest("form")?.querySelector(".mediaAccessory"))event.currentTarget.open=false;}}>
                   <summary>پاسخ‌های آماده</summary>
                   <div className="row">
                     {[
@@ -1376,7 +1383,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                         onClick={(e) => {
                           write(x);
                           e.currentTarget.closest("details")!.open = false;
-                          document.getElementById("composer")?.focus();
+                          focusComposer();
                         }}
                       >
                         {x}
@@ -1393,7 +1400,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
               <span className="sr-only">{kinds[kind]}</span>
               <textarea
                 placeholder={
-                  kind === "message" ? "پیامت رو بنویس…" : kinds[kind]
+                  kind === "message" ? "پیام بنویس…" : kinds[kind]
                 }
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
@@ -1401,6 +1408,8 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 }}
                 rows={kind==="message"?1:2}
                 id="composer"
+                ref={composer}
+                dir="rtl"
                 className={kind === "analysis" ? "analysisText" : undefined}
                 name="body"
                 value={body}
@@ -1409,7 +1418,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 maxLength={2000}
               />
             </label>
-            {kind === "message" && <Media key={ctx.s.student} ctx={ctx} />}
+            {kind === "message" && <Media key={ctx.s.student} ctx={ctx} onAccessoryOpen={()=>{if(cannedReplies.current)cannedReplies.current.open=false;}} />}
           </Form>
         </article>
       )}

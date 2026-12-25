@@ -72,7 +72,7 @@ export function useLive(ctx: Context, events: Activity[]) {
       api(path + "/seen", { ids: unseen }).catch(() => {});
   }, [path, unseen.join()]);
 }
-export function Media({ ctx }: { ctx: Context }) {
+export function Media({ ctx, onAccessoryOpen }: { ctx: Context; onAccessoryOpen?: () => void }) {
   const rec = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
   const startingRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
@@ -91,6 +91,8 @@ export function Media({ ctx }: { ctx: Context }) {
   const [busy, wait] = useState(false);
   const sendingRef = useRef(false);
   const [mediaStale, markMediaStale] = useState(false);
+  const accessoryOpen = !!(mediaStale || draft || fileError || fileDraft || phase !== "idle");
+  useEffect(() => { if (accessoryOpen) onAccessoryOpen?.(); }, [accessoryOpen]);
   function clearTimers() {
     if (tick.current) {
       clearInterval(tick.current);
@@ -335,6 +337,7 @@ export function Media({ ctx }: { ctx: Context }) {
   }
   return (
     <>
+      {accessoryOpen && <div className="mediaAccessory">
       {mediaStale && (
         <div className="stack" role="status" aria-busy={busy}>
           <small>ارسال پیوست تأیید شد؛ برای دیدن آن پیام‌ها را به‌روزرسانی کن.</small>
@@ -416,6 +419,7 @@ export function Media({ ctx }: { ctx: Context }) {
           </button>
         </section>
       )}
+      </div>}
       <div className="mediaTools" role="group" aria-label="پیوست">
         <label className="attach" title="ارسال تصویر یا PDF، حداکثر ۵ مگابایت">
           <PaperclipIcon aria-hidden="true" />
