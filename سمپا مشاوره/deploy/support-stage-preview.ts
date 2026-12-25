@@ -78,9 +78,17 @@ try{
    await independent.getByText("اعتراض ثبت شد",{exact:true}).waitFor();
    await independent.getByText("اطلاعات و حریم خصوصی",{exact:true}).waitFor();
    await page.screenshot({path:resolve(output,d.name+"-independent.png"),fullPage:true,animations:"disabled"});
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+   const layout=await page.evaluate(()=>{
+    const brand=document.querySelector(".support-brand")!.getBoundingClientRect();
+    const nav=document.querySelector(".support-scope")!.getBoundingClientRect();
+    const heading=document.querySelector(".support-section-heading")!.getBoundingClientRect();
+    const list=document.querySelector(".sampa-support-preview>.row")!.getBoundingClientRect();
+    return {brandAboveNav:brand.bottom<=nav.top-4,headingAboveList:heading.bottom<=list.top-4,viewportFits:document.documentElement.scrollWidth<=innerWidth+1};
+   });
+   assert.deepEqual(layout,{brandAboveNav:true,headingAboveList:true,viewportFits:true});
+
    assert.deepEqual(errors,[]);
-   observations.push({device:d.name,passed:true,receipt:true,assignedDescription:true,independentAppeal:true,privacyQueueSeparate:true});
+   observations.push({device:d.name,passed:true,receipt:true,assignedDescription:true,independentAppeal:true,privacyQueueSeparate:true,layout});
   }catch(error){observations.push({device:d.name,passed:false,errors,visible:(await page.locator("body").innerText().catch(()=>"")).slice(0,1000)});await page.screenshot({path:resolve(output,d.name+"-failure.png"),fullPage:true}).catch(()=>{});throw error;}
   finally{await ctx.close();}
  }

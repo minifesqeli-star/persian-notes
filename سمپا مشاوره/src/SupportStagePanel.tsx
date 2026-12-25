@@ -25,7 +25,7 @@ export function SupportSubjectPanel({client}:{client:Client["subject"]}){
     await client.appeal(row.id,row.version);await state.reload();
  }catch(error){state.show(problem(error));}finally{state.working(false);}}
  return <section className="panel stack sampa-support-preview" aria-label="درخواست‌های من">
-  <header><h2>پشتیبانی و پیگیری درخواست</h2><p>برای ثبت درخواست، موضوع را انتخاب کن. فرایند رسیدگی اینجا به‌صورت آزمایشی نمایش داده می‌شود.</p></header>
+  <div className="support-section-heading"><h2>پشتیبانی و پیگیری درخواست</h2><p>برای ثبت درخواست، موضوع را انتخاب کن. فرایند رسیدگی اینجا به‌صورت آزمایشی نمایش داده می‌شود.</p></div>
   <form className="stack support-form" onSubmit={e=>{e.preventDefault();void create();}}>
    <label>موضوع درخواست<select value={category} onChange={e=>choose(e.target.value as Category)}>
     {Object.entries(categories).map(([v,label])=><option key={v} value={v}>{label}</option>)}
@@ -54,7 +54,7 @@ export function SupportOperatorPanel({client,independent}:{client:Client["operat
   catch(error){state.show(problem(error));}finally{state.working(false);}
  }
  return <section className="panel stack sampa-support-preview" aria-label={independent?"رسیدگی مستقل":"صف پشتیبانی"}>
-  <header><h2>{independent?"رسیدگی مستقل":"صف پشتیبانی"}</h2><p>{independent?"درخواست‌های خصوصی و اعتراض‌ها نیازمند مسئول مستقل‌اند.":"فقط درخواست‌های پشتیبانی معمولی در این صف نمایش داده می‌شوند."}</p></header>
+  <div className="support-section-heading"><h2>{independent?"رسیدگی مستقل":"صف پشتیبانی"}</h2><p>{independent?"درخواست‌های خصوصی و اعتراض‌ها نیازمند مسئول مستقل‌اند.":"فقط درخواست‌های پشتیبانی معمولی در این صف نمایش داده می‌شوند."}</p></div>
   {state.notice&&<p role="alert">{state.notice}</p>}
   <div className="row split"><h3>درخواست‌های قابل مشاهده</h3><button disabled={state.busy} onClick={()=>void state.reload()}>به‌روزرسانی</button></div>
   {state.rows===undefined?<p>در حال دریافت وضعیت…</p>:state.rows.length===0?<p>درخواستی در صف نیست.</p>:state.rows.map(row=><article className="support-row" key={row.id}>
