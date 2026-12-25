@@ -84,6 +84,17 @@ try{
       await scope.getByRole("button",{name:"یک روز",exact:true}).click();await drawer.getByRole("combobox",{name:"روز هدف"}).selectOption("4");
     }else await scope.getByRole("button",{name:"یک هفته",exact:true}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    const initialSchedule=drawer.locator(".assistantInput .assistantSchedule");
+    if(scenario==="part"){const initialRow=initialSchedule.locator(".assistantScheduleRow");assert(await initialRow.evaluate((x:HTMLDetailsElement)=>x.open));assert.equal(await initialRow.locator(".assistantDayActivity[data-tone=open]").count(),1);}
+    if(scenario==="week"||scenario==="ranked"){
+      const lockRow=initialSchedule.locator(".assistantScheduleRow[data-day=\"0\"]");
+      assert.equal(await lockRow.evaluate((x:HTMLDetailsElement)=>x.open),false);
+      await lockRow.locator("summary").focus();await page.keyboard.press("Enter");await lockRow.locator(".assistantDayDetails").waitFor();
+      assert.match(await lockRow.locator(".assistantDayActivity[data-tone=locked]").innerText(),/فعالیت قفل‌شده/);
+      assert(await lockRow.locator(".assistantDayActivityIcon svg").count());
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-initial-details.png"),animations:"disabled"});
+      await lockRow.locator("summary").focus();await page.keyboard.press("Enter");await lockRow.locator(".assistantDayDetails").waitFor({state:"hidden"});
+    }
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-initial.png"),animations:"disabled"});
     if(scenario==="ranked"){
       await drawer.locator(".assistantExternal summary").click();await drawer.getByRole("button",{name:"اولویت‌بندی همین پیشنهادها"}).click();
@@ -103,11 +114,26 @@ try{
       assert.equal(await review.locator("[data-day='0'] [data-state=locked]").count(),1);
       assert.equal(await review.locator("[data-day='1'] [data-state=rest]").count(),1);
     }
+    const suggested=review.locator(".assistantDayActivity[data-tone=suggested]");assert.equal(await suggested.count(),n);
+    const detailRow=review.locator(".assistantScheduleRow:has(.assistantDayActivity[data-tone=suggested])").first();
+    if(!(await detailRow.evaluate((x:HTMLDetailsElement)=>x.open))){await detailRow.locator("summary").focus();await page.keyboard.press("Enter");}
+    await detailRow.locator(".assistantDayDetails").waitFor();
+    assert.match(await detailRow.locator(".assistantDayActivity[data-tone=suggested]").first().innerText(),/مبحث مستند/);
+    assert.match(await detailRow.locator(".assistantDayActivity[data-tone=suggested]").first().innerText(),/پیشنهاد جدید/);
+    assert.match(await detailRow.locator(".assistantDayActivity[data-tone=suggested]").first().innerText(),/دقیقه/);
+    assert(await detailRow.locator(".assistantDayActivity[data-tone=suggested] .assistantDayActivityIcon svg").count());
+    if(scenario==="week"||scenario==="ranked"){
+      const restRow=review.locator(".assistantScheduleRow[data-day=\"1\"]");
+      if(!(await restRow.evaluate((x:HTMLDetailsElement)=>x.open))){await restRow.locator("summary").click();}
+      assert.match(await restRow.locator(".assistantDayActivity[data-tone=rest]").innerText(),/استراحت/);
+    }
+    await detailRow.locator(".assistantDayDetails").scrollIntoViewIfNeeded();
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-review-details.png"),animations:"disabled"});
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-review.png"),animations:"disabled"});
     await apply.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,scenario+"-"+name+"-review-bottom.png"),animations:"disabled"});
     await page.waitForTimeout(650);assert.equal(draftWrites.length,0);
     if(scenario==="week"){
-      const choice=proposals.locator("input[type=checkbox]").first();await choice.uncheck();await page.waitForFunction(expected=>document.querySelectorAll(".assistantReview .assistantScheduleSlots [data-state=suggested]").length===expected,n-1);assert.equal(await review.locator(".assistantScheduleSlots [data-state=suggested]").count(),n-1);
+      const choice=proposals.locator("input[type=checkbox]").first();await choice.uncheck();await page.waitForFunction(expected=>document.querySelectorAll(".assistantReview .assistantScheduleSlots [data-state=suggested]").length===expected,n-1);assert.equal(await review.locator(".assistantScheduleSlots [data-state=suggested]").count(),n-1);assert.equal(await review.locator(".assistantDayActivity[data-tone=suggested]").count(),n-1);
       await apply.click();await drawer.waitFor({state:"detached"});await page.waitForTimeout(1100);
       assert.equal(draftWrites.length,1);assert.equal(draftWrites[0].mode,"draft");
       assert.deepEqual(draftWrites[0].plan.cells["0_0"],plan.cells["0_0"]);

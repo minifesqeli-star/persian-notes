@@ -136,3 +136,46 @@
 .planDrawer .assistantScheduleCompact .assistantScheduleSlots{grid-template-columns:repeat(auto-fit,minmax(13px,1fr));gap:2px;}
 .planDrawer .assistantScheduleCompact .assistantScheduleSlots span{min-height:15px;font-size:.57rem;}
 .planDrawer .assistantEstimateActions{display:grid;gap:7px;margin-top:8px;}
+
+/* Daily evidence: one compact native day surface, with real activity rows only
+ * on disclosure. Icons complement text; no fabricated completion state. */
+.planDrawer .assistantScheduleRow{display:block;min-width:0;}
+.planDrawer .assistantScheduleSummary{display:grid;gap:6px;min-height:44px;list-style:none;cursor:pointer;min-width:0;}
+.planDrawer .assistantScheduleSummary::-webkit-details-marker{display:none;}
+.planDrawer .assistantScheduleSummary::marker{content:"";}
+.planDrawer .assistantScheduleDay{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;}
+.planDrawer .assistantScheduleDay b{min-width:0;overflow-wrap:anywhere;}
+.planDrawer .assistantScheduleArrow{width:15px;height:15px;flex:none;color:var(--muted);transition:transform .15s ease;}
+.planDrawer .assistantScheduleRow[open] .assistantScheduleArrow{transform:rotate(180deg);color:var(--accent);}
+.planDrawer .assistantDayCapacity{font-size:.73rem;color:var(--muted);line-height:1.55;overflow-wrap:anywhere;}
+.planDrawer .assistantDayMiniStats{display:flex;gap:6px 9px;min-width:0;flex-wrap:wrap;font-size:.7rem;line-height:1.65;color:var(--muted);}
+.planDrawer .assistantDayMiniStats span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;}
+.planDrawer .assistantDayMiniStats svg{width:13px;height:13px;flex:none;}
+.planDrawer .assistantDayMiniStats [data-tone=suggested]{color:var(--accent);font-weight:600;}
+.planDrawer .assistantDayDetails{display:grid;gap:7px;border-top:1px solid var(--line);margin-top:9px;padding-top:9px;min-width:0;}
+.planDrawer .assistantScheduleRow:not([open]) .assistantDayDetails{display:none;}
+.planDrawer .assistantDayActivity{display:flex;align-items:flex-start;gap:9px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0 9px;}
+.planDrawer .assistantDayActivity:last-of-type{border-bottom:0;}
+.planDrawer .assistantDayActivityIcon{display:grid;place-items:center;background:var(--soft);color:var(--accent);width:32px;height:32px;border-radius:10px;flex:none;}
+.planDrawer .assistantDayActivityIcon svg{width:18px;height:18px;}
+.planDrawer .assistantDayActivity[data-tone=locked] .assistantDayActivityIcon,.planDrawer .assistantDayActivity[data-tone=rest] .assistantDayActivityIcon,.planDrawer .assistantDayActivity[data-tone=unavailable] .assistantDayActivityIcon{color:var(--muted);}
+.planDrawer .assistantDayActivity[data-tone=suggested] .assistantDayActivityIcon{background:var(--accent);color:white;}
+.planDrawer .assistantDayActivityBody{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere;}
+.planDrawer .assistantDayActivityTop{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);}
+.planDrawer .assistantDayBadge{border-radius:7px;padding:2px 6px;background:var(--soft);font-size:.66rem;color:var(--muted);}
+.planDrawer .assistantDayBadge[data-tone=suggested]{color:var(--accent);font-weight:700;}
+.planDrawer .assistantDayActivityBody b{font-size:.87rem;line-height:1.6;}
+.planDrawer .assistantDayActivityBody p{font-size:.79rem;line-height:1.65;margin:0;color:var(--muted);}
+.planDrawer .assistantDayActivityMeta{display:flex;gap:4px 10px;flex-wrap:wrap;color:var(--muted);font-size:.68rem;line-height:1.6;}
+.planDrawer .assistantDayActivityMeta span{display:inline-flex;align-items:center;gap:3px;min-width:0;}
+.planDrawer .assistantDayActivityMeta svg{width:13px;height:13px;flex:none;}
+.planDrawer .assistantDayOpen{display:flex;align-items:center;gap:6px;background:var(--soft);color:var(--muted);border-radius:8px;padding:7px 8px;font-size:.72rem;line-height:1.6;}
+.planDrawer .assistantDayOpen svg{width:15px;height:15px;flex:none;color:var(--accent);}
+.planDrawer .assistantScheduleCompact .assistantScheduleRow[open]{grid-column:1/-1;}
+.planDrawer .assistantScheduleCompact .assistantScheduleDay{display:flex;}
+.planDrawer .assistantScheduleCompact .assistantScheduleRow[open] .assistantScheduleSlots{grid-template-columns:repeat(auto-fit,minmax(19px,1fr));gap:3px;}
+.planDrawer .assistantScheduleCompact .assistantScheduleRow[open] .assistantScheduleSlots span{min-height:23px;font-size:.64rem;}
+.planDrawer .assistantScheduleRow[data-blocked=yes]{opacity:1;}
+.planDrawer .assistantScheduleRow[data-blocked=yes] .assistantScheduleDay{color:var(--muted);}
+@media(max-width:360px){.planDrawer .assistantDayActivityIcon{width:28px;height:28px;border-radius:8px;}.planDrawer .assistantDayActivityIcon svg{width:16px;height:16px;}.planDrawer .assistantDayActivity{gap:7px;}.planDrawer .assistantDayMiniStats{gap:4px;font-size:.65rem;}}
+@media(prefers-reduced-motion:reduce){.planDrawer .assistantScheduleArrow{transition:none;}}
