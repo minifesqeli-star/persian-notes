@@ -1,0 +1,81 @@
+/* Program builder only: a compact hierarchy, with full tool names, actions and
+   accessibility descriptions retained. Export/preview is not redesigned. */
+.desk .planStudio .sheet:not(.preview) h3.plannerSheetTitle {
+  display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;
+  padding:9px 12px;line-height:1.6;margin:0;border-block-end:1px solid var(--line);
+}
+.plannerSheetTitle > .plannerEditorTitle {min-width:0;overflow-wrap:anywhere;}
+.plannerSheetTitle > small.plannerEditorTitle {font-size:.8rem;font-weight:400;color:var(--muted);}
+.plannerExportTitle {display:none;}
+.sheet.capture .plannerEditorTitle {display:none;}
+.sheet.capture .plannerExportTitle {display:inline;}
+@media print {
+  .plannerSheetTitle > .plannerEditorTitle {display:none;}
+  .plannerSheetTitle > .plannerExportTitle {display:inline;}
+}
+.desk .planStudio .studioGrid.grid .sheet:not(.preview) td > button.planCellAction {
+  display:grid;align-content:center;justify-items:start;gap:3px;min-width:0;
+  text-align:right;white-space:normal;overflow-wrap:anywhere;
+}
+.desk .planStudio .sheet:not(.preview) .planCellSubject {
+  display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;font-weight:800;
+  font-size:.89rem;line-height:1.6;overflow-wrap:anywhere;
+}
+.desk .planStudio .sheet:not(.preview) .planCellSubject svg {flex:none;}
+.desk .planStudio .sheet:not(.preview) .planCellTopic {
+  display:block;max-width:100%;font-size:.83rem;color:var(--ink);line-height:1.6;overflow-wrap:anywhere;
+}
+.desk .planStudio .sheet:not(.preview) .planCellResources,
+.desk .planStudio .sheet:not(.preview) .planCellFacts {
+  display:flex;align-items:baseline;flex-wrap:wrap;min-width:0;max-width:100%;
+  gap:2px 8px;line-height:1.5;font-size:.72rem;color:var(--muted);text-align:right;
+}
+.desk .planStudio .sheet:not(.preview) .planCellResources > span,
+.desk .planStudio .sheet:not(.preview) .planCellFacts > span {
+  display:inline-flex;gap:3px;align-items:center;min-width:0;max-width:100%;overflow-wrap:anywhere;
+  font-weight:400;
+}
+.desk .planStudio .sheet:not(.preview) .planCellResources svg {
+  color:var(--accent);width:13px;height:13px;flex:none;
+}
+.desk .planStudio .sheet:not(.preview) .planCellFacts > span + span {border-inline-start:1px solid var(--line);padding-inline-start:8px;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) td > button.planCellAction {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"subject time" "topic topic" "resources resources" "facts facts";
+  grid-template-rows:auto;align-content:center;justify-items:start;gap:3px 7px;
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction .planCellSubject {grid-area:subject;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction :is(.phoneTime,.customTime) {grid-area:time;justify-self:end;white-space:nowrap;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction .planCellTopic {grid-area:topic;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction .planCellResources {grid-area:resources;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction .planCellFacts {grid-area:facts;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction:has(.addPart) {
+  grid-template-areas:"subject time";min-height:54px;
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction .addPart {grid-area:subject;}
+/* Remove empty grid tracks rather than adding blank lines for optional fields. */
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction:not(:has(.addPart)) {
+  grid-template-areas:"subject time";
+}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction:not(:has(.addPart)) :is(.planCellTopic,.planCellResources,.planCellFacts) {grid-area:auto / 1 / auto / -1;}
+.planDrawer .toolGroupCompact h3 {margin:7px 5px 3px;}
+.planDrawer .toolGroupCompact + .toolGroupCompact {margin-block-start:7px;}
+body .planDrawer .toolGroupCompact button[data-tool] {
+  grid-template-columns:30px minmax(0,1fr) 17px;gap:9px;min-height:44px;padding:5px 6px;
+  border-radius:9px;line-height:1.5;
+}
+.planDrawer .toolGroupCompact button[data-tool] > svg:first-child {
+  width:30px;height:30px;padding:6px;background:transparent;border-radius:0;
+}
+.planDrawer .toolGroupCompact button[data-tool] small {margin-top:1px;font-size:.75rem;line-height:1.45;}
+.planDrawer .toolGroupCompact button[data-tool][aria-label="دستیار برنامه‌ساز"] > svg:first-child {background:var(--soft);border-radius:9px;}
+.plannerShortcutLegend {display:flex;flex-wrap:wrap;gap:7px 13px;color:var(--muted);font-size:.79rem;}
+.plannerShortcutLegend > span {display:flex;align-items:center;gap:4px;}
+.plannerShortcutLegend kbd {font:600 .72rem/1.4 monospace;padding:3px 5px;border:1px solid var(--line);border-radius:5px;color:var(--ink);}
+@media(max-width:760px) {
+  .desk .planStudio .sheet:not(.preview) h3.plannerSheetTitle {padding:8px;gap:4px 8px;}
+  .plannerSheetTitle > small.plannerEditorTitle {font-size:.73rem;}
+  .desk .planStudio .sheet:not(.preview) .planCellSubject {font-size:.9rem;}
+  .desk .planStudio .sheet:not(.preview) .planCellTopic {font-size:.83rem;}
+  .desk .planStudio .sheet:not(.preview) .planCellResources,.desk .planStudio .sheet:not(.preview) .planCellFacts {font-size:.74rem;}
+}
