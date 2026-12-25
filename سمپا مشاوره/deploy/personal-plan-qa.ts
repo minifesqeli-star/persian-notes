@@ -94,7 +94,7 @@ try{
       await drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/}).waitFor();
       assert.equal(await drawer.locator("input[type=checkbox]:checked").count(),2);
       assert.equal(await drawer.locator(".assistantEvidenceSource").count(),2);
-      assert.match(await drawer.locator(".assistantProposal").first().innerText(),/ناتمام/);assert.match(await drawer.locator(".assistantProposal").first().innerText(),/آخرین آزمون/);
+      assert.match(await drawer.locator(".assistantProposal").first().innerText(),/ناتمام/);const reason=drawer.locator(".assistantProposal .assistantReason").first();await reason.locator(":scope > summary").click();assert.match(await reason.innerText(),/آخرین آزمون/);await reason.locator(":scope > summary").click();
       assert(!((await drawer.locator(".assistantProposals").innerText()).includes("بی‌گزارش")));
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-personal-review.png"),animations:"disabled"});
       await drawer.locator(".assistantAdjust summary").click();

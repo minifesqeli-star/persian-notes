@@ -108,16 +108,16 @@ export function Assistant({
           {profile.goal&&<p className="assistantProfileGoal">هدف: {profile.goal}</p>}
           {history===undefined?<p role="status">در حال بررسی تاریخچه و گزارش‌ها…</p>:history===null?<div className="assistantNotice"><p>دسترسی به تاریخچه ناموفق بود، پیشنهاد شخصی متوقف شد.</p><button onClick={()=>retryHistory(n=>n+1)}>تلاش دوباره</button></div>:<>
             <div className="assistantEvidenceMetrics" aria-label="شواهد هفته اخیر"><div><strong>{fa(evidence.reported)}</strong><small>گزارش معتبر</small></div><div><strong>{fa(evidence.unfinished)}</strong><small>ناتمام قطعی</small></div><div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div></div>
-            <p className="assistantHistoryNote">{fa(evidence.covered)} روز دارای برنامه از ۷ روز گذشته · {fa(evidence.profileWeak)} درس نیازمند بررسی در پرونده</p>
-            {!!evidence.reported&&<p className="assistantHistoryNote">زمان برنامه: {fa(evidence.plannedMinutes)} دقیقه · زمان ثبت‌شده: {fa(evidence.actualMinutes)} دقیقه{evidence.unreported>0||evidence.covered!==7?" (پوشش ناقص؛ قابل مقایسه نیست)":""}</p>}
-            {exams===undefined?<p role="status">در حال بررسی آزمون اخیر…</p>:exams===null?<p className="assistantHistoryNote">آزمون در دسترس نبود؛ پیشنهاد بر اساس گزارش مطالعه است.</p>:evidence.examMatches>0?<p className="assistantHistoryNote">{fa(evidence.examMatches)} تطابق مبحث گزارش و آزمون اخیر در اولویت است.</p>:null}
-            {evidence.candidates.length>0?<><p>پیشنهادها از فعالیت‌های واقعی و گزارش معتبر ساخته می‌شوند؛ فعالیت بی‌گزارش به معنی انجام‌نشده نیست.</p><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined} onClick={()=>{
+            <div className="assistantHistorySummary"><span>روزهای دارای برنامه</span><b>{fa(evidence.covered)} از ۷</b><span>درس نیازمند بررسی</span><b>{fa(evidence.profileWeak)}</b>{!!evidence.reported&&<><span>زمان برنامه</span><b>{fa(evidence.plannedMinutes)} دقیقه</b><span>زمان ثبت‌شده</span><b>{fa(evidence.actualMinutes)} دقیقه</b></>}</div>
+            {!!evidence.reported&&(evidence.unreported>0||evidence.covered!==7)&&<small className="assistantHistoryNote">پوشش ناقص؛ بدون مقایسهٔ زمان</small>}
+            {exams===undefined?<p role="status">در حال بررسی آزمون اخیر…</p>:exams===null?<p className="assistantHistoryNote">آزمون در دسترس نبود؛ پیشنهاد بر اساس گزارش مطالعه است.</p>:evidence.examMatches>0?<p className="assistantHistoryNote">{fa(evidence.examMatches)} مبحث مرتبط با آزمون اخیر</p>:null}
+            {evidence.unreported>0&&<small className="assistantHistoryNote">بی‌گزارش به معنی انجام‌نشده نیست.</small>}
+            {evidence.candidates.length>0?<><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined} onClick={()=>{
               reset();setSource("personal");
               const draft=placePersonalContext(p,evidence,capacity);
               setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setPersonalEvidence(draft.evidence);
             }}>ساخت {fa(evidence.candidates.length)} پیشنهاد شخصی</button></>:<p className="assistantNotice">برای ساخت پیشنهاد شخصی، هنوز فعالیت دارای گزارش معتبر و حجم مشخص پیدا نشد. از افزودن دستی استفاده کن.</p>}
             {evidence.missing.length>0&&<details className="assistantMissing"><summary>نیاز به تصمیم مشاور ({fa(evidence.missing.length)})</summary>{evidence.missing.map((x,i)=><div key={i}><strong>{x.subject} · {x.topic}</strong><small>{x.reason}</small></div>)}</details>}
-            {evidence.unreported>0&&<p className="assistantHistoryNote">فعالیت‌های بی‌گزارش خودکار منتقل نمی‌شوند.</p>}
             {prior.fromDay>=p.weeksCount*7&&<p role="status" className="assistantNotice">این برنامه در گذشته است؛ برای جایگذاری شخصی هفتهٔ جدید را انتخاب کن.</p>}
             {!p.parts.length&&<p className="assistantNotice">ابتدا پارت‌بندی برنامه را مشخص کن؛ هیچ زمان پیش‌فرضی ساخته نمی‌شود.</p>}
           </>}
@@ -179,15 +179,15 @@ export function Assistant({
               <div><span>زمان مطالعه</span><strong>{fa(total(p))}{candidate ? " ← "+fa(total(candidate)) : ""} <small>دقیقه</small></strong></div>
             </div>
             {items.length>0&&<div className="assistantProposals" role="group" aria-label="پیشنهادهای برنامه">
-              {items.map((t,i)=><label className="assistantProposal" key={i}>
+              {items.map((t,i)=><div className="assistantProposal" key={i}><label className="assistantProposalChoice">
                 <input type="checkbox" checked={chosen.includes(i)} onChange={()=>pick(chosen.includes(i)?chosen.filter(j=>j!==i):[...chosen,i])}/>
                 <span className="assistantProposalBody">
                   <strong>{t.op==="add" ? t.subject+" · "+t.topic : p.cells[t.key]?.subject || "تغییر پارت"}</strong>
                   <small>{label(t.key)}{t.op==="move" ? " ← "+label(t.to) : ""}</small>
                   {t.op!=="move"&&<span className="assistantProposalMeta"><ClockCircleIcon aria-hidden="true"/> {fa(t.duration)} دقیقه {t.op==="add"&&<>· {fa(t.tests)} تست</>}</span>}
-                  {source==="personal"&&personalEvidence[i]&&<><small className="assistantEvidenceSource">{personalEvidence[i].source}</small><small>{personalEvidence[i].reason}</small></>}
+                  {source==="personal"&&personalEvidence[i]&&<small className="assistantEvidenceSource">{personalEvidence[i].source}</small>}
                 </span>
-              </label>)}
+              </label>{source==="personal"&&personalEvidence[i]&&<details className="assistantReason"><summary>دلیل پیشنهاد</summary><small>{personalEvidence[i].reason}</small></details>}</div>)}
             </div>}
             {source==="personal"&&items.length>0&&<details className="assistantAdjust"><summary>ویرایش زمان و تعداد تست پیشنهادها</summary>{items.map((t,i)=>t.op==="add"&&<fieldset className="assistantTask" key={i}><legend>{t.subject} · {t.topic}</legend><div className="assistantNumbers"><label>مدت (دقیقه)<input aria-label={"مدت پیشنهاد "+fa(i+1)} type="number" min={1} max={360} value={t.duration} onChange={e=>set(items.map((x,j)=>i===j?{...t,duration:Number(e.target.value)}:x))}/></label><label>تعداد تست<input aria-label={"تست پیشنهاد "+fa(i+1)} type="number" min={0} max={500} value={t.tests} onChange={e=>set(items.map((x,j)=>i===j?{...t,tests:Number(e.target.value)}:x))}/></label></div></fieldset>)}</details>}
             {!!unplaced.length && <section className="assistantNotice" role="status">
