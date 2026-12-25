@@ -3,7 +3,7 @@ import { Suggestion, proposals, propose } from "../suggestions";
 import { Plan, when, sessions } from "../plan";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
-import { localPlanSuggestion, validateLocalPlanSuggestion } from "../localPlanSuggestion";
+import { localPlanBatch, validateLocalPlanBatch } from "../localPlanSuggestion";
 export function Assistant({
   p,
   student,
@@ -18,7 +18,9 @@ export function Assistant({
   const [items, set] = useState<Suggestion[]>([]),
     [chosen, pick] = useState<number[]>([]),
     [source, setSource] = useState<"local" | "external">("local"),
-    [externalAvailable, setExternalAvailable] = useState(false);
+    [externalAvailable, setExternalAvailable] = useState(false),
+    [taskCount, setTaskCount] = useState(1),
+    [unplaced, setUnplaced] = useState<ReturnType<typeof localPlanBatch>["unplaced"]>([]);
   useEffect(() => {
     let active = true;
     setExternalAvailable(false);
@@ -40,8 +42,8 @@ export function Assistant({
   if (chosen.length)
     try {
       const selected = items.filter((_, i) => chosen.includes(i));
-      candidate = source === "local" && selected.length === 1
-        ? validateLocalPlanSuggestion(p, selected[0], capacity)
+      candidate = source === "local"
+        ? validateLocalPlanBatch(p, selected, capacity)
         : propose(p, selected, capacity);
     } catch (e) {
       error = (e as Error).message;
@@ -49,20 +51,32 @@ export function Assistant({
   return (
     <details open>
       <summary>دستیار برنامه‌ساز · پیشنهاد و بازبینی</summary>
-      <p>پیشنهاد محلی، بدون ارسال داده به بیرون: درس، مبحث، مدت و حجم تمرین را تعیین کن؛ دستیار یک پارت خالی سازگار با ظرفیت و تعهدات فعلی پیشنهاد می‌کند. برنامه بدون تأیید تو تغییر نمی‌کند.</p>
-      <Form label="پیشنهاد محلی پارت" save={async (v) => {
-        set([]); pick([]); setSource("local");
-        const suggestion = localPlanSuggestion(p, {
-          subject: v.subject, topic: v.topic, minutes: Number(v.minutes), tests: Number(v.tests),
-        }, capacity);
-        if (!suggestion) throw new Error("پارت خالی سازگار با ظرفیت و زمان‌های ثبت‌شده پیدا نشد؛ پیشنهاد اجباری ساخته نشد.");
-        set([suggestion]); pick([0]);
+      <p>پیشنهاد محلی، بدون ارسال داده به بیرون: تا پنج فعالیت را با مدت و حجم تمرین مشخص کن. دستیار فقط پارت‌های خالی سازگار با ظرفیت را پیشنهاد می‌دهد؛ هیچ برنامه‌ای خودکار منتشر نمی‌شود.</p>
+      <Form label="ساخت پیش‌نویس محلی" save={async (v) => {
+        set([]); pick([]); setSource("local"); setUnplaced([]);
+        const tasks = Array.from({length:taskCount}, (_,i)=>({
+          subject: v["subject"+i], topic: v["topic"+i],
+          minutes: Number(v["minutes"+i]), tests: Number(v["tests"+i]),
+        }));
+        const draft = localPlanBatch(p, tasks, capacity);
+        set(draft.items); pick(draft.items.map((_,i)=>i)); setUnplaced(draft.unplaced);
       }}>
-        <label>درس<input name="subject" required maxLength={120} /></label>
-        <label>مبحث<input name="topic" required maxLength={300} /></label>
-        <label>مدت مطالعه (دقیقه)<input type="number" name="minutes" required min={1} max={360} /></label>
-        <label>تعداد تست (در صورت نیاز)<input type="number" name="tests" required min={0} max={500} defaultValue={0} /></label>
+        {Array.from({ length: taskCount }, (_, i) => <fieldset key={i} className="stack">
+          <legend>فعالیت {fa(i+1)}</legend>
+          <label>درس<input name={"subject"+i} required maxLength={120} /></label>
+          <label>مبحث<input name={"topic"+i} required maxLength={300} /></label>
+          <label>مدت مطالعه (دقیقه)<input type="number" name={"minutes"+i} required min={1} max={360} /></label>
+          <label>تعداد تست<input type="number" name={"tests"+i} required min={0} max={500} defaultValue={0} /></label>
+        </fieldset>)}
+        <div className="row">
+          {taskCount<5 && <button type="button" onClick={()=>setTaskCount(n=>n+1)}>افزودن فعالیت</button>}
+          {taskCount>1 && <button type="button" onClick={()=>setTaskCount(n=>n-1)}>حذف فعالیت آخر</button>}
+        </div>
       </Form>
+      {!!unplaced.length && <section role="status">
+        <p>این فعالیت‌ها در ظرفیت موجود جا نشدند. هیچ فعالیت ضروری یا قفل‌شده‌ای جابه‌جا نشده است.</p>
+        <ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}</li>)}</ul>
+      </section>}
       <details>
         <summary>پیشنهاد مدل بیرونی (در صورت فعال بودن)</summary>
       {!externalAvailable ? <p role="status">مدل بیرونی برای این پرونده فعال نیست. پیشنهاد محلی در دسترس است.</p> : <>
@@ -76,6 +90,7 @@ export function Assistant({
           set([]);
           pick([]);
           setSource("external");
+          setUnplaced([]);
           const r = await api("advisor/" + student, {
             operation: "revise",
             plan: p,
@@ -145,6 +160,7 @@ export function Assistant({
           onClick={() => {
             set([]);
             pick([]);
+            setUnplaced([]);
           }}
         >
           رد همه

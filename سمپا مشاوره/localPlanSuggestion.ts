@@ -2,7 +2,7 @@ import { Plan, limit, times } from "./plan";
 import { loadDay } from "./scheduling";
 import { proposals, propose, type Suggestion } from "./suggestions";
 
-type ManualStudyTask = { subject: string; topic: string; minutes: number; tests: number };
+export type ManualStudyTask = { subject: string; topic: string; minutes: number; tests: number };
 const capacityOn = (p: Plan, day: number, fallback: number) => p.days?.[day]?.capacity ?? fallback;
 const validCapacity = (v: number) => Number.isInteger(v) && v > 0 && v <= 1440;
 function unchangedExistingTimes(before: Plan, after: Plan) {
@@ -47,4 +47,28 @@ export function localPlanSuggestion(p: Plan, input: ManualStudyTask, capacity: n
     }
   }
   return null;
+}
+
+
+/** Sequentially assemble a bounded local draft. Unplaced work remains visible;
+ * nothing is written or published, and hard constraints are never relaxed. */
+export function localPlanBatch(p: Plan, tasks: ManualStudyTask[], capacity: number) {
+  if (!tasks.length || tasks.length > 5) throw Error("بین یک تا پنج فعالیت وارد کن.");
+  let draft = p;
+  const items: Suggestion[] = [];
+  const unplaced: { index: number; subject: string; topic: string }[] = [];
+  for (const [index, task] of tasks.entries()) {
+    const suggestion = localPlanSuggestion(draft, task, capacity);
+    if (!suggestion) {
+      unplaced.push({ index, subject: task.subject.trim(), topic: task.topic.trim() });
+      continue;
+    }
+    draft = validateLocalPlanSuggestion(draft, suggestion, capacity);
+    items.push(suggestion);
+  }
+  return { items, unplaced };
+}
+export function validateLocalPlanBatch(p: Plan, items: Suggestion[], capacity: number) {
+  if (!items.length || items.length > 5) throw Error("تعداد پیشنهاد محلی نامعتبر است.");
+  return items.reduce((draft, item) => validateLocalPlanSuggestion(draft, item, capacity), p);
 }
