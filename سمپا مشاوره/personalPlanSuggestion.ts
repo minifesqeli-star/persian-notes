@@ -26,10 +26,10 @@ export function historyIds(p:Plan,versions:Version[],now=today()){
  })?._id).filter((id):id is string=>!!id))];
 }
 export type PersonalEvidence={
- id:string;subject:string;topic:string;kind:"unfinished"|"review";
- task:ManualStudyTask;source:string;reason:string;date:string;priority:number;
+ id:string;subject:string;topic:string;kind:"unfinished"|"review"|"coach";
+ task:ManualStudyTask;source:string;reason:string;date:string;priority:number;profileMatch?:boolean;examErrors?:number;examTotal?:number;
 };
-export type PersonalMissing={subject:string;topic:string;reason:string};
+export type PersonalMissing={subject:string;topic:string;reason:string;actionable?:boolean;source?:string};
 export type PersonalContext={candidates:PersonalEvidence[];missing:PersonalMissing[];covered:number;reported:number;unreported:number;unfinished:number;done:number;fromDay:number;plannedMinutes:number;actualMinutes:number;profileWeak:number;examMatches:number;examReview:number};
 type PriorTask=ReturnType<typeof tasksFor>[number];
 type Row={t:PriorTask;r:Report|undefined;v:Version;index:number};
@@ -71,11 +71,11 @@ export function buildPersonalContext(p:Plan,profile:Student,history:Version[],re
       missing.push({subject:t.subject,topic:t.topic,reason:"زمان یا تعداد تست گزارش معتبر نیست؛ با مشاور بررسی شود."});continue;
    }
    const source=date+" · برنامه و گزارش ثبت‌شده · "+(r.done?"انجام‌شده":"ناتمام");
-   const common={id:v._id+":"+t.key,subject:t.subject,topic:t.topic,date,source};
+   const common={id:v._id+":"+t.key,subject:t.subject,topic:t.topic,date,source,profileMatch:!!match,examErrors:exam?exam.wrong+exam.blank:undefined,examTotal:exam?.total};
    if(!r.done){
       const minutes=t.duration-r.minutes,tests=Math.max(0,t.tests-r.tests);
       if(!integer(minutes,360)||minutes===0||r.tests>t.tests){
-        missing.push({subject:t.subject,topic:t.topic,reason:"فعالیت ناتمام است اما زمان باقی‌مانده قابل اتکا نیست؛ مدت را مشاور تعیین کند."});continue;
+        missing.push({subject:t.subject,topic:t.topic,reason:"فعالیت ناتمام است اما زمان باقی‌مانده قابل اتکا نیست؛ مدت را مشاور تعیین کند.",actionable:true,source:date+" · ناتمام گزارش‌شده"});continue;
       }
       candidates.push({...common,kind:"unfinished",priority:exam?0:match?1:2,task:{subject:t.subject,topic:t.topic.slice(0,300),minutes,tests},reason:"برنامه "+t.duration+" دقیقه / "+t.tests+" تست؛ گزارش "+r.minutes+" دقیقه / "+r.tests+" تست. فقط باقیمانده پیشنهاد شده."+(match?" درس در نقاط ضعف پرونده هم ثبت شده.":"")+examReason});
    }else if(r.minutes>0&&r.minutes<=360){
@@ -85,23 +85,24 @@ export function buildPersonalContext(p:Plan,profile:Student,history:Version[],re
  }
  if(newest&&assessed?.status==="unavailable")missing.push({subject:"آزمون اخیر",topic:"شواهد سؤال‌به‌سؤال",reason:"نتیجه فاقد ردیف معتبر یا سازگار است؛ پیشنهاد موضوعی ساخته نشد."});
  for(const topic of examTopics){
-   if(topic.sampleSmall)missing.push({subject:topic.subject,topic:topic.topic,reason:"نمونه آزمون کمتر از پنج سؤال است؛ بررسی بیشتر لازم است."});
-   else if(!candidates.some(c=>sig(c.subject,c.topic)===sig(topic.subject,topic.topic))&&!existing.has(sig(topic.subject,topic.topic)))missing.push({subject:topic.subject,topic:topic.topic,reason:"آزمون نیاز به بررسی نشان می‌دهد اما گزارش زمان و حجم برای این مبحث وجود ندارد؛ مشاور باید حجم را تعیین کند."});
+   if(topic.sampleSmall)missing.push({subject:topic.subject,topic:topic.topic,reason:"نمونه آزمون کمتر از پنج سؤال است؛ فقط بررسی شواهد بیشتر، نه نتیجه‌گیری درباره تسلط.",actionable:!existing.has(sig(topic.subject,topic.topic)),source:"آزمون اخیر · نمونه کم؛ بررسی بیشتر"});
+   else if(!candidates.some(c=>sig(c.subject,c.topic)===sig(topic.subject,topic.topic))&&!existing.has(sig(topic.subject,topic.topic)))missing.push({subject:topic.subject,topic:topic.topic,reason:"آزمون نیاز به بررسی نشان می‌دهد اما گزارش زمان و حجم برای این مبحث وجود ندارد؛ مشاور باید حجم را تعیین کند.",actionable:true,source:"آزمون اخیر · غلط یا نزده"});
  }
  for(const s of weak){
    if(!candidates.some(c=>normalize(c.subject)===normalize(s.subject))&&!tasksFor(p).some(t=>normalize(t.subject)===normalize(s.subject)))
-      missing.push({subject:s.subject,topic:(s.weak||"").trim()||"نیاز به تعیین مبحث",reason:"نقطه ضعف پرونده ثبت شده، اما زمان یا فعالیت هم‌خوان گزارش نشده؛ مشاور باید حجم را تعیین کند."});
+      missing.push({subject:s.subject,topic:(s.weak||"").trim()||"نیاز به تعیین مبحث",reason:"نقطه ضعف پرونده ثبت شده، اما زمان یا فعالیت هم‌خوان گزارش نشده؛ مشاور باید حجم را تعیین کند.",actionable:!!(s.weak||"").trim(),source:"پروفایل دانش‌آموز · نقطه ضعف ثبت‌شده"});
  }
- return {candidates:candidates.reverse().sort((a,b)=>a.priority-b.priority).slice(0,personalLimit),missing:missing.slice(0,10),covered,reported,unreported,unfinished,done,fromDay,plannedMinutes,actualMinutes,profileWeak:weak.length,examMatches,examReview:examTopics.length};
+ const uniqueMissing=[...new Map(missing.map(x=>[sig(x.subject,x.topic),x])).values()];
+ return {candidates:candidates.reverse().sort((a,b)=>a.priority-b.priority).slice(0,personalLimit),missing:uniqueMissing.slice(0,10),covered,reported,unreported,unfinished,done,fromDay,plannedMinutes,actualMinutes,profileWeak:weak.length,examMatches,examReview:examTopics.length};
 }
-export function placePersonalContext(p:Plan,context:PersonalContext,capacity:number){
+export function placePersonalContext(p:Plan,context:PersonalContext,capacity:number,weeklyHours?:number,strategy:"balanced"|"early"="balanced"){
  let draft=p;
  const items:Suggestion[]=[], evidence:PersonalEvidence[]=[],unplaced:{index:number;subject:string;topic:string;reason?:string}[]=[];
  for(const [index,c] of context.candidates.entries()){
    let item:Suggestion|null=null;
-   try{item=localPlanSuggestion(draft,c.task,capacity,context.fromDay);}catch{/* missing capacity or no eligible days */}
-   if(!item){unplaced.push({index,subject:c.subject,topic:c.topic,reason:"ظرفیت یا پارت آزاد در روزهای باقی‌مانده کافی نیست."});continue;}
-   draft=validateLocalPlanSuggestion(draft,item,capacity);
+   try{item=localPlanSuggestion(draft,c.task,capacity,context.fromDay,weeklyHours,strategy);}catch{/* missing capacity or no eligible days */}
+   if(!item){unplaced.push({index,subject:c.subject,topic:c.topic,reason:"ظرفیت روز/هفته یا پارت آزاد در روزهای باقی‌مانده کافی نیست."});continue;}
+   draft=validateLocalPlanSuggestion(draft,item,capacity,weeklyHours);
    items.push(item);evidence.push(c);
  }
  return {items,evidence,unplaced};

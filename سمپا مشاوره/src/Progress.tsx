@@ -225,12 +225,12 @@ export function Progress({
                 <div><dt>فعالیت</dt><dd>{fa(done)} از {fa(total)}</dd></div>
                 <div><dt>مطالعه (دقیقه)</dt><dd>{fa(actual)}{planned ? " از " + fa(planned) : ""}</dd></div>
                 <div><dt>تست</dt><dd>{fa(tests)}</dd></div>
+                {!!answered&&<div className="subjectAccuracyMetric"><dt>دقت پاسخ‌های ثبت‌شده</dt><dd>{fa(Math.round(100*right/answered))}٪</dd></div>}
               </dl>
-              {!!answered && <small className="subjectAccuracy">دقت پاسخ‌های ثبت‌شده: {fa(Math.round(100*right/answered))}٪</small>}
             </article>
           ))}
         </div>
-        {!!weak.length && <aside className="subjectReview"><strong>پیشنهاد مرور</strong><small>بر اساس تسلط ثبت‌شده</small><ul>{weak.slice(0,8).map(topic => <li key={topic}>{topic}</li>)}</ul></aside>}
+        {!!weak.length && <aside className="subjectReview"><div className="subjectReviewTitle"><strong>پیشنهاد مرور</strong><small>تسلط ثبت‌شده</small></div><ul>{weak.slice(0,8).map(topic => <li key={topic}>{topic}</li>)}</ul></aside>}
         <details className="subjectHistoryFold">
           <summary><ChartSquareIcon aria-hidden="true"/> روند مطالعه در ۶۰ روز</summary>
           <StudyTrend m={m} target={target} now={now} reportRef={ref} share={share}/>

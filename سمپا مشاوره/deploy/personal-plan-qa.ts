@@ -92,7 +92,7 @@ try{
     if(scenario==="active"){
       await drawer.getByRole("button",{name:/ساخت .* پیشنهاد شخصی/}).click();
       await drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/}).waitFor();
-      assert.equal(await drawer.locator("input[type=checkbox]:checked").count(),2);
+      assert.equal(await drawer.locator(".assistantProposals input[type=checkbox]:checked").count(),2);
       assert.equal(await drawer.locator(".assistantEvidenceSource").count(),2);
       assert.match(await drawer.locator(".assistantProposal").first().innerText(),/ناتمام/);const reason=drawer.locator(".assistantProposal .assistantReason").first();await reason.locator(":scope > summary").click();assert.match(await reason.innerText(),/آخرین آزمون/);await reason.locator(":scope > summary").click();
       assert(!((await drawer.locator(".assistantProposals").innerText()).includes("بی‌گزارش")));
@@ -103,8 +103,8 @@ try{
       assert.equal(await drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/}).count(),0);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-personal-invalid.png"),animations:"disabled"});
       await drawer.getByRole("spinbutton",{name:"مدت پیشنهاد ۱"}).fill("30");
-      await drawer.locator('input[type="checkbox"]').first().uncheck();
-      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),1);
+      await drawer.locator('.assistantProposals input[type="checkbox"]').first().uncheck();
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),1);
       await drawer.getByRole("button",{name:"رد همه",exact:true}).click();
       assert.equal(await drawer.locator(".assistantProposals").count(),0);
     }else{

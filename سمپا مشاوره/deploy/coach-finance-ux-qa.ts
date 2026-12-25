@@ -139,7 +139,7 @@ try {
     ["phone", 390, 844],
     ["compact", 320, 720],
   ] as const) {
-    for (const mode of ["cash", "wallet", "empty", "priced", "rank", "nohistory", "zero"] as const) {
+    for (const mode of ["cash", "wallet", "empty", "priced", "rank", "nohistory", "zero", "readiness"] as const) {
       const chartOnly = mode === "priced" || mode === "rank" || mode === "nohistory" || mode === "zero";
       const context = await browser.newContext({
         viewport: { width, height },
@@ -182,12 +182,12 @@ try {
                   active: true,
                   email: "fixture@example.invalid",
                 },
-                economy: mode === "wallet" || chartOnly,
+                economy: mode === "wallet" || mode === "readiness" || chartOnly,
                 cases: students,
               });
             if (u.pathname === "/api/billing/earnings")
               return json({ orders: mode === "empty" ? [] : orders });
-            if (u.pathname === "/api/economy") return json(chartOnly ? snapshot(mode) : economy);
+            if (u.pathname === "/api/economy") return json(mode==="readiness"?{...economy,scm:{...economy.scm,v:0}}:chartOnly ? snapshot(mode) : economy);
             if (u.pathname === "/api/economy/market/watch")
               return json({ revision: 1, asOf: now });
             if (u.pathname.includes("pulse")) return json([]);
@@ -260,6 +260,7 @@ try {
           });
         };
         if (mode === "wallet" || chartOnly) await hub.locator(".scmMarket").waitFor();
+        if(mode==="readiness"){await hub.getByText(/خزانه هنوز راه‌اندازی نشده است/).waitFor();assert.match(await hub.locator(".scmNone").innerText(),/امتیاز فعالیت معادل سکه یا حقوق نیست/);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await hub.locator(".scmReadinessFacts strong").count(),1);assert.match(await hub.locator(".scmReadinessFacts").innerText(),/عرضه ثابت مدل/);}await shot("overview");await page.getByRole("button",{name:"پوستهٔ تیره"}).click();await shot("dark");assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);results.push({mode,name,width,mutations,errors,unknown});continue;}
         await shot("overview");
         if (check) {
           assert.equal(await hub.getAttribute("data-view"), "coach");

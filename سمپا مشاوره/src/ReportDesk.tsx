@@ -173,7 +173,7 @@ export function ReportDesk({
                 مطالعه ثبت‌شده · {start.caption} تا {days[6].d.caption}
               </small>
               <h2>{hours(total)}</h2>
-              <small>{fa(days.filter((d) => d.rows.length > 0).length)} از ۷ روز دارای گزارش ثبت‌شده</small>
+              <small>{fa(days.filter((d) => d.rows.length > 0).length)} از ۷ روز دارای گزارش</small>
             </div>
             <div className="row">
               <button
@@ -222,12 +222,9 @@ export function ReportDesk({
               </button>
             ))}
           </div>
-          <div className="row split">
-            <small>دقیقه · — بدون گزارش · ۰ گزارش با زمان صفر</small>
-            <small>
-              هدف روزانه{" "}
-              {s.dailyMinutes ? fa(s.dailyMinutes) + " دقیقه" : "ثبت نشده"}
-            </small>
+          <div className="weeklyReportLegend">
+            <div aria-label="راهنمای نمودار"><span><b aria-hidden="true">—</b>بدون گزارش</span><span><b aria-hidden="true">۰</b>صفرِ ثبت‌شده</span><span>زمان به دقیقه</span></div>
+            <small>هدف روزانه <strong>{s.dailyMinutes ? fa(s.dailyMinutes) + " دقیقه" : "ثبت نشده"}</strong></small>
           </div>
           {date >= 0 && (
             <div>

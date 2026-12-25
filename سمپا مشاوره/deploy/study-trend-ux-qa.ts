@@ -20,7 +20,7 @@ plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تمرین نمونه",c
 const now=Date.now(),at=new Date(now).toISOString(),version:Version={_id:"fixture-v",plan,at};
 const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest");
 function row(day:number, minutes:number, i=0): Report {
-  return {version:version._id,key:day===0?tasks[i].key:"fixture-day-"+day,done:minutes>0,minutes,tests:0,subject:tasks[0].subject,topic:"گزارش مصنوعی",note:"",at,recorded:new Date(now-day*86400000).toISOString()};
+  return {version:version._id,key:day===0?tasks[i].key:"fixture-day-"+day,done:minutes>0,minutes,tests:0,...(minutes>0?{correct:3,wrong:1}:{}),subject:tasks[0].subject,topic:"گزارش مصنوعی",note:"",at,recorded:new Date(now-day*86400000).toISOString()};
 }
 const mixed=[
   row(0,40),row(0,20,1),row(1,20),row(2,0),row(4,120),
@@ -59,7 +59,7 @@ try{
       const bytes=await readFile(f).catch(()=>null);
       return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
      });
-     const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
+     const page=await context.newPage();await page.clock.setFixedTime(new Date(now));page.on("pageerror",(e:Error)=>errors.push(e.message));
      await page.goto(origin+"/#/panel",{waitUntil:"load"});
      if(role==="coach"){const profile=page.locator(".roster .profileLink").first();await profile.waitFor();await profile.click();}
      const tab=page.locator(".homeTabs button").nth(3);await tab.waitFor();await tab.click();
@@ -87,6 +87,7 @@ try{
       assert.equal(await fold.locator(".subjectShareAction").count(),1);
       assert.equal(await section.locator(".studyTrendEmpty").count(),scenario==="none"?1:0);
       if(scenario==="mixed"){
+       if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.ok(await page.locator(".subjectAccuracyMetric").count()>0);assert.match(await page.locator(".subjectAccuracyMetric").first().innerText(),/۷۵٪/);}
        assert.match(await section.locator(".studyTrendRecord b").innerText(),/۱۵۰ دقیقه/);
        assert.doesNotMatch(await section.innerText(),/۹۹۹/);
        await current().focus();await current().press("End");
