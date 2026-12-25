@@ -2262,3 +2262,6 @@ body select:disabled {
 .auth-shell .auth-input input[dir="rtl"]::placeholder { direction: rtl; text-align: right; }
 .auth-shell .auth-input input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
 .auth-shell button.auth-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.auth-shell .auth-legal-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.auth-shell .auth-legal-links a { min-height: 36px; display: inline-flex; align-items: center; }

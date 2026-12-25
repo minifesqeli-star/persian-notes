@@ -1168,3 +1168,7 @@ html.av-active #root {
 
 /* Keep only the essential consent beside the final registration action. */
 .av-shell .av-form .av-terms { margin: 0; text-align: right; color: var(--av-muted); font-size: 12px; }
+
+.av-shell .av-foot-legal { display: inline-flex; gap: 7px; align-items: center; }
+.av-shell .av-foot-legal[hidden] { display: none !important; }
+.av-shell .av-foot { flex-wrap: wrap; }

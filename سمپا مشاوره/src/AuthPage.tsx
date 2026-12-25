@@ -1464,9 +1464,13 @@ export default function AuthPage({
                 </button>
               </p>
             )}
-            <a className="privacyLink" href="/about.html#direct-support" target="_blank" rel="noopener">
-              راهنمای ورود و پشتیبانی ↗
-            </a>
+            <div className="auth-legal-links">
+              <a className="privacyLink" href="/about.html#direct-support" target="_blank" rel="noopener">پشتیبانی</a>
+              {!(screen === "signup" && step === "password") && <>
+                <a className="privacyLink" href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
+                <a className="privacyLink" href="/terms.html" target="_blank" rel="noopener">قوانین</a>
+              </>}
+            </div>
           </section>
 
           <aside className="auth-aside">

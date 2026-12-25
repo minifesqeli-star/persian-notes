@@ -821,6 +821,8 @@
     opts = opts || {};
     pane.innerHTML = paneHtml();
     var detailsStage = S.route === "signup" && S.signup.stage === "details";
+    var footerLegal = shell.querySelector(".av-foot-legal");
+    if (footerLegal) footerLegal.hidden = detailsStage;
     if (pane.parentNode) {
       pane.parentNode.classList.toggle("av-details-pane", detailsStage);
       pane.parentNode.classList.toggle("av-reset-pane", S.route === "reset");
@@ -902,7 +904,7 @@
       '<section class="av-pane"><div class="av-wrap"></div></section>' +
       "</div></main>" +
       '<footer class="av-foot">' +
-      '<a href="/about.html">پشتیبانی و ارتباط با ما</a></footer>';
+      '<a href="/about.html">پشتیبانی</a><span class="av-foot-legal"><i aria-hidden="true">·</i><a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a><i aria-hidden="true">·</i><a href="/terms.html" target="_blank" rel="noopener">قوانین</a></span></footer>';
     document.body.appendChild(shell);
     pane = shell.querySelector(".av-wrap");
     updateThemeButton();
