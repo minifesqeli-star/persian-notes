@@ -26,6 +26,13 @@ test("normalized replica-set fixture transaction rejects simultaneous last-slot 
   assert.equal(snapshot.orders.length,1);
   assert.equal(snapshot.capacity.holds.length,1);
   const order=snapshot.orders[0];
+  // Hold expiry alone does not establish a final payment outcome.
+  const newer={...fixture(order.studentId,"order-retry"),now:now+2000};
+  newer.quote={...newer.quote,issuedAt:newer.now-1,expiresAt:newer.now+1000};
+  newer.reservation={...newer.reservation,reservedUntil:newer.now+1000};
+  newer.terms={...newer.terms,acceptedAt:newer.now};
+  await assert.rejects(persistPurchaseTransition(repository,1,s=>beginPurchase(s,newer)),/STUDENT_PURCHASE_UNRESOLVED/);
+  assert.equal((await repository.read()).version,1);
   snapshot=await persistPurchaseTransition(repository,1,s=>confirmPurchase(s,{orderId:order.id,quoteId:order.quote.id,amountToman:order.quote.amountToman,verificationId:"fixture-pay",verifiedAt:now+10}));
   await assert.rejects(persistPurchaseTransition(repository,2,s=>activatePurchase(s,{orderId:order.id,selectedCoachId:"coach-fixture",assignmentId:"assignment-fixture",commitId:"commit-fixture",now:now+20})));
   assert.equal((await repository.read()).capacity.holds[0].status,"paid");
