@@ -20,3 +20,12 @@ test("homepage distinguishes example data from live student records and dates", 
   assert.doesNotMatch(html, /نمونهٔ زنده|برنامهٔ هفتهٔ جاری/);
   assert.match(html, /تمام اعداد و تاریخ‌ها در این بخش نمونه هستند/);
 });
+
+test("hero explains the human service and metrics do not promise service beyond the active period",()=>{
+  const html=renderToStaticMarkup(React.createElement(Landing));
+  assert.match(html,/برنامه‌ریزی هفتگی، پیگیری روزانه و تحلیل آزمون با مشاور انسانی/);
+  assert.match(html,/مقایسه طرح‌های مشاوره/);
+  assert.match(html,/پذیرش بر اساس ظرفیت رشته/);
+  assert.match(html,/در دورهٔ فعال پس از تخصیص/);
+  assert.doesNotMatch(html,/همراه تا روز کنکور/);
+});
