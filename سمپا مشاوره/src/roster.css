@@ -547,3 +547,82 @@
     font-size: 0.7rem;
   }
 }
+
+/* Coach roster only. Preserve the same brand cover and service-state model. */
+.desk .roster .rosterHero.studentCover { min-height:104px; padding:14px clamp(16px,3cqw,28px); }
+.desk .roster .rosterHero.studentCover > div { gap:3px; max-width:72%; }
+.desk .roster .rosterHero.studentCover img { width:clamp(92px,26cqw,145px); bottom:-9px; left:5%; }
+.desk .roster .rosterHero.studentCover button { margin-top:4px;min-height:44px;background:var(--lime);background-image:none;cursor:pointer; }
+.roster .rosterFilters { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.desk .roster .rosterFilters button {
+  min-width:0;min-height:54px;gap:5px;padding:6px 3px;font-size:.88rem;cursor:pointer;
+}
+.desk .roster .rosterFilters button:is(:hover,[aria-pressed="true"]) { background:var(--soft);background-image:none;color:var(--accent); }
+.roster .rosterNotice { display:block;padding:7px clamp(10px,2.7cqw,26px) 0;line-height:1.6;color:var(--muted);font-size:.8rem; }
+.roster .rosterBar { display:grid;grid-template-columns:minmax(0,1fr) 44px 44px auto;gap:8px;align-items:center; }
+.roster .rosterBar .rosterSearch { width:100%;min-width:0;max-width:none; }
+.desk .roster .rosterBar .lookup input {
+  min-height:44px; width:100%;margin:0;direction:rtl;text-align:right;
+  padding:8px 42px 8px 12px;background:var(--bg);border:1px solid var(--line);cursor:text;
+}
+.desk .roster .rosterSearch[data-filled] .lookup input { padding-left:49px; }
+.desk .roster .rosterBar .lookup input::placeholder { direction:rtl;text-align:right;color:var(--muted);opacity:1; }
+.desk .roster .rosterBar .lookup input:focus { outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent); }
+.desk .roster .rosterBar .exitSearch { width:44px;min-width:44px;min-height:44px;left:2px;cursor:pointer; }
+.desk .roster .rosterBar .rosterFilterButton { border:1px solid var(--line); }
+.roster .rosterActions { min-width:0;gap:8px;margin-inline-start:auto; }
+.desk .roster .rosterActions button { min-height:44px;cursor:pointer;white-space:nowrap; }
+.desk .roster :is(button,a):focus-visible { outline:2px solid var(--accent);outline-offset:-3px; }
+.desk .roster button:disabled { cursor:not-allowed;opacity:.58; }
+.desk .roster button:not(:disabled) { cursor:pointer; }
+.desk .roster .rosterSearch .lookup input:hover:not(:focus) { border-color:var(--accent); }
+.desk .roster .appliedFilters button { min-height:44px; }
+.roster .inviteAddress input { min-height:44px;direction:ltr;text-align:right;cursor:text; }
+.roster .rosterColumns[data-history] { grid-template-columns:minmax(0,1.43fr) minmax(0,1fr);padding-inline-end:var(--side); }
+.roster .pupilArchive { grid-template-columns:minmax(0,1fr); }
+.desk .roster .pupilArchive .profileLink { grid-template-columns:minmax(0,1.43fr) minmax(0,1fr);cursor:default; }
+.desk .roster .pupilArchive:hover { background:transparent; }
+.desk .roster .pupilArchive .profileLink:hover strong:first-child { color:inherit; }
+.desk .roster .pupil .pupilPlan { min-height:44px;cursor:pointer; }
+.desk .roster .pupil .profileLink { min-height:44px; }
+.desk .roster .pupil button.profileLink:focus-visible { outline-offset:-2px;border-radius:8px; }
+.roster .pupilIdentity > span { min-width:0;overflow-wrap:anywhere; }
+@container roster (width<760px) {
+  .desk .roster .rosterBar { gap:6px; }
+}
+@container roster (width<620px) {
+  .desk .roster .rosterHero.studentCover { min-height:98px; padding:12px 15px; }
+  .desk .roster .rosterHero.studentCover img { width:clamp(92px,28cqw,130px); left:2%; }
+  .desk .roster .rosterFilters button {
+    flex-direction:column-reverse;min-height:60px;gap:1px;font-size:clamp(.72rem,3.1cqw,.84rem);
+    white-space:normal;text-wrap:balance;
+  }
+  .roster .rosterBar { grid-template-columns:44px 44px minmax(0,1fr);gap:6px; }
+  .roster .rosterBar .rosterSearch { grid-column:1/-1;width:100%;flex:none; }
+  .roster .rosterActions { grid-column:3;justify-content:flex-end;gap:5px;margin:0; }
+  .desk .roster .rosterActions button { padding:6px 7px;gap:4px;font-size:.8rem; }
+  .desk .roster .rosterActions button > span { display:inline; }
+  .desk .roster .rosterActions .wideAction { display:none; }
+  .roster .pupil { grid-template-columns:minmax(0,1fr);padding-block-end:8px; }
+  .desk .roster .pupil button.profileLink {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;row-gap:5px;
+    width:100%;padding:12px 0 0;justify-content:stretch;
+  }
+  .roster .pupil button.profileLink .pupilIdentity { grid-column:1/-1;grid-row:1; }
+  .roster .pupil button.profileLink .pupilStatus { grid-column:1;grid-row:2;display:block; }
+  .roster .pupilStatus small::before { content:none; }
+  .roster .pupil button.profileLink .pupilTime { grid-column:2;grid-row:2;display:block;margin:0;text-align:right; }
+  .roster .pupilTime:not([data-meeting]) small span { position:static;width:auto;height:auto;overflow:visible;clip-path:none; }
+  .desk .roster .pupil .pupilPlan { justify-self:end;min-height:44px;margin:2px 0 0;padding:6px 10px;gap:6px; }
+  .desk .roster .pupilPlan span { display:inline; }
+  .desk .roster .pupilPlan svg:last-child { display:block;width:14px; }
+  .desk .roster .pupilArchive .profileLink { display:flex;gap:6px;flex-wrap:wrap;padding:12px 0; }
+  .desk .roster .pupilArchive .pupilStatus { margin-inline-start:48px; }
+}
+@container roster (width<348px) {
+  .desk .roster .rosterFilters button { font-size:.71rem; }
+  .desk .roster .rosterActions button { padding-inline:6px;gap:3px; }
+  .desk .roster .rosterActions button svg { width:18px;height:18px; }
+}
+
+.roster .pupilIdentity small bdi {display:inline-block;white-space:nowrap;overflow-wrap:normal;}
