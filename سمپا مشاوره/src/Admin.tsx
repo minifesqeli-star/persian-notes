@@ -39,6 +39,7 @@ import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import { enrollmentSnapshot } from "../enrollmentSnapshot";
 import { normalizeAdminSection } from "../deskRoute";
 import { COACH_FIELDS } from "../coachPublicProfile";
+import { finishAdminWrite } from "../adminWriteOutcome";
 import { askUser } from "./Prompt";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
@@ -97,10 +98,11 @@ export function Admin({ economy }: { economy: boolean }) {
   const [data, set] = useState<AdminData>(),
     [message, notify] = useState(""),
     [error, fail] = useState(""),
+    [saveNotice, setSaveNotice] = useState(""),
     [gate, ask] = useState(false),
     [busy, wait] = useState(false);
   const timer = useRef<number>();
-  async function load() {
+  async function load(): Promise<boolean> {
     wait(true);
     fail("");
     ask(false);
@@ -110,7 +112,7 @@ export function Admin({ economy }: { economy: boolean }) {
         set(undefined);
         if (!f.configured) fail("کلید تأیید مدیر روی سرور تنظیم نشده است.");
         else ask(true);
-        return;
+        return false;
       }
       window.clearTimeout(timer.current);
       if (typeof f.remaining === "number")
@@ -119,9 +121,12 @@ export function Admin({ economy }: { economy: boolean }) {
           ask(true);
         }, f.remaining * 1000);
       set(await fetchAdmin());
+      setSaveNotice("");
+      return true;
     } catch (e) {
       set(undefined);
       fail((e as Error).message);
+      return false;
     } finally {
       wait(false);
     }
@@ -140,6 +145,7 @@ export function Admin({ economy }: { economy: boolean }) {
     return (
       <section className="panel stack adminLogin">
         <h2>مدیریت سمپا مشاوره</h2>
+        {saveNotice && <p role="status">{saveNotice}</p>}
         {gate ? (
           <Form
             label="تأیید"
@@ -168,7 +174,9 @@ export function Admin({ economy }: { economy: boolean }) {
         busy={busy}
         reload={load}
         notify={notify}
+        setSaveNotice={setSaveNotice}
       />
+      {saveNotice && <p role="status" className="panel">{saveNotice}</p>}
       {message && (
         <div role="status" className="toast">
           {message}
@@ -183,11 +191,13 @@ function Console({
   busy,
   reload,
   notify,
+  setSaveNotice,
 }: {
   economy: boolean;
   data: AdminData;
   busy: boolean;
-  reload: () => Promise<void>;
+  reload: () => Promise<boolean>;
+  setSaveNotice: (msg: string) => void;
   notify: (msg: string) => void;
 }) {
   const { cases, coaches, orders, offers, stats } = data;
@@ -309,11 +319,24 @@ function Console({
       button.scrollIntoView({ block: "start" });
   }, [tab]);
   const close = () => edit(undefined);
+  const writeInFlight = useRef(false);
   async function save(path: string, v: object) {
-    await api("admin/" + path, v);
-    close();
-    await reload();
-    notify("تغییر ثبت شد.");
+    if (writeInFlight.current) throw Error("در حال ثبت تغییر قبلی هستیم.");
+    writeInFlight.current = true;
+    try {
+      const result = await finishAdminWrite(
+        () => api("admin/" + path, v),
+        close,
+        reload,
+      );
+      if (result === "stale") {
+        setSaveNotice("تغییر ثبت شد، اما دریافت وضعیت جدید ممکن نبود. فقط اطلاعات را دوباره دریافت کنید؛ عملیات را تکرار نکنید.");
+      } else {
+        notify("تغییر ثبت شد.");
+      }
+    } finally {
+      writeInFlight.current = false;
+    }
   }
   function people(rows: LifecycleRow[]) {
     return rows.map((row) => {
@@ -431,7 +454,7 @@ function Console({
             students={cases}
             admin={{
               data,
-              refresh: reload,
+              refresh: async () => { await reload(); },
               busy,
               initialQuery: q,
               settlements: filter === "settlements",
