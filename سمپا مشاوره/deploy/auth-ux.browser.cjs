@@ -102,6 +102,50 @@ async function verifyEyeStable(page, inputSelector, eyeSelector) {
   console.log('PASS stationary eye',inputSelector,page.viewportSize().width);
 }
 
+
+async function measureAuthLayout(page, fallback=false) {
+  return page.evaluate(f=>{
+    const shell=document.querySelector(f?".auth-shell":".av-shell");
+    const card=shell.querySelector(f?".auth-box":".av-card");
+    const pane=card.querySelector(f?".auth-pane":".av-pane");
+    const r=card.getBoundingClientRect(),pr=pane.getBoundingClientRect();
+    const fields=[...pane.querySelectorAll(f?".auth-input input":".av-control input")].map(e=>{
+      const v=e.getBoundingClientRect();
+      return {id:e.id,y:v.top-pr.top+pane.scrollTop,x:v.left-pr.left,h:v.height,w:v.width};
+    });
+    const footer=shell.querySelector(f?".auth-top":".av-foot").getBoundingClientRect();
+    return {frame:{x:r.x,y:r.y,w:r.width,h:r.height},fields,footerY:footer.y,outer:document.scrollingElement.scrollTop,shellScroll:shell.scrollTop,outerOverflow:shell.scrollHeight-shell.clientHeight,paneScroll:pane.scrollTop,paneOverflow:pane.scrollHeight-pane.clientHeight};
+  },fallback);
+}
+function assertAuthLayoutStable(before,after,label,{fields=true,outer=true}={}) {
+  for(const k of Object.keys(before.frame))assert.ok(Math.abs(before.frame[k]-after.frame[k])<=0.75,label+" card "+k+" changed "+before.frame[k]+" → "+after.frame[k]);
+  assert.ok(Math.abs(before.footerY-after.footerY)<=0.75,label+" fixed outer area moved");
+  if(outer) {assert.equal(after.outer,0,label+" document scrolled");assert.equal(after.shellScroll,0,label+" shell scrolled");assert.ok(after.outerOverflow<=1,label+" outer shell overflow "+after.outerOverflow);}
+  if(fields) for(const b of before.fields){const a=after.fields.find(x=>x.id===b.id);if(!a)continue;for(const k of ["y","x","h","w"])assert.ok(Math.abs(b[k]-a[k])<=0.75,label+" "+b.id+" "+k+" changed "+b[k]+" → "+a[k]);}
+}
+async function verifyAuthValidationStability(page, kind, current=true, fallback=false) {
+  const selector=fallback?".auth-form button[type=submit]":".av-form button[type=submit]";
+  const prefix=fallback?"#auth-":kind==="details"?"#av-signup-":kind==="contact"?"#av-signup-":"#av-login-";
+  const first=prefix+(kind==="details"?"name":"email");
+  if(kind==="details")await page.locator(prefix+"password").fill("bad");
+  const before=await measureAuthLayout(page,fallback);
+  try{
+    await page.locator(selector).click();
+    await page.locator(first).evaluate(el=>{if(!el.hasAttribute("aria-invalid"))throw Error("Expected validation state");});
+    const invalid=await measureAuthLayout(page,fallback);
+    assertAuthLayoutStable(before,invalid,kind+" error");
+    await page.locator(first).fill(kind==="details"?"کاربر نمونه":"fixture@example.invalid");
+    assertAuthLayoutStable(before,await measureAuthLayout(page,fallback),kind+" corrected first");
+    if(kind==="details"||kind==="login"){
+      await page.locator(prefix+"password").fill("fixture1234");
+      assertAuthLayoutStable(before,await measureAuthLayout(page,fallback),kind+" corrected password");
+      if(kind==="details"){await page.locator(prefix+"confirm").fill("fixture1234");assertAuthLayoutStable(before,await measureAuthLayout(page,fallback),kind+" corrected confirmation");}
+    }
+    const clean=await measureAuthLayout(page,fallback);
+    console.log("PASS stable auth layout",kind,page.viewportSize().width,JSON.stringify({height:clean.frame.h,paneOverflow:clean.paneOverflow,outerOverflow:clean.outerOverflow}));
+  }catch(e){if(current)throw e;console.warn("BASELINE AUTH LAYOUT SHIFT",kind,page.viewportSize().width,String(e));}
+}
+
 const snapshot = async (page,variant,width,stage) => {
   if (dir) await page.screenshot({path:path.join(dir,variant+'-'+width+'-'+stage+'.png'),fullPage:true});
 };
@@ -146,6 +190,8 @@ const snapshot = async (page,variant,width,stage) => {
       await p.waitForFunction(()=>!document.querySelector('.av-form button[type=submit]').disabled);
       await p.evaluate(()=>document.fonts.ready);
       await snapshot(p,variant.label,width,'01-signup');
+      await verifyAuthValidationStability(p,'contact',current);
+      await email.fill('');
       if(current) {
         await verifyFields(p,'.av-control input');
         assert.equal(await email.getAttribute('dir'),'ltr');
@@ -191,6 +237,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('#av-signup-name').waitFor();
       assert.equal(requests.filter(x=>x==='api/auth/email/confirm').length,1);
       await snapshot(p,variant.label,width,'04-details');
+      await verifyAuthValidationStability(p,'details',current);
       if(current){ assert.equal(await p.locator('.av-form .av-terms').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/terms.html"]').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/privacy.html"]').count(),1); assert.equal(await p.locator('#av-signup-confirm').getAttribute('placeholder'),'تکرار رمز عبور');await verifyFields(p,'.av-control input'); assert.equal(await p.locator('.av-foot-legal').isVisible(),false); }
       await p.locator('#av-signup-name').fill('کاربر نمونه');
       if(current){await verifyEyeStable(p,'#av-signup-password','[data-action=toggle-signup-pw]');await verifyEyeStable(p,'#av-signup-confirm','[data-action=toggle-signup-confirm]');}else {try{await verifyEyeStable(p,'#av-signup-password','[data-action=toggle-signup-pw]');}catch(e){console.warn('BASELINE EYE MOTION',width,String(e));if(await p.locator('#av-signup-password').getAttribute('type')==='text')await p.locator('[data-action=toggle-signup-pw]').click();}}
@@ -204,6 +251,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('[data-action=to-login]').click();
       await p.locator('#av-login-email').waitFor();
       await snapshot(p,variant.label,width,'05-login');
+      await verifyAuthValidationStability(p,'login',current);
       if(current) {assert.equal(await p.locator('#av-login-password').getAttribute('placeholder'),'رمز عبور');await verifyFields(p,'.av-control input');}
       if(current)await verifyEyeStable(p,"#av-login-password","[data-action=toggle-login-pw]");
       await p.locator("#av-login-password").fill("fixture1234");
@@ -326,6 +374,7 @@ const snapshot = async (page,variant,width,stage) => {
     await page.locator('#auth-email').waitFor();
     if(dark)await page.evaluate(()=>document.documentElement.classList.add('dark'));
     await page.evaluate(()=>document.fonts.ready);await verifyFields(page,'.auth-input input');
+    await verifyAuthValidationStability(page,'login',true,true);
     await verifyEyeStable(page,'#auth-password','.auth-eye');
     await page.locator('#auth-password').fill('fixture1234');
     await page.locator('.auth-eye').first().click();

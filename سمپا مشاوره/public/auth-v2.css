@@ -1187,3 +1187,42 @@ html.av-active #root {
   animation: none !important;
   transition: none !important;
 }
+
+/* Stationary auth shell: the viewport, not mutable form content, determines
+   the card. Only the form pane can scroll when a short viewport requires it. */
+.av-shell { overflow: hidden; overscroll-behavior: contain; }
+.av-shell .av-top, .av-shell .av-foot { flex: 0 0 auto; }
+.av-shell .av-main { flex: 1 1 0; min-height: 0; align-items: center; padding-block: 4px; overflow: hidden; }
+.av-shell .av-card { height: 100%; max-height: 660px; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.av-shell .av-pane, .av-shell .av-pane.av-details-pane, .av-shell .av-pane.av-reset-pane {
+  min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior-y: contain; overflow-anchor: none; scroll-padding-block: 12px;
+  justify-content: flex-start; padding-block: 24px 18px; scrollbar-gutter: stable;
+}
+.av-shell .av-wrap { flex: 0 0 auto; margin-block: 0; }
+.av-shell .av-arch { flex: 0 1 372px; min-height: 0; }
+.av-shell .av-aside-copy { flex: 0 0 auto; }
+.av-shell .av-progress-row, .av-shell .av-details-pane .av-progress-row { margin-bottom: 14px; }
+.av-shell .av-title-gap, .av-shell .av-details-pane .av-title-gap { margin-bottom: 0; }
+.av-shell .av-banner-slot { height: 36px; overflow: auto; margin-bottom: 0; }
+.av-shell .av-banner-slot .av-banner { margin: 0; padding: 3px 6px; border: 0; background: transparent; line-height: 1.5; }
+.av-shell .av-form, .av-shell .av-pane.av-reset-pane .av-form { gap: 8px; }
+.av-shell .av-field { position: relative; gap: 5px; padding-bottom: 19px; margin-bottom: -8px; }
+.av-shell .av-field .av-error, .av-shell .av-otp-region .av-error {
+  position: absolute; inset-inline: 0; bottom: 1px; margin: 0; padding: 0;
+  display: flex; background: transparent; border: 0; font-size: 11px; line-height: 1.5;
+}
+.av-shell .av-field .av-error svg, .av-shell .av-otp-region .av-error svg { width: 13px; height: 13px; margin-top: 1px; }
+.av-shell .av-form[data-form="reset-email"] .av-field { padding-bottom: 34px; }
+.av-shell .av-otp-region { position: relative; padding-bottom: 19px; }
+.av-shell .av-form .av-terms { margin-block: 4px; }
+.av-shell .av-switch, .av-shell .av-pane.av-reset-pane .av-switch { margin-top: 10px; }
+@media (max-width: 760px) {
+  .av-shell .av-main { align-items: stretch; padding: 0; }
+  .av-shell .av-card { display: grid; height: 100%; max-height: none; grid-template-columns: minmax(0, 1fr); }
+  .av-shell .av-pane, .av-shell .av-pane.av-details-pane, .av-shell .av-pane.av-reset-pane { padding-block: 18px; scrollbar-gutter: auto; }
+  .av-shell .av-foot { padding-block: 8px calc(8px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .av-shell .av-field .av-error { font-size: 10.5px; }
+}

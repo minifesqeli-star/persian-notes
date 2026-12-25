@@ -738,9 +738,16 @@ export default function AuthPage({
     e.preventDefault();
     const form = e.currentTarget;
     submit();
-    requestAnimationFrame(() =>
-      form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const field = form.querySelector<HTMLInputElement>('[aria-invalid="true"]');
+      if (!field) return;
+      field.focus({preventScroll:true});
+      const pane = field.closest(".auth-pane");
+      if (pane) {
+        const f = field.getBoundingClientRect(), p = pane.getBoundingClientRect();
+        if (f.top < p.top || f.bottom > p.bottom) field.scrollIntoView({block:"nearest",inline:"nearest"});
+      }
+    });
   };
 
   const goStep = (target: SignupStep) => {

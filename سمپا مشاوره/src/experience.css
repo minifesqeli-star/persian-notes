@@ -2278,3 +2278,21 @@ body select:disabled {
   animation: none !important;
   transition: none !important;
 }
+
+/* Equivalent viewport-bounded frame for the React fallback. Validation text
+   occupies reserved spacing rather than moving its input or the whole panel. */
+.auth-shell { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.auth-shell .auth-top { flex: 0 0 auto; }
+.auth-shell .auth-main { flex: 1 1 0; min-height: 0; overflow: hidden; padding-block: 6px 12px; }
+.auth-shell .auth-box { height: 100%; max-height: 660px; min-height: 0; grid-template-rows: minmax(0,1fr); }
+.auth-shell .auth-pane { min-height: 0; overflow-y: auto; overflow-x: hidden; justify-content: flex-start; overflow-anchor: none; overscroll-behavior-y: contain; scroll-padding-block: 12px; scrollbar-gutter: stable; }
+.auth-shell .auth-pane > * { flex-shrink: 0; }
+.auth-shell .auth-pane-verify > h1, .auth-shell .auth-pane-verify > .auth-alt { margin-block: 0; }
+.auth-shell .auth-field { position: relative; padding-bottom: 20px; margin-bottom: -10px; }
+.auth-shell .auth-field .auth-err[role="alert"] { position: absolute; inset-inline: 0; bottom: 1px; margin: 0; padding: 0; background: transparent; border: 0; line-height: 1.5; font-size: 11px; }
+.auth-shell .auth-field .auth-err svg { width: 13px; height: 13px; }
+@media (max-width: 760px) {
+  .auth-shell .auth-main { padding: 0; align-items: stretch; }
+  .auth-shell .auth-box { height: 100%; max-height: none; grid-template-columns: minmax(0,1fr); }
+  .auth-shell .auth-pane { scrollbar-gutter: auto; }
+}

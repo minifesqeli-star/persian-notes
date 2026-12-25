@@ -191,9 +191,9 @@
   }
 
   function bannerHtml(banner) {
-    if (!banner) return "";
+    if (!banner) return '<div class="av-banner-slot" aria-hidden="true"></div>';
     return (
-      '<div class="av-banner' +
+      '<div class="av-banner-slot"><div class="av-banner' +
       (banner.tone === "ok" ? " ok" : "") +
       '" role="' +
       (banner.tone === "ok" ? "status" : "alert") +
@@ -201,7 +201,7 @@
       (banner.tone === "ok" ? ICONS.check : ICONS.alert) +
       "<span>" +
       esc(banner.text) +
-      "</span></div>"
+      "</span></div></div>"
     );
   }
   function fieldErrorHtml(errors, key, id) {
@@ -355,7 +355,7 @@
         " />";
     }
     return (
-      '<div class="av-otp" dir="ltr" role="group" aria-label="کد ۶ رقمی">' +
+      '<div class="av-otp-region"><div class="av-otp" dir="ltr" role="group" aria-label="کد ۶ رقمی">' +
       boxes +
       "</div>" +
       (error
@@ -364,7 +364,7 @@
           "<span>" +
           esc(error) +
           "</span></p>"
-        : "")
+        : "") + "</div>"
     );
   }
 
@@ -773,7 +773,7 @@
       if (raw.length >= 6) inputs.forEach(function (inp) { inp.value = ""; });
       raw.slice(0, 6-start).split("").forEach(function(d,k) { inputs[start+k].value=d; });
       sync();
-      inputs[Math.min(start + raw.length, 5)].focus();
+      inputs[Math.min(start + raw.length, 5)].focus({preventScroll:true});
       complete();
     }
     inputs.forEach(function (inp, idx) {
@@ -787,20 +787,20 @@
         if (raw.length > 1) { fill(raw, idx); return; }
         inp.value = raw;
         sync();
-        if (raw && idx < 5) inputs[idx + 1].focus();
+        if (raw && idx < 5) inputs[idx + 1].focus({preventScroll:true});
         complete();
       });
       inp.addEventListener("keydown", function (e) {
         if (e.key === "Backspace" && !inp.value && idx > 0) {
           inputs[idx - 1].value = "";
-          inputs[idx - 1].focus();
+          inputs[idx - 1].focus({preventScroll:true});
           sync();
           e.preventDefault();
         } else if (e.key === "ArrowRight" && idx < 5) {
-          inputs[idx + 1].focus();
+          inputs[idx + 1].focus({preventScroll:true});
           e.preventDefault();
         } else if (e.key === "ArrowLeft" && idx > 0) {
-          inputs[idx - 1].focus();
+          inputs[idx - 1].focus({preventScroll:true});
           e.preventDefault();
         }
       });
@@ -819,6 +819,16 @@
   function render(opts) {
     if (!shell || !active) return;
     opts = opts || {};
+    var scrollPane = pane.parentNode;
+    var oldForm = pane.querySelector("form");
+    var oldKind = oldForm && oldForm.getAttribute("data-form");
+    var oldScroll = scrollPane ? scrollPane.scrollTop : 0;
+    var prior = document.activeElement;
+    var priorId = prior && pane.contains(prior) && prior.id ? prior.id : "";
+    var caretStart = null, caretEnd = null;
+    if (priorId && prior instanceof HTMLInputElement) {
+      try { caretStart = prior.selectionStart; caretEnd = prior.selectionEnd; } catch (_) {}
+    }
     pane.innerHTML = paneHtml();
     var detailsStage = S.route === "signup" && S.signup.stage === "details";
     var footerLegal = shell.querySelector(".av-foot-legal");
@@ -828,6 +838,8 @@
       pane.parentNode.classList.toggle("av-reset-pane", S.route === "reset");
     }
     var form = pane.querySelector("form");
+    var sameView = !!form && oldKind === form.getAttribute("data-form");
+    if (scrollPane) scrollPane.scrollTop = opts.scrollTop || !sameView ? 0 : oldScroll;
     var scope = S[S.route];
     if (form) form.setAttribute("aria-busy", scope.busy ? "true" : "false");
     if (scope.busy) pane.querySelectorAll("input, button").forEach(function(control) {
@@ -852,15 +864,21 @@
     } else if (S.route === "reset" && S.reset.stage === "code") {
       bindOtp(pane, S.reset, null);
     }
-    if (opts.otpFocus) {
-      var firstOtp = pane.querySelector(".av-otp input");
-      if (firstOtp) firstOtp.focus();
-    } else if (opts.focus) {
-      var focusEl = pane.querySelector(opts.focus);
-      if (focusEl) focusEl.focus();
-    } else if (opts.focusForm) {
-      var firstField = form && form.querySelector("input:not([type=hidden])");
-      if (firstField && opts.focusForm === true) firstField.focus();
+    var target = opts.otpFocus ? pane.querySelector(".av-otp input")
+      : opts.focus ? pane.querySelector(opts.focus)
+      : opts.focusForm === true ? form && form.querySelector("input:not([type=hidden])")
+      : sameView && priorId ? document.getElementById(priorId) : null;
+    if (target && !target.disabled) {
+      target.focus({preventScroll:true});
+      if (!opts.otpFocus && !opts.focus && !opts.focusForm && caretStart !== null) {
+        try {target.setSelectionRange(caretStart,caretEnd);} catch (_) {}
+      }
+      // Only reveal an actually hidden field, not a field already in the viewport.
+      if (scrollPane && (opts.focus || opts.otpFocus || opts.focusForm)) {
+        var fieldRect = target.getBoundingClientRect(), paneRect = scrollPane.getBoundingClientRect();
+        if (fieldRect.top < paneRect.top || fieldRect.bottom > paneRect.bottom)
+          target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+      }
     }
     syncResendTimer();
     if (opts.scrollTop) shell.scrollTop = 0;
