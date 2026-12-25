@@ -7,7 +7,7 @@ import {
 import {
   type OrderServiceV2, type VerifiedPaymentEvidence, openOrderV2, confirmPaymentV2,
   confirmUnsuccessfulPaymentV2, recordProfileCompletionV2, assignAndActivateV2,
-  requestFullRefundV2, confirmFullRefundV2,
+  requestFullRefundV2, confirmFullRefundV2, readServiceV2,
 } from "./orderServiceV2";
 
 export type PurchaseAggregateV2 = Readonly<{
@@ -33,9 +33,18 @@ function replace(state: PurchaseAggregateV2, order: OrderServiceV2, capacity = s
   return { version: state.version + 1, capacity, orders: before
     ? state.orders.map((o) => o.id === order.id ? order : o) : [...state.orders, order] };
 }
+// Expiry of a capacity hold is not a verified payment outcome. A pending
+// order or refund still needs resolution before another charge is initiated.
+export function blocksNewPurchase(order: OrderServiceV2, now:number) {
+  const view=readServiceV2(order,now);
+  return order.payment.state==="refund-pending" ||
+    !["failed","cancelled","refunded","expired"].includes(view.state);
+}
 export function beginPurchase(state: PurchaseAggregateV2, input: Parameters<typeof openOrderV2>[0]) {
   need(!state.orders.some((o) => o.id === input.id || o.quote.id === input.quote.id), "DUPLICATE_ORDER_OR_QUOTE");
   const order = openOrderV2(input);
+  need(!state.orders.some(o=>o.studentId===order.studentId && blocksNewPurchase(o,order.createdAt)),
+    "STUDENT_PURCHASE_UNRESOLVED");
   const capacity = holdCapacity(state.capacity,state.capacity.version,{
     id:order.reservation.id,orderId:order.id,studentId:order.studentId,field:order.quote.field,
     now:order.createdAt,expiresAt:order.reservation.reservedUntil,
