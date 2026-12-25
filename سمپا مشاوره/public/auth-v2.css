@@ -1081,3 +1081,17 @@ html.av-active #root {
 }
 
 .av-control input[dir="ltr"] { direction: ltr; text-align: left; }
+
+/* Keep the established brand panel on tablets; mobile stays form-first. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .av-card { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); max-width: 900px; zoom: 1; }
+  .av-aside { display: flex; padding: 26px 16px 22px; min-width: 0; }
+  .av-arch { width: 100%; height: clamp(210px, 34vw, 305px); margin-top: 16px; }
+  .av-pixels { top: 26px; left: 18px; }
+  .av-aside-copy { overflow-wrap: anywhere; }
+  .av-pane, .av-pane.av-reset-pane { min-width: 0; padding: 24px 20px; }
+}
+.av-otp input { min-width: 0; flex: 1 1 0; max-width: 52px; }
+@media (max-width: 380px) {
+  .av-otp input { max-width: 42px; }
+}
