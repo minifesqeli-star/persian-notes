@@ -4,13 +4,16 @@
 .planDrawer :is(.plannerInlineSection,.plannerInlineFields) h3,
 .planDrawer .plannerPartDurations h4 {margin:0;color:var(--ink);font-size:.94rem;font-weight:750;line-height:1.65;}
 .planDrawer .plannerInlineStats {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;min-width:0;padding-block-end:8px;}
-.planDrawer .plannerInlineStats > div {display:grid;gap:4px;min-width:0;padding-inline:9px;border-inline-end:1px solid var(--line);}
+.planDrawer .plannerInlineStats > div {display:grid;grid-template-rows:minmax(32px,auto) auto;gap:5px;min-width:0;padding-inline:8px;border-inline-end:1px solid var(--line);text-align:right;}
 .planDrawer .plannerInlineStats > div:first-child {padding-inline-start:0;}
 .planDrawer .plannerInlineStats > div:last-child {border:0;padding-inline-end:0;}
+.planDrawer .plannerInlineStats dt {display:flex;align-items:center;gap:5px;min-width:0;line-height:1.4;}
+.planDrawer .plannerInlineStats dt svg {width:18px;height:18px;flex:none;color:var(--accent);}
+.planDrawer .plannerInlineStats dt span {min-width:0;}
 .planDrawer .plannerInlineStats dt,.planDrawer .workloadWeekTitle small,.planDrawer .workloadPrevious small {font-size:.74rem;color:var(--muted);line-height:1.5;}
 .planDrawer .plannerInlineStats dd {margin:0;color:var(--ink);font-size:1.18rem;font-weight:800;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 .planDrawer .workloadShare,.planDrawer .workloadWeek {display:grid;gap:5px;min-width:0;}
-.planDrawer .workloadShare > div,.planDrawer .workloadWeekTitle,.planDrawer .workloadPrevious {display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;}
+.planDrawer .workloadShare > div,.planDrawer .workloadWeekTitle,.planDrawer .workloadPrevious {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;min-width:0;}
 .planDrawer .workloadShare strong,.planDrawer .workloadWeekTitle strong,.planDrawer .workloadShare b,.planDrawer .workloadWeekTitle b {font-size:.85rem;color:var(--ink);font-weight:600;}
 .planDrawer .workloadShare b,.planDrawer .workloadWeekTitle b,.planDrawer .workloadPrevious b {font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent);}
 .planDrawer .workloadShare progress,.planDrawer .workloadWeek progress {width:100%;height:7px;min-width:0;accent-color:var(--action);}
@@ -33,12 +36,16 @@
 .planDrawer .plannerPartDurations {display:grid;gap:8px;min-width:0;}
 .planDrawer .plannerPartDurations > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;}
 .planDrawer .plannerPartDurations input {text-align:right;direction:ltr;}
-.planDrawer .plannerDayContext,.planDrawer .plannerPublishTarget {display:flex;align-items:center;gap:10px;min-width:0;}
-.planDrawer :is(.plannerDayContext,.plannerPublishTarget) > svg {width:32px;height:32px;color:var(--accent);flex:none;}
-.planDrawer :is(.plannerDayContext,.plannerPublishTarget) > div {display:grid;min-width:0;gap:3px;overflow-wrap:anywhere;}
+.planDrawer .plannerDayContext {display:flex;align-items:center;gap:9px;min-width:0;}
+.planDrawer :is(.plannerDayContext,.plannerPublishIdentity) > svg {width:32px;height:32px;color:var(--accent);flex:none;}
+.planDrawer :is(.plannerDayContext,.plannerPublishIdentity) > div {display:grid;min-width:0;gap:3px;overflow-wrap:anywhere;}
 .planDrawer :is(.plannerDayContext,.plannerPublishTarget) strong {font-size:1rem;line-height:1.55;color:var(--ink);}
 .planDrawer :is(.plannerDayContext,.plannerPublishTarget) small {color:var(--muted);font-size:.8rem;line-height:1.65;}
-.planDrawer .plannerPublishTarget {padding-block-end:9px;border-block-end:1px solid var(--line);}
+.planDrawer .plannerPublishTarget {display:grid;gap:7px;min-width:0;padding-block-end:11px;border-block-end:1px solid var(--line);}
+.planDrawer .plannerPublishIdentity {display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:9px;min-width:0;}
+.planDrawer .plannerPublishMeta {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-inline-start:41px;min-width:0;}
+.planDrawer .plannerPublishMeta small {overflow-wrap:anywhere;line-height:1.65;}
+.planDrawer .plannerPublishMeta small bdi {unicode-bidi:isolate;}
 .planDrawer .plannerInlineSecondary {min-height:44px;box-shadow:none;background:transparent;color:var(--accent);}
 .planDrawer .plannerBusyList {display:grid;gap:0;min-width:0;}
 .planDrawer .plannerBusyList > div {display:flex;align-items:center;gap:8px;padding:5px 0;border-block-end:1px solid var(--line);}
@@ -62,13 +69,18 @@ body .planDrawer .plannerBusyList button {min-width:44px;min-height:44px;width:4
 .plannerInlineDaySummary header strong {font-size:.93rem;flex:1;min-width:0;}
 body .plannerInlineDaySummary header button {height:auto;min-height:44px;padding:4px 8px;box-shadow:none;font-size:.8rem;background:transparent;color:var(--accent);white-space:nowrap;}
 .plannerInlineDaySummary dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;min-width:0;}
-.plannerInlineDaySummary dl > div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 5px;padding:6px 7px;min-width:0;border-inline-end:1px solid var(--line);}
+.plannerInlineDaySummary dl > div {display:grid;grid-template-rows:minmax(32px,auto) auto;align-items:center;gap:5px;padding:6px 7px;min-width:0;border-inline-end:1px solid var(--line);}
 .plannerInlineDaySummary dl > div:last-child {border-inline-end:0;}
-.plannerInlineDaySummary dt {font-size:.74rem;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;}
-.plannerInlineDaySummary dd {grid-column:1 / -1;margin:0;font-weight:750;font-size:.88rem;white-space:normal;line-height:1.5;}
+.plannerInlineDaySummary dt {display:flex;align-items:center;gap:5px;min-width:0;font-size:.74rem;color:var(--muted);line-height:1.5;overflow-wrap:normal;}
+.plannerInlineDaySummary dt span {min-width:0;}
+.plannerInlineDaySummary dd {margin:0;font-weight:750;font-size:.88rem;white-space:normal;line-height:1.5;}
 .plannerInlineDayCapacity {display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.76rem;color:var(--muted);line-height:1.7;}
 .plannerInlineDayCapacity strong {color:var(--ink);}
 .plannerInlineDayCapacity progress {width:100%;height:5px;accent-color:var(--accent);}
 .plannerInlineDayCapacity.over,.plannerInlineDayClosed {color:var(--alert);}
-@media(max-width:359px){.plannerInlineDaySummary dl > div {grid-template-columns:1fr;padding:5px;gap:3px;} .plannerInlineDaySummary dl svg {width:18px;height:18px;}}
+@media(max-width:760px){.plannerInlineDaySummary dl > div {grid-template-rows:minmax(44px,auto) auto;gap:4px;text-align:center;} .plannerInlineDaySummary dt {flex-direction:column;justify-content:center;gap:3px;} .plannerInlineDaySummary dl svg {width:18px;height:18px;}}
+.planDrawer .plannerInlineDaySummary dl > div {grid-template-rows:minmax(44px,auto) auto;gap:4px;text-align:center;}
+.planDrawer .plannerInlineDaySummary dt {flex-direction:column;justify-content:center;gap:3px;}
+.planDrawer .plannerInlineDaySummary dl svg {width:18px;height:18px;}
+@media(max-width:359px){.plannerInlineDaySummary dl > div {padding:5px 3px;}.planDrawer .plannerInlineStats dt {flex-direction:column;justify-content:center;gap:3px;}.planDrawer .plannerInlineStats > div {text-align:center;grid-template-rows:minmax(42px,auto) auto;}}
 @media print {.plannerInlineDaySummary {display:none!important;}}
