@@ -1,6 +1,8 @@
 name: Sampa native preview QA
 on:
   workflow_dispatch:
+  push:
+    branches: [dot/sampa-native-qa-once-104]
 permissions:
   contents: read
 concurrency:
