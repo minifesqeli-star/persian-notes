@@ -113,7 +113,12 @@ try{
       await tabs.first().click();await search.fill("پیگیری ویژه");assert.equal(await items.count(),1);await snap("05-search");
       if(current){await search.press("Escape");assert.equal(await search.inputValue(),"");assert.equal(await search.evaluate((e:HTMLElement)=>document.activeElement===e),true);}
       else await search.fill("");
-      await filter.click();const drawer=p.locator("dialog.planDrawer");await drawer.waitFor();
+      await filter.click();const drawer=p.locator("dialog.planDrawer");
+      if(!current){
+        try { await drawer.waitFor({timeout:800}); }
+        catch { console.warn("BASELINE FILTER FIRST-CLICK MISSED",size,scenario);await snap("06-baseline-filter-missed");await search.blur();await filter.focus();await filter.press("Enter"); }
+      }
+      await drawer.waitFor();
       await snap("06-filter-dialog");
       await drawer.locator("label").filter({hasText:"پیام بی‌پاسخ"}).click();
       await drawer.locator(".rosterContinue .primary").click();await drawer.waitFor({state:"detached"});
