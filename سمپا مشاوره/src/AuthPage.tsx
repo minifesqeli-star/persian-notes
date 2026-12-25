@@ -15,7 +15,6 @@ import {
   ChatSquareIcon,
   CheckCircleIcon,
   DangerCircleIcon,
-  EyeClosedIcon,
   EyeIcon,
   GraphUpIcon,
   LetterIcon,
@@ -162,8 +161,11 @@ function EyeButton({ shown, toggle }: { shown: boolean; toggle: () => void }) {
       className="auth-eye"
       onClick={toggle}
       aria-label={shown ? "پنهان کردن رمز" : "نمایش رمز"}
+      aria-pressed={shown}
     >
-      {shown ? <EyeClosedIcon /> : <EyeIcon />}
+      {shown ? (
+        <span className="auth-eye-crossed" aria-hidden="true"><EyeIcon /></span>
+      ) : <EyeIcon />}
     </button>
   );
 }
@@ -261,7 +263,8 @@ function CodeBoxes({
       dir="ltr"
       onPaste={(e) => {
         e.preventDefault();
-        fill(e.clipboardData.getData("text"), 0);
+        const index = refs.current.indexOf(e.target as HTMLInputElement);
+        fill(e.clipboardData.getData("text"), Math.max(index, 0));
       }}
     >
       {chars.map((char, index) => (
@@ -905,7 +908,7 @@ export default function AuthPage({
                       (item.id === "verify" && needsCode && step === "password") ||
                       (item.id === "password" &&
                         step !== "password" &&
-                        (!needsCode || Boolean(emailProof || phoneProof)));
+                        Boolean(emailProof || phoneProof));
                     const Icon = item.icon;
                     return (
                       <li key={item.id} className="auth-step">
@@ -981,7 +984,7 @@ export default function AuthPage({
                       clearField("email");
                     }}
                     error={errors.email}
-                    placeholder="ایمیل یا ۰۹۱۲…"
+                    placeholder="name@example.com / 0912…"
                     autoComplete="username"
                     autoFocus
                   />
@@ -996,7 +999,7 @@ export default function AuthPage({
                       clearField("password");
                     }}
                     error={errors.password}
-                    placeholder="رمزت رو بنویس"
+                    placeholder="رمز ورود به حساب"
                     autoComplete="current-password"
                     trailing={
                       <EyeButton
@@ -1093,7 +1096,7 @@ export default function AuthPage({
                         clearField("phone");
                       }}
                       error={errors.phone}
-                      placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                      placeholder="0912…"
                       autoComplete="tel"
                       inputMode="numeric"
                       maxLength={20}
@@ -1117,7 +1120,7 @@ export default function AuthPage({
                         clearField("email");
                       }}
                       error={errors.email}
-                      placeholder="example@mail.com"
+                      placeholder="name@example.com"
                       autoComplete="email"
                       inputMode="email"
                     />
@@ -1255,7 +1258,7 @@ export default function AuthPage({
                       clearField("confirm");
                     }}
                     error={errors.confirm}
-                    placeholder="رمزت رو دوباره بنویس"
+                    placeholder="تکرار همان رمز"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
@@ -1337,7 +1340,7 @@ export default function AuthPage({
                       clearField("resetEmail");
                     }}
                     error={errors.resetEmail}
-                    placeholder="ایمیل یا شماره موبایل حساب"
+                    placeholder="name@example.com / 0912…"
                     autoComplete="username"
                     inputMode="text"
                     autoFocus
@@ -1426,7 +1429,7 @@ export default function AuthPage({
                       clearField("resetConfirm");
                     }}
                     error={errors.resetConfirm}
-                    placeholder="رمز تازه رو دوباره بنویس"
+                    placeholder="تکرار همان رمز"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
