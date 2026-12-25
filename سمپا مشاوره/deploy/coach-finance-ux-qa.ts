@@ -65,9 +65,9 @@ const economy = {
   status: "open",
   perms: [],
   flags: {
-    v1: false,
-    contribution: false,
-    payroll: false,
+    v1: true,
+    contribution: true,
+    payroll: true,
     redemption: false,
     conversion: false,
   },
@@ -76,11 +76,16 @@ const economy = {
   statements: [],
   estimates: [],
   tasks: [],
-  rates: [],
+  rates: [{ code: "QA01", title: "فعالیت نمونه", cp: "100", unit: "item" }],
   sales: [],
+  notices: [],
+  costs: [],
+  payments: [],
+  disputes: [],
+  books: [],
   scm: {
     v: { cash: "0", frozen: "10000000000" },
-    wallet: { active: "2500000", locked: "0" },
+    wallet: { active: "2500000", locked: "0", transactions: [] },
     prices: [],
     requests: [],
     total: "10000000000",
@@ -291,6 +296,8 @@ try {
           .click();
         if (mode === "wallet") {
           await hub.getByRole("region", { name: "تسویهٔ سمپا کوین" }).waitFor();
+          const amountInput = hub.getByRole("textbox", { name: "تعداد سمپا کوین برای تبدیل به تومان" });
+          if (check) assert.equal(await amountInput.evaluate((el: HTMLElement) => getComputedStyle(el, "::placeholder").textAlign), "right");
           await hub.getByRole("button", { name: "همه", exact: true }).click();
           assert.equal(
             await hub.getByRole("button", { name: "بررسی تسویه" }).isDisabled(),
@@ -313,6 +320,30 @@ try {
             .getByRole("heading", { name: "گزارش دوره", exact: true })
             .waitFor();
           await shot("report");
+          for (const [tool, label] of [
+            ["فعالیت‌ها", "activity"],
+            ["نرخ‌نامه", "rates"],
+            ["صورت‌حساب", "statement"],
+            ["هزینه‌ها", "costs"],
+            ["کیف پول", "wallet"],
+            ["خزانه", "vault"],
+          ]) {
+            await hub.getByRole("button", { name: "ابزارها" }).click();
+            const toolDialog = page.getByRole("dialog");
+            await toolDialog.waitFor();
+            await toolDialog.getByRole("button", { name: tool, exact: true }).click();
+            await hub.getByRole("heading", { name: tool, exact: true }).waitFor();
+            if (tool === "نرخ‌نامه") {
+              const rate = hub.getByRole("textbox", { name: "جست‌وجوی نرخ" });
+              assert.equal(await rate.getAttribute("placeholder"), "نام یا کد فعالیت");
+              if (check) assert.equal(await rate.evaluate((el: HTMLElement) => getComputedStyle(el).textAlign), "right");
+              await rate.fill("نشانی که وجود ندارد");
+              assert.equal(await hub.locator(".ecoLine").count(), 0);
+              await rate.fill("");
+              assert.equal(await hub.locator(".ecoLine").count(), 1);
+            }
+            await shot(label);
+          }
         }
         await hub.getByRole("button", { name: "خلاصه", exact: true }).click();
         const theme = page.getByRole("button", { name: "پوستهٔ تیره" });

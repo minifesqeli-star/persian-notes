@@ -839,10 +839,11 @@ dialog .finTools button {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.finHub[data-view="coach"] .scmSettle input {
+.desk .finHub[data-view="coach"] .scmSettle .scmInput input[type="text"] {
   text-align: right;
 }
-.finHub[data-view="coach"] .scmSettle input::placeholder {
+.desk .finHub[data-view="coach"] .scmSettle input::placeholder {
+  text-align: right;
   color: var(--muted);
   opacity: 1;
 }
@@ -914,4 +915,16 @@ dialog .finTools[data-view="coach"] .finLink {
   .finHub[data-view="coach"] .finCaption b {
     font-size: 0.94rem;
   }
+}
+
+.desk .finHub[data-view="coach"] .finTool .ecoContent > input[aria-label="جست‌وجوی نرخ"] {
+  text-align: right;
+  direction: rtl;
+  border-radius: 11px;
+  min-height: 44px;
+  width: 100%;
+}
+.finHub[data-view="coach"] .finTool .ecoContent > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
