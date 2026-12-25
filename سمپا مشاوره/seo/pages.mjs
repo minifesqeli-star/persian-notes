@@ -1,6 +1,7 @@
 import { calculatorPage } from "./calculatorPage.mjs";
 import { researchGuides } from "./researchGuides.mjs";
 import { planComparison } from "./planComparison.mjs";
+import { mathBookExamples } from "./mathBookExamples.mjs";
 // Public copy is curated at build time. Never include API responses or account data.
 export function pages(posts, paths, plans) {
   const articles = [
@@ -72,7 +73,8 @@ export function pages(posts, paths, plans) {
       slug: paths[i],
       title,
       lead,
-      sections: articles[i],
+      sections: paths[i] === "math-books" ? [...articles[i],...mathBookExamples.sections] : articles[i],
+      ...(paths[i] === "math-books" ? {sources:mathBookExamples.sources,sourceLabel:mathBookExamples.sourceLabel} : {}),
       type: "Article",
     })),
     ...researchGuides,
