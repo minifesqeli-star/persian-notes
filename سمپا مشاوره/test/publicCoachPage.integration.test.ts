@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import {MongoMemoryServer} from "mongodb-memory-server";
 import request from "supertest";
+import {randomUUID} from "node:crypto";
 import {reviewedCoachProfile} from "../coachPublicProfile";
 test("public detail route shares eligible roster, rejects drafts and withdrawn profiles, no private data",async(t)=>{
  const mongo=await MongoMemoryServer.create();t.after(async()=>{await mongoose.disconnect();await mongo.stop()});await mongoose.connect(mongo.getUri());
@@ -22,6 +23,23 @@ test("public detail route shares eligible roster, rejects drafts and withdrawn p
   await request(app).get("/api/coaches/"+id+"/profile").expect(404);
   const hidden=await request(app).get("/coach/"+id).expect(404);assert.doesNotMatch(hidden.text,/canonical|legacy-private|\?coach=/);assert.match(hidden.headers["x-robots-tag"],/noindex/);
  }
- await db("coaches").updateOne({uid},{$unset:{publicProfile:""}});
- await request(app).get("/coach/"+uid).expect(404);await request(app).get("/api/coaches/"+uid+"/profile").expect(404);
+ // Use the actual local auth registration and privileged approval endpoint.
+ // The role assignment below is fixture setup in the ephemeral database only.
+ const agent=request(app);
+ const owner=await agent.post("/api/auth/register").send({name:"مدیر آزمایشی",email:"profile-admin@example.org",password:randomUUID()}).expect(201);
+ const ordinary=await agent.post("/api/auth/register").send({name:"دانش‌آموز آزمایشی",email:"profile-student@example.org",password:randomUUID()}).expect(201);
+ await User.updateOne({_id:owner.body.user.id},{$set:{role:"admin"}});
+ const ownerAuth="Bearer "+owner.body.token, userAuth="Bearer "+ordinary.body.token, target=String(a[1]._id), endpoint="/api/admin/coach-public-profile";
+ const input={uid:target,draft:details};
+ await agent.post(endpoint).set("Authorization",userAuth).send({...input,action:"publish",confirmed:true}).expect(403);
+ await agent.post(endpoint).set("Authorization",ownerAuth).send({...input,action:"draft",confirmed:false}).expect(200);
+ await agent.get("/coach/"+target).expect(404);
+ await agent.post(endpoint).set("Authorization",ownerAuth).send({...input,action:"publish",confirmed:false}).expect(400);
+ await agent.post(endpoint).set("Authorization",ownerAuth).send({...input,action:"publish",confirmed:true}).expect(200);
+ await agent.get("/coach/"+target).expect(200);await agent.get("/api/coaches/"+target+"/profile").expect(200);
+ await agent.post(endpoint).set("Authorization",ownerAuth).send({uid:target,action:"withdraw",confirmed:false}).expect(400);
+ await agent.post(endpoint).set("Authorization",ownerAuth).send({uid:target,action:"withdraw",confirmed:true}).expect(200);
+ await agent.get("/coach/"+target).expect(404);assert.ok((await db("coaches").findOne({uid:target}))?.publicProfileDraft);
+ await agent.post(endpoint).set("Authorization",ownerAuth).send({uid,action:"withdraw",confirmed:true}).expect(200);
+ await agent.get("/coach/"+uid).expect(404);await agent.get("/api/coaches/"+uid+"/profile").expect(404);
 });
