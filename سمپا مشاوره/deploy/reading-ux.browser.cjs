@@ -92,7 +92,7 @@ async function capture(p,label,width,slug,full=false){
           const rows=p.locator('.reading-directory li a');
           assert.ok(await rows.count()>=5);
           for(const row of await rows.all()) {assert.equal(await row.evaluate(e=>getComputedStyle(e).cursor),'pointer');assert.ok((await row.boundingBox()).height>=44);}
-          const first=rows.first();await first.focus();const outline=await first.evaluate(e=>getComputedStyle(e).outlineStyle);assert.notEqual(outline,'none');
+          const first=rows.first();assert.deepEqual(await first.evaluate(e=>{const c=getComputedStyle(e,'::after');return [c.borderLeftWidth,c.borderRightWidth];}),['2px','0px']);await first.focus();const outline=await first.evaluate(e=>getComputedStyle(e).outlineStyle);assert.notEqual(outline,'none');
         }
         for(const link of result.links){
           if(!link.local)continue;

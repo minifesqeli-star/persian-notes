@@ -65,7 +65,7 @@ body.reading[data-reading-compact] .reading-directory a {
   font-weight:600;line-height:1.85;color:var(--ink);cursor:pointer;overflow-wrap:anywhere;
 }
 body.reading[data-reading-compact] .reading-directory a::after {
-  content:"";width:8px;height:8px;border-inline-start:2px solid var(--accent);border-block-end:2px solid var(--accent);
+  content:"";width:8px;height:8px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);
   transform:rotate(45deg);flex:none;margin-inline-end:5px;
 }
 body.reading[data-reading-compact] .reading-directory a:hover { color:var(--accent);text-decoration:none; }
