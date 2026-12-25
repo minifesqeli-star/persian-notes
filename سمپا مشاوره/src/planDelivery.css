@@ -98,3 +98,95 @@
 .desk .examAnalysis .analysisText {
   background: var(--soft);
 }
+
+
+/* Delivery, alternate exports and service history share one calm surface. */
+.desk .studentDeliveryPage {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: clamp(16px, 3.2vw, 32px);
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.desk .studentDeliveryPage .planDelivery {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+.desk .studentDeliveryPage .deliveryFiles {
+  margin-top: 20px;
+  padding-top: 18px;
+  gap: 6px;
+}
+.desk .studentDeliveryPage .deliveryFiles > button {
+  background: var(--action);
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+}
+.desk .studentDeliveryPage .deliveryFormats {
+  min-width: 0;
+  border: 0;
+}
+.desk .studentDeliveryPage .deliveryFormats > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--accent);
+  padding-inline: 8px;
+  list-style: none;
+}
+.deliveryFormats summary::-webkit-details-marker { display:none; }
+.deliveryFormats summary svg { width: 19px; height:19px; transition:transform .18s ease; }
+.deliveryFormats[open] summary svg { transform:rotate(-90deg); }
+.desk .studentDeliveryPage .deliveryFormats > summary:hover { background:var(--soft); border-radius:8px; }
+.desk .studentDeliveryPage .deliveryFormats > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
+.desk .studentDeliveryPage .deliveryFormats .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.desk .studentDeliveryPage .deliveryFormats .row button {
+  grid-column: auto;
+  text-align: start;
+  justify-content: start;
+  min-height:44px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+}
+.desk .studentDeliveryPage .deliveryFormats .row button:hover:not(:disabled) { background:var(--soft); }
+.desk .studentDeliveryPage .serviceHistory {
+  border-top: 1px solid var(--line);
+  padding-block-start: 20px;
+  display: grid;
+  gap: 10px;
+}
+.serviceHistory h3, .serviceHistory p { margin: 0; }
+.serviceHistory p, .serviceHistory small { color:var(--muted); font-size:.84rem; line-height:1.75; }
+.serviceHistory .row.split {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  align-items: baseline;
+}
+.serviceHistory .row.split span { color:var(--muted); text-align:end; }
+.serviceHistory a { color:var(--accent); min-height:44px; display:flex; align-items:center; font-size:.9rem; }
+@media (max-width:480px) {
+  .desk .studentDeliveryPage { gap:18px; }
+  .serviceHistory .row.split { display:grid; }
+  .serviceHistory .row.split span { text-align:start; }
+}
+@media (max-width:359px) {
+  .desk .studentDeliveryPage .deliveryFormats .row { grid-template-columns: 1fr; }
+}

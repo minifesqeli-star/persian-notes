@@ -462,7 +462,7 @@ function Case(props: Props) {
   if (page === "گفت‌وگو" || page === "آزمون")
     return <Events key={page} {...ctx} exam={page === "آزمون"} />;
   if (page === "برنامه") return (
-    <div className="stack">
+    <div className="panel studentDeliveryPage">
       <PlanDelivery data={data} />
       <ServiceEvidence data={data} coachId={s.coach} />
     </div>
@@ -645,10 +645,9 @@ function ServiceEvidence({ data, coachId }: { data: RecordData; coachId: string 
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran",
   });
   return (
-    <section className="panel stack" aria-label="شواهد تحویل خدمت">
-      <h3>پیگیری خدمات مشاوره</h3>
-      <p>این بخش فقط سوابق قابل مشاهده در پرونده را نشان می‌دهد؛ تعداد تعهدات و موعدهای قرارداد باید جداگانه تأیید شوند.</p>
-      <div className="row split"><b>آخرین برنامهٔ منتشرشده</b><span>{evidence.publishedAt ? date(evidence.publishedAt) : "هنوز منتشر نشده"}</span></div>
+    <section className="serviceHistory" aria-label="شواهد تحویل خدمت">
+      <h3>سوابق خدمات</h3>
+      <p>سوابق ثبت‌شده، تأیید انجام تعهدات قراردادی نیست.</p>
       <div className="row split"><b>جلسهٔ بعدی ثبت‌شده</b><span>{evidence.upcomingMeetingAt ? date(evidence.upcomingMeetingAt) : "زمانی ثبت نشده"}</span></div>
       {evidence.previousScheduledMeetingAt && <small>آخرین زمان جلسهٔ گذشته: {date(evidence.previousScheduledMeetingAt)}؛ برگزار شدن جلسه از ثبت زمان به تنهایی مشخص نیست.</small>}
       <div className="row split"><b>آخرین تحلیل ثبت‌شدهٔ مشاور</b><span>{evidence.latestAnalysisAt ? date(evidence.latestAnalysisAt) : "در سوابق موجود ثبت نشده"}</span></div>
@@ -698,11 +697,14 @@ function PlanDelivery({ data }: { data: RecordData }) {
           </small>
           <div className="deliveryFiles">
             <PdfButton plan={p} />
-            <Exports p={p} downloadsOnly />
+            <details className="deliveryFormats">
+              <summary>فرمت‌های دیگر <AltArrowLeftIcon aria-hidden="true" /></summary>
+              <Exports p={p} downloadsOnly />
+            </details>
           </div>
         </>
       ) : (
-        <p>وقتی برنامهٔ دوره‌ات منتشر شود، فایل آن را همین‌جا دریافت کن.</p>
+        <p>فایل برنامه بعد از انتشار اینجا قرار می‌گیرد.</p>
       )}
     </section>
   );
