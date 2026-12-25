@@ -1115,3 +1115,53 @@ html.av-active #root {
   overflow-wrap: anywhere;
 }
 .av-verify-to bdi { color: var(--av-ink); font-weight: 700; }
+
+/* Auth interaction polish: consistent physical hit targets, no viewport zoom. */
+.av-shell .av-card { zoom: 1; }
+.av-shell .av-control input { cursor: text; }
+.av-shell .av-control input:disabled, .av-shell button:disabled { cursor: not-allowed; }
+.av-shell .av-control input::placeholder { color: var(--av-muted); }
+.av-shell .av-eye { width: 44px; height: 44px; left: 2px; }
+.av-shell .av-link-btn, .av-shell .av-switch button { min-height: 36px; padding-inline: 3px; border-radius: 6px; }
+.av-shell .av-otp-meta { flex-wrap: wrap; }
+.av-shell .av-reset-edit { align-self: flex-start; }
+.av-shell a:focus-visible { outline: 2px solid var(--av-accent-2); outline-offset: 3px; border-radius: 3px; }
+.av-shell .av-switch a, .av-shell .av-terms a { color: var(--av-accent); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .av-shell .av-control input:not(:disabled):not(:focus):not([aria-invalid="true"]):hover { border-color: var(--av-line-strong); }
+  .av-shell .av-otp input:not(:disabled):not(:focus):not(.invalid):hover { border-color: var(--av-line-strong); }
+}
+@media (max-width: 760px) {
+  .av-shell .av-pane, .av-shell .av-pane.av-reset-pane { padding-top: 28px; }
+  .av-shell .av-progress-row { margin-bottom: 20px; }
+  .av-shell .av-switch { margin-top: 12px; }
+  .av-shell .av-terms { font-size: 12px; margin-top: 10px; }
+  .av-shell .av-link-btn, .av-shell .av-switch button { min-height: 44px; }
+}
+
+.av-shell .av-contact-only { background: var(--av-field-bg); color: var(--av-muted); }
+
+/* Stable icon clearance and bidi placeholder alignment, including both eye states. */
+.av-shell .av-control input.has-eye { padding-left: 54px; }
+.av-shell .av-control input[dir="rtl"]::placeholder { direction: rtl; text-align: right; }
+.av-shell .av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
+.av-shell .av-control input[dir="ltr"] { padding-right: 45px; padding-left: 15px; }
+.av-shell .av-eye { z-index: 2; }
+
+.av-shell .av-pane.av-reset-pane .av-control input.has-eye { padding-left: 54px; padding-right: 45px; }
+
+/* Contacts are status rows, not additional nested cards. Long addresses wrap within the text column. */
+.av-shell .av-verified { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; border: 0; border-bottom: 1px solid var(--av-line); border-radius: 0; background: transparent; padding: 0 0 6px; }
+.av-shell .av-verified > span { display: grid; grid-template-columns: 15px minmax(0,1fr); gap: 6px; min-width: 0; }
+.av-shell .av-verified bdi { overflow-wrap: anywhere; }
+.av-shell .av-verified .av-link-btn { min-height: 44px; white-space: nowrap; }
+.av-shell .av-contact-only svg { color: var(--av-muted); }
+.av-shell .av-feature-retry { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; justify-content: space-between; font-size: 12px; color: var(--av-muted); }
+.av-shell .av-feature-retry .av-link-btn { min-height: 44px; }
+@media (max-width: 760px) {
+  .av-shell .av-form { gap: 12px; }
+  .av-shell .av-pane.av-reset-pane .av-form { gap: 12px; }
+  .av-shell .av-title-gap { margin-bottom: 15px; }
+  .av-shell .av-forgot { margin-top: 0; }
+  .av-shell .av-foot a { padding: 8px 4px; }
+}
