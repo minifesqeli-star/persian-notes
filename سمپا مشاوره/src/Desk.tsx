@@ -1,3 +1,4 @@
+import {createLatestRequestGate} from "../latestRequestGate";
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
@@ -397,13 +398,18 @@ function Case(props: Props) {
   const [data, set] = useState<RecordData>(),
     [error, fail] = useState(""),
     [history, show] = useState<Version>();
+  const requests=useRef(createLatestRequestGate());
   const reload = async () => {
-    set(await api(base));
-    fail("");
+    const generation=requests.current.begin();
+    try{
+      const latest=await api(base);
+      if(requests.current.isCurrent(generation)){set(latest);fail("");}
+    }catch(error){if(requests.current.isCurrent(generation))throw error;}
   };
   useEffect(() => {
     show(undefined);
     reload().catch((e) => fail(e.message));
+    return ()=>requests.current.invalidate();
   }, [page, revision]);
   if (error)
     return (
