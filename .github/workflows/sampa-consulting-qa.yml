@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-reading-calculator-final-verify]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -110,5 +112,64 @@ jobs:
         with:
           name: sampa-visual-qa
           path: سمپا مشاوره/build/visual-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  calculator-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 02c59a3f59f2b9b05c19dabe2aae98a9cd173664
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build candidate
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Shared baseline dependencies
+        working-directory: before
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual previous calculator page
+        working-directory: before/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Verify calculator arithmetic, keyboard, error and layout
+        working-directory: سمپا مشاوره
+        run: node deploy/calculator-page-ux-qa.mjs dist "../before/سمپا مشاوره/dist"
+      - name: Verify all public reading routes and theme
+        if: always()
+        working-directory: سمپا مشاوره
+        run: node deploy/reading-ux.browser.cjs dist "../before/سمپا مشاوره/dist"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calculator-reading-final
+          path: |
+            سمپا مشاوره/build/calculator-page-qa/
+            سمپا مشاوره/build/reading-visual-qa/
           if-no-files-found: warn
           retention-days: 3
