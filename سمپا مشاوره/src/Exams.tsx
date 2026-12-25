@@ -17,7 +17,10 @@ type Resource = {
   body: string;
   date: string;
   _id: string;
+  publicationState?: "draft" | "published";
+  hidden?: boolean;
 };
+type DraftPreview = Resource & { items?: Question[]; source?: string; edition?: string; pages?: string };
 type Scores = {
   results: Result[];
   files: { at: string; _id: string }[];
@@ -33,11 +36,19 @@ export function Library({
 }) {
   const [entries, set] = useState<Resource[]>([]),
     [error, fail] = useState(""),
-    [mode, pick] = useState("منبع");
-  const load = async () => set(await api("catalog"));
+    [mode, pick] = useState("منبع"),
+    [preview, setPreview] = useState<DraftPreview>(),
+    [loading, setLoading] = useState(true);
+  const load = async () => {
+    setLoading(true);
+    fail("");
+    try { set(await api(admin ? "admin/library" : "catalog")); }
+    catch (e) { fail((e as Error).message); }
+    finally { setLoading(false); }
+  };
   useEffect(() => {
-    load().catch((e) => fail(e.message));
-  }, []);
+    void load();
+  }, [admin]);
   return (
     <details className="panel">
       <summary>
@@ -46,7 +57,7 @@ export function Library({
       </summary>
       {admin && (
         <Form
-          label="انتشار"
+          label="ذخیره پیش‌نویس"
           save={async (v, f) => {
             const items =
               mode === "آزمون" ? sheet.parse(JSON.parse(v.items)) : undefined;
@@ -111,27 +122,34 @@ export function Library({
           )}
         </Form>
       )}
-      {error && <p>{error}</p>}
-      {!entries.length && <p>هنوز محتوایی منتشر نشده.</p>}
+      {loading && <p role="status">در حال دریافت فهرست منابع…</p>}
+      {error && <p role="alert">{error} <button type="button" onClick={load}>تلاش مجدد</button></p>}
+      {!loading && !error && !entries.length && <p>هنوز محتوایی {admin ? "ثبت" : "منتشر"} نشده.</p>}
+      {admin && <p className="muted">منابع جدید ابتدا پیش‌نویس هستند؛ انتشار پس از بازبینی آموزشی و ثبت مبنای حق استفاده انجام می‌شود. منابع قدیمی نیازمند بازبینی مستقل هستند.</p>}
       {entries.map((r) => (
         <details key={r._id}>
           <summary>
             {r.kind} • {r.title} {r.date}
+            {admin && <small> • {r.hidden ? "بایگانی" : r.publicationState === "draft" ? "پیش‌نویس" : r.publicationState === "published" ? "منتشرشده" : "قدیمی · نیازمند بازبینی حقوق"}</small>}
           </summary>
           <p>{r.body}</p>
           {admin ? (
-            <button
-              onClick={async () => {
+            <>
+              {!r.hidden && r.publicationState === "draft" && (
+                <button type="button" onClick={async () => {
+                  fail("");
+                  try { setPreview(await api("admin/library/draft/" + r._id)); }
+                  catch (e) { fail((e as Error).message); }
+                }}>پیش‌نمایش و بازبینی پیش‌نویس</button>
+              )}
+              {!r.hidden && <button type="button" onClick={async () => {
                 try {
                   await api("admin/library/archive", { key: r._id });
+                  if (preview?._id === r._id) setPreview(undefined);
                   await load();
-                } catch (e) {
-                  fail(String(e));
-                }
-              }}
-            >
-              بایگانی
-            </button>
+                } catch (e) { fail((e as Error).message); }
+              }}>بایگانی</button>}
+            </>
           ) : (
             start &&
             r.kind === "آزمون" && (
@@ -140,6 +158,30 @@ export function Library({
           )}
         </details>
       ))}
+      {admin && preview && (
+        <section className="panel stack" aria-label="بازبینی پیش‌نویس">
+          <div className="row split"><h3>{preview.title}</h3><button type="button" onClick={() => setPreview(undefined)}>بستن</button></div>
+          <p>{preview.body}</p>
+          {preview.source && <small>{preview.source} • {preview.edition} • {preview.pages}</small>}
+          {preview.items?.map((q, i) => (
+            <details key={i}><summary>{fa(i + 1)}. {q.prompt}</summary><ol>{q.options.map((option, j) => <li key={j}>{option}</li>)}</ol><p>پاسخ: {fa(q.answer)} • {q.explanation}</p></details>
+          ))}
+          <Form label="تأیید و انتشار" key={preview._id} save={async (v) => {
+            await api("admin/library/publish", {
+              key: preview._id, rightsKind: v.rightsKind,
+              rightsReference: v.rightsReference, educationalReview: v.educationalReview,
+              confirmed: v.confirmed === "on",
+            });
+            setPreview(undefined);
+            await load();
+          }}>
+            <label>مبنای حق استفاده<select name="rightsKind" required><option value="">انتخاب کنید</option><option value="original">محتوای تألیفی و دارای حق انتشار</option><option value="written-permission">اجازه کتبی صاحب اثر</option></select></label>
+            <Field name="rightsReference" label="مرجع داخلی مدرک حق استفاده (بدون اطلاعات حساس)" />
+            <Field name="educationalReview" label="مرجع بازبینی آموزشی" />
+            <label className="row"><input type="checkbox" name="confirmed" required /> حق انتشار و صحت آموزشی را بررسی و تأیید کرده‌ام.</label>
+          </Form>
+        </section>
+      )}
     </details>
   );
 }

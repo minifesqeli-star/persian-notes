@@ -3,6 +3,7 @@ import { z } from "zod";
 import { access, ApiError, db, handle, line, oid, Req, text } from "./db";
 import { feature, level } from "./billing";
 import { score, sheet } from "../academic";
+import { approvedResourceFields, draftResourceFields, visibleResourceFilter } from "../resourcePublication";
 export const exams = Router(),
   library = Router();
 export async function examIndexes() {
@@ -37,9 +38,39 @@ library.post(
       throw new ApiError(400, "سؤالات آزمون را بررسی کن.");
     await db("resources").insertOne({
       ...entry,
+      ...draftResourceFields(),
       at: new Date(),
       createdBy: req.user!.id,
     });
+    res.json({ ok: true });
+  }),
+);
+library.get(
+  "/",
+  handle(async (_, res) => res.json(await db("resources").find({}, {
+    projection: { kind: 1, title: 1, body: 1, date: 1, publicationState: 1, hidden: 1, publishedAt: 1 },
+  }).sort({ at: -1 }).limit(150).toArray())),
+);
+library.get(
+  "/draft/:key",
+  handle(async (req, res) => {
+    const draft = await db("resources").findOne(
+      { _id: oid(req.params.key), publicationState: "draft", hidden: { $ne: true } },
+      { projection: { kind: 1, title: 1, body: 1, date: 1, items: 1, source: 1, edition: 1, pages: 1 } },
+    );
+    if (!draft) throw new ApiError(404, "پیش‌نویس در دسترس نیست.");
+    res.json(draft);
+  }),
+);
+library.post(
+  "/publish",
+  handle(async (req: Req, res) => {
+    const fields = approvedResourceFields(req.body, req.user!.id, new Date());
+    const result = await db("resources").updateOne(
+      { _id: oid(req.body.key), publicationState: "draft", hidden: { $ne: true } },
+      { $set: fields },
+    );
+    if (!result.matchedCount) throw new ApiError(409, "پیش‌نویس تغییر کرده یا بایگانی شده است.");
     res.json({ ok: true });
   }),
 );
@@ -57,8 +88,8 @@ export const catalog = handle(async (_, res) =>
   res.json(
     await db("resources")
       .find(
-        { hidden: { $ne: true } },
-        { projection: { items: 0, createdBy: 0 } },
+        visibleResourceFilter(),
+        { projection: { items: 0, createdBy: 0, rights: 0, educationalReview: 0, publishedBy: 0 } },
       )
       .sort({ at: -1 })
       .limit(150)
@@ -89,7 +120,7 @@ exams.get(
     const { student } = await access(req.user!.id, req.params.sid, "student");
     await feature(student, 3);
     const paper = await db("resources").findOne(
-      { _id: oid(req.params.paper), hidden: { $ne: true }, kind: "آزمون" },
+      { _id: oid(req.params.paper), ...visibleResourceFilter(), kind: "آزمون" },
       { projection: { "items.answer": 0, "items.explanation": 0 } },
     );
     if (!paper) throw new ApiError(404, "آزمون در دسترس نیست.");
@@ -108,7 +139,7 @@ exams.post(
     const paper = oid(req.body.paper);
     const test = await db("resources").findOne({
       _id: paper,
-      hidden: { $ne: true },
+      ...visibleResourceFilter(),
       kind: "آزمون",
     });
     if (!test) throw new ApiError(404, "آزمون در دسترس نیست.");
