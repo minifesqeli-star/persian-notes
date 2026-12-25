@@ -41,3 +41,36 @@ test("normalized replica-set fixture transaction rejects simultaneous last-slot 
   assert.equal(readServiceV2(snapshot.orders[0],now+30).entitled,true);
   assert.equal(snapshot.orders[0].activation?.endsAt,snapshot.capacity.holds[0].endsAt);
 });
+test("purchase stage service persists the sample checkout-to-assignment journey in a replica-set fixture",async(t)=>{
+  const {createPurchaseStageService}=await import("../api/purchaseStageService");
+  const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
+  const client=new MongoClient(mongo.getUri());
+  t.after(async()=>{ await client.close(); await mongo.stop(); });
+  await client.connect();
+  const repository=partitionFixtureRepository(client,"fixture-application-service");
+  await repository.seed(newPurchaseAggregate(createCapacityState("policy-stage",[{id:"coach-stage",eligible:true,approvedFields:["math"],approvedLimit:1}])));
+  const input=fixture("student-stage","order-stage"),quote=input.quote;
+  let clock=now,sequence=0, payment:undefined|{orderId:string;quoteId:string;amountToman:number;verificationId:string;verifiedAt:number},ready=false;
+  const stage=createPurchaseStageService({
+    repository,now:()=>clock,nextId:kind=>"fixture-"+kind+"-"+(++sequence),
+    async quoteFor(student,id){return student===quote.studentId&&id===quote.id?quote:undefined;},
+    async eligibilityFor(){return "fixture-eligibility";},
+    async profileFor(student){return ready?{studentId:student,revisionId:"fixture-study-profile",completedAt:clock}:undefined;},
+    async verifiedOutcomeFor(){return payment?{kind:"verified",evidence:payment}:undefined;},
+  });
+  const student=stage.student({role:"student",studentId:quote.studentId});
+  const pending=await student.begin({quoteId:quote.id,displayedAmountToman:quote.amountToman,termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,confirmed:true});
+  assert.equal(pending.journey?.state,"awaiting-payment");
+  const orderId=pending.order!.id;
+  clock+=10;payment={orderId,quoteId:quote.id,amountToman:quote.amountToman,verificationId:"fixture-paid-stage",verifiedAt:clock};
+  await stage.reconcileFixtureOutcome(orderId);
+  assert.equal((await student.read()).journey?.state,"profile-pending");
+  clock+=10;ready=true;
+  assert.equal((await student.completeProfile(orderId)).journey?.state,"advisor-pending");
+  clock+=10;
+  const active=await student.selectCoach(orderId,"coach-stage");
+  assert.equal(active.journey?.state,"active");
+  assert.equal(active.order!.endsAt!-active.order!.startsAt!,30*86400000);
+  const state=await repository.read();
+  assert.equal(state.orders[0].activation?.endsAt,state.capacity.holds[0].endsAt);
+});
