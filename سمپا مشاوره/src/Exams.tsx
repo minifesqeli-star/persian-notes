@@ -436,27 +436,28 @@ export function Exams({ ctx }: { ctx: Context }) {
             catch { setExternalStale(true); }
           }}
         >
-          <Field name="title" label="نام آزمون" />
+          <Field name="title" label="نام آزمون" placeholder="نام یا عنوان آزمون" />
           <div className="pair">
             <label>منبع آزمون
               <select name="source" defaultValue="نامشخص">
                 {EXAM_SOURCES.map(source=><option key={source}>{source}</option>)}
               </select>
             </label>
-            <Field name="examDate" label="تاریخ آزمون (در صورت اطلاع)" type="date" optional />
+            <Field name="examDate" label="تاریخ میلادی (اختیاری)" type="date" optional />
           </div>
           <div className="pair">
             <Field
               type="number"
               optional
               label="تراز اعلام‌شده"
+              placeholder="مثلاً ۵۸۰۰"
               name="scaled"
             />
-            <Field type="number" optional label="رتبه" name="rank" />
+            <Field type="number" optional label="رتبه" name="rank" placeholder="مثلاً ۱۲۰" />
           </div>
           <div className="pair">
-            <Field name="subject" label="درس" />
-            <Field name="topic" label="مبحث" />
+            <Field name="subject" label="درس" placeholder="نام درس" />
+            <Field name="topic" label="مبحث" placeholder="عنوان مبحث" />
           </div>
           <label>
             سطح اعلام‌شده برای مجموعه
@@ -466,7 +467,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           </label>
           <label>گزینه‌های انتخابی (صفر برای نزده)<input name="answers" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۰۴…" maxLength={400} required value={externalAnswers} onChange={e=>setExternalAnswers(e.target.value)} /></label>
           <label>کلید صحیح (۱ تا ۴)<input name="key" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴…" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
-          {externalPreview ? <div className="panel stack" role="status">
+          {externalPreview ? <div className="panel stack examExternalPreview" role="status">
             <b>{fa(externalPreview.total)} سؤال · {fa(externalPreview.correct)} درست · {fa(externalPreview.wrong)} غلط · {fa(externalPreview.blank)} نزده</b>
             <small>درصد خام با نمره منفی یک‌سوم: {fa(externalPreview.percent)}٪ (در کارنامه تا یک رقم اعشار گرد می‌شود)</small>
           </div> : externalError && <p role="status">{externalError}</p>}

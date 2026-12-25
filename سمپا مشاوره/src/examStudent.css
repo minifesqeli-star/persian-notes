@@ -90,3 +90,13 @@
   .studentExamTools > details > summary {font-size:.91rem;}
 }
 .examsPage--student .pageIntro p:empty {display:none;}
+.desk .studentExamWorkspace .studentExamTools :is(input:not([type=file]):not([type=checkbox]),textarea,select) {
+  background:var(--card);border:1px solid var(--line);border-radius:13px;
+  box-shadow:none;min-height:46px;color:var(--ink);
+}
+.desk .studentExamWorkspace .studentExamTools :is(input[type=number],input[type=date]) {direction:ltr;text-align:right;}
+.desk .studentExamWorkspace .studentExamTools :is(input,textarea,select):focus {outline:2px solid var(--accent);outline-offset:2px;}
+.desk .studentExamWorkspace .examExternalPreview {padding:12px;box-shadow:none;background:var(--soft);border:0;border-radius:11px;}
+@media (hover:hover) and (pointer:fine) {
+  .desk .studentExamWorkspace .studentExamTools :is(input:not([type=file]):not([type=checkbox]),textarea,select):hover:not(:focus) {border-color:var(--accent);}
+}

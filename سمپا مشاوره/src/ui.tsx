@@ -234,6 +234,7 @@ export function Field({
   value = "",
   optional = false,
   max = 140,
+  placeholder,
 }: {
   name: string;
   label: string;
@@ -241,6 +242,7 @@ export function Field({
   value?: string | number;
   optional?: boolean;
   max?: number;
+  placeholder?: string;
 }) {
   return (
     <label>
@@ -248,6 +250,7 @@ export function Field({
       {type === "area" ? (
         <textarea
           name={name}
+          placeholder={placeholder}
           defaultValue={value}
           maxLength={2000}
           required={!optional}
@@ -255,6 +258,7 @@ export function Field({
       ) : (
         <input
           name={name}
+          placeholder={placeholder}
           defaultValue={value}
           type={type}
           required={!optional}
