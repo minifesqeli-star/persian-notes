@@ -12,6 +12,7 @@ import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
 import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
+import { examReviewDraft } from "../examReviewDraft";
 import { PLAN_NAMES } from "../planIdentity";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
 type Resource = {
@@ -194,11 +195,19 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
-function ExamEvidencePanel({ result }: { result: Result }) {
+export function ExamEvidencePanel({ results,coach=false }: { results: Result[];coach?:boolean }) {
+  const [picked,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
+  const result=results.find(r=>r._id===picked)||results[0];
+  if(!result)return null;
   const evidence = analyzeExamEvidence(result);
+  const review=examReviewDraft(result);
   return (
     <details className="panel stack">
-      <summary>تحلیل شواهد آخرین آزمون • {result.title}</summary>
+      <summary>تحلیل شواهد آزمون • {result.title}</summary>
+      <label>انتخاب کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+        {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
+      </select></label>
+      <small>تحلیل فقط برای کارنامه انتخاب‌شده است؛ درصد آزمون‌های متفاوت مستقیماً قابل مقایسه نیست.</small>
       {evidence.status === "unavailable" ? (
         <p role="status">جزئیات پاسخ‌ها موجود نیست یا با نمره ثبت‌شده سازگار نیست. پیش از تحلیل، اطلاعات کارنامه بررسی شود.</p>
       ) : (
@@ -208,8 +217,9 @@ function ExamEvidencePanel({ result }: { result: Result }) {
           {evidence.subjects.map((row) => (
             <p key={row.subject}><b>{row.subject}</b> • {fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده • {fa(netPercent(row)!)}٪</p>
           ))}
-          <h4>مباحث قابل بررسی</h4>
-          {evidence.topics.map((row) => (
+          <div className="row split"><h4>مباحث قابل بررسی</h4><label>نمایش مباحث<select value={focus} onChange={event=>filter(event.target.value as "all"|"review")}><option value="all">همه مباحث</option><option value="review">غلط یا نزده</option></select></label></div>
+          {focus==="review"&&review.status==="ready"&&!review.actions.length&&<p role="status">غلط یا نزده‌ای در شواهد این کارنامه ثبت نشده است.</p>}
+          {evidence.topics.filter(row=>focus==="all"||row.wrong+row.blank>0).map((row) => (
             <section className="panel stack" key={JSON.stringify([row.subject, row.topic])}>
               <b>{row.subject} · {row.topic}</b>
               <small>{fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده{row.sampleSmall ? " · نمونه کم" : ""}</small>
@@ -217,6 +227,14 @@ function ExamEvidencePanel({ result }: { result: Result }) {
               <p>{evidenceSuggestion[row.suggestion]}</p>
             </section>
           ))}
+          {coach&&review.status==="ready"&&review.actions.length>0&&<details className="panel stack">
+            <summary>چک‌لیست بازبینی مشاور · فقط بر اساس شواهد همین کارنامه</summary>
+            <p>این چک‌لیست علت خطا را حدس نمی‌زند و به برنامه اضافه یا منتشر نمی‌شود؛ تصمیم و زمان تمرین با مشاور است.</p>
+            {review.actions.map(row=><div key={JSON.stringify([row.subject,row.topic])}>
+              <b>{row.subject} · {row.topic}</b><p>{evidenceSuggestion[row.kind]}</p>
+              <small>شماره سؤال‌های مبحث: {row.questionNumbers.map(fa).join("، ")} · {fa(row.wrong)} غلط و {fa(row.blank)} نزده</small>
+            </div>)}
+          </details>}
           <small>انتخاب تمرین و تصمیم نهایی درباره برنامه بر عهده مشاور است.</small>
         </>
       )}
@@ -498,7 +516,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           </div>
         ))}
       </details>
-      {!!data.results.length && <ExamEvidencePanel result={data.results[0]} />}
+      {!!data.results.length && <ExamEvidencePanel key={s.student} results={data.results} coach={coach} />}
       {!!data.results.length && (
         <div className="panel stack">
           <h3>آزمون‌ها • جدیدترین ابتدا</h3>
