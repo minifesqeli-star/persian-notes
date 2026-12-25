@@ -27,5 +27,7 @@ test("compact metadata still retains publisher, unknown authors, reviewer and in
   assert.match(collapsed.contents,/<details[^>]*>/);
   assert.doesNotMatch(collapsed.contents,/<details[^>]*\sopen(?:\s|>)/);
   assert.match(collapsed.contents,/<summary>فهرست مطالب<\/summary>/);
-  assert.match(legalVersionNotice("privacy"),/نسخهٔ حقوقی نهایی تأیید نشده است/);
+  assert.match(legalVersionNotice("privacy"),/نحوهٔ فعلی استفاده از اطلاعات/);
+  assert.doesNotMatch(legalVersionNotice("privacy"),/پیش‌نویس|تأیید نشده|تصویب حقوقی/);
+  assert.match(legalVersionNotice("terms"),/تأیید نشده/);
 });

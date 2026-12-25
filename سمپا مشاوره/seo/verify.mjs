@@ -23,7 +23,7 @@ function tags(html, kind) {
   return [...html.matchAll(new RegExp(`<${kind}\\b[^>]*>`, "gi"))].map(([tag]) => attributes(tag));
 }
 
-export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
+export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePrivacyNotice = false } = {}) {
   const root = resolve(dir);
   const names = (await readdir(root)).filter((name) => name.endsWith(".html")).sort();
   const sitemap = await readFile(resolve(root, "sitemap.xml"), "utf8");
@@ -114,6 +114,18 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT) {
       jsonLdCount++;
     }
     assert(jsonLdCount >= 1, `Missing JSON-LD: ${name}`);
+  }
+  // The public privacy notice describes current processing, not a draft launch
+  // gate. The separate terms notice and backend release policy remain intact.
+  if (requirePrivacyNotice) {
+  const privacy = pageHtml.get("privacy.html");
+  assert(privacy, "Missing public privacy notice");
+  assert(privacy.includes("<h1>حریم خصوصی و امنیت</h1>"), "Missing privacy heading");
+  assert.doesNotMatch(privacy, /privacy-2026-12-25-draft|نسخهٔ حقوقی نهایی تأیید نشده است/);
+  for (const label of ["نگهداری اطلاعات", "اصلاح و حذف اطلاعات", "دانش‌آموزان زیر سن قانونی", "مدل بیرونی به‌صورت پیش‌فرض فعال نیست"])
+    assert(privacy.includes(label), "Missing privacy notice section: " + label);
+  assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
+  assert(pageHtml.get("index.html")?.includes("شروع مشاوره و هزینه‌ها"), "Current signup and payment FAQ missing");
   }
   // Crawl links inside generated public HTML, not the live site. This enforces
   // a reachable public page graph and catches broken page/fragment links.
