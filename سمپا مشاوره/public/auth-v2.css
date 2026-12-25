@@ -1079,3 +1079,5 @@ html.av-active #root {
     transition-duration: 0.01ms !important;
   }
 }
+
+.av-control input[dir="ltr"] { direction: ltr; text-align: left; }
