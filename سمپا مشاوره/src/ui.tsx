@@ -1,4 +1,4 @@
-import { useEffect, useRef, ReactNode, FormEvent, useState } from "react";
+import { useEffect, useRef, useId, ReactNode, FormEvent, useState } from "react";
 import { CloseIcon, SunIcon, MoonIcon } from "@solar-icons/react/bold-duotone";
 export const fa = (n: number) => n.toLocaleString("fa-IR");
 export const digits = (s: string) =>
@@ -129,6 +129,7 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const el = ref.current!;
     const trigger = document.activeElement;
@@ -142,16 +143,17 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
-      aria-label={title}
+      onCancel={(event) => { event.preventDefault(); close(); }}
+      aria-modal="true"
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
     >
       <section className="stack">
         <div className="row split modalTitle">
-          <h2>{title}</h2>
-          <button className="icon" onClick={close} aria-label="بستن">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="icon" onClick={close} aria-label="بستن">
             <CloseIcon />
           </button>
         </div>

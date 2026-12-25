@@ -29,50 +29,20 @@ export function CheckoutModal({
   onContinue,
 }: CheckoutModalProps) {
   const [tier, setTier] = useState<OfferTier>(initialTier);
-  const sheet = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-
-  useEffect(() => {
-    close.current = onClose;
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const previous = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    const dialog = sheet.current;
-    document.body.style.overflow = "hidden";
-    dialog?.querySelector<HTMLElement>(".sp-co-close")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close.current();
-        return;
-      }
-      if (e.key !== "Tab" || !dialog) return;
-      const focusable = Array.from(
-        dialog.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), a[href], [tabindex="0"]',
-        ),
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-      if (!dialog.contains(document.activeElement)) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>(".sp-co-close")?.focus({ preventScroll: true });
     return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      if (dialog.open) dialog.close();
+      if (previous instanceof HTMLElement && previous.isConnected &&
+          !document.querySelector("dialog:modal") &&
+          (document.activeElement === document.body || dialog.contains(document.activeElement))) {
+        previous.focus({ preventScroll: true });
+      }
     };
   }, []);
 
@@ -83,9 +53,14 @@ export function CheckoutModal({
   };
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="sp-co-backdrop"
-      role="dialog"
+      aria-label="بررسی طرح"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       aria-modal="true"
       aria-labelledby="sp-co-title"
       aria-describedby="sp-co-note"
@@ -93,7 +68,7 @@ export function CheckoutModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="sp-co-sheet sp-co-review" ref={sheet}>
+      <div className="sp-co-sheet sp-co-review">
         <div className="sp-co-head">
           <div>
             <small className="sp-co-kicker">
@@ -198,6 +173,6 @@ export function CheckoutModal({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
