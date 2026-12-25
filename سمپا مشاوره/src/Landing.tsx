@@ -39,7 +39,7 @@ import AuthPage from "./AuthPage";
 import { useDisclosure } from "./Navigation";
 import { posts, faqs, paths, plans } from "./publicContent";
 import { CheckoutModal } from "./CheckoutModal";
-import { readPublicCoaches } from "../publicCoach";
+import { readPublicCoaches, type PublicCoach } from "../publicCoach";
 import {
   beginPublicOffers,
   failPublicOffers,
@@ -234,7 +234,7 @@ export function Landing() {
   const [tab, setTab] = useState<ShowcaseTab>("week");
   const [showcaseWeek, setShowcaseWeek] = useState<0 | 1>(0);
   const [auth, setAuth] = useState<AuthMode>(() => authFromHash());
-  const [coaches, list] = useState<{ uid: string; name: string; bio: string }[]>([]);
+  const [coaches, list] = useState<PublicCoach[]>([]);
   const [unavailable, fail] = useState(false);
   const [checkoutTier, setCheckoutTier] = useState<"base" | "smart" | "all" | null>(null);
   const disclosure = useDisclosure(menu, () => toggle(false));
@@ -1383,7 +1383,7 @@ export function Landing() {
                   : unavailable
                     ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
                     : coaches.length
-                      ? "در فرم درخواست می‌توانی مشاور مورد نظرت را مشخص کنی."
+                      ? "مشاور مورد نظرت را به‌عنوان ترجیح مشخص کن؛ معرفی در فهرست به معنی رزرو ظرفیت یا تخصیص قطعی نیست."
                       : "در حال حاضر فهرست مشاور فعالی دریافت نشده است."}
               </p>
             </div>
@@ -1415,7 +1415,14 @@ export function Landing() {
                   <article key={c.uid} className="sp-coach">
                     <div className="sp-coach-avatar">{c.name.slice(0, 1).toUpperCase()}</div>
                     <h3 dir="auto">{c.name}</h3>
-                    <p>{c.bio}</p>
+                    <p>{c.bio || "معرفی تکمیلی هنوز ثبت نشده است."}</p>
+                    {c.profile && <div className="sp-coach-details">
+                      <small>{c.profile.fields.join("، ")}</small>
+                      {c.profile.education && <small>{c.profile.education}</small>}
+                      {c.profile.rank && <small>رتبه {fa(c.profile.rank)} · {c.profile.rankContext}</small>}
+                      {c.profile.followUp && <small>{c.profile.followUp}</small>}
+                      <small>اطلاعات بازبینی‌شده توسط مدیریت</small>
+                    </div>}
                     <button
                       type="button"
                       className="sp-btn sp-btn-secondary sp-btn-sm"
@@ -1426,7 +1433,7 @@ export function Landing() {
                         go();
                       }}
                     >
-                      درخواست با این مشاور
+                      ثبت ترجیح مشاور
                       <ArrowLeftIcon />
                     </button>
                   </article>

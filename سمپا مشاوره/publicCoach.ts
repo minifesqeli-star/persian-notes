@@ -1,7 +1,9 @@
+import { readApprovedCoachProfile, type ApprovedCoachProfile } from "./coachPublicProfile";
 export type PublicCoach = {
   uid: string;
   name: string;
   bio: string;
+  profile?: ApprovedCoachProfile;
 };
 
 // The coach's displayed name is public, but login identifiers are not.
@@ -13,7 +15,7 @@ export function readPublicCoaches(raw: unknown): PublicCoach[] {
   const seen = new Set<string>();
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
-    const { uid, name, bio } = item as Record<string, unknown>;
+    const { uid, name, bio, publicProfile, profile } = item as Record<string, unknown>;
     if (
       typeof uid !== "string" ||
       !/^[0-9a-f]{24}$/.test(uid) ||
@@ -23,7 +25,8 @@ export function readPublicCoaches(raw: unknown): PublicCoach[] {
       name.includes("@")
     ) continue;
     seen.add(uid);
-    result.push({ uid, name: name.trim(), bio: typeof bio === "string" ? bio : "" });
+    const reviewed=readApprovedCoachProfile(publicProfile??profile);
+    result.push({ uid, name: name.trim(), bio: typeof bio === "string" ? bio : "", ...(reviewed?{profile:reviewed}:{}) });
   }
   return result;
 }

@@ -1,7 +1,10 @@
 import { Plan } from "../plan";
 import type { CoachServiceState } from "../coachServiceState";
+import type { CoachProfileDraft, ApprovedCoachProfile } from "../coachPublicProfile";
 export type Coach = {
   publicEligible?: boolean;
+  publicProfileDraft?: CoachProfileDraft;
+  publicProfile?: ApprovedCoachProfile;
   limited?: boolean;
   commission?: number | null;
   uid: string;
