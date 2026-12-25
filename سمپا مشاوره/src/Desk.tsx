@@ -46,6 +46,10 @@ import { MobileNav } from "./MobileNav";
 import { Alerts, usePulse } from "./Insights";
 import { Exams } from "./Exams";
 import { Finance } from "./Finance";
+import {PurchaseFirstFinance} from "./PurchaseFirstFinance";
+import {PurchaseFirstJourney,EligibleCoachChoice} from "./PurchaseJourney";
+import {readPurchaseMode} from "./purchaseFirstState";
+import "./purchaseFirst.css";
 import { lazy, Suspense, useEffect, useState, useRef, Fragment } from "react";
 import {
   CalendarIcon,
@@ -67,7 +71,7 @@ const CoachFinance = lazy(() =>
   })),
 );
 type Identity = { id: string; name: string; role: string };
-type Overview = { economy?: boolean; coach: Coach | null; cases: Student[] };
+type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -88,6 +92,7 @@ export default function Desk() {
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
+  const currentPage=useRef(page);currentPage.current=page;
   // Older history entries and report notifications open the reports tab of Home.
   function navigate(destination: string) {
     if (destination === "خانه" && page === destination)
@@ -129,6 +134,7 @@ export default function Desk() {
     return () => cancelAnimationFrame(id);
   }, [user?.id, page, sid, homeVisit]);
   const load = async () => {
+    const pageAtStart=currentPage.current;
     const { user } = await api("auth/me");
     login(user);
     const overview: Overview = await api("desk");
@@ -140,8 +146,12 @@ export default function Desk() {
       planRequest:!info&&query.has("plan"),
       offerSelected:!info&&!!sessionStorage.getItem("sampa.selectedOffer"),
     });
-    select(destination.sid);
-    go(destination.page);
+    const mode=readPurchaseMode(overview.purchaseV2);
+    if(!overview.coach&&user.role!=="admin"&&mode?.mode==="v2"&&mode.view?.state!=="active"){
+      if(!info&&(query.has("payment")||sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
+      else if(destination.page!=="امور مالی")destination.page="پرونده";
+    }
+    if(!info||currentPage.current===pageAtStart){select(destination.sid);go(destination.page);}
     if (!info) history.replaceState({desk:user.id,...destination,
       ...(destination.page==="مدیریت" ? {section:normalizeAdminSection(requested?.section)} : {}),
     },"","/#/panel");
@@ -194,6 +204,12 @@ export default function Desk() {
     );
   const coach = !!info.coach,
     s = selectDeskCase(info.cases,coach,sid);
+  const purchaseMode=(!coach&&user.role!=="admin")?readPurchaseMode(info.purchaseV2):undefined;
+  const declaredV2=!coach&&user.role!=="admin"&&info.purchaseV2!==undefined;
+  const v2= purchaseMode?.mode==="v2"?purchaseMode:undefined;
+  const v2Invalid=declaredV2&&!purchaseMode;
+  const v2ServiceActive=v2?.view?.state==="active"&&!!s?.coach&&!s.closed;
+  const serviceNav=(!v2&&!v2Invalid)||v2ServiceActive;
   if (user.role === "admin" && page === "مدیریت")
     return (
       <div className="wrap desk adminDesk">
@@ -224,8 +240,8 @@ export default function Desk() {
       </div>
     );
   const items = [
-    ...(s ? [["خانه", coach ? UserRoundedIcon : HomeSmileIcon]] : []),
-    ...(s && s.coach && !s.closed
+    ...(s&&serviceNav ? [["خانه", coach ? UserRoundedIcon : HomeSmileIcon]] : []),
+    ...(s && s.coach && !s.closed&&serviceNav
       ? [
           ["برنامه", CalendarIcon],
           ["گفت‌وگو", ChatSquareIcon],
@@ -333,7 +349,7 @@ export default function Desk() {
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
           )}
           {error && <p role="alert">{error}</p>}
-          {page === "امور مالی" ? (
+          {v2Invalid ? <Feedback title="وضعیت خرید قابل تأیید نیست" body="برای بررسی دوباره تلاش کن." onClick={()=>load().catch(e=>fail(e.message))}/> : page === "امور مالی" ? (
             coach || info.economy ? (
               <Suspense
                 fallback={<p role="status">در حال دریافت امور مالی…</p>}
@@ -345,7 +361,7 @@ export default function Desk() {
                 />
               </Suspense>
             ) : (
-              <Finance />
+              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:<Finance />
             )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
@@ -360,9 +376,14 @@ export default function Desk() {
               pick={pick}
               load={load}
             />
+          ) : v2&&!v2ServiceActive ? (
+            v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>:
+            v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();if(currentPage.current==="پرونده")go("خانه");}}/>:
+            v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<PurchaseFirstJourney mode={v2} go={go} refresh={load}/>
           ) : page === "پرونده" || !s ? (
             <Profile
               s={s}
+              purchaseField={v2ServiceActive?v2?.view?.field:undefined}
               saved={async () => {
                 await load();
                 go("خانه");

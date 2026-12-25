@@ -1,5 +1,8 @@
-import { LockKeyholeIcon, CheckCircleIcon } from "@solar-icons/react/bold-duotone";
-import { fa } from "./ui";
+import { LockKeyholeIcon, CheckCircleIcon, WalletIcon, UserRoundedIcon, CalendarDateIcon, UsersGroupRoundedIcon } from "@solar-icons/react/bold-duotone";
+import { api, fa } from "./ui";
+import {useEffect,useRef,useState} from "react";
+import {fieldNames,readPurchaseMode,type PurchaseMode,type PurchaseView} from "./purchaseFirstState";
+import {readPublicCoaches,publicCoachProfileHref,type PublicCoach} from "../publicCoach";
 import { journeySteps, type JourneyAction, purchaseJourney } from "../purchaseJourney";
 
 type View = ReturnType<typeof purchaseJourney>;
@@ -29,4 +32,50 @@ export function PurchaseJourney({ view, onAction }: { view: View; onAction: (act
       <a href="/about.html#direct-support">راهنمای پشتیبانی</a>
     </section>
   );
+}
+
+const stageLabels=["خرید اشتراک","پروندهٔ تحصیلی","انتخاب مشاور","شروع دوره"] as const;
+function stepFor(state:PurchaseView["state"]){return state==="active"?3:state==="advisor-pending"?2:state==="profile-pending"?1:0;}
+export function PurchaseFirstJourney({mode,go,refresh}:{mode:PurchaseMode;go:(page:string)=>void;refresh:()=>Promise<void>}){
+ const state=mode.view?.state||"conflict",step=stepFor(state);
+ const [error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const retry=async()=>{setBusy(true);setError("");try{await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
+ const text=state==="conflict"?["وضعیت خرید نیاز به بررسی دارد","هنوز نمی‌توان پرونده یا دوره را فعال کرد.","بررسی وضعیت"]:
+ state==="awaiting-payment"?["پرداخت در انتظار تأیید","پس از تأیید پرداخت، پرونده باز می‌شود.","بررسی وضعیت پرداخت"]:
+ state==="profile-pending"?["پرداخت تأیید شد","فرم تحصیلی را کامل کن. دوره هنوز آغاز نشده.","تکمیل پرونده"]:
+ state==="advisor-pending"?["پرونده آماده است","مشاور دارای ظرفیت رشته‌ات را انتخاب کن.","انتخاب مشاور"]:
+ state==="refund-pending"?["استرداد در حال بررسی","تکمیل پرونده یا سفارش جدید فعلاً ممکن نیست.","پیگیری وضعیت"]:
+ state==="active"?["مشاوره فعال است","دوره از تخصیص معتبر مشاور آغاز شده است.","ورود به پنل"]:
+ state==="expired"?["دوره پایان یافته است","برای شروع دورهٔ تازه طرح تمدید را بررسی کن.","مشاهده طرح‌ها"]:
+ state==="refunded"?["استرداد تأیید شد","این سفارش دورهٔ فعال ندارد.","مشاهده طرح‌ها"]:
+ state==="failed"||state==="cancelled"?["پرداخت نهایی نشد","خدمت هنوز آغاز نشده است.","مشاهده طرح‌ها"]:
+ ["حسابت آماده است","برای باز شدن پروندهٔ تحصیلی، ابتدا اشتراک را خریداری کن.","خرید اشتراک"];
+ const icons=[WalletIcon,UserRoundedIcon,UsersGroupRoundedIcon,CalendarDateIcon];
+ return <section className="panel stack profileForm purchaseFirstJourney" aria-labelledby="purchase-first-heading">
+ <header className="purchaseJourneyHeader"><span className="symbol">{step===0?<LockKeyholeIcon/>:step===1?<UserRoundedIcon/>:step===2?<UsersGroupRoundedIcon/>:<CheckCircleIcon/>}</span><div><h2 id="purchase-first-heading">{text[0]}</h2><p role="status">{text[1]}</p></div></header>
+ <ol className="purchaseSteps" aria-label="مراحل شروع مشاوره">{stageLabels.map((label,i)=>{const Icon=icons[i];return <li key={label} data-stage={i<step?"done":i===step?"current":"locked"} aria-current={i===step?"step":undefined}><span className="purchaseStepIcon">{i<step?<CheckCircleIcon aria-hidden="true"/>:i>step?<LockKeyholeIcon aria-hidden="true"/>:<Icon aria-hidden="true"/>}</span><span>{label}</span></li>;})}</ol>
+ {step===0&&state!=="conflict"&&<div className="purchaseLockedProfile" aria-label="پرونده تحصیلی قفل است"><div aria-hidden="true" className="purchaseGhostForm"><i/><i/><i/><i/></div><div className="purchaseLock"><LockKeyholeIcon aria-hidden="true"/><b>پروندهٔ تحصیلی قفل است</b><small>بعد از تأیید خرید باز می‌شود</small></div></div>}
+ {error&&<p role="alert">{error}</p>}
+ <button type="button" className="primary" disabled={busy} onClick={()=>state==="conflict"?void retry():state==="refund-pending"?go("امور مالی"):state==="profile-pending"||state==="advisor-pending"?go("پرونده"):state==="active"?go("خانه"):go("امور مالی")}>{busy?"در حال بررسی…":text[2]}</button>
+ <a className="purchaseSupport" href="/about.html#direct-support">راهنمای پشتیبانی</a>
+ </section>;
+}
+
+export function EligibleCoachChoice({mode,refresh}:{mode:PurchaseMode;refresh:()=>Promise<void>}){
+ const view=mode.view;
+ const [rows,setRows]=useState<PublicCoach[]>(),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[selected,setSelected]=useState(""),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[saved,setSaved]=useState(false);
+ const flight=useRef(false);
+ useEffect(()=>{if(!view?.orderId||view.state!=="advisor-pending")return;let active=true;const controller=new AbortController();setRows(undefined);setSelected("");setConfirmed(false);setError("");api("purchase-v2/coaches",undefined,controller.signal).then(r=>{if(active)setRows(readPublicCoaches(r.coaches));}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;controller.abort();};},[view?.orderId,view?.state,attempt]);
+ if(!view?.orderId||view.state!=="advisor-pending")return null;
+ const choose=async()=>{if(flight.current||!confirmed||!rows?.some(r=>r.uid===selected)||saved)return;flight.current=true;setBusy(true);setError("");try{const v=readPurchaseMode(await api("purchase-v2/coach/select",{orderId:view.orderId,coachId:selected,startServiceConfirmed:true}));if(v?.view?.state!=="active")throw Error("تخصیص مشاور هنوز تأیید نشده است.");setSaved(true);await refresh();}catch(e){setError((e as Error).message);}finally{flight.current=false;setBusy(false);}};
+ return <section className="panel stack profileForm purchaseCoachChoice" aria-label="انتخاب مشاور پس از خرید"><div className="pageIntro profileIntro"><span className="symbol"><UsersGroupRoundedIcon aria-hidden="true"/></span><h2>مشاورت را انتخاب کن</h2></div>
+ <p>رشته: {view.field&&fieldNames[view.field]} · دورهٔ ۳۰روزه هنوز شروع نشده است.</p>
+ {!rows&&!error&&<p role="status">در حال بررسی ظرفیت مشاوران…</p>}
+ {rows?.length===0&&<div className="purchaseNoCoach" role="status"><b>فعلاً مشاور دارای ظرفیت نیست.</b><p>سفارش محفوظ است؛ می‌توانی ظرفیت را دوباره بررسی کنی یا از بخش مالی درخواست انصراف بدهی.</p></div>}
+ {rows&&rows.length>0&&<div className="purchaseCoachList" role="group" aria-label="مشاوران مجاز دارای ظرفیت">{rows.map(c=><article key={c.uid} data-selected={selected===c.uid}><span className="purchaseCoachAvatar">{c.profile?.photoPath?<img src={c.profile.photoPath} alt="" loading="lazy"/>:c.name.slice(0,1)}</span><div><b>{c.name}</b>{c.profile?.education&&<small>{c.profile.education}</small>}{publicCoachProfileHref(c)&&<a href={publicCoachProfileHref(c)} target="_blank" rel="noopener">معرفی کامل</a>}</div><button type="button" disabled={busy||saved} aria-pressed={selected===c.uid} onClick={()=>{setSelected(c.uid);setConfirmed(false);setError("");}}>{selected===c.uid?"انتخاب شد":"انتخاب"}</button></article>)}</div>}
+ {selected&&<label className="profileConsent"><input type="checkbox" checked={confirmed} disabled={busy||saved} onChange={e=>setConfirmed(e.target.checked)}/><span>مشاور انتخابی و آغاز خدمت ۳۰روزه از تخصیص معتبر را تأیید می‌کنم.</span></label>}
+ {error&&<p role="alert">{error}</p>}
+ {rows&&rows.length>0&&<button type="button" className="primary" disabled={!confirmed||!selected||busy||saved} onClick={choose}>{busy?"در حال بررسی ظرفیت…":"تأیید انتخاب و آغاز دوره"}</button>}
+ <button type="button" disabled={busy} onClick={()=>saved?void refresh().catch(e=>setError(e.message)):setAttempt(n=>n+1)}>{saved?"به‌روزرسانی پنل":"بررسی دوبارهٔ ظرفیت"}</button>
+ <a href="/about.html#direct-support">راهنمای پشتیبانی</a></section>;
 }
