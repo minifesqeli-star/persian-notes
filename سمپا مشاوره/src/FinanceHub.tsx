@@ -417,10 +417,16 @@ export function FinanceHub({
             failed={!!error}
             busy={busy || (economy && !d)}
             settle={() => change(settlements)}
+            coachSummary={!!coach}
           />
-          {d?.scm?.distribution && (
-            <CoinDonut d={d} admin={!!admin} busy={busy} load={load} />
-          )}
+          {d?.scm?.distribution ? (
+            <CoinDonut d={d} admin={!!admin} busy={busy} load={load} coachSummary={!!coach} />
+          ) : coach && d?.scm?.v ? (
+            <section className="finFold scmBlock scmCoachExpanded" aria-label="سهم استخراج اعضا">
+              <h3>سهم استخراج اعضا</h3>
+              <p role="status" className="scmShareEmpty">هنوز دادهٔ سهم اعضا ثبت نشده است.</p>
+            </section>
+          ) : null}
           <details
             className="finFold finIncome"
             open={!economy || (!!d && !d.scm?.v)}

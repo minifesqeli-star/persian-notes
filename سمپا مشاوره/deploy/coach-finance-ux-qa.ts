@@ -5,6 +5,7 @@ import { resolve, relative, extname, sep } from "node:path";
 import { createRequire } from "node:module";
 import type { Order } from "../src/adminData";
 import type { Student } from "../src/types";
+import { describeDistribution } from "../economy/distribution";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = resolve(process.argv[2] || "dist"),
   out = resolve(process.env.COACH_FIN_QA_OUT || "build/coach-finance-qa");
@@ -94,6 +95,41 @@ const economy = {
   marketRevision: 1,
   marketAsOf: now,
 };
+// Synthetic verified rate snapshots and role-aware distribution projection.
+// No private rows are supplied to coach: derive the same safe projection as the API.
+const quote = (value: number) => ({ numerator: String(value), denominator: "1" });
+const ago = (days: number) => new Date(Date.parse(now) - days * 86400000).toISOString();
+const history = [
+  { at: ago(1), price: quote(200) },
+  { at: ago(15), price: quote(160) },
+  { at: ago(28), price: quote(100) },
+];
+const aggregate = describeDistribution(new Map([
+  [coach, 2500000n], ["fixture-other-a", 5000000n], ["fixture-other-b", 2500000n],
+]), coach, false);
+const anonymized = describeDistribution(new Map([
+  [coach, 2500000n], ["fixture-other-a", 5000000n],
+]), coach, false);
+const zero = describeDistribution(new Map([
+  [coach, 0n], ["fixture-other-a", 0n],
+]), coach, false);
+assert.equal(anonymized.total, null);
+assert.equal(aggregate.rows, undefined);
+function snapshot(mode: string) {
+  const share = mode === "priced" ? aggregate : mode === "rank" ? anonymized : mode === "zero" ? zero : undefined;
+  return {
+    ...economy,
+    // Names may be available to other parts of the application; the chart must not reveal them.
+    people: [{ _id: "fixture-other-a", name: "نام خصوصی نمونه الف" }, { _id: "fixture-other-b", name: "نام خصوصی نمونه ب" }],
+    scm: {
+      ...economy.scm,
+      wallet: mode === "zero" ? { ...economy.scm.wallet, active: "0" } : economy.scm.wallet,
+      price: ["priced", "rank", "nohistory"].includes(mode) ? quote(200) : undefined,
+      prices: ["priced", "rank"].includes(mode) ? history : [],
+      distribution: share ? { all: share, period: share } : undefined,
+    },
+  };
+}
 const browser = await chromium.launch(),
   results: unknown[] = [];
 try {
@@ -103,7 +139,8 @@ try {
     ["phone", 390, 844],
     ["compact", 320, 720],
   ] as const) {
-    for (const mode of ["cash", "wallet", "empty"] as const) {
+    for (const mode of ["cash", "wallet", "empty", "priced", "rank", "nohistory", "zero"] as const) {
+      const chartOnly = mode === "priced" || mode === "rank" || mode === "nohistory" || mode === "zero";
       const context = await browser.newContext({
         viewport: { width, height },
         reducedMotion: "reduce",
@@ -145,12 +182,12 @@ try {
                   active: true,
                   email: "fixture@example.invalid",
                 },
-                economy: mode === "wallet",
+                economy: mode === "wallet" || chartOnly,
                 cases: students,
               });
             if (u.pathname === "/api/billing/earnings")
               return json({ orders: mode === "empty" ? [] : orders });
-            if (u.pathname === "/api/economy") return json(economy);
+            if (u.pathname === "/api/economy") return json(chartOnly ? snapshot(mode) : economy);
             if (u.pathname === "/api/economy/market/watch")
               return json({ revision: 1, asOf: now });
             if (u.pathname.includes("pulse")) return json([]);
@@ -222,7 +259,7 @@ try {
             animations: "disabled",
           });
         };
-        if (mode === "wallet") await hub.locator(".scmMarket").waitFor();
+        if (mode === "wallet" || chartOnly) await hub.locator(".scmMarket").waitFor();
         await shot("overview");
         if (check) {
           assert.equal(await hub.getAttribute("data-view"), "coach");
@@ -243,6 +280,65 @@ try {
               ),
             "none",
           );
+        }
+        if (chartOnly) {
+          if (check) {
+            const wallet = await hub.locator(".scmMarket").boundingBox();
+            const income = await hub.locator(".finIncome").boundingBox();
+            const share = hub.getByRole("region", { name: "سهم استخراج اعضا" });
+            assert.ok(wallet && income && wallet.y < income.y);
+            await share.waitFor();
+            assert.doesNotMatch(await share.innerText(), /نام خصوصی نمونه/);
+            const graph = hub.getByRole("img", { name: "نمودار قیمت هر سمپا کوین به تومان" });
+            if (mode === "priced" || mode === "rank") {
+              await graph.waitFor();
+              assert.equal(await hub.locator(".scmGraph polyline").count(), 1);
+              assert.equal(await hub.locator(".scmYAxis span").count(), 2);
+              assert.match(await hub.locator(".scmYAxis").innerText(), /۲۰۰/);
+              assert.match(await hub.locator(".scmYAxis").innerText(), /۱۰۰/);
+              const range = hub.getByRole("combobox", { name: "بازهٔ نمودار قیمت" });
+              await range.selectOption("7");
+              assert.equal(await hub.locator(".scmGraph polyline").count(), 0);
+              await range.selectOption("30");
+              const scrub = hub.getByRole("slider", { name: "مرور قیمت‌های ثبت‌شده" });
+              await scrub.focus();
+              await scrub.press("Home");
+              assert.match(await scrub.getAttribute("aria-valuetext"), /۱۰۰/);
+              await scrub.blur();
+              await share.locator(".scmRing").waitFor();
+              if (mode === "priced") {
+                assert.equal(await share.locator(".scmEntry").count(), 2);
+                assert.match(await share.innerText(), /۲۵٪/);
+                await share.getByRole("button", { name: /استخراج من،/ }).click();
+                assert.match(await share.locator(".scmCenter").innerText(), /استخراج من/);
+              } else {
+                assert.equal(await share.locator(".scmEntry").count(), 3);
+                assert.match(await share.innerText(), /مقایسه بر اساس تعداد افراد/);
+                assert.ok((await share.locator(".scmEntry bdi").allTextContents()).every((value: string) => value.includes("نفر") && !value.includes("SCM")));
+              }
+              await share.getByRole("combobox", { name: "بازهٔ استخراج" }).selectOption("fixture-period");
+              await share.getByRole("combobox", { name: "بازهٔ استخراج" }).selectOption("");
+              await shot("chart-interaction");
+            } else if (mode === "nohistory") {
+              assert.equal(await graph.count(), 0);
+              assert.match(await hub.locator(".scmQuote").innerText(), /بدون سابقه در این بازه/);
+              assert.match(await share.innerText(), /هنوز دادهٔ سهم اعضا ثبت نشده/);
+              assert.equal(await share.locator(".scmRing").count(), 0);
+            } else {
+              assert.equal(await graph.count(), 0);
+              assert.match(await hub.locator(".scmQuote").innerText(), /هنوز نرخی تعیین نشده/);
+              assert.match(await share.innerText(), /هنوز استخراجی ثبت نشده/);
+              assert.equal(await share.locator(".scmRing").count(), 0);
+            }
+          }
+          const theme = page.getByRole("button", { name: "پوستهٔ تیره" });
+          await theme.click();
+          await shot("dark");
+          assert.equal(mutations, 0);
+          assert.deepEqual(errors, []);
+          assert.deepEqual(unknown, []);
+          results.push({ mode, name, width, mutations, errors, unknown });
+          continue;
         }
         await hub
           .getByRole("button", { name: "تراکنش‌ها", exact: true })
