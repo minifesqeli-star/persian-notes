@@ -79,6 +79,17 @@ try{
     };
     assert.equal(await tabs.count(),5);
     if(scenario!=="empty"){await p.waitForFunction(()=>document.querySelectorAll(".pupil").length===5&&document.querySelectorAll(".rosterFilters button")[1]?.textContent?.includes("۲"));}
+    if(current){
+      assert.doesNotMatch(await roster.innerText(),/نسخه قبلی|در انتظار اطلاعات/);
+      assert.equal(await roster.locator(".rosterNotice").count(),0);
+      if(scenario!=="empty"){
+        assert.equal(await roster.locator(".pupilServiceUnknown").count(),1);
+        assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/دوره نامشخص/);
+        assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/برنامه نامشخص/);
+        assert.match(await roster.locator(".pupil").filter({hasText:"آرمان نمونه"}).innerText(),/روز تا پایان برنامه/);
+        assert.match(await roster.locator(".pupil").filter({hasText:"بهراد نمونه"}).innerText(),/بدون برنامه/);
+      }
+    }
     await snap("01-initial");
     const tabGeometry=await tabs.evaluateAll((els:HTMLElement[])=>els.map(e=>{const r=e.getBoundingClientRect();return {text:e.innerText,x:r.x,y:r.y,w:r.width,h:r.height,cursor:getComputedStyle(e).cursor,background:getComputedStyle(e).backgroundImage};}));
     if(current){

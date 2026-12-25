@@ -162,15 +162,13 @@ export function Roster({
               if (next >= 0) { event.preventDefault(); choose(next); categoryButtons.current[next]?.focus(); }
             }}
             aria-pressed={i === category}
-            aria-label={name}
+            aria-label={i === 0 ? "پرونده‌های جاری" : name}
           >
-            <span className="rosterTabFull">{name}</span><span className="rosterTabShort" aria-hidden="true">{["دوره فعال","بی‌برنامه","فعالیت باز","جلسه‌ها","سوابق"][i]}</span>
+            <span className="rosterTabFull">{i === 0 ? "پرونده‌های جاری" : name}</span><span className="rosterTabShort" aria-hidden="true">{["جاری","برنامه‌ریزی","فعالیت باز","جلسه‌ها","سوابق"][i]}</span>
             <b>{fa(groups[i].length)}</b>
           </button>
         ))}
       </div>
-      {students.some((s) => s.serviceState === undefined) && <small className="rosterNotice">وضعیت دوره بعضی پرونده‌ها هنوز از نسخه قبلی دریافت می‌شود.</small>}
-      {category === 4 && <small className="rosterNotice">پیگیری پرونده‌های بدون دوره فعال یا نیازمند بررسی از مدیریت انجام می‌شود.</small>}
       <div className="rosterBody">
         <GroupTools
           people={visible.filter(({ s }) => isWorkingCoachCase(s.serviceState))}
@@ -287,6 +285,7 @@ export function Roster({
           const needs =
             remaining === null || (remaining !== undefined && remaining <= 2);
           const lastActivity = p?.meeting || p?.latest;
+          const periodUnknown = s.serviceState === undefined;
           if (!working) return (
             <article className="pupil pupilArchive" key={s.student}>
               <div className="profileLink">
@@ -312,8 +311,8 @@ export function Roster({
                         <span className="pupilFlags">{flags.join(" · ")}</span>
                       )}
                     </span>
-                    <small>
-                      {studentDisplay(s).grade}<span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span> · <bdi>{studentDisplay(s).reference}</bdi>
+                    <small className="pupilMeta">
+                      <span>{studentDisplay(s).grade}</span><span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi>
                     </small>
                     {flags.length>0&&<small className="pupilMobileFlag" title={flags.join(" · ")} aria-label={flags.join("، ")}>{flags[0]}{flags.length>1&&" +"+fa(flags.length-1)}</small>}
                   </span>
@@ -321,14 +320,15 @@ export function Roster({
                 <span className="pupilStatus" data-needs={needs || undefined}>
                   <strong>
                     {remaining === undefined
-                      ? "در انتظار اطلاعات"
+                      ? "برنامه نامشخص"
                       : remaining === null
                         ? "بدون برنامه"
                         : remaining <= 0
-                          ? "برنامه تمام شده"
-                          : fa(remaining) + " روز تا پایان"}
+                          ? "پایان برنامه"
+                          : fa(remaining) + " روز تا پایان برنامه"}
                   </strong>
                   {!!p?.pending && <small>{fa(p.pending)} فعالیت باز</small>}
+                  {periodUnknown && <small className="pupilServiceUnknown" title="وضعیت دوره این پرونده مشخص نیست">دوره نامشخص</small>}
                 </span>
                 <span
                   className="pupilTime"
@@ -338,7 +338,7 @@ export function Roster({
                     {p?.meeting ? <CalendarMarkIcon /> : <ClockCircleIcon />}
                     <span>{p?.meeting ? "جلسهٔ بعدی" : "آخرین گزارش"}</span>
                   </small>
-                  {lastActivity ? activityTime(lastActivity) : "ثبت نشده"}
+                  {lastActivity ? activityTime(lastActivity) : p ? "بدون گزارش" : "گزارش نامشخص"}
                 </span>
               </button>
               <button
