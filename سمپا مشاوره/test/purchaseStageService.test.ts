@@ -13,6 +13,7 @@ function fixture() {
   };
   let now=1000, sequence=0;
   let outcome:VerifiedPaymentEvidence|undefined;
+  let refund:undefined|{orderId:string;requestId:string;refundId:string;amountToman:number;confirmedAt:number};
   let completed=false;
   const quote:ServerQuote={id:"fixture-quote",studentId:"fixture-student",field:"math",tier:"smart",
     periodDays:30,pricingVersion:"fixture-pricing",termsVersion:"fixture-terms",termsDigest:"a".repeat(64),
@@ -23,12 +24,14 @@ function fixture() {
     async eligibilityFor(student){return student===quote.studentId?"fixture-eligibility":undefined;},
     async profileFor(student){return completed?{studentId:student,revisionId:"fixture-profile",completedAt:now}:undefined;},
     async verifiedOutcomeFor(){return outcome?{kind:"verified",evidence:outcome}:undefined;},
+    async verifiedRefundFor(){return refund;},
   });
   return {repository,service,acceptance,quote,
     student:service.student({role:"student",studentId:quote.studentId}),
     other:service.student({role:"student",studentId:"fixture-other"}),
     tick(){now+=20;}, markProfile(){completed=true;},
     verify(orderId:string){outcome={orderId,quoteId:quote.id,amountToman:quote.amountToman,verificationId:"fixture-receipt",verifiedAt:now};},
+    markRefund(orderId:string,requestId:string){refund={orderId,requestId,refundId:"fixture-refund",amountToman:quote.amountToman,confirmedAt:now};},
   };
 }
 test("staged student journey uses verified server sources and starts the period only at assignment",async()=>{
@@ -64,4 +67,29 @@ test("checkout requires displayed server quote and explicit terms; no order is c
   await assert.rejects(f.student.begin({...f.acceptance,termsVersion:"fixture-previous"}),/TERMS_REQUIRED/);
   assert.equal((await f.repository.read()).orders.length,0);
   assert.equal((await f.repository.read()).capacity.holds.length,0);
+});
+
+test("synthetic unstarted-service refund stays pending until independently confirmed; retry does not duplicate",async()=>{
+ const f=fixture();
+ const created=await f.student.begin(f.acceptance),orderId=created.order!.id;
+ f.tick();f.verify(orderId);await f.service.reconcileFixtureOutcome(orderId);
+ f.tick();
+ const pending=await f.student.requestRefund(orderId);
+ assert.equal(pending.journey?.state,"refund-pending");
+ assert.equal(pending.newPurchaseAllowed,false);
+ const saved=await f.repository.read();
+ assert.equal(saved.capacity.holds[0].status,"paid");
+ const p=saved.orders[0].payment;
+ assert.equal(p.state,"refund-pending");if(p.state!=="refund-pending")throw Error("missing fixture refund");
+ assert.equal((await f.student.requestRefund(orderId)).journey?.state,"refund-pending");
+ assert.equal((await f.repository.read()).version,saved.version);
+ await assert.rejects(f.service.reconcileFixtureRefund(orderId),/VERIFIED_REFUND_REQUIRED/);
+ f.tick();f.markRefund(orderId,p.refundRequest.requestId);await f.service.reconcileFixtureRefund(orderId);
+ const confirmed=await f.student.read();
+ assert.equal(confirmed.journey?.state,"refunded");
+ assert.equal(confirmed.newPurchaseAllowed,true);
+ assert.equal((await f.repository.read()).capacity.holds[0].status,"released");
+ const version=(await f.repository.read()).version;
+ await f.service.reconcileFixtureRefund(orderId);
+ assert.equal((await f.repository.read()).version,version);
 });

@@ -86,3 +86,48 @@ test("purchase stage service persists the sample checkout-to-assignment journey 
   const state=await repository.read();
   assert.equal(state.orders[0].activation?.endsAt,state.capacity.holds[0].endsAt);
 });
+test("purchase stage HTTP refund review releases capacity only after synthetic verified outcome",async(t)=>{
+  const {createPurchaseStageService}=await import("../api/purchaseStageService");
+  const {createPurchaseStageRouter}=await import("../api/purchaseStageRouter");
+  const {createPurchaseStageClient}=await import("../src/purchaseStageClient");
+  const express=(await import("express")).default;
+  const request=(await import("supertest")).default;
+  const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
+  const client=new MongoClient(mongo.getUri());
+  t.after(async()=>{ await client.close(); await mongo.stop(); });
+  await client.connect();
+  const repository=partitionFixtureRepository(client,"fixture-application-refund");
+  await repository.seed(newPurchaseAggregate(createCapacityState("policy-stage",[{id:"coach-stage",eligible:true,approvedFields:["math"],approvedLimit:1}])));
+  const input=fixture("student-stage","order-refund"),quote=input.quote;
+  let clock=now,sequence=0;
+  let payment:undefined|{orderId:string;quoteId:string;amountToman:number;verificationId:string;verifiedAt:number};
+  let refund:undefined|{orderId:string;requestId:string;refundId:string;amountToman:number;confirmedAt:number};
+  const stage=createPurchaseStageService({
+    repository,now:()=>clock,nextId:kind=>"fixture-"+kind+"-"+(++sequence),
+    async quoteFor(student,id){return student===quote.studentId&&id===quote.id?quote:undefined;},
+    async eligibilityFor(){return "fixture-eligibility";},
+    async profileFor(){return undefined;},
+    async verifiedOutcomeFor(){return payment?{kind:"verified",evidence:payment}:undefined;},
+    async verifiedRefundFor(){return refund;},
+  });
+  const app=express();app.use(express.json());
+  app.use("/fixture",createPurchaseStageRouter(stage,async()=>({role:"student",studentId:quote.studentId})));
+  const api=request(app);
+  const student=createPurchaseStageClient(async({method,path,body})=>{
+    const response=method==="GET"?await api.get("/fixture"+path):await api.post("/fixture"+path).type("json").send(JSON.stringify(body));
+    return {status:response.status,body:response.body};
+  });
+  const pending=await student.checkout({quoteId:quote.id,displayedAmountToman:quote.amountToman,termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,confirmed:true});
+  const orderId=pending.order!.id;
+  clock+=10;payment={orderId,quoteId:quote.id,amountToman:quote.amountToman,verificationId:"fixture-refund-pay",verifiedAt:clock};
+  await stage.reconcileFixtureOutcome(orderId);
+  clock+=10;
+  assert.equal((await student.requestRefund(orderId)).journey?.state,"refund-pending");
+  const snapshot=await repository.read(),p=snapshot.orders[0].payment;
+  assert.equal(snapshot.capacity.holds[0].status,"paid");
+  assert.equal(p.state,"refund-pending");if(p.state!=="refund-pending")throw Error("missing fixture refund");
+  clock+=10;refund={orderId,requestId:p.refundRequest.requestId,refundId:"fixture-confirmed-refund",amountToman:quote.amountToman,confirmedAt:clock};
+  await stage.reconcileFixtureRefund(orderId);
+  assert.equal((await student.read()).journey?.state,"refunded");
+  assert.equal((await repository.read()).capacity.holds[0].status,"released");
+});
