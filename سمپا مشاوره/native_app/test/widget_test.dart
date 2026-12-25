@@ -61,6 +61,22 @@ void main() {
       expect(find.text('برنامهٔ مطالعه'),findsOneWidget);
       expect(tester.takeException(),isNull);
       await save('week-dark');
+      await tester.tap(find.byTooltip('تغییر پوسته'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('پرونده نمونه'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('پیش‌نمایش ثبت‌نام'));
+      await tester.pumpAndSettle();
+      expect(find.text('ساخت حساب کاربری'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      await save('auth-contact-light');
+      await tester.tap(find.text('نمایش مرحله تأیید'));
+      await tester.pumpAndSettle();
+      expect(find.text('کد تأیید رو وارد کن'),findsOneWidget);
+      expect(find.text('نمونه رابط تأیید ۶ رقمی؛ هیچ کدی ارسال نشده است.'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      await save('auth-verify-light');
+
     });
   }
 }

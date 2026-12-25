@@ -29,6 +29,31 @@ void main() {
     await controller.refresh(FixtureContractSource(() async=>fixture()));
     expect(controller.state.phase,ContractPhase.ready);
   });
+  test('read-only app contract transport accepts a JSON envelope without a session stored',() async{
+    String? requested;
+    final controller=ContractController();
+    await controller.refresh(TransportContractSource((path) async{
+      requested=path;
+      return ContractEnvelope(200,'application/json; charset=utf-8',utf8.encode(jsonEncode(fixture())));
+    }));
+    expect(requested,'/api/app/v1/contract');
+    expect(controller.state.phase,ContractPhase.ready);
+  });
+  test('unavailable contract envelope clears the view rather than inventing access',() async{
+    final controller=ContractController();
+    final data=utf8.encode(jsonEncode(fixture()));
+    await controller.refresh(TransportContractSource((_)async=>ContractEnvelope(200,'application/json',data)));
+    expect(controller.state.phase,ContractPhase.ready);
+    for(final response in [
+      ContractEnvelope(401,'application/json',data),
+      ContractEnvelope(200,'text/html',data),
+      ContractEnvelope(200,'application/json',List<int>.filled(16385,32)),
+    ]){
+      await controller.refresh(TransportContractSource((_)async=>response));
+      expect(controller.state.phase,ContractPhase.unavailable);
+      expect(controller.state.value,isNull);
+    }
+  });
   test('incompatible response is never presented as active', () async {
     final controller=ContractController();
     await controller.refresh(FixtureContractSource(() async=>{...fixture(),'contractVersion':99}));
