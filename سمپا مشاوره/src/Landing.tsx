@@ -39,6 +39,14 @@ import AuthPage from "./AuthPage";
 import { useDisclosure } from "./Navigation";
 import { posts, faqs, paths, plans } from "./publicContent";
 import { CheckoutModal } from "./CheckoutModal";
+import { readPublicCoaches } from "../publicCoach";
+import {
+  beginPublicOffers,
+  failPublicOffers,
+  finishPublicOffers,
+  initialPublicOfferState,
+  publicOfferAt,
+} from "./publicOfferState";
 
 type DeskTab = "خانه" | "برنامه" | "گفت‌وگو" | "آزمون";
 type ShowcaseTab = "week" | "exam" | "report";
@@ -207,11 +215,12 @@ const authFromHash = (): AuthMode =>
 export function Landing() {
   const [menu, toggle] = useState(false);
   const [motionReady, setMotionReady] = useState(false);
-  const [offers, setOffers] = useState<
-    { tier: string; amount: number; days: number; firstMonth?: number | null }[]
-  >([]);
+  const [offerState, setOfferState] = useState(initialPublicOfferState);
+  const [offerAttempt, retryOffer] = useState(0);
+  const offers = offerState.offers;
   const [attempt, retry] = useState(0);
-  const [loading, setLoading] = useState(typeof window !== "undefined");
+  const [loading, setLoading] = useState(true);
+  const [coachCheckedAt, setCoachCheckedAt] = useState<number | null>(null);
   const [deskTab, setDeskTab] = useState<DeskTab>("خانه");
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(sampleSteps.map((s) => [s.key, s.defaultDone])),
@@ -277,10 +286,29 @@ export function Landing() {
   }, [auth, coaches.length, loading]);
 
   useEffect(() => {
-    api("offers")
-      .then(setOffers)
-      .catch(() => setOffers([]));
-  }, []);
+    const controller = new AbortController();
+    let active = true;
+    setOfferState(beginPublicOffers);
+    api("offers", undefined, controller.signal)
+      .then((rows) => {
+        if (!active) return;
+        setOfferState(finishPublicOffers(rows, Date.now()));
+      })
+      .catch(() => {
+        if (active) setOfferState(failPublicOffers);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [offerAttempt]);
+
+  const refreshOffers = () => {
+    setOfferState(beginPublicOffers);
+    retryOffer((n) => n + 1);
+  };
+  const snapshotTime = (at: number) =>
+    new Date(at).toLocaleString("fa-IR", { dateStyle: "short", timeStyle: "short" });
 
   useEffect(() => {
     const sync = () => setAuth(authFromHash());
@@ -312,15 +340,18 @@ export function Landing() {
   };
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
     setLoading(true);
     fail(false);
-    api("coaches")
+    api("coaches", undefined, controller.signal)
       .then((rows) => {
         if (!active) return;
-        list(rows);
+        const publicRows = readPublicCoaches(rows);
+        list(publicRows);
+        setCoachCheckedAt(Date.now());
         const coach = new URLSearchParams(location.search).get("coach");
-        if (coach && rows.some((c: { uid: string }) => c.uid === coach)) {
+        if (coach && publicRows.some((c) => c.uid === coach)) {
           sessionStorage.setItem("preferred", coach);
           showAuth("signup");
         }
@@ -333,8 +364,15 @@ export function Landing() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [attempt]);
+
+  const refreshCoaches = () => {
+    setLoading(true);
+    fail(false);
+    retry((n) => n + 1);
+  };
 
   const go = () => showAuth("signup");
 
@@ -773,10 +811,31 @@ export function Landing() {
                 </a>
               </p>
             </div>
+            {(offerState.status !== "ready" || offers.length === 0) && (
+              <div className="sp-empty-card" aria-live="polite">
+                <div>
+                  <p>
+                    {offerState.status === "loading"
+                      ? "در حال دریافت تعرفه‌های فعال…"
+                      : offerState.status === "error"
+                        ? "دریافت تعرفه‌ها موقتاً ممکن نشد."
+                        : "در حال حاضر تعرفهٔ فعالی ثبت نشده است."}
+                    {offerState.status !== "ready" && offerState.checkedAt !== null && (
+                      <> آخرین دریافت: {snapshotTime(offerState.checkedAt)}. قیمت‌های قبلی صرفاً برای اطلاع‌اند.</>
+                    )}
+                  </p>
+                </div>
+                {offerState.status !== "loading" && (
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshOffers}>
+                    تلاش مجدد
+                  </button>
+                )}
+              </div>
+            )}
             <div className="sp-plans">
               {plans.map((p, i) => {
-                const tier = ["base", "smart", "all"][i];
-                const offer = offers.find((o) => o.tier === tier);
+                const tier = (["base", "smart", "all"] as const)[i];
+                const { offer, canSelect, stale } = publicOfferAt(offerState, tier);
                 const featured = i === 1;
                 return (
                   <article key={p.name} className={"sp-plan" + (featured ? " is-featured" : "")} >
@@ -786,15 +845,21 @@ export function Landing() {
                       <p className="sp-plan-desc">{p.desc}</p>
                     </div>
                     <div className="sp-plan-price">
-                      <small>هزینهٔ طرح</small>
+                      <small>{stale ? "آخرین قیمت دریافتی" : "هزینهٔ طرح"}</small>
                       <strong>
-                        {offer ? fa(offer.firstMonth ?? offer.amount) + " تومان" : "قیمت اعلام نشده"}
+                        {offer
+                          ? fa(offer.firstMonth ?? offer.amount) + " تومان"
+                          : offerState.status === "loading"
+                            ? "در حال دریافت قیمت…"
+                            : offerState.status === "error"
+                              ? "دریافت قیمت ناموفق بود"
+                              : "تعرفهٔ فعال ندارد"}
                       </strong>
                       {offer?.firstMonth ? (
                         <small>ماه اول · تمدید {fa(offer.amount)} تومان</small>
-                      ) : (
-                        <small>ماهانه</small>
-                      )}
+                      ) : offer ? (
+                        <small>{fa(offer.days)} روز</small>
+                      ) : null}
                     </div>
                     <ul>
                       {p.features.map((f) => (
@@ -805,13 +870,13 @@ export function Landing() {
                       ))}
                     </ul>
                     <div className="sp-plan-actions">
-                      {offer && (
+                      {canSelect && (
                         <button
                           type="button"
                           className={"sp-btn " + (featured ? "sp-btn-lime" : "sp-btn-primary")}
                           onClick={() => {
                             sessionStorage.setItem("sampa.selectedOffer", tier);
-                            setCheckoutTier(tier as "base" | "smart" | "all");
+                            setCheckoutTier(tier);
                           }}
                         >
                           انتخاب طرح
@@ -1310,15 +1375,32 @@ export function Landing() {
               </span>
               <h2>مشاورت رو بشناس<br className="sp-desk-br" /> و انتخاب کن</h2>
               <p>
-                {unavailable
-                  ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
-                  : coaches.length
-                    ? "در فرم درخواست می‌توانی مشاور مورد نظرت را مشخص کنی."
-                    : "با ثبت پایه، رشته و هدفت، مشاور مناسب با شرایطت هماهنگ می‌شود."}
+                {loading
+                  ? "در حال دریافت فهرست مشاورها…"
+                  : unavailable
+                    ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
+                    : coaches.length
+                      ? "در فرم درخواست می‌توانی مشاور مورد نظرت را مشخص کنی."
+                      : "در حال حاضر فهرست مشاور فعالی دریافت نشده است."}
               </p>
             </div>
 
-            {loading ? (
+            {(loading || unavailable) && coaches.length > 0 && (
+              <div className="sp-empty-card" aria-live="polite">
+                <div>
+                  <p>
+                    فهرست قبلی صرفاً برای اطلاع نمایش داده شده است.
+                    {coachCheckedAt !== null && <> آخرین دریافت: {snapshotTime(coachCheckedAt)}.</>}
+                  </p>
+                </div>
+                {unavailable && !loading && (
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshCoaches}>
+                    تلاش مجدد
+                  </button>
+                )}
+              </div>
+            )}
+            {loading && coaches.length === 0 ? (
               <div className="sp-skel-row" role="status" aria-label="در حال بارگذاری">
                 <div className="sp-skel-card" />
                 <div className="sp-skel-card" />
@@ -1334,7 +1416,9 @@ export function Landing() {
                     <button
                       type="button"
                       className="sp-btn sp-btn-secondary sp-btn-sm"
+                      disabled={loading || unavailable}
                       onClick={() => {
+                        if (loading || unavailable) return;
                         sessionStorage.setItem("preferred", c.uid);
                         go();
                       }}
@@ -1352,7 +1436,7 @@ export function Landing() {
                   <p>می‌توانی دوباره تلاش کنی یا مستقیم درخواستت را ثبت کنی.</p>
                 </div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={() => retry((n) => n + 1)}>
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshCoaches}>
                     تلاش مجدد
                   </button>
                   <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
@@ -1364,8 +1448,11 @@ export function Landing() {
             ) : (
               <div className="sp-empty-card">
                 <div>
-                  <h3>درخواست مشاوره برای تمام پایه‌ها فعال است</h3>
-                  <p>پایه و رشته‌ات را ثبت کن تا مشاور مناسب با تو هماهنگ شود.</p>
+                  <h3>در حال حاضر مشاور فعالی در فهرست نیست</h3>
+                  <p>می‌توانی دوباره تلاش کنی یا برای اطلاع از ظرفیت، درخواستت را ثبت کنی.</p>
+                  <button type="button" className="sp-btn sp-btn-secondary sp-btn-sm" onClick={refreshCoaches}>
+                    تلاش مجدد
+                  </button>
                 </div>
                 <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
                   ثبت درخواست
@@ -1528,11 +1615,11 @@ export function Landing() {
         </div>
       </footer>
 
-      {checkoutTier && (
+      {checkoutTier && offerState.status === "ready" && (
         <CheckoutModal
           initialTier={checkoutTier}
           offers={offers}
-          coaches={coaches}
+          coaches={loading || unavailable ? [] : coaches}
           onClose={() => setCheckoutTier(null)}
           onCompleteSignup={(t, cUid) => {
             sessionStorage.setItem("sampa.selectedOffer", t);
