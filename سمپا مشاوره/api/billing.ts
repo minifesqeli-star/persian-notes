@@ -2,6 +2,7 @@ import { firstMonthPrice } from "./launchPricing";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import { direct, begin } from "./zarin";
+import { zibalEnabled, beginZibal } from "./zibal";
 import { code } from "./office";
 import { Router } from "express";
 import { z } from "zod";
@@ -21,6 +22,7 @@ export async function financeIndexes() {
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
+  await db("orders").createIndex({ zibalTrackId: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
   await db("orders").createIndex(
     { checkoutStudent: 1 },
@@ -82,11 +84,11 @@ export const callback = handle(async (req, res) => {
   const header = Buffer.from(req.get("x-sampa-signature") || "");
   if (header.length !== mac.length || !timingSafeEqual(mac, header))
     throw new ApiError(403, "امضای نامعتبر");
-  const order = await db("orders").findOne({ number, amount });
+  const order = await db("orders").findOne({ number, amount, paymentProvider: { $ne: "zibal" } });
   if (!order) throw new ApiError(400, "مغایرت سفارش");
   if (!order.paid)
     await db("orders").updateOne(
-      { number, paid: false },
+      { number, paid: false, paymentProvider: { $ne: "zibal" } },
       {
         $set: {
           paid: true,
@@ -163,7 +165,7 @@ billing.get(
     res.json({
       offers,
       orders,
-      on: gateway() || direct(),
+      on: gateway() || direct() || zibalEnabled(),
       level: await level(uid),
     });
   }),
@@ -228,7 +230,8 @@ billing.post(
 billing.post(
   "/order",
   handle(async (req: Req, res) => {
-    if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
+    const useZibal = zibalEnabled();
+    if (!gateway() && !direct() && !useZibal) throw new ApiError(503, "درگاه فعال نیست.");
     if (
       req.body.acceptTerms !== true ||
       req.body.termsVersion !== "2026-12-21-v2"
@@ -257,6 +260,7 @@ billing.post(
         student,
         coach,
         checkoutStudent: student,
+        ...(useZibal ? { paymentProvider: "zibal" } : {}),
         ...(intro ? { introStudent: student } : {}),
         terms: { version: "2026-12-21-v2", acceptedAt: new Date() },
         at: new Date(),
@@ -301,6 +305,7 @@ billing.post(
       }
       throw e;
     }
+    if (useZibal) return res.json({ url: await beginZibal(number, amount) });
     if (direct()) {
       const url = await begin(number, amount);
       await db("orders").updateOne(

@@ -8,6 +8,7 @@ import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify } from "./zarin";
+import { verifyZibal } from "./zibal";
 import { office, service, audit } from "./office";
 import { live } from "./live";
 import { groups, addTemplate } from "./groups";
@@ -122,6 +123,7 @@ app.get(
 );
 app.post("/api/payments/callback", callback);
 app.get("/api/payments/zarin", verify);
+app.get("/api/payments/zibal", verifyZibal);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);

@@ -30,8 +30,9 @@ export function qaEnvironmentIssues(env) {
     "economy_v1_enabled","contribution_engine_enabled","payroll_engine_enabled","scm_v2_enabled","scm_wallet_enabled","scm_conversion_enabled","scm_redemption_enabled","scm_reserve_contribution_enabled"])
     need(env[field]==="false",field);
   need(env.AI_PROVIDER==="local","AI_PROVIDER");
+  need(!env.CONSULT_ZIBAL_MODE||env.CONSULT_ZIBAL_MODE==="off","CONSULT_ZIBAL_MODE");
   for(const field of ["RESEND_API_KEY","BREVO_API_KEY","SMSIR_API_KEY","OPENAI_API_KEY","SERPER_API_KEY",
-   "CONSULT_CHECKOUT_URL","CONSULT_PAYMENT_SECRET","CONSULT_ZARIN_MERCHANT","SAMPA_BRIDGE_SECRET","CONSULT_PUSH_PUBLIC","CONSULT_PUSH_PRIVATE","SCM_AUTHORIZATION"])
+   "CONSULT_CHECKOUT_URL","CONSULT_PAYMENT_SECRET","CONSULT_ZARIN_MERCHANT","CONSULT_ZIBAL_MERCHANT","SAMPA_BRIDGE_SECRET","CONSULT_PUSH_PUBLIC","CONSULT_PUSH_PRIVATE","SCM_AUTHORIZATION"])
     need(empty(field),field);
   let noRoles=false;
   try{const roles=JSON.parse(env.ECONOMY_ROLES||"{}");noRoles=roles&&typeof roles==="object"&&!Array.isArray(roles)&&Object.keys(roles).length===0;}catch{}
