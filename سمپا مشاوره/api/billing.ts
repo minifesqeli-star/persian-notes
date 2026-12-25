@@ -1,4 +1,5 @@
 import { firstMonthPrice } from "./launchPricing";
+import { purchaseFirstFor } from "./purchaseFirst";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import { direct, begin } from "./zarin";
@@ -211,6 +212,7 @@ async function priceOffer(body: any, student: string) {
 billing.post(
   "/quote",
   handle(async (req: Req, res) => {
+    if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
     const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     res.json({
@@ -229,6 +231,7 @@ billing.post(
   "/order",
   handle(async (req: Req, res) => {
     requireFullPayment(req.body?.installments);
+    if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
     const useZibal = zibalEnabled();
     if (!gateway() && !direct() && !useZibal) throw new ApiError(503, "درگاه فعال نیست.");
     if (
