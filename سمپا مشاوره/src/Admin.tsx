@@ -45,6 +45,7 @@ import { askUser } from "./Prompt";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
+import "./panelDensity.css";
 const tabs = [
   "نمای کلی",
   "دانش‌آموزان",
@@ -528,19 +529,20 @@ function Console({
               <Office data={data} tab={tab} />
               <details className="panel stack">
                 <summary>وضعیت عضویت تا شروع خدمت</summary>
-                <small>این اعداد نمای لحظه‌ای حساب‌ها و پرونده‌های موجودند، نه نرخ تبدیل یک کمپین یا دوره زمانی.</small>
+                <small className="adminDensityNote">نمای لحظه‌ای حساب‌ها و پرونده‌ها؛ نه نرخ تبدیل دوره یا کمپین.</small>
+                <dl className="adminDensityList">
                 {([
                   ["حساب و پرونده متمایز", enrollment.accountsAndCases],
-                  ["افراد با سابقه پرداخت مثبت تأییدشده", enrollment.everPaid],
+                  ["سابقه پرداخت مثبت تأییدشده", enrollment.everPaid],
                   ["پرونده تکمیل‌شده", enrollment.completeProfiles],
-                  ["خرید معتبر؛ در انتظار تکمیل پرونده", enrollment.waitingProfile],
-                  ["پرونده آماده؛ در انتظار تخصیص", enrollment.waitingCoach],
+                  ["خرید معتبر · پرونده ناقص", enrollment.waitingProfile],
+                  ["پرونده آماده · منتظر مشاور", enrollment.waitingCoach],
                   ["خدمت فعال پرداخت‌شده", enrollment.activePaidService],
                   ["خدمت فعال با اعتبار رایگان", enrollment.activeGrantedService],
                 ] as const).map(([label, count]) => (
-                  <div className="row split" key={label}><span>{label}</span><b>{fa(count)}</b></div>
-                ))}
-                <small>شاخص انتشار اولین برنامه، منشأ جذب و نرخ تمدید هنوز به مجموعه داده این نما متصل نشده‌اند.</small>
+                  <div key={label}><dt>{label}</dt><dd>{fa(count)}</dd></div>
+                ))}</dl>
+                <small className="adminDensityNote">دادهٔ متصل‌نشده: اولین برنامه، منشأ جذب و نرخ تمدید.</small>
               </details>
               </section>
               <div className="adminPair">
@@ -583,13 +585,11 @@ function Console({
                       همه <ArrowLeftIcon />
                     </button>
                   </div>
-                  <small>
-                    {fa(registeredCapacity.nominalRemaining)} جای خالی اسمی در حساب‌های قابل معرفی
-                    {registeredCapacity.unverifiedActiveCoaches > 0 && (
-                      <> • {fa(registeredCapacity.unverifiedActiveCoaches)} حساب فعال نیازمند بررسی</>
-                    )}
-                  </small>
-                  <small>این عدد ظرفیت فروش نیست؛ رشته، سقف خدمت و رزرو معتبر هنوز باید تأیید شوند.</small>
+                  <dl className="adminDensityStats adminCapacitySummary">
+                    <div><dt>جای خالی اسمی (قابل معرفی)</dt><dd>{fa(registeredCapacity.nominalRemaining)}</dd></div>
+                    {registeredCapacity.unverifiedActiveCoaches > 0 && <div><dt>حساب فعال نیازمند بررسی</dt><dd>{fa(registeredCapacity.unverifiedActiveCoaches)}</dd></div>}
+                  </dl>
+                  <small className="adminDensityNote">ظرفیت فروش نیست؛ رشته، سقف خدمت و رزرو معتبر باید تأیید شوند.</small>
                   {enabled.slice(0, 4).map((c) => (
                     <button
                       key={c.uid}
@@ -627,32 +627,17 @@ function Console({
               </section>
               <section className="panel">
                 <h2>شواهد مسیر خدمت تا امروز</h2>
-                <div className="row">
-                  <span className="tag">پرونده با سابقهٔ برنامه منتشرشده · {typeof data.publishedPlanCases==="number" ? fa(data.publishedPlanCases) : "داده در دسترس نیست"}</span>
-                  <span className="tag">حساب دارای حداقل دو خرید مثبت تأییدشده · {fa(repeatPositivePurchases(lifecycleRows.map(r=>r.student),orders,Date.now()))}</span>
-                </div>
-                <small>این شمارش سابقه است، نه نرخ تبدیل یا تمدید قطعی؛ ارتباط زمانی اولین برنامه با خرید و علت خرید دوم هنوز سنجیده نمی‌شود.</small>
+                <dl className="adminDensityStats">
+                  <div><dt>پرونده با سابقهٔ برنامه منتشرشده</dt><dd>{typeof data.publishedPlanCases==="number" ? fa(data.publishedPlanCases) : "داده در دسترس نیست"}</dd></div>
+                  <div><dt>حساب دارای حداقل دو خرید مثبت تأییدشده</dt><dd>{fa(repeatPositivePurchases(lifecycleRows.map(r=>r.student),orders,Date.now()))}</dd></div>
+                </dl>
+                <small className="adminDensityNote">شمارش سابقه، نه تبدیل یا تمدید قطعی؛ ارتباط زمانی اولین برنامه و علت خرید دوم سنجیده نشده.</small>
               </section>
               <div className="panel">
                 <h2>عملکرد ۳۰ روز گذشته</h2>
-                <div className="row">
-                  {stats.map((v, i) => (
-                    <span className="tag" key={i}>
-                      {
-                        [
-                          "برنامه",
-                          "آزمون",
-                          "گزارش",
-                          "درآمد (تومان)",
-                          "سهم مشاوران",
-                          "درخواست دستیار",
-                          "توکن",
-                        ][i]
-                      }{" "}
-                      • {fa(v)}
-                    </span>
-                  ))}
-                </div>
+                <dl className="adminDensityStats adminPeriodStats">
+                  {stats.map((v,i)=><div key={i}><dt>{["برنامه","آزمون","گزارش","درآمد (تومان)","سهم مشاوران","درخواست دستیار","توکن"][i]}</dt><dd>{fa(v)}</dd></div>)}
+                </dl>
               </div>
             </>
           ) : (

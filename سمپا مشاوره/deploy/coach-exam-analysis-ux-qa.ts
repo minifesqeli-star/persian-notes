@@ -84,6 +84,7 @@ try{
         assert.match(await cover.innerText(),/دانش‌آموز نمونه/);
         assert.equal(await cover.locator("button").count(),index===0?1:0);
         assert.equal(await page.locator(".coachCaseDetails").count(),index===0?1:0);
+        if(index===1&&process.env.PANEL_DENSITY_ASSERT==="1"){assert.match(await home.locator(".weeklyReportLegend").innerText(),/بدون گزارش/);assert.match(await home.locator(".weeklyReportLegend").innerText(),/صفرِ ثبت‌شده/);}
         if(index===3){
           assert.equal(await home.locator(".subjectOverview").count(),1);
           assert.equal(await home.locator(".subjectProgressRow").count(),scenario==="active"?3:0);
@@ -232,7 +233,7 @@ try{
         const checklist=evidence.locator(".coachEvidenceChecklist");if(await checklist.count()){await checklist.locator(":scope > summary").click();assert.match(await checklist.innerText(),/انتخاب تمرین و انتشار برنامه با مشاور است/);await checklist.locator(":scope > summary").click();}
 
         const review=evidence.getByRole("region",{name:"بازبینی تخصصی کارنامه"});
-        await review.waitFor();assert.match(await review.innerText(),/کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده/);
+        await review.waitFor();assert.match(await review.innerText(),/کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده/);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await review.locator(".coachAnalysisCounts dd").count(),4);assert.match(await review.locator(".coachAnalysisCounts").innerText(),/غلط/);assert.match(await review.locator(".coachAnalysisSource").first().innerText(),/منبع/);}
         await review.locator(".coachAnalysisQuestions > summary").click();
         await review.getByRole("button",{name:"غلط",exact:true}).click();
         assert.equal(await review.locator(".coachAnalysisQuestionList > div").count(),score1.wrong);
