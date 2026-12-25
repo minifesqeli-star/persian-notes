@@ -542,22 +542,29 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal((await coach.get("pulse")).body[0].pending, 0);
   await other.get("admin/office").expect(403);
   await student.post("service/rating", { rating: 5 }).expect(200);
-  await student
+  const changeRequest = (await student
     .post("service/request", { kind: "تغییر مشاور", reason: "زمان" })
-    .expect(200);
+    .expect(200)).body;
+  assert.match(changeRequest.reference, /^[a-f0-9]{24}$/);
   await manager
     .post("admin/office/cost", { title: "هزینه", amount: 10 })
     .expect(200);
   const office = (await manager.get("admin/office").expect(200)).body;
   assert.equal(office.expenses[0].cost, 10);
   assert.equal(office.reviews[0].rating, 5);
+  // The queue also includes the earlier account data request. Resolve the
+  // intended service receipt, never an arbitrary first row.
+  const ticket = office.tickets.find((row:{_id:string})=>row._id===changeRequest.reference);
+  assert.ok(ticket,"Expected counselor-change request in the management queue");
   await manager
     .post("admin/office/resolve", {
-      key: office.tickets[0]._id,
+      key: ticket._id,
       result: "بررسی شد",
     })
     .expect(200);
-  assert.equal((await student.get("service")).body[0].result, "بررسی شد");
+  const ownTickets=(await student.get("service").expect(200)).body;
+  assert.equal(ownTickets.find((row:{_id:string})=>row._id===changeRequest.reference)?.result,"بررسی شد");
+  assert.equal(ownTickets.find((row:{_id:string})=>row._id===privacyRequest.reference)?.result,undefined);
   assert.ok(office.logs.length);
   const { publishDue } = await import("../api/study");
   const due = new Date(Date.now() + 3600000).toISOString();
