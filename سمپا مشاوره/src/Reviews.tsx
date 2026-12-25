@@ -3,6 +3,7 @@ import { reviewQueue, scheduleReviews } from "../scheduling";
 import { StudioProps } from "./Distribution";
 import { Version, Report } from "./types";
 import { fa } from "./ui";
+import "./plannerToolInteriors.css";
 export function Reviews({
   p,
   capacity,
@@ -23,32 +24,21 @@ export function Reviews({
       )
     : [];
   return (
-    <details open className="panel">
-      <summary>مرورهای مرتبط · {fa(queue.length)} در انتظار</summary>
-      <p>
-        در ویرایش پارت فاصله‌های مرور را تعیین کن. برای مرورهایی که جا نشده‌اند
-        یا خارج از بازه‌اند، تاریخ را بررسی کن.
-      </p>
-      {missing.map((t) => (
-        <p key={t.key}>
-          مطالعه اولیه ناتمام است · {t.subject} {t.topic}
-        </p>
-      ))}
-      {queue.map(({ task, n, day }) => (
-        <p key={task.chain + "_" + n}>
-          {task.subject} {task.topic} · {when(p.startDate, day).caption} ·{" "}
-          {added.some((a) => a.reviewOf === task.chain && a.interval === n)
-            ? "قابل درج"
-            : day < 0
-              ? "گذشته"
-              : day >= 7 * p.weeksCount
-                ? "برنامه بعدی"
-                : "ظرفیت کافی نیست"}
-        </p>
-      ))}
-      <button disabled={!added.length} onClick={() => apply(next)}>
-        درج {fa(added.length)} مرور در روزهای آزاد
-      </button>
-    </details>
+    <section className="ptool reviewsTool">
+      <div className="ptoolContext"><div><small>مرورهای در انتظار</small><b>{fa(queue.length)}</b></div><div><small>قابل درج در روزهای آزاد</small><b>{fa(added.length)}</b></div></div>
+      {!!missing.length && <div className="ptoolWarning"><b>مطالعهٔ اولیه ناتمام</b>{missing.map((t) => <p key={t.key}>{t.subject} {t.topic}</p>)}</div>}
+      {queue.length ? <div className="ptoolRows" aria-label="فهرست مرورها">
+        {queue.map(({ task, n, day }) => {
+          const ready = added.some((a) => a.reviewOf === task.chain && a.interval === n);
+          const label = ready ? "قابل درج" : day < 0 ? "گذشته" : day >= 7 * p.weeksCount ? "برنامه بعدی" : "ظرفیت کافی نیست";
+          return <div className="ptoolRow" key={task.chain + "_" + n}>
+            <span className="ptoolIndex">{fa(n)}</span>
+            <div><b>{task.subject} {task.topic}</b><small>{when(p.startDate, day).caption} · فاصلهٔ {fa(n)} روز</small></div>
+            <span className="ptoolBadge" data-ready={ready}>{label}</span>
+          </div>;
+        })}
+      </div> : <p role="status" className="ptoolEmpty">مروری در انتظار نیست. فاصلهٔ مرور را در ویرایش پارت مشخص کن.</p>}
+      <button className="primary" type="button" disabled={!added.length} onClick={() => apply(next)}>درج {fa(added.length)} مرور در روزهای آزاد</button>
+    </section>
   );
 }

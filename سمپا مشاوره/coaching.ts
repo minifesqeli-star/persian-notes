@@ -24,19 +24,19 @@ export function interpret(text: string, books: string[] = []) {
   }
 }
 
-export function overview(p: Plan, day: number, target: number) {
+export function overview(p: Plan, day: number, target: number, range?: number[]) {
   const start = day >= 7 ? 7 : 0;
-  const days = Array.from({ length: 7 }, (_, i) => ({
-    day: i + start,
+  const days = (range || Array.from({length:7},(_,i)=>i+start)).map(d=>({
+    day: d,
     minutes: 0,
     tests: 0,
     count: 0,
     unknown: 0,
-    capacity: p.days?.[i + start]?.capacity ?? target,
+    capacity: p.days?.[d]?.capacity ?? target,
   }));
   const totals = new Map<string, number>();
   function add(d: number, subject: string, minutes: number, tests: number) {
-    const row = days[d - start];
+    const row = days.find(row=>row.day===d);
     if (!row || p.blocked.includes(d)) return;
     row.count++;
     row.minutes += minutes;

@@ -1,4 +1,5 @@
 import { displayRate, toman } from "./marketModel";
+import { referenceRatebookReadiness } from "../economy/scmReadiness";
 import { useEffect, useRef, useState, ReactNode } from "react";
 import {
   AltArrowLeftIcon,
@@ -1391,6 +1392,13 @@ function CoinDesk({
       {!v ? (
         <>
           <Empty>خزانه هنوز راه‌اندازی نشده است.</Empty>
+          <section className="panel stack" aria-label="آمادگی مدل سمپا کوین">
+            <Line title="عرضه ثابت مدل (نه موجودی ایجادشده)" value={money(referenceRatebookReadiness().totalWholeScm) + " SCM"} />
+            <Line title="ردیف‌های کاتالوگ مرجع فعالیت" value={money(referenceRatebookReadiness().referenceCount)} />
+            <Line title="مجموع امتیاز مرجع (CP)" value={money(referenceRatebookReadiness().referencePointSum)} />
+            <Line title="واحدهای فعالیت نیازمند تصویب" value={money(referenceRatebookReadiness().unitsPending)} />
+            <p>امتیاز فعالیت CP، موجودی SCM یا حقوق تضمینی نیست. قیمت و شرایط تسویه نیازمند تصویب جداگانه‌اند؛ این نما سکه ایجاد یا تبدیل نمی‌کند.</p>
+          </section>
           {configured &&
             can("policy") &&
             !personal &&
