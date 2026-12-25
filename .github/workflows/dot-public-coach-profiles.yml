@@ -1,0 +1,74 @@
+name: Isolated public coach profile QA
+on:
+  push:
+    branches: [dot/qa-public-coach-profiles]
+permissions:
+  contents: read
+jobs:
+  profile-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c0182c3d48a93ff5511b33d17d82b052d208dece
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared packages
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build and verify approved publication boundaries
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo-profile
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --import tsx --test test/publicCoach.test.ts test/coachPublicProfile.test.ts test/publicCoachPage.test.ts test/publicRoster.integration.test.ts test/publicCoachPage.integration.test.ts
+          npm run test:asset-budget
+          npm run release
+      - name: Install baseline shared packages
+        working-directory: baseline
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact baseline
+        working-directory: baseline/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install ephemeral Chromium
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual local Express and Mongo profile browser fixture
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo-profile
+        run: node --import tsx deploy/public-coach-profile-qa.ts "../baseline/سمپا مشاوره/dist"
+      - name: Verify selected public profile link without modifying real accounts
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/student-profile-ux-qa.ts dist
+      - name: Upload actual profile and roster screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-coach-profiles-before-after
+          path: |
+            سمپا مشاوره/build/public-coach-profile-qa/
+            سمپا مشاوره/build/student-profile-qa/
+          if-no-files-found: warn
