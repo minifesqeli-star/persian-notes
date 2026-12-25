@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'app_contract.dart';
 
 /// Data boundary for an app contract. The prototype only provides a bundled
@@ -12,6 +13,30 @@ class FixtureContractSource implements AppContractSource {
   final Future<Map<String, dynamic>> Function() load;
   @override
   Future<Map<String, dynamic>> read() => load();
+}
+
+/// Read-only response envelope for future authenticated transport. The host
+/// owns authentication and transport; this type stores no session secret and
+/// does not make a network request. No production transport is provided.
+class ContractEnvelope {
+  const ContractEnvelope(this.status, this.contentType, this.body);
+  final int status;
+  final String contentType;
+  final List<int> body;
+}
+class TransportContractSource implements AppContractSource {
+  const TransportContractSource(this.fetch);
+  final Future<ContractEnvelope> Function(String path) fetch;
+  @override
+  Future<Map<String,dynamic>> read() async {
+    final response=await fetch('/api/app/v1/contract');
+    if(response.status!=200||response.contentType.split(';').first.trim().toLowerCase()!='application/json'||response.body.length>16384){
+      throw const FormatException('Contract unavailable.');
+    }
+    final value=jsonDecode(utf8.decode(response.body));
+    if(value is! Map<String,dynamic>)throw const FormatException('Invalid contract response.');
+    return value;
+  }
 }
 
 enum ContractPhase { loading, ready, unavailable }

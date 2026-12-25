@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'app_contract.dart';
 import 'contract_source.dart';
+import 'auth_preview.dart';
 
 // Real counseling website tokens: style.css, experience.css, MobileNav.tsx.
 class SampaColors {
@@ -288,6 +289,7 @@ class _NativePrototypeState extends State<NativePrototype> {
       Row(children:[symbol('user'),const SizedBox(width:10),Expanded(child:heading('دانش‌آموز نمونه'))]),
       const SizedBox(height:13),muted('حساب ثبت‌شده • بدون اتصال واقعی'),
       const SizedBox(height:8),muted('اطلاعات تحصیلی، اشتراک و انتخاب مشاور پس از اتصال امن فعال می‌شود.'),
+      const SizedBox(height:14),action('پیش‌نمایش ثبت‌نام',()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>NativeAuthPreview(dark:c.dark)))),
       if(widget.contract?.accountState!='registered') muted('وضعیت نمونه: '+(widget.contract?.accountState ?? 'نامعلوم')),
     ])),
     const SizedBox(height:13),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
