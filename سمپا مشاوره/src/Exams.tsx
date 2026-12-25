@@ -1,10 +1,12 @@
 import { PlannerDrawer } from "./PlannerDrawer";
 import "./examStudent.css";
+import "./adminLibrary.css";
 import "./coachExamEvidence.css";
 import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
   Book2Icon,
+  Tuning2Icon,
   StarsIcon,
   ClipboardCheckIcon,
   DocumentTextIcon,
@@ -46,7 +48,9 @@ export function Library({
     [error, fail] = useState(""),
     [mode, pick] = useState("منبع"),
     [preview, setPreview] = useState<DraftPreview>(),
-    [loading, setLoading] = useState(true);
+    [loading, setLoading] = useState(true),
+    [create,setCreate]=useState(false),[query,searchLibrary]=useState(""),[kindFilter,setKindFilter]=useState(""),[stateFilter,setStateFilter]=useState(""),[libraryFilters,setLibraryFilters]=useState(false);
+  const previewRef=useRef<HTMLElement>(null);
   const load = async () => {
     setLoading(true);
     fail("");
@@ -57,13 +61,15 @@ export function Library({
   useEffect(() => {
     void load();
   }, [admin]);
+  useEffect(()=>{if(preview){previewRef.current?.focus({preventScroll:true});previewRef.current?.scrollIntoView({block:"start"});}},[preview?._id]);
+  const stateOf=(r:Resource)=>r.hidden?"بایگانی":r.publicationState==="draft"?"پیش‌نویس":r.publicationState==="published"?"منتشرشده":"نیازمند بازبینی حقوق";
+  const normalized=(v:string)=>v.trim().toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c]/g,"");
+  const visible=admin?entries.filter(r=>(!kindFilter||r.kind===kindFilter)&&(!stateFilter||stateOf(r)===stateFilter)&&normalized([r.title,r.kind,r.date].join(" ")).includes(normalized(query))):entries;
+  const Container=admin?"section":"details";
   return (
-    <details className="panel">
-      <summary>
-        <Book2Icon />
-        منابع، بودجه‌بندی و بانک آزمون
-      </summary>
-      {admin && (
+    <Container className={"panel"+(admin?" adminLibrary":"")}>
+      {admin?<div className="adminLibraryHeading"><div><h2>منابع و بانک آزمون</h2><small>{fa(entries.length)} محتوا</small></div><button type="button" className="primary" aria-expanded={create} onClick={()=>setCreate(v=>!v)}>{create?"بستن فرم":"افزودن پیش‌نویس"}</button></div>:<summary><Book2Icon /> منابع، بودجه‌بندی و بانک آزمون</summary>}
+      {admin && create && (
         <Form
           label="ذخیره پیش‌نویس"
           save={async (v, f) => {
@@ -81,6 +87,7 @@ export function Library({
             await load();
             f.reset();
             pick("منبع");
+            setCreate(false);
           }}
         >
           <label>
@@ -97,7 +104,7 @@ export function Library({
               در یک خط جدا وارد کن.
             </small>
           )}
-          <Field name="title" label="عنوان" />
+          <Field name="title" label="عنوان" placeholder="عنوان محتوا" />
           {mode !== "آزمون" && (
             <details>
               <summary>مشخصات مشترک مباحث</summary>
@@ -113,7 +120,7 @@ export function Library({
               ))}
             </details>
           )}
-          <Field name="date" label="تاریخ شمسی" optional max={40} />
+          <Field name="date" label="تاریخ شمسی" placeholder="۱۴۰۵/۱۰/۰۱" optional max={40} />
           <Field name="body" label="توضیحات و سرفصل‌ها" type="area" optional />
           {mode === "آزمون" && (
             <label>
@@ -130,16 +137,14 @@ export function Library({
           )}
         </Form>
       )}
+      {admin&&<><div className="adminLibraryToolbar"><input type="search" aria-label="جست‌وجوی منابع" placeholder="جست‌وجو…" value={query} onChange={e=>searchLibrary(e.target.value)}/><button type="button" aria-label="فیلترهای منابع" aria-expanded={libraryFilters} title="فیلترها" onClick={()=>setLibraryFilters(v=>!v)}><Tuning2Icon aria-hidden="true"/></button></div><div className="adminLibraryFilters" hidden={!libraryFilters}><select aria-label="نوع محتوا" value={kindFilter} onChange={e=>setKindFilter(e.target.value)}><option value="">همه انواع</option>{["منبع","بودجه‌بندی","آزمون"].map(k=><option key={k}>{k}</option>)}</select><select aria-label="وضعیت محتوا" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="">همه وضعیت‌ها</option>{["پیش‌نویس","منتشرشده","بایگانی","نیازمند بازبینی حقوق"].map(k=><option key={k}>{k}</option>)}</select></div><div className="adminLibraryResult"><small>{fa(visible.length)} نتیجه</small>{(query||kindFilter||stateFilter)&&<button type="button" onClick={()=>{searchLibrary("");setKindFilter("");setStateFilter("");}}>پاک کردن فیلترها</button>}</div></>}
       {loading && <p role="status">در حال دریافت فهرست منابع…</p>}
       {error && <p role="alert">{error} <button type="button" onClick={load}>تلاش مجدد</button></p>}
       {!loading && !error && !entries.length && <p>هنوز محتوایی {admin ? "ثبت" : "منتشر"} نشده.</p>}
-      {admin && <p className="muted">منابع جدید ابتدا پیش‌نویس هستند؛ انتشار پس از بازبینی آموزشی و ثبت مبنای حق استفاده انجام می‌شود. منابع قدیمی نیازمند بازبینی مستقل هستند.</p>}
-      {entries.map((r) => (
-        <details key={r._id}>
-          <summary>
-            {r.kind} • {r.title} {r.date}
-            {admin && <small> • {r.hidden ? "بایگانی" : r.publicationState === "draft" ? "پیش‌نویس" : r.publicationState === "published" ? "منتشرشده" : "قدیمی · نیازمند بازبینی حقوق"}</small>}
-          </summary>
+      {admin&&!loading&&!error&&entries.length>0&&!visible.length&&<p role="status">محتوایی با این فیلتر پیدا نشد.</p>}
+      {visible.map((r) => (
+        <details key={r._id} className={admin?"adminLibraryEntry":undefined}>
+          {admin?<summary><span><b>{r.title}</b><small>{r.kind}{r.date?" · "+r.date:""}</small></span><small className="adminLibraryState" data-state={r.hidden?"archived":r.publicationState||"review"}>{stateOf(r)}</small></summary>:<summary>{r.kind} • {r.title} {r.date}</summary>}
           <p>{r.body}</p>
           {admin ? (
             <>
@@ -151,6 +156,7 @@ export function Library({
                 }}>پیش‌نمایش و بازبینی پیش‌نویس</button>
               )}
               {!r.hidden && <button type="button" onClick={async () => {
+                if(!await askUser("بایگانی محتوا","این محتوا از فهرست قابل استفاده خارج می‌شود.","بایگانی"))return;
                 try {
                   await api("admin/library/archive", { key: r._id });
                   if (preview?._id === r._id) setPreview(undefined);
@@ -167,7 +173,7 @@ export function Library({
         </details>
       ))}
       {admin && preview && (
-        <section className="panel stack" aria-label="بازبینی پیش‌نویس">
+        <section className="panel stack adminLibraryPreview" ref={previewRef} tabIndex={-1} aria-label="بازبینی پیش‌نویس">
           <div className="row split"><h3>{preview.title}</h3><button type="button" onClick={() => setPreview(undefined)}>بستن</button></div>
           <p>{preview.body}</p>
           {preview.source && <small>{preview.source} • {preview.edition} • {preview.pages}</small>}
@@ -190,7 +196,7 @@ export function Library({
           </Form>
         </section>
       )}
-    </details>
+    </Container>
   );
 }
 const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
