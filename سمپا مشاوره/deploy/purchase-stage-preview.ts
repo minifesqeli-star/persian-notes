@@ -15,7 +15,8 @@ import { newPurchaseAggregate } from "../purchaseAggregateV2";
 import { partitionFixtureRepository } from "../api/purchasePartitionFixture";
 import { createPurchaseStageService } from "../api/purchaseStageService";
 import { createPurchaseStageRouter } from "../api/purchaseStageRouter";
-import type { VerifiedPaymentEvidence } from "../orderServiceV2";
+import { createPurchaseZibalFixture } from "../api/purchaseZibalFixture";
+import { zibalFixtureMappingRepository, type ZibalFixtureMappingDocument } from "../api/purchaseZibalMappingFixtureRepository";
 import {issuePurchaseQuote} from "../api/purchaseQuotePolicy";
 import {createPurchaseQuoteFixtureStore} from "../api/purchaseQuoteFixture";
 
@@ -45,7 +46,7 @@ try{
    const repository=partitionFixtureRepository(dbClient,"fixture-preview-"+device.name);
    const capacity=createCapacityState("fixture-preview-policy",[{id:"fixture-preview-coach",eligible:true,approvedFields:["math"],approvedLimit:1}]);
    await repository.seed(newPurchaseAggregate(capacity));
-   let now=Date.UTC(2026,11,25,9),seq=0,ready=false,payment:VerifiedPaymentEvidence|undefined;
+   let now=Date.UTC(2026,11,25,9),seq=0,ready=false,providerRequests=0,providerVerifications=0,providerOrder="";
    const termsText="شرایط نمونه: دوره ۳۰ روزه پس از تخصیص معتبر مشاور آغاز می‌شود. هیچ پرداخت واقعی در این پیش‌نمایش انجام نمی‌شود.";
    const quote=issuePurchaseQuote({id:"fixture-preview-quote",studentId:"fixture-preview-student",field:"math",tier:"smart",now,quoteLifetimeMs:600000,
      tariff:{tier:"smart",periodDays:30,listAmountToman:2490000,firstAmountToman:1790000,active:true,version:"fixture-preview-prices",approvalRef:"fixture-price-approval"},
@@ -58,10 +59,24 @@ try{
      async quoteFor(student,id){return (await quoteStore.readForStudent(student,id))?.quote;},
      async eligibilityFor(){return "fixture-preview-eligible";},
      async profileFor(student){return ready?{studentId:student,revisionId:"fixture-preview-profile",completedAt:now}:undefined;},
-     async verifiedOutcomeFor(){return payment?{kind:"verified",evidence:payment}:undefined;},
+     async verifiedOutcomeFor(){return undefined;},
    });
+   const mappings=zibalFixtureMappingRepository(dbClient.db("sampa_consult_synthetic").collection<ZibalFixtureMappingDocument>("purchase_v2_zibal_fixture_attempts"),"fixture-preview-"+device.name);
+   await mappings.prepare();
+   const providerTrack=7000001;
+   const adapter=createPurchaseZibalFixture({purchases:repository,mappings,now:()=>now,transport:async(input,init)=>{
+     const url=String(input),body=JSON.parse(String(init?.body));
+     assert.equal(body.merchant,"zibal");
+     if(url==="https://gateway.zibal.ir/v1/request"){
+       providerRequests++;assert.equal(body.amount,quote.amountToman*10);assert.equal(body.callbackUrl,"https://fixture.invalid/api/payments/zibal");
+       providerOrder=body.orderId;
+       return new Response(JSON.stringify({result:100,trackId:providerTrack}));
+     }
+     assert.equal(url,"https://gateway.zibal.ir/v1/verify");assert.equal(body.trackId,providerTrack);providerVerifications++;
+     return new Response(JSON.stringify({result:100,amount:quote.amountToman*10,orderId:providerOrder,refNumber:890001}));
+   }});
    const app=express();app.disable("x-powered-by");app.use(express.json());
-   app.use("/fixture/purchase",createPurchaseStageRouter(service,async()=>({role:"student",studentId:quote.studentId})));
+   app.use("/fixture/purchase",createPurchaseStageRouter(service,async()=>({role:"student",studentId:quote.studentId}),adapter.requestForStudent));
    // Displayed quote snapshot from the same authoritative synthetic source
    // used by checkout, not a second amount hard-coded into the browser.
    app.get("/fixture/quote",async(_req,res)=>{
@@ -111,9 +126,17 @@ try{
      await page.getByRole("heading",{name:"در انتظار تأیید پرداخت"}).waitFor();
      await shot("03-awaiting-payment");
      const state=await repository.read();assert.equal(state.orders.length,1);
-     now+=20;payment={orderId:state.orders[0].id,quoteId:quote.id,amountToman:quote.amountToman,verificationId:"fixture-preview-verified",verifiedAt:now};
-     // Independent trusted fixture event. No browser-facing payment shortcut.
-     await service.reconcileFixtureOutcome(state.orders[0].id);
+     await page.getByRole("button",{name:"ارسال درخواست پرداخت آزمایشی"}).click();
+     await page.getByText("درخواست آزمایشی ثبت شد. منتظر تأیید مستقل پرداخت بمان.").waitFor();
+     assert.equal(providerRequests,1);
+     assert.equal((await mappings.byOrder(state.orders[0].id))?.phase,"tracked");
+     assert.equal((await repository.read()).orders[0].payment.state,"pending");
+     assert.equal(await page.getByRole("button",{name:"تکمیل پرونده"}).count(),0);
+     await shot("03b-provider-request");
+     // Independent trusted synthetic provider verification; no browser-facing payment shortcut.
+     now+=20;await adapter.reconcileTrack(String(providerTrack));
+     await adapter.reconcileTrack(String(providerTrack));
+     assert.equal(providerVerifications,1);
      await page.getByRole("button",{name:"بررسی وضعیت پرداخت"}).click();
      await page.getByRole("heading",{name:"پرداخت تأیید شد"}).waitFor();
      await page.getByRole("button",{name:"تکمیل پرونده"}).click();await shot("04-profile");
@@ -128,7 +151,7 @@ try{
      assert.equal(final.orders[0].activation!.endsAt-final.orders[0].activation!.startsAt,30*86400000);
      assert.equal(final.capacity.holds[0].endsAt,final.orders[0].activation!.endsAt);
      assert.deepEqual(errors,[]);
-     observations.push({device:device.name,width:device.width,completed:true,termConsentRequired:true,periodDays:30,horizontalOverflow:false,errors});
+     observations.push({device:device.name,width:device.width,completed:true,termConsentRequired:true,periodDays:30,providerRequests,providerVerifications,providerEvidencePersisted:(await mappings.byOrder(final.orders[0].id))?.phase==="verified",horizontalOverflow:false,errors});
    }catch(error){
      const visible=await page.locator("body").innerText().catch(()=>"");
      observations.push({device:device.name,completed:false,errors,visible:visible.slice(0,800)});
@@ -137,5 +160,5 @@ try{
    }finally{await context.close();await new Promise<void>(r=>server.close(()=>r()));}
  }
 }finally{await browser?.close();await dbClient.close();await mongo.stop();
- await writeFile(resolve(output,"observations.json"),JSON.stringify({scope:"test-only app, synthetic quote/payment/profile and Mongo replica-set; no real user, production, gateway or SMS",observations},null,2));}
+ await writeFile(resolve(output,"observations.json"),JSON.stringify({scope:"test-only app, synthetic quote/Zibal transport/payment/profile and Mongo replica-set; no real user, production, gateway or SMS",observations},null,2));}
 console.log("Isolated browser purchase journey passed:",JSON.stringify(observations));

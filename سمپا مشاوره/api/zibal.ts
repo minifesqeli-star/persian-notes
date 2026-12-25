@@ -48,6 +48,16 @@ export function zibalClient(config:Config, transport?:typeof fetch) {
       return z.object({result:z.number().int()}).passthrough().parse(await r.json());
     } catch { throw new ApiError(502,"پاسخ درگاه قابل بررسی نیست؛ سفارش در انتظار بررسی است."); }
   }
+  async function verifyOrder(number:string,trackId:string,amount:number,requireOrderId:boolean) {
+    const result=await post("verify",{trackId:Number(trackSchema.parse(trackId))});
+    const ref=refSchema.safeParse(result.refNumber);
+    // Legacy remains compatible with its current response contract;
+    // the isolated V2 fixture demands an explicit order match.
+    if(result.result!==100||result.amount!==tomanToRial(amount)||!ref.success||
+       ((requireOrderId||result.orderId!==undefined)&&result.orderId!==number))
+      throw new ApiError(409,"درگاه هنوز مبلغ و سفارش را تأیید نکرده است.");
+    return "zb_"+ref.data;
+  }
   return {
     async request(number:string,amount:number){
       const result=await post("request",{
@@ -59,15 +69,14 @@ export function zibalClient(config:Config, transport?:typeof fetch) {
       if(result.result!==100||!parsed.success) throw new ApiError(502,"درگاه این سفارش را نپذیرفت.");
       return {trackId:parsed.data,url:host+"/start/"+parsed.data};
     },
-    async verify(number:string,trackId:string,amount:number){
-      const result=await post("verify",{trackId:Number(trackSchema.parse(trackId))});
-      const ref=refSchema.safeParse(result.refNumber);
-      // A replay of an already paid local order is handled before this call.
-      // Result 201 alone has no fresh matching evidence; leave it for reconciliation.
-      if(result.result!==100||result.amount!==tomanToRial(amount)||!ref.success||
-         (result.orderId!==undefined&&result.orderId!==number))
-        throw new ApiError(409,"درگاه هنوز مبلغ و سفارش را تأیید نکرده است.");
-      return "zb_"+ref.data;
+    verify(number:string,trackId:string,amount:number){
+      return verifyOrder(number,trackId,amount,false);
+    },
+    // Test-only V2 verification contract. No live caller uses this method.
+    verifyBound(number:string,trackId:string,amount:number){
+      if(config.mode!=="sandbox"||process.env.NODE_ENV!=="test")
+        throw Error("SYNTHETIC_ZIBAL_PURCHASE_ONLY");
+      return verifyOrder(number,trackId,amount,true);
     },
   };
 }

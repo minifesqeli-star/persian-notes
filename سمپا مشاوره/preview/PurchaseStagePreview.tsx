@@ -13,6 +13,7 @@ type Coach={id:string;name:string};
 export function PurchaseStagePreview({client,quote,coaches}:{client:Client;quote:Quote;coaches:Coach[]}) {
  const [view,setView]=useState<View|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[expanded,setExpanded]=useState<JourneyAction|null>(null);
  const [accepted,setAccepted]=useState(false),[coach,setCoach]=useState("");
+ const [requestedOrder,setRequestedOrder]=useState<string|null>(null);
  const lock=useRef(false),alive=useRef(false);
  async function perform(task:()=>Promise<View>,close=false){
    if(lock.current)return;lock.current=true;setBusy(true);setError("");
@@ -38,6 +39,13 @@ export function PurchaseStagePreview({client,quote,coaches}:{client:Client;quote
        <p>{quote.termsText}</p>
        <label className="qa-check"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> شرایط نمونه این پیشنهاد را بررسی و تأیید کردم.</label>
        <button className="primary" type="button" disabled={!accepted||busy} onClick={()=>void perform(()=>client.checkout({quoteId:quote.quoteId,displayedAmountToman:quote.displayedAmountToman,termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,confirmed:true}),true)}>ثبت سفارش آزمایشی</button>
+     </section>}
+     {view?.journey?.state==="awaiting-payment"&&view.order&&<section className="panel stack qa-detail" aria-label="درخواست پرداخت آزمایشی">
+       <h3>پرداخت آزمایشی زیبال</h3>
+       <p>در این محیط هیچ وجهی دریافت نمی‌شود. نتیجه پرداخت فقط از شاهد مستقل سمت سرور ثبت می‌شود.</p>
+       {requestedOrder===view.order.id
+         ? <p role="status">درخواست آزمایشی ثبت شد. منتظر تأیید مستقل پرداخت بمان.</p>
+         : <button className="primary" type="button" disabled={busy} onClick={()=>void perform(async()=>{const id=view.order!.id;const next=await client.requestPayment(id);if(alive.current)setRequestedOrder(id);return next;})}>ارسال درخواست پرداخت آزمایشی</button>}
      </section>}
      {view?.journey?.state==="profile-pending"&&view.order&&expanded==="complete-profile"&&<section className="panel stack qa-detail" aria-label="پرونده نمونه">
        <h3>پرونده تحصیلی نمونه</h3><p>در این محیط، اطلاعات ساختگی پرونده از fixture معتبر سرور دریافت می‌شود. فرم اصلی هنوز به این مسیر متصل نیست.</p>
