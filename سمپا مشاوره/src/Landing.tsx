@@ -461,7 +461,7 @@ export function Landing() {
                   <br />
                   یک <span className="sp-hero-mark">مسیر واقعی</span> تا کنکور.
                 </h1>
-                <p className="sp-hero-lead">برنامه‌ریزی هفتگی، پیگیری روزانه و تحلیل آزمون با مشاور انسانی؛ امکانات هر طرح رو قبل از خرید مقایسه کن.</p>
+                <p className="sp-hero-lead">برنامه‌ریزی هفتگی، پیگیری روزانه و تحلیل آزمون با مشاور انسانی.</p>
                 <div className="sp-hero-ctas">
                   <a className="sp-btn sp-btn-primary" href="#plans">
                     مقایسه طرح‌های مشاوره
@@ -960,10 +960,7 @@ export function Landing() {
                     برنامهٔ هفتگی
                   </span>
                   <h3>برنامهٔ هفته متناسب با وقتت</h3>
-                  <p>
-                    ساعت مدرسه، کلاس و استراحت از قبل لحاظ می‌شوند تا هر روز با
-                    جمع‌بندی زمان و پیشرفت مشخصی جلو برود.
-                  </p>
+                  <p>متناسب با ساعت مدرسه، کلاس و زمان استراحت.</p>
                 </div>
                 <div className="sp-vignette" aria-hidden="true">
                   <div className="sp-w-weeklist">
@@ -1000,9 +997,7 @@ export function Landing() {
                     تحلیل آزمون
                   </span>
                   <h3>نمای کارنامه و مبحث‌های نیازمند تمرین</h3>
-                  <p>
-                    کارنامه و نمودار درصدها به بررسی مبحث‌های نیازمند تمرین کمک می‌کنند.
-                  </p>
+
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 10 }}>
                   <div className="sp-w-examstats">
@@ -1042,10 +1037,7 @@ export function Landing() {
                     گفت‌وگوی روزانه
                   </span>
                   <h3>پیام، ویس و گزارش در یک جا</h3>
-                  <p>
-                    وضعیت خوانده شدن پیام‌ها و پاسخ مشاور مستقیم روی همان پرونده
-                    ثبت می‌شود.
-                  </p>
+
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 8 }}>
                   <div className="sp-w-bubble own" style={{ padding: "9px 12px", fontSize: "0.8rem" }}>
@@ -1065,10 +1057,7 @@ export function Landing() {
                     مسیر روزانه
                   </span>
                   <h3>گام‌به‌گام با حلقهٔ پیشرفت</h3>
-                  <p>
-                    فعالیت‌های انجام‌شده، پیش رو و در انتظار روی یک مسیر عمودی
-                    روشن چیده می‌شوند.
-                  </p>
+
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ paddingInline: 14 }}>
                   <ol className="sp-w-path" style={{ ["--node" as string]: "26px", ["--indent" as string]: "38px" }}>
@@ -1104,10 +1093,7 @@ export function Landing() {
                     نقشهٔ استمرار
                   </span>
                   <h3>استمرار مطالعه در یک نگاه</h3>
-                  <p>
-                    درست مثل صفحهٔ پیشرفت داشبورد، شدت رنگ هر خانه زمان مطالعهٔ
-                    همان روز را نشان می‌دهد.
-                  </p>
+                  <p>رنگ تیره‌تر یعنی زمان مطالعهٔ بیشتر.</p>
                 </div>
                 <div className="sp-vignette" aria-hidden="true">
                   <div className="sp-w-heat sp-w-heat-compact">
