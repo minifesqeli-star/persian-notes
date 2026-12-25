@@ -37,6 +37,7 @@ import {
 } from "../studentLifecycle";
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import { enrollmentSnapshot } from "../enrollmentSnapshot";
+import { normalizeAdminSection } from "../deskRoute";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
@@ -188,7 +189,7 @@ function Console({
   notify: (msg: string) => void;
 }) {
   const { cases, coaches, orders, offers, stats } = data;
-  const [tab, go] = useState<number>(() => history.state?.section ?? 0),
+  const [tab, go] = useState<number>(() => normalizeAdminSection(history.state?.section)),
     [filter, setFilter] = useState(""),
     [rosterFilters, setRosterFilters] = useState(emptyRosterFilters),
     [q, search] = useState(""),
@@ -293,7 +294,7 @@ function Console({
   };
   useEffect(() => {
     const back = (e: PopStateEvent) => {
-      if (e.state?.page === "مدیریت") nav(e.state.section ?? 0, "", false);
+      if (e.state?.page === "مدیریت") nav(normalizeAdminSection(e.state.section), "", false);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

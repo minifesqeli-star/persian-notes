@@ -2,6 +2,7 @@ import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
 import { studentDisplay } from "../studentDisplay";
+import { resolveDeskDestination, normalizeAdminSection } from "../deskRoute";
 import { serviceDeliveryEvidence } from "../serviceDeliveryEvidence";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
@@ -102,23 +103,15 @@ export default function Desk() {
     if (!info || !user) return;
     const state = { desk: user.id, page, sid };
     const previous = history.state;
-    if (previous?.desk !== user.id) history.replaceState(state, "");
+    if (previous?.desk !== user.id || location.hash !== "#/panel")
+      history.replaceState(state, "", "/#/panel");
     else if (previous.page !== page || previous.sid !== sid)
-      history.pushState(state, "");
+      history.pushState(state, "", "/#/panel");
     const back = (e: PopStateEvent) => {
       if (e.state?.desk === user.id) {
-        const valid =
-          !e.state.sid || info.cases.some((s) => s.student === e.state.sid);
-        select(valid ? e.state.sid : "");
-        go(
-          valid
-            ? e.state.page === "اقتصاد سمپا"
-              ? "امور مالی"
-              : e.state.page
-            : info.coach
-              ? "دانش‌آموزان"
-              : "خانه",
-        );
+        const destination=resolveDeskDestination({role:user.role,coach:!!info.coach,cases:info.cases,requested:e.state});
+        select(destination.sid);
+        go(destination.page);
       }
     };
     window.addEventListener("popstate", back);
@@ -136,37 +129,19 @@ export default function Desk() {
     const { user } = await api("auth/me");
     login(user);
     const overview: Overview = await api("desk");
-    if (user.role === "admin" && !info) go("مدیریت");
-    else if (
-      !info &&
-      !overview.coach &&
-      overview.cases.length &&
-      new URLSearchParams(location.search).has("plan")
-    ) {
-      go("برنامه");
-      history.replaceState(null, "", "/");
-    } else if (
-      !info &&
-      !overview.coach &&
-      overview.cases.length &&
-      sessionStorage.getItem("sampa.selectedOffer")
-    ) {
-      go("امور مالی");
-    } else if (!info && new URLSearchParams(location.search).has("payment")) {
-      go("امور مالی");
-      history.replaceState(null, "", "/");
-    } else if (
-      !info &&
-      history.state?.desk === user.id &&
-      (!history.state.sid ||
-        overview.cases.some((c) => c.student === history.state.sid))
-    ) {
-      select(history.state.sid || "");
-      go(
-        history.state.page === "اقتصاد سمپا" ? "امور مالی" : history.state.page,
-      );
-    } else if (!info && overview.coach) go("دانش‌آموزان");
-    else if (!info && !overview.cases.length) go("پرونده");
+    const query=new URLSearchParams(location.search);
+    const requested=info ? {page,sid} : history.state?.desk===user.id ? history.state : undefined;
+    const destination=resolveDeskDestination({
+      role:user.role,coach:!!overview.coach,cases:overview.cases,requested,
+      paymentReturn:!info&&query.has("payment"),
+      planRequest:!info&&query.has("plan"),
+      offerSelected:!info&&!!sessionStorage.getItem("sampa.selectedOffer"),
+    });
+    select(destination.sid);
+    go(destination.page);
+    if (!info) history.replaceState({desk:user.id,...destination,
+      ...(destination.page==="مدیریت" ? {section:normalizeAdminSection(requested?.section)} : {}),
+    },"","/#/panel");
     desk(overview);
     refresh((v) => v + 1);
     fail("");
