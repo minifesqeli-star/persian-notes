@@ -3,6 +3,7 @@ import { Suggestion, proposals, propose } from "../suggestions";
 import { Plan, when, sessions } from "../plan";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
+import { localPlanSuggestion, validateLocalPlanSuggestion } from "../localPlanSuggestion";
 export function Assistant({
   p,
   student,
@@ -15,7 +16,8 @@ export function Assistant({
   apply: (v: Plan) => void;
 }) {
   const [items, set] = useState<Suggestion[]>([]),
-    [chosen, pick] = useState<number[]>([]);
+    [chosen, pick] = useState<number[]>([]),
+    [source, setSource] = useState<"local" | "external">("local");
   const label = (k: string) => {
     const [d, i] = k.split("_").map(Number);
     return when(p.startDate, d).caption + " · پارت " + fa(i + 1);
@@ -28,17 +30,32 @@ export function Assistant({
     error = "";
   if (chosen.length)
     try {
-      candidate = propose(
-        p,
-        items.filter((_, i) => chosen.includes(i)),
-        capacity,
-      );
+      const selected = items.filter((_, i) => chosen.includes(i));
+      candidate = source === "local" && selected.length === 1
+        ? validateLocalPlanSuggestion(p, selected[0], capacity)
+        : propose(p, selected, capacity);
     } catch (e) {
       error = (e as Error).message;
     }
   return (
     <details open>
       <summary>دستیار برنامه‌ساز · پیشنهاد و بازبینی</summary>
+      <p>پیشنهاد محلی، بدون ارسال داده به بیرون: درس، مبحث، مدت و حجم تمرین را تعیین کن؛ دستیار یک پارت خالی سازگار با ظرفیت و تعهدات فعلی پیشنهاد می‌کند. برنامه بدون تأیید تو تغییر نمی‌کند.</p>
+      <Form label="پیشنهاد محلی پارت" save={async (v) => {
+        set([]); pick([]); setSource("local");
+        const suggestion = localPlanSuggestion(p, {
+          subject: v.subject, topic: v.topic, minutes: Number(v.minutes), tests: Number(v.tests),
+        }, capacity);
+        if (!suggestion) throw new Error("پارت خالی سازگار با ظرفیت و زمان‌های ثبت‌شده پیدا نشد؛ پیشنهاد اجباری ساخته نشد.");
+        set([suggestion]); pick([0]);
+      }}>
+        <label>درس<input name="subject" required maxLength={120} /></label>
+        <label>مبحث<input name="topic" required maxLength={300} /></label>
+        <label>مدت مطالعه (دقیقه)<input type="number" name="minutes" required min={1} max={360} /></label>
+        <label>تعداد تست (در صورت نیاز)<input type="number" name="tests" required min={0} max={500} defaultValue={0} /></label>
+      </Form>
+      <details>
+        <summary>پیشنهاد مدل بیرونی (در صورت فعال بودن)</summary>
       <p>
         با رضایت دانش‌آموز، درس، مبحث، زمان‌ها و عملکرد درسی برای تحلیل ارسال
         می‌شود. در متن نام و اطلاعات شخصی ننویس.
@@ -48,6 +65,7 @@ export function Assistant({
         save={async (v) => {
           set([]);
           pick([]);
+          setSource("external");
           const r = await api("advisor/" + student, {
             operation: "revise",
             plan: p,
@@ -67,6 +85,7 @@ export function Assistant({
           />
         </label>
       </Form>
+      </details>
       {items.map((t, i) => (
         <label key={i}>
           <input
@@ -103,7 +122,9 @@ export function Assistant({
           <p>
             مطالعه از {fa(total(p))} به {fa(total(candidate))} دقیقه می‌رسد
           </p>
-          <button onClick={() => candidate && apply(candidate)}>
+          <button type="button" onClick={() => {
+            if (candidate) { apply(candidate); set([]); pick([]); }
+          }}>
             اعمال {fa(chosen.length)} پیشنهاد
           </button>
         </>
