@@ -14,18 +14,31 @@ if (typeof document !== "undefined") {
   if (form) {
     const result=form.querySelector("[data-result]");
     const error=form.querySelector("[data-error]");
+    const inputs=[...form.querySelectorAll(".examPercentFields input")];
+    const clear=()=>{
+      result.textContent="";error.hidden=true;error.textContent="";
+      for(const field of inputs){field.removeAttribute("aria-invalid");field.removeAttribute("aria-describedby");}
+    };
     function run() {
-      error.hidden=true;
-      result.textContent="";
+      clear();
+      const values=inputs.map(field=>digits(field.value)||"0");
+      const invalid=inputs.filter((field,i)=>!/^\d{1,5}$/.test(values[i])||Number(values[i])>10000);
+      if(invalid.length){
+        for(const field of invalid){field.setAttribute("aria-invalid","true");field.setAttribute("aria-describedby","exam-percent-error");}
+        error.textContent="تعداد پاسخ‌ها باید عدد صحیح صفر تا ۱۰٬۰۰۰ باشد.";
+        error.hidden=false;invalid[0].focus();return;
+      }
       try {
-        const d=calculateExamPercent(form.querySelector("#correct-count").value,
-          form.querySelector("#wrong-count").value,form.querySelector("#blank-count").value);
-        result.textContent="درصد: "+d.percent.toLocaleString("fa-IR")+"٪ · مجموع سؤال‌ها: "+d.total.toLocaleString("fa-IR");
+        const d=calculateExamPercent(...values);
+        const percent=document.createElement("strong");
+        percent.textContent=d.percent.toLocaleString("fa-IR")+"٪";
+        const total=document.createElement("small");
+        total.textContent="مجموع سؤال‌ها: "+d.total.toLocaleString("fa-IR");
+        result.append(percent,document.createTextNode(" "),total);
       } catch (e) { error.textContent=e.message; error.hidden=false; }
     }
-    form.querySelector("[data-calculate]").addEventListener("click",run);
     form.addEventListener("submit",e=>{e.preventDefault();run()});
-    form.addEventListener("input",()=>{result.textContent="";error.hidden=true});
-    form.addEventListener("reset",()=>{result.textContent="";error.hidden=true});
+    form.addEventListener("input",clear);
+    form.addEventListener("reset",clear);
   }
 }
