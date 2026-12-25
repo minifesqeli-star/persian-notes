@@ -2245,3 +2245,10 @@ body select:disabled {
 .lp-plan.featured h3 {
   color: #fff;
 }
+
+@media (min-width: 761px) and (max-width: 980px) {
+  /* The actual tablet aside replaces the phone-only mini strip. */
+  .auth-shell .authMini { display: none; }
+  .auth-shell .auth-aside { padding-block: 20px; }
+  .auth-shell .auth-pane { padding-block: 24px; }
+}
