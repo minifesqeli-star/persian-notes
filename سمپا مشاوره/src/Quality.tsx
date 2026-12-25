@@ -1,3 +1,4 @@
+import "./plannerEvidenceInteriors.css";
 import { reportFor } from "../revisions";
 import { useEffect, useState } from "react";
 import { warnings } from "../quality";
@@ -35,60 +36,43 @@ export function Quality({
   ];
   const sum = (list: typeof tasks, subject: string) =>
     list.reduce((a, t) => a + (t.subject === subject && t.categoryId!=="rest" ? t.duration : 0), 0);
+  const reviewMinutes = tasks.filter(t=>t.categoryId.startsWith("review")).reduce((a,t)=>a+t.duration,0);
+  const maxMinutes = Math.max(1,...subjects.flatMap(t=>[sum(old,t),sum(tasks,t),subjectReportCoverage(actual.filter(r=>r.subject===t).map(r=>r.report)).minutes]));
   return (
-    <details open className="panel">
-      <summary>
-        کنترل برنامه · {fa(issues.length)} نکته ·{" "}
-        {fa(
-          tasks
-            .filter((t) => t.categoryId.startsWith("review"))
-            .reduce((a, t) => a + t.duration, 0),
-        )}{" "}
-        دقیقه مرور
-      </summary>
+    <details open className="panel ptei ptei-quality">
+      <summary>کنترل کیفیت برنامه</summary>
+      <div className="ptei-metrics">
+        <div><small>موارد نیازمند بررسی</small><strong>{fa(issues.length)}</strong></div>
+        <div><small>زمان مرور</small><strong>{fa(reviewMinutes)} <small>دقیقه</small></strong></div>
+        <div><small>درس‌های برنامه</small><strong>{fa(subjects.length)}</strong></div>
+      </div>
+      <div className="ptei-sectionHeader"><h4>موارد نیازمند بررسی</h4>{!!ignored.length&&<button onClick={()=>ignore([])}>نمایش همه</button>}</div>
+      {!issues.length&&<p role="status" className="ptei-muted">در بررسی فعلی نکته‌ای ثبت نشده است.</p>}
       {issues.map((w) => {
         const [d, i] = w.key.split("_").map(Number);
         return (
-          <div className="row" key={w.key + w.reason}>
+          <div className="ptei-warning" key={w.key + w.reason}><div><strong>{w.reason}</strong>
             <button onClick={() => jump(w.key)}>
               {when(p.startDate, d).caption} · پارت {fa(i + 1)}
             </button>
-            {w.reason}
+            </div>
             <button onClick={() => ignore([...ignored, w.key + w.reason])}>
               نادیده بگیر
             </button>
           </div>
         );
       })}
-      {!!ignored.length && (
-        <button onClick={() => ignore([])}>نمایش همه</button>
-      )}
-      <p>زمان گزارش‌شده فقط از فعالیت‌های دارای گزارش معتبر محاسبه می‌شود؛ پوشش ناقص در ستون گزارش مشخص است.</p>
-      <div className="tableBox">
-        <table>
-          <thead>
-            <tr>
-              {["درس", "آخرین انتشار", "گزارش واقعی", "پیش‌نویس"].map((t) => (
-                <th key={t}>{t}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {subjects.map((t) => {
-              const evidence=subjectReportCoverage(actual.filter(r=>r.subject===t).map(r=>r.report));
-              return <tr key={t}>
-                <th>{t}</th>
-                <td>{fa(sum(old, t))}</td>
-                <td>
-                  {evidence.reported?fa(evidence.minutes):"—"}
-                  {evidence.total>0&&<small> · {fa(evidence.reported)} از {fa(evidence.total)} گزارش معتبر{!evidence.complete?" · پوشش ناقص":""}</small>}
-                </td>
-                <td>{fa(sum(tasks, t))}</td>
-              </tr>;
-            })}
-          </tbody>
-        </table>
-      </div>
+
+      <div className="ptei-sectionHeader"><h4>توزیع زمان درس‌ها</h4><small>دقیقه</small></div>
+      <div className="ptei-legend"><span>آخرین انتشار</span><span>گزارش واقعی</span><span>پیش‌نویس</span></div>
+      {!subjects.length&&<p role="status">هنوز درسی ثبت نشده است.</p>}
+      <div className="ptei-subjects">{subjects.map(t=>{
+        const coverage=subjectReportCoverage(actual.filter(r=>r.subject===t).map(r=>r.report));
+        const values=[sum(old,t),coverage.reported?coverage.minutes:null,sum(tasks,t)];
+        return <article className="ptei-subject" key={t}><h5>{t}</h5>{values.map((v,i)=><div className="ptei-barRow" key={i}><small>{["آخرین انتشار","گزارش واقعی","پیش‌نویس"][i]}</small><div className="ptei-track" aria-hidden="true"><i data-series={i} style={{width: v===null?"0%":100*v/maxMinutes+"%"}}/></div><b>{v===null?"—":fa(v)}</b></div>)}
+        {coverage.total>0&&<small className="ptei-muted">{fa(coverage.reported)} از {fa(coverage.total)} گزارش معتبر{!coverage.complete?" · پوشش ناقص":""}</small>}</article>
+      })}</div>
+      <small className="ptei-muted">زمان واقعی فقط از گزارش‌های معتبر محاسبه می‌شود.</small>
     </details>
   );
 }
@@ -127,7 +111,7 @@ export function Evidence({
     return count ? fa(Math.round(total / count)) + " دقیقه (" + fa(count) + " روز دارای گزارش)" : "بدون گزارش";
   };
   return (
-    <details open>
+    <details open className="ptei ptei-qualityEvidence">
       <summary>
         شواهد عملکرد {subject} · {fa(rows.length)} گزارش
       </summary>
@@ -154,7 +138,7 @@ export function Evidence({
       </div>}
       {Array.isArray(results)&&!scores.length&&<p>کارنامه‌ای ثبت نشده است.</p>}
       {scores.length>0&&<small>نتیجه هر آزمون جداگانه است؛ درصدها با توجه به تفاوت مباحث و سطح تجمیع نمی‌شوند.</small>}
-      {scores.map(score=><div key={score.id} className="stack">
+      {scores.map(score=><div key={score.id} className="ptei-subject">
         <b>{score.title}</b>
         {score.kind==="unavailable"?<small>اطلاعات سؤال‌به‌سؤال ناقص یا ناسازگار است؛ درصد محاسبه نمی‌شود.</small>
           :score.kind==="not-in-exam"?<small>این درس در سؤال‌های ثبت‌شده آزمون وجود ندارد.</small>
