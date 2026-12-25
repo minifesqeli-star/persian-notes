@@ -623,3 +623,34 @@
 @container roster (width<348px) {
   .desk .roster .rosterFilters button {font-size:.70rem;}
 }
+
+/* Mobile roster: a quiet overview, with secondary operations available on demand. */
+.roster .rosterMoreActions,.roster .pupilMobileFlag {display:none;}
+@media(max-width:760px) {
+  .desk .roster .rosterHero.studentCover .dayCaption {display:none;}
+  .desk .roster .rosterHero.studentCover {min-height:110px;padding-block:12px;}
+  .desk .roster .rosterHero.studentCover > img {width:clamp(115px,30cqw,145px);}
+  .desk .roster .rosterBar {
+    display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;
+  }
+  .desk .roster .rosterBar > .rosterSearch {grid-column:1;grid-row:1;width:100%;min-width:0;}
+  .desk .roster .rosterBar > .rosterFilterButton {grid-column:2;grid-row:1;}
+  .desk .roster .rosterBar > .rosterMoreActions {
+    display:grid;place-items:center;grid-column:3;grid-row:1;padding:0;width:44px;min-width:44px;height:44px;min-height:44px;
+    background:transparent;border:1px solid var(--line);border-radius:11px;color:var(--accent);box-shadow:none;
+  }
+  .desk .roster .rosterMoreActions svg {width:22px;height:22px;}
+  .desk .roster .rosterMoreActions[aria-expanded=true] {background:var(--soft);}
+  .desk .roster .rosterBar > .refreshRoster,.desk .roster .rosterBar > .rosterActions {display:none;}
+  .desk .roster .rosterBar[data-actions-open=true] > .refreshRoster {display:flex;grid-column:3;grid-row:2;justify-self:end;}
+  .desk .roster .rosterBar[data-actions-open=true] > .rosterActions {display:flex;grid-column:1/3;grid-row:2;justify-content:flex-start;gap:8px;}
+  .desk .roster .rosterBar .lookup input {padding-right:42px;padding-left:9px;font-size:.88rem;}
+  .desk .roster .rosterSearch[data-filled] .lookup input {padding-left:45px;}
+  .roster .pupilExtraMeta,.roster .pupilFlags {display:none;}
+  .roster .pupilName {display:block;}
+  .desk .roster .pupilIdentity > span {display:grid;gap:3px;}
+  .roster .pupilIdentity small {line-height:1.55;}
+  .roster .pupilMobileFlag {display:block;color:var(--accent);font-size:.73rem;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .desk .roster .pupil .profileLink {padding-block:11px;}
+  .desk .roster .pupil .pupilPlan {margin-top:11px;}
+}

@@ -69,6 +69,9 @@ try{
     const group=roster.getByRole("button",{name:"عملیات گروهی"});
     const excel=roster.getByRole("button",{name:"خروجی اکسل"});
     const refresh=roster.getByRole("button",{name:"به‌روزرسانی",exact:true});
+    const more=roster.getByRole("button",{name:"عملیات بیشتر فهرست"});
+    const ensureActions=async()=>{if(current&&width<=760&&await more.getAttribute("aria-expanded")!=="true")await more.click();};
+    const closeActions=async()=>{if(current&&width<=760&&await more.getAttribute("aria-expanded")==="true")await more.click();};
     const snap=async(stage:string)=>{
       await p.evaluate(()=>window.scrollTo(0,0));
       await p.screenshot({path:resolve(out,v.label+"-"+size+"-"+scenario+"-"+stage+".png"),fullPage:true,animations:"disabled"});
@@ -89,10 +92,12 @@ try{
         return {align:c.textAlign,dir:c.direction,placeholderAlign:p.textAlign,placeholderColor:p.color,cursor:c.cursor,fit:canvas.measureText(e.placeholder).width<=r.width-parseFloat(c.paddingRight)-parseFloat(c.paddingLeft)-2,clearance:icon.left-(r.right-parseFloat(c.paddingRight)-parseFloat(c.borderRightWidth))};
       });
       assert.equal(geometry.align,"right");assert.equal(geometry.placeholderAlign,"right");assert.equal(geometry.dir,"rtl");assert.equal(geometry.cursor,"text");assert.notEqual(geometry.placeholderColor,"rgba(0, 0, 0, 0)");assert.ok(geometry.fit);assert.ok(geometry.clearance>=4);
+      if(width<=760){assert.equal(await group.isVisible(),false);assert.equal(await excel.isVisible(),false);assert.equal(await refresh.isVisible(),false);await ensureActions();}
       for(const btn of [filter,group,excel,refresh]){const r=await btn.boundingBox();assert.ok(r.width>=44&&r.height>=44);}
       assert.equal(await group.isDisabled(),scenario!=="mixed");
       assert.equal(await excel.isDisabled(),scenario==="empty");
       if(scenario!=="mixed")assert.equal(await group.evaluate((e:HTMLElement)=>getComputedStyle(e).cursor),"not-allowed");
+      await closeActions();
       await tabs.first().focus();await tabs.first().press("ArrowLeft");assert.equal(await tabs.nth(1).getAttribute("aria-pressed"),"true");assert.equal(await tabs.nth(1).evaluate((e:HTMLElement)=>document.activeElement===e),true);
       await tabs.nth(1).press("Home");assert.equal(await tabs.first().getAttribute("aria-pressed"),"true");assert.notEqual(await tabs.first().evaluate((e:HTMLElement)=>getComputedStyle(e).outlineStyle),"none");
     }
@@ -130,13 +135,13 @@ try{
       await roster.getByRole("button",{name:"حذف مرتب‌سازی"}).click();
       if(current){
         assert.equal(await roster.locator(".pupilPlan").count(),5);
-        if(scenario==="mixed"){await group.click();await drawer.waitFor();await p.keyboard.press("Escape");await drawer.waitFor({state:"detached"});}
-        await excel.click();await drawer.waitFor();await p.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+        if(scenario==="mixed"){await ensureActions();await group.click();await drawer.waitFor();await p.keyboard.press("Escape");await drawer.waitFor({state:"detached"});}
+        await ensureActions();await excel.click();await drawer.waitFor();await p.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
       }
     }
     if(current){
       await roster.getByRole("button",{name:"دعوت دانش‌آموز"}).click();const invite=roster.locator(".inviteAddress input");await invite.waitFor();assert.equal(await invite.getAttribute("readonly"),"");assert.equal(await invite.inputValue(),origin+"/?coach="+coach.uid);await snap("08-invite");
-      const previous=deskReads;await refresh.click();await p.waitForFunction(()=>document.querySelector(".refreshRoster")?.hasAttribute("disabled"));assert.equal(await refresh.evaluate((e:HTMLElement)=>getComputedStyle(e).cursor),"not-allowed");
+      await ensureActions();const previous=deskReads;await refresh.click();await p.waitForFunction(()=>document.querySelector(".refreshRoster")?.hasAttribute("disabled"));assert.equal(await refresh.evaluate((e:HTMLElement)=>getComputedStyle(e).cursor),"not-allowed");
       await p.waitForFunction(()=>!document.querySelector(".refreshRoster")?.hasAttribute("disabled"));assert.ok(deskReads>previous);
     }
     assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);

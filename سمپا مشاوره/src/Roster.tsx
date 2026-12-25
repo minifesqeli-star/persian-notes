@@ -185,7 +185,7 @@ export function Roster({
                     type="search"
                     dir="rtl"
                     aria-label="جست‌وجوی دانش‌آموز"
-                    placeholder="نام، پایه، هدف یا برچسب…"
+                    placeholder="جست‌وجوی دانش‌آموز…"
                     value={query}
                     onChange={(e) => search(e.target.value)}
                     onKeyDown={(e) => {
@@ -313,8 +313,9 @@ export function Roster({
                       )}
                     </span>
                     <small>
-                      {[studentDisplay(s).grade, s.goal, p?.tag].filter(Boolean).join(" · ")} · <bdi>{studentDisplay(s).reference}</bdi>
+                      {studentDisplay(s).grade}<span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span> · <bdi>{studentDisplay(s).reference}</bdi>
                     </small>
+                    {flags.length>0&&<small className="pupilMobileFlag" title={flags.join(" · ")} aria-label={flags.join("، ")}>{flags[0]}{flags.length>1&&" +"+fa(flags.length-1)}</small>}
                   </span>
                 </span>
                 <span className="pupilStatus" data-needs={needs || undefined}>
