@@ -226,8 +226,8 @@ service.post(
       })
     )
       throw new ApiError(409, "درخواست در حال بررسی است");
-    await db("tickets").insertOne({ student, coach, ...data, at: new Date() });
-    res.json({ ok: true });
+    const receipt = await db("tickets").insertOne({ student, coach, ...data, at: new Date() });
+    res.json({ ok: true, reference: String(receipt.insertedId) });
   }),
 );
 service.get(
@@ -237,7 +237,7 @@ service.get(
       await db("tickets")
         .find(
           { student: req.user!.id },
-          { projection: { kind: 1, result: 1, at: 1 } },
+          { projection: { kind: 1, result: 1, at: 1, closed: 1 } },
         )
         .sort({ at: -1 })
         .limit(20)

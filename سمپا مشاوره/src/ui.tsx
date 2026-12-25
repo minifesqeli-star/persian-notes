@@ -173,9 +173,11 @@ export function Form({
 }) {
   const [pending, set] = useState(false),
     [error, err] = useState("");
+  const pendingRef = useRef(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending) return;
+    if (pendingRef.current) return;
+    pendingRef.current = true;
     const f = e.currentTarget;
     set(true);
     err("");
@@ -187,6 +189,7 @@ export function Form({
     } catch (x) {
       err((x as Error).message);
     } finally {
+      pendingRef.current = false;
       set(false);
     }
   }
