@@ -250,3 +250,9 @@ await writeFile(
       .join("\n") +
     "\n",
 );
+
+const { verifyPublicSeo } = await import("./verify.mjs");
+const seoCheck = await verifyPublicSeo("dist", origin);
+console.log(
+  `SEO gate: ${seoCheck.publicPages} public pages and ${seoCheck.excludedPages} excluded page(s) checked.`,
+);
