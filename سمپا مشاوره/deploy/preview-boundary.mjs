@@ -3,7 +3,7 @@
 const isolated=new Set([
  "api/purchaseStageRouter.ts","api/purchaseStageService.ts","api/purchaseSyntheticRepository.ts",
  "api/purchasePartitionFixture.ts","api/purchaseQuoteFixture.ts","api/legacyPurchaseFixturePreflight.ts",
- "api/supportStageRouter.ts","api/supportStageService.ts","api/supportTicketFixture.ts",
+ "api/supportStageRouter.ts","api/supportStageService.ts","api/supportTicketFixture.ts","api/scmActivityPilotFixture.ts",
  "src/purchaseStageClient.ts","src/supportStageClient.ts","src/SupportStagePanel.tsx",
  "src/SCMActivityPilotPanel.tsx","economy/scmActivityPilot.ts",
 ]);
@@ -26,7 +26,7 @@ export function assertNoPreviewModules(ids){
 }
 const markers=[
  "SYNTHETIC_PURCHASE_STAGE_ONLY","SYNTHETIC_SUPPORT_SCOPE_REQUIRED","SYNTHETIC_SCM_PREVIEW_ONLY",
- "SYNTHETIC_PARTITION_SCOPE_REQUIRED","SYNTHETIC_COACH_PREVIEW_ONLY","SYNTHETIC_EXAM_PREVIEW_ONLY","SYNTHETIC_ASSISTANT_PREVIEW_ONLY",
+ "SYNTHETIC_PARTITION_SCOPE_REQUIRED","SYNTHETIC_SCM_LEDGER_ONLY","SYNTHETIC_COACH_PREVIEW_ONLY","SYNTHETIC_EXAM_PREVIEW_ONLY","SYNTHETIC_ASSISTANT_PREVIEW_ONLY",
  "PILOT_PERIOD_POLICY_CHANGED","پیش‌نمایش آفلاین توسعه • سرویس واقعی فعال نیست",
 ];
 export function assertNoPreviewMarkers(content,name){
