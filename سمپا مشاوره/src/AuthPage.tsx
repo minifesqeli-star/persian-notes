@@ -162,6 +162,7 @@ function EyeButton({ shown, toggle }: { shown: boolean; toggle: () => void }) {
       className="auth-eye"
       onClick={toggle}
       aria-label={shown ? "پنهان کردن رمز" : "نمایش رمز"}
+      aria-pressed={shown}
     >
       {shown ? <EyeClosedIcon /> : <EyeIcon />}
     </button>

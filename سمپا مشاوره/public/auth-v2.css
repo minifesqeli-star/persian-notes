@@ -1140,3 +1140,10 @@ html.av-active #root {
 }
 
 .av-shell .av-contact-only { background: var(--av-field-bg); color: var(--av-muted); }
+
+/* Stable icon clearance and bidi placeholder alignment, including both eye states. */
+.av-shell .av-control input.has-eye { padding-left: 54px; }
+.av-shell .av-control input[dir="rtl"]::placeholder { direction: rtl; text-align: right; }
+.av-shell .av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
+.av-shell .av-control input[dir="ltr"] { padding-right: 45px; padding-left: 15px; }
+.av-shell .av-eye { z-index: 2; }

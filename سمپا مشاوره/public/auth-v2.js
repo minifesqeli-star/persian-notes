@@ -233,16 +233,29 @@
     );
   }
 
+  function eyeCrossed() {
+    return ICONS.eye.replace("</svg>", '<path d="M4 4L20 20" stroke="var(--av-field-bg)" stroke-width="4.5" stroke-linecap="round"/><path d="M4 4L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
+  }
+  function togglePassword(scope, key, inputId, target) {
+    scope[key] = !scope[key];
+    var input = pane.querySelector("#" + inputId);
+    if (!input) return;
+    input.type = scope[key] ? "text" : "password";
+    target.setAttribute("aria-pressed", String(scope[key]));
+    target.setAttribute("aria-label", (scope[key] ? "پنهان کردن" : "نمایش") + (key === "showConfirm" ? " تکرار رمز" : " رمز"));
+    target.innerHTML = scope[key] ? eyeCrossed() : ICONS.eye;
+  }
+
   function eyeButton(action, shown, label) {
     return (
       '<button type="button" class="av-eye" data-action="' +
       action +
       '" aria-label="' +
-      label +
+      esc(label) +
       '" aria-pressed="' +
       (shown ? "true" : "false") +
       '">' +
-      (shown ? ICONS.eyeOff : ICONS.eye) +
+      (shown ? eyeCrossed() : ICONS.eye) +
       "</button>"
     );
   }
@@ -394,7 +407,7 @@
           key: "phone",
           type: "tel",
           value: s.phone,
-          placeholder: "۰۹۱۲ ۳۴۵ ۶۷۸۹",
+          placeholder: "0912…",
           autocomplete: "tel",
           inputmode: "numeric",
           maxlength: "20",
@@ -408,7 +421,7 @@
           key: "email",
           type: "email",
           value: s.email,
-          placeholder: "example@mail.com",
+          placeholder: "name@example.com",
           autocomplete: "email",
           inputmode: "email",
           maxlength: "200",
@@ -515,7 +528,7 @@
         key: "confirm",
         type: s.showConfirm ? "text" : "password",
         value: s.confirm,
-        placeholder: "رمز عبور را دوباره بنویس",
+        placeholder: "تکرار همان رمز",
         autocomplete: "new-password",
         maxlength: "128",
         dir: "rtl",
@@ -524,7 +537,7 @@
         trailing: eyeButton(
           "toggle-signup-confirm",
           s.showConfirm,
-          s.showConfirm ? "پنهان کردن رمز" : "نمایش رمز"
+          s.showConfirm ? "پنهان کردن تکرار رمز" : "نمایش تکرار رمز"
         ),
         errors: s.errors,
       }) +
@@ -548,7 +561,7 @@
         key: "email",
         type: "text",
         value: l.email,
-        placeholder: "ایمیل یا شماره موبایل",
+        placeholder: "name@example.com / 0912…",
         autocomplete: "username",
         maxlength: "200",
         dir: "ltr",
@@ -562,7 +575,7 @@
         key: "password",
         type: l.showPw ? "text" : "password",
         value: l.password,
-        placeholder: "رمز عبور",
+        placeholder: "رمز ورود به حساب",
         autocomplete: "current-password",
         maxlength: "128",
         dir: "rtl",
@@ -610,7 +623,7 @@
           key: "email",
           type: "text",
           value: r.email,
-          placeholder: "ایمیل یا شماره موبایل",
+          placeholder: "name@example.com / 0912…",
           autocomplete: "username",
           maxlength: "200",
           dir: "ltr",
@@ -664,7 +677,7 @@
           key: "confirm",
           type: r.showConfirm ? "text" : "password",
           value: r.confirm,
-          placeholder: "رمز عبور را دوباره بنویس",
+          placeholder: "تکرار همان رمز",
           autocomplete: "new-password",
           maxlength: "128",
           dir: "rtl",
@@ -673,7 +686,7 @@
           trailing: eyeButton(
             "toggle-reset-confirm",
             r.showConfirm,
-            r.showConfirm ? "پنهان کردن رمز" : "نمایش رمز"
+            r.showConfirm ? "پنهان کردن تکرار رمز" : "نمایش تکرار رمز"
           ),
           errors: r.errors,
         }) +
@@ -1082,28 +1095,23 @@
       return;
     }
     if (action === "toggle-login-pw") {
-      S.login.showPw = !S.login.showPw;
-      render({ focus: "#av-login-password" });
+      togglePassword(S.login, "showPw", "av-login-password", target);
       return;
     }
     if (action === "toggle-signup-pw") {
-      S.signup.showPw = !S.signup.showPw;
-      render({ focus: "#av-signup-password" });
+      togglePassword(S.signup, "showPw", "av-signup-password", target);
       return;
     }
     if (action === "toggle-signup-confirm") {
-      S.signup.showConfirm = !S.signup.showConfirm;
-      render({ focus: "#av-signup-confirm" });
+      togglePassword(S.signup, "showConfirm", "av-signup-confirm", target);
       return;
     }
     if (action === "toggle-reset-pw") {
-      S.reset.showPw = !S.reset.showPw;
-      render({ focus: "#av-reset-password" });
+      togglePassword(S.reset, "showPw", "av-reset-password", target);
       return;
     }
     if (action === "toggle-reset-confirm") {
-      S.reset.showConfirm = !S.reset.showConfirm;
-      render({ focus: "#av-reset-confirm" });
+      togglePassword(S.reset, "showConfirm", "av-reset-confirm", target);
       return;
     }
   }
