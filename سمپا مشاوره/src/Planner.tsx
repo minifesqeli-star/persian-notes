@@ -1661,7 +1661,7 @@ export function Planner({
                         [day]: {
                           start: v.start,
                           limit: +v.limit,
-                          capacity: +v.capacity,
+                          capacity: v.capacity.trim() ? +v.capacity : undefined,
                           gap: +v.gap,
                         },
                       };
@@ -1694,15 +1694,14 @@ export function Planner({
                 <label>
                   ظرفیت مطالعه به دقیقه
                   <input
-                    required
                     type="number"
                     min={1}
                     max={1440}
                     name="capacity"
-                    defaultValue={
-                      p.days?.[day]?.capacity || s.dailyMinutes || 360
-                    }
+                    placeholder="ثبت نشده"
+                    defaultValue={p.days?.[day]?.capacity || s.dailyMinutes || ""}
                   />
+                  <small>اگر خالی بگذاری، ظرفیت ثبت‌شدهٔ پرونده استفاده می‌شود؛ در نبود آن ظرفیت نامشخص می‌ماند.</small>
                 </label>
                 <label>
                   فاصله به دقیقه
