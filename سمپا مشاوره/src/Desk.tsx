@@ -49,6 +49,7 @@ import { Finance } from "./Finance";
 import {PurchaseFirstFinance} from "./PurchaseFirstFinance";
 import {PurchaseFirstJourney,EligibleCoachChoice} from "./PurchaseJourney";
 import {readPurchaseMode} from "./purchaseFirstState";
+import "./purchaseFirst.css";
 import { lazy, Suspense, useEffect, useState, useRef, Fragment } from "react";
 import {
   CalendarIcon,

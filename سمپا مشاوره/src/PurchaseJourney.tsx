@@ -3,7 +3,6 @@ import { api, fa } from "./ui";
 import {useEffect,useRef,useState} from "react";
 import {fieldNames,readPurchaseMode,type PurchaseMode,type PurchaseView} from "./purchaseFirstState";
 import {readPublicCoaches,publicCoachProfileHref,type PublicCoach} from "../publicCoach";
-import "./purchaseFirst.css";
 import { journeySteps, type JourneyAction, purchaseJourney } from "../purchaseJourney";
 
 type View = ReturnType<typeof purchaseJourney>;
