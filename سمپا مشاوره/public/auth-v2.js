@@ -47,8 +47,8 @@
   var resendTimer = null;
   var verifyAutoTimer = null;
   var features = {
-    emailVerification: true,
-    phoneVerification: true,
+    emailVerification: "unavailable",
+    phoneVerification: false,
     loaded: false,
   };
   var appTitle = document.title;
@@ -98,7 +98,8 @@
 
   function newSignup() {
     return {
-      method: "email",
+      method: features.phoneVerification === true ? "phone" : "email",
+      methodInteracted: false,
       stage: "contact",
       phone: "",
       email: "",
@@ -421,8 +422,10 @@
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-contact" novalidate>' +
       field +
-      spinnerBtn("دریافت کد تأیید", "کمی صبر کن…", s.busy) +
+      spinnerBtn(features.loaded ? "دریافت کد تأیید" : "در حال بررسی روش ورود…", "کمی صبر کن…", s.busy || !features.loaded) +
       "</form>" +
+      (features.loaded && features.emailVerification === "unavailable" && !features.phoneVerification
+        ? '<p role="status">بررسی روش ثبت‌نام ناموفق بود.</p><button type="button" class="av-btn av-btn-outline" data-action="retry-features">تلاش مجدد</button>' : "") +
       alternate +
       switchLoginHtml() +
       termsHtml()
@@ -946,6 +949,7 @@
     var scope = S[scopeName];
     if (!scope) return;
     scope[key] = input.value;
+    if (scopeName === "signup" && (key === "email" || key === "phone")) scope.methodInteracted = true;
     if (scope.errors && scope.errors[key]) {
       delete scope.errors[key];
       clearFieldError(input);
@@ -1003,10 +1007,16 @@
       render({ scrollTop: true });
       return;
     }
+    if (action === "retry-features") {
+      e.preventDefault();
+      loadFeatures();
+      return;
+    }
     if (action === "use-email") {
       e.preventDefault();
       var sig = S.signup;
       sig.method = "email";
+      sig.methodInteracted = true;
       sig.stage = "contact";
       sig.code = "";
       sig.codeError = "";
@@ -1022,6 +1032,7 @@
       e.preventDefault();
       var sigp = S.signup;
       sigp.method = "phone";
+      sigp.methodInteracted = true;
       sigp.stage = "contact";
       sigp.code = "";
       sigp.codeError = "";
@@ -1125,7 +1136,7 @@
 
   function submitSignupContact() {
     var s = S.signup;
-    if (s.busy) return;
+    if (s.busy || !features.loaded) return;
     var errs = {};
     if (s.method === "phone") {
       var cleanPhone = normalizePhone(s.phone);
@@ -1522,22 +1533,25 @@
   }
 
   function loadFeatures() {
+    features.loaded = false;
+    if (active && S.route === "signup" && S.signup.stage === "contact") render();
     api("auth/features")
       .then(function (f) {
         features.emailVerification = f.emailVerification ? "required" : "disabled";
-        features.phoneVerification = Boolean(f.phoneVerification);
+        features.phoneVerification = f.phoneVerification === true;
         features.loaded = true;
-        if (active) {
-          if (!features.phoneVerification && S.route === "signup" && S.signup.method === "phone") {
-            S.signup.method = "email";
-            render();
-          }
+        if (active && S.route === "signup" && S.signup.stage === "contact") {
+          var s = S.signup;
+          if (features.phoneVerification && !s.methodInteracted && !s.email.trim() && !s.phone.trim())
+            s.method = "phone";
+          render();
         }
       })
       .catch(function () {
-        features.emailVerification = "required";
-        features.phoneVerification = true;
+        features.emailVerification = "unavailable";
+        features.phoneVerification = false;
         features.loaded = true;
+        if (active && S.route === "signup" && S.signup.stage === "contact") render();
       });
   }
 

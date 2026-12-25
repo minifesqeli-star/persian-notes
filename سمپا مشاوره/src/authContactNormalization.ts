@@ -12,3 +12,12 @@ export function normalizeContactPhone(value:string) {
   if(digits.length===10&&digits.startsWith("9"))digits="0"+digits;
   return digits;
 }
+
+/** Prefer SMS only when the server has confirmed the capability and the user
+ * has not already chosen a method or entered a contact. */
+export function preferredSignupMethod(input:{
+  phoneAvailable:boolean; current:"email"|"phone"; interacted:boolean; email:string; phone:string;
+}) {
+  return input.phoneAvailable && !input.interacted && !input.email.trim() && !input.phone.trim()
+    ? "phone" : input.current;
+}

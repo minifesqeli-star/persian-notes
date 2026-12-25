@@ -56,7 +56,7 @@ try {
           assert.equal(accordion,true,"FAQ keyboard activation failed on "+name);
         }
         await page.goto(origin+"/#/signup",{waitUntil:"load"});
-        await page.getByRole("heading",{level:1,name:/ثبت.?نام/}).waitFor({state:"visible"});
+        await page.getByRole("heading",{level:1,name:/ثبت.?نام|ساخت حساب کاربری/}).waitFor({state:"visible"});
         await page.evaluate(()=>document.fonts.ready);
         await page.screenshot({path:resolve(destination,label+"-"+name+"-signup.png"),fullPage:true,animations:"disabled"});
         const signupOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);

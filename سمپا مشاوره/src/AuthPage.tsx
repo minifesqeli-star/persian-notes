@@ -27,7 +27,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api, token } from "./ui";
 import { recoveryContact } from "./recoveryContact";
-import { normalizeContactDigits, normalizeContactPhone } from "./authContactNormalization";
+import { normalizeContactDigits, normalizeContactPhone, preferredSignupMethod } from "./authContactNormalization";
 
 type Mode = "login" | "signup";
 type Screen = Mode | "reset";
@@ -303,6 +303,7 @@ export default function AuthPage({
   const [verifyTry, setVerifyTry] = useState(0);
   const [step, setStep] = useState<SignupStep>("profile");
   const [signupMethod, setSignupMethod] = useState<SignupMethod>("email");
+  const methodInteracted = useRef(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -339,10 +340,10 @@ export default function AuthPage({
       .then((x) => {
         if (!alive) return;
         setVerification(x.emailVerification ? "required" : "disabled");
-        setPhoneEnabled(Boolean(x.phoneVerification));
+        setPhoneEnabled(x.phoneVerification === true);
       })
       .catch(() => {
-        if (alive) setVerification("unavailable");
+        if (alive) { setVerification("unavailable"); setPhoneEnabled(false); }
       });
     return () => {
       alive = false;
@@ -357,6 +358,12 @@ export default function AuthPage({
     );
     return () => window.clearTimeout(timer);
   }, [resendIn]);
+
+  useEffect(() => {
+    if (screen !== "signup" || step !== "profile") return;
+    setSignupMethod(current=>preferredSignupMethod({phoneAvailable:phoneEnabled,current,
+      interacted:methodInteracted.current,email,phone}));
+  }, [phoneEnabled, screen, step, email, phone]);
 
   const verify = verification === "required";
   const phoneSignup = signupMethod === "phone";
@@ -433,6 +440,7 @@ export default function AuthPage({
     setEmailProof("");
     setPhoneProof("");
     setSignupMethod("email");
+    methodInteracted.current = false;
     setShowPw(false);
     setShowConfirm(false);
     onSwitch(next === "signup");
@@ -583,6 +591,7 @@ export default function AuthPage({
 
   const chooseMethod = (method: SignupMethod) => {
     if (busy) return;
+    methodInteracted.current = true;
     setSignupMethod(method);
     setStep("profile");
     setEmailProof("");
@@ -1038,7 +1047,7 @@ export default function AuthPage({
                     autoComplete="name"
                     autoFocus
                   />
-                  {phoneEnabled && (
+                  {(phoneEnabled || phoneSignup) && (
                     <div
                       className="auth-method-switch"
                       role="group"
@@ -1047,6 +1056,7 @@ export default function AuthPage({
                       <button
                         type="button"
                         aria-pressed={signupMethod === "phone"}
+                        disabled={!phoneEnabled}
                         className={signupMethod === "phone" ? "is-active" : ""}
                         onClick={() => chooseMethod("phone")}
                       >
@@ -1072,6 +1082,7 @@ export default function AuthPage({
                       icon={<SmartphoneIcon />}
                       value={phone}
                       onChange={(v) => {
+                        methodInteracted.current = true;
                         setPhone(v);
                         if (normalizePhone(v) !== normalizePhone(phone)) {
                           setPhoneProof("");
@@ -1095,6 +1106,7 @@ export default function AuthPage({
                       icon={<LetterIcon />}
                       value={email}
                       onChange={(v) => {
+                        methodInteracted.current = true;
                         setEmail(v);
                         if (v.trim() !== email.trim()) {
                           setEmailProof("");
