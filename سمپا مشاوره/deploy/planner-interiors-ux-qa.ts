@@ -85,13 +85,13 @@ try{
       assert.ok(await drawer.getByRole("button",{name:"ساخت پارت‌ها",exact:true}).isEnabled());await snap("01-part-setup");await close();
     }else{
       await openTool("حجم مطالعه");if(current){
-        assert.equal(await drawer.locator(".plannerToolStats dd").count(),3);
+        assert.equal(await drawer.locator(".plannerInlineStats dd").count(),3);
         assert.equal(await drawer.locator(".workloadShare progress").count(),3);assert.match(await drawer.locator(".workloadPrevious").innerText(),/۶۰ دقیقه/);
         assert.match(await drawer.locator(".workloadWeek").first().innerText(),/هدف هفتگی/);
       }
       await snap("02-workload");await close();
       await openTool("تنظیم برنامه");const fields=drawer.locator("input,select,textarea");assert.ok(await fields.count()>8);
-      if(current){assert.equal(await drawer.locator(".plannerToolFields").count(),4);assert.equal(await drawer.locator(".plannerPartDurations input").count(),3);}
+      if(current){assert.equal(await drawer.locator(".plannerInlineFields").count(),4);assert.equal(await drawer.locator(".plannerPartDurations input").count(),3);}
       await snap("03-settings");
       const count=drawer.locator('input[type="range"]');await count.fill("4");
       if(current)assert.equal(await drawer.locator(".plannerPartDurations input").count(),4);
@@ -100,7 +100,7 @@ try{
       if(width<1120)await drawer.getByRole("button",{name:"نما و عملیات روز",exact:true}).click();
       await drawer.getByRole("button",{name:"عملیات روز",exact:true}).click();
       await drawer.getByRole("button",{name:"زمان و ظرفیت روز",exact:true}).click();await drawer.locator('input[name="capacity"]').waitFor();
-      if(current){const start=drawer.locator('form input[name="start"]').first(),limit=drawer.locator('input[name="limit"]');const x=await start.boundingBox(),y=await limit.boundingBox();assert.ok(x&&y&&Math.abs(x.y-y.y)<=3);assert.equal(await drawer.locator(".plannerToolSection").count(),2);assert.equal(await drawer.locator(".plannerBusyList > div").count(),1);assert.match(await drawer.locator(".plannerBusyList").innerText(),/مدرسه/);assert.ok(await drawer.getByRole("button",{name:"بازگشت به ساعت‌های عمومی",exact:true}).isDisabled());}
+      if(current){const start=drawer.locator('form input[name="start"]').first(),limit=drawer.locator('input[name="limit"]');const x=await start.boundingBox(),y=await limit.boundingBox();assert.ok(x&&y&&Math.abs(x.y-y.y)<=3);assert.equal(await drawer.locator(".plannerInlineSection").count(),2);assert.equal(await drawer.locator(".plannerBusyList > div").count(),1);assert.match(await drawer.locator(".plannerBusyList").innerText(),/مدرسه/);assert.ok(await drawer.getByRole("button",{name:"بازگشت به ساعت‌های عمومی",exact:true}).isDisabled());}
       await snap("05-day-capacity");await close();
       await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.waitFor();
       assert.match(await drawer.locator('[aria-label="پرونده مقصد انتشار"]').innerText(),/دانش‌آموز نمونه/);

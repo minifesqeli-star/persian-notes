@@ -28,7 +28,7 @@ import {
 import { Goals, stamp } from "./Goals";
 import { newWeek, calendarWeeks, editedPlanStart, correctedPlanDay, hasDatedPlanContent, tasksFor } from "../plan";
 import "./plannerCalendar.css";
-import "./plannerToolInteriors.css";
+import "./plannerInlineInteriors.css";
 import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
@@ -57,7 +57,7 @@ import {
   CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./writing.css";
-import "./plannerToolbar.css";
+import "./plannerInlinebar.css";
 import "./plannerDensity.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
@@ -1462,20 +1462,20 @@ export function Planner({
             />
           )}
           {modal === "حجم مطالعه" && (
-            <section className="plannerToolInterior workloadTool" aria-label="حجم و تعادل مطالعه">
-              <dl className="plannerToolStats" aria-label="مجموع برنامه">
+            <section className="plannerInlineInterior workloadTool" aria-label="حجم و تعادل مطالعه">
+              <dl className="plannerInlineStats" aria-label="مجموع برنامه">
                 <div><dt>پارت</dt><dd>{fa(all.length)}</dd></div>
                 <div><dt>مطالعه (دقیقه)</dt><dd>{fa(studyMinutes)}</dd></div>
                 <div><dt>تست</dt><dd>{fa(all.reduce((n,t)=>n+t.tests,0))}</dd></div>
               </dl>
-              <div className="plannerToolSection">
+              <div className="plannerInlineSection">
                 <h3>سهم درس‌ها</h3>
                 {subjectShares.length?subjectShares.map(row=><div key={row.subject} className="workloadShare">
                   <div><strong>{row.subject}</strong><b>{fa(row.minutes)} دقیقه</b></div>
                   <progress aria-label={"زمان "+row.subject} max={Math.max(1,studyMinutes)} value={row.minutes}/>
                 </div>):<p role="status" className="plannerQuiet">فعالیت مطالعه ثبت نشده است.</p>}
               </div>
-              <div className="plannerToolSection">
+              <div className="plannerInlineSection">
                 <h3>حجم هفته‌ها</h3>
                 <div className="workloadPrevious"><small>مطالعه ثبت‌شده · ۷ روز اخیر</small><b>{previousRows.length?fa(previous)+" دقیقه":"بدون گزارش"}</b></div>
                 {weeks.map((week,index)=>{
@@ -1485,7 +1485,7 @@ export function Planner({
                   return <div className="workloadWeek" key={week.startOffset}>
                     <div className="workloadWeekTitle"><div><strong>{calendarWeekName(index)}</strong><small>{stamp(week.days[0].date)} تا {stamp(week.days[6].date)}</small></div><b>{fa(minutes)} دقیقه</b></div>
                     {full&&target>0?<><progress aria-label={"بار هفته "+fa(index+1)} max={target} value={minutes}/><small>{minutes>target?"بیشتر از هدف هفتگی":"هدف هفتگی"} · {fa(s.weekly)} ساعت</small></>:<small>{full?"هدف هفتگی ثبت نشده":"بازهٔ ناقص؛ مقایسهٔ هفتگی انجام نمی‌شود."}</small>}
-                    {full&&previous>0&&minutes>previous*1.3&&<p className="plannerToolWarning" role="status">بیش از ۳۰٪ بیشتر از گزارش هفتهٔ اخیر؛ کامل بودن گزارش‌ها را بررسی کن.</p>}
+                    {full&&previous>0&&minutes>previous*1.3&&<p className="plannerInlineWarning" role="status">بیش از ۳۰٪ بیشتر از گزارش هفتهٔ اخیر؛ کامل بودن گزارش‌ها را بررسی کن.</p>}
                   </div>;
                 })}
               </div>
@@ -1556,8 +1556,8 @@ export function Planner({
                 open("");
               }}
             >
-              <small className="plannerToolNote">هدف‌ها حفظ می‌شوند؛ مدت هر پارت قابل تغییر است.</small>
-              <div className="plannerToolPair">
+              <small className="plannerInlineNote">هدف‌ها حفظ می‌شوند؛ مدت هر پارت قابل تغییر است.</small>
+              <div className="plannerInlinePair">
               <label>
                 تعداد پارت در روز
                 <input
@@ -1593,7 +1593,7 @@ export function Planner({
                 <small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi> · {studentDisplay(s).state}</small></div>
               </div>
               {planHint || (
-                <p className={publishable(p)?"plannerToolWarning":"plannerToolNote"}>
+                <p className={publishable(p)?"plannerInlineWarning":"plannerInlineNote"}>
                   {publishable(p)||"نسخه برای دانش‌آموز ارسال می‌شود؛ گزارش‌های قبلی محفوظ‌اند."}
                 </p>
               )}
@@ -1628,7 +1628,7 @@ export function Planner({
           {modal === "زمان و ظرفیت روز" && (
             <>
               <div className="plannerDayContext"><CalendarDateIcon aria-hidden="true"/><div><strong>{dates[day].caption}</strong>{s.availability&&<small>{s.availability}</small>}</div></div>
-              <section className="plannerToolSection">
+              <section className="plannerInlineSection">
               <h3>زمان‌بندی و ظرفیت</h3>
               <Form
                 label="تنظیم همین روز"
@@ -1657,7 +1657,7 @@ export function Planner({
                   open("");
                 }}
               >
-                <div className="plannerToolPair">
+                <div className="plannerInlinePair">
                 <label>
                   شروع پیوسته
                   <input
@@ -1679,7 +1679,7 @@ export function Planner({
                   />
                 </label>
                 </div>
-                <div className="plannerToolPair">
+                <div className="plannerInlinePair">
                 <label>
                   ظرفیت مطالعه به دقیقه
                   <input
@@ -1705,12 +1705,12 @@ export function Planner({
                 </label>
                 </div>
               </Form>
-              <button type="button" className="plannerToolSecondary" disabled={!p.days?.[day]}
+              <button type="button" className="plannerInlineSecondary" disabled={!p.days?.[day]}
                 onClick={()=>change(x=>{if(x.days)delete x.days[day];})}>
                 بازگشت به ساعت‌های عمومی
               </button>
               </section>
-              <section className="plannerToolSection">
+              <section className="plannerInlineSection">
               <h3>محدودیت‌های زمانی</h3>
               <Form
                 label="ثبت محدودیت"
@@ -1750,7 +1750,7 @@ export function Planner({
                     ))}
                   </select>
                 </label>
-                <div className="plannerToolPair">
+                <div className="plannerInlinePair">
                 <Field name="start" label="شروع" type="time" />
                 <Field name="end" label="پایان" type="time" />
                 </div>
@@ -2205,28 +2205,28 @@ function Settings({
         }));
       }}
     >
-      {timingHelp ? <p className="plannerToolWarning" role="status">{timingHelp}</p> : (
-        <fieldset className="plannerToolFields">
+      {timingHelp ? <p className="plannerInlineWarning" role="status">{timingHelp}</p> : (
+        <fieldset className="plannerInlineFields">
           <legend>مشخصات</legend>
           <Field name="title" label="عنوان برنامه" value={p.meta.title} placeholder="عنوان برنامه"/>
-          <div className="plannerToolPair">
+          <div className="plannerInlinePair">
             <Field name="date" label="تاریخ شروع (شنبه برای بازهٔ جدید)" value={faDayString(p.startDate)} placeholder="۱۴۰۵/۱۰/۵"/>
             <label>مدت برنامه<select name="weeks" defaultValue={p.weeksCount}>
               <option value="1">یک هفته</option><option value="2">دو هفته</option>
             </select></label>
           </div>
-          {hasDatedPlanContent(p)&&<small className="plannerToolNote">تغییر تاریخ، پیش‌نویس را جابه‌جا می‌کند؛ سایر تنظیمات تاریخ را تغییر نمی‌دهند.</small>}
+          {hasDatedPlanContent(p)&&<small className="plannerInlineNote">تغییر تاریخ، پیش‌نویس را جابه‌جا می‌کند؛ سایر تنظیمات تاریخ را تغییر نمی‌دهند.</small>}
         </fieldset>
       )}
-      <fieldset className="plannerToolFields">
+      <fieldset className="plannerInlineFields">
         <legend>زمان‌بندی</legend>
-        <div className="plannerToolPair">
+        <div className="plannerInlinePair">
           <Field type="time" name="morning" label="شروع صبح" value={p.morningStart}/>
           <Field type="time" name="evening" label="شروع پارت ششم" value={p.eveningStart}/>
         </div>
         <Field name="gap" type="number" label="فاصله بین پارت‌ها (دقیقه)" value={p.breakMinutes} placeholder="۱۵"/>
       </fieldset>
-      <fieldset className="plannerToolFields">
+      <fieldset className="plannerInlineFields">
         <legend>پارت‌ها</legend>
         <label className="plannerPartCount"><span>تعداد پارت‌ها <strong>{fa(n)}</strong></span>
           <input type="range" aria-label="تعداد پارت‌ها" min="0" max="14" value={n} onChange={e=>set(+e.target.value)}/>
@@ -2235,7 +2235,7 @@ function Settings({
           {Array.from({length:n},(_,i)=><Field key={i} name={"part"+i} label={"پارت "+fa(i+1)} type="number" value={p.parts[i]?.duration||60} placeholder="۶۰"/>)}
         </div></div>}
       </fieldset>
-      {!timingHelp&&<fieldset className="plannerToolFields"><legend>یادداشت برنامه</legend><Field name="notes" type="area" label="توصیه و اهداف" value={p.meta.notes} placeholder="یادداشت (اختیاری)" optional/></fieldset>}
+      {!timingHelp&&<fieldset className="plannerInlineFields"><legend>یادداشت برنامه</legend><Field name="notes" type="area" label="توصیه و اهداف" value={p.meta.notes} placeholder="یادداشت (اختیاری)" optional/></fieldset>}
     </Form>
   );
 }

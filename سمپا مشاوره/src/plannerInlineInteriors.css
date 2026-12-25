@@ -1,14 +1,14 @@
 /* Program builder tool interiors only. The restored tool directory is not styled here. */
-.planDrawer :is(.plannerToolInterior,.plannerToolFields,.plannerToolSection) {display:grid;gap:13px;min-width:0;}
-.planDrawer :is(.drawerContent,.sheetBody) .plannerToolSection {border:0;border-block-start:1px solid var(--line);padding:14px 0 0;margin:0;}
-.planDrawer :is(.plannerToolSection,.plannerToolFields) h3,
+.planDrawer :is(.plannerInlineInterior,.plannerInlineFields,.plannerInlineSection) {display:grid;gap:13px;min-width:0;}
+.planDrawer :is(.drawerContent,.sheetBody) .plannerInlineSection {border:0;border-block-start:1px solid var(--line);padding:14px 0 0;margin:0;}
+.planDrawer :is(.plannerInlineSection,.plannerInlineFields) h3,
 .planDrawer .plannerPartDurations h4 {margin:0;color:var(--ink);font-size:.94rem;font-weight:750;line-height:1.65;}
-.planDrawer .plannerToolStats {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;min-width:0;padding-block-end:8px;}
-.planDrawer .plannerToolStats > div {display:grid;gap:4px;min-width:0;padding-inline:9px;border-inline-end:1px solid var(--line);}
-.planDrawer .plannerToolStats > div:first-child {padding-inline-start:0;}
-.planDrawer .plannerToolStats > div:last-child {border:0;padding-inline-end:0;}
-.planDrawer .plannerToolStats dt,.planDrawer .workloadWeekTitle small,.planDrawer .workloadPrevious small {font-size:.74rem;color:var(--muted);line-height:1.5;}
-.planDrawer .plannerToolStats dd {margin:0;color:var(--ink);font-size:1.18rem;font-weight:800;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.planDrawer .plannerInlineStats {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;min-width:0;padding-block-end:8px;}
+.planDrawer .plannerInlineStats > div {display:grid;gap:4px;min-width:0;padding-inline:9px;border-inline-end:1px solid var(--line);}
+.planDrawer .plannerInlineStats > div:first-child {padding-inline-start:0;}
+.planDrawer .plannerInlineStats > div:last-child {border:0;padding-inline-end:0;}
+.planDrawer .plannerInlineStats dt,.planDrawer .workloadWeekTitle small,.planDrawer .workloadPrevious small {font-size:.74rem;color:var(--muted);line-height:1.5;}
+.planDrawer .plannerInlineStats dd {margin:0;color:var(--ink);font-size:1.18rem;font-weight:800;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 .planDrawer .workloadShare,.planDrawer .workloadWeek {display:grid;gap:5px;min-width:0;}
 .planDrawer .workloadShare > div,.planDrawer .workloadWeekTitle,.planDrawer .workloadPrevious {display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;}
 .planDrawer .workloadShare strong,.planDrawer .workloadWeekTitle strong,.planDrawer .workloadShare b,.planDrawer .workloadWeekTitle b {font-size:.85rem;color:var(--ink);font-weight:600;}
@@ -18,15 +18,15 @@
 .planDrawer .workloadWeek {padding-block:8px;border-block-end:1px solid var(--line);}
 .planDrawer .workloadWeek:last-child {border:0;}
 .planDrawer .workloadPrevious {color:var(--muted);font-size:.82rem;}
-.planDrawer .workloadWeek > small,.planDrawer .plannerToolNote,.planDrawer .plannerQuiet {margin:0;color:var(--muted);font-size:.81rem;line-height:1.75;}
-.planDrawer .plannerToolWarning {margin:0;padding-inline-start:9px;border-inline-start:2px solid var(--alert);font-size:.82rem;line-height:1.8;color:var(--alert);}
-.planDrawer .plannerToolPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;min-width:0;}
-.planDrawer .plannerToolPair > label,.planDrawer .plannerPartDurations label {min-width:0;gap:5px;}
-.planDrawer :is(.plannerToolPair,.plannerToolFields) :is(input:not([type=range]),select,textarea) {min-width:0;width:100%;min-height:44px;text-align:right;}
-.planDrawer .plannerToolFields :is(input,textarea)::placeholder,.planDrawer .plannerToolPair input::placeholder {text-align:right;}
-.planDrawer .plannerToolPair input[type=time] {direction:ltr;text-align:right;}
-.planDrawer .plannerToolFields {padding:12px 0 0;margin:0;border:0;border-block-start:1px solid var(--line);}
-.planDrawer .plannerToolFields legend {padding-inline-end:8px;margin-inline-start:0;color:var(--ink);font-size:.92rem;font-weight:750;}
+.planDrawer .workloadWeek > small,.planDrawer .plannerInlineNote,.planDrawer .plannerQuiet {margin:0;color:var(--muted);font-size:.81rem;line-height:1.75;}
+.planDrawer .plannerInlineWarning {margin:0;padding-inline-start:9px;border-inline-start:2px solid var(--alert);font-size:.82rem;line-height:1.8;color:var(--alert);}
+.planDrawer .plannerInlinePair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;min-width:0;}
+.planDrawer .plannerInlinePair > label,.planDrawer .plannerPartDurations label {min-width:0;gap:5px;}
+.planDrawer :is(.plannerInlinePair,.plannerInlineFields) :is(input:not([type=range]),select,textarea) {min-width:0;width:100%;min-height:44px;text-align:right;}
+.planDrawer .plannerInlineFields :is(input,textarea)::placeholder,.planDrawer .plannerInlinePair input::placeholder {text-align:right;}
+.planDrawer .plannerInlinePair input[type=time] {direction:ltr;text-align:right;}
+.planDrawer .plannerInlineFields {padding:12px 0 0;margin:0;border:0;border-block-start:1px solid var(--line);}
+.planDrawer .plannerInlineFields legend {padding-inline-end:8px;margin-inline-start:0;color:var(--ink);font-size:.92rem;font-weight:750;}
 .planDrawer .plannerPartCount > span {display:flex;align-items:center;justify-content:space-between;gap:6px;}
 .planDrawer .plannerPartCount strong {font-size:1.1rem;color:var(--accent);}
 .planDrawer .plannerPartCount input[type=range] {width:100%;accent-color:var(--action);cursor:pointer;}
@@ -39,7 +39,7 @@
 .planDrawer :is(.plannerDayContext,.plannerPublishTarget) strong {font-size:1rem;line-height:1.55;color:var(--ink);}
 .planDrawer :is(.plannerDayContext,.plannerPublishTarget) small {color:var(--muted);font-size:.8rem;line-height:1.65;}
 .planDrawer .plannerPublishTarget {padding-block-end:9px;border-block-end:1px solid var(--line);}
-.planDrawer .plannerToolSecondary {min-height:44px;box-shadow:none;background:transparent;color:var(--accent);}
+.planDrawer .plannerInlineSecondary {min-height:44px;box-shadow:none;background:transparent;color:var(--accent);}
 .planDrawer .plannerBusyList {display:grid;gap:0;min-width:0;}
 .planDrawer .plannerBusyList > div {display:flex;align-items:center;gap:8px;padding:5px 0;border-block-end:1px solid var(--line);}
 .planDrawer .plannerBusyList > div > svg {width:20px;height:20px;flex:none;color:var(--accent);}
@@ -49,7 +49,7 @@
 body .planDrawer .plannerBusyList button {min-width:44px;min-height:44px;width:44px;padding:5px;box-shadow:none;color:var(--alert);background:transparent;}
 .planDrawer .plannerBusyList button svg {width:20px;height:20px;}
 @media(max-width:359px) {
- .planDrawer .plannerToolPair {gap:7px;}
- .planDrawer .plannerToolStats > div {padding-inline:5px;}
- .planDrawer .plannerToolStats dt {font-size:.7rem;}
+ .planDrawer .plannerInlinePair {gap:7px;}
+ .planDrawer .plannerInlineStats > div {padding-inline:5px;}
+ .planDrawer .plannerInlineStats dt {font-size:.7rem;}
 }
