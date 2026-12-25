@@ -1,0 +1,79 @@
+name: Isolated panel density browser QA
+on:
+  push:
+    branches: [dot/qa-panel-density-145]
+permissions:
+  contents: read
+jobs:
+  panel-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4ec8ce0081829b07c84413ccebdb78d3e942d101
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install candidate shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build candidate
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install baseline shared dependencies
+        working-directory: baseline
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact baseline
+        working-directory: baseline/سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install isolated browser runner
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual student and coach trend before/after
+        working-directory: سمپا مشاوره
+        run: |
+          STUDY_TREND_ASSERT=1 STUDY_TREND_OUT=build/density-before-trend node --import tsx deploy/study-trend-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+          PANEL_DENSITY_ASSERT=1 STUDY_TREND_ASSERT=1 STUDY_TREND_OUT=build/density-after-trend node --import tsx deploy/study-trend-ux-qa.ts dist
+      - name: Actual coach review before/after
+        working-directory: سمپا مشاوره
+        run: |
+          COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CASE_QA_OUT=build/density-before-coach node --import tsx deploy/coach-exam-analysis-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+          PANEL_DENSITY_ASSERT=1 COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CASE_QA_OUT=build/density-after-coach node --import tsx deploy/coach-exam-analysis-ux-qa.ts dist
+      - name: Actual admin overview before/after
+        working-directory: سمپا مشاوره
+        run: |
+          ADMIN_QA_OUT=build/density-before-admin node --import tsx deploy/admin-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+          PANEL_DENSITY_ASSERT=1 ADMIN_QA_OUT=build/density-after-admin node --import tsx deploy/admin-ux-qa.ts dist
+      - name: Actual coach finance before/after
+        working-directory: سمپا مشاوره
+        run: |
+          COACH_FIN_QA_ASSERT=1 COACH_FIN_QA_OUT=build/density-before-finance node --import tsx deploy/coach-finance-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+          PANEL_DENSITY_ASSERT=1 COACH_FIN_QA_ASSERT=1 COACH_FIN_QA_OUT=build/density-after-finance node --import tsx deploy/coach-finance-ux-qa.ts dist
+      - name: Upload exact evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-density-before-after
+          path: سمپا مشاوره/build/density-*/
+          if-no-files-found: warn
