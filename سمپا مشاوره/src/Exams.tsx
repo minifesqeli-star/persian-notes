@@ -229,6 +229,8 @@ export function Exams({ ctx }: { ctx: Context }) {
     [error, fail] = useState(""),
     [ai, answer] = useState(""),
     [allowed, allow] = useState(!!s.ai),
+    [externalEligible, setExternalEligible] = useState(false),
+    [externalConsent, setExternalConsent] = useState(false),
     [paper, test] = useState<{
       title: string;
       key: string;
@@ -238,7 +240,14 @@ export function Exams({ ctx }: { ctx: Context }) {
   const load = async () => set(await api(path));
   useEffect(() => {
     load().catch((e) => fail(e.message));
-  }, []);
+    let active = true;
+    setExternalEligible(false);
+    setExternalConsent(false);
+    api(advisor + "/availability").then((v) => {
+      if (active) { setExternalEligible(v.eligible === true); setExternalConsent(v.consented === true); allow(v.consented === true); }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [advisor]);
   if (!data) return <p>{error || "دریافت آزمون‌ها…"}</p>;
   async function start(r: Resource) {
     try {
@@ -516,18 +525,20 @@ export function Exams({ ctx }: { ctx: Context }) {
           <StarsIcon />
           دستیار تحصیلی سمپا
         </summary>
-        {!coach && (
+        {!coach && (externalEligible || allowed) && (
           <>
-            <p>
+            {externalEligible && <p>
               با اجازهٔ تو، پایه، هدف هفتگی، خلاصه گزارش‌ها، تمرکز و تسلط، مباحث،
               نتیجهٔ سؤال‌ها و متن درخواست برای ارائه‌دهندهٔ هوش مصنوعی ارسال
               می‌شود. اطلاعات شخصی را در متن وارد نکن.
-            </p>
+            </p>}
             <button
+              type="button"
               onClick={async () => {
                 try {
                   await api(advisor + "/consent", { allow: !allowed });
                   allow(!allowed);
+                  setExternalConsent(!allowed);
                 } catch (e) {
                   notify(String(e));
                 }
@@ -537,7 +548,9 @@ export function Exams({ ctx }: { ctx: Context }) {
             </button>
           </>
         )}
-        {data.level < 2 ? (
+        {!externalEligible || !externalConsent ? (
+          <p role="status">مدل بیرونی برای این پرونده فعال نیست؛ تحلیل شواهد آزمون بدون ارسال اطلاعات در بخش بالا در دسترس است.</p>
+        ) : data.level < 2 ? (
           <p>این قابلیت با طرح هوشمند یا جامع فعال می‌شود.</p>
         ) : (
           <Form
