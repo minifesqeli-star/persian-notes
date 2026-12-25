@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-qa-once-89b]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -44,7 +46,7 @@ jobs:
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: npm run qa
       - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
+        if: ${{ github.event_name == 'push' || inputs.release_smoke }}
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -54,7 +56,7 @@ jobs:
           npm run test:release
 
   visual:
-    if: ${{ inputs.visual_comparison }}
+    if: ${{ github.event_name == 'push' || inputs.visual_comparison }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -104,6 +106,10 @@ jobs:
       - name: Run local-only visual comparison
         working-directory: سمپا مشاوره
         run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
+      - name: Record synthetic visual observations
+        if: always()
+        working-directory: سمپا مشاوره
+        run: if [ -f build/visual-qa/observations.json ]; then cat build/visual-qa/observations.json; fi
       - name: Save review artifacts
         if: always()
         uses: actions/upload-artifact@v4
