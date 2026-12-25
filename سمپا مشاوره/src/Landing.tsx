@@ -164,7 +164,7 @@ const steps = [
 ] as const;
 
 const outcomes = [
-  ["پیش‌نمایش امکانات پنل", "این نما از ساختار پنل دانش‌آموز الهام گرفته و با داده‌های نمونه قابل مشاهده است."],
+  ["پیش‌نمایش امکانات پنل", "قبل از شروع، با محیط پنل و ابزارهای برنامه‌ریزی آشنا شو."],
   ["تصمیم بر اساس دادهٔ واقعی", "درصدها، تداوم مطالعه و خطاهای پرتکرار کنار هم قرار می‌گیرند تا هفتهٔ بعد دقیق‌تر شود."],
   ["همراهی انسانی مشاور", "ساختار دقیق پنل در خدمت گفت‌وگوی واقعی تو و مشاور اختصاصی‌ات است."],
 ] as const;
@@ -480,14 +480,14 @@ export function Landing() {
                   decoding="async"
                 />
                 <div className="sp-desk-halo">
-                <div className="sp-desk-frame" aria-label="نمای تعاملی پنل دانش‌آموز با داده نمونه">
+                <div className="sp-desk-frame" aria-label="پیش‌نمایش تعاملی پنل دانش‌آموز؛ اعداد و اطلاعات نمایشی‌اند">
                   {/* Real Desk header */}
                   <div className="sp-desk-header">
                     <div className="sp-desk-brand">
                       <Brand />
                       <span>{deskTab}</span>
                       <small className="sp-desk-live">
-                        داده نمونه
+                        نمای تعاملی · داده نمایشی
                       </small>
                     </div>
                   <div className="sp-desk-user">
@@ -497,7 +497,7 @@ export function Landing() {
                     <div className="sp-desk-acct">
                       <span className="sp-desk-acct-av">س</span>
                       <div>
-                        <b>دانش‌آموز نمونه</b>
+                        <b>پنل دانش‌آموز</b>
                         <small>دانش‌آموز</small>
                       </div>
                     </div>
@@ -506,7 +506,7 @@ export function Landing() {
 
                 {/* Real Desk body: aside + main */}
                 <div className="sp-desk-body">
-                  <aside className="sp-desk-aside" aria-label="منوی پنل نمونه">
+                  <aside className="sp-desk-aside" aria-label="منوی پیش‌نمایش پنل">
                     <small className="sp-desk-aside-label">پنل شخصی</small>
                     {deskTabs.map(({ id, icon: Icon }) => (
                       <button
@@ -531,7 +531,7 @@ export function Landing() {
                             <span className="sp-w-sstat-ico"><ClockCircleIcon /></span>
                             <span>
                               <b>{fa(Math.floor(totalMinutes / 60))} س {fa(totalMinutes % 60)} د</b>
-                              <small>مطالعهٔ روز نمونه</small>
+                              <small>مطالعهٔ روز</small>
                             </span>
                           </div>
                           <div className="sp-w-sstat">
@@ -558,9 +558,9 @@ export function Landing() {
                                 <CalendarDateIcon />
                                 ۲۲ تا ۲۶ آذر
                               </span>
-                              <h3>نمونه برنامهٔ هفتگی — دوازدهم تجربی</h3>
+                              <h3>برنامهٔ هفتگی — دوازدهم تجربی</h3>
                               <span>
-                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت روز نمونه انجام شده
+                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت روز منتخب انجام شده
                               </span>
                             </div>
                             <span className="sp-w-cover-btn" aria-hidden="true">
@@ -572,7 +572,7 @@ export function Landing() {
 
                           <div className="sp-w-trackbody">
                             <div className="sp-w-trackover">
-                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های روز نمونه" />
+                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های روز منتخب" />
                               <div className="sp-w-tracktotals">
                                 <b>{fa(doneCount)} از {fa(sampleSteps.length)} فعالیت انجام شده</b>
                                 <div>
@@ -602,7 +602,7 @@ export function Landing() {
                               </button>
                             </div>
 
-                            <ol className="sp-w-path" aria-label="فعالیت‌های روز نمونه">
+                            <ol className="sp-w-path" aria-label="فعالیت‌های روز">
                               {visibleSteps.map((s, idx) => {
                                 const done = !!doneMap[s.key];
                                 const nextKey = sampleSteps.find((st) => !doneMap[st.key])?.key;
@@ -696,7 +696,7 @@ export function Landing() {
                                 <span className="sp-w-topics">
                                   <strong>
                                     {d.name}
-                                    {d.sampleDay && <em>روز نمونه</em>}
+                                    {d.sampleDay && <em>روز منتخب</em>}
                                   </strong>
                                   <small>
                                     {fa(d.minutes)} دقیقه · {d.summary}
@@ -938,7 +938,7 @@ export function Landing() {
               </span>
               <h2 className="sp-bento-title">ابزارهای مطالعه و پیگیری<br className="sp-bento-br" /> در یک پنل</h2>
               <p>
-                این پیش‌نمایش‌ها ساختار امکانات پنل دانش‌آموز را با داده‌های نمونه نشان می‌دهند.
+                از برنامهٔ هفتگی تا تحلیل آزمون، با امکانات پنل آشنا شو؛ اعداد و سوابق نمایش‌داده‌شده صرفاً نمایشی‌اند.
               </p>
             </div>
 
@@ -970,7 +970,7 @@ export function Landing() {
                           <small>{d.month}</small>
                         </span>
                         <span className="sp-w-topics">
-                          <strong>{d.name}{d.sampleDay && <em>روز نمونه</em>}</strong>
+                          <strong>{d.name}{d.sampleDay && <em>روز منتخب</em>}</strong>
                           <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
                         </span>
                         <span className="sp-w-dayprog">
@@ -1093,7 +1093,7 @@ export function Landing() {
                     <ChartSquareIcon />
                     نقشهٔ استمرار
                   </span>
-                  <h3>نمونه گزارش استمرار مطالعه</h3>
+                  <h3>استمرار مطالعه در یک نگاه</h3>
                   <p>
                     درست مثل صفحهٔ پیشرفت داشبورد، شدت رنگ هر خانه زمان مطالعهٔ
                     همان روز را نشان می‌دهد.
@@ -1140,7 +1140,7 @@ export function Landing() {
               <h2 className="sp-dark-title">هر سه نمای اصلی پنل دانش‌آموز</h2>
               <p>
                 برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه — با همان زبان
-                طراحی و ساختار پنل سمپا مشاوره؛ تمام اعداد و تاریخ‌ها در این بخش نمونه هستند.
+                ساختار پنل سمپا مشاوره. اعداد و تاریخ‌ها برای نمایش امکانات هستند، نه نتایج واقعی دانش‌آموزان.
               </p>
             </div>
 
@@ -1222,7 +1222,7 @@ export function Landing() {
                               <small>{d.month}</small>
                             </span>
                             <span className="sp-w-topics">
-                              <strong>{d.name}{d.sampleDay && <em>روز نمونه</em>}</strong>
+                              <strong>{d.name}{d.sampleDay && <em>روز منتخب</em>}</strong>
                               <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
                             </span>
                             <span className="sp-w-dayprog">
@@ -1417,14 +1417,14 @@ export function Landing() {
                         onError={e=>{e.currentTarget.hidden=true;}} />}
                     </div>
                     <div className="sp-coach-name"><h3 dir="auto">{c.name}</h3>
-                      {c.profile ? <span className="sp-coach-reviewed">معرفی بازبینی‌شده</span> : <span className="sp-coach-awaiting">معرفی تکمیلی در انتظار تأیید</span>}
+                      {c.profile ? <span className="sp-coach-reviewed">معرفی بازبینی‌شده</span> : <span className="sp-coach-awaiting">مشاور تحصیلی</span>}
                     </div>
                     {c.profile ? <div className="sp-coach-details">
                       <span className="sp-coach-fields">{c.profile.fields.map(field=><span key={field}>{field}</span>)}</span>
                       {c.profile.education && <small>{c.profile.education}</small>}
                       {c.profile.rank && <small className="sp-coach-rank">رتبه {fa(c.profile.rank)} <span>· {c.profile.rankContext}</span></small>}
                       {c.profile.followUp && <small>{c.profile.followUp}</small>}
-                    </div> : <p className="sp-coach-placeholder">جزئیات تخصص و سوابق پس از بازبینی مدیریت نمایش داده می‌شود.</p>}
+                    </div> : <p className="sp-coach-placeholder">درخواست مشاوره پس از بررسی ظرفیت نهایی می‌شود.</p>}
                     <button
                       type="button"
                       className="sp-btn sp-btn-secondary sp-btn-sm"

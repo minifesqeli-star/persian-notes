@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 await mkdir("build", { recursive: true });
+await mkdir("build/editorial-preview", { recursive: true });
 await build({
   entryPoints: ["seo/render.tsx"],
   bundle: true,
@@ -238,7 +239,8 @@ for (const p of data) {
       .map(link)
       .join("") +
     '</section></main><footer><a href="/">سمپا مشاوره</a><a href="/plans.html">مقایسه طرح‌ها</a><a href="/about.html">پشتیبانی</a><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></footer></body></html>';
-  await writeFile("dist" + loc(p), html);
+  // Never publish unreviewed content simply by deploying the source build.
+  await writeFile((p.indexable === false ? "build/editorial-preview" : "dist") + loc(p), html);
 }
 await writeFile(
   "dist/sitemap.xml",

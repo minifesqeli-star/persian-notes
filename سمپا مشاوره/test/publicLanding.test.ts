@@ -13,12 +13,12 @@ test("homepage gives returning users a direct login path and newcomers a plans l
 
 test("homepage distinguishes example data from live student records and dates", () => {
   const html = renderToStaticMarkup(React.createElement(Landing));
-  assert.match(html, /داده نمونه/);
-  assert.match(html, /دانش‌آموز نمونه/);
-  assert.match(html, /روز نمونه/);
+  assert.match(html, /داده نمایشی/);
+  assert.match(html, /پیش‌نمایش تعاملی پنل دانش‌آموز/);
+  assert.match(html, /روز منتخب/);
   assert.doesNotMatch(html, /aria-current="date"/);
   assert.doesNotMatch(html, /نمونهٔ زنده|برنامهٔ هفتهٔ جاری/);
-  assert.match(html, /تمام اعداد و تاریخ‌ها در این بخش نمونه هستند/);
+  assert.match(html, /اعداد و تاریخ‌ها برای نمایش امکانات هستند، نه نتایج واقعی دانش‌آموزان/);
 });
 
 test("hero explains the human service and metrics do not promise service beyond the active period",()=>{

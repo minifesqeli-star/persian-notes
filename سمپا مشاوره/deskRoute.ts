@@ -1,4 +1,13 @@
-type DeskCase={student:string;coach:string;closed?:boolean};
+import type {CoachServiceState} from "./coachServiceState";
+type DeskCase={student:string;coach:string;closed?:boolean;serviceState?:CoachServiceState};
+/** Active cases take priority when no explicit student was selected. A deliberate
+ * history selection is retained; this changes navigation, not authorization. */
+export function selectDeskCase<T extends DeskCase>(cases:readonly T[],coach:boolean,sid?:string):T|undefined {
+  const selected=sid?cases.find(c=>c.student===sid):undefined;
+  if(selected)return selected;
+  if(!coach)return cases[0];
+  return cases.find(c=>!c.closed&&c.serviceState==="active")??cases.find(c=>!c.closed&&c.serviceState===undefined)??cases.find(c=>!c.closed)??cases[0];
+}
 type Requested={page?:unknown;sid?:unknown};
 const casePages=new Set(["خانه","گزارش‌ها","برنامه","گفت‌وگو","آزمون"]);
 /** Browser history/URL is a convenience hint, not an authorization source.
@@ -9,7 +18,7 @@ export function resolveDeskDestination(input:{
 }):{page:string;sid:string} {
   const {role,coach,cases,requested}=input;
   const admin=role==="admin";
-  const first=cases[0];
+  const first=selectDeskCase(cases,coach);
   const fallback=()=>({page:admin?"مدیریت":coach?"دانش‌آموزان":first?"خانه":"پرونده",sid:!admin&&!coach&&first?first.student:""});
   const selected=typeof requested?.sid==="string"&&requested.sid
     ? cases.find(c=>c.student===requested.sid) : first;
