@@ -1,4 +1,5 @@
 import { Plan } from "../plan";
+import type { CoachServiceState } from "../coachServiceState";
 export type Coach = {
   publicEligible?: boolean;
   limited?: boolean;
@@ -24,6 +25,7 @@ export type SubjectReview = {
   weak: string;
 };
 export type Student = {
+  serviceState?: CoachServiceState;
   dailyMinutes?: number;
   subjects?: SubjectReview[];
   books?: string;

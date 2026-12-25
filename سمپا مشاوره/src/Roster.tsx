@@ -23,6 +23,7 @@ import {
   type Person,
 } from "./rosterModel";
 import type { Student } from "./types";
+import { coachServiceLabels, isWorkingCoachCase } from "../coachServiceState";
 import type { Pulse } from "./Insights";
 import { fa } from "./ui";
 import { inform } from "./Prompt";
@@ -159,9 +160,11 @@ export function Roster({
           </button>
         ))}
       </div>
+      {students.some((s) => s.serviceState === undefined) && <small>وضعیت دوره بعضی پرونده‌ها هنوز از نسخه قبلی دریافت می‌شود.</small>}
+      {category === 4 && <small>پرونده‌های بدون دوره فعال یا نیازمند بررسی از صف برنامه‌ریزی و پیگیری روزانه جدا هستند.</small>}
       <div className="rosterBody">
         <GroupTools
-          people={visible}
+          people={visible.filter(({ s }) => isWorkingCoachCase(s.serviceState))}
           {...{ load, limited }}
           toolbar={
             <>
@@ -269,10 +272,19 @@ export function Roster({
           </div>
         )}
         {visible.map(({ s, p, flags }) => {
+          const working = isWorkingCoachCase(s.serviceState);
           const remaining = p?.remaining;
           const needs =
             remaining === null || (remaining !== undefined && remaining <= 2);
           const lastActivity = p?.meeting || p?.latest;
+          if (!working) return (
+            <article className="pupil" key={s.student}>
+              <div className="profileLink">
+                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small>{s.grade}</small></span></span>
+                <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong><small>پیگیری از مدیریت</small></span>
+              </div>
+            </article>
+          );
           return (
             <article className="pupil" key={s.student}>
               <button
