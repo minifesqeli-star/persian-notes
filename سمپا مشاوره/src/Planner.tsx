@@ -10,6 +10,7 @@ import {
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
+import { studentDisplay } from "../studentDisplay";
 import { insertGoals } from "../goalEditing";
 import {
   PenNewSquareIcon,
@@ -1593,6 +1594,10 @@ export function Planner({
           {modal === "نمای دانش‌آموز" && studentView(p)}
           {modal === "انتشار برنامه" && (
             <>
+              <div className="panel stack" aria-label="پرونده مقصد انتشار">
+                <strong>انتشار برای: {s.name}</strong>
+                <small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi> · {studentDisplay(s).state}</small>
+              </div>
               {planHint || (
                 <p>
                   {publishable(p) ||

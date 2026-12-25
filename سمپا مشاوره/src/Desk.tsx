@@ -1,6 +1,7 @@
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
+import { studentDisplay } from "../studentDisplay";
 import { serviceDeliveryEvidence } from "../serviceDeliveryEvidence";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
@@ -311,18 +312,18 @@ export default function Desk() {
                 </span>
                 <span className="navStudentInfo" aria-hidden="true">
                   <strong>{s.name}</strong>
-                  <small>{s.grade}</small>
+                  <small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi></small>
                 </span>
                 <AltArrowDownIcon aria-hidden="true" />
                 <select
-                  title={s.name + " · " + s.grade}
+                  title={studentDisplay(s).label}
                   aria-label="دانش‌آموز"
                   value={s.student}
                   onChange={(e) => pick(e.target.value)}
                 >
                   {info.cases.map((st) => (
                     <option key={st.student} value={st.student}>
-                      {st.name} • {st.grade}
+                      {studentDisplay(st).label}
                     </option>
                   ))}
                 </select>
