@@ -169,13 +169,13 @@ try{
       await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
       const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();
       assert.equal(await drawer.locator(".assistantInput").isVisible(),false);
-      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),2);
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),2);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-preview.png"),animations:"disabled"});
-      await drawer.locator('input[type="checkbox"]').first().uncheck();
-      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),1);
-      await drawer.locator('input[type="checkbox"]').last().uncheck();assert.equal(await apply.isVisible(),false);
+      await drawer.locator('.assistantProposals input[type="checkbox"]').first().uncheck();
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),1);
+      await drawer.locator('.assistantProposals input[type="checkbox"]').last().uncheck();assert.equal(await apply.isVisible(),false);
       await drawer.getByRole("button",{name:"رد همه",exact:true}).click();
-      assert.equal(await drawer.locator('input[type="checkbox"]').count(),0);
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]').count(),0);
       assert.equal(await drawer.locator('input[name="subject0"]').inputValue(),"ریاضی");
       await drawer.getByRole("button",{name:"حذف فعالیت آخر"}).click();
       await drawer.locator('input[name="minutes0"]').fill("360");
