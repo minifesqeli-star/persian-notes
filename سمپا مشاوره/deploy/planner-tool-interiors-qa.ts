@@ -25,8 +25,8 @@ function fixture(scenario:string){
  const preset=structuredClone(p);preset.cells={"0_0":cell.parse({subject:"ریاضی",topic:"قالب آزمایشی",categoryId:"study",duration:30})};preset.goals={};preset.meta={student:"",grade:p.meta.grade,counselor:"",title:"قالب آزمایشی",notes:""};
  return {data,preset,version};
 }
-const questions=Array.from({length:6},(_,i)=>({subject:i<4?"زیست‌شناسی":"شیمی",topic:i<4?"مبحث نمونه":"مرور نمونه",difficulty:"متوسط" as const,answer:1}));
-const exam={...score(questions,[1,2,0,0,1,0]),title:"آزمون نمونه",_id:"fixture-result",at:now,source:"مدرسه",examDate:"2026-12-21",scoringRule:"four-choice-negative-third-v1"};
+const questions=Array.from({length:10},()=>({subject:"زیست‌شناسی",topic:"مبحث نمونه",difficulty:"متوسط" as const,answer:1}));
+const exam={...score(questions,[1,2,0,0,1,0,2,1,0,1]),title:"آزمون نمونه",_id:"fixture-result",at:now,source:"مدرسه",examDate:"2026-12-21",scoringRule:"four-choice-negative-third-v1"};
 const browser=await chromium.launch(),results:unknown[]=[];
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
