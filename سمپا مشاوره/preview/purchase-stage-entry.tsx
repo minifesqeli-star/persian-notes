@@ -8,4 +8,19 @@ const client=createPurchaseStageClient(async({method,path,body})=>{
   const response=await fetch("/fixture/purchase"+path,{method,headers:{"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
   return {status:response.status,body:await response.json()};
 });
-createRoot(document.getElementById("root")!).render(<PurchaseStagePreview client={client} quote={{quoteId:"fixture-preview-quote",title:"طرح متوسط نمونه",displayedAmountToman:2490000,termsVersion:"fixture-preview-terms",termsDigest:"a".repeat(64)}} coaches={[{id:"fixture-preview-coach",name:"مشاور نمونه"}]}/>);
+const root=createRoot(document.getElementById("root")!);
+async function start(){
+ try{
+  const response=await fetch("/fixture/quote",{cache:"no-store"});
+  if(!response.ok)throw Error("پیشنهاد نمونه در دسترس نیست.");
+  const quote=await response.json();
+  if(!quote||typeof quote.quoteId!=="string"||typeof quote.title!=="string"||
+     !Number.isSafeInteger(quote.displayedAmountToman)||quote.displayedAmountToman<=0||
+     typeof quote.termsVersion!=="string"||typeof quote.termsText!=="string"||!quote.termsText.trim()||typeof quote.termsDigest!=="string"||!/^[a-f0-9]{64}$/.test(quote.termsDigest))
+      throw Error("پیشنهاد نمونه معتبر نیست.");
+  root.render(<PurchaseStagePreview client={client} quote={quote} coaches={[{id:"fixture-preview-coach",name:"مشاور نمونه"}]}/>);
+ }catch{
+  root.render(<main dir="rtl" className="qa-stage"><div className="qa-content" role="alert">پیشنهاد نمونه در دسترس نیست؛ صفحه را دوباره بارگیری کن.</div></main>);
+ }
+}
+void start();
