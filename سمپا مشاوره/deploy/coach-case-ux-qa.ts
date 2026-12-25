@@ -129,6 +129,35 @@ try{
       await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
+    if(scenario==="active"){
+      await planner.getByRole("button",{name:"ابزارها",exact:true}).click();
+      const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
+      await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
+      await drawer.locator('input[name="subject0"]').waitFor();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-initial.png"),animations:"disabled"});
+      await drawer.locator('input[name="subject0"]').fill("ریاضی");
+      await drawer.locator('input[name="topic0"]').fill("مرور آزمون نمونه");
+      await drawer.locator('input[name="minutes0"]').fill("30");
+      await drawer.locator('input[name="tests0"]').fill("8");
+      await drawer.getByRole("button",{name:"افزودن فعالیت",exact:true}).click();
+      await drawer.locator('input[name="subject1"]').fill("فیزیک");
+      await drawer.locator('input[name="topic1"]').fill("تمرین نمونه");
+      await drawer.locator('input[name="minutes1"]').fill("30");
+      await drawer.locator('input[name="tests1"]').fill("5");
+      await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
+      await drawer.getByRole("button",{name:/اعمال .* پیشنهاد/}).waitFor();
+      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),2);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-preview.png"),animations:"disabled"});
+      await drawer.locator('input[type="checkbox"]').first().uncheck();
+      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),1);
+      await drawer.getByRole("button",{name:"رد همه",exact:true}).click();
+      assert.equal(await drawer.locator('input[type="checkbox"]').count(),0);
+      await drawer.getByText("پیشنهاد مدل بیرونی (در صورت فعال بودن)",{exact:true}).click();
+      assert.match(await drawer.innerText(),/مدل بیرونی برای این پرونده فعال نیست/);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-external-disabled.png"),animations:"disabled"});
+      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    }
     await nav("گفت‌وگو","گفت‌وگو");
     const chat=page.locator(".conversation");await chat.waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
