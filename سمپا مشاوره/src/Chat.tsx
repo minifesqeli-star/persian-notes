@@ -84,6 +84,8 @@ export function Media({ ctx }: { ctx: Context }) {
   const [phase, setPhase] = useState<"idle" | "recording" | "paused">("idle");
   const [elapsed, setElapsed] = useState(0);
   const [busy, wait] = useState(false);
+  const sendingRef = useRef(false);
+  const [mediaStale, markMediaStale] = useState(false);
   function clearTimers() {
     if (tick.current) {
       clearInterval(tick.current);
@@ -298,6 +300,8 @@ export function Media({ ctx }: { ctx: Context }) {
     }
   }
   async function send(b: Blob) {
+    if (sendingRef.current) return false;
+    sendingRef.current = true;
     try {
       if (b.size > 5242880) throw Error("حجم فایل بیشتر از ۵ مگابایت است.");
       wait(true);
@@ -313,17 +317,33 @@ export function Media({ ctx }: { ctx: Context }) {
         const j = await res.json().catch(() => ({}));
         throw Error(j.error || "ارسال ناموفق بود");
       }
-      await ctx.reload();
+      ctx.notify("پیوست ارسال شد.");
+      try { await ctx.reload(); markMediaStale(false); }
+      catch { markMediaStale(true); }
       return true;
     } catch (e) {
       ctx.notify(e instanceof Error ? e.message : String(e));
       return false;
     } finally {
+      sendingRef.current = false;
       wait(false);
     }
   }
   return (
     <>
+      {mediaStale && (
+        <div className="stack" role="status" aria-busy={busy}>
+          <small>ارسال پیوست تأیید شد؛ برای دیدن آن پیام‌ها را به‌روزرسانی کن.</small>
+          <button type="button" disabled={busy} onClick={async () => {
+            if (sendingRef.current) return;
+            sendingRef.current = true;
+            wait(true);
+            try { await ctx.reload(); markMediaStale(false); }
+            catch { ctx.notify("دریافت پیام‌ها هنوز انجام نشد."); }
+            finally { sendingRef.current = false; wait(false); }
+          }}>به‌روزرسانی</button>
+        </div>
+      )}
       {draft && (
         <VoicePreview
           clip={draft.blob}
