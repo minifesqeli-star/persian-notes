@@ -41,6 +41,13 @@ try{
      for(const i of [0,1,2]){
       const f=inputs.nth(i);assert.equal(await f.getAttribute("placeholder"),"۰");assert.equal(await f.inputValue(),"");
       assert.deepEqual(await f.evaluate(e=>{const a=getComputedStyle(e),b=getComputedStyle(e,"::placeholder");return [a.direction,a.textAlign,b.textAlign,a.cursor];}),["ltr","right","right","text"]);
+      const contrast=await f.evaluate(e=>{
+       const style=getComputedStyle(e);
+       const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number);
+       const lum=c=>c.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+       const a=lum(rgb(style.color)),b=lum(rgb(style.backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      });
+      assert(contrast>=4.5,"Input digits must be readable");
      }
     }
     await inputs.nth(0).fill("۱۲");await inputs.nth(1).fill("۳");await inputs.nth(2).fill("۵");

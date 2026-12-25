@@ -328,7 +328,8 @@ body.reading {
 .dark .reading[data-page="exam-percentage"] .examMark.correct { color:#ddfa77; }
 .dark .reading[data-page="exam-percentage"] .examMark.wrong { color:#eca8d2; }
 .reading[data-page="exam-percentage"] .examPercentFields input {
-  border-radius:11px; min-height:54px; border:1px solid var(--line); background:var(--field);
+  border-radius:11px; min-height:54px; border:1px solid var(--line);
+  background:var(--bg); color:var(--ink);
 }
 .reading[data-page="exam-percentage"] .examPercentActions { margin-block:0; gap:10px; }
 .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary { border-radius:11px; min-height:52px; }
