@@ -324,6 +324,55 @@ test("registration, counselor assignment and isolation", async (t) => {
       .collection("consult_orders")
       .deleteOne({ number: simulated });
   }
+  // Actual callback route and local Mongo order using a strictly synthetic transport.
+  const zibalNumber = randomUUID();
+  const oldMode = process.env.CONSULT_ZIBAL_MODE;
+  const oldMerchant = process.env.CONSULT_ZIBAL_MERCHANT;
+  const oldNodeEnv = process.env.NODE_ENV;
+  const originalZibalFetch = globalThis.fetch;
+  let observed = 0;
+  let mismatch = true;
+  try {
+    globalThis.fetch = async (target, init) => {
+      const expected = String(target);
+      assert.ok(expected === "https://gateway.zibal.ir/v1/request" || expected === "https://gateway.zibal.ir/v1/verify");
+      const data = JSON.parse(String(init?.body));
+      assert.equal(data.merchant,"fixture-not-live");
+      if(expected.endsWith("/request")){
+        assert.equal(data.amount,1000);
+        assert.equal(data.orderId,zibalNumber);
+        return new Response(JSON.stringify({result:100,trackId:234567}),{status:200});
+      }
+      observed++;
+      assert.equal(data.trackId,234567);
+      return new Response(JSON.stringify({result:100,amount:mismatch?999:1000,refNumber:54321,orderId:zibalNumber}),{status:200});
+    };
+    process.env.NODE_ENV="production"; // only local fixture config; transport is mocked above
+    process.env.CONSULT_ZIBAL_MODE="live";
+    process.env.CONSULT_ZIBAL_MERCHANT="fixture-not-live";
+    await mongoose.connection.collection("consult_orders").insertOne({
+      number:zibalNumber,amount:100,days:30,paid:false,paymentProvider:"zibal"
+    });
+    const { beginZibal } = await import("../api/zibal");
+    assert.equal(await beginZibal(zibalNumber,100),"https://gateway.zibal.ir/start/234567");
+    await api.get("/api/payments/zibal").query({success:"0",trackId:"234567"}).expect(302);
+    assert.equal(observed,0);
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(409);
+    assert.equal((await mongoose.connection.collection("consult_orders").findOne({number:zibalNumber}))?.paid,false);
+    mismatch=false;
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302).expect("Location","/?payment=verified");
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302);
+    assert.equal(observed,2);
+    const paid=await mongoose.connection.collection("consult_orders").findOne({number:zibalNumber});
+    assert.equal(paid?.paid,true);
+    assert.equal(paid?.ref,"zb_54321");
+  } finally {
+    globalThis.fetch=originalZibalFetch;
+    if(oldMode===undefined)delete process.env.CONSULT_ZIBAL_MODE;else process.env.CONSULT_ZIBAL_MODE=oldMode;
+    if(oldMerchant===undefined)delete process.env.CONSULT_ZIBAL_MERCHANT;else process.env.CONSULT_ZIBAL_MERCHANT=oldMerchant;
+    if(oldNodeEnv===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldNodeEnv;
+    await mongoose.connection.collection("consult_orders").deleteOne({number:zibalNumber});
+  }
   const payload2 = { number, ref: "test", amount: 100 };
   const { createHmac } = await import("node:crypto");
   const sign = createHmac("sha256", process.env.CONSULT_PAYMENT_SECRET)
