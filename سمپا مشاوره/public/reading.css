@@ -187,3 +187,57 @@ body.reading {
   .reading[data-page="about"] .reading-support-contact a { width:100%; overflow-wrap:anywhere; }
   .reading[data-page="about"] article > p:not(.lead) { font-size:1rem; }
 }
+
+/* Page 5: comparison stays a semantic table; small screens rearrange each
+   topic row so all three plans can be read without sideways scrolling. */
+.reading[data-page="plans"] h1 { margin-block:.8rem .35rem; }
+.reading[data-page="plans"] .lead { background:transparent; border:0; border-radius:0; padding:0; color:var(--muted); line-height:1.9; margin-block:0 20px; }
+.reading[data-page="plans"] .planCompare caption {
+  position:absolute; width:1px; height:1px; white-space:nowrap; overflow:hidden; clip-path:inset(50%); padding:0;
+}
+.reading[data-page="plans"] .planCompare a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); cursor:pointer; text-underline-offset:3px; }
+.reading[data-page="plans"] :is(a,summary):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+.reading[data-page="plans"] .planCompare a:hover { color:var(--ink); }
+@media (max-width:670px) {
+  .reading[data-page="plans"] .planCompare { overflow:visible; border:0; border-radius:0; }
+  .reading[data-page="plans"] .planCompare table { min-width:0; display:block; font-size:.8rem; }
+  .reading[data-page="plans"] .planCompare :is(thead,tbody) { display:block; }
+  .reading[data-page="plans"] .planCompare tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .reading[data-page="plans"] .planCompare thead th:first-child {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0;
+  }
+  .reading[data-page="plans"] .planCompare thead th {
+    min-width:0; text-align:center; font-weight:800; padding:10px 3px; border-block-end:2px solid var(--accent);
+  }
+  .reading[data-page="plans"] .planCompare tbody th[scope="row"] {
+    grid-column:1/-1; background:var(--soft); padding:9px 10px; font-size:.86rem;
+  }
+  .reading[data-page="plans"] .planCompare tbody td {
+    min-width:0; padding:10px 6px; font-size:.8rem; text-align:start; line-height:1.8;
+    overflow-wrap:anywhere; background:var(--card); border-bottom:1px solid var(--line);
+  }
+  .reading[data-page="plans"] .planCompare tbody td + td { border-inline-start:1px solid var(--line); }
+  .reading[data-page="plans"] .planCompare tbody td[colspan] { grid-column:1/-1; }
+  .reading[data-page="plans"] .planCompare tbody tr + tr { margin-top:1px; }
+}
+
+.reading[data-page="plans"] .reading-contents { padding:0; margin-block:12px 18px; border:0; border-radius:0; border-block-end:1px solid var(--line); }
+.reading[data-page="plans"] .reading-contents summary { cursor:pointer; padding:6px 0; min-height:44px; font-weight:700; color:var(--accent); }
+.reading[data-page="plans"] .reading-contents ol { margin:0 0 10px; }
+.reading[data-page="plans"] .reading-contents a { display:inline-flex; min-height:40px; align-items:center; }
+/* Avoid planner-table defaults (rounded cells, 180px max width, sticky row
+   headers) leaking into the public comparison. */
+.reading[data-page="plans"] .planCompare :is(th,td) {
+  border-radius:0; min-width:0; max-width:none; position:static;
+  overflow-wrap:anywhere; text-align:start;
+}
+.reading[data-page="plans"] .planCompare thead th { text-align:center; }
+.reading[data-page="plans"] .planCompare td[colspan] { width:100%; max-width:none; justify-self:stretch; }
+@media (min-width:671px) {
+  .reading[data-page="plans"] .planCompare table { table-layout:fixed; }
+}
+@media (max-width:670px) {
+  .reading[data-page="plans"] .planCompare thead th:first-child {
+    position:absolute; width:1px; min-width:0; max-width:1px; height:1px; padding:0; clip-path:inset(50%);
+  }
+}
