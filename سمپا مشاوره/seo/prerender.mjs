@@ -201,7 +201,7 @@ await writeFile(
 for (const p of data) {
   const guide = p.type === "Article";
   const html =
-    '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg">' +
+    '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-180.png">' +
     metadata(p) +
     css +
     '<link rel="stylesheet" href="/reading.css"></head><body class="reading"><header>' +
