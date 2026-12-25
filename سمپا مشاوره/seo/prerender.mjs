@@ -40,7 +40,7 @@ const org = {
 };
 const data = pages(posts, paths, plans);
 const about = data.find((page) => page.slug === "about");
-if (about) about.body = configuredSupportContact(process.env.CONSULT_PUBLIC_SUPPORT_EMAIL);
+const supportContact = about ? configuredSupportContact(process.env.CONSULT_PUBLIC_SUPPORT_EMAIL) : "";
 const main = {
   slug: "",
   title: "مشاوره و برنامه‌ریزی کنکور",
@@ -223,7 +223,7 @@ for (const p of data) {
     "</p>" +
     (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
     readingEditorial(p) + legalVersionNotice(p.slug) +
-    readingLayout.contents + readingLayout.body +
+    (p.slug === "about" ? supportContact : "") + readingLayout.contents + readingLayout.body +
     "</article><section><h2>" +
     (p.slug === "guides" ? "راهنماهای مطالعه" : "بیشتر بخوان") +
     "</h2>" +

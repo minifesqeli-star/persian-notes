@@ -2039,12 +2039,17 @@ body:has(.sp-root) {
 
 /* ── 7. Coaches Grid (auto-fit, no orphans) ─────────────────────────── */
 .sp-coaches {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: wrap;
   gap: 16px;
 }
 .sp-coach {
-  padding: 24px;
+  flex: 1 1 205px;
+  min-width: 0;
+  max-width: 280px;
+  padding: 20px;
   border-radius: 22px;
   background: var(--sp-card);
   border: 1px solid var(--sp-line);
@@ -2054,9 +2059,11 @@ body:has(.sp-root) {
   gap: 10px;
 }
 .sp-coach-avatar {
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
+  position: relative;
+  width: 62px;
+  height: 62px;
+  overflow: hidden;
+  border-radius: 17px;
   background: var(--sp-shade);
   color: var(--sp-lime);
   display: grid;
@@ -3178,3 +3185,18 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
   .sp-bento-card, .sp-faq-item summary::after { transition: none; }
   .sp-bento-card:hover { transform: none; }
 }
+
+/* Consistent roster rhythm, including five active coaches and a partial last row. */
+.sp-coach-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 25%; }
+.sp-coach-avatar img[hidden] { display:none; }
+.sp-coach-name { display:grid; gap:4px; }
+.sp-coach-reviewed,.sp-coach-awaiting { font-size:.75rem; line-height:1.55; color:var(--sp-muted); }
+.sp-coach-reviewed { color:var(--sp-accent); }
+.sp-coach-details { margin-bottom:0; gap:7px; }
+.sp-coach-fields { display:flex; flex-wrap:wrap; gap:5px; }
+.sp-coach-fields span { color:var(--sp-accent); background:var(--sp-soft); border-radius:8px; padding:2px 7px; font-size:.78rem; }
+.sp-coach-rank { font-weight:700; color:var(--sp-ink)!important; }
+.sp-coach-rank span { font-weight:400; color:var(--sp-muted); }
+.sp-coach .sp-btn { margin-top:auto; min-height:44px; white-space:normal; }
+.sp-sec-head h2,.sp-hero-copy h1 { word-spacing:.075em; }
+@media (max-width:480px) { .sp-coach { flex-basis:100%; max-width:none; padding:18px; } }

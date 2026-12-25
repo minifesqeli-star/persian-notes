@@ -1411,16 +1411,20 @@ export function Landing() {
               <div className="sp-coaches">
                 {coaches.map((c) => (
                   <article key={c.uid} className="sp-coach">
-                    <div className="sp-coach-avatar">{c.name.slice(0, 1).toUpperCase()}</div>
-                    <h3 dir="auto">{c.name}</h3>
-                    <p>{c.bio || "معرفی تکمیلی هنوز ثبت نشده است."}</p>
-                    {c.profile && <div className="sp-coach-details">
-                      <small>{c.profile.fields.join("، ")}</small>
+                    <div className="sp-coach-avatar" aria-hidden="true">
+                      <span>{c.name.slice(0, 1).toUpperCase()}</span>
+                      {c.profile?.photoPath && <img src={c.profile.photoPath} alt="" loading="lazy"
+                        onError={e=>{e.currentTarget.hidden=true;}} />}
+                    </div>
+                    <div className="sp-coach-name"><h3 dir="auto">{c.name}</h3>
+                      {c.profile ? <span className="sp-coach-reviewed">معرفی بازبینی‌شده</span> : <span className="sp-coach-awaiting">معرفی تکمیلی در انتظار تأیید</span>}
+                    </div>
+                    {c.profile ? <div className="sp-coach-details">
+                      <span className="sp-coach-fields">{c.profile.fields.map(field=><span key={field}>{field}</span>)}</span>
                       {c.profile.education && <small>{c.profile.education}</small>}
-                      {c.profile.rank && <small>رتبه {fa(c.profile.rank)} · {c.profile.rankContext}</small>}
+                      {c.profile.rank && <small className="sp-coach-rank">رتبه {fa(c.profile.rank)} <span>· {c.profile.rankContext}</span></small>}
                       {c.profile.followUp && <small>{c.profile.followUp}</small>}
-                      <small>اطلاعات بازبینی‌شده توسط مدیریت</small>
-                    </div>}
+                    </div> : <p className="sp-coach-placeholder">جزئیات تخصص و سوابق پس از بازبینی مدیریت نمایش داده می‌شود.</p>}
                     <button
                       type="button"
                       className="sp-btn sp-btn-secondary sp-btn-sm"
@@ -1610,7 +1614,7 @@ export function Landing() {
           </div>
 
           <div className="sp-foot-bottom">
-            <small>© {fa(1405)} سمپا مشاوره · تمام حقوق محفوظ است.</small>
+            <small>© {(1405).toLocaleString("fa-IR",{useGrouping:false})} سمپا مشاوره · تمام حقوق محفوظ است.</small>
             <span
               className="sp-enamad"
               dangerouslySetInnerHTML={{
