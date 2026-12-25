@@ -3271,11 +3271,12 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
 /* Keep these two short section headings as one line, including phone widths.
    Never hide overflow or clip the text to force a line. */
 #coaches .sp-sec-head, #read .sp-sec-head { max-width: 100%; }
+#coaches .sp-sec-head p, #read .sp-sec-head p { max-width: 680px; }
 #coaches .sp-sec-head h2.sp-single-title,
 #read .sp-sec-head h2.sp-single-title {
   white-space: nowrap;
   text-wrap: nowrap;
-  font-size: clamp(16px, 5vw, 38px);
+  font-size: clamp(18.5px, 5.85vw, 38px);
 }
 /* A native details element is independent. Grid's default stretch otherwise
    makes the two closed neighbours look expanded when one article opens. */
