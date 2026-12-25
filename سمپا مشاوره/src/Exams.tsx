@@ -16,6 +16,7 @@ import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
 import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
 import { examReviewDraft } from "../examReviewDraft";
+import { CoachExamAnalysis } from "./CoachExamAnalysis";
 import { PLAN_NAMES } from "../planIdentity";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
 type Resource = {
@@ -198,7 +199,7 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
-export function ExamEvidencePanel({ results,coach=false }: { results: Result[];coach?:boolean }) {
+export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailable=false,disabledReason="" }: { results: Result[];coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string }) {
   const [picked,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
   const result=results.find(r=>r._id===picked)||results[0];
   if(!result)return null;
@@ -206,7 +207,7 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
   const review=examReviewDraft(result);
   if(coach) return (
     <details className="panel stack examEvidencePanel examEvidenceStudent coachExamEvidence">
-      <summary>تحلیل شواهد آزمون</summary>
+      <summary>تحلیل شواهد آزمون <small className="coachAnalysisSummaryHint"> · بازبینی و پیشنهاد</small></summary>
       <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
       </select></label>
@@ -244,6 +245,7 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
           <small>انتخاب تمرین و انتشار برنامه با مشاور است.</small>
         </details>}
       </>}
+      {advisor&&<CoachExamAnalysis result={result} history={results} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason}/>}
     </details>
   );
   return (
@@ -329,6 +331,7 @@ export function Exams({ ctx }: { ctx: Context }) {
     [allowed, allow] = useState(!!s.ai),
     [externalEligible, setExternalEligible] = useState(false),
     [externalConsent, setExternalConsent] = useState(false),
+    [planningConsentRequired,setPlanningConsentRequired]=useState(false),
     [paper, test] = useState<{
       title: string;
       key: string;
@@ -357,8 +360,9 @@ export function Exams({ ctx }: { ctx: Context }) {
     let active = true;
     setExternalEligible(false);
     setExternalConsent(false);
+    setPlanningConsentRequired(false);
     api(advisor + "/availability").then((v) => {
-      if (active) { setExternalEligible(v.eligible === true); setExternalConsent(v.consented === true); allow(v.consented === true); }
+      if (active) { setExternalEligible(v.eligible === true); setExternalConsent(v.consented === true); setPlanningConsentRequired(v.planningConsentRequired === true); allow(v.consented === true); }
     }).catch(() => {});
     return () => { active = false;requests.current.invalidate(); };
   }, [advisor]);
@@ -387,7 +391,7 @@ export function Exams({ ctx }: { ctx: Context }) {
         </div>
       </div>
       <CaseExamResults results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
-      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} coach={coach}/>}
+      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
       <div className="studentExamTools">
       <h3>ثبت و منابع آزمون</h3>
       <Library start={coach ? undefined : start} />
@@ -610,22 +614,23 @@ export function Exams({ ctx }: { ctx: Context }) {
       <details className="panel examAnalysis">
         <summary>
           <StarsIcon />
-          {coach ? "مدل آنلاین" : "دستیار تحصیلی سمپا"}
+          {coach ? "مدل آنلاین · هفته و جلسه" : "دستیار تحصیلی سمپا"}
         </summary>
         {!coach && (externalEligible || allowed) && (
           <>
             {externalEligible && <p>
               با اجازهٔ تو، پایه، هدف هفتگی، خلاصه گزارش‌ها، تمرکز و تسلط، مباحث،
               نتیجهٔ سؤال‌ها و متن درخواست برای ارائه‌دهندهٔ هوش مصنوعی ارسال
-              می‌شود. اطلاعات شخصی را در متن وارد نکن.
+              می‌شود. برای برنامه‌ریزی، تاریخ و درس و مبحث پارت‌های اخیر، زمان و تعداد تست و ظرفیت ثبت‌شدهٔ روزانه/هفتگی نیز ارسال می‌شوند. اطلاعات شخصی را در متن وارد نکن.
             </p>}
             <button
               type="button"
               onClick={async () => {
                 try {
-                  await api(advisor + "/consent", { allow: !allowed });
+                  await api(advisor + "/consent", { allow: !allowed,planningContextVersion: !allowed?"planning-history-v1":undefined });
                   allow(!allowed);
                   setExternalConsent(!allowed);
+                  setPlanningConsentRequired(false);
                 } catch (e) {
                   notify(String(e));
                 }
@@ -633,6 +638,7 @@ export function Exams({ ctx }: { ctx: Context }) {
             >
               {allowed ? "لغو اجازه" : "اجازهٔ تحلیل داده‌های درسی"}
             </button>
+            {planningConsentRequired&&externalEligible&&<button type="button" onClick={async()=>{try{await api(advisor+"/consent",{allow:true,planningContextVersion:"planning-history-v1"});setPlanningConsentRequired(false);}catch(e){notify(String(e));}}}>تأیید رضایت برای اطلاعات برنامه‌ریزی</button>}
           </>
         )}
         {!externalEligible || !externalConsent ? (
@@ -655,9 +661,9 @@ export function Exams({ ctx }: { ctx: Context }) {
           >
             {coach ? (
               <label>
-                نوع تحلیل
+                نوع تحلیل (تحلیل کارنامه در بخش شواهد)
                 <select name="operation">
-                  <option value="analysis">تحلیل آزمون</option>
+                  
                   <option value="weekly">عملکرد هفته و تنظیم حجم</option>
                   <option value="meeting">آمادگی پیش از جلسه</option>
                   <option value="recovery">پیشنهاد جبران</option>

@@ -1,0 +1,46 @@
+/* Coach-only, same evidence surface, no new dashboard. */
+.coachAnalysisWorkspace{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line);margin-top:8px;min-width:0;}
+.coachAnalysisHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.coachAnalysisHeader small,.coachAnalysisMeta,.coachAnalysisDraftItem small{display:block;color:var(--muted);font-size:.77rem;line-height:1.75;}
+.coachAnalysisHeader h4{margin:4px 0!important;font-size:1.06rem;}
+.coachAnalysisHeader>svg{width:26px;height:26px;color:var(--accent);flex:none;}
+.coachAnalysisMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding:10px 0;}
+.coachAnalysisMetrics>div{display:grid;gap:4px;justify-items:start;padding-inline:12px;min-width:0;border-inline-end:1px solid var(--line);}
+.coachAnalysisMetrics>div:first-child{padding-inline-start:0;}
+.coachAnalysisMetrics>div:last-child{border-inline-end:0;padding-inline-end:0;}
+.coachAnalysisMetrics small{font-size:.72rem;color:var(--muted);line-height:1.7;}
+.coachAnalysisMetrics strong{font-size:clamp(.95rem,3vw,1.35rem);font-weight:800;white-space:nowrap;color:var(--ink);}
+.coachAnalysisCompare,.coachAnalysisAction{padding:10px 0;border-bottom:1px solid var(--line);}
+.coachAnalysisCompare p,.coachAnalysisAction p,.coachAnalysisDraftItem p,.coachAnalysisReview p,.coachAnalysisNotice{font-size:.83rem;margin:6px 0;line-height:1.75;overflow-wrap:anywhere}
+.coachAnalysisAction h4{display:flex;gap:7px;align-items:center;margin:0;}
+.coachAnalysisAction h4 svg{width:19px;height:19px;color:var(--accent);}
+.desk .coachAnalysisQuestions{border:0;border-radius:0;background:transparent;box-shadow:none;padding:0;margin:0;border-bottom:1px solid var(--line);}
+.coachAnalysisQuestions>summary{min-height:44px;padding:8px 0;font-weight:700;cursor:pointer;}
+.coachAnalysisFilters{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;}
+.coachAnalysisFilters button{min-height:40px;padding:6px 10px;font-size:.81rem;}
+.coachAnalysisFilters button[aria-pressed=true]{border:2px solid var(--accent);}
+.coachAnalysisQuestionList{display:grid;gap:0;max-height:350px;overflow:auto;overscroll-behavior:contain}
+.coachAnalysisQuestionList>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0;font-size:.81rem;}
+.coachAnalysisQuestionList>div:last-child{border:0;}
+.coachAnalysisQuestionList small{display:block;color:var(--muted);font-size:.72rem;}
+.coachAnalysisQuestionList b{overflow-wrap:anywhere;}
+.coachAnalysisQuestionList strong{white-space:nowrap}
+.coachAnalysisQuestionList [data-status="غلط"]{color:#b95783}
+.coachAnalysisQuestionList [data-status="نزده"]{color:var(--muted)}
+.coachAnalysisNumber{font-variant-numeric:tabular-nums;min-width:23px}
+.coachAnalysisButtons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;}
+.coachAnalysisButtons button{flex:1 1 155px;min-height:44px;}
+.coachAnalysisButtons button:disabled{opacity:.55;}
+.coachAnalysisDraft{display:grid;gap:12px;min-width:0;}
+.coachAnalysisDraftHead{display:flex;gap:6px 12px;justify-content:space-between;flex-wrap:wrap;align-items:center;}
+.coachAnalysisDraftHead span{font-size:.73rem;color:var(--muted);font-weight:600;}
+.coachAnalysisDraftItem{display:grid;gap:5px;padding:12px 0;border-bottom:1px solid var(--line);font-size:.83rem;min-width:0;}
+.coachAnalysisDraftItem>div>b{overflow-wrap:anywhere;}
+.coachAnalysisDraftItem label{display:grid;gap:5px;font-size:.79rem;}
+.coachAnalysisDraftItem .coachAnalysisApprove{display:flex;align-items:center;min-height:44px;gap:8px;}
+.coachAnalysisDraftItem textarea,.coachAnalysisReview textarea{width:100%;min-width:0;resize:vertical;line-height:1.8}
+.coachAnalysisReview{padding-top:10px;}
+.coachAnalysisWorkspace :is(button,summary,input,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+@media(max-width:420px){.coachAnalysisMetrics>div{padding-inline:7px}.coachAnalysisMetrics small{font-size:.68rem}.coachAnalysisButtons button{flex-basis:100%}}
+
+.coachAnalysisSummaryHint{font-size:.73rem;color:var(--muted);font-weight:500;white-space:normal}

@@ -512,6 +512,24 @@ test("registration, counselor assignment and isolation", async (t) => {
   await coach
     .post("advisor/" + student.id, { operation: "analysis", prompt: "" })
     .expect(403);
+  // The selected-report endpoint must never invoke the external model in this test.
+  const selectedAnalysis="advisor/"+student.id+"/exam-analysis";
+  const requestDraft={resultId:data.results[0]._id,signature:"abc"};
+  await student.post(selectedAnalysis,requestDraft).expect(403);
+  await other.post(selectedAnalysis,requestDraft).expect(403);
+  await coach.post(selectedAnalysis,requestDraft).expect(403);
+  const oldExternalEnabled=process.env.CONSULT_EXTERNAL_AI_ENABLED;
+  process.env.CONSULT_EXTERNAL_AI_ENABLED="false";
+  await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{ai:true}});
+  try{
+    await coach.post(selectedAnalysis,requestDraft).expect(503);
+    const availability=await coach.get("advisor/"+student.id+"/availability").expect(200);
+    assert.equal(availability.body.available,false);
+    assert.equal(availability.body.eligible,false);
+  }finally{
+    await mongoose.connection.collection("consult_cases").updateOne({student:student.id},{$set:{ai:false}});
+    if(oldExternalEnabled===undefined)delete process.env.CONSULT_EXTERNAL_AI_ENABLED;else process.env.CONSULT_EXTERNAL_AI_ENABLED=oldExternalEnabled;
+  }
   await student
     .post(exam + "/external", {
       title: "ماز",
