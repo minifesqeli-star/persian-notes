@@ -72,7 +72,7 @@ try{
      }else{
        assert.equal(await p.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);
        const switcher=p.locator(".studentServiceNav");
-       const open=async(name:string,id:string)=>{const btn=switcher.getByRole("button",{name,exact:true});await btn.click();await p.locator("#student-service-"+id).waitFor();assert.equal(await btn.getAttribute("aria-current"),"page");assert.equal(await p.locator(".profileForm:visible,.studentServicePage:visible").count(),1);};
+       const open=async(name:string,id:string)=>{const btn=switcher.getByRole("button",{name,exact:true});await btn.click();await p.locator("#student-service-"+id).waitFor();assert.equal(await btn.getAttribute("aria-current"),"page");assert.equal(await p.locator(".profileForm:visible,.studentServicePage:visible").count(),1);const indicators=await switcher.locator("button").evaluateAll(els=>els.map(e=>({active:e.getAttribute("aria-current")==="page",color:getComputedStyle(e).borderBottomColor})));assert.equal(indicators.filter(e=>e.active).length,1);assert(indicators.every(e=>e.active?e.color!=="rgba(0, 0, 0, 0)":e.color==="rgba(0, 0, 0, 0)"),"Only the active view should have a visible underline");};
        const navInfo=await switcher.locator("button").evaluateAll((els:HTMLElement[])=>els.map(e=>[e.textContent,e.getBoundingClientRect().height,getComputedStyle(e).cursor]));
        assert.ok(navInfo.every((r:any[])=>Number(r[1])>=44&&r[2]==="pointer"));
        const input=profile.locator('[name="grade"]');await input.fill("یازدهم ریاضی");

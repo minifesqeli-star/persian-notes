@@ -93,3 +93,8 @@
   .serviceRatingOption > span:not(.sr-only) {min-height:46px;border-radius:9px;}
   .studentServiceForm :is(select,textarea) {font-size:16px;}
 }
+
+/* Selection indicators must snap to the one visible view; generic button
+   transforms/transitions made the old tab underline linger during switches. */
+.studentServiceNav button {transition: background-color .15s, color .15s;}
+.studentServiceNav button:active:not(:disabled) {transform:none;}
