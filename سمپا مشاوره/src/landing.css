@@ -2459,6 +2459,8 @@ body:has(.sp-root) {
 .sp-enamad { display: inline-flex; align-items: center; }
 .sp-enamad:empty { display: none; }
 .sp-enamad img { width: 60px; height: auto; }
+.sp-enamad a { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sp-enamad a span { font-size: 0.8rem; text-decoration: underline; text-underline-offset: 3px; }
 .sp-root a.sp-backtop {
   display: inline-flex;
   align-items: center;
