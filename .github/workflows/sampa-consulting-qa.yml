@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-admin-finance-charts]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -53,29 +55,21 @@ jobs:
           npm run release
           npm run test:release
 
-  visual:
-    if: ${{ inputs.visual_comparison }}
+  admin:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Candidate shared dependencies
+      - name: Shared dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: npm ci --no-audit --no-fund
-      - name: Candidate web build
+      - name: Build actual consulting app
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -83,32 +77,50 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
+      - name: Inspect all admin pages
         working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+        run: node --import tsx deploy/admin-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
+          name: admin-actual-baseline
+          path: سمپا مشاوره/build/admin-ux-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  coach-finance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Review integrated coach finance and SCM tools
+        working-directory: سمپا مشاوره
+        run: COACH_FIN_QA_ASSERT=1 node --import tsx deploy/coach-finance-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-finance-integrated
+          path: سمپا مشاوره/build/coach-finance-qa/
           if-no-files-found: warn
           retention-days: 3
