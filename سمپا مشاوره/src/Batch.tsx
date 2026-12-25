@@ -2,6 +2,7 @@ import { useState } from "react";
 import { limit, Plan, Cell, cell } from "../plan";
 import { advance, shift, splitMerge } from "../editing";
 import { fa, Form } from "./ui";
+import "./plannerToolInteriors.css";
 let stack: Cell[] = [];
 export function Batch({
   p,
@@ -15,16 +16,9 @@ export function Batch({
   const [operation, setOperation] = useState(keys.length ? "update" : "find");
   const first = p.cells[keys[0]];
   return (
-    <details
-      open
-      className={"panel batchEditor" + (keys.length ? " hasSelection" : "")}
-    >
-      <summary>ویرایش گروهی · {fa(keys.length)} انتخاب</summary>
-      <p>
-        {keys.length
-          ? "برای جابه‌جایی، آخرین خانهٔ انتخابی مقصد است."
-          : "برای ویرایش چند پارت، تیک کنار هر پارت را بزن. جایگزینی بدون انتخاب روی همهٔ پارت‌ها اعمال می‌شود."}
-      </p>
+    <section className={"ptool batchEditor" + (keys.length ? " hasSelection" : "")}>
+      <div className="ptoolContext"><div><small>خانه‌های انتخاب‌شده</small><b>{fa(keys.length)} خانه</b></div><div><small>محتوای کپی‌شده</small><b>{fa(stack.length)} پارت</b></div></div>
+      {!keys.length && <p className="ptoolHint">برای عملیات دیگر خانه‌ها را از جدول انتخاب کن.</p>}
       <Form
         label="اعمال عملیات"
         save={async (v) => {
@@ -125,41 +119,50 @@ export function Batch({
             value={operation}
             onChange={(e) => setOperation(e.target.value)}
           >
-            {Object.entries({
-              update: "تغییر ویژگی‌های پرشده",
-              lock: "قفل",
-              unlock: "باز کردن قفل",
-              insert: "درج جای خالی قبل از پارت",
-              time: "چسباندن فقط ساعت و مدت",
-              content: "چسباندن فقط محتوا",
-              swap: "تعویض دو خانه",
-              move: "انتقال به آخرین خانهٔ انتخابی",
-              duplicate: "تکثیر در مقصد خالی",
-              fill: "ادامهٔ بازه از خانهٔ اول",
-              split: "تقسیم بین خانه‌های متوالی",
-              merge: "ادغام مباحث و تعداد تست",
-              copy: "کپی محتوا بدون لینک و توصیه",
-              paste: "جایگذاری محتوا (" + fa(stack.length) + ")",
-              find: "جایگزینی در درس و مبحث · بدون انتخاب در کل برنامه",
-            }).map(([v, t]) => (
-              <option key={v} value={v} disabled={!keys.length && v !== "find"}>
-                {t}
-              </option>
+            {([
+              ["محتوا و جست‌وجو", [
+                ["update", "تغییر ویژگی‌های پرشده"],
+                ["find", "جایگزینی در درس و مبحث"],
+                ["fill", "ادامهٔ بازه از خانهٔ اول"],
+                ["split", "تقسیم بین خانه‌های متوالی"],
+                ["merge", "ادغام مباحث و تعداد تست"],
+              ]],
+              ["چیدمان پارت‌ها", [
+                ["insert", "درج جای خالی قبل از پارت"],
+                ["swap", "تعویض دو خانه"],
+                ["move", "انتقال به آخرین خانهٔ انتخابی"],
+                ["duplicate", "تکثیر در مقصد خالی"],
+              ]],
+              ["کپی و جایگذاری", [
+                ["copy", "کپی محتوا بدون لینک و توصیه"],
+                ["paste", "جایگذاری محتوا (" + fa(stack.length) + ")"],
+                ["time", "چسباندن فقط ساعت و مدت"],
+                ["content", "چسباندن فقط محتوا"],
+              ]],
+              ["قفل پارت‌ها", [["lock", "قفل"], ["unlock", "باز کردن قفل"]]],
+            ] as [string, [string, string][]][]).map(([group, options]) => (
+              <optgroup key={group} label={group}>
+                {options.map(([value, label]) => <option key={value} value={value} disabled={!keys.length && value !== "find"}>{label}</option>)}
+              </optgroup>
             ))}
           </select>
         </label>
         {operation === "find" && (
           <>
+            {!keys.length && <p className="ptoolWarning">جایگزینی روی همهٔ پارت‌های برنامه اعمال می‌شود.</p>}
+            <div className="ptoolFields">
             <label>
-              عبارت فعلی <input name="q" required />
+              عبارت فعلی <input name="q" required placeholder="عبارت جست‌وجو" />
             </label>
             <label>
               جایگزین با <input name="text" placeholder="خالی برای حذف عبارت" />
             </label>
+            </div>
           </>
         )}
+        {["move", "duplicate"].includes(operation) && <p className="ptoolHint">آخرین خانهٔ انتخابی مقصد است.</p>}
         {operation === "update" && (
-          <>
+          <div className="ptoolFields">
             <label>
               فعالیت
               <select name="categoryId">
@@ -173,11 +176,11 @@ export function Batch({
             </label>
             <label>
               منبع
-              <input name="source" />
+              <input name="source" placeholder="بدون تغییر" />
             </label>
             <label>
               اولویت
-              <input name="priority" />
+              <input name="priority" placeholder="بدون تغییر" />
             </label>
             <label>
               مدت به دقیقه
@@ -189,9 +192,9 @@ export function Batch({
                 placeholder="دقیقه"
               />
             </label>
-          </>
+          </div>
         )}
       </Form>
-    </details>
+    </section>
   );
 }
