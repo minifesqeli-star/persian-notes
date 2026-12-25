@@ -2,7 +2,7 @@ import { reportFor } from "../revisions";
 import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
-import { useRef } from "react";
+import { useRef, useState, type RefObject, type KeyboardEvent } from "react";
 import { BookBookmarkIcon, ChartSquareIcon, ShareIcon } from "@solar-icons/react/bold-duotone";
 export function metrics(rows: Report[], now = Date.now()) {
   const days = (t: number) => Math.floor((t + 12600000) / 86400000);
@@ -31,6 +31,107 @@ export function metrics(rows: Report[], now = Date.now()) {
     reportedWeek: reported.slice(0, 7).filter(Boolean).length,
   };
 }
+// 60 calendar days, today to oldest, in the original RTL block grid. Missing data is never a zero minute report.
+function StudyTrend({ m, target, now, reportRef, share }: {
+  m: ReturnType<typeof metrics>;
+  target: number;
+  now: number;
+  reportRef: RefObject<HTMLDivElement>;
+  share: () => Promise<void>;
+}) {
+  const [selected, select] = useState(0);
+  const allReported = m.reported.filter(Boolean).length;
+  const periodValue = (offset: number, length: number, value: number) =>
+    m.reported.slice(offset, offset + length).some(Boolean) ? fa(value) : "—";
+  const date = (offset: number, full = false) =>
+    new Date(now - offset * 86400000).toLocaleDateString("fa-IR-u-ca-persian", {
+      timeZone: "Asia/Tehran", day: "numeric", month: full ? "long" : "short",
+      ...(full ? { year: "numeric", weekday: "long" } as const : {}),
+    });
+  const dayValue = (offset: number) =>
+    m.reported[offset] ? fa(m.totals[offset]) + " دقیقه" : "بدون گزارش";
+  function moveDay(e: KeyboardEvent<HTMLButtonElement>, offset: number) {
+    const grid = e.currentTarget.parentElement;
+    if (!grid) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const next = {
+      ArrowLeft: offset + 1, ArrowRight: offset - 1,
+      ArrowDown: offset + columns, ArrowUp: offset - columns,
+      Home: 0, End: 59,
+    }[e.key as "ArrowLeft" | "ArrowRight" | "ArrowDown" | "ArrowUp" | "Home" | "End"];
+    if (next === undefined) return;
+    e.preventDefault();
+    const value = Math.max(0, Math.min(59, next));
+    select(value);
+    grid.querySelector<HTMLButtonElement>(`[data-day="${value}"]`)?.focus();
+  }
+  return (
+    <div className="studyTrend subjectHistoryBody" aria-label="روند مطالعه در ۶۰ روز">
+      <div className="subjectShareReport studyTrendRecap" ref={reportRef}>
+        <div>
+          <small>سمپا مشاوره · ۷ روز اخیر</small>
+          <h3>{periodValue(0, 7, m.week)} <small>دقیقه مطالعه</small></h3>
+          <p>{fa(m.reportedWeek)} روز دارای گزارش{allReported > 0 ? " · " + fa(m.streak) + " روز پیوسته" : ""}</p>
+        </div>
+        <div className="studyTrendRecord">
+          <small>رکورد روزانه · ۶۰ روز</small>
+          <b>{allReported ? fa(m.best) + " دقیقه" : "—"}</b>
+          {!!target && <small>{m.reportedWeek && m.week >= target ? "هدف هفتگی محقق شده" : "هدف هفتگی: " + fa(target) + " دقیقه"}</small>}
+        </div>
+      </div>
+      <div className="studyTrendPeriods" aria-label="مجموع دقایق ثبت‌شده">
+        {[
+          ["۷ روز قبل", periodValue(7, 7, m.before)],
+          ["۳۰ روز اخیر", periodValue(0, 30, m.month)],
+          ["۳۰ روز قبل", periodValue(30, 30, m.previous)],
+        ].map(([label, value]) => <div key={label}><small>{label}</small><b>{value} <small>دقیقه</small></b></div>)}
+      </div>
+      <figure className="studyTrendFigure">
+        <figcaption className="studyTrendFigureHead">
+          <span><ChartSquareIcon aria-hidden="true"/> مطالعهٔ روزانه</span>
+          <small>{fa(allReported)} از ۶۰ روز دارای گزارش</small>
+        </figcaption>
+        <div className="studyTrendSelected" role="status" aria-live="polite" aria-atomic="true">
+          <span>{date(selected, true)}{selected === 0 ? " · امروز" : ""}</span>
+          <strong data-state={!m.reported[selected] ? "missing" : m.totals[selected] === 0 ? "zero" : "positive"}>{dayValue(selected)}</strong>
+        </div>
+        <div className="studyTrendPlot">
+          <div className="studyTrendDates" aria-hidden="true"><span>امروز</span><span>{date(59)} · ۵۹ روز قبل</span></div>
+          <div className="heat studyTrendBlocks" role="group" dir="rtl" aria-label="نمودار بلوکی مطالعهٔ ۶۰ روز، از امروز تا ۵۹ روز قبل">
+            {m.totals.map((value, offset) => {
+              const state = !m.reported[offset] ? "missing" : value === 0 ? "zero" : "positive";
+              const level = state === "positive" ? Math.max(1, Math.min(4, Math.ceil(value / Math.max(1, m.best) * 4))) : 0;
+              return (
+                <button
+                  key={offset}
+                  type="button"
+                  className="studyTrendCell"
+                  data-day={offset}
+                  data-state={state}
+                  data-level={level}
+                  data-selected={selected === offset}
+                  aria-pressed={selected === offset}
+                  aria-label={date(offset, true) + "، " + dayValue(offset)}
+                  title={date(offset, true) + " · " + dayValue(offset)}
+                  tabIndex={selected === offset ? 0 : -1}
+                  onClick={() => select(offset)}
+                  onKeyDown={e => moveDay(e, offset)}
+                />
+              );
+            })}
+          </div>
+        </div>
+        <div className="studyTrendLegend" aria-label="راهنمای نمودار">
+          <span className="studyTrendScale">کم <i data-state="positive" data-level="1"/><i data-state="positive" data-level="2"/><i data-state="positive" data-level="3"/><i data-state="positive" data-level="4"/> زیاد</span>
+          <span><i data-state="zero"/>صفرِ ثبت‌شده</span>
+          <span><i data-state="missing"/>بدون گزارش</span>
+        </div>
+        {!allReported && <p className="studyTrendEmpty">هنوز گزارشی در این بازه ثبت نشده است.</p>}
+      </figure>
+      <button type="button" className="subjectShareAction" onClick={share}><ShareIcon aria-hidden="true"/> اشتراک تصویر بدون نام</button>
+    </div>
+  );
+}
 export function Progress({
   ctx,
   mini = false,
@@ -40,13 +141,13 @@ export function Progress({
 }) {
   const { data, s, notify } = ctx,
     rows = data.reports;
-  const m = metrics(rows),
+  const now = Date.now(), m = metrics(rows, now),
     target = (s.weekly || 0) * 60;
   const ref = useRef<HTMLDivElement>(null);
   async function share() {
     try {
       const { toBlob } = await import("html-to-image");
-      const blob = await toBlob(ref.current!, { pixelRatio: 2 });
+      const blob = await toBlob(ref.current!, { pixelRatio: 2, backgroundColor: getComputedStyle(ref.current!).getPropertyValue("--card").trim(), style: { padding: "18px" } });
       if (!blob) throw Error();
       const file = new File([blob], "sampa-week.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] }))
@@ -132,19 +233,7 @@ export function Progress({
         {!!weak.length && <aside className="subjectReview"><strong>پیشنهاد مرور</strong><small>بر اساس تسلط ثبت‌شده</small><ul>{weak.slice(0,8).map(topic => <li key={topic}>{topic}</li>)}</ul></aside>}
         <details className="subjectHistoryFold">
           <summary><ChartSquareIcon aria-hidden="true"/> روند مطالعه در ۶۰ روز</summary>
-          <div className="subjectHistoryBody">
-            <div className="subjectShareReport" ref={ref}>
-              <small>سمپا مشاوره · هفت روز اخیر</small>
-              <h3>{fa(m.week)} دقیقه مطالعه</h3>
-              <p>{fa(m.reportedWeek)} روز دارای گزارش • {fa(m.streak)} روز پیوسته</p>
-              <small>رکورد روزانهٔ ۶۰ روز اخیر: {fa(m.best)} دقیقه</small>
-              {!!target && <small>{m.week >= target ? "هدف هفتگی محقق شده" : "هدف هفتگی: " + fa(target) + " دقیقه"}</small>}
-            </div>
-            <div className="subjectPeriodFacts"><span>هفت روز قبل: {fa(m.before)} دقیقه</span><span>۳۰ روز اخیر: {fa(m.month)} دقیقه</span><span>۳۰ روز قبل: {fa(m.previous)} دقیقه</span></div>
-            <div className="heat">{m.totals.map((v,i) => <i key={i} role="img" data-missing={!m.reported[i] || undefined} style={{opacity:m.reported[i] ? .12+.88*v/Math.max(1,m.best) : 1}} title={fa(i)+" روز قبل • "+(m.reported[i]?fa(v)+" دقیقه ثبت‌شده":"بدون گزارش")} aria-label={fa(i)+" روز قبل • "+(m.reported[i]?fa(v)+" دقیقه ثبت‌شده":"بدون گزارش")}/>)}</div>
-            <small>از امروز تا ۵۹ روز قبل؛ خانهٔ خط‌چین یعنی بدون گزارش.</small>
-            <button type="button" className="subjectShareAction" onClick={share}><ShareIcon aria-hidden="true"/> اشتراک تصویر بدون نام</button>
-          </div>
+          <StudyTrend m={m} target={target} now={now} reportRef={ref} share={share}/>
         </details>
       </section>
     );
