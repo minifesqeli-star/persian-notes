@@ -1,3 +1,4 @@
+import { calculatorPage } from "./calculatorPage.mjs";
 import { researchGuides } from "./researchGuides.mjs";
 // Public copy is curated at build time. Never include API responses or account data.
 export function pages(posts, paths, plans) {
@@ -54,6 +55,7 @@ export function pages(posts, paths, plans) {
       type: "Article",
     })),
     ...researchGuides,
+    calculatorPage,
     {
       slug: "daily-study",
       type: "Article",

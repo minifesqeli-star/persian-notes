@@ -227,7 +227,7 @@ for (const p of data) {
         (x) =>
           x !== p && x.indexable !== false &&
           (guide || p.slug === "guides"
-            ? reading.includes(x) || x.slug === "consulting"
+            ? reading.includes(x) || x.slug === "consulting" || x.slug === "exam-percentage"
             : !reading.includes(x)),
       )
       .map(link)
