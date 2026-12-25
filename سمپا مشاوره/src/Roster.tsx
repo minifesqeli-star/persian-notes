@@ -185,7 +185,7 @@ export function Roster({
                     type="search"
                     dir="rtl"
                     aria-label="جست‌وجوی دانش‌آموز"
-                    placeholder="جست‌وجوی دانش‌آموز…"
+                    placeholder="جست‌وجو…"
                     value={query}
                     onChange={(e) => search(e.target.value)}
                     onKeyDown={(e) => {
