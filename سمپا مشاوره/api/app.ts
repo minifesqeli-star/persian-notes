@@ -468,7 +468,7 @@ app.post(
       if (coach) {
         const c = await db("coaches").findOne({ uid: coach, active: true },opt);
         const occupied = new Set(await db("cases").distinct("slot", { coach },opt));
-        if (!c || occupied.size+(await runtime.reservedSeats(coach,session)) >= c.capacity)
+        if (!c || (await db("cases").countDocuments({coach},opt))+(await runtime.reservedSeats(coach,session)) >= c.capacity)
           throw new ApiError(409, "ظرفیت تکمیل شده یا مشاور در دسترس نیست.");
         slot = 0;
         while (occupied.has(slot)) slot++;
