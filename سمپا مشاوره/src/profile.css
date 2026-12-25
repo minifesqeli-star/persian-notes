@@ -263,3 +263,33 @@
 .profileForm * {
   box-shadow: none !important;
 }
+
+/* Staged purchase-first journey; shares the existing form/system tokens. */
+.purchaseJourney .profileSteps {
+  list-style: none;
+  margin: 0;
+}
+.purchaseJourney .profileSteps li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 6px;
+  font-size: .86rem;
+  color: var(--muted);
+}
+.purchaseJourney .profileSteps li[aria-current="step"] {
+  color: var(--ink);
+  border-color: var(--line);
+  font-weight: 700;
+}
+.purchaseJourney .profileSteps li[data-complete="true"] span {
+  background: color-mix(in srgb, var(--action) 15%, var(--bg));
+  color: var(--action);
+}
+@media (max-width: 600px) {
+  .purchaseJourney .profileSteps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
