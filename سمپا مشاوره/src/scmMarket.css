@@ -478,14 +478,14 @@
 }
 
 /* Coach price evidence: labels show exact stored bounds, not a fabricated trend. */
-.finHub[data-view="coach"] .scmPlot {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmPlot {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   align-items: stretch;
   direction: ltr;
   gap: 8px;
 }
-.finHub[data-view="coach"] .scmYAxis {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmYAxis {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -498,24 +498,24 @@
   text-align: end;
   overflow-wrap: anywhere;
 }
-.finHub[data-view="coach"] .scmYAxis[data-flat="true"] {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmYAxis[data-flat="true"] {
   justify-content: center;
 }
-.finHub[data-view="coach"] .scmPlot .scmGraph {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmPlot .scmGraph {
   min-width: 0;
   margin-block-start: 0;
 }
-.finHub[data-view="coach"] .scmAxis span {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmAxis span {
   white-space: normal;
   text-align: center;
 }
-.finHub[data-view="coach"] .scmPriceUnavailable {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmPriceUnavailable {
   justify-content: center;
 }
-.finHub[data-view="coach"] .scmPriceUnavailable .scmQuiet {
+.finHub:is([data-view="coach"],[data-view="admin"]) .scmPriceUnavailable .scmQuiet {
   margin: 0;
 }
 @container finance (max-width: 360px) {
-  .finHub[data-view="coach"] .scmPlot { gap: 5px; }
-  .finHub[data-view="coach"] .scmYAxis { max-width: 54px; font-size: .66rem; }
+  .finHub:is([data-view="coach"],[data-view="admin"]) .scmPlot { gap: 5px; }
+  .finHub:is([data-view="coach"],[data-view="admin"]) .scmYAxis { max-width: 54px; font-size: .66rem; }
 }
