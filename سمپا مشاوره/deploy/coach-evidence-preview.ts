@@ -60,16 +60,15 @@ try{
    await page.evaluate(()=>document.fonts.ready);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
    const geometry=await page.evaluate(()=>{
-    const rect=(el:Element)=>el.getBoundingClientRect();
     const rows=[...document.querySelectorAll(".loadDays button")];
     const validRows=rows.every(el=>{
-      const [label,bar,value]=[...el.children].map(rect);
+      const [label,bar,value]=[...el.children].map(child=>child.getBoundingClientRect());
       return label.width>0&&bar.width>=30&&value.width>0&&label.left>=bar.right-1&&bar.left>=value.right-1&&
         getComputedStyle(el).display==="grid"&&getComputedStyle(el.children[0]).whiteSpace==="nowrap";
     });
     const panel=document.querySelector(".planningEvidence")!,footer=document.querySelector(".qa-chosen")!;
     const last=panel.lastElementChild!;
-    return {validRows,panelContainsLast:rect(panel).bottom>=rect(last).bottom-1,footerBelowPanel:rect(footer).top>=rect(panel).bottom+4};
+    return {validRows,panelContainsLast:panel.getBoundingClientRect().bottom>=last.getBoundingClientRect().bottom-1,footerBelowPanel:footer.getBoundingClientRect().top>=panel.getBoundingClientRect().bottom+4};
    });
    assert.deepEqual(geometry,{validRows:true,panelContainsLast:true,footerBelowPanel:true});
    assert.deepEqual(errors,[]);
