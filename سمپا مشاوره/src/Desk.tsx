@@ -1,5 +1,6 @@
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
+import { studentHomeState } from "../studentHomeState";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
 import { PlannerDrawer } from "./PlannerDrawer";
@@ -479,13 +480,14 @@ function Case(props: Props) {
   const latest = data.events.find(
     (e) => e.kind === "message" || e.kind === "analysis",
   );
+  const homeState = studentHomeState(data);
   return (
     <div className="stack studyHome">
       <ReportDesk
         ctx={ctx}
         key={page + props.homeVisit}
         startOnReports={page === "گزارش‌ها"}
-        header={
+        header={(openToday) => (
           <div className="band welcome studentCover">
             <div>
               <h2>
@@ -502,14 +504,17 @@ function Case(props: Props) {
               <p>
                 {s.grade} • {s.goal}
               </p>
-              <button onClick={() => go("برنامه")}>
-                {coach ? "طراحی برنامه" : "برنامهٔ من"}
+              {!coach && <p className="dayCaption" role="status">{homeState.status}
+                {"count" in homeState && homeState.count != null ? " · " + fa(homeState.done) + " از " + fa(homeState.count) : ""}
+              </p>}
+              <button onClick={() => coach || homeState.target === "plan" ? go("برنامه") : openToday()}>
+                {coach ? "طراحی برنامه" : homeState.action}
                 <AltArrowLeftIcon aria-hidden="true" />
               </button>
             </div>
             <img src="/mentor.webp" alt="" />
           </div>
-        }
+        )}
         highlights={(openTab) => <Highlights ctx={ctx} openTab={openTab} />}
         track={(task) => (
           <Timeline
@@ -600,18 +605,18 @@ function Highlights({
   ).length;
   const entries = [
     {
-      label: "مطالعهٔ ۷ روز",
+      label: "مطالعهٔ ثبت‌شدهٔ ۷ روز",
       value:
-        m.week >= 60
+        m.reportedWeek === 0 ? "—" : m.week >= 60
           ? fa(Math.floor(m.week / 60)) + " س " + fa(m.week % 60) + " د"
           : fa(m.week) + " دقیقه",
       icon: ClockCircleIcon,
     },
-    { label: "تداوم مطالعه", value: fa(m.streak) + " روز", icon: FireIcon },
+    { label: "تداوم مطالعه", value: m.reportedWeek ? fa(m.streak) + " روز" : "—", icon: FireIcon },
     {
-      label: "اجرای برنامه",
+      label: "فعالیت‌های تکمیل‌شدهٔ برنامه",
       value: total.length
-        ? fa(Math.round((done / total.length) * 100)) + "٪"
+        ? fa(done) + " از " + fa(total.length)
         : "—",
       icon: ChartSquareIcon,
     },
