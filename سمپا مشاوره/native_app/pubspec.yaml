@@ -1,0 +1,24 @@
+name: sampa_consulting_native
+description: Offline source prototype for the SamPa consulting native shell.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/contract-fixture.json
+    - assets/app-192.png
+  fonts:
+    - family: Hasti
+      fonts:
+        - asset: assets/Hasti-Heavy.ttf
+          weight: 900
