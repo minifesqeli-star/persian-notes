@@ -21,3 +21,9 @@ test("small samples do not imply mastery or weakness; missing and mismatched res
   for (const input of [{...result, percent: 80}, {...result, rows: []}, {...result, rows: [rows[0],rows[0]]}, {...result, rows: [{...rows[0], status:"unknown"}]}])
     assert.equal(analyzeExamEvidence(input).status, "unavailable");
 });
+
+test("an explicitly unsupported scoring rule is not treated as standard negative marking",()=>{
+ const value=analyzeExamEvidence({rows:[{number:1,subject:"نمونه",topic:"نمونه",status:"درست"}],correct:1,wrong:0,blank:0,percent:100,scoringRule:"unverified-rule"});
+ assert.equal(value.status,"unavailable");
+ if(value.status==="unavailable")assert.equal(value.reason,"unsupported-rule");
+});

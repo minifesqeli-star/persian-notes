@@ -25,7 +25,9 @@ export type EvidenceTopic = Counts & {
   subject: string; topic: string; questionNumbers: readonly number[];
   sampleSmall: boolean; suggestion: "more-evidence" | "review-errors" | "practice-unanswered" | "maintain";
 };
-export function analyzeExamEvidence(input: { rows?: unknown; correct?: unknown; wrong?: unknown; blank?: unknown; percent?: unknown }) {
+export function analyzeExamEvidence(input: { rows?: unknown; correct?: unknown; wrong?: unknown; blank?: unknown; percent?: unknown; scoringRule?: unknown }) {
+  if (input.scoringRule!==undefined && input.scoringRule!==SCORE_RULE)
+    return { status:"unavailable" as const,reason:"unsupported-rule" as const };
   if (!Array.isArray(input.rows) || input.rows.length === 0 || input.rows.length > 1000)
     return { status: "unavailable" as const, reason: "missing-rows" as const };
   const seen = new Set<number>();

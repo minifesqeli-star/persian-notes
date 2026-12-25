@@ -9,6 +9,8 @@ import type { RecordData, Version } from "./types";
 import { reportFor } from "../revisions";
 import { api, fa } from "./ui";
 import { stamp } from "./Goals";
+import { summarizePlanningHistory,validPriorReport } from "../planningHistoryEvidence";
+import { analyzeExamEvidence } from "../examEvidence";
 export function PlanningEvidence({
   student,
   p,
@@ -80,22 +82,25 @@ export function PlanningEvidence({
     };
   }, [first, data.versions, data.current, base, attempt]);
   const versions = history || [];
-  const tasks = Array.from({ length: 7 }, (_, i) => {
+  const previousDays = Array.from({ length: 7 }, (_, i) => {
     const offset = (v: (typeof versions)[number]) =>
       serial(start) + i - serial(v.plan.startDate);
     const v = versions.find(
       (v) => offset(v) >= 0 && offset(v) < 7 * v.plan.weeksCount,
     );
-    return v
-      ? tasksFor(v.plan)
+    return {
+      covered:!!v,
+      tasks:v ? tasksFor(v.plan)
           .filter((t) => t.day === offset(v) && t.categoryId !== "rest")
-          .map((t) => ({ t, r: reportFor(data.reports, v, t.key) }))
-      : [];
-  }).flat();
-  const recorded = tasks.reduce((total, t) => total + (t.r?.minutes || 0), 0);
-  const delta =
-    overview(p, index, profile.dailyMinutes || 0).minutes - recorded;
-  const pending = tasks.filter(({ r }) => !r?.done);
+          .map((t) => ({ t, r: reportFor(data.reports, v, t.key) })) : [],
+    };
+  });
+  const tasks=previousDays.flatMap(d=>d.tasks);
+  const evidence=summarizePlanningHistory(tasks.map(t=>t.r),previousDays.filter(d=>d.covered).length);
+  const planned=overview(p,index,profile.dailyMinutes||0);
+  const delta=planned.minutes-evidence.recordedMinutes;
+  const unfinished=tasks.filter(({r})=>validPriorReport(r)&&!r.done);
+  const missing=tasks.filter(({r})=>!validPriorReport(r));
   return (
     <section className="planningEvidence" aria-label="عملکرد دانش‌آموز">
       <div className="row split">
@@ -108,13 +113,14 @@ export function PlanningEvidence({
         target={profile.dailyMinutes || 0}
         select={select}
       />
-      {recorded > 0 && (
+      {history && evidence.comparable && planned.unknown===0 && (
         <p>
-          زمان برنامه نسبت به گزارش هفته قبل ·{" "}
-          {delta === 0
-            ? "برابر"
-            : fa(Math.abs(delta)) + " دقیقه " + (delta > 0 ? "بیشتر" : "کمتر")}
+          زمان برنامه نسبت به زمان ثبت‌شده در هفته قبل ·{" "}
+          {delta === 0 ? "برابر" : fa(Math.abs(delta)) + " دقیقه " + (delta > 0 ? "بیشتر" : "کمتر")}
         </p>
+      )}
+      {history && tasks.length>0 && (!evidence.comparable||planned.unknown>0) && (
+        <p>مقایسه زمان دو هفته هنوز قابل اتکا نیست؛ پوشش گزارش یا زمان برنامه کامل نیست.</p>
       )}
       <p>افزودن به {day.caption}</p>
       <details>
@@ -150,20 +156,21 @@ export function PlanningEvidence({
       ) : tasks.length ? (
         <>
           <p>
-            {fa(tasks.length - pending.length)} از {fa(tasks.length)} انجام شده
-            · {fa(tasks.reduce((s, v) => s + (v.r?.minutes || 0), 0))} دقیقه
+            {fa(evidence.done)} انجام‌شده · {fa(evidence.unfinished)} ناتمامِ گزارش‌شده · {fa(evidence.unreported)} بدون گزارش
           </p>
-          {pending.map(({ t, r }) => {
+          <p>زمان ثبت‌شده: {evidence.reported ? fa(evidence.recordedMinutes)+" دقیقه" : "نامشخص"} · پوشش {fa(evidence.reported)} از {fa(evidence.total)} فعالیت در {fa(evidence.coveredDays)} روز دارای برنامه</p>
+          {unfinished.map(({ t },i) => {
             const title = t.part < 0 ? t.topic : t.subject + " " + t.topic;
             return (
-              <button
-                key={t.key}
-                onClick={() => add([{ day: index, text: title }])}
-              >
-                ＋ {title} · {r ? "ناتمام" : "بدون گزارش"}
+              <button key={t.key+"_"+i} onClick={() => add([{ day: index, text: title }])}>
+                ＋ {title} · ناتمامِ گزارش‌شده
               </button>
             );
           })}
+          {missing.length>0&&<details><summary>فعالیت‌های بدون گزارش ({fa(missing.length)})</summary>
+            <p>ابتدا وضعیت واقعی این فعالیت‌ها را با دانش‌آموز بررسی کن؛ بدون گزارش به معنی انجام‌نشدن نیست.</p>
+            {missing.map(({t},i)=><p key={t.key+"_"+i}>{t.part<0?t.topic:t.subject+" "+t.topic}</p>)}
+          </details>}
         </>
       ) : (
         <p>برنامه‌ای برای این هفته پیدا نشد.</p>
@@ -178,25 +185,25 @@ export function PlanningEvidence({
       ) : !results.length ? (
         <p>هنوز نتیجه‌ای ثبت نشده.</p>
       ) : (
-        results.slice(0, 3).map((r, i) => (
-          <details key={r._id} open={!i}>
+        results.slice(0, 3).map((r, i) => {
+          const exam=analyzeExamEvidence(r);
+          return <details key={r._id} open={!i}>
             <summary>
               {r.title} · {fa(r.percent)}٪
             </summary>
             <p>
               {fa(r.correct)} درست · {fa(r.wrong)} غلط · {fa(r.blank)} نزده
             </p>
-            {Array.from(
-              new Set(
-                r.rows
-                  .filter((t) => t.status !== "درست")
-                  .map((t) => t.subject + " · " + t.topic),
-              ),
-            ).map((t) => (
-              <ExamAction key={t} topic={t} day={index} p={p} apply={add} />
-            ))}
-          </details>
-        ))
+            {exam.status==="unavailable" ? <p>شواهد سؤال‌به‌سؤال کامل یا سازگار نیست؛ پیشنهاد موضوعی ارائه نمی‌شود.</p> :
+              exam.topics.filter(t=>t.wrong+t.blank>0).map(t=>{
+                const topic=t.subject+" · "+t.topic;
+                return t.sampleSmall
+                  ? <p key={topic}>{topic} · {fa(t.total)} سؤال · نمونه محدود؛ نیازمند بررسی بیشتر</p>
+                  : <div key={topic}><small>{fa(t.wrong)} غلط · {fa(t.blank)} نزده از {fa(t.total)} سؤال</small>
+                    <ExamAction topic={topic} day={index} p={p} apply={add}/></div>;
+              })}
+          </details>;
+        })
       )}
     </section>
   );
