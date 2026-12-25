@@ -46,6 +46,15 @@ test("registration, counselor assignment and isolation", async (t) => {
       active: true,
     })
     .expect(200);
+  const beforeProfile = (await manager.get("admin/overview").expect(200)).body;
+  assert.deepEqual(
+    beforeProfile.registeredAccounts.map((account: { student: string }) => account.student).sort(),
+    [student.id, other.id].sort(),
+  );
+  for (const account of beforeProfile.registeredAccounts) {
+    assert.equal("email" in account, false);
+    assert.equal("phone" in account, false);
+  }
   await student
     .post("profile", {
       grade: "یازدهم",
@@ -58,6 +67,16 @@ test("registration, counselor assignment and isolation", async (t) => {
       coach: other.id,
     })
     .expect(200);
+  const afterProfile = (await manager.get("admin/overview").expect(200)).body;
+  const overviewProfile = afterProfile.cases.find((row: { student: string }) => row.student === student.id);
+  assert.equal(overviewProfile.profileComplete, true);
+  assert.equal(overviewProfile.accountPresent, true);
+  assert.equal("goal" in overviewProfile, false);
+  assert.equal("consent" in overviewProfile, false);
+  assert.deepEqual(
+    afterProfile.registeredAccounts.map((account: { student: string }) => account.student),
+    [other.id],
+  );
   const legacy = (await student.get("desk")).body.cases[0];
   assert.equal(legacy.coach, "");
   const intake = {

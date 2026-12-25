@@ -1,4 +1,5 @@
 import { firstMonthPrice } from "./launchPricing";
+import { hasCompleteProfile } from "../studentLifecycle";
 import { readPublicCoaches } from "../publicCoach";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
@@ -215,9 +216,9 @@ app.use("/api/admin/finance", finance);
 app.use("/api/billing", billing);
 app.get(
   "/api/admin/overview",
-  handle(async (_, res) =>
-    res.json({
-      cases: await db("cases")
+  handle(async (_, res) => {
+    const [records, coaches, accounts] = await Promise.all([
+      db("cases")
         .find(
           {},
           {
@@ -228,13 +229,43 @@ app.get(
               grade: 1,
               preferred: 1,
               closed: 1,
+              goal: 1,
+              consent: 1,
             },
           },
         )
         .toArray(),
-      coaches: await db("coaches").find().toArray(),
-    }),
-  ),
+      db("coaches").find().toArray(),
+      // Legacy accounts with no stored role retain the ordinary-user default.
+      // Do not load contact details, credentials or verification records.
+      User.find({ $or: [{ role: "user" }, { role: { $exists: false } }] })
+        .select("_id name blocked createdAt").lean(),
+    ]);
+    const byAccount = new Map(accounts.map((account) => [String(account._id), account]));
+    const existing = new Set(records.map((record) => String(record.student)));
+    const staff = new Set(coaches.map((coach) => String(coach.uid)));
+    const registeredAccounts = accounts
+      .filter((account) => !existing.has(String(account._id)) && !staff.has(String(account._id)))
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
+      .map((account) => ({
+        student: String(account._id),
+        name: account.name,
+        blocked: account.blocked === true,
+        registeredAt: account.createdAt,
+      }));
+    // Complete-profile evidence is returned as a boolean; goals and consent
+    // records themselves are deliberately omitted from this roster response.
+    const cases = records.map(({ goal, consent, ...record }) => {
+      const account = byAccount.get(String(record.student));
+      return {
+        ...record,
+        profileComplete: hasCompleteProfile({ grade: record.grade, goal, consent }),
+        accountPresent: !!account,
+        accountBlocked: account?.blocked === true,
+      };
+    });
+    res.json({ cases, coaches, registeredAccounts });
+  }),
 );
 app.post(
   "/api/admin/coach",

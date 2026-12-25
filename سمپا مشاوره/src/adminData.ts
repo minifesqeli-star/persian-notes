@@ -1,4 +1,10 @@
 import type { Student, Coach } from "./types";
+import type { RegisteredAccount } from "../studentLifecycle";
+export type AdminStudent = Student & {
+  profileComplete?: boolean;
+  accountPresent?: boolean;
+  accountBlocked?: boolean;
+};
 export const tiers = { base: "پایه", smart: "هوشمند", all: "جامع" };
 export type Tier = keyof typeof tiers;
 export type Offer = {
@@ -27,7 +33,8 @@ export type Order = {
   ref?: string;
 };
 export type AdminData = {
-  cases: Student[];
+  cases: AdminStudent[];
+  registeredAccounts?: RegisteredAccount[];
   coaches: Coach[];
   orders: Order[];
   offers: Offer[];
