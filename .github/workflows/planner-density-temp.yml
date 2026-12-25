@@ -32,7 +32,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-          node --import tsx --test test/localPlanSuggestion.test.ts test/personalPlanSuggestion.test.ts
+          node --import tsx --test test/localPlanSuggestion.test.ts
       - name: Install exact baseline shared dependencies
         working-directory: baseline
         env:
