@@ -1000,3 +1000,35 @@
   .archiveActivityTitle {flex-wrap:wrap;}
   .subjectFacts dt {font-size:.74rem;}
 }
+
+/* Refine the archive hierarchy without hiding or removing additional information. */
+.studyHome .archiveVersionSelect {max-width:none;}
+.studyHome .archiveSummary {
+  padding:clamp(16px,2.4cqw,24px);
+  border:1px solid var(--line);
+  background:var(--bg);
+  border-radius:17px;
+  gap:20px;
+}
+.archiveSummaryTitle h3 {font-size:clamp(1.05rem,2cqw,1.35rem);}
+.archiveSummaryTitle small {line-height:1.85;}
+.archiveProgress .row {line-height:1.8;}
+.archiveFileActions {width:min(100%,260px);align-self:center;}
+.archiveFileActions > button {border-radius:11px;}
+.studyHome .archiveExports > summary {padding-inline:7px;}
+.archiveDays {gap:6px;padding-block-start:5px;}
+.studyHome .archiveDay > summary {padding:12px 10px;gap:10px;}
+.studyHome .archiveDay[open] > summary {background:var(--soft);border-radius:10px;margin-bottom:8px;}
+.archiveDayCount {display:grid;justify-items:center;gap:2px;line-height:1.3;padding:4px 8px;}
+.archiveDayCount small {font-size:.67rem;font-weight:400;}
+.archiveDayTitle b {font-weight:700;}
+.archiveDayActivities {padding:0 10px;}
+.studyHome .archiveActivity {padding-block:14px;}
+.archiveActivityBody .lessonNotes > summary {justify-content:space-between;font-size:.83rem;color:var(--accent);}
+@container study (width < 620px) {
+  .studyHome .archiveSummary {gap:16px;padding:15px;}
+  .archiveFileActions {width:100%;}
+  .studyHome .archiveDay > summary {padding-inline:3px;}
+  .archiveDayCount {padding-inline:2px;}
+  .archiveDayActivities {padding:0 3px;}
+}

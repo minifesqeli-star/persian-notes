@@ -110,6 +110,8 @@ try{
       const archive=page.locator(".archiveOverview");assert.equal(await archive.count(),1);
       const summary=await archive.locator(".archiveSummary").boundingBox(),days=await archive.locator(".archiveDays").boundingBox();
       assert(summary&&days&&summary.y+summary.height<=days.y+1,"Archive summary and activities must not overlap");
+      assert.equal(await archive.locator(".archiveSummary").evaluate((e:HTMLElement)=>getComputedStyle(e).borderRadius),"17px");
+      assert.match(await archive.locator(".archiveDayCount").first().innerText(),/انجام شده/);
       const select=page.getByRole("combobox",{name:"تاریخچه برنامه"});
       assert.equal(await select.locator("option").count(),2);
       assert.equal(await archive.locator(".archiveDay[open]").count(),0);

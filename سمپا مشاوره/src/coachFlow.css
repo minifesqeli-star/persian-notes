@@ -754,3 +754,18 @@
   :root[data-keyboard] .desk .studentConversation {height:auto;min-height:0;max-height:none;}
   :root[data-keyboard] .desk .studentConversation .thread {max-height:clamp(110px,calc(var(--visible-height) - 260px),320px);}
 }
+
+/* Keep the composer in one horizontal row, including narrow phones. */
+@media(max-width:760px) {
+  .desk .studentConversation .compose form {padding:5px;gap:0;align-items:center;}
+  .desk .studentConversation .compose form label:has(#composer) {flex:1 1 0;min-width:0;}
+  .desk .studentConversation .compose #composer {height:44px;min-height:44px;max-height:44px;padding:9px 5px;font-size:.92rem;line-height:1.55;white-space:pre-wrap;}
+  .desk .studentConversation .compose #composer::placeholder {white-space:nowrap;overflow:hidden;text-overflow:clip;}
+  .desk .studentConversation .compose form > .mediaTools {margin:0;flex:0 0 auto;}
+  .desk .studentConversation .compose form > button.primary {margin:0;}
+}
+@media(max-width:359px) {
+  .desk .studentConversation .compose {padding:5px;}
+  .desk .studentConversation .compose form {padding:3px;}
+  .desk .studentConversation .compose #composer {font-size:.79rem;padding-inline:3px;}
+}

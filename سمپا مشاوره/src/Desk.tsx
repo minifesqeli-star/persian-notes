@@ -992,7 +992,7 @@ function Timeline({
               <summary>
                 <span className="archiveDayIcon"><CalendarDateIcon aria-hidden="true"/></span>
                 <span className="archiveDayTitle"><b>{when(p.startDate,day).caption}</b><small>{fa(dayTasks.length)} فعالیت</small></span>
-                <span className="archiveDayCount">{fa(completed)} از {fa(dayActive.length)}</span>
+                <span className="archiveDayCount"><b>{fa(completed)} از {fa(dayActive.length)}</b><small>انجام شده</small></span>
               </summary>
               <div className="archiveDayActivities">
                 {dayTasks.map(t=>{
@@ -1500,13 +1500,13 @@ function Events(ctx: Context & { exam: boolean }) {
               <span className="sr-only">{kinds[kind]}</span>
               <textarea
                 placeholder={
-                  kind === "message" ? "پیامت را بنویس…" : kinds[kind]
+                  kind === "message" ? "پیامت رو بنویس…" : kinds[kind]
                 }
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
                     e.currentTarget.form?.requestSubmit();
                 }}
-                rows={2}
+                rows={kind==="message"?1:2}
                 id="composer"
                 className={kind === "analysis" ? "analysisText" : undefined}
                 name="body"

@@ -12,10 +12,11 @@ import { useEffect, useRef, useState } from "react";
 import { api, token, fa } from "./ui";
 import { Activity, Context } from "./types";
 import { attachmentDraftError } from "../attachmentDraft";
+import {VOICE_CAPTURE,VOICE_MAX_MS,isVoiceMime,voiceRecorder} from "./voiceRecording";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
 });
-const MAX_RECORD_MS = 120000;
+const MAX_RECORD_MS = VOICE_MAX_MS;
 const clock = (ms: number) => {
   const total = Math.floor(ms / 1000);
   return (
@@ -73,6 +74,7 @@ export function useLive(ctx: Context, events: Activity[]) {
 }
 export function Media({ ctx }: { ctx: Context }) {
   const rec = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
+  const startingRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const discard = useRef(false);
   const mounted = useRef(true);
@@ -160,30 +162,23 @@ export function Media({ ctx }: { ctx: Context }) {
       ctx.notify("ضبط صدا در این مرورگر ممکن نیست.");
       return;
     }
-    if (phase !== "idle" || rec.current) return;
+    if (phase !== "idle" || rec.current || startingRef.current) return;
+    startingRef.current = true;
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({audio: VOICE_CAPTURE});
+      } catch (e) {
+        // Ideal preferences should be safe, but older capture stacks may reject them.
+        // Never repeat permission-denied requests.
+        if (!(e instanceof TypeError) && (!(e instanceof DOMException) || e.name !== "OverconstrainedError")) throw e;
+        stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      }
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
-      const mime = [
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/mp4;codecs=mp4a.40.2",
-        "audio/mp4",
-        "audio/ogg;codecs=opus",
-      ].find((t) => MediaRecorder.isTypeSupported?.(t));
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
+      const recorder = voiceRecorder(stream);
       const r = { recorder, chunks: [] as Blob[] };
       streamRef.current = stream;
       rec.current = r;
@@ -205,13 +200,17 @@ export function Media({ ctx }: { ctx: Context }) {
         holdClock();
         const ms = elapsedRef.current;
         const chunks = r.chunks;
-        const type = recorder.mimeType || "audio/webm";
+        const type = recorder.mimeType || chunks.find(c=>c.type)?.type || "";
         cleanupMedia();
         if (!mounted.current) return;
         setPhase("idle");
         resetClock();
         if (discard.current) {
           discard.current = false;
+          return;
+        }
+        if (!isVoiceMime(type)) {
+          ctx.notify("فرمت ضبط این مرورگر برای ارسال پشتیبانی نمی‌شود.");
           return;
         }
         const blob = new Blob(chunks, { type });
@@ -245,6 +244,8 @@ export function Media({ ctx }: { ctx: Context }) {
       else if (name === "NotReadableError")
         ctx.notify("میکروفن در اختیار برنامهٔ دیگری است.");
       else ctx.notify("میکروفن در دسترس نیست.");
+    } finally {
+      startingRef.current = false;
     }
   }
   function pause() {
