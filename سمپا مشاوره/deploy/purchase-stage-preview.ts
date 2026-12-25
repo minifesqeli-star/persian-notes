@@ -17,6 +17,7 @@ import { createPurchaseStageService } from "../api/purchaseStageService";
 import { createPurchaseStageRouter } from "../api/purchaseStageRouter";
 import type { VerifiedPaymentEvidence } from "../orderServiceV2";
 import {issuePurchaseQuote} from "../api/purchaseQuotePolicy";
+import {createPurchaseQuoteFixtureStore} from "../api/purchaseQuoteFixture";
 
 if(process.env.NODE_ENV!=="test")throw Error("SYNTHETIC_PURCHASE_PREVIEW_ONLY");
 const output=resolve("build/purchase-stage-preview");
@@ -51,8 +52,10 @@ try{
      terms:{version:"fixture-preview-terms",content:termsText,contentDigest:createHash("sha256").update(termsText).digest("hex"),approvalRef:"fixture-terms-approval",validFrom:now-1,validUntil:now+900000},
      buyer:{studentId:"fixture-preview-student",decisionId:"fixture-preview-eligible",status:"approved",validUntil:now+900000},
      firstPurchase:{studentId:"fixture-preview-student",status:"ineligible",reviewRef:"fixture-preview-history-review"},capacity});
+   const quoteStore=createPurchaseQuoteFixtureStore(dbClient,"fixture-preview-"+device.name);
+   await quoteStore.save(quote,termsText);
    const service=createPurchaseStageService({repository,now:()=>now,nextId:k=>"fixture-preview-"+k+"-"+(++seq),
-     async quoteFor(student,id){return student===quote.studentId&&id===quote.id?quote:undefined;},
+     async quoteFor(student,id){return (await quoteStore.readForStudent(student,id))?.quote;},
      async eligibilityFor(){return "fixture-preview-eligible";},
      async profileFor(student){return ready?{studentId:student,revisionId:"fixture-preview-profile",completedAt:now}:undefined;},
      async verifiedOutcomeFor(){return payment?{kind:"verified",evidence:payment}:undefined;},
@@ -61,10 +64,16 @@ try{
    app.use("/fixture/purchase",createPurchaseStageRouter(service,async()=>({role:"student",studentId:quote.studentId})));
    // Displayed quote snapshot from the same authoritative synthetic source
    // used by checkout, not a second amount hard-coded into the browser.
-   app.get("/fixture/quote",(_req,res)=>res.set("Cache-Control","no-store").json({
-     quoteId:quote.id,title:"طرح متوسط نمونه",displayedAmountToman:quote.amountToman,
-     termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,termsText
-   }));
+   app.get("/fixture/quote",async(_req,res)=>{
+     try{
+       const displayed=await quoteStore.readForStudent(quote.studentId,quote.id);
+       if(!displayed)return res.sendStatus(404);
+       return res.set("Cache-Control","no-store").json({
+         quoteId:displayed.quote.id,title:"طرح متوسط نمونه",displayedAmountToman:displayed.quote.amountToman,
+         termsVersion:displayed.quote.termsVersion,termsDigest:displayed.quote.termsDigest,termsText:displayed.termsText
+       });
+     }catch{return res.sendStatus(503);}
+   });
    app.get("/",(_req,res)=>res.sendFile(resolve(output,"index.html")));
    app.use("/preview-assets",express.static(assets,{index:false}));
    app.use("/fonts",express.static(resolve("public/fonts"),{index:false}));
