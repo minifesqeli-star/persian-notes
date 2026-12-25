@@ -371,7 +371,7 @@ export function ReportDesk({
       {tab === "history" && <div className="flowBody">{children}</div>}
       </div>
     </div>
-    {!coach && tab === "day" && dayExtras}
+    {tab === "day" && dayExtras}
     </>
   );
 }

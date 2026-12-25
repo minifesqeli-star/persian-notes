@@ -1,0 +1,128 @@
+/* Fixture-only review of the actual authenticated coach case workspace bundle.
+ * No accounts, real reports, messages or writes. */
+import assert from "node:assert/strict";
+import { readFile,mkdir,writeFile } from "node:fs/promises";
+import {resolve,relative,extname,sep} from "node:path";
+import {createRequire} from "node:module";
+import {cell,newWeek,today,when,tasksFor,dayString} from "../plan";
+import type {RecordData,Report,Student,Version} from "../src/types";
+import {score,type Result} from "../academic";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const root=resolve(process.argv[2]||"dist"),out=resolve(process.env.COACH_CASE_QA_OUT||"build/coach-case-qa");
+await mkdir(out,{recursive:true});
+const origin="https://coach-case-fixture.invalid",
+ types:Record<string,string>={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
+const student:Student={student:"fixture-student",coach:"fixture-coach",name:"دانش‌آموز نمونه با نام خانوادگی بلند",grade:"دوازدهم تجربی",goal:"هدف تحصیلی نمونه",level:"متوسط",availability:"عصر",resources:"منابع نمونه",preferred:"",weekly:21,dailyMinutes:180,serviceState:"active"};
+const plan=newWeek(student.name,student.grade,"مشاور نمونه");plan.startDate=today();plan.meta.title="برنامهٔ هفتگی نمونه";
+plan.parts=[{id:"fixture-a",duration:45},{id:"fixture-b",duration:30},{id:"fixture-c",duration:60}];
+plan.cells["0_0"]=cell.parse({subject:"زیست‌شناسی",topic:"مرور مبحث نمونه",categoryId:"study",testCount:10});
+plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تست آموزشی نمونه",categoryId:"study",testCount:15});
+plan.cells["0_2"]=cell.parse({subject:"ریاضی",topic:"مرور خطاها و تمرین",categoryId:"study",testCount:12});
+const now=new Date().toISOString(),version:Version={_id:"fixture-v",plan,at:now};
+const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
+const questions=Array.from({length:6},(_,i)=>({subject:i<4?"زیست‌شناسی":"شیمی",topic:i<4?"مبحث نمونه":"مرور نمونه",difficulty:"متوسط" as const,answer:1}));
+const score1:Result={...score(questions,[1,1,2,0,1,0]),title:"آزمون هفتگی نمونه",_id:"fixture-result",at:now,source:"مدرسه",examDate:"2026-12-21",scoringRule:"four-choice-negative-third-v1",scaled:5800,rank:120};
+const score2:Result={...score(questions,[1,2,2,2,0,0]),title:"آزمون قبلی نمونه",_id:"fixture-old-result",at:new Date(Date.now()-86400000*7).toISOString(),source:"سایر",scoringRule:"four-choice-negative-third-v1"};
+const active:RecordData={current:version,versions:[version],draft:{rev:1,plan},events:[
+  {_id:"fixture-exam",kind:"exam",author:student.student,body:"کارنامه برای بررسی",at:now,seen:now},
+  {_id:"fixture-analysis",kind:"analysis",author:student.coach,body:"تحلیل نمونه: پاسخ‌های غلط را مرور کن.",at:now,seen:now},
+  {_id:"fixture-msg1",kind:"message",author:student.student,body:"گزارش نمونه و درخواست راهنمایی",at:now,seen:now,pinned:true},
+  {_id:"fixture-msg2",kind:"message",author:student.coach,body:"پاسخ نمونهٔ مشاور",at:now,seen:now},
+  {_id:"fixture-meeting",kind:"meeting",author:student.coach,body:"جلسهٔ نمونه",at:now,date:new Date(Date.now()+86400000).toISOString(),seen:now},
+],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
+const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
+const browser=await chromium.launch(),results:unknown[]=[];
+const check=process.env.COACH_CASE_ASSERT==="1";
+try{
+ for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
+  for(const [scenario,data] of [["active",active],["waiting",empty]] as const){
+   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block",acceptDownloads:true});const errors:string[]=[],unknown:string[]=[];let mutations=0;
+   try{
+    await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
+    await context.route("**/*",async (route:any)=>{
+     const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
+     const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
+     if(u.pathname.startsWith("/api/")){
+      if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
+      if(u.pathname==="/api/auth/me")return json({user:{id:student.coach,name:"مشاور نمونه",role:"coach"}});
+      if(u.pathname==="/api/desk")return json({coach:{uid:student.coach,name:"مشاور نمونه",bio:"نمونه",capacity:10,active:true,email:"fixture@example.invalid"},economy:false,cases:[student]});
+      if(u.pathname===("/api/study/"+student.student))return json(data);
+      if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
+      if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
+      if(u.pathname===("/api/advisor/"+student.student+"/availability"))return json({eligible:false,consented:false});
+      if(u.pathname===("/api/exams/"+student.student))return json({results:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:1});
+      if(u.pathname==="/api/catalog")return json(scenario==="active"?[{_id:"fixture-resource",kind:"منبع",title:"منبع آموزشی نمونه",date:"",body:"محتوای نمونه برای بررسی رابط"}]:[]);
+      if(u.pathname.includes("pulse"))return json([{student:student.student,name:student.name,assigned:true,pending:1,remaining:scenario==="active"?5:null,latest:now}]);
+      if(u.pathname.startsWith("/api/exams/"))return json({results:[]});
+      unknown.push(u.pathname);return json([],200);
+     }
+     if(method!=="GET")return route.abort();
+     const f=resolve(root,u.pathname==="/"? "index.html": "."+decodeURIComponent(u.pathname));
+     if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();
+     const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
+    });
+    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
+    await page.goto(origin+"/#/panel",{waitUntil:"load"});
+    const profile=page.locator(".roster .profileLink").first();await profile.waitFor();await profile.click();
+    const home=page.locator(".studyHome .reportDesk");await home.waitFor();await page.evaluate(()=>document.fonts.ready);
+    const tabs=home.locator(".homeTabs button");const tabsReport=[];
+    for(const [index,label] of ["day","reports","follow","subjects","history"].entries()){
+      await tabs.nth(index).click();
+      assert.equal(await tabs.nth(index).getAttribute("aria-selected"),"true");
+      if(check){
+        const cover=home.locator(".studentCover");
+        assert.match(await cover.locator("h2").innerText(),[/پروندهٔ دانش‌آموز/,/گزارش‌های مطالعه/,/پیگیری برنامه/,/عملکرد در درس‌ها/,/تاریخچهٔ برنامه/][index]);
+        assert.match(await cover.innerText(),/دانش‌آموز نمونه/);
+        assert.equal(await cover.locator("button").count(),index===0?1:0);
+        assert.equal(await page.locator(".coachCaseDetails").count(),index===0?1:0);
+        if(index===3){
+          assert.equal(await home.locator(".subjectOverview").count(),1);
+          assert.equal(await home.locator(".subjectProgressRow").count(),scenario==="active"?3:0);
+          assert.equal(await home.locator(".subjectHistoryFold").evaluate((e:HTMLDetailsElement)=>e.open),false);
+        }
+        if(index===4&&scenario==="active"){
+          const archive=home.locator(".archiveOverview");assert.equal(await archive.count(),1);
+          const day=archive.locator(".archiveDay").first();await day.locator(":scope > summary").click();
+          assert((await day.locator(".archiveActivity").count())>0);
+          assert.equal(await day.getByRole("button",{name:"ثبت گزارش"}).count(),0);
+          await day.locator(":scope > summary").click();
+        }
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-home-"+label+".png"),fullPage:true,animations:"disabled"});
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-home-"+label+"-viewport.png"),animations:"disabled"});
+    }
+    const nav=async(desktop:string,mobile:string)=>{
+      const scope=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");
+      const b=scope.getByRole("button",{name:width<=760?mobile:desktop,exact:true});
+      if(width<=760&&!(await b.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
+      await b.waitFor();await b.click();
+    };
+    await nav("برنامه‌ساز","برنامه");
+    const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner.png"),fullPage:true,animations:"disabled"});
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-viewport.png"),animations:"disabled"});
+    const plannerButtons=await planner.locator("button:visible").evaluateAll((els:HTMLElement[])=>els.map(e=>({label:e.getAttribute("aria-label")||e.innerText,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,cursor:getComputedStyle(e).cursor})));
+    const analysis=planner.getByRole("button",{name:"تحلیل",exact:true});
+    if(await analysis.count()&&await analysis.isVisible()){
+      await analysis.click();const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await page.screenshot({path:resolve(out,scenario+"-"+name+"-evidence.png"),fullPage:true,animations:"disabled"});
+      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+    }
+    await nav("گفت‌وگو","گفت‌وگو");
+    const chat=page.locator(".conversation");await chat.waitFor();
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
+    await nav("آزمون","آزمون");
+    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examStats").waitFor();
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam.png"),fullPage:true,animations:"disabled"});
+    const toggle=page.getByRole("button",{name:"پوستهٔ تیره"});
+    if(await toggle.count()){await toggle.click();await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam-dark.png"),fullPage:true,animations:"disabled"});}
+    const dom=await exam.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+    const buttons=plannerButtons;
+    assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
+    results.push({name,scenario,dom,overflow,buttons,errors,unknown,mutations});
+   }catch(e){results.push({name,scenario,error:String(e),errors,unknown,mutations});throw e;}
+   finally{await context.close();}
+  }
+ }
+}finally{await browser.close();await writeFile(resolve(out,"evidence.json"),JSON.stringify(results,null,2));}
+console.log("Coach case fixture reviewed",JSON.stringify(results));

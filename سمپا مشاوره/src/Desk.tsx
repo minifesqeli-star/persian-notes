@@ -483,6 +483,19 @@ function Case(props: Props) {
       آخرین پیام • {latest.body.slice(0, 90)}<small>{stamp(latest.at)}</small>
     </button>}
     {!coach && <Countdown open={() => go("آزمون")} />}
+    {coach && (
+      <details className="panel coachCaseDetails">
+          <summary>مشخصات و محدودیت‌ها</summary>
+          <p>
+            {s.school} • معدل {s.average || "ثبت نشده"} • هدف روزانه{" "}
+            {dailyLabel(s)}
+          </p>
+          <StudyDetails data={s} />
+          <p>اشتراک • {data.expires ? stamp(data.expires) : "بدون اشتراک مالی فعال"}</p>
+          {data.noteEdits != null && <p>سمپا نوت • {fa(data.noteEdits)} جزوه به‌روزشده در هفت روز منتهی به {stamp(data.noteSync!)}</p>}
+          <p>زمان آزاد • {s.availability}</p>
+      </details>
+    )}
   </>;
   return (
     <div className="stack studyHome">
@@ -490,7 +503,7 @@ function Case(props: Props) {
         ctx={ctx}
         key={page + props.homeVisit}
         startOnReports={page === "گزارش‌ها"}
-        dayExtras={coach ? undefined : dayExtras}
+        dayExtras={dayExtras}
         header={(openToday, section) => {
           const sectionCopy = {
             reports: { title: "گزارش‌های مطالعه", body: "زمان مطالعه و عملکرد ثبت‌شده‌ات" },
@@ -498,14 +511,14 @@ function Case(props: Props) {
             subjects: { title: "عملکرد در درس‌ها", body: "روند مطالعه و تست‌زنی به تفکیک درس" },
             history: { title: "تاریخچهٔ برنامه", body: "برنامه‌های منتشرشده در دوره‌های قبلی" },
           } as const;
-          const copy = !coach && section !== "day" ? sectionCopy[section] : null;
+          const copy = section !== "day" ? sectionCopy[section] : null;
           return (
           <div className="band welcome studentCover">
             <div>
               <h2>
                 {copy ? copy.title : coach ? (
                   <>
-                    پروندهٔ <bdi>{s.name}</bdi>
+                    پروندهٔ دانش‌آموز
                   </>
                 ) : (
                   <>
@@ -514,8 +527,9 @@ function Case(props: Props) {
                 )}
               </h2>
               <p>
-                {copy ? copy.body : [s.grade, s.goal].filter(Boolean).join(" • ")}
+                {coach ? <bdi>{s.name}</bdi> : copy ? copy.body : [s.grade, s.goal].filter(Boolean).join(" • ")}
               </p>
+              {coach && !copy && <p>{[s.grade,s.goal].filter(Boolean).join(" • ")}</p>}
               {!copy && !coach && !("count" in homeState) && <p className="dayCaption" role="status">{homeState.status}</p>}
               {!copy && <button onClick={() => coach || homeState.target === "plan" ? go("برنامه") : openToday()}>
                 {coach ? "طراحی برنامه" : homeState.action}
@@ -569,28 +583,6 @@ function Case(props: Props) {
         {historyLoading && <small role="status">در حال دریافت نسخه…</small>}
         <Timeline {...ctx} key={history?._id || data.current?._id} version={history || data.current} archive />
       </ReportDesk>
-      {coach && (
-        <details className="panel">
-          <summary>مشخصات و محدودیت‌ها</summary>
-          <p>
-            {s.school} • معدل {s.average || "ثبت نشده"} • هدف روزانه{" "}
-            {dailyLabel(s)}
-          </p>
-          <StudyDetails data={s} />
-          <p>
-            اشتراک •{" "}
-            {data.expires ? stamp(data.expires) : "بدون اشتراک مالی فعال"}
-          </p>
-          {data.noteEdits != null && (
-            <p>
-              سمپا نوت • {fa(data.noteEdits)} جزوه به‌روزشده در هفت روز منتهی به{" "}
-              {stamp(data.noteSync!)}
-            </p>
-          )}
-          <p>زمان آزاد • {s.availability}</p>
-        </details>
-      )}
-      {coach && dayExtras}
     </div>
   );
 }
@@ -643,7 +635,7 @@ function Highlights({
           </span>
           <span>
             <b>{value}</b>
-            <small>{ctx.coach ? label : short}</small>
+            <small>{short}</small>
           </span>
           <AltArrowLeftIcon />
         </button>
@@ -744,7 +736,7 @@ function Timeline({
   const timer = useClock(base);
 
   if (!p || !version)
-    return archive && !coach ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
+    return archive ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
       <Feedback
         title="هنوز برنامه‌ای منتشر نشده"
         body={
@@ -952,7 +944,7 @@ function Timeline({
   const tasks = tasksFor(p);
   const active = tasks.filter((t) => t.categoryId !== "rest");
   const done = active.filter((t) => report(t.key)?.done).length;
-  if (!coach) {
+  {
     const days = [...new Set(tasks.map(t => t.day))];
     return (
       <section className="archiveOverview">
@@ -1015,106 +1007,6 @@ function Timeline({
       </section>
     );
   }
-  return (
-    <div className="stack schedule">
-      <section className="panel scheduleHead">
-        {version.reason && <p>{version.reason}</p>}
-        {!!version.changes?.length && (
-          <details>
-            <summary>
-              تغییرات مشاور · {fa(version.changes.length)} فعالیت
-            </summary>
-            {version.changes.map((k) => {
-              const [d, i] = k.split("_").map(Number);
-              if (k.includes("_g"))
-                return (
-                  <p key={k}>{when(p.startDate, d).caption} · هدف روزانه</p>
-                );
-              return (
-                <p key={k}>
-                  {when(p.startDate, d).caption} · فعالیت {fa(i + 1)} ·{" "}
-                  {p.cells[k]?.subject || "حذف شده"}
-                </p>
-              );
-            })}
-          </details>
-        )}
-        <div className="row split">
-          <div>
-            <h2>{p.meta.title}</h2>
-            <small>
-              {fa(done) + " از " + fa(active.length) + " فعالیت انجام شده"}
-            </small>
-          </div>
-          <PdfButton plan={p} />
-        </div>
-        <Exports p={p} />
-        <progress
-          aria-label="پیشرفت کل برنامه"
-          value={done}
-          max={Math.max(1, active.length)}
-        />
-        {p.meta.notes && <p>{p.meta.notes}</p>}
-      </section>
-      {!tasks.length && <Feedback title="برای این برنامه فعالیتی ثبت نشده" />}
-      {tasks.map((t) => {
-        const r = report(t.key);
-        return (
-          <article
-            className={"panel lesson " + (r?.done ? "completed" : "")}
-            key={t.key}
-          >
-            <div className="lessonGrid">
-              <div className="lessonTime">
-                <span className="symbol">
-                  {r?.done ? <CheckCircleIcon /> : <BookBookmarkIcon />}
-                </span>
-                <div>
-                  <bdi>
-                    {(t.part < 0
-                      ? "هدف روزانه"
-                      : times(p, t.day)[t.part].range
-                    ).replace(/[0-9]/g, (n) => fa(+n))}
-                  </bdi>
-                  <small>{when(p.startDate, t.day).caption}</small>
-                </div>
-              </div>
-              <div className="lessonTitle">
-                <div className="row">
-                  <h3>{t.part < 0 ? t.topic : t.subject || "فعالیت"}</h3>
-                  {r?.done && <small className="nextLabel">انجام شده</small>}
-                </div>
-                {t.part >= 0 && t.topic && <p>{t.topic}</p>}
-                <small>
-                  {[
-                    t.grade,
-                    t.chapter,
-                    t.source,
-                    t.pages && "صفحه " + t.pages,
-                    t.testsRange && "تست " + t.testsRange,
-                    t.priority,
-                    t.difficulty,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-                {t.instruction && <p>{t.instruction}</p>}
-                <small>
-                  {[
-                    p.categories.find((c) => c.id === t.categoryId)?.label,
-                    t.testCount && fa(t.tests) + " تست",
-                  ]
-                    .filter(Boolean)
-                    .join(" • ")}
-                </small>
-              </div>
-            </div>
-            {extras(t)}
-          </article>
-        );
-      })}
-    </div>
-  );
 }
 function Events(ctx: Context & { exam: boolean }) {
   const { coach, base, data, reload, exam } = ctx;

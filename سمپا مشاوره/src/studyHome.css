@@ -861,32 +861,32 @@
    hero or day-only notices inside the secondary report sections. */
 .studyHome .homeTabPanel { min-width:0; }
 .desk .studyHome .homeTabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:7px; }
-.desk .reportDesk--student .studyStats {
+.desk .reportDesk .studyStats {
   gap:0; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden;
 }
-.desk .reportDesk--student .studyStats button {
+.desk .reportDesk .studyStats button {
   min-height:74px; gap:9px; margin:0; padding:12px 10px;
   background:transparent; border:0; border-radius:0; box-shadow:none;
 }
-.desk .reportDesk--student .studyStats button + button { border-inline-start:1px solid var(--line); }
-.desk .reportDesk--student .studyStats button:hover { background:var(--soft); }
-.desk .reportDesk--student .studyStats button:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; }
-.desk .reportDesk--student .studyStats button > svg { flex:none; }
-.desk .reportDesk--student .flowReview { padding:10px 12px; border-radius:10px; }
-.desk .reportDesk--student .flowReview button {
+.desk .reportDesk .studyStats button + button { border-inline-start:1px solid var(--line); }
+.desk .reportDesk .studyStats button:hover { background:var(--soft); }
+.desk .reportDesk .studyStats button:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; }
+.desk .reportDesk .studyStats button > svg { flex:none; }
+.desk .reportDesk .flowReview { padding:10px 12px; border-radius:10px; }
+.desk .reportDesk .flowReview button {
   min-height:44px; padding:6px 12px; background:transparent; color:var(--accent); box-shadow:none;
 }
-.desk .reportDesk--student .flowReview button:hover { background:var(--card); }
+.desk .reportDesk .flowReview button:hover { background:var(--card); }
 @container study (width < 620px) {
-  .desk .reportDesk--student .studyStats button {
+  .desk .reportDesk .studyStats button {
     flex-direction:column; justify-content:center; padding:8px 3px; gap:4px;
     min-height:80px;
   }
-  .desk .reportDesk--student .studyStats .symbol { width:27px; height:27px; min-width:27px; border-radius:8px; }
-  .desk .reportDesk--student .studyStats .symbol svg { width:16px; height:16px; }
-  .desk .reportDesk--student .studyStats button > svg { display:none; }
-  .desk .reportDesk--student .studyStats b { font-size:.96rem; }
-  .desk .reportDesk--student .studyStats small { font-size:.72rem; line-height:1.55; }
+  .desk .reportDesk .studyStats .symbol { width:27px; height:27px; min-width:27px; border-radius:8px; }
+  .desk .reportDesk .studyStats .symbol svg { width:16px; height:16px; }
+  .desk .reportDesk .studyStats button > svg { display:none; }
+  .desk .reportDesk .studyStats b { font-size:.96rem; }
+  .desk .reportDesk .studyStats small { font-size:.72rem; line-height:1.55; }
 }
 
 /* Student subject and archive tabs: information first, one surface, no stacked cards. */
@@ -1032,3 +1032,10 @@
   .archiveDayCount {padding-inline:2px;}
   .archiveDayActivities {padding:0 3px;}
 }
+
+/* The advisor sees the same coherent case tabs, keeping the selected student identifiable. */
+.desk.mentorDesk .studyHome .studentCover > div h2 {overflow-wrap:normal;}
+.desk.mentorDesk .studyHome .studentCover > div p {overflow-wrap:anywhere;}
+.desk.mentorDesk .coachCaseDetails {box-shadow:none;padding:14px 18px;border-radius:16px;}
+.desk.mentorDesk .coachCaseDetails > summary {min-height:44px;}
+.desk.mentorDesk .coachCaseDetails > p {line-height:1.9;}

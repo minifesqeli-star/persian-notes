@@ -90,7 +90,7 @@ export function Progress({
         {!!target && <progress value={m.week} max={target} />}
       </div>
     );
-  if (!ctx.coach) {
+  {
     const subjects = bySubject.map(subject => {
       const tasks = active.filter(t => t.subject === subject);
       const reports = tasks.map(t => match(t.key)).filter((v): v is Report => !!v);
@@ -149,105 +149,4 @@ export function Progress({
       </section>
     );
   }
-  return (
-    <>
-      <div className="panel stack">
-        <div className="weekReport" ref={ref}>
-          <div>
-            <small>سمپا مشاوره • هفت روز اخیر · {fa(m.reportedWeek)} روز با گزارش</small>
-            <h2>{fa(m.week)} دقیقه مطالعه</h2>
-            <p>
-              {fa(m.streak)} روز پیوسته • رکورد روزانهٔ ۶۰ روز اخیر {fa(m.best)}{" "}
-              دقیقه
-            </p>
-            <strong>
-              {target && m.week >= target
-                ? "به هدف هفتگی رسیدی!"
-                : m.streak >= 7
-                  ? "یک هفته استمرار!"
-                  : m.week
-                    ? "به مسیرت ادامه بده"
-                    : "با اولین فعالیت شروع کن"}
-            </strong>
-          </div>
-          <img
-            src="/mentor.webp"
-            alt=""
-            style={{
-              transform: m.streak >= 7 ? "rotate(-10deg) scale(1.1)" : "none",
-            }}
-          />
-        </div>
-        <div className="row split">
-          <span>۷ روز قبل • {fa(m.before)} دقیقه</span>
-          <button onClick={share}>اشتراک تصویر بدون نام</button>
-        </div>
-        <div className="heat">
-          {m.totals.map((v, i) => (
-            <i
-              key={i}
-              role="img"
-              data-missing={!m.reported[i] || undefined}
-              style={{ opacity: m.reported[i] ? 0.12 + (0.88 * v) / Math.max(1, m.best) : 1 }}
-              title={fa(i) + " روز قبل • " + (m.reported[i] ? fa(v) + " دقیقه ثبت‌شده" : "بدون گزارش")}
-              aria-label={fa(i) + " روز قبل • " + (m.reported[i] ? fa(v) + " دقیقه ثبت‌شده" : "بدون گزارش")}
-            />
-          ))}
-        </div>
-        <small>از امروز تا ۵۹ روز قبل • خانهٔ خط‌چین یعنی بدون گزارش؛ خانهٔ کم‌رنگ با گزارش یعنی زمان کمتر، از جمله صفر</small>
-        <p>
-          ۳۰ روز اخیر {fa(m.month)} دقیقه • ۳۰ روز قبل {fa(m.previous)} دقیقه
-        </p>
-      </div>
-      <div className="panel stack">
-        <h3>اجرای آخرین برنامه</h3>
-        {!bySubject.length && (
-          <p>با انتشار اولین برنامه، وضعیت هر درس را اینجا می‌بینی.</p>
-        )}
-        {bySubject.map((subject) => {
-          const tasks = active.filter((t) => t.subject === subject),
-            reports = tasks
-              .map((t) => match(t.key))
-              .filter((v): v is Report => !!v);
-          const planned = tasks.reduce((a, t) => a + t.duration, 0),
-            actual = reports.reduce((a, t) => a + t.minutes, 0);
-          const done = reports.filter((t) => t.done).length,
-            tests = reports.reduce((a, t) => a + t.tests, 0),
-            right = reports.reduce((a, t) => a + (t.correct || 0), 0),
-            answered = right + reports.reduce((a, t) => a + (t.wrong || 0), 0);
-          return (
-            <div key={subject}>
-              <div className="row split">
-                <b>
-                  {subject || "سایر"} •{" "}
-                  {fa(Math.round((done * 100) / tasks.length))}٪
-                </b>
-                <span>
-                  {fa(actual)} {planned ? "از " + fa(planned) : ""} دقیقه
-                </span>
-              </div>
-              <progress
-                aria-label={"اجرای " + subject}
-                max={tasks.length}
-                value={done}
-              />
-              <small>
-                {fa(tests)} تست{" "}
-                {answered
-                  ? "• دقت پاسخ‌های ثبت‌شده " +
-                    fa(Math.round((100 * right) / answered)) +
-                    "٪"
-                  : ""}
-              </small>
-            </div>
-          );
-        })}
-        {!!weak.length && (
-          <p>
-            پیشنهاد مرور بر اساس تسلط ثبت‌شده • {weak.slice(0, 8).join("، ")}
-          </p>
-        )}
-      </div>
-    </>
-  );
 }
