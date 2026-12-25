@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { AltArrowDownIcon, WalletIcon } from "@solar-icons/react/bold-duotone";
 import { fa } from "./ui";
+import { referenceRatebookReadiness } from "../economy/scmReadiness";
 import { fixed, money, type Data } from "./Economy";
 import {
   marketTrend,
@@ -214,11 +215,14 @@ export function SCMMarket({
     return (
       <div className="scmNone" role="status">
         <WalletIcon aria-hidden />
-        {!d && busy
-          ? "دریافت موجودی…"
-          : !s
-            ? "کیف پول SCM فعال نیست."
-            : "خزانه هنوز راه‌اندازی نشده است."}
+        <div>
+          {!d && busy
+            ? "دریافت موجودی…"
+            : !s
+              ? "کیف پول SCM فعال نیست."
+              : "خزانه هنوز راه‌اندازی نشده است."}
+          {d && <p>عرضه ثابت مدل: {money(referenceRatebookReadiness().totalWholeScm)} SCM. موجودی و ارزش نقدی تا تأیید خزانه قابل اعلام نیست؛ امتیاز فعالیت معادل سکه یا حقوق نیست.</p>}
+        </div>
       </div>
     );
   return (

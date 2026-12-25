@@ -385,3 +385,6 @@
     }
   }
 }
+
+.chooseStudent .studentPickLabel { display: grid; min-width: 0; text-align: start; gap: 1px; }
+.chooseStudent .studentPickLabel small { display: block; font-size: .68rem; line-height: 1.45; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

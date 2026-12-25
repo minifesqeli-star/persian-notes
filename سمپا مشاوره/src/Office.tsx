@@ -4,12 +4,14 @@ import { api, fa, Form, Field } from "./ui";
 import { AdminData, date } from "./adminData";
 import { settlementState } from "./financeModel";
 import { excel } from "./GroupTools";
+import { recordedTicketStatus, ticketReference } from "./ticketStatus";
 type Ticket = {
   _id: string;
   student: string;
   kind: string;
   reason: string;
   result?: string;
+  closed?: string;
   at: string;
 };
 type Info = {
@@ -48,7 +50,7 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
       <p role="status">دریافت گزارش ماهانه…</p>
     ) : null;
   const student = (id: string) =>
-    data.cases.find((c) => c.student === id)?.name || id;
+    data.cases.find((c) => c.student === id)?.name || data.registeredAccounts?.find((account) => account.student === id)?.name || id;
   const months = [
     ...new Set([...info.monthly, ...info.expenses].map((x) => x._id)),
   ]
@@ -229,10 +231,19 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
 }
 export function Requests() {
   const [list, set] = useState<Ticket[]>([]),
-    [voted, mark] = useState(false);
-  const load = () => api("service").then(set);
+    [voted, mark] = useState(false),
+    [loading, setLoading] = useState(true),
+    [error, fail] = useState(""),
+    [receipt, setReceipt] = useState("");
+  const load = async () => {
+    setLoading(true);
+    fail("");
+    try { set(await api("service")); }
+    catch (e) { fail((e as Error).message); }
+    finally { setLoading(false); }
+  };
   useEffect(() => {
-    load().catch(() => {});
+    void load();
   }, []);
   return (
     <details className="panel stack">
@@ -258,7 +269,9 @@ export function Requests() {
       <Form
         label="ارسال به مدیر"
         save={async (v, f) => {
-          await api("service/request", v);
+          const saved = await api("service/request", v);
+          const reference = ticketReference(saved?.reference);
+          setReceipt(reference ? "درخواست ثبت شد. شماره پیگیری: " + reference : "درخواست ثبت شد.");
           f.reset();
           await load();
         }}
@@ -268,16 +281,27 @@ export function Requests() {
           <select name="kind">
             <option>تغییر مشاور</option>
             <option>انصراف</option>
+            <option>اصلاح اطلاعات حساب</option>
             <option>حذف اطلاعات</option>
           </select>
         </label>
         <Field name="reason" label="توضیحات" type="area" />
       </Form>
+      {receipt && <p role="status">{receipt}</p>}
+      <div className="row split"><h3>سوابق درخواست‌ها</h3><button type="button" onClick={load} disabled={loading}>به‌روزرسانی</button></div>
+      {loading && <p role="status">دریافت درخواست‌ها…</p>}
+      {error && <p role="alert">{error} <button type="button" onClick={load}>تلاش مجدد</button></p>}
+      {!loading && !error && !list.length && <p>هنوز درخواستی ثبت نشده است.</p>}
       {list.map((t) => (
-        <p key={t._id}>
-          {date(t.at)} • {t.kind} • {t.result || "در حال بررسی"}
-        </p>
+        <section className="panel stack" key={t._id}>
+          <b>{t.kind} • {recordedTicketStatus(t)}</b>
+          <small>{date(t.at)}{t.closed ? " · بسته‌شده در " + date(t.closed) : ""}</small>
+          {!!ticketReference(t._id) && <small>شماره پیگیری: <bdi dir="ltr">{t._id}</bdi></small>}
+          {t.result && <p>{t.result}</p>}
+        </section>
       ))}
+      <small>ثبت یا بستن درخواست به معنی تکمیل استرداد، حذف اطلاعات یا تغییر مشاور نیست؛ نتیجه عملی را از مسیر پشتیبانی پیگیری کن.</small>
+      <a href="/about.html#direct-support">ارتباط مستقل با پشتیبانی</a>
     </details>
   );
 }

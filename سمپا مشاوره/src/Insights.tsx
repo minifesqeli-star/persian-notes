@@ -4,6 +4,7 @@ import { BellIcon } from "@solar-icons/react/bold-duotone";
 import { useDisclosure } from "./Navigation";
 import { api, fa } from "./ui";
 import { Report } from "./types";
+import { buildNotices } from "../noticeModel";
 export type Pulse = {
   tag?: string;
   unanswered?: boolean;
@@ -26,27 +27,43 @@ const date = (d: string) =>
     timeStyle: "short",
     timeZone: "Asia/Tehran",
   });
+export type PulseStatus = "loading" | "ready" | "stale" | "error";
 export function usePulse(uid?: string, revision = 0) {
-  const [rows, set] = useState<Pulse[]>([]);
+  const [snapshot, set] = useState<{uid:string;rows:Pulse[];status:PulseStatus}>();
+  const [attempt,retry] = useState(0);
   useEffect(() => {
     if (!uid) return;
-    let valid = true;
+    let valid = true, generation = 0;
     const load = () => {
-      if (!document.hidden)
-        api("pulse")
-          .then((v) => {
-            if (valid) set(v);
-          })
-          .catch(() => {});
+      if (document.hidden) return;
+      const ticket = ++generation;
+      api("pulse")
+        .then((v) => {
+          if (!Array.isArray(v)) throw Error("Invalid pulse");
+          if (valid && ticket === generation) set({uid,rows:v,status:"ready"});
+        })
+        .catch(() => {
+          if (valid && ticket === generation) set(previous => previous?.uid===uid &&
+            (previous.status==="ready"||previous.status==="stale")
+            ? {...previous,status:"stale"}
+            : {uid,rows:[],status:"error"});
+        });
     };
     load();
-    const timer = setInterval(load, 45000);
+    const timer=setInterval(load,45000);
+    const onVisible=()=>{ if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange",onVisible);
     return () => {
-      valid = false;
+      valid=false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange",onVisible);
     };
-  }, [uid, revision]);
-  return rows;
+  },[uid,revision,attempt]);
+  return {
+    rows:snapshot && snapshot.uid===uid ? snapshot.rows : [],
+    status:snapshot && snapshot.uid===uid ? snapshot.status : "loading" as PulseStatus,
+    retry:()=>retry(a=>a+1),
+  };
 }
 export function Summary({ v }: { v?: Pulse }) {
   if (!v) return null;
@@ -75,60 +92,35 @@ export function Summary({ v }: { v?: Pulse }) {
 export function Alerts({
   rows,
   coach,
+  status,
+  retry,
   visit,
 }: {
   rows: Pulse[];
   coach: boolean;
+  status: PulseStatus;
+  retry: () => void;
   visit: (s: string, p: string) => void;
 }) {
   const [visible, open] = useState(false);
   const menu = useDisclosure(visible, () => open(false));
-  const notices = rows
-    .flatMap((r) => {
-      const events: Array<{
-        at: string;
-        label: string;
-        page: string;
-        id: string;
-      }> = [];
-      function add(at: string | undefined, label: string, page: string) {
-        if (at)
-          events.push({
-            at,
-            label: r.name + " • " + label,
-            page,
-            id: r.student,
-          });
-      }
-      if (r.event)
-        add(
-          r.event.at,
-          ["analysis", "exam"].includes(r.event.kind)
-            ? "پیام آزمون"
-            : "پیام یا جلسه",
-          ["analysis", "exam"].includes(r.event.kind) ? "آزمون" : "گفت‌وگو",
-        );
-      if (coach) {
-        add(r.latest, "گزارش مطالعه", "گزارش‌ها");
-        add(r.score?.at, "نتیجه آزمون", "آزمون");
-      } else add(r.published, "انتشار برنامه", "برنامه");
-      add(r.meeting, "جلسه پیش رو", "گفت‌وگو");
-      return events;
-    })
-    .sort((a, b) => b.at.localeCompare(a.at));
+  const notices=buildNotices(rows,coach);
+  const [read,markRead]=useState<ReadonlySet<string>>(new Set());
+  const unread=notices.filter(n=>!read.has(n.key)).length;
+  function mark(key:string) { markRead(old=>new Set([...old,key])); }
   return (
     <>
       <button
         className="icon"
         {...menu.button}
         title="رویدادها"
-        aria-label="رویدادها"
+        aria-label={"رویدادها · " + fa(unread) + " خوانده نشده در این نشست"}
         onClick={() => open(!visible)}
       >
         <BellIcon />
-        {notices.length > 0 && (
+        {unread > 0 && (
           <span className="eventCount" aria-hidden="true">
-            {fa(notices.length)}
+            {fa(unread)}
           </span>
         )}
       </button>
@@ -141,17 +133,24 @@ export function Alerts({
         >
           <b>رویدادها و یادآوری‌ها</b>
           <Push />
-          {!notices.length && <p>رویدادی ثبت نشده.</p>}
-          {notices.map((e, i) => (
+          {status === "loading" && <p role="status">در حال دریافت رویدادها…</p>}
+          {(status === "stale" || status === "error") && <div role="status" className="stack">
+            <small>{status === "stale" ? "نمایش آخرین رویدادهای دریافت‌شده؛ به‌روزرسانی ناموفق بود." : "دریافت رویدادها ناموفق بود."}</small>
+            <button type="button" onClick={retry}>تلاش دوباره</button>
+          </div>}
+          {status === "ready" && !notices.length && <p>رویدادی ثبت نشده.</p>}
+          {unread > 0 && <button type="button" onClick={()=>markRead(old=>new Set([...old,...notices.map(e=>e.key)]))}>علامت همه به‌عنوان خوانده‌شده در این نشست</button>}
+          {notices.map((e) => (
             <button
-              key={i}
+              key={e.key}
               className="row split"
               onClick={() => {
+                mark(e.key);
                 open(false);
                 visit(e.id, e.page);
               }}
             >
-              {e.label}
+              <span>{e.label} {!read.has(e.key) && <small>جدید</small>}</span>
               <small>{date(e.at)}</small>
             </button>
           ))}

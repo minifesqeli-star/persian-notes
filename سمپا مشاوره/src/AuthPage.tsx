@@ -15,17 +15,17 @@ import {
   ChatSquareIcon,
   CheckCircleIcon,
   DangerCircleIcon,
-  EyeClosedIcon,
   EyeIcon,
   GraphUpIcon,
   LetterIcon,
   LockIcon,
   RefreshIcon,
   SmartphoneIcon,
-  StarsIcon,
   UserIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api, token } from "./ui";
+import { recoveryContact } from "./recoveryContact";
+import { normalizeContactDigits, normalizeContactPhone, preferredSignupMethod } from "./authContactNormalization";
 
 type Mode = "login" | "signup";
 type Screen = Mode | "reset";
@@ -44,51 +44,8 @@ const faNum = (n: number) => n.toLocaleString("fa-IR");
 const mmss = (seconds: number) =>
   `${faNum(Math.floor(seconds / 60))}:${faNum(seconds % 60).padStart(2, "۰")}`;
 
-const normalizeDigit = (d: string) => {
-  const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
-  if (fa >= 0) return String(fa);
-  const ar = "٠١٢٣٤٥٦٧٨٩".indexOf(d);
-  if (ar >= 0) return String(ar);
-  return d;
-};
-const onlyDigits = (text: string) =>
-  text.split("").map(normalizeDigit).join("").replace(/\D/g, "");
-
-const normalizePhone = (text: string) => {
-  let digits = onlyDigits(text);
-  if (digits.startsWith("0098")) digits = digits.slice(4);
-  else if (digits.startsWith("98")) digits = digits.slice(2);
-  if (digits.length === 10 && digits.startsWith("9")) digits = "0" + digits;
-  return digits;
-};
-
-function passwordScore(value: string) {
-  if (!value) return 0;
-  let score = 0;
-  if (value.length >= PASSWORD_MIN) score++;
-  if (value.length >= 12) score++;
-  if (/[A-Za-zآ-ی]/.test(value) && /[0-9٠-٩]/.test(value)) score++;
-  if (/[^A-Za-z0-9آ-ی٠-٩]/.test(value)) score++;
-  return Math.min(4, Math.max(1, score));
-}
-
-const strengthLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "قوی"];
-
-function PasswordMeter({ value }: { value: string }) {
-  if (!value) return null;
-  const score = passwordScore(value);
-  return (
-    <div className={`pw-meter s${score}`} aria-live="polite">
-      <div className="pw-bars" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <small>قدرت رمز: {strengthLabels[score]}</small>
-    </div>
-  );
-}
+const onlyDigits = (text: string) => normalizeContactDigits(text).replace(/\D/g, "");
+const normalizePhone = normalizeContactPhone;
 
 function AuthField({
   label,
@@ -154,7 +111,7 @@ function AuthField({
           }
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + "-error" : undefined}
-          dir={name === "name" || !value ? "rtl" : "ltr"}
+          dir={["email","phone","resetEmail"].includes(name) ? "ltr" : "rtl"}
         />
         {trailing}
       </div>
@@ -175,8 +132,11 @@ function EyeButton({ shown, toggle }: { shown: boolean; toggle: () => void }) {
       className="auth-eye"
       onClick={toggle}
       aria-label={shown ? "پنهان کردن رمز" : "نمایش رمز"}
+      aria-pressed={shown}
     >
-      {shown ? <EyeClosedIcon /> : <EyeIcon />}
+      {shown ? (
+        <span className="auth-eye-crossed" aria-hidden="true"><EyeIcon /></span>
+      ) : <EyeIcon />}
     </button>
   );
 }
@@ -274,7 +234,8 @@ function CodeBoxes({
       dir="ltr"
       onPaste={(e) => {
         e.preventDefault();
-        fill(e.clipboardData.getData("text"), 0);
+        const index = refs.current.indexOf(e.target as HTMLInputElement);
+        fill(e.clipboardData.getData("text"), Math.max(index, 0));
       }}
     >
       {chars.map((char, index) => (
@@ -289,7 +250,7 @@ function CodeBoxes({
           onFocus={(e) => e.target.select()}
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
-          maxLength={1}
+          maxLength={index === 0 ? 6 : 1}
           disabled={disabled}
           className={invalid ? "invalid" : ""}
           aria-invalid={invalid || undefined}
@@ -316,6 +277,7 @@ export default function AuthPage({
   const [verifyTry, setVerifyTry] = useState(0);
   const [step, setStep] = useState<SignupStep>("profile");
   const [signupMethod, setSignupMethod] = useState<SignupMethod>("email");
+  const methodInteracted = useRef(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -352,10 +314,10 @@ export default function AuthPage({
       .then((x) => {
         if (!alive) return;
         setVerification(x.emailVerification ? "required" : "disabled");
-        setPhoneEnabled(Boolean(x.phoneVerification));
+        setPhoneEnabled(x.phoneVerification === true);
       })
       .catch(() => {
-        if (alive) setVerification("unavailable");
+        if (alive) { setVerification("unavailable"); setPhoneEnabled(false); }
       });
     return () => {
       alive = false;
@@ -370,6 +332,12 @@ export default function AuthPage({
     );
     return () => window.clearTimeout(timer);
   }, [resendIn]);
+
+  useEffect(() => {
+    if (screen !== "signup" || step !== "profile") return;
+    setSignupMethod(current=>preferredSignupMethod({phoneAvailable:phoneEnabled,current,
+      interacted:methodInteracted.current,email,phone}));
+  }, [phoneEnabled, screen, step, email, phone]);
 
   const verify = verification === "required";
   const phoneSignup = signupMethod === "phone";
@@ -390,7 +358,7 @@ export default function AuthPage({
       ];
 
   const recoverySteps = [
-    { id: "email", label: "ایمیل", icon: LetterIcon },
+    { id: "email", label: "راه تماس", icon: LetterIcon },
     { id: "code", label: "کد بازیابی", icon: ChatSquareIcon },
     { id: "password", label: "رمز جدید", icon: LockIcon },
   ] as const;
@@ -401,7 +369,7 @@ export default function AuthPage({
   let subtitle = "";
   if (screen === "login") {
     title = "خوش برگشتی!";
-    subtitle = info || "برای ادامه مسیرت وارد شو.";
+    subtitle = info;
   } else if (screen === "signup") {
     if (step === "profile") {
       title = "ثبت‌نام در سمپا مشاوره";
@@ -411,17 +379,17 @@ export default function AuthPage({
       subtitle = "";
     } else {
       title = "یک رمز انتخاب کن";
-      subtitle = "این آخرین مرحلهٔ ساخت حسابه.";
+      subtitle = "";
     }
   } else if (resetStep === "email") {
     title = "بازیابی رمز عبور";
-    subtitle = "کد بازیابی رو به ایمیل حسابت می‌فرستیم.";
+    subtitle = "";
   } else if (resetStep === "code") {
     title = "کد بازیابی رو وارد کن";
-    subtitle = "کد ۶ رقمی رو از ایمیلت بردار.";
+    subtitle = "در صورت امکان بازیابی، کد ارسال می‌شود.";
   } else {
     title = "رمز تازه انتخاب کن";
-    subtitle = "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
+    subtitle = "";
   }
 
   const clearField = (key: string) =>
@@ -446,6 +414,7 @@ export default function AuthPage({
     setEmailProof("");
     setPhoneProof("");
     setSignupMethod("email");
+    methodInteracted.current = false;
     setShowPw(false);
     setShowConfirm(false);
     onSwitch(next === "signup");
@@ -596,6 +565,7 @@ export default function AuthPage({
 
   const chooseMethod = (method: SignupMethod) => {
     if (busy) return;
+    methodInteracted.current = true;
     setSignupMethod(method);
     setStep("profile");
     setEmailProof("");
@@ -650,7 +620,7 @@ export default function AuthPage({
     if (busy) return;
     setScreen("reset");
     setResetStep("email");
-    setResetEmail(email.includes("@") ? email.trim() : "");
+    setResetEmail(email.trim());
     setResetCode("");
     setResetPw("");
     setResetConfirm("");
@@ -678,28 +648,25 @@ export default function AuthPage({
 
   const sendResetCode = async (first: boolean) => {
     if (busy) return;
-    setBusy(true);
     setBanner(null);
-    if (first) {
-      const errs: Record<string, string> = {};
-      if (!resetEmail.trim()) errs.resetEmail = "ایمیل رو وارد کن.";
-      else if (!EMAIL_RE.test(resetEmail.trim()))
-        errs.resetEmail = "ایمیل واردشده معتبر نیست.";
-      setErrors(errs);
-      if (Object.keys(errs).length) {
-        setBusy(false);
-        return;
-      }
+    let contact;
+    try { contact = recoveryContact(resetEmail, phoneEnabled); }
+    catch (e) {
+      if (first) setErrors({resetEmail:(e as Error).message});
+      else setBanner({tone:"error",text:(e as Error).message});
+      return;
     }
+    setErrors({});
+    setBusy(true);
     try {
-      await api("auth/password/forgot", { email: resetEmail.trim() });
+      await api("auth/password/forgot", contact);
       setResetCode("");
       setResendIn(RESEND_SECONDS);
       if (first) setResetStep("code");
       else
         setBanner({
           tone: "ok",
-          text: "کد تازه به ایمیلت فرستاده شد.",
+          text: "درخواست ثبت شد. در صورت واجد شرایط بودن، کد جدید دریافت می‌کنی.",
         });
     } catch (e) {
       setBanner({ tone: "error", text: (e as Error).message });
@@ -731,7 +698,7 @@ export default function AuthPage({
     setBanner(null);
     try {
       await api("auth/password/reset", {
-        email: resetEmail.trim(),
+        ...recoveryContact(resetEmail, phoneEnabled),
         code: onlyDigits(resetCode),
         password: resetPw,
       });
@@ -912,7 +879,7 @@ export default function AuthPage({
                       (item.id === "verify" && needsCode && step === "password") ||
                       (item.id === "password" &&
                         step !== "password" &&
-                        (!needsCode || Boolean(emailProof || phoneProof)));
+                        Boolean(emailProof || phoneProof));
                     const Icon = item.icon;
                     return (
                       <li key={item.id} className="auth-step">
@@ -988,7 +955,7 @@ export default function AuthPage({
                       clearField("email");
                     }}
                     error={errors.email}
-                    placeholder="ایمیل یا ۰۹۱۲…"
+                    placeholder="a@example.com / 0912…"
                     autoComplete="username"
                     autoFocus
                   />
@@ -1003,7 +970,7 @@ export default function AuthPage({
                       clearField("password");
                     }}
                     error={errors.password}
-                    placeholder="رمزت رو بنویس"
+                    placeholder="رمز عبور"
                     autoComplete="current-password"
                     trailing={
                       <EyeButton
@@ -1054,7 +1021,7 @@ export default function AuthPage({
                     autoComplete="name"
                     autoFocus
                   />
-                  {phoneEnabled && (
+                  {(phoneEnabled || phoneSignup) && (
                     <div
                       className="auth-method-switch"
                       role="group"
@@ -1063,6 +1030,7 @@ export default function AuthPage({
                       <button
                         type="button"
                         aria-pressed={signupMethod === "phone"}
+                        disabled={!phoneEnabled}
                         className={signupMethod === "phone" ? "is-active" : ""}
                         onClick={() => chooseMethod("phone")}
                       >
@@ -1088,6 +1056,7 @@ export default function AuthPage({
                       icon={<SmartphoneIcon />}
                       value={phone}
                       onChange={(v) => {
+                        methodInteracted.current = true;
                         setPhone(v);
                         if (normalizePhone(v) !== normalizePhone(phone)) {
                           setPhoneProof("");
@@ -1098,10 +1067,10 @@ export default function AuthPage({
                         clearField("phone");
                       }}
                       error={errors.phone}
-                      placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                      placeholder="0912…"
                       autoComplete="tel"
                       inputMode="numeric"
-                      maxLength={13}
+                      maxLength={20}
                     />
                   ) : (
                     <AuthField
@@ -1111,6 +1080,7 @@ export default function AuthPage({
                       icon={<LetterIcon />}
                       value={email}
                       onChange={(v) => {
+                        methodInteracted.current = true;
                         setEmail(v);
                         if (v.trim() !== email.trim()) {
                           setEmailProof("");
@@ -1121,7 +1091,7 @@ export default function AuthPage({
                         clearField("email");
                       }}
                       error={errors.email}
-                      placeholder="example@mail.com"
+                      placeholder="name@example.com"
                       autoComplete="email"
                       inputMode="email"
                     />
@@ -1247,7 +1217,6 @@ export default function AuthPage({
                       />
                     }
                   />
-                  <PasswordMeter value={password} />
                   <AuthField
                     label="تکرار رمز عبور"
                     name="confirm"
@@ -1259,7 +1228,7 @@ export default function AuthPage({
                       clearField("confirm");
                     }}
                     error={errors.confirm}
-                    placeholder="رمزت رو دوباره بنویس"
+                    placeholder="تکرار رمز عبور"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
@@ -1331,9 +1300,9 @@ export default function AuthPage({
               {screen === "reset" && resetStep === "email" && (
                 <>
                   <AuthField
-                    label="ایمیل"
+                    label="ایمیل یا شماره موبایل"
                     name="resetEmail"
-                    type="email"
+                    type="text"
                     icon={<LetterIcon />}
                     value={resetEmail}
                     onChange={(v) => {
@@ -1341,9 +1310,9 @@ export default function AuthPage({
                       clearField("resetEmail");
                     }}
                     error={errors.resetEmail}
-                    placeholder="ایمیل حسابت رو بنویس"
-                    autoComplete="email"
-                    inputMode="email"
+                    placeholder="a@example.com / 0912…"
+                    autoComplete="username"
+                    inputMode="text"
                     autoFocus
                   />
                 </>
@@ -1359,7 +1328,7 @@ export default function AuthPage({
                       onClick={changeResetEmail}
                       disabled={busy}
                     >
-                      تغییر ایمیل
+                      تغییر راه تماس
                     </button>
                   </div>
                   <CodeBoxes
@@ -1417,7 +1386,6 @@ export default function AuthPage({
                       />
                     }
                   />
-                  <PasswordMeter value={resetPw} />
                   <AuthField
                     label="تکرار رمز تازه"
                     name="resetConfirm"
@@ -1429,7 +1397,7 @@ export default function AuthPage({
                       clearField("resetConfirm");
                     }}
                     error={errors.resetConfirm}
-                    placeholder="رمز تازه رو دوباره بنویس"
+                    placeholder="تکرار همان رمز"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
@@ -1499,16 +1467,13 @@ export default function AuthPage({
                 </button>
               </p>
             )}
-            {screen === "signup" && step === "password" && (
-              <a
-                className="privacyLink"
-                href="/privacy.html"
-                target="_blank"
-                rel="noopener"
-              >
-                حریم خصوصی و نگهداری اطلاعات ↗
-              </a>
-            )}
+            <div className="auth-legal-links">
+              <a className="privacyLink" href="/about.html#direct-support" target="_blank" rel="noopener">پشتیبانی</a>
+              {!(screen === "signup" && step === "password") && <>
+                <a className="privacyLink" href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
+                <a className="privacyLink" href="/terms.html" target="_blank" rel="noopener">قوانین</a>
+              </>}
+            </div>
           </section>
 
           <aside className="auth-aside">
@@ -1521,16 +1486,11 @@ export default function AuthPage({
               alt=""
               draggable={false}
             />
-            <span className="kicker auth-aside-kicker">
-              <StarsIcon />
-              سمپا مشاوره
-            </span>
             <h2>
               مسیرت رو
               <br />
               <span>به سمپا بسپر!</span>
             </h2>
-            <p>یک همراه برای برنامه‌ریزی، مطالعه و رسیدن به هدفت.</p>
             <ul className="auth-features">
               <li className="auth-feature">
                 <span className="tile tf1">

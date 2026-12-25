@@ -1,4 +1,6 @@
 import { build } from "esbuild";
+import {assertNoPreviewModules,assertNoPreviewMarkers} from "./preview-boundary.mjs";
+import { researchGuides } from "../seo/researchGuides.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -44,6 +46,8 @@ try {
       js: 'process.env.NODE_ENV = "production"; process.env.SAMPA_ENV_ONLY = "true";',
     },
   });
+  assertNoPreviewModules(Object.keys(result.metafile.inputs));
+  for(const file of await readdir(join(dest,"api")))if(file.endsWith(".mjs"))assertNoPreviewMarkers(await readFile(join(dest,"api",file),"utf8"),file);
   const runtime = JSON.parse(
     await readFile("deploy/runtime/package.json", "utf8"),
   );
@@ -74,10 +78,20 @@ try {
     { cwd: dest, stdio: "inherit" },
   );
   await cp("dist", join(dest, "dist"), { recursive: true });
+  // Editorial preview pages are useful for review builds, but pending articles
+  // must not be delivered in the production bundle, even if they are noindex.
+  for (const guide of researchGuides.filter((page) => page.indexable === false)) {
+    if (!/^[a-z0-9-]+$/.test(guide.slug)) throw Error("Invalid editorial slug");
+    await rm(join(dest, "dist", guide.slug + ".html"), { force: true });
+  }
+  for (const file of await readdir(join(dest, "dist"), { recursive: true })) {
+    if (file.endsWith(".d.mts")) await rm(join(dest, "dist", file), { force: true });
+  }
   const html = await readFile(join(dest, "dist/index.html"), "utf8");
   if (!html.includes("/assets/") || /demo\.(js|css)|demoSwitcher/.test(html))
     throw Error("Unexpected web entry");
   for (const file of await readdir(join(dest, "dist"), { recursive: true })) {
+    if(file.endsWith(".js"))assertNoPreviewMarkers(await readFile(join(dest,"dist",file),"utf8"),file);
     if (/^demo\.|\.env($|\.)|\.map$|^week-example\.pdf$/.test(file))
       throw Error("Unexpected web file: " + file);
     if (
@@ -101,6 +115,9 @@ try {
     "restore-check.sh",
     "sampa-consult-backup.service",
     "sampa-consult-backup.timer",
+    "QA-GATE.fa.md",
+    "qa-environment-preflight.mjs",
+    "ROADMAP-CANDIDATE.fa.md",
   ]) {
     await cp("deploy/" + file, join(dest, "deploy", file));
   }
@@ -113,6 +130,17 @@ try {
     ),
   );
   await cp("deploy/BUNDLE.fa.md", join(dest, "README.md"));
+  let sourceCommit = null, sourceDirty = null;
+  try {
+    sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (!/^[a-f0-9]{40}$/.test(sourceCommit)) sourceCommit = null;
+    sourceDirty = !!execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch { /* An archive without verified source identity is not release evidence. */ }
+  await writeFile(join(dest, "RELEASE-MANIFEST.json"), JSON.stringify({
+    schemaVersion: 1, product: "sampa-consulting", sourceCommit, sourceDirty,
+    assembledAt: new Date().toISOString(), status: "candidate-requires-acceptance",
+    requiredValidation: ["unit", "database-integration", "synthetic-release-smoke", "owner-release-gates"],
+  }, null, 2) + "\n");
   execFileSync(
     "tar",
     [

@@ -3,12 +3,17 @@ import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
 import { useRef } from "react";
+import { BookBookmarkIcon, ChartSquareIcon, ShareIcon } from "@solar-icons/react/bold-duotone";
 export function metrics(rows: Report[], now = Date.now()) {
   const days = (t: number) => Math.floor((t + 12600000) / 86400000);
   const totals = Array.from({ length: 60 }, () => 0);
+  const reported = Array.from({ length: 60 }, () => false);
   for (const r of rows) {
     const d = days(now) - days(Date.parse(r.recorded || r.at));
-    if (d >= 0 && d < 60) totals[d] += r.minutes;
+    if (d >= 0 && d < 60) {
+      reported[d] = true;
+      totals[d] += r.minutes;
+    }
   }
   const sum = (i: number, n: number) =>
     totals.slice(i, i + n).reduce((a, t) => a + t, 0);
@@ -22,6 +27,8 @@ export function metrics(rows: Report[], now = Date.now()) {
     best: Math.max(...totals),
     streak,
     totals,
+    reported,
+    reportedWeek: reported.slice(0, 7).filter(Boolean).length,
   };
 }
 export function Progress({
@@ -83,102 +90,63 @@ export function Progress({
         {!!target && <progress value={m.week} max={target} />}
       </div>
     );
-  return (
-    <>
-      <div className="panel stack">
-        <div className="weekReport" ref={ref}>
-          <div>
-            <small>سمپا مشاوره • هفت روز اخیر</small>
-            <h2>{fa(m.week)} دقیقه مطالعه</h2>
-            <p>
-              {fa(m.streak)} روز پیوسته • رکورد روزانهٔ ۶۰ روز اخیر {fa(m.best)}{" "}
-              دقیقه
-            </p>
-            <strong>
-              {target && m.week >= target
-                ? "به هدف هفتگی رسیدی!"
-                : m.streak >= 7
-                  ? "یک هفته استمرار!"
-                  : m.week
-                    ? "به مسیرت ادامه بده"
-                    : "با اولین فعالیت شروع کن"}
-            </strong>
-          </div>
-          <img
-            src="/mentor.webp"
-            alt=""
-            style={{
-              transform: m.streak >= 7 ? "rotate(-10deg) scale(1.1)" : "none",
-            }}
-          />
+  {
+    const subjects = bySubject.map(subject => {
+      const tasks = active.filter(t => t.subject === subject);
+      const reports = tasks.map(t => match(t.key)).filter((v): v is Report => !!v);
+      const done = reports.filter(r => r.done).length;
+      const right = reports.reduce((n,r) => n + (r.correct || 0), 0);
+      const answered = right + reports.reduce((n,r) => n + (r.wrong || 0), 0);
+      return {
+        label:subject || "سایر", total:tasks.length, done,
+        planned:tasks.reduce((n,t) => n + t.duration,0),
+        actual:reports.reduce((n,r) => n + r.minutes,0),
+        tests:reports.reduce((n,r) => n + r.tests,0), right, answered
+      };
+    });
+    return (
+      <section className="subjectOverview">
+        <div className="subjectSectionHead">
+          <h3>درس‌های برنامهٔ جاری</h3>
+          <small>{fa(subjects.length)} درس</small>
         </div>
-        <div className="row split">
-          <span>۷ روز قبل • {fa(m.before)} دقیقه</span>
-          <button onClick={share}>اشتراک تصویر بدون نام</button>
-        </div>
-        <div className="heat">
-          {m.totals.map((v, i) => (
-            <i
-              key={i}
-              style={{ opacity: 0.12 + (0.88 * v) / Math.max(1, m.best) }}
-              title={fa(i) + " روز قبل • " + fa(v) + " دقیقه"}
-            />
+        {subjects.length === 0 && <div className="homeQuietEmpty" role="status"><BookBookmarkIcon aria-hidden="true"/><p>هنوز برنامه‌ای منتشر نشده.</p></div>}
+        <div className="subjectList">
+          {subjects.map(({label,total,done,planned,actual,tests,right,answered}) => (
+            <article key={label} className="subjectProgressRow">
+              <div className="subjectRowHead">
+                <span className="subjectBookIcon"><BookBookmarkIcon aria-hidden="true"/></span>
+                <h4>{label}</h4>
+                <strong>{fa(Math.round(done*100/total))}٪</strong>
+              </div>
+              <progress aria-label={"اجرای " + label} max={total} value={done}/>
+              <dl className="subjectFacts">
+                <div><dt>فعالیت</dt><dd>{fa(done)} از {fa(total)}</dd></div>
+                <div><dt>مطالعه (دقیقه)</dt><dd>{fa(actual)}{planned ? " از " + fa(planned) : ""}</dd></div>
+                <div><dt>تست</dt><dd>{fa(tests)}</dd></div>
+              </dl>
+              {!!answered && <small className="subjectAccuracy">دقت پاسخ‌های ثبت‌شده: {fa(Math.round(100*right/answered))}٪</small>}
+            </article>
           ))}
         </div>
-        <small>از امروز تا ۵۹ روز قبل • رنگ پررنگ‌تر یعنی زمان بیشتر</small>
-        <p>
-          ۳۰ روز اخیر {fa(m.month)} دقیقه • ۳۰ روز قبل {fa(m.previous)} دقیقه
-        </p>
-      </div>
-      <div className="panel stack">
-        <h3>اجرای آخرین برنامه</h3>
-        {!bySubject.length && (
-          <p>با انتشار اولین برنامه، وضعیت هر درس را اینجا می‌بینی.</p>
-        )}
-        {bySubject.map((subject) => {
-          const tasks = active.filter((t) => t.subject === subject),
-            reports = tasks
-              .map((t) => match(t.key))
-              .filter((v): v is Report => !!v);
-          const planned = tasks.reduce((a, t) => a + t.duration, 0),
-            actual = reports.reduce((a, t) => a + t.minutes, 0);
-          const done = reports.filter((t) => t.done).length,
-            tests = reports.reduce((a, t) => a + t.tests, 0),
-            right = reports.reduce((a, t) => a + (t.correct || 0), 0),
-            answered = right + reports.reduce((a, t) => a + (t.wrong || 0), 0);
-          return (
-            <div key={subject}>
-              <div className="row split">
-                <b>
-                  {subject || "سایر"} •{" "}
-                  {fa(Math.round((done * 100) / tasks.length))}٪
-                </b>
-                <span>
-                  {fa(actual)} {planned ? "از " + fa(planned) : ""} دقیقه
-                </span>
-              </div>
-              <progress
-                aria-label={"اجرای " + subject}
-                max={tasks.length}
-                value={done}
-              />
-              <small>
-                {fa(tests)} تست{" "}
-                {answered
-                  ? "• دقت پاسخ‌های ثبت‌شده " +
-                    fa(Math.round((100 * right) / answered)) +
-                    "٪"
-                  : ""}
-              </small>
+        {!!weak.length && <aside className="subjectReview"><strong>پیشنهاد مرور</strong><small>بر اساس تسلط ثبت‌شده</small><ul>{weak.slice(0,8).map(topic => <li key={topic}>{topic}</li>)}</ul></aside>}
+        <details className="subjectHistoryFold">
+          <summary><ChartSquareIcon aria-hidden="true"/> روند مطالعه در ۶۰ روز</summary>
+          <div className="subjectHistoryBody">
+            <div className="subjectShareReport" ref={ref}>
+              <small>سمپا مشاوره · هفت روز اخیر</small>
+              <h3>{fa(m.week)} دقیقه مطالعه</h3>
+              <p>{fa(m.reportedWeek)} روز دارای گزارش • {fa(m.streak)} روز پیوسته</p>
+              <small>رکورد روزانهٔ ۶۰ روز اخیر: {fa(m.best)} دقیقه</small>
+              {!!target && <small>{m.week >= target ? "هدف هفتگی محقق شده" : "هدف هفتگی: " + fa(target) + " دقیقه"}</small>}
             </div>
-          );
-        })}
-        {!!weak.length && (
-          <p>
-            پیشنهاد مرور بر اساس تسلط ثبت‌شده • {weak.slice(0, 8).join("، ")}
-          </p>
-        )}
-      </div>
-    </>
-  );
+            <div className="subjectPeriodFacts"><span>هفت روز قبل: {fa(m.before)} دقیقه</span><span>۳۰ روز اخیر: {fa(m.month)} دقیقه</span><span>۳۰ روز قبل: {fa(m.previous)} دقیقه</span></div>
+            <div className="heat">{m.totals.map((v,i) => <i key={i} role="img" data-missing={!m.reported[i] || undefined} style={{opacity:m.reported[i] ? .12+.88*v/Math.max(1,m.best) : 1}} title={fa(i)+" روز قبل • "+(m.reported[i]?fa(v)+" دقیقه ثبت‌شده":"بدون گزارش")} aria-label={fa(i)+" روز قبل • "+(m.reported[i]?fa(v)+" دقیقه ثبت‌شده":"بدون گزارش")}/>)}</div>
+            <small>از امروز تا ۵۹ روز قبل؛ خانهٔ خط‌چین یعنی بدون گزارش.</small>
+            <button type="button" className="subjectShareAction" onClick={share}><ShareIcon aria-hidden="true"/> اشتراک تصویر بدون نام</button>
+          </div>
+        </details>
+      </section>
+    );
+  }
 }
