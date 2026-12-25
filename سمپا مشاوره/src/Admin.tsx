@@ -36,6 +36,7 @@ import {
   type LifecycleStatus,
 } from "../studentLifecycle";
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
+import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
 const tabs = [
   "نمای کلی",
@@ -235,6 +236,7 @@ function Console({
   ]);
   const intake = lifecycleRows.filter((row) => followUp.has(row.lifecycle.status));
   const price = offers.find((p) => p.tier === tier);
+  const savedPrice = savedOfferPricing(price);
   const matches = (...parts: string[]) =>
     normalize(parts.join(" ")).includes(normalize(q));
   const renew = new Set(
@@ -846,6 +848,16 @@ function Console({
               ))}
             </select>
           </label>
+          <section className="panel stack" aria-label="تعرفه ذخیره‌شده">
+            <b>تعرفهٔ ذخیره‌شده</b>
+            <span>
+              تعرفهٔ پایهٔ تمدید: {savedPrice.regular == null ? "تعریف نشده" : money(savedPrice.regular)}
+              {savedPrice.status === "disabled" && " (غیرفعال برای خرید)"}
+            </span>
+            <span>تعرفهٔ ماه اول: {savedPrice.first == null ? "فعال نیست" : money(savedPrice.first)}</span>
+            <small>تعرفهٔ ماه اول فقط برای اولین خرید یکجا و طرح ۳۰روزه با مبلغ تمدید منطبق معتبر است؛ تخفیف‌های دیگر جداگانه بررسی می‌شوند.</small>
+            <small>تغییر مبلغ یا مدت ممکن است قیمت ماه اول را غیرفعال کند. اینجا مدل فعلی پرداخت درصدی نمایش داده می‌شود، نه محاسبهٔ SCM.</small>
+          </section>
           <Form
             key={tier}
             save={(v) =>
@@ -861,13 +873,13 @@ function Console({
             <Field
               name="amount"
               type="number"
-              label="مبلغ به تومان"
+              label="مبلغ پایهٔ تمدید به تومان"
               value={price?.amount}
             />
             <Field
               name="share"
               type="number"
-              label="درصد سهم مشاور"
+              label="درصد سهم مشاور (مدل موجود)"
               value={price?.share}
             />
             <Field
