@@ -50,7 +50,7 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
       <p role="status">دریافت گزارش ماهانه…</p>
     ) : null;
   const student = (id: string) =>
-    data.cases.find((c) => c.student === id)?.name || id;
+    data.cases.find((c) => c.student === id)?.name || data.registeredAccounts?.find((account) => account.student === id)?.name || id;
   const months = [
     ...new Set([...info.monthly, ...info.expenses].map((x) => x._id)),
   ]
@@ -281,6 +281,7 @@ export function Requests() {
           <select name="kind">
             <option>تغییر مشاور</option>
             <option>انصراف</option>
+            <option>اصلاح اطلاعات حساب</option>
             <option>حذف اطلاعات</option>
           </select>
         </label>
