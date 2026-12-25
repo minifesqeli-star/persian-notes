@@ -1,0 +1,60 @@
+import {useEffect,useRef,useState} from "react";
+import {WalletIcon,CalendarIcon} from "@solar-icons/react/bold-duotone";
+import {PageIntro,Feedback} from "./Experience";
+import {api,fa} from "./ui";
+import {date,tiers,type Offer,type Order} from "./adminData";
+import {fieldNames,readPurchaseMode,readPurchaseQuote,verifyTermsContent,safePaymentUrl,type PurchaseMode,type QuoteEnvelope} from "./purchaseFirstState";
+import type {ServiceTier,StudyField} from "../orderServiceV2";
+import "./purchaseFirst.css";
+import {Invoice} from "./Invoice";
+
+export function PurchaseFirstFinance({mode,onRefresh,go}:{mode:PurchaseMode;onRefresh:()=>Promise<void>;go:(page:string)=>void}){
+ const view=mode.view,state=view?.state||"registered";
+ const eligible=["registered","failed","cancelled","refunded","expired"].includes(state);
+ const [offers,setOffers]=useState<Offer[]>(),[history,setHistory]=useState<Order[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [field,setField]=useState<StudyField| "">(view?.field||"");
+ const [tier,setTier]=useState<ServiceTier|"">(()=>{const s=sessionStorage.getItem("sampa.selectedOffer");return s==="base"||s==="smart"||s==="all"?s:"";});
+ const [cancelConfirmed,confirmCancel]=useState(false);
+ const [quote,setQuote]=useState<QuoteEnvelope>(),[accepted,setAccepted]=useState(false),[buyer,setBuyer]=useState<"self-adult"|"guardian"|"">(""),[buyerRequested,setBuyerRequested]=useState(false),[attempt,setAttempt]=useState(0),[now,setNow]=useState(Date.now());
+ const inFlight=useRef(false),sequence=useRef(0);
+ useEffect(()=>{let active=true; api("billing").then(r=>{if(active){if(!Array.isArray(r?.offers))throw Error("تعرفه‌ها دریافت نشد.");setHistory(Array.isArray(r.orders)?r.orders:[]);setOffers(r.offers.filter((o:Offer)=>o.enabled&&o.days===30&&Number.isSafeInteger(o.amount)&&o.amount>0&&["base","smart","all"].includes(o.tier)));}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[attempt]);
+ useEffect(()=>{if(!quote)return;const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[quote]);
+ const clear=()=>{sequence.current++;setQuote(undefined);setAccepted(false);setError("");};
+ const validQuote=quote&&quote.quote.tier===tier&&quote.quote.field===field&&quote.quote.expiresAt>Date.now()&&quote.quote.expiresAt>now;
+ const act=async(fn:()=>Promise<void>)=>{if(inFlight.current)return;inFlight.current=true;setBusy(true);setError("");try{await fn();}catch(e){setError((e as Error).message);}finally{inFlight.current=false;setBusy(false);}};
+ const refresh=()=>act(onRefresh);
+ const verifyState=(r:unknown)=>{const next=readPurchaseMode(r);if(!next||next.mode!=="v2")throw Error("وضعیت سفارش قابل تأیید نیست. دوباره بررسی کن.");return next;};
+ return <div className="stack moneyPage purchaseFirstFinance">
+ <PageIntro icon={WalletIcon} title="اشتراک من" hint=""/>
+ <div className="balance"><div><small>{state==="active"?"طرح فعال":"وضعیت اشتراک"}</small><h2>{state==="active"&&view?.tier?tiers[view.tier]:state==="profile-pending"||state==="advisor-pending"?"پرداخت تأیید شد":state==="awaiting-payment"?"در انتظار تأیید پرداخت":state==="expired"?"پایان دوره":state==="conflict"?"نیازمند بررسی":state==="refund-pending"?"استرداد در حال بررسی":state==="refunded"?"استرداد تأیید شد":"بدون اشتراک فعال"}</h2>
+ {state==="active"&&view?.endsAt?<p><CalendarIcon/> اعتبار تا {date(new Date(view.endsAt).toISOString())}</p>:<p>دورهٔ ۳۰روزه از تخصیص معتبر مشاور آغاز می‌شود.</p>}</div><span className="financeBalanceIcon"><WalletIcon aria-hidden="true"/></span></div>
+ {state==="conflict"&&<Feedback title="وضعیت اشتراک نیاز به بررسی دارد" body="تا تأیید وضعیت، خرید جدید یا فعال‌سازی پرونده ممکن نیست." onClick={refresh}/>}
+ {view?.tier&&view.orderId&&<section className="panel purchaseOrder" aria-label="وضعیت سفارش"><div className="purchaseOrderHeader"><h3>{tiers[view.tier]}</h3>{view.field&&<span>{fieldNames[view.field]}</span>}</div>{view.amountToman!==undefined&&<b>{fa(view.amountToman)} تومان</b>}
+ {state==="awaiting-payment"&&<><p role="status">تا تأیید پرداخت هیچ خدمتی فعال نمی‌شود.</p><div className="purchaseActions"><button type="button" className="primary" disabled={busy||!(view.paymentRequestState==="none"||view.paymentRequestState==="tracked")} onClick={()=>act(async()=>{const r=await api("purchase-v2/payment/request",{orderId:view.orderId});verifyState(r.state);if(r.url){location.assign(safePaymentUrl(r.url));return;}await onRefresh();})}>ورود به درگاه پرداخت</button><button type="button" disabled={busy} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/payment/check",{orderId:view.orderId}));await onRefresh();})}>بررسی وضعیت پرداخت</button></div>{view.paymentRequestState==="none"&&<details className="purchaseRefund"><summary>لغو سفارش ثبت‌شده</summary><label className="financeTerms"><input type="checkbox" checked={cancelConfirmed} onChange={e=>confirmCancel(e.target.checked)}/>لغو سفارش بدون درخواست پرداخت را تأیید می‌کنم.</label><button type="button" disabled={busy||!cancelConfirmed} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/payment/cancel",{orderId:view.orderId}));confirmCancel(false);await onRefresh();})}>لغو سفارش</button></details>}</>}
+ {(state==="profile-pending"||state==="advisor-pending")&&<><p>دوره هنوز شروع نشده است.</p><button type="button" className="primary" onClick={()=>go("پرونده")}>{state==="profile-pending"?"تکمیل پرونده":"انتخاب مشاور"}</button><RefundRequest orderId={view.orderId} busy={busy} run={act} refresh={onRefresh} verify={verifyState}/></>}
+ {state==="refund-pending"&&<p role="status">نتیجهٔ درخواست استرداد را از پشتیبانی پیگیری کن؛ پرداخت برگشت داده‌شده تلقی نمی‌شود.</p>}
+ {state==="active"&&<button type="button" className="primary" onClick={()=>go("خانه")}>ورود به پنل مشاوره</button>}
+ </section>}
+ {eligible&&((!mode.newOrdersEnabled||!mode.newPurchaseAllowed)?<Feedback title="ثبت سفارش جدید فعلاً در دسترس نیست" body="وضعیت خریدهای قبلی محفوظ است." onClick={refresh}/>:<section className="panel financePlans" aria-label="انتخاب طرح">
+ <h3>طرح‌های مشاوره</h3>
+ <label className="purchaseField">رشتهٔ تحصیلی<select value={field} disabled={busy} onChange={e=>{setField(e.target.value as StudyField);clear();}}><option value="">رشته را انتخاب کن</option>{Object.entries(fieldNames).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+ {!offers?<p role="status">دریافت تعرفه‌ها…</p>:!offers.length?<p>طرح فعالی در دسترس نیست.</p>:<div className="financeOfferList">{offers.map(o=><div className="financeOffer" key={o.tier} data-selected={tier===o.tier}><div className="financeOfferMain"><b>{tiers[o.tier]}</b><small>۳۰ روز · تعرفهٔ اعلام‌شده</small><span className="financeOfferPrice"><strong>{fa(o.amount)}</strong> <small>تومان</small></span></div><button type="button" aria-pressed={tier===o.tier} disabled={busy} onClick={()=>{setTier(o.tier);sessionStorage.setItem("sampa.selectedOffer",o.tier);clear();}}>{tier===o.tier?"انتخاب شد":"انتخاب طرح"}</button></div>)}</div>}
+ {!mode.buyerApproved&&<div className="purchaseEligibility"><h4>تأیید خریدار</h4><p>خریدار بالغ یا ولی قانونی باید جداگانه تأیید شود.</p><label>نوع خریدار<select value={buyer} disabled={busy||buyerRequested} onChange={e=>setBuyer(e.target.value as typeof buyer)}><option value="">انتخاب کن</option><option value="self-adult">خریدار بالغ</option><option value="guardian">ولی قانونی</option></select></label><button type="button" disabled={busy||!buyer||buyerRequested} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/buyer/request",{buyerType:buyer}));setBuyerRequested(true);await onRefresh();})}>{buyerRequested?"درخواست بررسی ثبت شد":"درخواست بررسی خریدار"}</button><button type="button" disabled={busy} onClick={refresh}>بررسی وضعیت تأیید</button></div>}
+ <button type="button" className="primary" disabled={busy||!tier||!field||!mode.buyerApproved||!offers?.some(o=>o.tier===tier)} onClick={()=>act(async()=>{if(!tier||!field)return;const n=++sequence.current;setQuote(undefined);setAccepted(false);const r=readPurchaseQuote(await api("purchase-v2/quote",{tier,field}),tier,field,Date.now());await verifyTermsContent(r.terms);if(n===sequence.current){setQuote(r);setNow(Date.now());}})}>بررسی مبلغ و شرایط خرید</button>
+ </section>)}
+ {eligible&&quote&&mode.newOrdersEnabled&&mode.newPurchaseAllowed&&mode.buyerApproved&&<section className="panel financeCart purchaseQuote" aria-label="خلاصه خرید"><div className="row split"><h3>خلاصه خرید</h3><button type="button" onClick={clear} disabled={busy}>انصراف</button></div><div className="financeCartOffer"><b>{tiers[quote.quote.tier]}</b><span>{fieldNames[quote.quote.field]} · ۳۰ روز</span><small>تعرفهٔ عادی {fa(quote.quote.listAmountToman)} تومان</small></div><div className="financeQuote"><b>مبلغ کامل دوره <span>{fa(quote.quote.amountToman)} تومان</span></b>{quote.quote.discountToman>0&&<small>تخفیف {fa(quote.quote.discountToman)} تومان</small>}</div>
+ <div className="purchaseTerms"><h4>شرایط دقیق سفارش</h4><small>{quote.terms.version}</small><div tabIndex={0} className="purchaseTermsText" role="region" aria-label="متن کامل شرایط خرید">{quote.terms.content}</div></div>
+ <label className="financeTerms"><input type="checkbox" checked={accepted} disabled={busy||!validQuote} onChange={e=>setAccepted(e.target.checked)}/><span>شرایط بالا را مطالعه کرده‌ام و می‌پذیرم.</span></label>
+ {!validQuote&&<p role="status">اعتبار مبلغ پایان یافته است. دوباره محاسبه کن.</p>}
+ <small>پرداخت یکجا · بدون تمدید خودکار</small>
+ <button className="primary" type="button" disabled={busy||!accepted||!validQuote} onClick={()=>act(async()=>{if(!validQuote||!accepted)return;const q=quote.quote;verifyState(await api("purchase-v2/checkout",{quoteId:q.id,displayedAmountToman:q.amountToman,termsVersion:q.termsVersion,termsDigest:q.termsDigest,confirmed:true}));clear();await onRefresh();})}>ثبت سفارش و ادامه پرداخت</button>
+ </section>}
+ {error&&<div role="alert" className="panel purchaseError"><p>{error}</p><button onClick={()=>{setAttempt(n=>n+1);void refresh();}} type="button">تلاش مجدد</button></div>}
+ <section className="panel financeHistory" aria-label="سوابق مالی قبلی"><h3>سوابق مالی قبلی</h3>{history.filter(o=>o._id!==view?.orderId).length===0&&<p>سفارش قبلی در فهرست نیست.</p>}{history.filter(o=>o._id!==view?.orderId).map(o=><article key={o._id} className="financeReceipt"><div className="financeReceiptInfo"><small>{date(o.at)}</small><b>{tiers[o.tier]}</b><strong>{fa(o.amount)} تومان</strong><p>{o.paid?(o.until?"اعتبار تا "+date(o.until):"پرداخت ثبت شده"):"در انتظار پرداخت"}</p></div><div className="financeReceiptActions">{o.paid&&<span className="financePaid">پرداخت‌شده</span>}{o.paid&&<Invoice order={o}/>}</div></article>)}</section>
+ <a className="purchaseSupport" href="/about.html#direct-support">راهنمای پشتیبانی</a>
+ </div>;
+}
+function RefundRequest({orderId,busy,run,refresh,verify}:{orderId:string;busy:boolean;run:(f:()=>Promise<void>)=>Promise<void>;refresh:()=>Promise<void>;verify:(v:unknown)=>unknown}){
+ const [confirm,setConfirm]=useState(false);
+ return <details className="purchaseRefund"><summary>انصراف پیش از شروع دوره</summary><p>این درخواست برای بررسی است؛ ثبت آن به معنی بازگشت وجه نیست.</p><label className="financeTerms"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>درخواست انصراف و بررسی استرداد دارم.</label><button type="button" disabled={busy||!confirm} onClick={()=>run(async()=>{verify(await api("purchase-v2/refund/request",{orderId}));await refresh();})}>ثبت درخواست استرداد</button></details>;
+}

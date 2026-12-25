@@ -15,6 +15,7 @@ type AuthMode = "signup" | "login";
 
 interface CheckoutModalProps {
   initialTier: OfferTier;
+  purchaseFirst?: boolean;
   offers: PublicOffer[];
   onClose: () => void;
   onContinue: (tier: OfferTier, mode: AuthMode) => void;
@@ -24,6 +25,7 @@ interface CheckoutModalProps {
 // created solely in the authenticated billing flow, never in this dialog.
 export function CheckoutModal({
   initialTier,
+  purchaseFirst = false,
   offers,
   onClose,
   onContinue,
@@ -138,7 +140,7 @@ export function CheckoutModal({
           <div className="sp-co-preview-info" id="sp-co-note">
             <ShieldCheckIcon aria-hidden="true" />
             <span>
-              اینجا هیچ سفارشی ثبت نمی‌شود و وجهی دریافت نمی‌شود. حساب بساز یا وارد شو؛ پس از تکمیل پرونده و تخصیص مشاور، مبلغ کامل دوره را در بخش مالی پنل بررسی و پرداخت کن.
+              {purchaseFirst?"اینجا سفارش یا پرداختی ثبت نمی‌شود. وارد حساب شو؛ مبلغ کامل دوره را پرداخت کن، سپس پرونده را تکمیل و مشاور دارای ظرفیت را انتخاب کن.":"اینجا هیچ سفارشی ثبت نمی‌شود و وجهی دریافت نمی‌شود. حساب بساز یا وارد شو؛ پس از تکمیل پرونده و تخصیص مشاور، مبلغ کامل دوره را در بخش مالی پنل بررسی و پرداخت کن."}
             </span>
           </div>
           {!price && <p className="sp-co-error" role="status">برای این طرح تعرفهٔ فعالی در دسترس نیست.</p>}

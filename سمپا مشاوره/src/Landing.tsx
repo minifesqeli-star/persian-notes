@@ -163,6 +163,12 @@ const steps = [
   ["پیگیری روزانه و اصلاح مسیر", "گزارش مطالعه و تحلیل آزمون، مسیر هفتهٔ بعد رو دقیق‌تر و مطمئن‌تر می‌کنه."],
 ] as const;
 
+const purchaseFirstSteps = [
+  ["حساب بساز و طرح را انتخاب کن","طرح مناسب رشته‌ات را انتخاب کن و مبلغ کامل دوره را در پنل بررسی کن."],
+  ["اشتراک را پرداخت کن","بعد از تأیید پرداخت، فرم کامل تحصیلی باز می‌شود."],
+  ["پرونده را تکمیل کن","پس از تکمیل پرونده، مشاور دارای ظرفیت رشته‌ات را انتخاب کن."],
+  ["دوره را شروع کن","دورهٔ ۳۰روزه از تخصیص معتبر مشاور و آغاز خدمت شروع می‌شود، نه از پرداخت."],
+] as const;
 const outcomes = [
   ["آشنایی با امکانات پنل", "قبل از شروع، با محیط پنل و ابزارهای برنامه‌ریزی آشنا شو."],
   ["تصمیم بر اساس دادهٔ واقعی", "درصدها، تداوم مطالعه و خطاهای پرتکرار کنار هم قرار می‌گیرند تا هفتهٔ بعد دقیق‌تر شود."],
@@ -216,6 +222,8 @@ const authFromHash = (): AuthMode =>
 
 export function Landing() {
   const [menu, toggle] = useState(false);
+  const [purchaseFirst,setPurchaseFirst]=useState(false);
+  useEffect(()=>{let active=true;const controller=new AbortController();api("purchase-v2/public",undefined,controller.signal).then(r=>{if(active)setPurchaseFirst(r?.available===true);}).catch(()=>{});return()=>{active=false;controller.abort();};},[]);
   const [motionReady, setMotionReady] = useState(false);
   const [offerState, setOfferState] = useState(initialPublicOfferState);
   const [offerAttempt, retryOffer] = useState(0);
@@ -1350,7 +1358,7 @@ export function Landing() {
               </p>
             </div>
             <ol className="sp-steps">
-              {steps.map(([title, desc], i) => (
+              {(purchaseFirst?purchaseFirstSteps:steps).map(([title, desc], i) => (
                 <li className="sp-step" key={title} data-reveal="">
                   <span className="sp-step-num">{fa(i + 1)}</span>
                   <h3>{title}</h3>
@@ -1369,14 +1377,14 @@ export function Landing() {
                 <MedalStarIcon />
                 مشاورها
               </span>
-              <h2 className="sp-single-title">مشاورت رو بشناس و انتخاب کن</h2>
+              <h2 className="sp-single-title">{purchaseFirst?"مشاورهای سمپا رو بشناس":"مشاورت رو بشناس و انتخاب کن"}</h2>
               <p>
                 {loading
                   ? "در حال دریافت فهرست مشاورها…"
                   : unavailable
                     ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
                     : coaches.length
-                      ? "مشاور مورد نظرت را به‌عنوان ترجیح مشخص کن؛ معرفی در فهرست به معنی رزرو ظرفیت یا تخصیص قطعی نیست."
+                      ? purchaseFirst?"معرفی مشاوران برای آشنایی است؛ انتخاب مشاور دارای ظرفیت بعد از خرید تأییدشده و تکمیل پرونده انجام می‌شود.":"مشاور مورد نظرت را به‌عنوان ترجیح مشخص کن؛ معرفی در فهرست به معنی رزرو ظرفیت یا تخصیص قطعی نیست."
                       : "در حال حاضر فهرست مشاور فعالی دریافت نشده است."}
               </p>
             </div>
@@ -1429,11 +1437,11 @@ export function Landing() {
                       disabled={loading || unavailable}
                       onClick={() => {
                         if (loading || unavailable) return;
-                        sessionStorage.setItem("preferred", c.uid);
+                        if(!purchaseFirst)sessionStorage.setItem("preferred", c.uid);
                         go();
                       }}
                     >
-                      ثبت ترجیح مشاور
+                      {purchaseFirst?"ساخت حساب و ادامه":"ثبت ترجیح مشاور"}
                       <ArrowLeftIcon />
                     </button>
                   </article>
@@ -1488,7 +1496,7 @@ export function Landing() {
                 </p>
               </div>
               <div className="sp-faq-list">
-                {faqs.map(([q, a]) => (
+                {(purchaseFirst?[["مشاوره از چه زمانی شروع می‌شود؟","اشتراک پس از تأیید پرداخت، تکمیل پرونده و تخصیص معتبر مشاور آغاز می‌شود. دوره از زمان پرداخت محاسبه نمی‌شود."],["هزینه را چطور می‌پردازم؟","مبلغ کامل دوره در پنل، طبق مبلغ و شرایط دقیق سفارش پرداخت می‌شود؛ تمدید خودکار نیست."],["اگر مشاور رشته‌ام ظرفیت نداشته باشد چه می‌شود؟","قبل از خرید، ظرفیت بررسی می‌شود. در صورت عدم تخصیص پس از پرداخت می‌توانی وضعیت را پیگیری یا درخواست بررسی استرداد کنی."],["خریدار زیر ۱۸ سال چه شرایطی دارد؟","خریدار بالغ یا ولی قانونی باید در مسیر بررسی خریدار جداگانه تأیید شود."],...faqs.filter(([q])=>!/(شروع|پرداخت|خرید|مشاور|استرداد|لغو|تمدید)/.test(q))]:faqs).map(([q, a]) => (
                   <details className="sp-faq-item" key={q}>
                     <summary>{q}</summary>
                     <p>{a}</p>
@@ -1539,8 +1547,7 @@ export function Landing() {
                 </span>
                 <h2>مشاوره‌ات رو شروع کن</h2>
                 <p>
-                  پایه، هدفت و ساعت‌های آزادت را ثبت کن. بعد از تخصیص مشاور،
-                  زمان شروع و جزئیات برنامه را با هم هماهنگ کنید.
+                  {purchaseFirst?"حساب بساز و اشتراک مناسب را انتخاب کن. بعد از تأیید پرداخت و تکمیل پرونده، مشاور دارای ظرفیت را انتخاب کن.":"پایه، هدفت و ساعت‌های آزادت را ثبت کن. بعد از تخصیص مشاور، زمان شروع و جزئیات برنامه را با هم هماهنگ کنید."}
                 </p>
               </div>
               <button type="button" className="sp-btn sp-btn-lime" onClick={go}>
@@ -1629,6 +1636,7 @@ export function Landing() {
 
       {checkoutTier && offerState.status === "ready" && (
         <CheckoutModal
+          purchaseFirst={purchaseFirst}
           initialTier={checkoutTier}
           offers={offers}
           onClose={() => setCheckoutTier(null)}

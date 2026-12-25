@@ -13,6 +13,8 @@ import { StudentServiceViews, type StudentServiceView } from "./StudentServiceVi
 import { Student } from "./types";
 import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../publicCoach";
 import "./profile.css";
+import {fieldNames} from "./purchaseFirstState";
+import type { StudyField } from "../orderServiceV2";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
 const titles = [
@@ -80,9 +82,13 @@ const normalize = (value: string) =>
 export function Profile({
   s,
   saved,
+  purchaseField,
+  completingPurchase = false,
 }: {
   s?: Student;
   saved: () => Promise<void>;
+  purchaseField?: StudyField;
+  completingPurchase?: boolean;
 }) {
   const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
   const [step, setStep] = useState(0),
@@ -104,7 +110,7 @@ export function Profile({
     average: s?.average || "",
     availability: s?.availability || "",
     preferred:
-      s?.preferred || (!s && sessionStorage.getItem("preferred")) || "",
+      purchaseField ? "" : s?.preferred || (!s && sessionStorage.getItem("preferred")) || "",
     level: s?.level || "",
     resources: s?.resources || "",
     books: s?.books || "",
@@ -129,6 +135,7 @@ export function Profile({
     s?.subjects?.filter((row) => Object.values(row).some((x) => x.trim())) ??
     [];
   useEffect(() => {
+    if (purchaseField) { setCoachState("ready"); return; }
     const controller = new AbortController();
     let active = true;
     setCoachState("loading");
@@ -140,7 +147,7 @@ export function Profile({
       if (active) setCoachState("error");
     });
     return () => { active = false; controller.abort(); };
-  }, [coachAttempt]);
+  }, [coachAttempt,purchaseField]);
   function go(n: number, focusField?: string) {
     fail("");
     setInvalid([]);
@@ -155,6 +162,7 @@ export function Profile({
   }
   function check(n: number) {
     const missing = ["grade", "goal"].filter((name) => !data[name as "grade" | "goal"].trim());
+    if(purchaseField&&!data.grade.includes(fieldNames[purchaseField])&&!missing.includes("grade"))missing.push("grade");
     const issue = missing.length ? 0 : !validTime ? 1 : -1;
     if (issue >= 0 && issue < n) {
       const fields = issue === 0 ? missing : [
@@ -202,8 +210,8 @@ export function Profile({
   }
   const views: {id: StudentServiceView; label: string}[] = [
     {id:"profile", label:"پرونده"},
-    ...(s ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
-    {id:"requests",label:"درخواست‌های من"},
+    ...(s && !completingPurchase ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
+    ...(!completingPurchase ? [{id:"requests" as const,label:"درخواست‌های من"}] : []),
   ];
   function selectServiceView(next: StudentServiceView) {
     setServiceView(next);
@@ -219,8 +227,9 @@ export function Profile({
     <div id="student-service-profile" className="panel stack profileForm" hidden={serviceView!=="profile"}>
       <div className="pageIntro profileIntro">
         <span className="symbol"><UserRoundedIcon aria-hidden="true" /></span>
-        <h2>{s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
+        <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
       </div>
+      {completingPurchase&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
       <nav className="profileSteps" aria-label="مراحل پرونده">
         {steps.map((label, i) => (
           <button
@@ -283,7 +292,7 @@ export function Profile({
         {step === 0 && (
           <>
             <div className="pair">
-              {field("grade", "پایه و رشته", "مثلاً دوازدهم تجربی", 140, true)}
+              {purchaseField ? <label>پایه و رشته<select name="grade" required disabled={busy || saveConfirmed} value={data.grade} {...errorAttrs("grade")} onChange={e=>{set({...data,grade:e.target.value});clearValidation("grade");}}><option value="">پایه را انتخاب کن</option>{["دهم","یازدهم","دوازدهم","فارغ‌التحصیل"].map(g=><option key={g} value={g+" "+fieldNames[purchaseField]}>{g+" "+fieldNames[purchaseField]}</option>)}</select></label> : field("grade", "پایه و رشته", "مثلاً دوازدهم تجربی", 140, true)}
               {field(
                 "goal",
                 "هدف و سال کنکور",
@@ -419,7 +428,7 @@ export function Profile({
               {data.availability && <div>زمان آزاد · {data.availability}</div>}
               <StudyDetails data={{ ...data, subjects: rows }} />
             </div>
-            <label>
+            {!purchaseField&&<><label>
               مشاور پیشنهادی (اختیاری)
               <select
                 name="preferred"
@@ -451,6 +460,7 @@ export function Profile({
             )}
             {coachState === "ready" && !coaches.length && <small role="status">فعلاً مشاور قابل معرفی در فهرست نیست؛ مجموعه درخواست را بررسی می‌کند.</small>}
             {data.preferred && coachState !== "ready" && <button type="button" disabled={busy || saveConfirmed} onClick={() => set({ ...data, preferred:"" })}>حذف ترجیح قبلی (انتخاب توسط مجموعه)</button>}
+            </>}
             <label className="profileConsent">
               <input
                 type="checkbox"
@@ -489,16 +499,16 @@ export function Profile({
               ? busy
                 ? "در حال ثبت…"
                 : s
-                  ? "ذخیره تغییرات"
-                  : "ثبت درخواست"
+                  ? (completingPurchase?"ثبت پرونده و ادامه":"ذخیره تغییرات")
+                  : (completingPurchase?"ثبت پرونده و ادامه":"ثبت درخواست")
               : "ادامه"}
             {step < 3 && <AltArrowLeftIcon />}
           </button>
         </div>
       </form>
-      <Bridge />
+      {!completingPurchase&&<Bridge />}
     </div>
-      <StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />
+      {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
     </div>
   );
 }
