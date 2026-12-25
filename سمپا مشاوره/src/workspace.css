@@ -43,6 +43,10 @@
   background: var(--accent);
   aspect-ratio: 1;
 }
+.heat i[data-missing] {
+  background: transparent;
+  border: 1px dashed var(--field);
+}
 .detailStrip {
   background: var(--soft);
   border-radius: 16px;
