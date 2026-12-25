@@ -108,11 +108,13 @@ try{
      }
      if(index===4&&scenario==="active"){
       const archive=page.locator(".archiveOverview");assert.equal(await archive.count(),1);
+      const summary=await archive.locator(".archiveSummary").boundingBox(),days=await archive.locator(".archiveDays").boundingBox();
+      assert(summary&&days&&summary.y+summary.height<=days.y+1,"Archive summary and activities must not overlap");
       const select=page.getByRole("combobox",{name:"تاریخچه برنامه"});
       assert.equal(await select.locator("option").count(),2);
       assert.equal(await archive.locator(".archiveDay[open]").count(),0);
       const day=archive.locator(".archiveDay").first();
-      await day.locator("summary").focus();await page.keyboard.press("Enter");
+      await day.locator(":scope > summary").focus();await page.keyboard.press("Enter");
       assert.equal(await day.evaluate((e:HTMLDetailsElement)=>e.open),true);
       assert((await day.locator(".archiveActivity").count())>0);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-history-expanded.png"),fullPage:true,animations:"disabled"});

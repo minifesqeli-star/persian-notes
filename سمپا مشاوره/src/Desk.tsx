@@ -956,7 +956,7 @@ function Timeline({
     const days = [...new Set(tasks.map(t => t.day))];
     return (
       <section className="archiveOverview">
-        <header className="archiveSummary">
+        <div className="archiveSummary">
           <div className="archiveSummaryTitle">
             <h3>{p.meta.title || "برنامهٔ مطالعه"}</h3>
             <small>{when(p.startDate).caption} تا {when(p.startDate, p.weeksCount*7-1).caption}</small>
@@ -969,7 +969,7 @@ function Timeline({
             <PdfButton plan={p}/>
             <details className="archiveExports"><summary>خروجی‌های دیگر</summary><Exports p={p} inline={<></>}/></details>
           </div>
-        </header>
+        </div>
         {(version.reason || !!version.changes?.length || p.meta.notes) && (
           <details className="archiveNotes">
             <summary>یادداشت و تغییرات برنامه</summary>
