@@ -91,6 +91,11 @@ try{
     assert.match(await external.innerText(),/درست/);
     if(check){
       assert.equal(await answers.evaluate((e:HTMLElement)=>getComputedStyle(e).textAlign),"right");
+      for(const field of ["title","scaled","rank","subject","topic","answers","key"]){
+        const input=external.locator("[name="+field+"]");
+        assert.ok(await input.getAttribute("placeholder"),field+" placeholder");
+        assert.equal(await input.evaluate((e:HTMLElement)=>getComputedStyle(e).borderRadius),"13px");
+      }
       assert.match(await external.innerText(),/۱۶[٫٬.،]۶۷/);
       assert.equal(await external.locator('[name=confirmRule]').isChecked(),false);
     }
