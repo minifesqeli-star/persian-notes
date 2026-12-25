@@ -1400,7 +1400,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
               <span className="sr-only">{kinds[kind]}</span>
               <textarea
                 placeholder={
-                  kind === "message" ? "پیام بنویس…" : kinds[kind]
+                  kind === "message" ? "پیامت رو بنویس…" : kinds[kind]
                 }
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
