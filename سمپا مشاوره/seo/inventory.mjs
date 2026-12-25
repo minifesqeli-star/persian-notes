@@ -16,6 +16,10 @@ const intent = {
   "math-books": "انتخاب منابع ریاضی متناسب با سطح",
   "retrieval-practice": "آشنایی با یادآوری فعال؛ در انتظار بازبینی",
   "spaced-practice": "آشنایی با فاصله‌گذاری؛ در انتظار بازبینی",
+  "generation-effect": "روش هدفمند استفاده از پاسخنامه؛ در انتظار بازبینی",
+  "selective-highlighting": "هایلایت انتخابی و مرور؛ در انتظار بازبینی",
+  "self-explanation": "توضیح مطالب برای خود و تشخیص فهم؛ در انتظار بازبینی",
+  "interleaved-practice": "مقایسه تمرین ترکیبی و دسته‌ای؛ در انتظار بازبینی",
 };
 export function buildSeoInventory(pages, origin) {
   const urls = new Set();
