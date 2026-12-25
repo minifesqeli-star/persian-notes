@@ -1,5 +1,6 @@
 import { calculatorPage } from "./calculatorPage.mjs";
 import { researchGuides } from "./researchGuides.mjs";
+import { planComparison } from "./planComparison.mjs";
 // Public copy is curated at build time. Never include API responses or account data.
 export function pages(posts, paths, plans) {
   const articles = [
@@ -205,6 +206,7 @@ export function pages(posts, paths, plans) {
       type: "WebPage",
       title: "مقایسهٔ سه طرح ماهانهٔ مشاوره کنکور",
       lead: "طرح‌های سمپا شامل تماس هفتگی هستند. تفاوت آن‌ها در تعداد نوبت‌های برنامه‌ریزی، عمق تحلیل و آزمون آمادگی است. قیمت و مدت طرح‌های فعال در صفحهٔ اصلی نمایش داده می‌شود.",
+      body: planComparison(plans),
       sections: [
         ...plans.map((p) => [
           p.name,
