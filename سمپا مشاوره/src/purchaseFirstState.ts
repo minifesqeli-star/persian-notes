@@ -1,7 +1,7 @@
 import type { StudyField, ServiceTier } from "../orderServiceV2";
 export type PurchaseState = "conflict" | "registered" | "awaiting-payment" | "failed" | "cancelled" | "refund-pending" | "refunded" | "profile-pending" | "advisor-pending" | "active" | "expired";
 export type PurchaseView = { state: PurchaseState; orderId?: string; tier?: ServiceTier; field?: StudyField; amountToman?: number; startsAt?: number; endsAt?: number; paymentRequestState?:"none"|"requesting"|"tracked"|"verifying"|"verified"|"review" };
-export type PurchaseMode = {mode:"legacy"|"v2";newOrdersEnabled:boolean;buyerApproved:boolean;newPurchaseAllowed:boolean;view:PurchaseView|null};
+export type PurchaseMode = {mode:"legacy"|"v2";newOrdersEnabled:boolean;buyerApproved:boolean;newPurchaseAllowed:boolean;buyerStatus?:"not-requested"|"pending"|"approved"|"declined"|"expired";view:PurchaseView|null};
 export const fieldNames:Record<StudyField,string> = {experimental:"تجربی",math:"ریاضی",humanities:"انسانی"};
 const fields = new Set(Object.keys(fieldNames));
 const states = new Set<PurchaseState>(["registered","awaiting-payment","failed","cancelled","refund-pending","refunded","profile-pending","advisor-pending","active","expired"]);
@@ -10,11 +10,11 @@ const num = (v:unknown): v is number => typeof v==="number"&&Number.isSafeIntege
 const id = (v:unknown):v is string=>typeof v==="string"&&!!v.trim()&&v.length<=160;
 export function readPurchaseMode(raw:unknown):PurchaseMode|undefined {
  if(!raw||typeof raw!=="object")return;
- const v=raw as {mode?:unknown;newOrdersEnabled?:unknown;buyerApproved?:unknown;view?:{result?:unknown;newPurchaseAllowed?:unknown;order?:{id?:unknown;tier?:ServiceTier;field?:StudyField;state?:unknown;amountToman?:unknown;startsAt?:unknown;endsAt?:unknown;paymentRequestState?:PurchaseView["paymentRequestState"]}|null;journey?:{state?:PurchaseState}|null}|null};
+ const v=raw as {mode?:unknown;newOrdersEnabled?:unknown;buyerApproved?:unknown;buyerStatus?:PurchaseMode["buyerStatus"];view?:{result?:unknown;newPurchaseAllowed?:unknown;order?:{id?:unknown;tier?:ServiceTier;field?:StudyField;state?:unknown;amountToman?:unknown;startsAt?:unknown;endsAt?:unknown;paymentRequestState?:PurchaseView["paymentRequestState"]}|null;journey?:{state?:PurchaseState}|null}|null};
  if(v.mode!=="v2"&&v.mode!=="legacy")return;
  if(typeof v.newOrdersEnabled!=="boolean"||typeof v.buyerApproved!=="boolean")return;
  if(v.mode==="legacy")return {mode:"legacy",newOrdersEnabled:false,buyerApproved:false,newPurchaseAllowed:false,view:null};
- const base={mode:"v2" as const,newOrdersEnabled:v.newOrdersEnabled,buyerApproved:v.buyerApproved,newPurchaseAllowed:v.view?.newPurchaseAllowed===true};
+ const base={mode:"v2" as const,newOrdersEnabled:v.newOrdersEnabled,buyerApproved:v.buyerApproved,newPurchaseAllowed:v.view?.newPurchaseAllowed===true,buyerStatus:["not-requested","pending","approved","declined","expired"].includes(v.buyerStatus||"")?v.buyerStatus:undefined};
  const w=v.view;
  const conflict={...base,newPurchaseAllowed:false,view:{state:"conflict" as const}};
  if(!w||w.result!=="ready")return conflict;

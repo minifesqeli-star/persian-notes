@@ -19,7 +19,7 @@ try{
   for(const [scenario,theme] of [["full","light"],["full","dark"],["refund","light"]] as const){
    let state="registered",paymentRequestState="none",buyerApproved=scenario==="full",buyerRequested=false,paid=false,profile:any=null,field="experimental",tier="base",startsAt:number|undefined,endsAt:number|undefined,gate=true,quota=true;
    let calls:string[]=[],errors:string[]=[],unknown:string[]=[];
-   const summary=()=>({mode:"v2",newOrdersEnabled:gate,buyerApproved,view:{result:"ready",newPurchaseAllowed:["registered","failed","cancelled","refunded","expired"].includes(state),order:state==="registered"?null:{id:"fixture-order",tier,state,field,amountToman:1190000,paymentRequestState,startsAt,endsAt},journey:{state},message:""}});
+   const summary=()=>({mode:"v2",newOrdersEnabled:gate,buyerApproved,buyerStatus:buyerApproved?"approved":buyerRequested?"pending":"not-requested",view:{result:"ready",newPurchaseAllowed:["registered","failed","cancelled","refunded","expired"].includes(state),order:state==="registered"?null:{id:"fixture-order",tier,state,field,amountToman:1190000,paymentRequestState,startsAt,endsAt},journey:{state},message:""}});
    const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
    try{
     await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
@@ -44,7 +44,7 @@ try{
       }
       if(path==="auth/me")return json({user:{id:studentId,name:"دانش‌آموز نمونه",role:"user"}});
       if(path==="desk")return json({coach:null,economy:false,cases:profile?[profile]:[],purchaseV2:summary()});
-      if(path==="billing")return json({offers:offer,orders:[],level:state==="active"?1:0,on:true});
+      if(path==="billing")return json({offers:offer,orders:state==="active"?[{_id:"fixture-mirror",v2OrderId:"fixture-order",tier:"base",amount:1190000,at:new Date().toISOString(),until:new Date(endsAt!).toISOString(),paid:true}]:[],level:state==="active"?1:0,on:true});
       if(path==="purchase-v2/coaches"){assert.equal(state,"advisor-pending");return json({coaches:quota?[{uid:coachId,name:"مشاور نمونه",bio:""}]:[]});}
       if(path==="purchase-v2/public")return json({available:gate});
       if(path==="offers")return json(offer);
@@ -91,7 +91,7 @@ try{
      quota=false;await main.getByRole("button",{name:"ثبت پرونده و ادامه"}).click();await main.getByText("فعلاً مشاور دارای ظرفیت نیست.").waitFor();assert.equal(startsAt,undefined);await shot("no-coach");
      quota=true;await main.getByRole("button",{name:"بررسی دوبارهٔ ظرفیت"}).click();await main.getByRole("button",{name:"انتخاب",exact:true}).click();await shot("coach");
      const submit=main.getByRole("button",{name:"تأیید انتخاب و آغاز دوره"});assert.equal(await submit.isDisabled(),true);await main.getByRole("checkbox").check();await submit.click();
-     await nav("امور مالی");await main.getByText("طرح فعال",{exact:true}).waitFor();await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);
+     await page.locator("main#content[aria-label=خانه]").waitFor();await nav("امور مالی");await main.getByText("طرح فعال",{exact:true}).waitFor();await main.getByRole("button",{name:"صورتحساب PDF"}).waitFor();assert.equal(await main.getByRole("button",{name:"صورتحساب PDF"}).count(),1);assert.equal(await main.locator(".financeHistory .financeReceipt").count(),0);await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);results.push({name,width,scenario,theme,calls,state,errors,unknown});
    }catch(e){results.push({name,width,scenario,theme,calls,state,errors,unknown,error:String(e)});throw e;}

@@ -92,6 +92,7 @@ export default function Desk() {
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
+  const currentPage=useRef(page);currentPage.current=page;
   // Older history entries and report notifications open the reports tab of Home.
   function navigate(destination: string) {
     if (destination === "خانه" && page === destination)
@@ -133,6 +134,7 @@ export default function Desk() {
     return () => cancelAnimationFrame(id);
   }, [user?.id, page, sid, homeVisit]);
   const load = async () => {
+    const pageAtStart=currentPage.current;
     const { user } = await api("auth/me");
     login(user);
     const overview: Overview = await api("desk");
@@ -149,8 +151,7 @@ export default function Desk() {
       if(!info&&(query.has("payment")||sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
       else if(destination.page!=="امور مالی")destination.page="پرونده";
     }
-    select(destination.sid);
-    go(destination.page);
+    if(!info||currentPage.current===pageAtStart){select(destination.sid);go(destination.page);}
     if (!info) history.replaceState({desk:user.id,...destination,
       ...(destination.page==="مدیریت" ? {section:normalizeAdminSection(requested?.section)} : {}),
     },"","/#/panel");
@@ -377,7 +378,7 @@ export default function Desk() {
             />
           ) : v2&&!v2ServiceActive ? (
             v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>:
-            v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();go("خانه");}}/>:
+            v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();if(currentPage.current==="پرونده")go("خانه");}}/>:
             v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<PurchaseFirstJourney mode={v2} go={go} refresh={load}/>
           ) : page === "پرونده" || !s ? (
             <Profile
