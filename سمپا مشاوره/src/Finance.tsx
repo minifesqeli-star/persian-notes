@@ -1,4 +1,5 @@
 import { PageIntro, Feedback } from "./Experience";
+import "./financeStudent.css";
 import { WalletIcon, CalendarIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
@@ -75,7 +76,7 @@ export function Finance() {
       <PageIntro
         icon={WalletIcon}
         title="اشتراک من"
-        hint="اعتبار طرح، پرداخت‌ها و صورتحساب‌ها"
+        hint=""
       />
       <div className="balance">
         <div>
@@ -95,23 +96,19 @@ export function Finance() {
             </p>
           )}
         </div>
-        <WalletIcon />
+        <span className="financeBalanceIcon"><WalletIcon aria-hidden="true"/></span>
       </div>
 
-      <section className="panel stack" aria-label="انتخاب طرح">
+      <section className="panel financePlans" aria-label="انتخاب طرح">
         <h3>طرح‌های مشاوره</h3>
         {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
-        {account.offers.map((o) => (
-          <div key={o.tier} className="row split">
-            <span>
-              <b>
-                {tiers[o.tier]}
-              </b>
-              <br />
-              <small>
-                {fa(o.days)} روز · تعرفه عادی {fa(o.amount)} تومان
-              </small>
-            </span>
+        <div className="financeOfferList">{account.offers.map((o) => (
+          <div key={o.tier} className="financeOffer" data-selected={selection===o.tier}>
+            <div className="financeOfferMain">
+              <b>{tiers[o.tier]}</b>
+              <small>{fa(o.days)} روز · تعرفه عادی</small>
+              <span className="financeOfferPrice"><strong>{fa(o.amount)}</strong> <small>تومان</small></span>
+            </div>
             <button
               type="button"
               aria-pressed={selection === o.tier}
@@ -123,19 +120,19 @@ export function Finance() {
               }}
             >
               {" "}
-              {selection === o.tier ? "انتخاب شد" : "افزودن به سبد"}
+              {selection === o.tier ? "انتخاب شد" : "انتخاب طرح"}
             </button>
           </div>
-        ))}
+        ))}</div>
       </section>
       {selection &&
         (() => {
           const offer = account.offers.find((o) => o.tier === selection);
           if (!offer) return null;
           return (
-            <section className="panel stack" aria-label="سبد خرید">
+            <section className="panel financeCart" aria-label="سبد خرید">
               <div className="row split">
-                <h3>سبد خرید</h3>
+                <h3>خلاصه خرید</h3>
                 <button
                   type="button"
                   onClick={() => {
@@ -146,10 +143,7 @@ export function Finance() {
                   حذف طرح
                 </button>
               </div>
-              <p>
-                {tiers[offer.tier]}{" "}
-                · {fa(offer.days)} روز · {fa(offer.amount)} تومان
-              </p>
+              <div className="financeCartOffer"><b>{tiers[offer.tier]}</b><span>{fa(offer.days)} روز</span><small>تعرفه عادی {fa(offer.amount)} تومان</small></div>
               <small>
                 هزینهٔ کامل دوره به‌صورت یکجا پرداخت می‌شود. مبلغ نهایی و تخفیف
                 در زمان ثبت سفارش بررسی می‌شوند.
@@ -158,15 +152,17 @@ export function Finance() {
                 کد تخفیف (اختیاری)
                 <input
                   value={coupon}
+                  dir="ltr"
+                  placeholder="کد تخفیف"
                   onChange={(e) => setCoupon(e.target.value)}
                 />
               </label>
-              <div aria-live="polite">
+              <div className="financeQuote" aria-live="polite">
                 {quoting ? (
                   "در حال محاسبه…"
                 ) : quote ? (
                   <>
-                    <b>مبلغ قابل پرداخت {fa(quote.amount)} تومان</b>
+                    <b>مبلغ قابل پرداخت <span>{fa(quote.amount)} تومان</span></b>
                     {quote.firstMonth && (
                       <small>
                         {" "}
@@ -185,7 +181,7 @@ export function Finance() {
                   "مبلغ را بررسی کن"
                 )}
               </div>
-              <label className="row">
+              <label className="financeTerms">
                 <input
                   type="checkbox"
                   checked={accepted}
@@ -257,29 +253,24 @@ export function Finance() {
             </section>
           );
         })()}
-      <h3>سوابق مالی</h3>
-      {!account.orders.length && (
-        <Feedback
-          title="هنوز تراکنشی ثبت نشده"
-          body="پرداخت‌ها و وضعیت آن‌ها اینجا نمایش داده می‌شوند."
-        />
-      )}
-      {account.orders.map((o) => (
-        <article key={o._id} className="panel receipt">
-          <div>
-            <small>{date(o.at)}</small>
-            <b>
-              {tiers[o.tier]} • {fa(o.amount)} تومان
-            </b>
-            <p>
-              {o.paid && o.until
-                ? "فعال‌سازی تا " + date(o.until)
-                : "در انتظار پرداخت"}
-            </p>
-          </div>
-          {o.paid && <Invoice order={o} />}
-        </article>
-      ))}
+      <section className="panel financeHistory" aria-label="سوابق مالی">
+        <h3>سوابق مالی</h3>
+        {!account.orders.length&&<div className="financeEmpty"><WalletIcon aria-hidden="true"/><p>هنوز تراکنشی ثبت نشده.</p></div>}
+        {account.orders.map(o=>(
+          <article key={o._id} className="financeReceipt">
+            <div className="financeReceiptInfo">
+              <small>{date(o.at)}</small>
+              <b>{tiers[o.tier]}</b>
+              <strong>{fa(o.amount)} تومان</strong>
+              <p>{o.paid?(o.until?"فعال‌سازی تا "+date(o.until):"تاریخ اعتبار مشخص نیست."):"در انتظار پرداخت"}</p>
+            </div>
+            <div className="financeReceiptActions">
+              {o.paid&&<span className="financePaid">پرداخت‌شده</span>}
+              {o.paid&&<Invoice order={o}/>}
+            </div>
+          </article>
+        ))}
+      </section>
     </div>
   );
 }
