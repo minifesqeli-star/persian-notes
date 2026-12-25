@@ -25,7 +25,7 @@ try{
     await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
     await context.route("**/*",async(route:any)=>{
      const u=new URL(route.request().url()),method=route.request().method();
-     if(u.origin!==origin){unknown.push("EXTERNAL "+u.origin);return route.abort();}
+     if(u.origin!==origin){if(u.origin==="https://trustseal.enamad.ir"&&method==="GET"&&route.request().resourceType()==="image")return route.abort();unknown.push("EXTERNAL "+u.origin);return route.abort();}
      const json=(v:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(v)});
      if(u.pathname.startsWith("/api/")){
       const path=u.pathname.slice(5);
