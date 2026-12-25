@@ -35,6 +35,7 @@ import {
   lifecycleLabels,
   type LifecycleStatus,
 } from "../studentLifecycle";
+import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import "./admin.css";
 const tabs = [
   "نمای کلی",
@@ -196,6 +197,7 @@ function Console({
   const free = (c: Coach) =>
     c.active ? Math.max(0, c.capacity - count(c)) : 0;
   const enabled = coaches.filter((c) => c.active);
+  const registeredCapacity = summarizeRegisteredCapacity(coaches, cases);
   const activeCoachIds = new Set(enabled.map((c) => c.uid));
   const now = Date.now();
   const ordersByStudent = new Map<string, Order[]>();
@@ -259,7 +261,7 @@ function Console({
           ? c.active
           : filter === "غیرفعال"
             ? !c.active
-            : free(c) > 0)),
+            : c.publicEligible === true && free(c) > 0)),
   );
   const sum = totals(orders);
   const max = Math.max(
@@ -349,12 +351,12 @@ function Console({
     tab === 1
       ? [...Object.values(lifecycleLabels), "نزدیک تمدید"]
       : tab === 2
-        ? ["فعال", "غیرفعال", "دارای ظرفیت"]
+        ? ["فعال", "غیرفعال", "دارای ظرفیت اسمی"]
         : [];
   const n = tab === 1 ? roster.length : staff.length;
   const metrics = [
     ["حساب و پرونده", lifecycleRows.length],
-    ["مشاور فعال", enabled.length],
+    ["مشاور فعالِ قابل معرفی", registeredCapacity.eligibleRecordedCoaches],
     ["نیازمند پیگیری", intake.length],
     ["سهم تسویه‌نشده", sum.due],
   ] as const;
@@ -518,9 +520,12 @@ function Console({
                     </button>
                   </div>
                   <small>
-                    {fa(coaches.reduce((a, c) => a + free(c), 0))} جای خالی برای
-                    دانش‌آموز جدید
+                    {fa(registeredCapacity.nominalRemaining)} جای خالی اسمی در حساب‌های قابل معرفی
+                    {registeredCapacity.unverifiedActiveCoaches > 0 && (
+                      <> • {fa(registeredCapacity.unverifiedActiveCoaches)} حساب فعال نیازمند بررسی</>
+                    )}
                   </small>
+                  <small>این عدد ظرفیت فروش نیست؛ رشته، سقف خدمت و رزرو معتبر هنوز باید تأیید شوند.</small>
                   {enabled.slice(0, 4).map((c) => (
                     <button
                       key={c.uid}
@@ -666,7 +671,7 @@ function Console({
                               <progress value={count(c)} max={c.capacity} />
                             </span>
                             <span className={"chip " + (c.active ? "ok" : "")}>
-                              {c.active ? "فعال" : "غیرفعال"}
+                              {c.active ? (c.publicEligible ? "فعال · قابل معرفی" : "فعال · نیازمند بررسی") : "غیرفعال"}
                             </span>
                             <PenIcon />
                           </button>
@@ -710,7 +715,7 @@ function Console({
                       disabled={!free(c) && c.uid !== action.s.coach}
                       value={c.uid}
                     >
-                      {c.name} • {fa(free(c))} جای خالی
+                      {c.name} • {fa(free(c))} جای خالی ثبت‌شده
                     </option>
                   ))}
               </select>

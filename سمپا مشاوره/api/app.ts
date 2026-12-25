@@ -264,7 +264,18 @@ app.get(
         accountBlocked: account?.blocked === true,
       };
     });
-    res.json({ cases, coaches, registeredAccounts });
+    // A legacy active flag is not evidence of public eligibility or sellable
+    // capacity. Use the same minimal account/name rules as the public roster.
+    const publicEligibleIds = new Set(readPublicCoaches(coaches.filter((c) => c.active === true))
+      .filter((c) => {
+        const account = byAccount.get(c.uid);
+        return !!account && account.blocked !== true;
+      }).map((c) => c.uid));
+    res.json({
+      cases,
+      coaches: coaches.map((c) => ({ ...c, publicEligible: publicEligibleIds.has(String(c.uid)) })),
+      registeredAccounts,
+    });
   }),
 );
 app.post(
