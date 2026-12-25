@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { Suggestion } from "../suggestions";
-import {compareCopilotDays,reorderCandidates,toRankInput} from "../plannerCopilot";
+import {reorderCandidates,toRankInput} from "../plannerCopilot";
 import { Plan, when, sessions, today, serial } from "../plan";
 import type { Student, RecordData, Version } from "./types";
 import type { Result } from "../academic";
-import { buildPersonalContext, historyIds, historyWindow, placePersonalContext, type PersonalEvidence } from "../personalPlanSuggestion";
+import { buildPersonalContext, historyIds, historyWindow, type PersonalEvidence } from "../personalPlanSuggestion";
+import {placeScopedTasks,validateScopedPlanBatch,scopeSlots,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
+import {ScopeChooser,AssistantSchedule} from "./AssistantSchedule";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
-import { localPlanBatch, validateLocalPlanBatch } from "../localPlanSuggestion";
+import type {ManualStudyTask} from "../localPlanSuggestion";
 import { draftContextMatches, planDraftContext } from "../planDraftContext";
 import { StarsIcon, ClockCircleIcon, CloseIcon, CheckCircleIcon } from "@solar-icons/react/bold-duotone";
 import "./planAssistant.css";
@@ -19,15 +21,19 @@ export function Assistant({
   profile,
   data,
   base,
+  day=0,
 }: {
   p: Plan;
   student: string;
   profile: Student;
   data: RecordData;
   base: string;
+  day?:number;
   capacity: number;
   apply: (v: Plan) => void;
 }) {
+  const [scope,setScope]=useState<PlannerScope>({kind:"week",day:Math.max(0,Math.min(p.weeksCount*7-1,day)),part:0});
+  const [remaining,setRemaining]=useState(0);
   const [items, set] = useState<Suggestion[]>([]),
     [chosen, pick] = useState<number[]>([]),
     [source, setSource] = useState<"local" | "personal" | "ranked">("local"),
@@ -42,7 +48,7 @@ export function Assistant({
     [planningConsentRequired,setPlanningConsentRequired] = useState(false),
     [externalAvailable, setExternalAvailable] = useState(false),
     [taskCount, setTaskCount] = useState(1),
-    [unplaced, setUnplaced] = useState<(ReturnType<typeof localPlanBatch>["unplaced"][number]&{reason?:string})[]>([]),
+    [unplaced, setUnplaced] = useState<ReturnType<typeof placeScopedTasks>["unplaced"]>([]),
     [draftContext,setDraftContext] = useState<string>(),[lateNotice,setLateNotice]=useState(false);
   const weekly=profile.weekly||0;
   const now=today();
@@ -62,15 +68,16 @@ export function Assistant({
     api("exams/"+student).then(v=>{if(active)setExams(Array.isArray(v.results)?v.results:[]);}).catch(()=>{if(active)setExams(null);});
     return()=>{active=false;};
   },[student,historyAttempt]);
-  const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[]);
-  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,weekly,strategy,priorityMode,idsKey,history,exams,data.reports,serial(now)]);
+  const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[],SCOPED_LIMIT);
+  useEffect(()=>{setScope(old=>old.day<p.weeksCount*7?old:{...old,day:Math.max(0,p.weeksCount*7-1),part:0})},[p.weeksCount]);
+  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,weekly,strategy,priorityMode,scope,idsKey,history,exams,data.reports,serial(now)]);
   const currentContext=useRef(context),requestRevision=useRef(0);
   currentContext.current=context;
   useEffect(()=>{setEstimates({})},[context]);
   const stale=(items.length>0||unplaced.length>0)&&!draftContextMatches(draftContext,context);
   function reset(){
     requestRevision.current++;
-    set([]);pick([]);setUnplaced([]);setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);setRankingError("");
+    set([]);pick([]);setUnplaced([]);setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);setRankingError("");setRemaining(0);
   }
   useEffect(() => {
     let active = true;
@@ -96,36 +103,40 @@ export function Assistant({
   if (!stale && chosen.length)
     try {
       const selected = items.filter((_, i) => chosen.includes(i));
-      candidate = validateLocalPlanBatch(p, selected, capacity,weekly);
+      candidate = validateScopedPlanBatch(p,scope,prior.fromDay,selected,capacity,weekly);
     } catch (e) {
       error = (e as Error).message;
     }
   const known=[...evidence.candidates].sort((a,b)=>priorityMode==="catchup"?Number(b.kind==="unfinished")-Number(a.kind==="unfinished")||a.priority-b.priority:priorityMode==="exam"?Number(!!b.examTotal)-Number(!!a.examTotal)||a.priority-b.priority:a.priority-b.priority);
   const selectedEstimates=evidence.missing.map((x,i)=>({x,i,e:estimates[i]})).filter(x=>x.x.actionable&&x.e?.selected);
-  function makeDraft(candidates:PersonalEvidence[],nextSource:"personal"|"ranked"){
+  function placeDraft(tasks:ManualStudyTask[],nextSource:"local"|"personal"|"ranked",candidates:PersonalEvidence[]=[]){
     reset();setSource(nextSource);
-    const draft=placePersonalContext(p,{...evidence,candidates},capacity,weekly,strategy);
-    setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setPersonalEvidence(draft.evidence);
+    const draft=placeScopedTasks(p,scope,prior.fromDay,tasks,capacity,weekly,strategy);
+    setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setRemaining(draft.remaining);setPersonalEvidence(draft.indices.map(i=>candidates[i]).filter(Boolean));
   }
+  function makeDraft(candidates:PersonalEvidence[],nextSource:"personal"|"ranked"){placeDraft(candidates.map(x=>x.task),nextSource,candidates);}
+  const freeSlots=scopeSlots(p,scope,prior.fromDay).length;
   async function rankKnown(){
     if(!externalAvailable||ranking||known.length<2)return;
     setRanking(true);setRankingError("");
     const revision=++requestRevision.current,requested=context;
     try{
-      const response=await api("advisor/"+student+"/plan-priority",toRankInput(known));
+      const top=known.slice(0,5);
+      const response=await api("advisor/"+student+"/plan-priority",toRankInput(top));
       if(revision!==requestRevision.current)return;
       if(!draftContextMatches(requested,currentContext.current)){setLateNotice(true);return;}
       if(response?.source!=="model"||response?.status!=="review-required")throw Error("پاسخ مدل معتبر نیست.");
-      makeDraft(reorderCandidates(known,response.order),"ranked");
+      makeDraft([...reorderCandidates(top,response.order),...known.slice(5)],"ranked");
     }catch{if(revision===requestRevision.current)setRankingError("اولویت‌بندی بیرونی آماده نشد؛ پیشنهادهای محلی در دسترس‌اند.");}
     finally{setRanking(false);}
   }
-  function createEstimated(){
+  function createEstimated(includeKnown=false){
     if(!selectedEstimates.length||selectedEstimates.length>5)return;
     if(selectedEstimates.some(({e})=>!/^\d+$/.test(e.minutes.trim())||!/^\d+$/.test(e.tests.trim())||+e.minutes<1||+e.minutes>360||+e.tests<0||+e.tests>500)){setRankingError("برای فعالیت‌های انتخاب‌شده مدت و تعداد تست را مشخص کن؛ صفر تست مجاز است.");return;}
-    makeDraft(selectedEstimates.map(({x,i,e})=>({id:"estimated:"+i,subject:x.subject,topic:x.topic,kind:"coach",source:x.source||"بررسی مشاور",reason:x.reason+" حجم با تأیید مشاور تعیین شد.",date:"",priority:5,task:{subject:x.subject.slice(0,120),topic:x.topic.slice(0,300),minutes:+e.minutes,tests:+e.tests}})),"personal");
+    const manual:PersonalEvidence[]=selectedEstimates.map(({x,i,e})=>({id:"estimated:"+i,subject:x.subject,topic:x.topic,kind:"coach",source:x.source||"بررسی مشاور",reason:x.reason+" حجم با تأیید مشاور تعیین شد.",date:"",priority:5,task:{subject:x.subject.slice(0,120),topic:x.topic.slice(0,300),minutes:+e.minutes,tests:+e.tests}}));
+    makeDraft(includeKnown?[...manual,...known]:manual,"personal");
   }
-  const comparison=candidate?compareCopilotDays(p,candidate,capacity,weekly):undefined;
+  const comparison=candidate?compareScopedPlan(p,candidate,capacity,weekly):undefined;
   return (
     <section className="planAssistant" aria-label="دستیار برنامه‌ساز">
       <div className="assistantInput" hidden={reviewing}>
@@ -133,6 +144,9 @@ export function Assistant({
           <StarsIcon aria-hidden="true" />
           <div><h3>دستیار برنامهٔ شخصی</h3><span>موتور محلی · بدون ارسال داده</span></div>
         </div>
+        <ScopeChooser p={p} scope={scope} fromDay={prior.fromDay} onChange={setScope}/>
+        <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity}/>
+        {!freeSlots&&<p role="status" className="assistantNotice">در محدوده انتخابی پارت خالی وجود ندارد؛ روز یا پارت دیگری را انتخاب کن.</p>}
         <div className="assistantPersonal">
           <div className="assistantStudent"><strong>{profile.name}</strong><small>{[profile.grade,profile.level].filter(Boolean).join(" · ")}</small></div>
           <div className="assistantCapacity"><span>ظرفیت ثبت‌شده</span><strong>{capacity>0?fa(capacity)+" دقیقه در روز":"روزانه: نامشخص"}{weekly>0?" · "+fa(weekly)+" ساعت در هفته":""}</strong></div>
@@ -144,12 +158,12 @@ export function Assistant({
             {!!evidence.reported&&(evidence.unreported>0||evidence.covered!==7)&&<small className="assistantHistoryNote">پوشش ناقص؛ بدون مقایسهٔ زمان</small>}
             {exams===undefined?<p role="status">در حال بررسی آزمون اخیر…</p>:exams===null?<p className="assistantHistoryNote">آزمون در دسترس نبود؛ پیشنهاد بر اساس گزارش مطالعه است.</p>:evidence.examMatches>0?<p className="assistantHistoryNote">{fa(evidence.examMatches)} مبحث مرتبط با آزمون اخیر</p>:null}
             {evidence.unreported>0&&<small className="assistantHistoryNote">بی‌گزارش به معنی انجام‌نشده نیست.</small>}
-            {known.length>0?<><div className="assistantStrategy"><label htmlFor="assistantPriority">تمرکز پیش‌نویس</label><select id="assistantPriority" value={priorityMode} onChange={e=>setPriorityMode(e.target.value as "evidence"|"catchup"|"exam")}><option value="evidence">اولویت شواهد</option><option value="catchup">جبران ناتمام‌ها</option><option value="exam">مباحث آزمون</option></select></div><div className="assistantStrategy"><label htmlFor="assistantStrategy">شیوهٔ توزیع</label><select id="assistantStrategy" value={strategy} onChange={e=>setStrategy(e.target.value as "balanced"|"early")}><option value="balanced">متعادل بین روزها</option><option value="early">اولین زمان آزاد</option></select></div><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined||ranking} onClick={()=>makeDraft(known,"personal")}>ساخت {fa(known.length)} پیشنهاد شخصی</button></>:<p className="assistantNotice">فعالیت دارای گزارش معتبر و حجم مشخص پیدا نشد. موارد تکمیلی یا افزودن دستی در دسترس‌اند.</p>}
+            {known.length>0?<><div className="assistantStrategy"><label htmlFor="assistantPriority">تمرکز پیش‌نویس</label><select id="assistantPriority" value={priorityMode} onChange={e=>setPriorityMode(e.target.value as "evidence"|"catchup"|"exam")}><option value="evidence">اولویت شواهد</option><option value="catchup">جبران ناتمام‌ها</option><option value="exam">مباحث آزمون</option></select></div><div className="assistantStrategy"><label htmlFor="assistantStrategy">شیوهٔ توزیع</label><select id="assistantStrategy" value={strategy} onChange={e=>setStrategy(e.target.value as "balanced"|"early")}><option value="balanced">متعادل بین روزها</option><option value="early">اولین زمان آزاد</option></select></div><button type="button" className="primary assistantBuildPersonal" disabled={exams===undefined||ranking||!freeSlots} onClick={()=>makeDraft(known,"personal")}>ساخت {fa(scope.kind==="part"?1:known.length)} پیشنهاد شخصی</button></>:<p className="assistantNotice">فعالیت دارای گزارش معتبر و حجم مشخص پیدا نشد. موارد تکمیلی یا افزودن دستی در دسترس‌اند.</p>}
             {evidence.missing.length>0&&<details className="assistantMissing"><summary>نیاز به تصمیم مشاور ({fa(evidence.missing.length)})</summary>{evidence.missing.map((x,i)=>{
               const e=estimates[i]||{selected:false,minutes:"",tests:""};
               const update=(v:Partial<typeof e>)=>setEstimates(old=>({...old,[i]:{...e,...v}}));
-              return <div key={i}><strong>{x.subject} · {x.topic}</strong><small>{x.reason}</small>{x.actionable&&<><label className="assistantEstimateChoice"><input type="checkbox" checked={e.selected} disabled={exams===undefined||(!e.selected&&selectedEstimates.length>=5)} onChange={v=>update({selected:v.target.checked})}/><span>تعیین حجم و افزودن به پیشنهاد</span></label>{e.selected&&<div className="assistantNumbers assistantTask"><label>مدت (دقیقه)<input type="number" min={1} max={360} aria-label={"مدت مورد تکمیلی "+fa(i+1)} value={e.minutes} placeholder="تعیین کن" onChange={v=>update({minutes:v.target.value})}/></label><label>تعداد تست<input type="number" min={0} max={500} aria-label={"تست مورد تکمیلی "+fa(i+1)} value={e.tests} placeholder="تعیین کن" onChange={v=>update({tests:v.target.value})}/></label></div>}</>}</div>;
-              })}{selectedEstimates.length>0&&<button type="button" className="primary" onClick={createEstimated}>ساخت پیش‌نویس {fa(selectedEstimates.length)} مورد تکمیلی</button>}</details>}
+              return <div key={i}><strong>{x.subject} · {x.topic}</strong><small>{x.reason}</small>{x.actionable&&<><label className="assistantEstimateChoice"><input type="checkbox" checked={e.selected} disabled={exams===undefined||(!e.selected&&selectedEstimates.length>=(scope.kind==="part"?1:5))} onChange={v=>update({selected:v.target.checked})}/><span>تعیین حجم و افزودن به پیشنهاد</span></label>{e.selected&&<div className="assistantNumbers assistantTask"><label>مدت (دقیقه)<input type="number" min={1} max={360} aria-label={"مدت مورد تکمیلی "+fa(i+1)} value={e.minutes} placeholder="تعیین کن" onChange={v=>update({minutes:v.target.value})}/></label><label>تعداد تست<input type="number" min={0} max={500} aria-label={"تست مورد تکمیلی "+fa(i+1)} value={e.tests} placeholder="تعیین کن" onChange={v=>update({tests:v.target.value})}/></label></div>}</>}</div>;
+              })}{selectedEstimates.length>0&&<div className="assistantEstimateActions"><button type="button" className="primary" disabled={!freeSlots} onClick={()=>createEstimated()}>ساخت پیش‌نویس {fa(selectedEstimates.length)} مورد تکمیلی</button>{scope.kind!=="part"&&known.length>0&&<button type="button" disabled={!freeSlots} onClick={()=>createEstimated(true)}>ترکیب با پیشنهادهای مستند</button>}</div>}</details>}
             {prior.fromDay>=p.weeksCount*7&&<p role="status" className="assistantNotice">این برنامه در گذشته است؛ برای جایگذاری شخصی هفتهٔ جدید را انتخاب کن.</p>}
             {!p.parts.length&&<p className="assistantNotice">ابتدا پارت‌بندی برنامه را مشخص کن؛ هیچ زمان پیش‌فرضی ساخته نمی‌شود.</p>}
           </>}
@@ -162,8 +176,7 @@ export function Assistant({
             subject: v["subject"+i], topic: v["topic"+i],
             minutes: Number(v["minutes"+i]), tests: Number(v["tests"+i]),
           }));
-          const draft = localPlanBatch(p, tasks, capacity,weekly);
-          setDraftContext(context); set(draft.items); pick(draft.items.map((_,i)=>i)); setUnplaced(draft.unplaced);
+          placeDraft(tasks,"local");
         }}>
           {Array.from({ length: taskCount }, (_, i) => <fieldset key={i} className="assistantTask">
             <legend>فعالیت {fa(i+1)}</legend>
@@ -182,8 +195,8 @@ export function Assistant({
         </details>
         {!externalAvailable ? <small className="assistantExternalStatus" role="status">مدل بیرونی برای این پرونده فعال نیست.{planningConsentRequired&&" رضایت تازه برای استفاده از سابقه لازم است."}</small> : <details className="assistantExternal">
           <summary>اولویت‌بندی با مدل بیرونی</summary>
-          <p>در صورت رضایت و دسترسی معتبر، فقط شناسه‌های موقت و آمار عددی پیشنهادها ارسال می‌شود. هیچ نام، درس، مبحث یا یادداشت به مدل نمی‌رود. مدل حجم و فعالیت جدید تعیین نمی‌کند.</p>
-          <button type="button" disabled={ranking||known.length<2||history===undefined||exams===undefined} onClick={()=>void rankKnown()}>{ranking?"در حال بررسی اولویت‌ها…":"اولویت‌بندی همین پیشنهادها"}</button>
+          <p>در صورت رضایت و دسترسی معتبر، فقط شناسه‌های موقت و آمار عددی پیشنهادها ارسال می‌شود. هیچ نام، درس، مبحث یا یادداشت به مدل نمی‌رود. مدل حداکثر پنج پیشنهاد اول را اولویت‌بندی می‌کند؛ حجم و فعالیت جدید تعیین نمی‌کند.</p>
+          <button type="button" disabled={ranking||known.length<2||history===undefined||exams===undefined||!freeSlots} onClick={()=>void rankKnown()}>{ranking?"در حال بررسی اولویت‌ها…":"اولویت‌بندی همین پیشنهادها"}</button>
         </details>}
         {rankingError&&<p role="alert" className="assistantNotice">{rankingError}</p>}
       </div>
@@ -195,6 +208,8 @@ export function Assistant({
             <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"اولویت مدل بیرونی · جایگذاری محلی"} · قبل از انتشار</span></div>
           </div>
           {!stale && <>
+            <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} preview={candidate}/>
+            {remaining>0&&<small className="assistantHistoryNote">{fa(remaining)} پیشنهاد دیگر در این محدوده بررسی نشد.</small>}
             <div className="assistantReviewStats">
               <div><span>انتخاب‌شده</span><strong>{fa(chosen.length)} از {fa(items.length)}</strong></div>
               <div><span>زمان مطالعه</span><strong>{fa(total(p))}{candidate ? " ← "+fa(total(candidate)) : ""} <small>دقیقه</small></strong></div>
@@ -213,7 +228,7 @@ export function Assistant({
             {source!=="local"&&items.length>0&&<details className="assistantAdjust"><summary>ویرایش زمان و تعداد تست پیشنهادها</summary>{items.map((t,i)=>t.op==="add"&&<fieldset className="assistantTask" key={i}><legend>{t.subject} · {t.topic}</legend><div className="assistantNumbers"><label>مدت (دقیقه)<input aria-label={"مدت پیشنهاد "+fa(i+1)} type="number" min={1} max={360} value={t.duration} onChange={e=>set(items.map((x,j)=>i===j?{...t,duration:Number(e.target.value)}:x))}/></label><label>تعداد تست<input aria-label={"تست پیشنهاد "+fa(i+1)} type="number" min={0} max={500} value={t.tests} onChange={e=>set(items.map((x,j)=>i===j?{...t,tests:Number(e.target.value)}:x))}/></label></div></fieldset>)}</details>}
             {!!unplaced.length && <section className="assistantNotice" role="status">
               <strong>در ظرفیت موجود جا نشد ({fa(unplaced.length)})</strong>
-              <ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}{t.reason ? " — "+t.reason:""}</li>)}</ul>
+              <details><summary>جزئیات فعالیت‌های جایگذاری‌نشده</summary><ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}{t.reason ? " — "+t.reason:""}</li>)}</ul></details>
             </section>}
             {error && <p role="alert" className="assistantNotice">{error}</p>}
             {source!=="local"&&chosen.length>0&&<button type="button" onClick={()=>makeDraft(items.flatMap((t,i)=>chosen.includes(i)&&t.op==="add"&&personalEvidence[i]?[{...personalEvidence[i],task:{subject:t.subject,topic:t.topic,minutes:t.duration,tests:t.tests}}]:[]),"personal")}>بازچینی فعالیت‌های انتخاب‌شده</button>}

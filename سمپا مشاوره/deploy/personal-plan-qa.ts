@@ -85,6 +85,7 @@ try{
     await nav.click();const planner=page.locator(".planStudio");await planner.waitFor();
     await planner.getByRole("button",{name:"ابزارها",exact:true}).click();
     const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
+      const targetWeek=drawer.getByRole("combobox",{name:"هفته هدف"});await targetWeek.waitFor();if(await targetWeek.locator("option").count()>1)await targetWeek.selectOption({index:1});
     await drawer.locator(".assistantEvidenceMetrics").waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     assert.match(await drawer.locator(".assistantExternalStatus").innerText(),/مدل بیرونی برای این پرونده فعال نیست/);

@@ -151,6 +151,7 @@ try{
       await planner.getByRole("button",{name:"ابزارها",exact:true}).click();
       const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
       await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
+      const targetWeek=drawer.getByRole("combobox",{name:"هفته هدف"});await targetWeek.waitFor();if(await targetWeek.locator("option").count()>1)await targetWeek.selectOption({index:1});
       const manual=drawer.locator(".assistantManual");if(await manual.count()&&!(await manual.evaluate((e:HTMLDetailsElement)=>e.open)))await manual.locator(":scope > summary").click();
       await drawer.locator('input[name="subject0"]').waitFor();
       assert.match(await drawer.locator(".assistantHeader").innerText(),/محلی/);

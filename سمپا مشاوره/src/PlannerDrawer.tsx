@@ -302,7 +302,6 @@ const groups = [
   {
     heading: "برنامه‌ریزی",
     rows: [
-      ["دستیار برنامه‌ساز", "پیشنهاد و بازبینی برنامه", StarsIcon, "parts"],
       ["قالب‌ها", "ذخیره یا استفاده از برنامه‌های آماده", LayersIcon],
       [
         "انتخاب پارت‌بندی",
@@ -323,6 +322,7 @@ const groups = [
         ClockCircleIcon,
         "parts",
       ],
+      ["دستیار برنامه‌ساز", "پیشنهاد و بازبینی برنامه", StarsIcon, "parts"],
       [
         "ویرایش گروهی",
         "تغییر چند پارت یا جست‌وجو و جایگزینی",
@@ -362,8 +362,6 @@ const groups = [
     ],
   },
 ] as const;
-// Keep full descriptions searchable and accessible; show extra wording only when the label alone is ambiguous.
-const toolCaptions: Record<string,string> = {"دستیار برنامه‌ساز":"پیشنهاد و بازبینی","توزیع مطالعه":"هدف حجمی تا آزمون","مرورهای مرتبط":"زمان‌بندی مرور","مدیریت داده‌ها":"JSON و پاک‌کردن برنامه","کنترل برنامه":"تداخل و ظرفیت"};
 const drawerIcons: Record<string, typeof WidgetIcon> = {
   ...Object.fromEntries(
     groups.flatMap((group) => group.rows.map(([name, , Icon]) => [name, Icon])),
@@ -515,7 +513,7 @@ export function ToolIndex({
       {matches.map(
         ({ heading, rows }) =>
           rows.length > 0 && (
-            <div className="toolGroup toolGroupCompact" key={heading}>
+            <div className="toolGroup" key={heading}>
               <h3>{heading}</h3>
               {rows.map(([title, hint, Icon, kind]) => {
                 const needsParts = kind === "parts" && !parts;
@@ -524,9 +522,6 @@ export function ToolIndex({
                   <button
                     key={title}
                     data-tool={title}
-                    aria-label={title}
-                    aria-description={disabled?"روز انتخاب‌شده تعطیل است":needsParts?"ابتدا پارت‌بندی را فعال کن":hint}
-                    title={disabled?"روز انتخاب‌شده تعطیل است":needsParts?"ابتدا پارت‌بندی را فعال کن":hint}
                     disabled={disabled}
                     onClick={() =>
                       choose(needsParts ? "انتخاب پارت‌بندی" : title)
@@ -535,9 +530,13 @@ export function ToolIndex({
                     <Icon aria-hidden="true" />
                     <span>
                       <strong>{title}</strong>
-                      {(disabled||needsParts||toolCaptions[title])&&<small>
-                        {disabled ? "روز انتخاب‌شده تعطیل است" : needsParts ? "ابتدا پارت‌بندی را فعال کن" : toolCaptions[title]}
-                      </small>}
+                      <small>
+                        {disabled
+                          ? "روز انتخاب‌شده تعطیل است"
+                          : needsParts
+                            ? "ابتدا پارت‌بندی را فعال کن"
+                            : hint}
+                      </small>
                     </span>
                     <AltArrowLeftIcon aria-hidden="true" />
                   </button>

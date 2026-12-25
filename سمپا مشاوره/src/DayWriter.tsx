@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plan, limit, conflicts, times, when } from "../plan";
 import { quick } from "../quick";
 import { fa, Form } from "./ui";
+import "./plannerToolInteriors.css";
 export function DayWriter({
   p,
   day,
@@ -16,14 +17,17 @@ export function DayWriter({
   apply: (p: Plan) => void;
 }) {
   const [next, set] = useState<Plan>();
+  const [lines, setLines] = useState("");
   const empty = Array.from({ length: limit(p, day) }, (_, j) => j).filter(
     (j) => !p.cells[day + "_" + j] && !conflicts(p, day, j),
   );
+  const lineCount = lines.split("\n").filter(t => t.trim()).length;
+  const blocked = p.blocked.includes(day);
   return (
-    <>
-      <p>
-        {when(p.startDate, day).caption} · {fa(empty.length)} خانه آزاد
-      </p>
+    <section className="ptool dayWriterTool">
+      <div className="ptoolContext"><div><small>روز انتخابی</small><b>{when(p.startDate, day).caption}</b></div><div><small>خانه‌های آزاد</small><b>{fa(empty.length)} پارت</b></div></div>
+      {blocked || !empty.length ? <p className="ptoolWarning" role="status">{blocked ? "روز تعطیل است." : "برای این روز خانهٔ آزاد وجود ندارد."}</p> : <>
+      <div className="ptoolSlots" aria-label="پارت‌های آزاد">{empty.map(i => <span key={i}>پارت {fa(i + 1)}</span>)}</div>
       <Form
         label="بررسی سطرها"
         save={async (v) => {
@@ -52,51 +56,38 @@ export function DayWriter({
         }}
       >
         <label>
-          هر سطر یک پارت، به ترتیب اولین خانه‌های آزاد
+          هر سطر یک پارت
           <textarea
             required
             rows={7}
             maxLength={4200}
             name="lines"
-            onChange={() => set(undefined)}
+            value={lines}
+            onChange={e => { setLines(e.target.value); set(undefined); }}
             placeholder={
               "زیست دوازدهم فصل ۲ تست ۱ تا ۲۰ ۴۵ دقیقه\nشیمی مرور فصل ۱ ۳۰ دقیقه"
             }
           />
         </label>
+        <small className={lineCount > empty.length ? "ptoolWarning" : "ptoolHint"}>{fa(lineCount)} سطر از {fa(empty.length)} خانهٔ آزاد</small>
       </Form>
       {next && (
-        <>
-          <div>
-            {empty.map((i) => {
+        <section className="ptoolPreview" aria-label="پیش‌نمایش پارت‌های روز">
+          <div className="ptoolHead"><h3>پیش‌نمایش پارت‌ها</h3><small>{fa(empty.filter(i => next.cells[day + "_" + i]).length)} پارت</small></div>
+          <div className="ptoolRows">
+            {empty.map(i => {
               const c = next.cells[day + "_" + i];
-              return (
-                c && (
-                  <div key={i} className="flowLine">
-                    <bdi>{times(next, day)[i].range}</bdi>
-                    <span>
-                      {[
-                        c.subject,
-                        c.grade,
-                        c.chapter,
-                        c.topic,
-                        c.source,
-                        c.pages,
-                        c.testsRange,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </div>
-                )
-              );
+              return c && <div key={i} className="ptoolRow">
+                <span className="ptoolIndex">{fa(i + 1)}</span>
+                <div><b>{[c.subject,c.grade,c.chapter,c.topic].filter(Boolean).join(" · ")}</b><small>{[c.source,c.pages,c.testsRange].filter(Boolean).join(" · ")}</small></div>
+                <bdi className="ptoolRowMeta">{times(next, day)[i].range}</bdi>
+              </div>;
             })}
           </div>
-          <button className="primary" onClick={() => apply(next)}>
-            ثبت یک‌جای پارت‌ها
-          </button>
-        </>
+          <button className="primary" type="button" onClick={() => apply(next)}>ثبت یک‌جای پارت‌ها</button>
+        </section>
       )}
-    </>
+      </>}
+    </section>
   );
 }

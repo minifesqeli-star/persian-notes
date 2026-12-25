@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plan, when, cell } from "../plan";
 import { overview, studySequence, interpret, convert } from "../coaching";
 import { fa, Form } from "./ui";
+import "./plannerToolInteriors.css";
 
 export function LoadChart({
   p,
@@ -17,11 +18,9 @@ export function LoadChart({
   const { days, shares, minutes, tests, unknown } = overview(p, day, target);
   const peak = Math.max(1, ...days.map((d) => d.minutes));
   return (
-    <div className="loadChart">
-      <h4>برنامهٔ این هفته</h4>
-      <p>
-        <b>{fa(minutes)} دقیقه</b> · {fa(tests)} تست
-      </p>
+    <div className="ptool loadChart plannerLoadTool">
+      <div className="ptoolHead"><h3>برنامهٔ این هفته</h3></div>
+      <div className="ptoolContext"><div><small>زمان مشخص‌شده</small><b>{fa(minutes)} دقیقه</b></div><div><small>تعداد تست</small><b>{fa(tests)} تست</b></div></div>
       <div className="loadDays">
         {days.map((d) => {
           const excess = d.capacity > 0 && d.minutes > d.capacity;
@@ -89,21 +88,19 @@ export function ExamAction({
     error = (e as Error).message;
   }
   return (
-    <details className="examTask">
+    <details className="ptool examTask plannerExamAction">
       <summary>{topic}</summary>
-      <button onClick={() => apply([{ day, text: "مرور " + topic }])}>
+      <button className="ptoolSecondary" type="button" onClick={() => apply([{ day, text: "مرور " + topic }])}>
         ＋ مرور در روز انتخابی
       </button>
       {error ? (
-        <p>{error}</p>
+        <p className="ptoolWarning" role="alert">{error}</p>
       ) : (
         <>
-          {sequence.map((t) => (
-            <p key={t.day}>
-              {t.text.split(" ")[0]} · {when(p.startDate, t.day).caption}
-            </p>
-          ))}
-          <button onClick={() => apply(sequence)}>＋ ثبت هر سه هدف</button>
+          <div className="ptoolRows">{sequence.map((t) => (
+            <div className="ptoolRow" key={t.day}><div><b>{t.text.split(" ")[0]}</b><small>{when(p.startDate, t.day).caption}</small></div></div>
+          ))}</div>
+          <button className="primary" type="button" onClick={() => apply(sequence)}>＋ ثبت هر سه هدف</button>
         </>
       )}
     </details>
@@ -131,9 +128,11 @@ export function GoalPart({
   const [error, setError] = useState("");
   if (!parsed)
     return (
-      <p>بازهٔ تست و زمان را بررسی کن. حداکثر مدت هر پارت ۳۶۰ دقیقه است.</p>
+      <p className="ptool ptoolWarning" role="alert">بازهٔ تست و زمان را بررسی کن. حداکثر مدت هر پارت ۳۶۰ دقیقه است.</p>
     );
   return (
+    <section className="ptool goalPartTool">
+    <div className="ptoolContext"><div><small>روز مقصد</small><b>{when(p.startDate, d).caption}</b></div><div><small>مدت پیشنهادی</small><b>{fa(Number(parsed.duration || 60))} دقیقه</b></div></div>
     <Form
       label="تأیید تبدیل به پارت"
       save={async (v) => {
@@ -159,11 +158,8 @@ export function GoalPart({
         }
       }}
     >
-      <p>
-        این هدف به اولین پارت آزاد {when(p.startDate, d).caption} منتقل می‌شود.{" "}
-        {!p.parts.length && "پارت‌بندی با یک پارت فعال می‌شود."}
-      </p>
-      <div className="convertFields">
+      <small className="ptoolHint">اولین پارت آزاد · {text}{!p.parts.length && " · پارت‌بندی فعال می‌شود."}</small>
+      <div className="ptoolFields convertFields">
         {(
           [
             ["subject", "درس"],
@@ -183,6 +179,7 @@ export function GoalPart({
               required={k === "subject" || k === "duration"}
               defaultValue={parsed[k] || (k === "duration" ? 60 : "")}
               type={k === "duration" || k === "testCount" ? "number" : "text"}
+              placeholder={label}
               min={k === "duration" ? 1 : 0}
               max={k === "duration" ? 360 : undefined}
             />
@@ -194,7 +191,8 @@ export function GoalPart({
           بازهٔ تست {parsed.testsRange} · با تغییر تعداد، بازه پاک می‌شود.
         </small>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="ptoolWarning" role="alert">{error}</p>}
     </Form>
+    </section>
   );
 }

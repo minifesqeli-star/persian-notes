@@ -58,17 +58,6 @@
   grid-template-areas:"subject time";
 }
 .desk .planStudio .studioGrid.daily .sheet:not(.preview) .planCellAction:not(:has(.addPart)) :is(.planCellTopic,.planCellResources,.planCellFacts) {grid-area:auto / 1 / auto / -1;}
-.planDrawer .toolGroupCompact h3 {margin:7px 5px 3px;}
-.planDrawer .toolGroupCompact + .toolGroupCompact {margin-block-start:7px;}
-body .planDrawer .toolGroupCompact button[data-tool] {
-  grid-template-columns:30px minmax(0,1fr) 17px;gap:9px;min-height:44px;padding:5px 6px;
-  border-radius:9px;line-height:1.5;
-}
-.planDrawer .toolGroupCompact button[data-tool] > svg:first-child {
-  width:30px;height:30px;padding:6px;background:transparent;border-radius:0;
-}
-.planDrawer .toolGroupCompact button[data-tool] small {margin-top:1px;font-size:.75rem;line-height:1.45;}
-.planDrawer .toolGroupCompact button[data-tool][aria-label="دستیار برنامه‌ساز"] > svg:first-child {background:var(--soft);border-radius:9px;}
 .plannerShortcutLegend {display:flex;flex-wrap:wrap;gap:7px 13px;color:var(--muted);font-size:.79rem;}
 .plannerShortcutLegend > span {display:flex;align-items:center;gap:4px;}
 .plannerShortcutLegend kbd {font:600 .72rem/1.4 monospace;padding:3px 5px;border:1px solid var(--line);border-radius:5px;color:var(--ink);}
