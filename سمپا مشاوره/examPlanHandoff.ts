@@ -5,7 +5,7 @@ import { serial,today,type Plan } from "./plan";
 import type { Suggestion } from "./suggestions";
 
 export type ExamPlanAction=ExamModelItem&{subject:string;topic:string;wrong:number;blank:number;total:number;sampleSmall:boolean;wrongNumbers:number[];blankNumbers:number[];note:string};
-export type ExamPlanHandoff={student:string;resultId:string;signature:string;title:string;actions:ExamPlanAction[]};
+export type ExamPlanHandoff={student:string;resultId:string;signature:string;title:string;date:string;source:string;actions:ExamPlanAction[]};
 export type ExamPlanEffort={minutes:string;tests:string;selected:boolean};
 export function createExamPlanHandoff(student:string,result:Result,workspace:ExamWorkspace,items:(ExamModelItem&{note:string})[]):ExamPlanHandoff{
  if(!student||!items.length||items.length>5)throw Error("پیشنهاد انتخاب‌شده معتبر نیست.");
@@ -18,7 +18,8 @@ export function createExamPlanHandoff(student:string,result:Result,workspace:Exa
    seen.add(item.evidenceId);
    return {evidenceId:item.evidenceId,action:item.action,subject:t.subject,topic:t.topic,wrong:t.wrong,blank:t.blank,total:t.total,sampleSmall:t.sampleSmall,wrongNumbers:t.wrongNumbers,blankNumbers:t.blankNumbers,note:item.note.trim().slice(0,300)};
  });
- return {student,resultId:result._id,signature:workspace.signature,title:result.title,actions};
+ const date=result.examDate&&/^\d{4}-\d{2}-\d{2}$/.test(result.examDate)?result.examDate:typeof result.at==="string"&&Number.isFinite(Date.parse(result.at))?new Date(result.at).toISOString().slice(0,10):"";
+ return {student,resultId:result._id,signature:workspace.signature,title:result.title,date,source:result.source||"منبع نامشخص",actions};
 }
 export function verifyExamPlanHandoff(handoff:ExamPlanHandoff,student:string,results:Result[]){
  if(handoff.student!==student)return false;
@@ -46,7 +47,7 @@ export function previewExamPlan(p:Plan,handoff:ExamPlanHandoff,student:string,ef
    if(!suggestion){unplaced.push({action:a,reason:"پارت آزاد با ظرفیت و زمان کافی پیدا نشد."});continue;}
    plan=validateLocalPlanSuggestion(plan,suggestion,capacity);
    if(suggestion.op==="add"){
-     const evidence="کارنامه: "+handoff.title+" · "+a.wrong+" غلط، "+a.blank+" نزده از "+a.total+" سؤال"+(a.sampleSmall?" · نمونه کم":"")+".";
+     const evidence="کارنامه: "+handoff.title+" · "+handoff.source+(handoff.date?" · "+handoff.date:"")+" · شناسه "+handoff.resultId+" · "+a.wrong+" غلط، "+a.blank+" نزده از "+a.total+" سؤال"+(a.sampleSmall?" · نمونه کم":"")+".";
      plan.cells[suggestion.key].instruction=(evidence+" "+reviewActionLabel[a.action]+(a.note?" یادداشت مشاور: "+a.note:"")).slice(0,500);
    }
    items.push({action:a,suggestion});
