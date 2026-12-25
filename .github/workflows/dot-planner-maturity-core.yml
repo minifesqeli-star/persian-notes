@@ -1,0 +1,67 @@
+name: Isolated planner core maturity QA
+on:
+  push:
+    branches: [dot/qa-planner-maturity-core]
+permissions:
+  contents: read
+jobs:
+  planner-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 82adaab25e68317889868c43fa198b6e7f4885c1
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install candidate shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build candidate and check planner unit behavior
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --import tsx --test test/localPlanSuggestion.test.ts
+      - name: Install exact baseline shared dependencies
+        working-directory: baseline
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact baseline
+        working-directory: baseline/سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install isolated browser runner
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual individual tool interior before and after
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-core-maturity-qa.ts dist "../baseline/سمپا مشاوره/dist"
+      - name: Calendar regression after settings UI changes
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/calendar-week-ux-qa.ts dist
+      - name: Upload actual screenshots and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-maturity-before-after
+          path: |
+            سمپا مشاوره/build/planner-maturity-qa/
+          if-no-files-found: warn
