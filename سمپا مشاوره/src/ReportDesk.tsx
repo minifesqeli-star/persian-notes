@@ -8,6 +8,7 @@ import {
   AltArrowLeftIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./studyHome.css";
+import "./studyTrend.css";
 import { Context } from "./types";
 import { fa } from "./ui";
 import { tasksFor, when, today, serial, saturday } from "../plan";
