@@ -1,7 +1,8 @@
 import {build} from "esbuild";
 import express from "express";
-import {mkdir,stat,writeFile} from "node:fs/promises";
-import {resolve} from "node:path";
+import {mkdir,stat,writeFile,readFile} from "node:fs/promises";
+import {resolve,basename} from "node:path";
+import {pathToFileURL} from "node:url";
 import {once} from "node:events";
 import assert from "node:assert/strict";
 if(process.env.NODE_ENV!=="test")throw Error("SYNTHETIC_SCM_PREVIEW_ONLY");
@@ -11,6 +12,19 @@ await build({entryPoints:["preview/scm-activity-pilot-entry.tsx"],bundle:true,fo
  entryNames:"scm-activity-pilot",external:["/fonts/*"],loader:{".woff2":"file",".ttf":"file",".png":"file",".svg":"file"},define:{"process.env.NODE_ENV":'"production"'}});
 assert((await stat(resolve(assets,"scm-activity-pilot.css"))).size>1000);
 await writeFile(resolve(output,"index.html"),'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تخصیص SCM نمونه</title><link rel="stylesheet" href="/preview-assets/scm-activity-pilot.css"><div id="root"></div><script type="module" src="/preview-assets/scm-activity-pilot.js"></script></html>');
+// Portable private simulator: all fonts and brand art are embedded, CSP
+// disables connections and excludes all external assets (no live service).
+let css=await readFile(resolve(assets,"scm-activity-pilot.css"),"utf8");
+const urls=[...new Set([...css.matchAll(/url\(([^)]+)\)/g)].map(v=>v[1]))];
+for(const token of urls){
+ const url=token.replace(/^["']|["']$/g,"");
+ const path=url.startsWith("/fonts/")?resolve("public",url.slice(1)):resolve(assets,basename(url));
+ const bytes=await readFile(path);const mime=url.endsWith(".ttf")?"font/ttf":"font/woff2";
+ css=css.replaceAll("url("+token+")","url(data:"+mime+";base64,"+bytes.toString("base64")+")");
+}
+const mark="data:image/svg+xml;base64,"+(await readFile(resolve("public/mark.svg"))).toString("base64");
+const js=(await readFile(resolve(assets,"scm-activity-pilot.js"),"utf8")).replaceAll("/mark.svg",mark).replaceAll("</script","<\\/script");
+await writeFile(resolve(output,"Sampa-SCM-Offline-Simulator.html"),'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; font-src data:; img-src data:; connect-src \'none\';"><title>شبیه‌ساز آفلاین SCM</title><style>'+css+'</style><div id="root"></div><script type="module">'+js+'</script></html>');
 if(process.argv.includes("--compile-only")){console.log("Synthetic SCM allocation preview compiled only.");process.exit(0);}
 const app=express();app.disable("x-powered-by");
 app.get("/",(_req,res)=>res.sendFile(resolve(output,"index.html")));
@@ -57,5 +71,18 @@ try{
   }catch(error){observations.push({device:d.name,passed:false,errors,visible:(await page.locator("body").innerText().catch(()=>"" )).slice(0,1000)});await page.screenshot({path:resolve(output,d.name+"-failure.png"),fullPage:true,animations:"disabled"}).catch(()=>{});throw error;}
   finally{await ctx.close();}
  }
+ // Confirm the exact portable file works with no HTTP traffic.
+ const local=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ const offline=await local.newPage();const offlineErrors:string[]=[];
+ offline.on("pageerror",error=>offlineErrors.push(error.message));
+ await local.route("**/*",route=>["http:","https:"].includes(new URL(route.request().url()).protocol)?route.abort():route.continue());
+ await offline.goto(pathToFileURL(resolve(output,"Sampa-SCM-Offline-Simulator.html")).href,{waitUntil:"load"});
+ await offline.getByText("شبیه‌ساز تخصیص SCM بر اساس فعالیت",{exact:true}).waitFor();
+ await offline.getByLabel("سهمیه حداکثر تخصیص (SCM)").fill("3");
+ await offline.getByLabel("نرخ صریح نمونه SCM برای هر واحد").fill("1");
+ await offline.getByRole("button",{name:"شبیه‌سازی تخصیص"}).click();
+ await offline.getByText("9999 SCM",{exact:true}).waitFor();
+ assert.deepEqual(offlineErrors,[]);await local.close();
+ observations.push({device:"portable-file",passed:true,offlineNoHttp:true});
 }finally{await browser.close();await new Promise<void>(r=>server.close(()=>r()));await writeFile(resolve(output,"observations.json"),JSON.stringify({scope:"synthetic allocation UI only, no real vault, policy or price",observations},null,2));}
 console.log("SCM allocation pilot preview passed:",JSON.stringify(observations));
