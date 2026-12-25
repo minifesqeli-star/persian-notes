@@ -209,11 +209,10 @@ export function PlannerTop({
               onClick={() => run("ابزارها")}
             >
               <WidgetIcon />
-              {phone&&<span className="plannerToolLabel">ابزارها</span>}
             </button>
           </div>
         )}
-        {(
+        {(!phone || preview) && (
           <button
             data-tip={viewLabel}
             aria-label={viewLabel}

@@ -112,6 +112,7 @@ export function Roster({
       <div className="rosterHero studentCover">
         <div>
           <h2>دانش‌آموزان من</h2>
+          <small className="dayCaption"><CalendarDateIcon aria-hidden="true"/> {new Date().toLocaleDateString("fa-IR",{...zone,dateStyle:"full"})}</small>
           <button
             onClick={async () => {
               const link = location.origin + "/?coach=" + uid;
@@ -161,8 +162,9 @@ export function Roster({
               if (next >= 0) { event.preventDefault(); choose(next); categoryButtons.current[next]?.focus(); }
             }}
             aria-pressed={i === category}
+            aria-label={name}
           >
-            <span>{name}</span>
+            <span className="rosterTabFull">{name}</span><span className="rosterTabShort" aria-hidden="true">{["دوره فعال","بی‌برنامه","فعالیت باز","جلسه‌ها","سوابق"][i]}</span>
             <b>{fa(groups[i].length)}</b>
           </button>
         ))}

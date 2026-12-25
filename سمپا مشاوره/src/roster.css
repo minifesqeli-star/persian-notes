@@ -549,9 +549,6 @@
 }
 
 /* Coach roster only. Preserve the same brand cover and service-state model. */
-.desk .roster .rosterHero.studentCover { min-height:104px; padding:14px clamp(16px,3cqw,28px); }
-.desk .roster .rosterHero.studentCover > div { gap:3px; max-width:72%; }
-.desk .roster .rosterHero.studentCover img { width:clamp(92px,26cqw,145px); bottom:-9px; left:5%; }
 .desk .roster .rosterHero.studentCover button { margin-top:4px;min-height:44px;background:var(--lime);background-image:none;cursor:pointer; }
 .roster .rosterFilters { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .desk .roster .rosterFilters button {
@@ -591,9 +588,7 @@
   .desk .roster .rosterBar { gap:6px; }
 }
 @container roster (width<620px) {
-  .desk .roster .rosterHero.studentCover { min-height:98px; padding:12px 15px; }
-  .desk .roster .rosterHero.studentCover img { width:clamp(92px,28cqw,130px); left:2%; }
-  .desk .roster .rosterFilters button {
+    .desk .roster .rosterFilters button {
     flex-direction:column-reverse;min-height:60px;gap:1px;font-size:clamp(.72rem,3.1cqw,.84rem);
     white-space:normal;text-wrap:balance;
   }
@@ -603,19 +598,6 @@
   .desk .roster .rosterActions button { padding:6px 7px;gap:4px;font-size:.8rem; }
   .desk .roster .rosterActions button > span { display:inline; }
   .desk .roster .rosterActions .wideAction { display:none; }
-  .roster .pupil { grid-template-columns:minmax(0,1fr);padding-block-end:8px; }
-  .desk .roster .pupil button.profileLink {
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;row-gap:5px;
-    width:100%;padding:12px 0 0;justify-content:stretch;
-  }
-  .roster .pupil button.profileLink .pupilIdentity { grid-column:1/-1;grid-row:1; }
-  .roster .pupil button.profileLink .pupilStatus { grid-column:1;grid-row:2;display:block; }
-  .roster .pupilStatus small::before { content:none; }
-  .roster .pupil button.profileLink .pupilTime { grid-column:2;grid-row:2;display:block;margin:0;text-align:right; }
-  .roster .pupilTime:not([data-meeting]) small span { position:static;width:auto;height:auto;overflow:visible;clip-path:none; }
-  .desk .roster .pupil .pupilPlan { justify-self:end;min-height:44px;margin:2px 0 0;padding:6px 10px;gap:6px; }
-  .desk .roster .pupilPlan span { display:inline; }
-  .desk .roster .pupilPlan svg:last-child { display:block;width:14px; }
   .desk .roster .pupilArchive .profileLink { display:flex;gap:6px;flex-wrap:wrap;padding:12px 0; }
   .desk .roster .pupilArchive .pupilStatus { margin-inline-start:48px; }
 }
@@ -626,3 +608,18 @@
 }
 
 .roster .pupilIdentity small bdi {display:inline-block;white-space:nowrap;overflow-wrap:normal;}
+
+/* Preserve the original compact roster rows; keep the functional filter fix. */
+.roster .rosterTabShort {display:none;}
+@container roster (width<620px) {
+  .roster .rosterTabFull {display:none;}
+  .roster .rosterTabShort {display:inline;}
+  .desk .roster .rosterFilters button {min-height:54px;font-size:.80rem;gap:2px;white-space:nowrap;}
+  .desk .roster .pupil .pupilPlan {width:44px;min-width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;align-self:start;margin-top:12px;box-shadow:none;}
+  .desk .roster .pupilPlan span,.desk .roster .pupilPlan svg:last-child {display:none;}
+  .desk .roster .pupil .profileLink {padding-block:12px;}
+  .desk .roster .pupilArchive .profileLink {padding-block:12px;}
+}
+@container roster (width<348px) {
+  .desk .roster .rosterFilters button {font-size:.70rem;}
+}
