@@ -149,6 +149,7 @@ export function ReportDesk({
                 مطالعه ثبت‌شده · {start.caption} تا {days[6].d.caption}
               </small>
               <h2>{hours(total)}</h2>
+              <small>{fa(days.filter((d) => d.rows.length > 0).length)} از ۷ روز دارای گزارش ثبت‌شده</small>
             </div>
             <div className="row">
               <button
@@ -185,7 +186,7 @@ export function ReportDesk({
               <button
                 key={i}
                 aria-pressed={date === i}
-                aria-label={d.caption + " · " + fa(time) + " دقیقه"}
+                aria-label={d.caption + " · " + (rows.length ? fa(time) + " دقیقه ثبت‌شده" : "بدون گزارش")}
                 onClick={() => set(i === date ? -1 : i)}
               >
                 <small>{rows.length ? fa(time) : "—"}</small>
@@ -198,7 +199,7 @@ export function ReportDesk({
             ))}
           </div>
           <div className="row split">
-            <small>به دقیقه · خط تیره یعنی گزارشی ثبت نشده</small>
+            <small>به دقیقه · خط تیره یعنی گزارشی ثبت نشده؛ صفر یعنی گزارش با زمان صفر</small>
             <small>
               هدف روزانه{" "}
               {s.dailyMinutes ? fa(s.dailyMinutes) + " دقیقه" : "ثبت نشده"}
@@ -237,11 +238,13 @@ export function ReportDesk({
               روز رسیدن به هدف
             </div>
           </div>
-          {!data.reports.length && (
+          {!days.some((d) => d.rows.length) && (
             <p>
               {coach
-                ? "پس از ثبت اولین گزارش، جزئیات اینجا دیده می‌شود."
-                : "از برنامهٔ روزانه، گزارش اولین فعالیتت را ثبت کن."}
+                ? "در این هفته گزارشی ثبت نشده؛ هفته‌های دیگر را بررسی کن."
+                : offset === 0
+                  ? "برای این هفته گزارشی ثبت نشده؛ از برنامهٔ روزانه گزارش فعالیتت را ثبت کن."
+                  : "در این هفته گزارشی ثبت نشده؛ هفته‌های دیگر را بررسی کن."}
             </p>
           )}
         </div>

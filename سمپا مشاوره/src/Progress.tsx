@@ -6,9 +6,13 @@ import { useRef } from "react";
 export function metrics(rows: Report[], now = Date.now()) {
   const days = (t: number) => Math.floor((t + 12600000) / 86400000);
   const totals = Array.from({ length: 60 }, () => 0);
+  const reported = Array.from({ length: 60 }, () => false);
   for (const r of rows) {
     const d = days(now) - days(Date.parse(r.recorded || r.at));
-    if (d >= 0 && d < 60) totals[d] += r.minutes;
+    if (d >= 0 && d < 60) {
+      reported[d] = true;
+      totals[d] += r.minutes;
+    }
   }
   const sum = (i: number, n: number) =>
     totals.slice(i, i + n).reduce((a, t) => a + t, 0);
@@ -22,6 +26,8 @@ export function metrics(rows: Report[], now = Date.now()) {
     best: Math.max(...totals),
     streak,
     totals,
+    reported,
+    reportedWeek: reported.slice(0, 7).filter(Boolean).length,
   };
 }
 export function Progress({
@@ -88,7 +94,7 @@ export function Progress({
       <div className="panel stack">
         <div className="weekReport" ref={ref}>
           <div>
-            <small>سمپا مشاوره • هفت روز اخیر</small>
+            <small>سمپا مشاوره • هفت روز اخیر · {fa(m.reportedWeek)} روز با گزارش</small>
             <h2>{fa(m.week)} دقیقه مطالعه</h2>
             <p>
               {fa(m.streak)} روز پیوسته • رکورد روزانهٔ ۶۰ روز اخیر {fa(m.best)}{" "}
@@ -120,12 +126,15 @@ export function Progress({
           {m.totals.map((v, i) => (
             <i
               key={i}
-              style={{ opacity: 0.12 + (0.88 * v) / Math.max(1, m.best) }}
-              title={fa(i) + " روز قبل • " + fa(v) + " دقیقه"}
+              role="img"
+              data-missing={!m.reported[i] || undefined}
+              style={{ opacity: m.reported[i] ? 0.12 + (0.88 * v) / Math.max(1, m.best) : 1 }}
+              title={fa(i) + " روز قبل • " + (m.reported[i] ? fa(v) + " دقیقه ثبت‌شده" : "بدون گزارش")}
+              aria-label={fa(i) + " روز قبل • " + (m.reported[i] ? fa(v) + " دقیقه ثبت‌شده" : "بدون گزارش")}
             />
           ))}
         </div>
-        <small>از امروز تا ۵۹ روز قبل • رنگ پررنگ‌تر یعنی زمان بیشتر</small>
+        <small>از امروز تا ۵۹ روز قبل • خانهٔ خط‌چین یعنی بدون گزارش؛ خانهٔ کم‌رنگ با گزارش یعنی زمان کمتر، از جمله صفر</small>
         <p>
           ۳۰ روز اخیر {fa(m.month)} دقیقه • ۳۰ روز قبل {fa(m.previous)} دقیقه
         </p>
