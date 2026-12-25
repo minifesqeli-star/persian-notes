@@ -1,14 +1,28 @@
-import {limit,sessions,times,type Plan} from "./plan";
+import {limit,serial,times,type Plan} from "./plan";
 import {loadDay} from "./scheduling";
 import {validateLocalPlanSuggestion,type ManualStudyTask} from "./localPlanSuggestion";
 import type {Suggestion} from "./suggestions";
 
 export type PlannerScope={kind:"part"|"day"|"week";day:number;part:number};
 export const SCOPED_LIMIT=30;
+export function calendarScopeWeeks(p:Plan){
+ const first=-((serial(p.startDate)+2)%7);
+ const groups:{start:number;days:number[];anchor:number}[]=[];
+ for(let start=first;start<p.weeksCount*7;start+=7){
+   const days=Array.from({length:7},(_,i)=>start+i).filter(d=>d>=0&&d<p.weeksCount*7);
+   if(days.length)groups.push({start,days,anchor:days[0]});
+ }
+ return groups;
+}
+const calendarWeek=(p:Plan,day:number)=>calendarScopeWeeks(p).find(x=>x.days.includes(day));
 export function scopeDays(p:Plan,s:PlannerScope){
  if(!Number.isInteger(s.day)||s.day<0||s.day>=p.weeksCount*7)return [];
- const day=s.day;
- return s.kind==="week"?Array.from({length:7},(_,i)=>Math.floor(day/7)*7+i):[day];
+ return s.kind==="week"?calendarWeek(p,s.day)?.days||[]:[s.day];
+}
+function withinCalendarCap(p:Plan,day:number,minutes:number,weeklyHours:number){
+ const group=calendarWeek(p,day);
+ if(!group||!Number.isFinite(weeklyHours)||weeklyHours<=0||weeklyHours>168)return true;
+ return group.days.reduce((n,d)=>n+loadDay(p,d),0)+minutes<=weeklyHours*60;
 }
 export function scopeSlots(p:Plan,s:PlannerScope,fromDay:number){
  return scopeDays(p,s).flatMap(day=>{
@@ -22,14 +36,18 @@ const dayCap=(p:Plan,d:number,fallback:number)=>{
 };
 export function scopeSnapshot(p:Plan,s:PlannerScope,fromDay:number,capacity:number,preview?:Plan){
  const available=scopeSlots(p,s,fromDay);
- return scopeDays(p,s).map(day=>{
+ const week=s.kind==="week"?calendarWeek(p,s.day):undefined;
+ const displayed=week?Array.from({length:7},(_,i)=>week.start+i):scopeDays(p,s);
+ return displayed.map(day=>{
+  const outside=day<0||day>=p.weeksCount*7;
+  if(outside)return {day,outside:true,blocked:false,past:false,capacity:null,used:0,after:0,slots:[],open:0,added:0};
   const blocked=p.blocked.includes(day),past=day<fromDay,cap=dayCap(p,day,capacity),used=loadDay(p,day),after=preview?loadDay(preview,day):used;
   const slots=Array.from({length:limit(p,day)},(_,part)=>{
    const key=day+"_"+part,c=p.cells[key],proposed=preview?.cells[key];
    const state=c?.locked?"locked":c?.categoryId==="rest"?"rest":c?"existing":proposed?"suggested":blocked||past?"unavailable":available.some(x=>x.key===key)?"open":"unavailable";
    return {key,part,state,subject:proposed?.subject||c?.subject||"",range:times(preview||p,day)[part]?.range||""};
   });
-  return {day,blocked,past,capacity:cap,used,after,slots,open:slots.filter(x=>x.state==="open").length,added:slots.filter(x=>x.state==="suggested").length};
+  return {day,outside:false,blocked,past,capacity:cap,used,after,slots,open:slots.filter(x=>x.state==="open").length,added:slots.filter(x=>x.state==="suggested").length};
  });
 }
 /** Add only to real free slots in the selected scope; never move, overwrite or
@@ -41,7 +59,7 @@ export function placeScopedTasks(p:Plan,scope:PlannerScope,fromDay:number,tasks:
  for(const [index,task] of pool.entries()){
    if(scope.kind==="part"&&items.length)break;
    const slots=scopeSlots(draft,scope,fromDay).filter(({day})=>{
-    const cap=dayCap(draft,day,capacity);return cap!==null&&loadDay(draft,day)+task.minutes<=cap;
+    const cap=dayCap(draft,day,capacity);return cap!==null&&loadDay(draft,day)+task.minutes<=cap&&withinCalendarCap(draft,day,task.minutes,weeklyHours);
    });
    slots.sort((a,b)=>strategy==="early"?a.day-b.day||a.part-b.part:loadDay(draft,a.day)/(dayCap(draft,a.day,capacity)||1)-loadDay(draft,b.day)/(dayCap(draft,b.day,capacity)||1)||a.day-b.day||a.part-b.part);
    let placed=false;
@@ -58,7 +76,14 @@ export function validateScopedPlanBatch(p:Plan,scope:PlannerScope,fromDay:number
  let draft=p;
  for(const item of items){
    if(item.op!=="add"||!scopeSlots(draft,scope,fromDay).some(x=>x.key===item.key))throw Error("یکی از پارت‌ها در محدوده انتخابی آزاد نیست.");
+   if(!withinCalendarCap(draft,Number(item.key.split("_")[0]),item.duration,weeklyHours))throw Error("ظرفیت هفتهٔ تقویمی کافی نیست.");
    draft=validateLocalPlanSuggestion(draft,item,capacity,weeklyHours);
  }
  return draft;
+}
+
+export function compareScopedPlan(before:Plan,after:Plan,daily:number,weeklyHours:number){
+ const days=Array.from({length:before.weeksCount*7},(_,day)=>({day,before:loadDay(before,day),after:loadDay(after,day),capacity:dayCap(before,day,daily)})).filter(x=>x.before!==x.after);
+ const weeks=calendarScopeWeeks(before).map((w,week)=>({week,before:w.days.reduce((n,d)=>n+loadDay(before,d),0),after:w.days.reduce((n,d)=>n+loadDay(after,d),0),capacity:weeklyHours>0&&weeklyHours<=168?weeklyHours*60:null})).filter(x=>x.before!==x.after);
+ return {days,weeks};
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile,mkdir,writeFile } from "node:fs/promises";
 import {resolve,relative,extname,sep} from "node:path";
 import {createRequire} from "node:module";
-import {cell,newWeek,today,when,tasksFor,dayString,serial} from "../plan";
+import {cell,newWeek,today,when,saturday,tasksFor,dayString,serial} from "../plan";
 import {buildPersonalContext,placePersonalContext} from "../personalPlanSuggestion";
 import {validateLocalPlanBatch} from "../localPlanSuggestion";
 import type {RecordData,Report,Student,Version} from "../src/types";
@@ -16,7 +16,7 @@ const origin="https://coach-case-fixture.invalid",
  types:Record<string,string>={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
 const student:Student={student:"fixture-student",coach:"fixture-coach",name:"دانش‌آموز نمونه",grade:"دوازدهم تجربی",goal:"تقویت زیست",level:"متوسط",availability:"عصر",resources:"منابع نمونه",preferred:"",weekly:21,dailyMinutes:120,serviceState:"active",subjects:[{subject:"زیست‌شناسی",rating:"نیاز به تمرین",strong:"",weak:"مرور مبحث نمونه"},{subject:"فیزیک",rating:"نیاز به تمرین",strong:"",weak:"موضوع بدون گزارش"}]};
 const now=new Date().toISOString();
-const plan=newWeek(student.name,student.grade,"مشاور نمونه");plan.startDate=today();plan.meta.title="برنامهٔ هفتگی نمونه";
+const plan=newWeek(student.name,student.grade,"مشاور نمونه");plan.startDate=when(saturday(today()),7);plan.meta.title="برنامهٔ هفتگی نمونه";
 plan.parts=[{id:"fixture-a",duration:45},{id:"fixture-b",duration:30},{id:"fixture-c",duration:60}];
 plan.cells["0_0"]=cell.parse({subject:"ریاضی",topic:"فعالیت قفل‌شده",categoryId:"textbook",locked:true});
 plan.blocked=[2];plan.cells["1_0"]=cell.parse({subject:"استراحت",categoryId:"rest"});

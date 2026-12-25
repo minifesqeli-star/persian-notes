@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newWeek,today,when,cell,tasksFor} from "../plan";
+import {newWeek,today,when,saturday,cell,tasksFor} from "../plan";
 import {placeScopedTasks,validateScopedPlanBatch,scopeDays,scopeSnapshot} from "../plannerScope";
 import {buildPersonalContext} from "../personalPlanSuggestion";
 import type {Student,Version,Report} from "../src/types";
-const p=newWeek();p.startDate=today();p.parts=[{id:"a",duration:30},{id:"b",duration:30},{id:"c",duration:30}];
+const p=newWeek();p.startDate=when(saturday(today()),7);p.parts=[{id:"a",duration:30},{id:"b",duration:30},{id:"c",duration:30}];
 p.cells["0_0"]=cell.parse({subject:"قفل",topic:"فعالیت اصلی",categoryId:"textbook",locked:true});
 p.cells["1_0"]=cell.parse({subject:"استراحت",categoryId:"rest"});
 p.blocked=[2];p.busy=[{day:3,start:"08:00",end:"08:30",kind:"کلاس"}];
@@ -36,6 +36,10 @@ test("one part, day and week remain strictly in requested free slots",()=>{
  assert.deepEqual(scopeDays(two,{kind:"week",day:9,part:0}),[7,8,9,10,11,12,13]);
  const second=placeScopedTasks(two,{kind:"week",day:9,part:0},0,tasks,90,12);
  assert(second.items.every(x=>Number(x.key.split("_")[0])>=7));assert.equal(scopeDays(two,{kind:"day",day:20,part:0}).length,0);
+ const legacy=structuredClone(p);legacy.startDate=when(saturday(today()),3);
+ assert.deepEqual(scopeDays(legacy,{kind:"week",day:0,part:0}),[0,1,2,3]);
+ assert.deepEqual(scopeDays(legacy,{kind:"week",day:4,part:0}),[4,5,6]);
+ assert.equal(scopeSnapshot(legacy,{kind:"week",day:0,part:0},0,90).filter(x=>x.outside).length,3);
 });
 test("whole-week evidence can use all distinct observed activities beyond five, never unreported or guessed volume",()=>{
  const old=structuredClone(p);old.startDate=when(today(),-7);old.cells={};old.blocked=[];old.busy=[];

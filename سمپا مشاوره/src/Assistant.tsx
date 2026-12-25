@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Suggestion } from "../suggestions";
-import {compareCopilotDays,reorderCandidates,toRankInput} from "../plannerCopilot";
+import {reorderCandidates,toRankInput} from "../plannerCopilot";
 import { Plan, when, sessions, today, serial } from "../plan";
 import type { Student, RecordData, Version } from "./types";
 import type { Result } from "../academic";
 import { buildPersonalContext, historyIds, historyWindow, type PersonalEvidence } from "../personalPlanSuggestion";
-import {placeScopedTasks,validateScopedPlanBatch,scopeSlots,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
+import {placeScopedTasks,validateScopedPlanBatch,scopeSlots,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
 import {ScopeChooser,AssistantSchedule} from "./AssistantSchedule";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
@@ -136,7 +136,7 @@ export function Assistant({
     const manual:PersonalEvidence[]=selectedEstimates.map(({x,i,e})=>({id:"estimated:"+i,subject:x.subject,topic:x.topic,kind:"coach",source:x.source||"بررسی مشاور",reason:x.reason+" حجم با تأیید مشاور تعیین شد.",date:"",priority:5,task:{subject:x.subject.slice(0,120),topic:x.topic.slice(0,300),minutes:+e.minutes,tests:+e.tests}}));
     makeDraft(includeKnown?[...manual,...known]:manual,"personal");
   }
-  const comparison=candidate?compareCopilotDays(p,candidate,capacity,weekly):undefined;
+  const comparison=candidate?compareScopedPlan(p,candidate,capacity,weekly):undefined;
   return (
     <section className="planAssistant" aria-label="دستیار برنامه‌ساز">
       <div className="assistantInput" hidden={reviewing}>
