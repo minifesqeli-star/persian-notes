@@ -84,6 +84,7 @@ try{
         assert.match(await cover.innerText(),/دانش‌آموز نمونه/);
         assert.equal(await cover.locator("button").count(),index===0?1:0);
         assert.equal(await page.locator(".coachCaseDetails").count(),index===0?1:0);
+        if(index===1&&process.env.PANEL_DENSITY_ASSERT==="1"){assert.match(await home.locator(".weeklyReportLegend").innerText(),/بدون گزارش/);assert.match(await home.locator(".weeklyReportLegend").innerText(),/صفرِ ثبت‌شده/);}
         if(index===3){
           assert.equal(await home.locator(".subjectOverview").count(),1);
           assert.equal(await home.locator(".subjectProgressRow").count(),scenario==="active"?3:0);
@@ -159,13 +160,13 @@ try{
       await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
       const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();
       assert.equal(await drawer.locator(".assistantInput").isVisible(),false);
-      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),2);
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),2);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-preview.png"),animations:"disabled"});
-      await drawer.locator('input[type="checkbox"]').first().uncheck();
-      assert.equal(await drawer.locator('input[type="checkbox"]:checked').count(),1);
-      await drawer.locator('input[type="checkbox"]').last().uncheck();assert.equal(await apply.isVisible(),false);
+      await drawer.locator('.assistantProposals input[type="checkbox"]').first().uncheck();
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),1);
+      await drawer.locator('.assistantProposals input[type="checkbox"]').last().uncheck();assert.equal(await apply.isVisible(),false);
       await drawer.getByRole("button",{name:"رد همه",exact:true}).click();
-      assert.equal(await drawer.locator('input[type="checkbox"]').count(),0);
+      assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]').count(),0);
       assert.equal(await drawer.locator('input[name="subject0"]').inputValue(),"ریاضی");
       await drawer.getByRole("button",{name:"حذف فعالیت آخر"}).click();
       await drawer.locator('input[name="minutes0"]').fill("360");
@@ -232,7 +233,7 @@ try{
         const checklist=evidence.locator(".coachEvidenceChecklist");if(await checklist.count()){await checklist.locator(":scope > summary").click();assert.match(await checklist.innerText(),/انتخاب تمرین و انتشار برنامه با مشاور است/);await checklist.locator(":scope > summary").click();}
 
         const review=evidence.getByRole("region",{name:"بازبینی تخصصی کارنامه"});
-        await review.waitFor();assert.match(await review.innerText(),/کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده/);
+        await review.waitFor();assert.match(await review.innerText(),/کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده/);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await review.locator(".coachAnalysisCounts dd").count(),4);assert.match(await review.locator(".coachAnalysisCounts").innerText(),/غلط/);assert.match(await review.locator(".coachAnalysisSource").first().innerText(),/منبع/);}
         await review.locator(".coachAnalysisQuestions > summary").click();
         await review.getByRole("button",{name:"غلط",exact:true}).click();
         assert.equal(await review.locator(".coachAnalysisQuestionList > div").count(),score1.wrong);

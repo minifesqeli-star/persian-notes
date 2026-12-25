@@ -82,3 +82,12 @@
 .planDrawer .examTransferList small{font-size:.77rem;line-height:1.75;color:var(--muted);overflow-wrap:anywhere;}
 .planDrawer .examTransferList .examTransferChoice{display:flex;align-items:flex-start;gap:9px;min-height:44px;cursor:pointer;}
 .planDrawer .examTransferChoice input[type=checkbox]{width:20px;min-width:20px;height:20px;min-height:20px;margin-top:3px;flex:none;}
+
+.planDrawer .assistantStrategy{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.81rem;}
+.planDrawer .assistantStrategy select{min-height:44px;min-width:0;max-width:100%;margin:0;padding-inline:10px;font-size:.81rem;}
+.planDrawer .assistantEstimateChoice{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--accent);font-size:.78rem;cursor:pointer;}
+.planDrawer .assistantEstimateChoice input[type=checkbox]{width:20px;min-width:20px;height:20px;min-height:20px;margin:0;flex:none;}
+.planDrawer .assistantMissing .assistantNumbers{margin-top:5px;border:0;padding:0;}
+.planDrawer .assistantLoadCompare{border-bottom:1px solid var(--line);padding-bottom:8px;}
+.planDrawer .assistantLoadCompare summary{min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:.82rem;font-weight:600;cursor:pointer;}
+.planDrawer .assistantLoadCompare p{font-size:.78rem;line-height:1.75;color:var(--muted);margin:3px 0;}

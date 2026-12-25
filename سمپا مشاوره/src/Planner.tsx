@@ -19,6 +19,8 @@ import {
   PenNewSquareIcon,
   CalendarDateIcon,
   LockKeyholeIcon,
+  BookIcon,
+  ClipboardCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
 import { newWeek, saturday, tasksFor } from "../plan";
@@ -51,6 +53,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import "./writing.css";
 import "./plannerToolbar.css";
+import "./plannerDensity.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -591,7 +594,7 @@ export function Planner({
         )}
         {selected.length > 0 && (
           <button onClick={() => choose([])}>
-            لغو انتخاب ({fa(selected.length)})
+            لغو انتخاب
           </button>
         )}
         {clip && (
@@ -866,9 +869,9 @@ export function Planner({
               aria-label="جدول برنامهٔ درسی"
             >
               <div className={"sheet " + (preview ? "preview" : "")}>
-                <h3>
-                  {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
-                  {p.meta.counselor}
+                <h3 className={preview ? undefined : "plannerSheetTitle"}>
+                  {preview ? <>{p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}{p.meta.counselor}</> :
+                    <><span className="plannerEditorTitle">{p.meta.title || "برنامهٔ مطالعه"}</span><small className="plannerEditorTitle">{stamp(dates[0])} تا {stamp(dates.at(-1)!)}</small><span className="plannerExportTitle">{p.meta.title} • {p.meta.student} • {p.meta.grade} • {p.meta.counselor}</span></>}
                 </h3>
                 <table>
                   <thead>
@@ -980,6 +983,7 @@ export function Planner({
                                   />
                                 )}
                                 <button
+                                  className={!preview ? "planCellAction" : undefined}
                                   disabled={preview}
                                   onPointerDown={(e) => {
                                     held.current = false;
@@ -1090,22 +1094,23 @@ export function Planner({
                                     {localizedTime(t.range)}
                                   </small>
                                   {c ? (
-                                    <>
-                                      <b>
-                                        {c.locked && (
-                                          <LockKeyholeIcon aria-label="قفل شده" />
-                                        )}
-                                        {c.subject}
-                                      </b>
-                                      <small>
-                                        {c.source} {c.pages} {c.testsRange}
-                                      </small>
+                                    preview ? <>
+                                      <b>{c.locked && <LockKeyholeIcon aria-label="قفل شده" />}{c.subject}</b>
+                                      <small>{c.source} {c.pages} {c.testsRange}</small>
                                       <span>{c.topic}</span>
-                                      <small>
-                                        {cat?.label}{" "}
-                                        {c.testCount &&
-                                          " · " + c.testCount + " تست"}
-                                      </small>
+                                      <small>{cat?.label}{" "}{c.testCount && " · " + c.testCount + " تست"}</small>
+                                    </> : <>
+                                      <b className="planCellSubject">{c.locked&&<LockKeyholeIcon aria-label="قفل شده"/>}{c.subject || "فعالیت"}</b>
+                                      {!!c.topic&&<span className="planCellTopic">{c.topic}</span>}
+                                      {(c.source||c.pages||c.testsRange)&&<small className="planCellResources">
+                                        {!!c.source&&<span>{c.source}</span>}
+                                        {!!c.pages&&<span><BookIcon aria-hidden="true"/><span className="sr-only">صفحه </span>{c.pages}</span>}
+                                        {!!c.testsRange&&<span><ClipboardCheckIcon aria-hidden="true"/><span className="sr-only">بازه تست </span>{c.testsRange}</span>}
+                                      </small>}
+                                      {(cat?.label||!!c.testCount)&&<small className="planCellFacts">
+                                        {cat?.label&&<span>{cat.label}</span>}
+                                        {!!c.testCount&&<span>{localizedTime(c.testCount)} تست</span>}
+                                      </small>}
                                     </>
                                   ) : !preview ? (
                                     <span
@@ -1506,7 +1511,7 @@ export function Planner({
                   )}
                 </div>
               ))}
-              <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
+              <div className="plannerShortcutLegend" aria-label="میانبرها"><span>ذخیره <kbd dir="ltr">Ctrl+S</kbd></span><span>واگرد <kbd dir="ltr">Ctrl+Z</kbd></span><span>بازانجام <kbd dir="ltr">Ctrl+Y</kbd></span></div>
             </details>
           )}
           {modal === "کنترل برنامه" && (
@@ -1574,8 +1579,7 @@ export function Planner({
               }}
             >
               <p>
-                هدف‌ها حفظ می‌شن. بعداً می‌تونی زمان هر پارت رو جداگانه تغییر
-                بدی.
+                هدف‌ها حفظ می‌شوند؛ مدت هر پارت قابل تغییر است.
               </p>
               <label>
                 تعداد پارت در روز
@@ -1706,7 +1710,7 @@ export function Planner({
                     placeholder="ثبت نشده"
                     defaultValue={p.days?.[day]?.capacity || s.dailyMinutes || ""}
                   />
-                  <small>اگر خالی بگذاری، ظرفیت ثبت‌شدهٔ پرونده استفاده می‌شود؛ در نبود آن ظرفیت نامشخص می‌ماند.</small>
+                  <small>خالی: ظرفیت پرونده؛ اگر ثبت نشده باشد، نامشخص.</small>
                 </label>
                 <label>
                   فاصله به دقیقه
@@ -2014,7 +2018,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
     <>
       {!current.reviewOf && (
         <fieldset className="partField reviewDays">
-          <legend>مرور خودکار</legend>
+          <legend>مرور خودکار (روز پس از مطالعه)</legend>
           <div
             className="reviewChips"
             role="group"
@@ -2032,13 +2036,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
             ))}
           </div>
           <input type="hidden" name="intervals" value={offsets.join(",")} />
-          <small>
-            {offsets.length
-              ? "مرور پس از " +
-                offsets.map((n) => fa(n)).join("، ") +
-                " روز از مطالعه ثبت می‌شود."
-              : "بدون مرور خودکار. روزهای بعد از مطالعه را انتخاب کن."}
-          </small>
+          {!offsets.length&&<small>بدون مرور خودکار</small>}
         </fieldset>
       )}
       <div className="partPair">
@@ -2050,7 +2048,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
             dir="ltr"
             defaultValue={current.fixed}
           />
-          <small>خالی یعنی ساعت پیش‌فرض برنامه.</small>
+          <small>خالی: ساعت پیش‌فرض برنامه.</small>
         </label>
         <label className="partCheck">
           <input
@@ -2058,8 +2056,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
             name="floating"
             defaultChecked={current.floating}
           />
-          <span>ساعت شناور</span>
-          <small>انتخاب ساعت با دانش‌آموز.</small>
+          <span>ساعت به انتخاب دانش‌آموز</span>
         </label>
       </div>
       <datalist id="mybooks">
