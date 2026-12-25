@@ -4,7 +4,7 @@
   --shade: #321b42;
   --shadow: 0 6px 24px #32144906, 0 1px 3px #31154704;
   --focus: #63258c;
-  --field: #a99bb5;
+  --field: #887693;
   --alert: #a62248;
   --bg: #f8f6fb;
   --line: #e6dfed;
@@ -104,7 +104,7 @@ form [role="alert"] {
 body input:not([type="checkbox"], [type="radio"]),
 body textarea,
 body select {
-  border-color: color-mix(in srgb, var(--field) 67%, var(--card));
+  border-color: var(--field);
   border-radius: 14px;
   transition:
     border-color 0.15s,
