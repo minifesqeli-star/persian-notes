@@ -1034,6 +1034,9 @@ function Events(ctx: Context & { exam: boolean }) {
   const [query, search] = useState(""),
     [reply, respond] = useState(""),
     [body, write] = useState("");
+  const [messageStale, markMessageStale] = useState(false);
+  const [messageRefreshing, setMessageRefreshing] = useState(false);
+  const messageRefreshingRef = useRef(false);
   const list = data.events.filter(
     (e) => ["analysis", "exam"].includes(e.kind) === exam,
   );
@@ -1302,6 +1305,20 @@ function Events(ctx: Context & { exam: boolean }) {
           پیام‌های جدید ↓
         </button>
       )}
+      {messageStale && (
+        <div className="panel stack" role="status" aria-busy={messageRefreshing}>
+          <strong>ارسال تأیید شد؛ نمایش پیام‌ها هنوز به‌روز نیست.</strong>
+          <small>پیام را دوباره نفرست. برای دیدن آن، گفت‌وگو را به‌روزرسانی کن.</small>
+          <button type="button" disabled={messageRefreshing} onClick={async () => {
+            if (messageRefreshingRef.current) return;
+            messageRefreshingRef.current = true;
+            setMessageRefreshing(true);
+            try { await reload(); markMessageStale(false); }
+            catch { ctx.notify("دریافت پیام‌ها هنوز انجام نشد."); }
+            finally { messageRefreshingRef.current = false; setMessageRefreshing(false); }
+          }}>{messageRefreshing ? "در حال دریافت…" : "به‌روزرسانی گفت‌وگو"}</button>
+        </div>
+      )}
       {!(!coach && channel === "meeting") && (
         <article
           className={"panel compose " + (kind === "private" ? "private" : "")}
@@ -1333,8 +1350,9 @@ function Events(ctx: Context & { exam: boolean }) {
                 kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",
               );
               respond("");
-              write("");
-              await reload();
+              write((current) => current === v.body ? "" : current);
+              try { await reload(); markMessageStale(false); }
+              catch { markMessageStale(true); }
             }}
           >
             <div className="composeTop">
