@@ -15,8 +15,11 @@ if (typeof document !== "undefined") {
     const result=form.querySelector("[data-result]");
     const error=form.querySelector("[data-error]");
     const inputs=[...form.querySelectorAll(".examPercentFields input")];
+    const percentOutput=form.querySelector("[data-percent]");
+    const totalOutput=form.querySelector("[data-total]");
     const clear=()=>{
       result.textContent="";error.hidden=true;error.textContent="";
+      percentOutput.textContent="—٪";totalOutput.textContent="—";
       for(const field of inputs){field.removeAttribute("aria-invalid");field.removeAttribute("aria-describedby");}
     };
     function run() {
@@ -30,11 +33,9 @@ if (typeof document !== "undefined") {
       }
       try {
         const d=calculateExamPercent(...values);
-        const percent=document.createElement("strong");
-        percent.textContent=d.percent.toLocaleString("fa-IR")+"٪";
-        const total=document.createElement("small");
-        total.textContent="مجموع سؤال‌ها: "+d.total.toLocaleString("fa-IR");
-        result.append(percent,document.createTextNode(" "),total);
+        percentOutput.textContent=d.percent.toLocaleString("fa-IR")+"٪";
+        totalOutput.textContent=d.total.toLocaleString("fa-IR");
+        result.textContent="درصد آزمون: "+percentOutput.textContent+" · مجموع سؤال‌ها: "+totalOutput.textContent;
       } catch (e) { error.textContent=e.message; error.hidden=false; }
     }
     form.addEventListener("submit",e=>{e.preventDefault();run()});

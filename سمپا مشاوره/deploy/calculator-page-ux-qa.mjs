@@ -30,6 +30,8 @@ try{
     const geom=await inputs.evaluateAll(xs=>xs.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
     if(label==="after"){
      assert.equal(await error.isVisible(),false,"No empty error card before input");
+     assert.equal(await form.locator("[data-percent]").innerText(),"—٪");
+     assert.equal(await form.locator("[data-total]").innerText(),"—");
      const reset=form.getByRole("button",{name:"پاک کردن"});
      const [primaryBox,resetBox]=await Promise.all([go.boundingBox(),reset.boundingBox()]);
      assert(primaryBox.width>resetBox.width*1.35&&primaryBox.height>=48&&resetBox.height>=44,"Primary should be visually dominant");
@@ -47,6 +49,8 @@ try{
     assert.match(await result.innerText(),/۵۵٪/);
     await page.screenshot({path:resolve(out,label+"-"+name+"-result.png"),fullPage:true,animations:"disabled"});
     if(label==="after"){
+     assert.equal(await form.locator("[data-percent]").innerText(),"۵۵٪");
+     assert.equal(await form.locator("[data-total]").innerText(),"۲۰");
      await inputs.nth(0).fill("abc");await go.click();
      assert.equal(await error.isVisible(),true);assert.equal(await inputs.nth(0).getAttribute("aria-invalid"),"true");
      assert.equal(await inputs.nth(0).evaluate(e=>e===document.activeElement),true);
@@ -55,6 +59,8 @@ try{
      await form.getByRole("button",{name:"پاک کردن"}).click();
      for(const i of [0,1,2])assert.equal(await inputs.nth(i).inputValue(),"");
      assert.equal(await result.innerText(),"");
+     assert.equal(await form.locator("[data-percent]").innerText(),"—٪");
+     assert.equal(await form.locator("[data-total]").innerText(),"—");
      await go.click();assert.equal(await error.isVisible(),true);assert.match(await error.innerText(),/مجموع سؤال/);
      await inputs.nth(1).fill("۳");await go.click();
      const negative=await result.innerText();assert.match(negative,/[-−]۳۳٫۳/);assert.match(negative,/۳٪/);
