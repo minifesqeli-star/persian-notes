@@ -108,6 +108,27 @@ try{
       await analysis.click();const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await page.screenshot({path:resolve(out,scenario+"-"+name+"-evidence.png"),fullPage:true,animations:"disabled"});
       await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
     }
+    if(check&&process.env.COACH_PLANNER_ASSERT==="1"){
+      const choose=planner.locator(".chooseStudent");
+      const identity=await choose.boundingBox(),commands=await planner.locator(".editorCommands").boundingBox();
+      if(width<=760)assert(identity&&commands&&identity.y+identity.height<=commands.y+1,"Student identity and commands separate, no overlap");
+      assert.match(await choose.getAttribute("aria-label")||"",/دانش‌آموز نمونه/);
+      const publish=planner.getByRole("button",{name:"انتشار برنامه",exact:true});
+      const preview=planner.getByRole("button",{name:"پیش‌نمایش",exact:true});
+      const tools=planner.getByRole("button",{name:"ابزارها",exact:true});
+      assert(await preview.isVisible());
+      await tools.click();let drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-tools.png"),fullPage:true,animations:"disabled"});
+      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+      await preview.click();await planner.getByRole("button",{name:"ویرایش",exact:true}).waitFor();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-preview.png"),fullPage:true,animations:"disabled"});
+      await planner.getByRole("button",{name:"ویرایش",exact:true}).click();
+      await publish.click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
+      assert.match(await drawer.locator('[aria-label="پرونده مقصد انتشار"]').innerText(),/دانش‌آموز نمونه/);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-publish-confirm.png"),fullPage:true,animations:"disabled"});
+      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    }
     await nav("گفت‌وگو","گفت‌وگو");
     const chat=page.locator(".conversation");await chat.waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
