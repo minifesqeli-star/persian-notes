@@ -153,13 +153,16 @@ export function Account({
   page,
   logout,
   switchPanel,
+  publicName,
 }: {
   name: string;
   role: string;
   page: string;
+  publicName?: string;
   logout: () => void;
   switchPanel?: () => void;
 }) {
+  const displayName = publicName?.trim() || name;
   const [view, set] = useState("");
   const [dataRequestNotice, setDataRequestNotice] = useState("");
   const menu = useDisclosure(!!view, () => set(""));
@@ -182,10 +185,10 @@ export function Account({
         onClick={() => set(view ? "" : "حساب و تنظیمات")}
       >
         <span aria-hidden="true" className="avatar">
-          {name.trim().slice(0, 1) || <UserRoundedIcon />}
+          {displayName.trim().slice(0, 1) || <UserRoundedIcon />}
         </span>
         <span className="identity">
-          {name}
+          {displayName}
           <small>{role}</small>
         </span>
         <span className="sr-only">حساب و تنظیمات</span>
@@ -235,8 +238,11 @@ export function Account({
                   {name.trim().slice(0, 1) || <UserRoundedIcon />}
                 </span>
                 <div>
-                  <b>{name}</b>
+                  <b>{displayName}</b>
                   <small>{role}</small>
+                  {publicName && (
+                    <small>نام نمایشی ثبت‌شده · نام حساب: <bdi>{name}</bdi></small>
+                  )}
                 </div>
               </div>
               {switchPanel && (
