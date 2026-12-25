@@ -51,9 +51,9 @@ async function contactLayout(field) {
       placeholderAlignment:p.textAlign,iconClearance:i?i.left-textRight:null};
   });
   assert.equal(report.direction,"ltr","Contact value must be LTR");
-  assert.equal(report.alignment,"left","Contact value must start on left");
+  assert.equal(report.alignment,"right","Contact value must remain right-aligned");
   assert.equal(report.placeholderDirection,"ltr","Contact placeholder must be LTR");
-  assert.equal(report.placeholderAlignment,"left","Contact placeholder must start on left");
+  assert.equal(report.placeholderAlignment,"right","Contact placeholder must remain right-aligned");
   assert(report.iconClearance===null||report.iconClearance>=4,"Contact text can overlap icon");
   return report;
 }

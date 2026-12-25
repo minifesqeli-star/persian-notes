@@ -1084,13 +1084,13 @@ html.av-active #root {
    even when shared global input styles are loaded after this stylesheet. */
 .av-control input[dir="ltr"] {
   direction: ltr;
-  text-align: left;
+  text-align: right;
   padding-right: 45px;
   padding-left: 15px;
 }
 .av-control input[dir="ltr"].no-icon { padding-right: 15px; }
 .av-control input[dir="ltr"].has-eye { padding-left: 46px; }
-.av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
+.av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: right; }
 
 /* Keep the established brand panel on tablets; mobile stays form-first. */
 @media (min-width: 761px) and (max-width: 1000px) {
@@ -1144,7 +1144,7 @@ html.av-active #root {
 /* Stable icon clearance and bidi placeholder alignment, including both eye states. */
 .av-shell .av-control input.has-eye { padding-left: 54px; }
 .av-shell .av-control input[dir="rtl"]::placeholder { direction: rtl; text-align: right; }
-.av-shell .av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
+.av-shell .av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: right; }
 .av-shell .av-control input[dir="ltr"] { padding-right: 45px; padding-left: 15px; }
 .av-shell .av-eye { z-index: 2; }
 
