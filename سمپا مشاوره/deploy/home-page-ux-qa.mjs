@@ -1,0 +1,79 @@
+/* Real compiled React homepage. All network traffic is intercepted, all offers
+ * and coaches fictitious. Baseline is optional exact built source directory. */
+import assert from "node:assert/strict";
+import { readFile,mkdir,writeFile } from "node:fs/promises";
+import { resolve,relative,extname,sep } from "node:path";
+import { createRequire } from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const candidate=resolve(process.argv[2]||"dist"),baseline=process.argv[3]&&resolve(process.argv[3]),out=resolve("build/home-page-qa");
+await mkdir(out,{recursive:true});
+const origin="https://home-ux-fixture.invalid",
+ types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
+const offers=[{tier:"base",amount:1990000,days:30,firstMonth:1190000},{tier:"smart",amount:2490000,days:30,firstMonth:1790000},{tier:"all",amount:3490000,days:30,firstMonth:2690000}];
+const coaches=Array.from({length:5},(_,i)=>({uid:String(i+1).padStart(24,"0"),name:"مشاور نمونه "+(i+1)}));
+const browser=await chromium.launch(),results=[];
+try{
+ for(const [label,root] of [...(baseline?[["before",baseline]]:[]),["after",candidate]]){
+  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]]){
+   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});let offerQueries=0;
+   try{
+    await context.route("**/*",async route=>{
+     const u=new URL(route.request().url());if(u.origin!==origin||route.request().method()!=="GET")return route.abort();
+     const json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+     if(u.pathname==="/api/offers"){offerQueries++;return json(offers);}
+     if(u.pathname==="/api/coaches")return json(coaches);
+     if(u.pathname.startsWith("/api/"))return json({},503);
+     const f=resolve(root,u.pathname==="/"? "index.html": "."+decodeURIComponent(u.pathname));
+     if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();
+     const content=await readFile(f).catch(()=>null);
+     if(!content)return route.fulfill({status:404,body:"not found"});
+     return route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:content});
+    });
+    const page=await context.newPage();await page.goto(origin+"/",{waitUntil:"load"});
+    const plan=page.getByRole("button",{name:"انتخاب طرح",exact:true}).first();await plan.waitFor({state:"visible"});
+    await page.evaluate(()=>document.fonts.ready);
+    const hero=page.locator(".sp-hero"),stage=page.locator(".sp-desk-stage"),detail=page.locator(".sp-hero .sp-w-trackbody");
+    const geometry=await hero.boundingBox();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    await hero.screenshot({path:resolve(out,label+"-"+name+"-hero.png"),animations:"disabled"});
+    const service=page.locator("#services");await service.scrollIntoViewIfNeeded();
+    await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
+    await page.locator("#plans").screenshot({path:resolve(out,label+"-"+name+"-plans.png"),animations:"disabled"});
+    if(label==="after"){
+     const toggle=page.locator(".sp-hero-preview-toggle"),mobile=width<=780;
+     const passive=page.locator(".sp-bento-card").first();
+     assert.equal(await passive.evaluate(e=>getComputedStyle(e).cursor),"auto");
+     assert.equal(await page.locator(".sp-vignette .sp-w-dayrow").first().evaluate(e=>getComputedStyle(e).cursor),"default");
+     if(mobile){
+      assert.equal(await toggle.isVisible(),true);assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+      assert.equal(await detail.isVisible(),false);
+      const h=await stage.boundingBox();
+      await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.isVisible(),true);
+      assert((await stage.boundingBox()).height>h.height+100);
+      await page.locator(".sp-hero .sp-desk-aside").getByRole("button",{name:"برنامه",exact:true}).click();
+      assert.equal(await page.locator(".sp-hero .sp-desk-aside button.active").innerText(),"برنامه");
+      await toggle.click();assert.equal(await detail.isVisible(),false);
+      assert.equal(await page.locator(".sp-header-login").isVisible(),true);
+      const menu=page.locator(".sp-menu-btn");await menu.click();
+      assert.equal(await menu.getAttribute("aria-expanded"),"true");
+      await page.keyboard.press("Escape");assert.equal(await menu.getAttribute("aria-expanded"),"false");
+     }else{assert.equal(await toggle.isVisible(),false);assert.equal(await detail.isVisible(),true);}
+     const tabs=page.locator(".sp-showcase-tabs [role=tab]");await tabs.first().scrollIntoViewIfNeeded();await tabs.first().focus();
+     await tabs.first().press("ArrowLeft");assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
+     const faq=page.locator(".sp-faq-item").first();await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),true);
+     await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),false);
+     await plan.click();const dialog=page.locator("dialog[open]");await dialog.waitFor();
+     assert.match(await dialog.innerText(),/مبلغ کامل دوره/);await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+     assert.equal(await plan.evaluate(el=>document.activeElement===el),true);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    }
+    results.push({label,name,heroHeight:geometry.height,offerQueries,overflow:false});
+   }finally{await context.close();}
+  }
+ }
+ if(baseline) for(const name of ["phone","compact"]){
+   const before=results.find(r=>r.name===name&&r.label==="before"),after=results.find(r=>r.name===name&&r.label==="after");
+   assert(before.heroHeight-after.heroHeight>=220,"Hero must be meaningfully shorter initially: "+name);
+ }
+}finally{await browser.close();}
+await writeFile(resolve(out,"evidence.json"),JSON.stringify(results,null,2));console.log("Home UX verified",JSON.stringify(results));

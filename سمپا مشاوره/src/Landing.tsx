@@ -224,6 +224,7 @@ export function Landing() {
   const [loading, setLoading] = useState(true);
   const [coachCheckedAt, setCoachCheckedAt] = useState<number | null>(null);
   const [deskTab, setDeskTab] = useState<DeskTab>("خانه");
+  const [heroExpanded, setHeroExpanded] = useState(false);
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(sampleSteps.map((s) => [s.key, s.defaultDone])),
   );
@@ -470,7 +471,7 @@ export function Landing() {
               </div>
 
               {/* ── Real Desk.tsx Interactive Replica ── */}
-              <div className="sp-desk-stage">
+              <div className={"sp-desk-stage" + (heroExpanded ? " is-expanded" : "")}>
                 <img
                   className="sp-mascot-perch"
                   src="/mascot.webp"
@@ -487,7 +488,7 @@ export function Landing() {
                       <Brand />
                       <span>{deskTab}</span>
                       <small className="sp-desk-live">
-                        نمای تعاملی · داده نمایشی
+                        داده نمایشی
                       </small>
                     </div>
                   <div className="sp-desk-user">
@@ -514,7 +515,7 @@ export function Landing() {
                         type="button"
                         className={deskTab === id ? "active" : ""}
                         aria-current={deskTab === id ? "page" : undefined}
-                        onClick={() => setDeskTab(id)}
+                        onClick={() => { setDeskTab(id); setHeroExpanded(true); }}
                       >
                         <Icon />
                         {id}
@@ -522,7 +523,7 @@ export function Landing() {
                     ))}
                   </aside>
 
-                  <div className="sp-desk-main sp-pane-anim" key={deskTab}>
+                  <div id="hero-panel-details" className="sp-desk-main sp-pane-anim" key={deskTab}>
                     {deskTab === "خانه" && (
                       <>
                         {/* Real Highlights / studyStats */}
@@ -792,6 +793,15 @@ export function Landing() {
                     )}
                   </div>
                 </div>
+                <button type="button" className="sp-hero-preview-toggle"
+                  aria-expanded={heroExpanded} aria-controls="hero-panel-details"
+                  onClick={() => {
+                    if (heroExpanded) { setDeskTab("خانه"); setHeroExpanded(false); }
+                    else setHeroExpanded(true);
+                  }}>
+                  {heroExpanded ? "نمایش خلاصهٔ پنل" : "نمایش کامل پنل"}
+                  <AltArrowDownIcon aria-hidden="true" />
+                </button>
               </div>
             </div>
               </div>
