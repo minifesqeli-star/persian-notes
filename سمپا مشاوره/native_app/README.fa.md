@@ -16,3 +16,5 @@
 
 ## تست و ساخت روی runner مستقل
 workflow اختیاری `.github/workflows/sampa-native-preview-qa.yml` با Flutter SDK رسمی 3.50.4 (شناسه دقیق fd84ba6db81a704a5cc59ea539c3ecc244c930b3) سورس موجود را در سه پوشه موقت مستقل Android، Windows و iOS کپی می‌کند، تحلیل Dart و widget tests را اجرا و در صورت موفقیت، نسخه debug یا simulator می‌سازد. پوسته پلتفرم و فایل‌های Build در runner موقت تولید می‌شوند و پروژه اصلی دست‌نخورده است. هیچ API واقعی، اطلاعات حساب، انتشار Store، کلید امضا یا نصب روی دستگاه فعال نیست؛ خروجی iOS فقط simulator است و برای نصب روی آیفون واقعی کافی نیست. نتیجه هر پلتفرم جداگانه پس از اجرای واقعی گزارش می‌شود.
+
+Flutter 3.50 در بررسی نخست دو هشدار deprecated برای Material و GlobalMaterialLocalizations داشت که مانع تحلیل شد. طبق [راهنمای رسمی مهاجرت Flutter](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui) از پکیج رسمی و جداگانه `material_ui: 1.13.0` و delegate همان پکیج استفاده می‌شود. هیچ هشدار تحلیل نادیده گرفته نشده و اجرای مجدد SDK باید سازگاری را تأیید کند.

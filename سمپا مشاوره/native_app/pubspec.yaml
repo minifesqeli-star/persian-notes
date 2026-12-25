@@ -3,12 +3,12 @@ description: Offline source prototype for the SamPa consulting native shell.
 publish_to: none
 version: 0.1.0+1
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.50.0"
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
+  material_ui: 1.13.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
