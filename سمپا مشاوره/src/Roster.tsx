@@ -80,6 +80,7 @@ export function Roster({
   const [editing, edit] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
+  const categoryButtons = useRef<Array<HTMLButtonElement | null>>([]);
 
   const groups = useMemo(
     () => rosterGroups(students, pulse),
@@ -97,8 +98,12 @@ export function Roster({
     choose(0);
     apply(initialFilters);
   }
-  function exitSearch() {
+  function clearSearch() {
     search("");
+    input.current?.focus({ preventScroll: true });
+  }
+  function exitSearch() {
+    if (query) { clearSearch(); return; }
     input.current?.blur();
     filterButton.current?.focus({ preventScroll: true });
   }
@@ -107,13 +112,6 @@ export function Roster({
       <div className="rosterHero studentCover">
         <div>
           <h2>دانش‌آموزان من</h2>
-          <small className="dayCaption">
-            <CalendarDateIcon aria-hidden="true" />
-            {new Date().toLocaleDateString("fa-IR", {
-              ...zone,
-              dateStyle: "full",
-            })}
-          </small>
           <button
             onClick={async () => {
               const link = location.origin + "/?coach=" + uid;
@@ -129,6 +127,7 @@ export function Roster({
             <LinkIcon aria-hidden="true" />
             {copied ? "لینک کپی شد" : "دعوت دانش‌آموز"}
           </button>
+          <span className="sr-only" role="status">{copied ? "لینک دعوت کپی شد" : ""}</span>
         </div>
         <img src="/mentor.webp" alt="" />
       </div>
@@ -153,7 +152,14 @@ export function Roster({
         {categories.map((name, i) => (
           <button
             key={name}
+            ref={(node) => { categoryButtons.current[i] = node; }}
             onClick={() => choose(i)}
+            onKeyDown={(event) => {
+              const next = event.key === "ArrowLeft" ? (i + 1) % categories.length
+                : event.key === "ArrowRight" ? (i + categories.length - 1) % categories.length
+                : event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : -1;
+              if (next >= 0) { event.preventDefault(); choose(next); categoryButtons.current[next]?.focus(); }
+            }}
             aria-pressed={i === category}
           >
             <span>{name}</span>
@@ -161,8 +167,8 @@ export function Roster({
           </button>
         ))}
       </div>
-      {students.some((s) => s.serviceState === undefined) && <small>وضعیت دوره بعضی پرونده‌ها هنوز از نسخه قبلی دریافت می‌شود.</small>}
-      {category === 4 && <small>پرونده‌های بدون دوره فعال یا نیازمند بررسی از صف برنامه‌ریزی و پیگیری روزانه جدا هستند.</small>}
+      {students.some((s) => s.serviceState === undefined) && <small className="rosterNotice">وضعیت دوره بعضی پرونده‌ها هنوز از نسخه قبلی دریافت می‌شود.</small>}
+      {category === 4 && <small className="rosterNotice">پیگیری پرونده‌های بدون دوره فعال یا نیازمند بررسی از مدیریت انجام می‌شود.</small>}
       <div className="rosterBody">
         <GroupTools
           people={visible.filter(({ s }) => isWorkingCoachCase(s.serviceState))}
@@ -175,6 +181,7 @@ export function Roster({
                   <input
                     ref={input}
                     type="search"
+                    dir="rtl"
                     aria-label="جست‌وجوی دانش‌آموز"
                     placeholder="نام، پایه، هدف یا برچسب…"
                     value={query}
@@ -190,7 +197,7 @@ export function Roster({
                     aria-label="پاک کردن جست‌وجو"
                     className="exitSearch"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={exitSearch}
+                    onClick={clearSearch}
                   >
                     <CloseIcon />
                   </button>
@@ -250,7 +257,7 @@ export function Roster({
                 <CloseIcon />
               </button>
             )}
-            <small>{fa(visible.length)} نتیجه</small>
+            <small aria-live="polite">{fa(visible.length)} نتیجه</small>
           </div>
         )}
         {!visible.length && (
@@ -266,10 +273,10 @@ export function Roster({
           </div>
         )}
         {!!visible.length && (
-          <div className="rosterColumns" aria-hidden="true">
+          <div className="rosterColumns" data-history={category === 4 || undefined} aria-hidden="true">
             <span>دانش‌آموز</span>
-            <span>وضعیت برنامه</span>
-            <span>گزارش و جلسه</span>
+            <span>{category === 4 ? "وضعیت پرونده" : "وضعیت برنامه"}</span>
+            {category !== 4 && <span>گزارش و جلسه</span>}
           </div>
         )}
         {visible.map(({ s, p, flags }) => {
@@ -279,10 +286,10 @@ export function Roster({
             remaining === null || (remaining !== undefined && remaining <= 2);
           const lastActivity = p?.meeting || p?.latest;
           if (!working) return (
-            <article className="pupil" key={s.student}>
+            <article className="pupil pupilArchive" key={s.student}>
               <div className="profileLink">
                 <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi></small></span></span>
-                <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong><small>پیگیری از مدیریت</small></span>
+                <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong></span>
               </div>
             </article>
           );
@@ -292,6 +299,7 @@ export function Roster({
                 className="profileLink"
                 onClick={() => pick(s.student)}
                 title={"پروندهٔ " + s.name}
+                aria-label={"مشاهدهٔ پروندهٔ " + studentDisplay(s).label}
               >
                 <span className="pupilIdentity">
                   <i aria-hidden="true">{s.name[0]}</i>
