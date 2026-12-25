@@ -96,3 +96,250 @@ body.reading {
     row-gap: 4px;
   }
 }
+
+.reading .examPercentTool {
+  border: 1px solid var(--line); background: var(--card); border-radius: 18px;
+  padding: clamp(14px, 3vw, 22px); display: grid; gap: 12px;
+}
+.reading .examPercentFields {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px;
+}
+.reading .examPercentFields label { display: grid; gap: 5px; font-size: .95rem; }
+.reading .examPercentFields input { min-width: 0; width: 100%; min-height: 48px; }
+.reading .examPercentTool button { min-height: 44px; }
+.reading .examPercentTool [data-result]:not(:empty) { font-weight: 700; background: var(--soft); border-radius: 12px; padding: 8px 12px; }
+.reading .examPercentTool [data-error]:not([hidden]) { color: var(--alert); }
+@media (max-width: 420px) { .reading .examPercentFields { grid-template-columns: 1fr; } }
+
+.reading .planCompare {
+  max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px;
+}
+.reading .planCompare table { border-collapse: collapse; width: 100%; min-width: 620px; text-align: start; font-size: .9rem; }
+.reading .planCompare caption { padding: 10px 12px; text-align: start; color: var(--muted); }
+.reading .planCompare :is(th,td) { padding: 10px 12px; border-block-end: 1px solid var(--line); vertical-align: top; }
+.reading .planCompare th { background: var(--soft); }
+.reading .planCompare td { background: var(--card); }
+.reading .planCompare a { text-decoration: underline; }
+
+.reading .reading-editorial {
+  margin-block: 16px;
+  padding: 12px 16px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--soft);
+  border-radius: 12px;
+}
+.reading .reading-editorial p { font-size: .88rem; margin-block: 4px; }
+.reading .reading-contents {
+  padding: 12px 16px;
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.reading .reading-contents p { margin: 0; font-weight: 700; }
+.reading .reading-contents li { margin-block: 4px; }
+.reading .reading-contents a { color: var(--accent); overflow-wrap: anywhere; }
+.reading article h2[id] { scroll-margin-block-start: 2rem; }
+@media print {
+  body.reading { width: auto; margin: 0; background: white; color: black; }
+  .reading main { width: auto; margin: 0; }
+  .reading header .btn, .reading main > section, .reading footer { display: none; }
+  .reading .lead, .reading .reading-editorial { background: white; color: black; }
+  .reading h2 { break-after: avoid; }
+  .reading a { color: black; text-decoration: underline; }
+}
+
+.reading .reading-support { display:grid; gap:6px; background:var(--card); border:1px solid var(--line); border-inline-start:4px solid var(--accent); border-radius:16px; padding:clamp(14px,3vw,20px); margin-block:18px 22px; }
+.reading .reading-support h2 { margin:0; }
+.reading .reading-support p { margin:0; font-size:.96rem; }
+.reading .reading-support-contact a { display:inline-flex; min-height:44px; align-items:center; max-width:100%; padding:8px 14px; background:var(--soft); color:var(--accent); border-radius:10px; font-weight:700; overflow-wrap:anywhere; }
+.reading h1,.reading h2 { word-spacing:.075em; }
+
+/* Page 4: support-first layout; isolate visual changes to the About page. */
+.reading[data-page="about"] h1 { margin-block: .8rem .35rem; }
+.reading[data-page="about"] .lead {
+  background:transparent; border:0; border-radius:0; padding:0;
+  color:var(--muted); font-size:1rem; line-height:1.9; margin-block:0 18px;
+}
+.reading[data-page="about"] .reading-support {
+  display:grid; gap:9px; margin-block:16px 18px; border-inline-start-width:1px;
+  padding:clamp(16px,3vw,24px); box-shadow:none;
+}
+.reading[data-page="about"] .reading-support h2 { font-size:1.23rem; }
+.reading[data-page="about"] .reading-support p { line-height:1.85; font-size:.91rem; }
+.reading[data-page="about"] .reading-support-contact a {
+  justify-content:center; min-height:48px; padding:8px 14px; cursor:pointer;
+  background:var(--soft); border:1px solid var(--line); font-size:clamp(.79rem,3.8vw,1.05rem);
+}
+.reading[data-page="about"] .reading-support-contact a:hover {
+  text-decoration:none; border-color:var(--accent); color:var(--accent);
+}
+.reading[data-page="about"] .reading-contents { padding:0; margin-block:16px; border:0; border-radius:0; border-block-end:1px solid var(--line); }
+.reading[data-page="about"] .reading-contents summary { cursor:pointer; padding:6px 0; min-height:44px; font-weight:700; color:var(--accent); }
+.reading[data-page="about"] .reading-contents ol { margin:0 0 10px; }
+.reading[data-page="about"] .reading-contents a { display:inline-flex; min-height:40px; align-items:center; }
+.reading[data-page="about"] :is(a,summary):focus-visible {
+  outline:2px solid var(--accent); outline-offset:3px; border-radius:6px;
+}
+.reading[data-page="about"] a.btn:hover { text-decoration:none; }
+.reading[data-page="about"] article h2:not(#direct-support) { margin:1.25em 0 .30em; }
+.reading[data-page="about"] article > p:not(.lead) { margin:.3em 0 .9em; line-height:1.95; }
+@media (max-width:480px) {
+  .reading[data-page="about"] .reading-support-contact a { width:100%; overflow-wrap:anywhere; }
+  .reading[data-page="about"] article > p:not(.lead) { font-size:1rem; }
+}
+
+/* Page 5: comparison stays a semantic table; small screens rearrange each
+   topic row so all three plans can be read without sideways scrolling. */
+.reading[data-page="plans"] h1 { margin-block:.8rem .35rem; }
+.reading[data-page="plans"] .lead { background:transparent; border:0; border-radius:0; padding:0; color:var(--muted); line-height:1.9; margin-block:0 20px; }
+.reading[data-page="plans"] .planCompare caption {
+  position:absolute; width:1px; height:1px; white-space:nowrap; overflow:hidden; clip-path:inset(50%); padding:0;
+}
+.reading[data-page="plans"] .planCompare a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); cursor:pointer; text-underline-offset:3px; }
+.reading[data-page="plans"] :is(a,summary):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+.reading[data-page="plans"] .planCompare a:hover { color:var(--ink); }
+@media (max-width:670px) {
+  .reading[data-page="plans"] .planCompare { overflow:visible; border:0; border-radius:0; }
+  .reading[data-page="plans"] .planCompare table { min-width:0; display:block; font-size:.8rem; }
+  .reading[data-page="plans"] .planCompare :is(thead,tbody) { display:block; }
+  .reading[data-page="plans"] .planCompare tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .reading[data-page="plans"] .planCompare thead th:first-child {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0;
+  }
+  .reading[data-page="plans"] .planCompare thead th {
+    min-width:0; text-align:center; font-weight:800; padding:10px 3px; border-block-end:2px solid var(--accent);
+  }
+  .reading[data-page="plans"] .planCompare tbody th[scope="row"] {
+    grid-column:1/-1; background:var(--soft); padding:9px 10px; font-size:.86rem;
+  }
+  .reading[data-page="plans"] .planCompare tbody td {
+    min-width:0; padding:10px 6px; font-size:.8rem; text-align:start; line-height:1.8;
+    overflow-wrap:anywhere; background:var(--card); border-bottom:1px solid var(--line);
+  }
+  .reading[data-page="plans"] .planCompare tbody td + td { border-inline-start:1px solid var(--line); }
+  .reading[data-page="plans"] .planCompare tbody td[colspan] { grid-column:1/-1; }
+  .reading[data-page="plans"] .planCompare tbody tr + tr { margin-top:1px; }
+}
+
+.reading[data-page="plans"] .reading-contents { padding:0; margin-block:12px 18px; border:0; border-radius:0; border-block-end:1px solid var(--line); }
+.reading[data-page="plans"] .reading-contents summary { cursor:pointer; padding:6px 0; min-height:44px; font-weight:700; color:var(--accent); }
+.reading[data-page="plans"] .reading-contents ol { margin:0 0 10px; }
+.reading[data-page="plans"] .reading-contents a { display:inline-flex; min-height:40px; align-items:center; }
+/* Avoid planner-table defaults (rounded cells, 180px max width, sticky row
+   headers) leaking into the public comparison. */
+.reading[data-page="plans"] .planCompare :is(th,td) {
+  border-radius:0; min-width:0; max-width:none; position:static;
+  overflow-wrap:anywhere; text-align:start;
+}
+.reading[data-page="plans"] .planCompare thead th { text-align:center; }
+.reading[data-page="plans"] .planCompare td[colspan] { width:100%; max-width:none; justify-self:stretch; }
+@media (min-width:671px) {
+  .reading[data-page="plans"] .planCompare table { table-layout:fixed; }
+}
+@media (max-width:670px) {
+  .reading[data-page="plans"] .planCompare thead th:first-child {
+    position:absolute; width:1px; min-width:0; max-width:1px; height:1px; padding:0; clip-path:inset(50%);
+  }
+}
+
+/* Page 6 calculator: compact grouped numeric fields, keyboard submit and
+   clear error/result states. Direction is LTR for digits, alignment RTL. */
+.reading[data-page="exam-percentage"] .lead { background:transparent; border:0; border-radius:0; padding:0; color:var(--muted); line-height:1.9; margin-block:0 18px; }
+.reading[data-page="exam-percentage"] .examPercentFields { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.reading[data-page="exam-percentage"] .examPercentFields label { font-size:.88rem; font-weight:700; }
+.reading[data-page="exam-percentage"] .examPercentFields input {
+  text-align:right; direction:ltr; cursor:text; font-size:clamp(16px,4.2vw,20px); padding:6px 10px;
+}
+.reading[data-page="exam-percentage"] .examPercentFields input::placeholder { text-align:right; direction:ltr; opacity:1; color:var(--muted); }
+.reading[data-page="exam-percentage"] .examPercentFields input[aria-invalid="true"] { border-color:var(--alert); }
+.reading[data-page="exam-percentage"] .examPercentTool .row { display:flex; flex-wrap:wrap; gap:8px; }
+.reading[data-page="exam-percentage"] .examPercentTool [data-result]:empty { display:none; }
+.reading[data-page="exam-percentage"] .examPercentTool [data-result]:not(:empty) {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  padding:12px; background:var(--soft); margin:0;
+}
+.reading[data-page="exam-percentage"] .examPercentTool [data-result] strong { font-size:1.55rem; color:var(--accent); line-height:1.3; }
+.reading[data-page="exam-percentage"] .examPercentTool [data-result] small { font-size:.87rem; font-weight:500; color:var(--muted); }
+.reading[data-page="exam-percentage"] .examPercentTool [data-error]:not([hidden]) { margin:0; font-size:.9rem; }
+.reading[data-page="exam-percentage"] .examPercentTool button { cursor:pointer; }
+.reading[data-page="exam-percentage"] :is(button,input,a):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+@media (hover:hover) and (pointer:fine) {
+  .reading[data-page="exam-percentage"] .examPercentFields input:not(:focus):not([aria-invalid]):hover { border-color:var(--accent); }
+}
+/* Shared form alert styles set display:block; respect hidden state locally. */
+.reading[data-page="exam-percentage"] .examPercentTool [data-error][hidden] { display:none; }
+
+/* Primary action takes the available width; reset is deliberately quiet and
+   text-based. Same field radius, no competing filled secondary card. */
+.reading[data-page="exam-percentage"] .examPercentActions {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:10px; margin-block:3px 0;
+}
+.reading[data-page="exam-percentage"] .examPercentActions button {
+  display:inline-flex; justify-content:center; align-items:center; gap:7px;
+  min-height:48px; margin:0; font-size:.88rem; font-weight:700; cursor:pointer;
+}
+.reading[data-page="exam-percentage"] .examPercentActions svg { width:20px; height:20px; flex:none; }
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary {
+  width:100%; min-width:0; min-height:50px; border:1px solid transparent;
+  border-radius:12px; color:#fff; background:var(--action); box-shadow:0 6px 16px #62247a26;
+}
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcReset {
+  min-height:44px; padding:6px 10px; color:var(--muted);
+  border:0; border-radius:8px; background:transparent; box-shadow:none;
+  white-space:nowrap;
+}
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcReset svg { width:17px; height:17px; }
+@media (hover:hover) and (pointer:fine) {
+  .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary:hover { background:color-mix(in srgb,var(--action) 86%,#281137); }
+  .reading[data-page="exam-percentage"] .examPercentActions .examCalcReset:hover { color:var(--accent); background:var(--soft); }
+}
+
+/* Dedicated calculator instrument; one meaningful readout, no invented result.
+   Inputs and action row share the same radius and visual rhythm. */
+.reading[data-page="exam-percentage"] .examPercentTool {
+  gap:15px; padding:clamp(14px,3.8vw,22px); border-radius:20px;
+  background:var(--card); border:1px solid var(--line); box-shadow:0 10px 24px #2811370c;
+}
+.reading[data-page="exam-percentage"] .examPercentReadout {
+  display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr); gap:14px; align-items:center;
+  border-radius:14px; padding:17px 18px; min-height:104px;
+  background:linear-gradient(125deg,#4a245a,#281137); color:#fff8ff;
+}
+.reading[data-page="exam-percentage"] .examPercentReadout small {
+  display:block; font-size:.8rem; color:#e7d8ed; line-height:1.55; margin-bottom:5px;
+}
+.reading[data-page="exam-percentage"] .examPercentReadout strong {
+  display:block; text-align:right; font-size:clamp(1.7rem,6.6vw,2.4rem); line-height:1.25;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.reading[data-page="exam-percentage"] .examReadoutPercent strong { color:#ddfa77; }
+.reading[data-page="exam-percentage"] .examReadoutTotal {
+  border-inline-start:1px solid #ffffff35; padding-inline-start:14px; min-width:0;
+}
+.reading[data-page="exam-percentage"] .examReadoutTotal strong { font-size:clamp(1.35rem,5vw,1.8rem); }
+.reading[data-page="exam-percentage"] .examFieldLabel {
+  display:flex; align-items:center; gap:5px; font-size:.84rem; line-height:1.5;
+}
+.reading[data-page="exam-percentage"] .examMark { width:17px; height:17px; flex:none; pointer-events:none; }
+.reading[data-page="exam-percentage"] .examMark.correct { color:#587b37; }
+.reading[data-page="exam-percentage"] .examMark.wrong { color:#8e2c72; }
+.reading[data-page="exam-percentage"] .examMark.blank { color:var(--muted); }
+.dark .reading[data-page="exam-percentage"] .examMark.correct { color:#ddfa77; }
+.dark .reading[data-page="exam-percentage"] .examMark.wrong { color:#eca8d2; }
+.reading[data-page="exam-percentage"] .examPercentFields input {
+  border-radius:11px; min-height:54px; border:1px solid var(--line);
+  background:var(--bg); color:var(--ink);
+}
+.reading[data-page="exam-percentage"] .examPercentActions { margin-block:0; gap:10px; }
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary { border-radius:11px; min-height:52px; }
+.reading[data-page="exam-percentage"] .examPercentTool .examPercentAnnouncement[data-result] {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+  padding:0; margin:0; border:0; box-shadow:none; background:none;
+}
+@media (max-width:480px) {
+  .reading[data-page="exam-percentage"] .examPercentReadout { min-height:92px; padding:13px 15px; gap:10px; }
+  .reading[data-page="exam-percentage"] .examFieldLabel { font-size:.78rem; gap:4px; }
+  .reading[data-page="exam-percentage"] .examMark { width:15px; height:15px; }
+  .reading[data-page="exam-percentage"] .examPercentFields input { min-height:50px; }
+}

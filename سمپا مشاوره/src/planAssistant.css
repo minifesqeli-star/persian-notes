@@ -1,0 +1,84 @@
+/* Assistant inside the existing program drawer, without nested cards or duplicate headings. */
+.planDrawer .planAssistant {min-width:0;display:grid;gap:14px;}
+.planDrawer .assistantInput[hidden] {display:none!important;}
+.planDrawer .assistantHeader {display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.planDrawer .assistantHeader > svg {width:38px;height:38px;flex:none;padding:8px;color:var(--accent);background:var(--soft);border-radius:11px;}
+.planDrawer .assistantHeader h3 {margin:0;font-size:1.04rem;line-height:1.6;}
+.planDrawer .assistantHeader span {display:block;color:var(--muted);font-size:.77rem;line-height:1.65;}
+.planDrawer .assistantHeader h3:focus {outline:0;}
+.planDrawer .planAssistant form {gap:11px;}
+.planDrawer .assistantTask {border:0;border-bottom:1px solid var(--line);padding:0 0 12px;margin:0;min-width:0;display:grid;gap:8px;}
+.planDrawer .assistantTask legend {font-size:.84rem;font-weight:700;color:var(--accent);margin-bottom:5px;padding:0;}
+.planDrawer .assistantTask label {display:grid;gap:4px;min-width:0;font-size:.81rem;line-height:1.5;}
+.planDrawer .assistantTask input {min-height:44px;width:100%;min-width:0;margin:0;text-align:right;direction:rtl;border-color:var(--line);border-radius:11px;padding-inline:12px;}
+.planDrawer .assistantTask input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.planDrawer .assistantTask input[type=number] {direction:ltr;text-align:right;}
+.planDrawer .assistantNumbers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.planDrawer .assistantTaskActions,.planDrawer .assistantReviewActions {display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+.planDrawer .assistantTaskActions button,.planDrawer .assistantReviewActions button {min-height:44px;padding:7px 10px;color:var(--accent);background:transparent;box-shadow:none;border:0;border-radius:10px;display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;}
+.planDrawer .assistantTaskActions button svg {width:18px;height:18px;}
+.planDrawer .assistantExternalStatus {display:block;padding:12px 0 0;border-top:1px solid var(--line);margin-top:12px;color:var(--muted);font-size:.78rem;}
+.planDrawer .assistantExternal {margin-top:12px;border-top:1px solid var(--line);}
+.planDrawer .assistantExternal p {font-size:.81rem;color:var(--muted);line-height:1.7;}
+.planDrawer .assistantReviewStats {display:grid;grid-template-columns:1fr 1.4fr;gap:12px;border-block:1px solid var(--line);padding:10px 0;margin-bottom:6px;}
+.planDrawer .assistantReviewStats > div {display:grid;gap:3px;min-width:0;}
+.planDrawer .assistantReviewStats span {font-size:.78rem;color:var(--muted);}
+.planDrawer .assistantReviewStats strong {font-size:.9rem;color:var(--accent);overflow-wrap:anywhere;}
+.planDrawer .assistantReviewStats small {font-size:.72rem;}
+.planDrawer .assistantProposals {display:grid;gap:0;}
+.planDrawer .assistantProposal {display:flex;align-items:flex-start;gap:10px;min-width:0;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer;}
+.planDrawer .assistantProposal input[type=checkbox] {margin:4px 0 0;min-width:20px;width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--accent);}
+.planDrawer .assistantProposalBody {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere;}
+.planDrawer .assistantProposalBody strong {font-size:.91rem;line-height:1.6;}
+.planDrawer .assistantProposalBody small,.planDrawer .assistantProposalMeta {color:var(--muted);font-size:.77rem;line-height:1.5;}
+.planDrawer .assistantProposalMeta {display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
+.planDrawer .assistantProposalMeta svg {width:15px;height:15px;color:var(--accent);}
+.planDrawer .assistantNotice {font-size:.83rem;color:var(--muted);border-inline-start:2px solid var(--accent);padding:7px 9px;margin:8px 0;line-height:1.7;}
+.planDrawer .assistantNotice ul {padding-inline-start:18px;margin-block:4px;}
+.planDrawer .assistantApply {width:100%;min-height:46px;margin-block:9px 2px;}
+.planDrawer .assistantReview details {margin-top:8px;}
+.planDrawer .assistantReviewActions {margin-top:6px;}
+.planDrawer .planAssistant :is(button,input,textarea,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+
+/* Personalized first, manual entry remains a quiet fallback. */
+.planDrawer .assistantPersonal{display:grid;gap:10px;padding-block:4px 14px;border-bottom:1px solid var(--line);font-size:.84rem;line-height:1.75;}
+.planDrawer .assistantPersonal p{margin:0;overflow-wrap:anywhere;}
+.planDrawer .assistantStudent{display:grid;gap:1px;min-width:0;}
+.planDrawer .assistantStudent strong{font-size:.95rem;}
+.planDrawer .assistantStudent small,.planDrawer .assistantProfileGoal,.planDrawer .assistantHistoryNote{font-size:.78rem;color:var(--muted);}
+.planDrawer .assistantCapacity{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 11px;background:var(--soft);border-radius:11px;}
+.planDrawer .assistantCapacity span{color:var(--muted);}
+.planDrawer .assistantCapacity strong{color:var(--accent);font-size:.83rem;}
+.planDrawer .assistantEvidenceMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:10px;gap:5px;text-align:center;}
+.planDrawer .assistantEvidenceMetrics>div{display:grid;gap:0;min-width:0;}
+.planDrawer .assistantEvidenceMetrics>div+div{border-inline-start:1px solid var(--line);}
+.planDrawer .assistantEvidenceMetrics strong{font-size:1.15rem;font-weight:700;color:var(--accent);}
+.planDrawer .assistantEvidenceMetrics small{font-size:.73rem;color:var(--muted);}
+.planDrawer .assistantBuildPersonal{width:100%;min-height:46px;}
+.planDrawer .assistantManual>summary,.planDrawer .assistantMissing>summary,.planDrawer .assistantAdjust>summary{min-height:44px;display:flex;align-items:center;gap:7px;cursor:pointer;font-size:.84rem;font-weight:700;color:var(--accent);}
+.planDrawer :is(.assistantManual,.assistantMissing,.assistantAdjust)>summary::after{content:"＋";margin-inline-start:auto;}
+.planDrawer :is(.assistantManual,.assistantMissing,.assistantAdjust)[open]>summary::after{content:"−";}
+.planDrawer .assistantManual form{margin-top:8px;}
+.planDrawer .assistantMissing>div{display:grid;gap:3px;padding:8px 0;border-bottom:1px solid var(--line);}
+.planDrawer .assistantMissing>div small{font-size:.77rem;color:var(--muted);}
+.planDrawer .assistantEvidenceSource{color:var(--accent)!important;font-weight:600;}
+.planDrawer .assistantAdjust .assistantTask{margin-block:8px;}
+@media(max-width:360px){.planDrawer .assistantEvidenceMetrics small{font-size:.69rem;}.planDrawer .assistantCapacity{padding:7px 8px;}}
+
+/* Keep the personalized assistant actionable; evidence detail is available on demand. */
+.planDrawer .assistantPersonal {gap:8px;}
+.planDrawer .assistantHistorySummary {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;color:var(--muted);font-size:.77rem;line-height:1.55;}
+.planDrawer .assistantHistorySummary b {color:var(--ink);font-weight:700;text-align:left;}
+.planDrawer .assistantHistoryNote {line-height:1.55;margin:0;}
+.planDrawer .assistantProposal {display:grid;gap:2px;cursor:default;padding-block:12px;}
+.planDrawer .assistantProposalChoice {display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-width:0;margin:0;}
+.planDrawer .assistantProposal .assistantReason {margin:0 30px 0 0;padding:0;border:0;}
+.planDrawer .assistantProposal .assistantReason > summary {min-height:44px;padding:8px 0 8px 22px;color:var(--accent);font-size:.77rem;font-weight:600;}
+.planDrawer .assistantProposal .assistantReason > small {font-size:.77rem;line-height:1.7;color:var(--muted);display:block;margin:0 0 7px;}
+
+.planDrawer .examPlanTransfer{gap:12px;}
+.planDrawer .examTransferList{display:grid;gap:12px;min-width:0;}
+.planDrawer .examTransferList legend{overflow-wrap:anywhere;max-width:100%;}
+.planDrawer .examTransferList small{font-size:.77rem;line-height:1.75;color:var(--muted);overflow-wrap:anywhere;}
+.planDrawer .examTransferList .examTransferChoice{display:flex;align-items:flex-start;gap:9px;min-height:44px;cursor:pointer;}
+.planDrawer .examTransferChoice input[type=checkbox]{width:20px;min-width:20px;height:20px;min-height:20px;margin-top:3px;flex:none;}

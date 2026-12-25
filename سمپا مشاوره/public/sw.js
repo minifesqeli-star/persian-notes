@@ -10,7 +10,7 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(clients.openWindow("/"));
 });
-const cacheName="consult-shell-v1"
+const cacheName="consult-shell-v2"
 self.addEventListener("install",e=>e.waitUntil(caches.open(cacheName).then(c=>c.add("/offline.html"))))
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("consult-shell-")&&k!==cacheName).map(k=>caches.delete(k))))))
 self.addEventListener("fetch",e=>{

@@ -1,0 +1,173 @@
+name: Sampa native preview QA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sampa-native-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    name: Native fixture (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: android
+          - os: windows-latest
+            target: windows
+          - os: macos-latest
+            target: ios
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      FLUTTER_TAG: "3.50.4"
+      FLUTTER_REVISION: "fd84ba6db81a704a5cc59ea539c3ecc244c930b3"
+      TARGET_PLATFORM: ${{ matrix.target }}
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned official Flutter SDK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = Join-Path $env:RUNNER_TEMP 'sampa-flutter-sdk'
+          git clone --depth 1 --branch $env:FLUTTER_TAG https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'SDK clone failed' }
+          $revision = (git -C $sdk rev-parse HEAD).Trim()
+          if ($revision -ne $env:FLUTTER_REVISION) { throw 'Unexpected Flutter SDK revision' }
+          $bin = Join-Path $sdk 'bin'
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Prepare disposable platform shell from exact offline source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:GITHUB_WORKSPACE 'سمپا مشاوره/native_app'
+          $project = Join-Path $env:RUNNER_TEMP 'sampa-native-fixture'
+          if (Test-Path $project) { throw 'Expected an empty disposable project' }
+          flutter --version
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter unavailable' }
+          flutter config --no-analytics
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter config failed' }
+          flutter create --platforms=$env:TARGET_PLATFORM --project-name sampa_consulting_native --org ir.sampastudy --no-pub $project
+          if ($LASTEXITCODE -ne 0) { throw 'Scaffold failed' }
+          # Only dispose generated example sources in the new temporary shell.
+          # The checkout and all native user source remain unchanged.
+          foreach ($dir in @('lib','test')) {
+            $generated = Join-Path $project $dir
+            if (Test-Path $generated) { Remove-Item -Recurse -Force $generated }
+          }
+          $lint = Join-Path $project 'analysis_options.yaml'
+          if (Test-Path $lint) { Remove-Item -Force $lint }
+          foreach ($dir in @('lib','assets','test')) {
+            Copy-Item -Recurse (Join-Path $source $dir) (Join-Path $project $dir)
+          }
+          Copy-Item -Force (Join-Path $source 'pubspec.yaml') (Join-Path $project 'pubspec.yaml')
+          Set-Location $project
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
+          flutter analyze
+          if ($LASTEXITCODE -ne 0) { throw 'Dart analysis failed' }
+          $env:SAMPA_CAPTURE = "1"
+          flutter test
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed' }
+      - name: Retain actual native widget screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-native-ui-${{ matrix.target }}
+          path: ${{ runner.temp }}/sampa-native-fixture/build/sampa-native-preview/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Build offline prototype (no signing/publishing)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location (Join-Path $env:RUNNER_TEMP 'sampa-native-fixture')
+          switch ($env:TARGET_PLATFORM) {
+            'android' { flutter build apk --debug }
+            'windows' { flutter build windows --release }
+            'ios' { flutter build ios --simulator --debug }
+            default { throw 'Unknown native platform' }
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Native preview build failed' }
+      - name: Retain Android debug APK
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-native-offline-android-debug
+          path: ${{ runner.temp }}/sampa-native-fixture/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Package Windows Release with app-local redistributable runtime
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = Join-Path $env:RUNNER_TEMP 'sampa-native-fixture/build/windows/x64/runner/Release'
+          $exe = Join-Path $bundle 'sampa_consulting_native.exe'
+          if (!(Test-Path $exe) -or !(Test-Path (Join-Path $bundle 'flutter_windows.dll')) -or !(Test-Path (Join-Path $bundle 'data/flutter_assets'))) { throw 'Incomplete release bundle' }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = (& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
+          if (!$vs) { throw 'Visual Studio C++ tools not found' }
+          # Only Microsoft redistributable Release CRT, never debug_nonredist DLLs.
+          $redist = Get-ChildItem (Join-Path $vs 'VC/Redist/MSVC') -Directory | Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+          if (!$redist) { throw 'MSVC redistributable tools unavailable' }
+          $crt = Get-ChildItem (Join-Path $redist.FullName 'x64') -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+          if (!$crt) { throw 'x64 release CRT unavailable' }
+          Copy-Item (Join-Path $crt.FullName '*.dll') $bundle -Force
+          $toolset = Get-ChildItem (Join-Path $vs 'VC/Tools/MSVC') -Directory | Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+          $dumpbin = Join-Path $toolset.FullName 'bin/Hostx64/x64/dumpbin.exe'
+          if (!(Test-Path $dumpbin)) { throw 'Dependency inspection tool unavailable' }
+          $binaries = Get-ChildItem $bundle -Recurse -File | Where-Object { $_.Extension -in @('.exe','.dll') }
+          foreach ($binary in $binaries) {
+            $deps = & $dumpbin /DEPENDENTS $binary.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Dependency inspection failed: $($binary.Name)" }
+            if ($deps -match '(?i)\b(?:vcruntime\d+(?:_\d+)?d|msvcp\d+(?:_\d+)?d|ucrtbased|concrt\d+d|vcomp\d+d)\.dll\b') { throw "Debug CRT dependency: $($binary.Name)" }
+            foreach ($dep in $deps) {
+              if ($dep -match '^\s*((?:vcruntime|msvcp|msvcr|concrt|vcomp)\d[\w]*\.dll)\s*$' -and !(Test-Path (Join-Path $bundle $Matches[1]))) { throw "Missing application-local CRT: $($Matches[1])" }
+            }
+          }
+          Write-Host "Release dependencies checked: $($binaries.Count) binaries; CRT $($redist.Name)"
+          @'
+          SAMPA Study — offline Windows x64 preview (Release build)
+          Extract every file into one new folder; run sampa_consulting_native.exe there.
+          Do not move the EXE alone. Microsoft redistributable Release CRT DLLs are included.
+          Unsigned offline fixture, not a production account client.
+          '@ | Set-Content (Join-Path $bundle 'README.txt') -Encoding utf8
+          $proc = Start-Process -FilePath $exe -WorkingDirectory $bundle -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 20; $i++) {
+              Start-Sleep -Seconds 1
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "App exited before window: $($proc.ExitCode)" }
+              if ($proc.MainWindowHandle -ne 0) { $ready = $true; break }
+            }
+            if (!$ready) { throw 'App did not open a window' }
+            Start-Sleep -Seconds 5
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "App exited during smoke test: $($proc.ExitCode)" }
+            Write-Host 'Windows Release started and remained running with a main window.'
+          } finally {
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
+      - name: Retain Windows Release bundle
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-native-offline-windows-release-x64
+          path: ${{ runner.temp }}/sampa-native-fixture/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain iOS simulator app
+        if: matrix.target == 'ios'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-native-offline-ios-simulator
+          path: ${{ runner.temp }}/sampa-native-fixture/build/ios/iphonesimulator/Runner.app/
+          if-no-files-found: error
+          retention-days: 3
