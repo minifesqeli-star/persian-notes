@@ -1,0 +1,64 @@
+name: Isolated program builder density QA
+on:
+  push:
+    branches: [dot/qa-restored-tools-146]
+permissions:
+  contents: read
+jobs:
+  planner-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c2422bf4c0d8fe16d943c3e131f9cb87e895bc87
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install candidate shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build candidate and check planner unit behavior
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --import tsx --test test/localPlanSuggestion.test.ts
+      - name: Install exact baseline shared dependencies
+        working-directory: baseline
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact baseline
+        working-directory: baseline/سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install isolated browser runner
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual program-builder control density fixtures
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-density-ux-qa.ts dist "../baseline/سمپا مشاوره/dist"
+      - name: Upload actual screenshots and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: restored-program-tools-before-after
+          path: |
+            سمپا مشاوره/build/planner-density-qa/
+          if-no-files-found: warn
