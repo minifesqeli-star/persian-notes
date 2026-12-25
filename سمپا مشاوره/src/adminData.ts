@@ -4,6 +4,7 @@ export type AdminStudent = Student & {
   profileComplete?: boolean;
   accountPresent?: boolean;
   accountBlocked?: boolean;
+  registeredAt?: string;
 };
 export const tiers = { base: "پایه", smart: "هوشمند", all: "جامع" };
 export type Tier = keyof typeof tiers;
