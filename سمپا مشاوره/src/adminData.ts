@@ -1,5 +1,13 @@
 import type { Student, Coach } from "./types";
-export const tiers = { base: "پایه", smart: "هوشمند", all: "جامع" };
+import { PLAN_NAMES } from "../planIdentity";
+import type { RegisteredAccount } from "../studentLifecycle";
+export type AdminStudent = Student & {
+  profileComplete?: boolean;
+  accountPresent?: boolean;
+  accountBlocked?: boolean;
+  registeredAt?: string;
+};
+export const tiers = PLAN_NAMES;
 export type Tier = keyof typeof tiers;
 export type Offer = {
   tier: Tier;
@@ -27,7 +35,9 @@ export type Order = {
   ref?: string;
 };
 export type AdminData = {
-  cases: Student[];
+  cases: AdminStudent[];
+  registeredAccounts?: RegisteredAccount[];
+  publishedPlanCases?: number | null;
   coaches: Coach[];
   orders: Order[];
   offers: Offer[];

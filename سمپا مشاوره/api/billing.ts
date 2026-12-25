@@ -2,6 +2,7 @@ import { firstMonthPrice } from "./launchPricing";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import { direct, begin } from "./zarin";
+import { zibalEnabled, beginZibal } from "./zibal";
 import { code } from "./office";
 import { Router } from "express";
 import { z } from "zod";
@@ -21,6 +22,7 @@ export async function financeIndexes() {
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
+  await db("orders").createIndex({ zibalTrackId: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
   await db("orders").createIndex(
     { checkoutStudent: 1 },
@@ -82,11 +84,11 @@ export const callback = handle(async (req, res) => {
   const header = Buffer.from(req.get("x-sampa-signature") || "");
   if (header.length !== mac.length || !timingSafeEqual(mac, header))
     throw new ApiError(403, "امضای نامعتبر");
-  const order = await db("orders").findOne({ number, amount });
+  const order = await db("orders").findOne({ number, amount, paymentProvider: { $ne: "zibal" } });
   if (!order) throw new ApiError(400, "مغایرت سفارش");
   if (!order.paid)
     await db("orders").updateOne(
-      { number, paid: false },
+      { number, paid: false, paymentProvider: { $ne: "zibal" } },
       {
         $set: {
           paid: true,
@@ -163,23 +165,25 @@ billing.get(
     res.json({
       offers,
       orders,
-      on: gateway() || direct(),
+      on: gateway() || direct() || zibalEnabled(),
       level: await level(uid),
     });
   }),
 );
+// New quotes and orders always cover the full selected term. Keep accepting
+// omitted or literal 1 from older single-payment clients; never accept a
+// fractional period. Historical order readers and callbacks use saved values.
+function requireFullPayment(value: unknown) {
+  if (value !== undefined && value !== 1)
+    throw new ApiError(400, "هزینهٔ طرح فقط به‌صورت کامل و یکجا پرداخت می‌شود.");
+}
 async function priceOffer(body: any, student: string) {
+  requireFullPayment(body?.installments);
   const offer = await db("offers").findOne({
     tier: tier.parse(body.tier),
     enabled: true,
   });
   if (!offer) throw new ApiError(400, "طرح فعال نیست.");
-  const installments = z
-    .union([z.literal(1), z.literal(2), z.literal(3)])
-    .default(1)
-    .parse(body.installments);
-  if (offer.days % installments !== 0 || offer.amount < installments)
-    throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
   const discount = body.code
     ? await db("coupons").findOne({
         code: code.parse(body.code),
@@ -193,33 +197,29 @@ async function priceOffer(body: any, student: string) {
     days: Number(offer.days),
   });
   const intro =
-    installments === 1 &&
     firstPrice !== null &&
     !(await db("orders").findOne({ student, paid: true }));
   const base = intro ? firstPrice! : offer.amount;
   return {
     offer,
-    installments,
     discount,
     intro: !!intro,
     base,
-    amount: Math.ceil(
-      (base * (100 - (discount?.percent || 0))) / (100 * installments),
-    ),
+    amount: Math.ceil((base * (100 - (discount?.percent || 0))) / 100),
   };
 }
 billing.post(
   "/quote",
   handle(async (req: Req, res) => {
-    const { offer, installments, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     res.json({
       tier: offer.tier,
       list: offer.amount,
       firstMonth: intro,
       base,
-      days: offer.days / installments,
-      installments,
+      days: offer.days,
+      installments: 1,
       discount: discount?.percent || 0,
       amount,
     });
@@ -228,7 +228,9 @@ billing.post(
 billing.post(
   "/order",
   handle(async (req: Req, res) => {
-    if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
+    requireFullPayment(req.body?.installments);
+    const useZibal = zibalEnabled();
+    if (!gateway() && !direct() && !useZibal) throw new ApiError(503, "درگاه فعال نیست.");
     if (
       req.body.acceptTerms !== true ||
       req.body.termsVersion !== "2026-12-21-v2"
@@ -236,7 +238,7 @@ billing.post(
       throw new ApiError(400, "پذیرش شرایط خرید لازم است.");
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
-    const { offer, installments, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
     if (await level(student))
@@ -250,13 +252,14 @@ billing.post(
     if (!owner) throw new ApiError(409, "مشاور غیرفعال است.");
     const share = owner.commission ?? offer.share,
       plan = offer.tier,
-      days = offer.days / installments;
+      days = offer.days;
     const number = randomUUID();
     try {
       await db("orders").insertOne({
         student,
         coach,
         checkoutStudent: student,
+        ...(useZibal ? { paymentProvider: "zibal" } : {}),
         ...(intro ? { introStudent: student } : {}),
         terms: { version: "2026-12-21-v2", acceptedAt: new Date() },
         at: new Date(),
@@ -270,7 +273,7 @@ billing.post(
           share,
           discount: discount?.percent || 0,
         },
-        installments,
+        installments: 1,
         coupon: discount?.code,
         days,
         amount,
@@ -288,7 +291,7 @@ billing.post(
           existing &&
           existing.tier === plan &&
           existing.amount === amount &&
-          existing.installments === installments &&
+          existing.installments === 1 &&
           existing.coach === coach &&
           existing.days === days &&
           existing.checkoutUrl
@@ -301,6 +304,7 @@ billing.post(
       }
       throw e;
     }
+    if (useZibal) return res.json({ url: await beginZibal(number, amount) });
     if (direct()) {
       const url = await begin(number, amount);
       await db("orders").updateOne(

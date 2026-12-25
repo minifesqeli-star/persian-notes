@@ -1,4 +1,5 @@
 import { proposals } from "../suggestions";
+import { readExternalAiPolicy, externalAiSubjectEligible } from "../consultExternalAiPolicy";
 import { limit } from "../plan";
 import { Router } from "express";
 import { z } from "zod";
@@ -49,13 +50,40 @@ export function applyProposal(p: Plan, s: string) {
   if (publishable(next)) throw new ApiError(422, publishable(next));
   return next;
 }
+async function externalEligibility(student: string) {
+  // Explicit enable and independently approved policy are both needed. A
+  // provider API key alone is not permission to send student information.
+  if (process.env.CONSULT_EXTERNAL_AI_ENABLED !== "true" ||
+      process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY) return false;
+  const mode = process.env.NODE_ENV === "production" ? "production" :
+    process.env.NODE_ENV === "test" ? "test" : "staging";
+  const now = Date.now();
+  const policy = readExternalAiPolicy(process.env.CONSULT_EXTERNAL_AI_POLICY, mode, now);
+  if (!policy) return false;
+  // This evidence is deliberately not writable via a student or coach endpoint.
+  const evidence = await db("ai_eligibility").findOne({ student, policyVersion: policy.version },
+    { projection: { _id: 0, policyVersion: 1, adultVerified: 1, regionEligible: 1, reviewRef: 1, expiresAt: 1 } });
+  return externalAiSubjectEligible(policy, evidence, now);
+}
+advisor.get(
+  "/:sid/availability",
+  handle(async (req: Req, res) => {
+    const { student, coach, ai } = await access(req.user!.id, req.params.sid);
+    const eligible = !!coach && await externalEligibility(student).catch(() => false);
+    res.json({ eligible, consented: ai === true, available: eligible && ai === true });
+  }),
+);
 advisor.post(
   "/:sid/consent",
   handle(async (req: Req, res) => {
     const { student } = await access(req.user!.id, req.params.sid, "student");
+    const allow = z.boolean().parse(req.body.allow);
+    // Revocation always remains available even if the external service is off.
+    if (allow && !await externalEligibility(student).catch(() => false))
+      throw new ApiError(403, "ارسال بیرونی برای این پرونده تأیید نشده است.");
     await db("cases").updateOne(
       { student },
-      { $set: { ai: z.boolean().parse(req.body.allow) } },
+      { $set: { ai: allow } },
     );
     res.json({ ok: true });
   }),
@@ -90,8 +118,8 @@ advisor.post(
         "دانش‌آموز باید ارسال داده‌های درسی به دستیار را تأیید کند.",
       );
     await feature(student, 2);
-    if (process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY)
-      throw new ApiError(503, "ارائه‌دهندهٔ دستیار هنوز تنظیم نشده است.");
+    if (!await externalEligibility(student).catch(() => false))
+      throw new ApiError(503, "مدل بیرونی برای این پرونده فعال نیست؛ از تحلیل و پیشنهاد محلی استفاده کن.");
     if ((operation === "plan" || operation === "revise") && !plan)
       throw new ApiError(400, "برنامه لازم است.");
     const scope = { student, coach };

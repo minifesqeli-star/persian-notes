@@ -1,0 +1,115 @@
+import { z } from "zod";
+import { ApiError, db, handle } from "./db";
+
+// Explicit opt-in; production credentials never appear in source or browser.
+export function zibalConfig(env: NodeJS.ProcessEnv = process.env) {
+  const mode = env.CONSULT_ZIBAL_MODE || "off";
+  if (mode === "off") return null;
+  if (mode !== "sandbox" && mode !== "live")
+    throw new Error("Invalid CONSULT_ZIBAL_MODE");
+  if (env.CONSULT_ZARIN_MERCHANT)
+    throw new Error("Select only one direct payment gateway");
+  if (mode === "sandbox") {
+    if (env.NODE_ENV === "production" || env.CONSULT_ZIBAL_MERCHANT)
+      throw new Error("Use an isolated sandbox without production credentials");
+    return { mode, merchant: "zibal", callbackUrl: "https://fixture.invalid/api/payments/zibal" } as const;
+  }
+  const merchant = env.CONSULT_ZIBAL_MERCHANT?.trim();
+  if (!merchant || merchant === "zibal")
+    throw new Error("Configure the live Zibal merchant privately");
+  if (env.NODE_ENV !== "production")
+    throw new Error("Live Zibal is disabled outside production");
+  return { mode, merchant, callbackUrl: "https://sampastudy.ir/api/payments/zibal" } as const;
+}
+export const zibalEnabled = () => zibalConfig()?.mode === "live";
+const host = "https://gateway.zibal.ir";
+const trackSchema = z.union([z.number().int().positive().safe(),z.string().regex(/^[1-9][0-9]{0,15}$/)])
+  .transform(String).refine(v=>Number.isSafeInteger(Number(v)));
+const refSchema = z.union([z.number().int().positive().safe(),z.string().regex(/^[A-Za-z0-9_-]{1,80}$/)]).transform(String);
+export const tomanToRial = (amount: number) => {
+  if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(amount*10))
+    throw new ApiError(400,"مبلغ سفارش معتبر نیست.");
+  return amount * 10;
+};
+type Config = NonNullable<ReturnType<typeof zibalConfig>>;
+export function zibalClient(config:Config, transport?:typeof fetch) {
+  // Synthetic sandbox deliberately cannot make a network call. Real sandbox
+  // URLs and staging must be separately authorized and configured.
+  const send=transport??(config.mode==="live"?fetch:undefined);
+  async function post(action:"request"|"verify",payload:object) {
+    try {
+      if(!send)throw new Error("sandbox transport missing");
+      const r=await send(host+"/v1/"+action,{
+        method:"POST", headers:{"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({merchant:config.merchant,...payload}),
+        redirect:"error", signal:AbortSignal.timeout(12000),
+      });
+      if(!r.ok) throw new Error("gateway HTTP error");
+      return z.object({result:z.number().int()}).passthrough().parse(await r.json());
+    } catch { throw new ApiError(502,"پاسخ درگاه قابل بررسی نیست؛ سفارش در انتظار بررسی است."); }
+  }
+  async function verifyOrder(number:string,trackId:string,amount:number,requireOrderId:boolean) {
+    const result=await post("verify",{trackId:Number(trackSchema.parse(trackId))});
+    const ref=refSchema.safeParse(result.refNumber);
+    // Legacy remains compatible with its current response contract;
+    // the isolated V2 fixture demands an explicit order match.
+    if(result.result!==100||result.amount!==tomanToRial(amount)||!ref.success||
+       ((requireOrderId||result.orderId!==undefined)&&result.orderId!==number))
+      throw new ApiError(409,"درگاه هنوز مبلغ و سفارش را تأیید نکرده است.");
+    return "zb_"+ref.data;
+  }
+  return {
+    async request(number:string,amount:number){
+      const result=await post("request",{
+        amount:tomanToRial(amount),orderId:number,
+        callbackUrl:config.callbackUrl,
+        description:"اشتراک سمپا مشاوره",
+      });
+      const parsed=trackSchema.safeParse(result.trackId);
+      if(result.result!==100||!parsed.success) throw new ApiError(502,"درگاه این سفارش را نپذیرفت.");
+      return {trackId:parsed.data,url:host+"/start/"+parsed.data};
+    },
+    verify(number:string,trackId:string,amount:number){
+      return verifyOrder(number,trackId,amount,false);
+    },
+    // Test-only V2 verification contract. No live caller uses this method.
+    verifyBound(number:string,trackId:string,amount:number){
+      if(config.mode!=="sandbox"||process.env.NODE_ENV!=="test")
+        throw Error("SYNTHETIC_ZIBAL_PURCHASE_ONLY");
+      return verifyOrder(number,trackId,amount,true);
+    },
+  };
+}
+export async function beginZibal(number:string,amount:number){
+  const config=zibalConfig();
+  if(config?.mode!=="live")throw new ApiError(503,"درگاه فعال نیست.");
+  const payment=await zibalClient(config).request(number,amount);
+  const updated=await db("orders").updateOne(
+    {number,amount,paid:false,paymentProvider:"zibal",zibalTrackId:{$exists:false}},
+    {$set:{zibalTrackId:payment.trackId,checkoutUrl:payment.url}});
+  if(!updated.matchedCount)throw new ApiError(409,"سفارش در انتظار بررسی است.");
+  return payment.url;
+}
+export const verifyZibal=handle(async(req,res)=>{
+  const config=zibalConfig();
+  if(config?.mode!=="live"||req.query.success!=="1")return res.redirect("/?payment=cancelled");
+  const track=trackSchema.safeParse(req.query.trackId);
+  if(!track.success)throw new ApiError(400,"شناسه پرداخت معتبر نیست.");
+  const key={paymentProvider:"zibal",zibalTrackId:track.data};
+  const order=await db("orders").findOne(key);
+  if(!order)throw new ApiError(404,"سفارش یافت نشد.");
+  if(!order.paid){
+    let ref:string;
+    try{ref=await zibalClient(config).verify(order.number,track.data,order.amount);}
+    catch(e){
+      // A concurrent successful callback may have completed the same order.
+      if(await db("orders").findOne({...key,number:order.number,paid:true}))return res.redirect("/?payment=verified");
+      throw e;
+    }
+    await db("orders").updateOne({...key,number:order.number,amount:order.amount,paid:false},
+      {$set:{paid:true,ref,at:new Date(),until:new Date(Date.now()+order.days*86400000)},$unset:{checkoutStudent:""}});
+    if(!await db("orders").findOne({...key,number:order.number,ref,paid:true}))
+      throw new ApiError(409,"سفارش در انتظار بررسی است.");
+  }
+  res.redirect("/?payment=verified");
+});

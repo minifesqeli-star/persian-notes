@@ -1,3 +1,4 @@
+import { visibleResourceFilter } from "../resourcePublication";
 import { signal } from "./live";
 import { Router } from "express";
 import { z } from "zod";
@@ -97,7 +98,7 @@ groups.post(
           ? await db("resources").findOne({
               _id: oid(value),
               kind: "آزمون",
-              hidden: { $ne: true },
+              ...visibleResourceFilter(),
             })
           : null;
       if (kind === "exam" && !paper) throw new ApiError(404, "آزمون پیدا نشد");

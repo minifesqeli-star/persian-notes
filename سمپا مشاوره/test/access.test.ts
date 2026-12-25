@@ -46,6 +46,20 @@ test("registration, counselor assignment and isolation", async (t) => {
       active: true,
     })
     .expect(200);
+  // A synthetic registered account has a privacy-request path before purchase or profile creation.
+  const privacyRequest = (await student.post("service/request", { kind: "اصلاح اطلاعات حساب", reason: "درخواست آزمایشی" }).expect(200)).body;
+  assert.match(privacyRequest.reference, /^[a-f0-9]{24}$/);
+  const ownPrivacyRequests = (await student.get("service").expect(200)).body;
+  assert.ok(ownPrivacyRequests.some((row: { _id: string }) => row._id === privacyRequest.reference));
+  const beforeProfile = (await manager.get("admin/overview").expect(200)).body;
+  assert.deepEqual(
+    beforeProfile.registeredAccounts.map((account: { student: string }) => account.student).sort(),
+    [student.id, other.id].sort(),
+  );
+  for (const account of beforeProfile.registeredAccounts) {
+    assert.equal("email" in account, false);
+    assert.equal("phone" in account, false);
+  }
   await student
     .post("profile", {
       grade: "یازدهم",
@@ -58,6 +72,16 @@ test("registration, counselor assignment and isolation", async (t) => {
       coach: other.id,
     })
     .expect(200);
+  const afterProfile = (await manager.get("admin/overview").expect(200)).body;
+  const overviewProfile = afterProfile.cases.find((row: { student: string }) => row.student === student.id);
+  assert.equal(overviewProfile.profileComplete, true);
+  assert.equal(overviewProfile.accountPresent, true);
+  assert.equal("goal" in overviewProfile, false);
+  assert.equal("consent" in overviewProfile, false);
+  assert.deepEqual(
+    afterProfile.registeredAccounts.map((account: { student: string }) => account.student),
+    [other.id],
+  );
   const legacy = (await student.get("desk")).body.cases[0];
   assert.equal(legacy.coach, "");
   const intake = {
@@ -164,6 +188,8 @@ test("registration, counselor assignment and isolation", async (t) => {
     .expect(200);
   assert.equal(intro.body.amount, 2690000);
   assert.equal(intro.body.firstMonth, true);
+  assert.equal(intro.body.days, 30);
+  assert.equal(intro.body.installments, 1);
   const input = {
     tier: "all",
     installments: 1,
@@ -207,37 +233,67 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal(renewal.body.firstMonth, false);
   await orders.deleteOne({ introStudent: student.id });
   await offers.updateOne({ tier: "all" }, { $set: { amount: 100, days: 30 } });
+  const beforeRejected = await orders.countDocuments();
+  for (const installments of [2, 3, 0, null, "1"]) {
+    await student
+      .post("billing/quote", { tier: "all", code: "sale", installments })
+      .expect(400);
+    await student
+      .post("billing/order", {
+        tier: "all", code: "sale", installments,
+        acceptTerms: true, termsVersion: "2026-12-21-v2", expectedAmount: 40,
+      })
+      .expect(400);
+  }
+  assert.equal(await orders.countDocuments(), beforeRejected);
   const quoted = await student
-    .post("billing/quote", { tier: "all", code: "sale", installments: 2 })
+    .post("billing/quote", { tier: "all", code: "sale" })
     .expect(200);
-  assert.equal(quoted.body.amount, 40);
+  assert.equal(quoted.body.amount, 80);
+  assert.equal(quoted.body.days, 30);
+  assert.equal(quoted.body.installments, 1);
+  const single = await student.post("billing/quote", { tier: "all", code: "sale", installments: 1 }).expect(200);
+  assert.deepEqual(single.body, quoted.body);
   await student
     .post("billing/order", {
-      tier: "all",
-      code: "sale",
-      installments: 2,
-      acceptTerms: true,
-      termsVersion: "2026-12-21-v2",
-      expectedAmount: 39,
+      tier: "all", code: "sale",
+      acceptTerms: true, termsVersion: "2026-12-21-v2", expectedAmount: 40,
     })
     .expect(409);
   const discounted = await student
     .post("billing/order", {
-      tier: "all",
-      code: "sale",
-      installments: 2,
-      acceptTerms: true,
-      termsVersion: "2026-12-21-v2",
-      expectedAmount: 40,
+      tier: "all", code: "sale",
+      acceptTerms: true, termsVersion: "2026-12-21-v2", expectedAmount: 80,
     })
     .expect(200);
-  assert.equal(new URL(discounted.body.url).searchParams.get("amount"), "40");
-  await dbForTest();
-  async function dbForTest() {
-    await mongoose.connection
-      .collection("consult_orders")
-      .deleteOne({ amount: 40, paid: false });
-  }
+  const discountedUrl = new URL(discounted.body.url);
+  assert.equal(discountedUrl.searchParams.get("amount"), "80");
+  const savedDiscounted = await orders.findOne({ number: discountedUrl.searchParams.get("number") });
+  assert.equal(savedDiscounted?.installments, 1);
+  assert.equal(savedDiscounted?.days, 30);
+  assert.equal(savedDiscounted?.amount, 80);
+  // Historical partial-duration orders retain the exact saved amount and term.
+  // This fixture emulates a checkout already initiated before the policy change.
+  const historical = randomUUID(), savedAmount = 40;
+  await orders.insertOne({
+    number: historical, student: other.id, coach: coach.id, tier: "all",
+    amount: savedAmount, days: 15, installments: 2, payout: 16,
+    at: new Date(), paid: false,
+  });
+  const oldRef = "historical-payment-fixture";
+  const oldSignature = signIntro("sha256", process.env.CONSULT_PAYMENT_SECRET)
+    .update("paid." + historical + "." + savedAmount + "." + oldRef).digest("hex");
+  for (let i = 0; i < 2; i++)
+    await api.post("/api/payments/callback").set("x-sampa-signature", oldSignature)
+      .send({ number: historical, amount: savedAmount, ref: oldRef }).expect(200);
+  const oldOrder = await orders.findOne({ number: historical });
+  assert.equal(oldOrder?.paid, true);
+  assert.equal(oldOrder?.amount, 40);
+  assert.equal(oldOrder?.installments, 2);
+  assert.equal(oldOrder?.days, 15);
+  assert.ok(Math.abs(oldOrder!.until.getTime() - oldOrder!.at.getTime() - 15 * 86400000) < 1000);
+  await orders.deleteOne({ number: historical });
+  await orders.deleteOne({ number: discountedUrl.searchParams.get("number"), paid: false });
   const link = new URL(
     (
       await student
@@ -299,6 +355,55 @@ test("registration, counselor assignment and isolation", async (t) => {
     await mongoose.connection
       .collection("consult_orders")
       .deleteOne({ number: simulated });
+  }
+  // Actual callback route and local Mongo order using a strictly synthetic transport.
+  const zibalNumber = randomUUID();
+  const oldMode = process.env.CONSULT_ZIBAL_MODE;
+  const oldMerchant = process.env.CONSULT_ZIBAL_MERCHANT;
+  const oldNodeEnv = process.env.NODE_ENV;
+  const originalZibalFetch = globalThis.fetch;
+  let observed = 0;
+  let mismatch = true;
+  try {
+    globalThis.fetch = async (target, init) => {
+      const expected = String(target);
+      assert.ok(expected === "https://gateway.zibal.ir/v1/request" || expected === "https://gateway.zibal.ir/v1/verify");
+      const data = JSON.parse(String(init?.body));
+      assert.equal(data.merchant,"fixture-not-live");
+      if(expected.endsWith("/request")){
+        assert.equal(data.amount,1000);
+        assert.equal(data.orderId,zibalNumber);
+        return new Response(JSON.stringify({result:100,trackId:234567}),{status:200});
+      }
+      observed++;
+      assert.equal(data.trackId,234567);
+      return new Response(JSON.stringify({result:100,amount:mismatch?999:1000,refNumber:54321,orderId:zibalNumber}),{status:200});
+    };
+    process.env.NODE_ENV="production"; // only local fixture config; transport is mocked above
+    process.env.CONSULT_ZIBAL_MODE="live";
+    process.env.CONSULT_ZIBAL_MERCHANT="fixture-not-live";
+    await mongoose.connection.collection("consult_orders").insertOne({
+      number:zibalNumber,amount:100,days:30,paid:false,paymentProvider:"zibal"
+    });
+    const { beginZibal } = await import("../api/zibal");
+    assert.equal(await beginZibal(zibalNumber,100),"https://gateway.zibal.ir/start/234567");
+    await api.get("/api/payments/zibal").query({success:"0",trackId:"234567"}).expect(302);
+    assert.equal(observed,0);
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(409);
+    assert.equal((await mongoose.connection.collection("consult_orders").findOne({number:zibalNumber}))?.paid,false);
+    mismatch=false;
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302).expect("Location","/?payment=verified");
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302);
+    assert.equal(observed,2);
+    const paid=await mongoose.connection.collection("consult_orders").findOne({number:zibalNumber});
+    assert.equal(paid?.paid,true);
+    assert.equal(paid?.ref,"zb_54321");
+  } finally {
+    globalThis.fetch=originalZibalFetch;
+    if(oldMode===undefined)delete process.env.CONSULT_ZIBAL_MODE;else process.env.CONSULT_ZIBAL_MODE=oldMode;
+    if(oldMerchant===undefined)delete process.env.CONSULT_ZIBAL_MERCHANT;else process.env.CONSULT_ZIBAL_MERCHANT=oldMerchant;
+    if(oldNodeEnv===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldNodeEnv;
+    await mongoose.connection.collection("consult_orders").deleteOne({number:zibalNumber});
   }
   const payload2 = { number, ref: "test", amount: 100 };
   const { createHmac } = await import("node:crypto");
@@ -374,7 +479,24 @@ test("registration, counselor assignment and isolation", async (t) => {
       date: "",
     })
     .expect(200);
-  const entry = (await student.get("catalog")).body[0];
+  // New resources are intentionally invisible until the existing management
+  // review workflow approves an original or permission-backed source.
+  const unreviewedCatalog = (await student.get("catalog").expect(200)).body;
+  assert.ok(!unreviewedCatalog.some((resource: {title:string})=>resource.title==="آزمون تستی"));
+  const queue = (await manager.get("admin/library").expect(200)).body;
+  const reviewedResourceDraft = queue.find((resource: {title:string})=>resource.title==="آزمون تستی");
+  assert.ok(reviewedResourceDraft,"Synthetic test resource must be available to the reviewer");
+  assert.equal(reviewedResourceDraft.publicationState,"draft");
+  await manager.get("admin/library/draft/"+reviewedResourceDraft._id).expect(200);
+  await manager.post("admin/library/publish",{
+    key:reviewedResourceDraft._id,
+    rightsKind:"original",
+    rightsReference:"Synthetic original test fixture",
+    educationalReview:"Synthetic exercise review fixture",
+    confirmed:true,
+  }).expect(200);
+  const entry = (await student.get("catalog").expect(200)).body.find((resource: {_id:string})=>resource._id===reviewedResourceDraft._id);
+  assert.ok(entry,"Reviewed test resource must be visible to the student");
   assert.equal(entry.items, undefined);
   const paper = entry._id;
   assert.equal(
@@ -501,22 +623,29 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal((await coach.get("pulse")).body[0].pending, 0);
   await other.get("admin/office").expect(403);
   await student.post("service/rating", { rating: 5 }).expect(200);
-  await student
+  const changeRequest = (await student
     .post("service/request", { kind: "تغییر مشاور", reason: "زمان" })
-    .expect(200);
+    .expect(200)).body;
+  assert.match(changeRequest.reference, /^[a-f0-9]{24}$/);
   await manager
     .post("admin/office/cost", { title: "هزینه", amount: 10 })
     .expect(200);
   const office = (await manager.get("admin/office").expect(200)).body;
   assert.equal(office.expenses[0].cost, 10);
   assert.equal(office.reviews[0].rating, 5);
+  // The queue also includes the earlier account data request. Resolve the
+  // intended service receipt, never an arbitrary first row.
+  const ticket = office.tickets.find((row:{_id:string})=>row._id===changeRequest.reference);
+  assert.ok(ticket,"Expected counselor-change request in the management queue");
   await manager
     .post("admin/office/resolve", {
-      key: office.tickets[0]._id,
+      key: ticket._id,
       result: "بررسی شد",
     })
     .expect(200);
-  assert.equal((await student.get("service")).body[0].result, "بررسی شد");
+  const ownTickets=(await student.get("service").expect(200)).body;
+  assert.equal(ownTickets.find((row:{_id:string})=>row._id===changeRequest.reference)?.result,"بررسی شد");
+  assert.equal(ownTickets.find((row:{_id:string})=>row._id===privacyRequest.reference)?.result,undefined);
   assert.ok(office.logs.length);
   const { publishDue } = await import("../api/study");
   const due = new Date(Date.now() + 3600000).toISOString();

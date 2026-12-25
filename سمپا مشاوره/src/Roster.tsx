@@ -23,6 +23,8 @@ import {
   type Person,
 } from "./rosterModel";
 import type { Student } from "./types";
+import { coachServiceLabels, isWorkingCoachCase } from "../coachServiceState";
+import { studentDisplay } from "../studentDisplay";
 import type { Pulse } from "./Insights";
 import { fa } from "./ui";
 import { inform } from "./Prompt";
@@ -78,6 +80,7 @@ export function Roster({
   const [editing, edit] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
+  const categoryButtons = useRef<Array<HTMLButtonElement | null>>([]);
 
   const groups = useMemo(
     () => rosterGroups(students, pulse),
@@ -85,7 +88,7 @@ export function Roster({
   );
   const term = normalizeSearch(query);
   const matches = groups[category].filter(({ s, p }) =>
-    normalizeSearch([s.name, s.grade, s.goal, p?.tag].join(" ")).includes(term),
+    normalizeSearch([studentDisplay(s).label, s.goal, p?.tag].join(" ")).includes(term),
   );
   const visible = filteredRoster(matches, filters);
   const sorted = filters.order !== initialFilters.order;
@@ -95,8 +98,12 @@ export function Roster({
     choose(0);
     apply(initialFilters);
   }
-  function exitSearch() {
+  function clearSearch() {
     search("");
+    input.current?.focus({ preventScroll: true });
+  }
+  function exitSearch() {
+    if (query) { clearSearch(); return; }
     input.current?.blur();
     filterButton.current?.focus({ preventScroll: true });
   }
@@ -105,13 +112,7 @@ export function Roster({
       <div className="rosterHero studentCover">
         <div>
           <h2>دانش‌آموزان من</h2>
-          <small className="dayCaption">
-            <CalendarDateIcon aria-hidden="true" />
-            {new Date().toLocaleDateString("fa-IR", {
-              ...zone,
-              dateStyle: "full",
-            })}
-          </small>
+          <small className="dayCaption"><CalendarDateIcon aria-hidden="true"/> {new Date().toLocaleDateString("fa-IR",{...zone,dateStyle:"full"})}</small>
           <button
             onClick={async () => {
               const link = location.origin + "/?coach=" + uid;
@@ -127,6 +128,7 @@ export function Roster({
             <LinkIcon aria-hidden="true" />
             {copied ? "لینک کپی شد" : "دعوت دانش‌آموز"}
           </button>
+          <span className="sr-only" role="status">{copied ? "لینک دعوت کپی شد" : ""}</span>
         </div>
         <img src="/mentor.webp" alt="" />
       </div>
@@ -151,17 +153,25 @@ export function Roster({
         {categories.map((name, i) => (
           <button
             key={name}
+            ref={(node) => { categoryButtons.current[i] = node; }}
             onClick={() => choose(i)}
+            onKeyDown={(event) => {
+              const next = event.key === "ArrowLeft" ? (i + 1) % categories.length
+                : event.key === "ArrowRight" ? (i + categories.length - 1) % categories.length
+                : event.key === "Home" ? 0 : event.key === "End" ? categories.length - 1 : -1;
+              if (next >= 0) { event.preventDefault(); choose(next); categoryButtons.current[next]?.focus(); }
+            }}
             aria-pressed={i === category}
+            aria-label={i === 0 ? "پرونده‌های جاری" : name}
           >
-            <span>{name}</span>
+            <span className="rosterTabFull">{i === 0 ? "پرونده‌های جاری" : name}</span><span className="rosterTabShort" aria-hidden="true">{["جاری","برنامه‌ریزی","فعالیت باز","جلسه‌ها","سوابق"][i]}</span>
             <b>{fa(groups[i].length)}</b>
           </button>
         ))}
       </div>
       <div className="rosterBody">
         <GroupTools
-          people={visible}
+          people={visible.filter(({ s }) => isWorkingCoachCase(s.serviceState))}
           {...{ load, limited }}
           toolbar={
             <>
@@ -171,8 +181,9 @@ export function Roster({
                   <input
                     ref={input}
                     type="search"
+                    dir="rtl"
                     aria-label="جست‌وجوی دانش‌آموز"
-                    placeholder="نام، پایه، هدف یا برچسب…"
+                    placeholder="جست‌وجو…"
                     value={query}
                     onChange={(e) => search(e.target.value)}
                     onKeyDown={(e) => {
@@ -186,7 +197,7 @@ export function Roster({
                     aria-label="پاک کردن جست‌وجو"
                     className="exitSearch"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={exitSearch}
+                    onClick={clearSearch}
                   >
                     <CloseIcon />
                   </button>
@@ -246,7 +257,7 @@ export function Roster({
                 <CloseIcon />
               </button>
             )}
-            <small>{fa(visible.length)} نتیجه</small>
+            <small aria-live="polite">{fa(visible.length)} نتیجه</small>
           </div>
         )}
         {!visible.length && (
@@ -262,23 +273,34 @@ export function Roster({
           </div>
         )}
         {!!visible.length && (
-          <div className="rosterColumns" aria-hidden="true">
+          <div className="rosterColumns" data-history={category === 4 || undefined} aria-hidden="true">
             <span>دانش‌آموز</span>
-            <span>وضعیت برنامه</span>
-            <span>گزارش و جلسه</span>
+            <span>{category === 4 ? "وضعیت پرونده" : "وضعیت برنامه"}</span>
+            {category !== 4 && <span>گزارش و جلسه</span>}
           </div>
         )}
         {visible.map(({ s, p, flags }) => {
+          const working = isWorkingCoachCase(s.serviceState);
           const remaining = p?.remaining;
           const needs =
             remaining === null || (remaining !== undefined && remaining <= 2);
           const lastActivity = p?.meeting || p?.latest;
+          const periodUnknown = s.serviceState === undefined;
+          if (!working) return (
+            <article className="pupil pupilArchive" key={s.student}>
+              <div className="profileLink">
+                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi></small></span></span>
+                <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong></span>
+              </div>
+            </article>
+          );
           return (
             <article className="pupil" key={s.student}>
               <button
                 className="profileLink"
                 onClick={() => pick(s.student)}
                 title={"پروندهٔ " + s.name}
+                aria-label={"مشاهدهٔ پروندهٔ " + studentDisplay(s).label}
               >
                 <span className="pupilIdentity">
                   <i aria-hidden="true">{s.name[0]}</i>
@@ -289,22 +311,24 @@ export function Roster({
                         <span className="pupilFlags">{flags.join(" · ")}</span>
                       )}
                     </span>
-                    <small>
-                      {[s.grade, s.goal, p?.tag].filter(Boolean).join(" · ")}
+                    <small className="pupilMeta">
+                      <span>{studentDisplay(s).grade}</span><span className="pupilExtraMeta">{[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}</span><span className="pupilMetaSeparator" aria-hidden="true">·</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi>
                     </small>
+                    {flags.length>0&&<small className="pupilMobileFlag" title={flags.join(" · ")} aria-label={flags.join("، ")}>{flags[0]}{flags.length>1&&" +"+fa(flags.length-1)}</small>}
                   </span>
                 </span>
                 <span className="pupilStatus" data-needs={needs || undefined}>
                   <strong>
                     {remaining === undefined
-                      ? "در انتظار اطلاعات"
+                      ? "برنامه نامشخص"
                       : remaining === null
                         ? "بدون برنامه"
                         : remaining <= 0
-                          ? "برنامه تمام شده"
-                          : fa(remaining) + " روز تا پایان"}
+                          ? "پایان برنامه"
+                          : fa(remaining) + " روز تا پایان برنامه"}
                   </strong>
                   {!!p?.pending && <small>{fa(p.pending)} فعالیت باز</small>}
+                  {periodUnknown && <small className="pupilServiceUnknown" title="وضعیت دوره این پرونده مشخص نیست">دوره نامشخص</small>}
                 </span>
                 <span
                   className="pupilTime"
@@ -314,12 +338,12 @@ export function Roster({
                     {p?.meeting ? <CalendarMarkIcon /> : <ClockCircleIcon />}
                     <span>{p?.meeting ? "جلسهٔ بعدی" : "آخرین گزارش"}</span>
                   </small>
-                  {lastActivity ? activityTime(lastActivity) : "ثبت نشده"}
+                  {lastActivity ? activityTime(lastActivity) : p ? "بدون گزارش" : "گزارش نامشخص"}
                 </span>
               </button>
               <button
                 className="pupilPlan"
-                aria-label={"برنامه‌ساز برای " + s.name}
+                aria-label={"برنامه‌ساز برای " + studentDisplay(s).label}
                 title="برنامه‌ساز"
                 onClick={() => plan(s.student)}
               >

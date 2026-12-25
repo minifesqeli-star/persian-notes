@@ -21,6 +21,7 @@ import { Library } from "./Exams";
 import { Student, Coach } from "./types";
 import {
   AdminData,
+  AdminStudent,
   Order,
   Tier,
   tiers,
@@ -29,6 +30,20 @@ import {
   orderState,
   normalize,
 } from "./adminData";
+import {
+  deriveLifecycle,
+  lifecycleLabels,
+  type LifecycleStatus,
+} from "../studentLifecycle";
+import { summarizeRegisteredCapacity } from "../registeredCapacity";
+import { enrollmentSnapshot } from "../enrollmentSnapshot";
+import { repeatPositivePurchases } from "../serviceMilestoneSnapshot";
+import { normalizeAdminSection } from "../deskRoute";
+import { COACH_FIELDS } from "../coachPublicProfile";
+import { finishAdminWrite } from "../adminWriteOutcome";
+import { askUser } from "./Prompt";
+import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
+import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
 const tabs = [
   "نمای کلی",
@@ -46,6 +61,14 @@ const icons = [
 ];
 const names = Object.keys(tiers) as Tier[];
 const money = (n: number) => fa(n) + " تومان";
+
+type LifecycleRow = {
+  student: string;
+  name: string;
+  profile?: AdminStudent;
+  registeredAt?: string;
+  lifecycle: ReturnType<typeof deriveLifecycle<Order>>;
+};
 
 type Action =
   | { kind: "student" | "grant"; s: Student }
@@ -76,10 +99,11 @@ export function Admin({ economy }: { economy: boolean }) {
   const [data, set] = useState<AdminData>(),
     [message, notify] = useState(""),
     [error, fail] = useState(""),
+    [saveNotice, setSaveNotice] = useState(""),
     [gate, ask] = useState(false),
     [busy, wait] = useState(false);
   const timer = useRef<number>();
-  async function load() {
+  async function load(): Promise<boolean> {
     wait(true);
     fail("");
     ask(false);
@@ -89,7 +113,7 @@ export function Admin({ economy }: { economy: boolean }) {
         set(undefined);
         if (!f.configured) fail("کلید تأیید مدیر روی سرور تنظیم نشده است.");
         else ask(true);
-        return;
+        return false;
       }
       window.clearTimeout(timer.current);
       if (typeof f.remaining === "number")
@@ -98,9 +122,12 @@ export function Admin({ economy }: { economy: boolean }) {
           ask(true);
         }, f.remaining * 1000);
       set(await fetchAdmin());
+      setSaveNotice("");
+      return true;
     } catch (e) {
       set(undefined);
       fail((e as Error).message);
+      return false;
     } finally {
       wait(false);
     }
@@ -119,6 +146,7 @@ export function Admin({ economy }: { economy: boolean }) {
     return (
       <section className="panel stack adminLogin">
         <h2>مدیریت سمپا مشاوره</h2>
+        {saveNotice && <p role="status">{saveNotice}</p>}
         {gate ? (
           <Form
             label="تأیید"
@@ -147,7 +175,9 @@ export function Admin({ economy }: { economy: boolean }) {
         busy={busy}
         reload={load}
         notify={notify}
+        setSaveNotice={setSaveNotice}
       />
+      {saveNotice && <p role="status" className="panel">{saveNotice}</p>}
       {message && (
         <div role="status" className="toast">
           {message}
@@ -162,59 +192,94 @@ function Console({
   busy,
   reload,
   notify,
+  setSaveNotice,
 }: {
   economy: boolean;
   data: AdminData;
   busy: boolean;
-  reload: () => Promise<void>;
+  reload: () => Promise<boolean>;
+  setSaveNotice: (msg: string) => void;
   notify: (msg: string) => void;
 }) {
   const { cases, coaches, orders, offers, stats } = data;
-  const [tab, go] = useState<number>(() => history.state?.section ?? 0),
+  const [tab, go] = useState<number>(() => normalizeAdminSection(history.state?.section)),
     [filter, setFilter] = useState(""),
+    [rosterFilters, setRosterFilters] = useState(emptyRosterFilters),
     [q, search] = useState(""),
     [action, edit] = useState<Action>(),
     [tier, plan] = useState<Tier>("base"),
     [limit, more] = useState(20);
-  const coach = new Map(coaches.map((c) => [c.uid, c])),
-    student = new Map(cases.map((s) => [s.student, s]));
+  const coach = new Map(coaches.map((c) => [c.uid, c]));
   const who = (id: string) => coach.get(id)?.name || "بدون مشاور";
   const count = (c: Coach) => cases.filter((s) => s.coach === c.uid).length;
-  const state = (s: Student) =>
-    s.closed
-      ? "بایگانی"
-      : !s.coach
-        ? "بدون مشاور"
-        : coach.get(s.coach)?.active
-          ? "تخصیص‌یافته"
-          : "نیازمند پیگیری";
-  const intake = cases.filter((s) => !s.closed && state(s) !== "تخصیص‌یافته");
   const free = (c: Coach) =>
     c.active ? Math.max(0, c.capacity - count(c)) : 0;
   const enabled = coaches.filter((c) => c.active);
+  const registeredCapacity = summarizeRegisteredCapacity(coaches, cases);
+  const activeCoachIds = new Set(enabled.map((c) => c.uid));
+  const now = Date.now();
+  const ordersByStudent = new Map<string, Order[]>();
+  for (const order of orders) {
+    const group = ordersByStudent.get(order.student);
+    if (group) group.push(order);
+    else ordersByStudent.set(order.student, [order]);
+  }
+  const caseIds = new Set(cases.map((s) => s.student));
+  const accountRows = (data.registeredAccounts || []).filter((account) => !caseIds.has(account.student));
+  const lifecycleRows: LifecycleRow[] = [
+    ...cases.map((profile) => ({
+      student: profile.student,
+      name: profile.name,
+      profile,
+      registeredAt: profile.registeredAt,
+      lifecycle: deriveLifecycle(
+        profile, !!profile.accountBlocked, ordersByStudent.get(profile.student) || [],
+        activeCoachIds, now,
+      ),
+    })),
+    ...accountRows.map((account) => ({
+      student: account.student,
+      name: account.name,
+      registeredAt: account.registeredAt,
+      lifecycle: deriveLifecycle(
+        undefined, account.blocked, ordersByStudent.get(account.student) || [],
+        activeCoachIds, now,
+      ),
+    })),
+  ];
+  const student = new Map(lifecycleRows.map((row) => [row.student, row]));
+  const enrollment = enrollmentSnapshot(lifecycleRows, orders);
+  const followUp = new Set<LifecycleStatus>([
+    "review", "paid-profile-pending", "subscribed-awaiting-counselor",
+    "profile-awaiting-counselor", "profile-incomplete",
+  ]);
+  const intake = lifecycleRows.filter((row) => followUp.has(row.lifecycle.status));
   const price = offers.find((p) => p.tier === tier);
+  const savedPrice = savedOfferPricing(price);
   const matches = (...parts: string[]) =>
     normalize(parts.join(" ")).includes(normalize(q));
-  const lastExpiry = new Map<string, number>();
-  for (const o of orders)
-    if (o.paid && o.until)
-      lastExpiry.set(
-        o.student,
-        Math.max(Date.parse(o.until), lastExpiry.get(o.student) || 0),
-      );
   const renew = new Set(
-    [...lastExpiry.entries()]
-      .filter(([, at]) => at > Date.now() && at <= Date.now() + 7 * 86400000)
-      .map(([id]) => id),
+    lifecycleRows
+      .filter((row) => {
+        const at = row.lifecycle.billing.lastExpiry;
+        return at !== null && at > now && at <= now + 7 * 86400000;
+      })
+      .map((row) => row.student),
   );
-  const roster = cases.filter(
-    (s) =>
-      matches(s.name, s.grade, who(s.coach), s.student) &&
-      (!filter ||
-        state(s) === filter ||
-        s.coach === filter ||
-        (filter === "نزدیک تمدید" && renew.has(s.student))),
+  const roster = lifecycleRows.filter(
+    (row) =>
+      matches(row.name, row.profile?.grade || "", who(row.profile?.coach || ""), row.student) &&
+      matchesRosterFilters({
+        status: row.lifecycle.status, billing: row.lifecycle.billing.status,
+        coach: row.profile?.coach, grade: row.profile?.grade,
+        registeredAt: row.registeredAt, nearRenewal: renew.has(row.student),
+      }, {...rosterFilters,status:filter}, now),
   );
+  const gradeOptions = [...new Set(lifecycleRows.map(r=>r.profile?.grade).filter((g):g is string=>!!g))].sort();
+  const billingOptions = [
+    ["active-paid","اشتراک فعال پرداخت‌شده"], ["active-grant","اشتراک فعال رایگان"],
+    ["pending","در انتظار پرداخت"], ["expired","پایان‌یافته"], ["none","بدون اشتراک"], ["review","نیازمند بررسی"]
+  ];
   const staff = coaches.filter(
     (c) =>
       matches(c.name, c.email, c.bio) &&
@@ -223,35 +288,26 @@ function Console({
           ? c.active
           : filter === "غیرفعال"
             ? !c.active
-            : free(c) > 0)),
+            : c.publicEligible === true && free(c) > 0)),
   );
   const sum = totals(orders);
   const max = Math.max(
     1,
     ...names.map((t) => totals(orders.filter((o) => o.tier === t)).income),
   );
-  const subscription = (s: Student) =>
-    orders
-      .filter(
-        (o) =>
-          o.student === s.student &&
-          o.paid &&
-          o.until &&
-          Date.parse(o.until) > Date.now(),
-      )
-      .sort((a, b) => names.indexOf(b.tier) - names.indexOf(a.tier))[0];
   const nav = (i: number, f = "", push = true) => {
     if (push && i !== tab)
       history.pushState({ ...history.state, section: i }, "");
     go(i);
     search("");
-    setFilter(f);
+    setFilter(i === 1 && coach.has(f) ? "" : f);
+    setRosterFilters({...emptyRosterFilters,coach:i === 1 && coach.has(f) ? f : ""});
     more(20);
     edit(undefined);
   };
   useEffect(() => {
     const back = (e: PopStateEvent) => {
-      if (e.state?.page === "مدیریت") nav(e.state.section ?? 0, "", false);
+      if (e.state?.page === "مدیریت") nav(normalizeAdminSection(e.state.section), "", false);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
@@ -264,45 +320,69 @@ function Console({
       button.scrollIntoView({ block: "start" });
   }, [tab]);
   const close = () => edit(undefined);
+  const writeInFlight = useRef(false);
   async function save(path: string, v: object) {
-    await api("admin/" + path, v);
-    close();
-    await reload();
-    notify("تغییر ثبت شد.");
+    if (writeInFlight.current) throw Error("در حال ثبت تغییر قبلی هستیم.");
+    writeInFlight.current = true;
+    try {
+      const result = await finishAdminWrite(
+        () => api("admin/" + path, v),
+        close,
+        reload,
+      );
+      if (result === "stale") {
+        setSaveNotice("تغییر ثبت شد، اما دریافت وضعیت جدید ممکن نبود. فقط اطلاعات را دوباره دریافت کنید؛ عملیات را تکرار نکنید.");
+      } else {
+        notify("تغییر ثبت شد.");
+      }
+    } finally {
+      writeInFlight.current = false;
+    }
   }
-  function people(rows: Student[]) {
-    return rows.map((s) => {
-      const active = subscription(s);
-      return (
-        <button
-          className="record"
-          key={s.student}
-          onClick={() => edit({ kind: "student", s })}
-        >
+  function people(rows: LifecycleRow[]) {
+    return rows.map((row) => {
+      const profile = row.profile;
+      const { billing, status } = row.lifecycle;
+      const current = billing.current;
+      const billingLabel = current
+        ? tiers[current.tier] + " تا " + date(current.until!) +
+          (billing.status === "active-grant" ? " · رایگان" : "")
+        : billing.status === "pending" ? "پرداخت تأیید نشده"
+          : billing.status === "expired" ? "اعتبار پایان یافته"
+            : billing.status === "review" ? "اعتبار نیازمند بررسی"
+              : "بدون اشتراک فعال";
+      const content = (
+        <>
           <span className="person">
-            <i>{s.name.slice(0, 1)}</i>
+            <i>{row.name.slice(0, 1)}</i>
             <span>
-              <b>{s.name}</b>
-              <small>{s.grade}</small>
+              <b>{row.name}</b>
+              <small>{profile ? profile.grade || "پایه ثبت نشده" : "حساب بدون پرونده"}</small>
+              {!profile && row.registeredAt && <small>ثبت‌نام {date(row.registeredAt)}</small>}
             </span>
           </span>
           <span>
-            {s.coach
-              ? who(s.coach)
-              : s.preferred
-                ? "درخواست " + who(s.preferred)
-                : "انتخاب مجموعه"}
+            {!profile ? "هنوز پرونده‌ای ثبت نشده"
+              : profile.coach ? who(profile.coach)
+                : profile.preferred ? "درخواست " + who(profile.preferred)
+                  : "بدون مشاور"}
           </span>
-          <span>
-            {active
-              ? tiers[active.tier] + " تا " + date(active.until!)
-              : "بدون اشتراک فعال"}
+          <span>{billingLabel}</span>
+          <span className={"chip " + (status === "active" ? "ok" : status === "registered" || status === "archived" ? "" : "warn")}>
+            {lifecycleLabels[status]}
           </span>
-          <span
-            className={"chip " + (state(s) === "تخصیص‌یافته" ? "ok" : "warn")}
-          >
-            {state(s)}
-          </span>
+        </>
+      );
+      // Account-only rows have no case and must not expose assignment/grant actions.
+      if (!profile) return (
+        <div className="record is-account-only" key={row.student}>
+          {content}
+          <span aria-hidden="true" />
+        </div>
+      );
+      return (
+        <button className="record" key={row.student} onClick={() => edit({ kind: "student", s: profile })}>
+          {content}
           <ArrowLeftIcon />
         </button>
       );
@@ -310,20 +390,14 @@ function Console({
   }
   const filters =
     tab === 1
-      ? [
-          "بدون مشاور",
-          "تخصیص‌یافته",
-          "نیازمند پیگیری",
-          "نزدیک تمدید",
-          "بایگانی",
-        ]
+      ? [...Object.values(lifecycleLabels), "نزدیک تمدید"]
       : tab === 2
-        ? ["فعال", "غیرفعال", "دارای ظرفیت"]
+        ? ["فعال", "غیرفعال", "دارای ظرفیت اسمی"]
         : [];
   const n = tab === 1 ? roster.length : staff.length;
   const metrics = [
-    ["دانش‌آموز", cases.length],
-    ["مشاور فعال", enabled.length],
+    ["حساب و پرونده", lifecycleRows.length],
+    ["مشاور فعالِ قابل معرفی", registeredCapacity.eligibleRecordedCoaches],
     ["نیازمند پیگیری", intake.length],
     ["سهم تسویه‌نشده", sum.due],
   ] as const;
@@ -381,7 +455,7 @@ function Console({
             students={cases}
             admin={{
               data,
-              refresh: reload,
+              refresh: async () => { await reload(); },
               busy,
               initialQuery: q,
               settlements: filter === "settlements",
@@ -446,6 +520,22 @@ function Console({
           {tab === 0 ? (
             <>
               <Office data={data} tab={tab} />
+              <details className="panel stack">
+                <summary>نمای وضعیت عضویت تا شروع خدمت</summary>
+                <small>این اعداد نمای لحظه‌ای حساب‌ها و پرونده‌های موجودند، نه نرخ تبدیل یک کمپین یا دوره زمانی.</small>
+                {([
+                  ["حساب و پرونده متمایز", enrollment.accountsAndCases],
+                  ["افراد با سابقه پرداخت مثبت تأییدشده", enrollment.everPaid],
+                  ["پرونده تکمیل‌شده", enrollment.completeProfiles],
+                  ["خرید معتبر؛ در انتظار تکمیل پرونده", enrollment.waitingProfile],
+                  ["پرونده آماده؛ در انتظار تخصیص", enrollment.waitingCoach],
+                  ["خدمت فعال پرداخت‌شده", enrollment.activePaidService],
+                  ["خدمت فعال با اعتبار رایگان", enrollment.activeGrantedService],
+                ] as const).map(([label, count]) => (
+                  <div className="row split" key={label}><span>{label}</span><b>{fa(count)}</b></div>
+                ))}
+                <small>شاخص انتشار اولین برنامه، منشأ جذب و نرخ تمدید هنوز به مجموعه داده این نما متصل نشده‌اند.</small>
+              </details>
               <div className="adminPair">
                 <article className="panel stack">
                   <div className="row split">
@@ -487,9 +577,12 @@ function Console({
                     </button>
                   </div>
                   <small>
-                    {fa(coaches.reduce((a, c) => a + free(c), 0))} جای خالی برای
-                    دانش‌آموز جدید
+                    {fa(registeredCapacity.nominalRemaining)} جای خالی اسمی در حساب‌های قابل معرفی
+                    {registeredCapacity.unverifiedActiveCoaches > 0 && (
+                      <> • {fa(registeredCapacity.unverifiedActiveCoaches)} حساب فعال نیازمند بررسی</>
+                    )}
                   </small>
+                  <small>این عدد ظرفیت فروش نیست؛ رشته، سقف خدمت و رزرو معتبر هنوز باید تأیید شوند.</small>
                   {enabled.slice(0, 4).map((c) => (
                     <button
                       key={c.uid}
@@ -514,7 +607,7 @@ function Console({
               </div>
               <section className="panel">
                 <div className="row split">
-                  <h2>پرونده‌های نیازمند پیگیری</h2>
+                  <h2>حساب‌ها و پرونده‌های نیازمند پیگیری</h2>
                   <button className="ghost" onClick={() => nav(1)}>
                     همهٔ دانش‌آموزان <ArrowLeftIcon />
                   </button>
@@ -522,8 +615,16 @@ function Console({
                 {intake.length ? (
                   people(intake.slice(0, 5))
                 ) : (
-                  <p>همهٔ دانش‌آموزان مشاور فعال دارند.</p>
+                  <p>مورد نیازمند پیگیری در این گروه‌بندی دیده نشد.</p>
                 )}
+              </section>
+              <section className="panel">
+                <h2>شواهد مسیر خدمت تا امروز</h2>
+                <div className="row">
+                  <span className="tag">پرونده با سابقهٔ برنامه منتشرشده · {typeof data.publishedPlanCases==="number" ? fa(data.publishedPlanCases) : "داده در دسترس نیست"}</span>
+                  <span className="tag">حساب دارای حداقل دو خرید مثبت تأییدشده · {fa(repeatPositivePurchases(lifecycleRows.map(r=>r.student),orders,Date.now()))}</span>
+                </div>
+                <small>این شمارش سابقه است، نه نرخ تبدیل یا تمدید قطعی؛ ارتباط زمانی اولین برنامه با خرید و علت خرید دوم هنوز سنجیده نمی‌شود.</small>
               </section>
               <div className="panel">
                 <h2>عملکرد ۳۰ روز گذشته</h2>
@@ -563,6 +664,22 @@ function Console({
                     </button>
                   )}
                 </div>
+                {tab === 1 && data.registeredAccounts === undefined && (
+                  <p role="status">فهرست حساب‌های بدون پرونده از نسخهٔ فعلی سرویس دریافت نشده است.</p>
+                )}
+                {tab === 1 && data.registeredAccounts !== undefined && (
+                  <div className="adminLifecycleCounts row" aria-label="گروه‌های حساب و پرونده">
+                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels.registered); more(20); }}>
+                      بدون پرونده/اشتراک • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "registered").length)}
+                    </button>
+                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels["subscribed-awaiting-counselor"]); more(20); }}>
+                      اشتراک فعال، منتظر مشاور • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "subscribed-awaiting-counselor").length)}
+                    </button>
+                    <button className="ghost" onClick={() => { setRosterFilters(emptyRosterFilters); search(""); setFilter(lifecycleLabels.active); more(20); }}>
+                      اشتراک فعال و تخصیص‌یافته • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "active").length)}
+                    </button>
+                  </div>
+                )}
                 <div className="filters">
                   <input
                     type="search"
@@ -586,19 +703,29 @@ function Console({
                     {filters.map((f) => (
                       <option key={f}>{f}</option>
                     ))}
-                    {tab === 1 && (
-                      <optgroup label="مشاور">
-                        {coaches.map((c) => (
-                          <option key={c.uid} value={c.uid}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
                   </select>
+                  {tab === 1 && <>
+                    <select aria-label="فیلتر مشاور" value={rosterFilters.coach} onChange={(e)=>{setRosterFilters(f=>({...f,coach:e.target.value})); more(20);}}>
+                      <option value="">همهٔ مشاوران</option><option value="unassigned">بدون مشاور</option>
+                      {coaches.map(c=><option key={c.uid} value={c.uid}>{c.name}</option>)}
+                    </select>
+                    <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={(e)=>{setRosterFilters(f=>({...f,grade:e.target.value})); more(20);}}>
+                      <option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>
+                      {gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}
+                    </select>
+                    <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={(e)=>{setRosterFilters(f=>({...f,billing:e.target.value})); more(20);}}>
+                      <option value="">همهٔ وضعیت‌های پرداخت</option>
+                      {billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+                    </select>
+                    <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={(e)=>{setRosterFilters(f=>({...f,registered:e.target.value})); more(20);}}>
+                      <option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option>
+                    </select>
+                  </>}
+                  <button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>
                 </div>
+                <small role="status">{fa(n)} نتیجه</small>
                 {!n ? (
-                  <p>موردی پیدا نشد.</p>
+                  <p>با این ترکیب فیلترها موردی پیدا نشد؛ فیلترها را پاک یا تغییر بده.</p>
                 ) : (
                   <div>
                     {tab === 1
@@ -619,7 +746,7 @@ function Console({
                               <progress value={count(c)} max={c.capacity} />
                             </span>
                             <span className={"chip " + (c.active ? "ok" : "")}>
-                              {c.active ? "فعال" : "غیرفعال"}
+                              {c.active ? (c.publicEligible ? "فعال · قابل معرفی" : "فعال · نیازمند بررسی") : "غیرفعال"}
                             </span>
                             <PenIcon />
                           </button>
@@ -663,7 +790,7 @@ function Console({
                       disabled={!free(c) && c.uid !== action.s.coach}
                       value={c.uid}
                     >
-                      {c.name} • {fa(free(c))} جای خالی
+                      {c.name} • {fa(free(c))} جای خالی ثبت‌شده
                     </option>
                   ))}
               </select>
@@ -776,9 +903,38 @@ function Console({
             </label>
           </Form>
           {action.c && (
-            <button onClick={() => nav(1, action.c!.uid)}>
-              دانش‌آموزان این مشاور
-            </button>
+            <>
+              <div className="panel stack">
+                <h3>پروفایل عمومی مشاور</h3>
+                <small>{action.c.publicProfile?"پروفایل بازبینی‌شده در فهرست مشاوران فعال قابل نمایش است.":"جزئیات عمومی هنوز تأیید نشده است."} ثبت پروفایل به معنی تأیید ظرفیت فروش نیست.</small>
+                <Form label="ذخیرهٔ پروفایل عمومی" save={v=>save("coach-public-profile",{
+                  uid:action.c!.uid,action:v.action,confirmed:!!v.confirmed,
+                  draft:{fields:COACH_FIELDS.filter((_,i)=>!!v["field"+i]),education:v.education,rank:v.rank?+v.rank:undefined,rankContext:v.rankContext,followUp:v.followUp,photoPath:v.photoPath||undefined},
+                })}>
+                  <fieldset>
+                    <legend>رشته‌های دارای تخصص</legend>
+                    {COACH_FIELDS.map((field,i)=><label className="row" key={field}>
+                      <input type="checkbox" name={"field"+i} defaultChecked={(action.c!.publicProfileDraft??action.c!.publicProfile)?.fields.includes(field)} />{field}
+                    </label>)}
+                  </fieldset>
+                  <Field name="education" label="تحصیلات (در صورت بازبینی)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.education}/>
+                  <Field name="rank" label="رتبه (اختیاری و فقط مستند)" type="number" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rank??""}/>
+                  <Field name="rankContext" label="سال، رشته یا دامنهٔ رتبه" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rankContext}/>
+                  <Field name="followUp" label="سبک پیگیری و مشاوره" optional max={240} value={(action.c.publicProfileDraft??action.c.publicProfile)?.followUp}/>
+                  <Field name="photoPath" label="مسیر عکس تأییدشده (اختیاری)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.photoPath}/>
+                  <small>فقط عکس دارای رضایت انتشار و مسیر محلی مانند /coaches/approved-photo.webp؛ از لینک بیرونی استفاده نکن.</small>
+                  <label>نوع ذخیره<select name="action"><option value="draft">پیش‌نویس خصوصی مدیریت</option><option value="publish">انتشار اطلاعات بازبینی‌شده</option></select></label>
+                  <label className="row"><input type="checkbox" name="confirmed"/>من مدارک و رضایت انتشار این اطلاعات عمومی را بررسی کرده‌ام.</label>
+                </Form>
+                {action.c.publicProfile && <button type="button" onClick={async()=>{
+                  if(await askUser("لغو انتشار پروفایل","جزئیات بازبینی‌شده از فهرست عمومی برداشته می‌شود؛ پیش‌نویس باقی می‌ماند.","لغو انتشار")) {
+                    try { await save("coach-public-profile",{uid:action.c!.uid,action:"withdraw",confirmed:true}); }
+                    catch(e) { notify((e as Error).message); }
+                  }
+                }}>لغو انتشار جزئیات عمومی</button>}
+              </div>
+              <button onClick={() => nav(1, action.c!.uid)}>دانش‌آموزان این مشاور</button>
+            </>
           )}
         </TaskPage>
       )}
@@ -794,6 +950,16 @@ function Console({
               ))}
             </select>
           </label>
+          <section className="panel stack" aria-label="تعرفه ذخیره‌شده">
+            <b>تعرفهٔ ذخیره‌شده</b>
+            <span>
+              تعرفهٔ پایهٔ تمدید: {savedPrice.regular == null ? "تعریف نشده" : money(savedPrice.regular)}
+              {savedPrice.status === "disabled" && " (غیرفعال برای خرید)"}
+            </span>
+            <span>تعرفهٔ ماه اول: {savedPrice.first == null ? "فعال نیست" : money(savedPrice.first)}</span>
+            <small>تعرفهٔ ماه اول فقط برای اولین خرید یکجا و طرح ۳۰روزه با مبلغ تمدید منطبق معتبر است؛ تخفیف‌های دیگر جداگانه بررسی می‌شوند.</small>
+            <small>تغییر مبلغ یا مدت ممکن است قیمت ماه اول را غیرفعال کند. اینجا مدل فعلی پرداخت درصدی نمایش داده می‌شود، نه محاسبهٔ SCM.</small>
+          </section>
           <Form
             key={tier}
             save={(v) =>
@@ -809,13 +975,13 @@ function Console({
             <Field
               name="amount"
               type="number"
-              label="مبلغ به تومان"
+              label="مبلغ پایهٔ تمدید به تومان"
               value={price?.amount}
             />
             <Field
               name="share"
               type="number"
-              label="درصد سهم مشاور"
+              label="درصد سهم مشاور (مدل موجود)"
               value={price?.share}
             />
             <Field

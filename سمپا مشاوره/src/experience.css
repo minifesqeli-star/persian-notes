@@ -4,7 +4,7 @@
   --shade: #321b42;
   --shadow: 0 6px 24px #32144906, 0 1px 3px #31154704;
   --focus: #63258c;
-  --field: #a99bb5;
+  --field: #887693;
   --alert: #a62248;
   --bg: #f8f6fb;
   --line: #e6dfed;
@@ -104,7 +104,7 @@ form [role="alert"] {
 body input:not([type="checkbox"], [type="radio"]),
 body textarea,
 body select {
-  border-color: color-mix(in srgb, var(--field) 67%, var(--card));
+  border-color: var(--field);
   border-radius: 14px;
   transition:
     border-color 0.15s,
@@ -2245,3 +2245,23 @@ body select:disabled {
 .lp-plan.featured h3 {
   color: #fff;
 }
+
+@media (min-width: 761px) and (max-width: 980px) {
+  /* The actual tablet aside replaces the phone-only mini strip. */
+  .auth-shell .authMini { display: none; }
+  .auth-shell .auth-aside { padding-block: 20px; }
+  .auth-shell .auth-pane { padding-block: 24px; }
+}
+
+/* Match standalone auth eye action and input clearance in the React fallback. */
+.auth-shell .auth-input.has-trailing input { padding-left: 54px; }
+.auth-shell button.auth-eye { width: 44px; height: 44px; left: 2px; z-index: 2; }
+.auth-shell .auth-eye-crossed { display: grid; place-items: center; position: relative; }
+.auth-shell .auth-eye-crossed::after { content: ""; pointer-events: none; width: 22px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 0 0 1px var(--bg); position: absolute; transform: rotate(45deg); }
+.auth-shell .auth-input input { cursor: text; }
+.auth-shell .auth-input input[dir="rtl"]::placeholder { direction: rtl; text-align: right; }
+.auth-shell .auth-input input[dir="ltr"]::placeholder { direction: ltr; text-align: right; }
+.auth-shell button.auth-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.auth-shell .auth-legal-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.auth-shell .auth-legal-links a { min-height: 36px; display: inline-flex; align-items: center; }

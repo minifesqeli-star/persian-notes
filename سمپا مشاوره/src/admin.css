@@ -23,6 +23,8 @@ dialog small {
   gap: 8px;
   align-items: center;
 }
+.adminDesk .filters { flex-wrap: wrap; }
+.adminDesk .filters :is(input, select) { flex: 1 1 150px; min-width: 0; }
 .adminTabs {
   padding: 6px;
   border-radius: 20px;
@@ -206,4 +208,21 @@ dialog small {
   .person i {
     display: none;
   }
+}
+
+/* Compact lifecycle filters, using the existing admin colors and records. */
+.adminLifecycleCounts {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adminLifecycleCounts button {
+  white-space: normal;
+  text-align: right;
+}
+.admin .record.is-account-only:hover {
+  background: none;
+}
+.adminLifecycleCounts button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

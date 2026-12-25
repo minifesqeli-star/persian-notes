@@ -476,3 +476,46 @@
   margin-inline-start: 5px;
   font-weight: 700;
 }
+
+/* Coach price evidence: labels show exact stored bounds, not a fabricated trend. */
+.finHub[data-view="coach"] .scmPlot {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: stretch;
+  direction: ltr;
+  gap: 8px;
+}
+.finHub[data-view="coach"] .scmYAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  max-width: 70px;
+  min-width: 0;
+  padding-block: 11px;
+  font: 0.72rem/1.3 Vazir, sans-serif;
+  color: #e5d7ee;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.finHub[data-view="coach"] .scmYAxis[data-flat="true"] {
+  justify-content: center;
+}
+.finHub[data-view="coach"] .scmPlot .scmGraph {
+  min-width: 0;
+  margin-block-start: 0;
+}
+.finHub[data-view="coach"] .scmAxis span {
+  white-space: normal;
+  text-align: center;
+}
+.finHub[data-view="coach"] .scmPriceUnavailable {
+  justify-content: center;
+}
+.finHub[data-view="coach"] .scmPriceUnavailable .scmQuiet {
+  margin: 0;
+}
+@container finance (max-width: 360px) {
+  .finHub[data-view="coach"] .scmPlot { gap: 5px; }
+  .finHub[data-view="coach"] .scmYAxis { max-width: 54px; font-size: .66rem; }
+}
