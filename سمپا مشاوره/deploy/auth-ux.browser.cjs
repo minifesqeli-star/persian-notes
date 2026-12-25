@@ -56,6 +56,7 @@ const snapshot = async (page,variant,width,stage) => {
         if(!f.startsWith(path.resolve(root,'dist')+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()) return route.fulfill({status:404});
         return route.fulfill({path:f});
       });
+      try {
       await p.goto('https://auth-fixture.test/#/signup');
       const submit = p.locator('.av-form button[type=submit]');
       const email = p.locator('#av-signup-email');
@@ -147,7 +148,66 @@ const snapshot = async (page,variant,width,stage) => {
       }
       assert.equal(requests.some(x=>x==='api/auth/register'||x==='api/auth/password/reset'),false);
       console.log('PASS',variant.label,width,height,requests.join(' '));
-      await context.close();
+      } catch (error) {
+        if(current) throw error;
+        console.warn('BASELINE OBSERVED FAILURE',width,height,String(error));
+        await snapshot(p,variant.label,width,'observed-failure');
+      } finally { await context.close(); }
+    }
+    // Phone registration synthetic provider and email-without-verification fixtures.
+    for (const variant of variants) for (const width of [390,1366]) for (const phoneEnabled of [true,false]) {
+      const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+      const page=await context.newPage();
+      const requests=[];
+      try {
+        await page.route('**/*',async route=>{
+          const u=new URL(route.request().url()),rel=u.pathname.slice(1)||'index.html';
+          if(u.hostname!=='auth-fixture.test') return route.abort();
+          if(rel.startsWith('api/')){
+            let body={};try{body=route.request().postDataJSON()||{}}catch{}
+            requests.push({rel,body});
+            const data=rel==='api/auth/features'?{phoneVerification:phoneEnabled,emailVerification:phoneEnabled}
+              : rel==='api/auth/phone/start'&&body.phone==='09120000000'?{}
+              : rel==='api/auth/phone/confirm'&&body.code==='123456'&&body.phone==='09120000000'?{phoneProof:'fixture-only'}
+              : rel==='api/auth/email/start'&&body.email==='fixture@example.invalid'?{}
+              :null;
+            return route.fulfill({status:data?200:400,json:data||{error:'fixture only'}});
+          }
+          if(rel==='auth-v2.js') return route.fulfill({contentType:'text/javascript',body:variant.js});
+          if(rel==='auth-v2.css') return route.fulfill({contentType:'text/css',body:variant.css});
+          const f=path.resolve(root,'dist',rel);
+          if(!f.startsWith(path.resolve(root,'dist')+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.fulfill({status:404});
+          return route.fulfill({path:f});
+        });
+        await page.goto('https://auth-fixture.test/#/signup');
+        const field=page.locator(phoneEnabled?'#av-signup-phone':'#av-signup-email');
+        await field.waitFor();
+        await page.waitForFunction(()=>!document.querySelector('.av-form button[type=submit]').disabled);
+        assert.equal(await field.getAttribute('dir'),'ltr');
+        await snapshot(page,variant.label,width,phoneEnabled?'10-phone-contact':'11-feature-off-contact');
+        await field.fill(phoneEnabled?'۰۹۱۲ ۰۰۰ ۰۰۰۰':'fixture@example.invalid');
+        await page.locator('.av-form button[type=submit]').click();
+        if(phoneEnabled){
+          await page.locator('.av-otp input').first().waitFor();
+          await snapshot(page,variant.label,width,'10-phone-otp');
+          await page.locator('.av-otp input').first().fill('۱۲۳۴۵۶');
+        }
+        await page.locator('#av-signup-name').waitFor();
+        assert.equal(requests.some(x=>x.rel==='api/auth/register'),false);
+        if(phoneEnabled){
+          assert.ok(requests.some(x=>x.rel==='api/auth/phone/start'&&x.body.phone==='09120000000'));
+          assert.ok(requests.some(x=>x.rel==='api/auth/phone/confirm'&&x.body.code==='123456'));
+        } else {
+          assert.equal(requests.some(x=>x.rel.startsWith('api/auth/phone/')),false);
+          if(variant.label==='after') assert.ok(!(await page.locator('.av-verified').innerText()).includes('تأیید شد'));
+        }
+        await snapshot(page,variant.label,width,phoneEnabled?'10-phone-details':'11-feature-off-details');
+        console.log('PASS',variant.label,width,phoneEnabled?'phone':'feature disabled');
+      } catch(error){
+        if(variant.label==='after')throw error;
+        console.warn('BASELINE OBSERVED PHONE/FEATURE FAILURE',width,phoneEnabled,String(error));
+        await snapshot(page,variant.label,width,'phone-observed-failure');
+      }finally{await context.close()}
     }
     // Simulate a failed standalone script. The real React entry point must still
     // expose both public auth forms and an independently functioning eye control.
