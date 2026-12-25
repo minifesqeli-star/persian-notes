@@ -78,7 +78,7 @@ try{
     if(width<=760&&!(await navButton.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();
     await navButton.click();const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
     const snap=async(stage:string)=>{await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-"+stage+".png"),animations:"allow",fullPage:true});if(current)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),stage+" page overflow");};
-    const close=async()=>{await page.keyboard.press("Escape");const drawer=page.locator(".planDrawer[open]");if(await drawer.isVisible()){await page.keyboard.press("Escape");}await drawer.waitFor({state:"detached"});};
+    const close=async()=>{await page.keyboard.press("Escape");const drawer=page.locator(".planDrawer[open]");if(await drawer.isVisible()){await page.keyboard.press("Escape");}await drawer.waitFor({state:"detached"});await page.waitForTimeout(220);};
     const openTools=async()=>{await planner.getByRole("button",{name:"ابزارها",exact:true}).click();const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();return drawer;};
     await snap("01-planner");
     if(current){assert.equal(await page.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);}
@@ -98,7 +98,7 @@ try{
       await drawer.locator("summary").filter({hasText:"جزئیات پارت، مرور و پیوند جزوه"}).click();
       // A locked existing activity can still be inspected; use a nonlocked one for toggling controls.
       await snap("05-part-details");await close();
-      const editable=grid.locator("td > button").filter({hasText:"تست آموزشی نمونه"});await editable.click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
+      const editable=grid.locator("td > button").filter({hasText:"تست آموزشی نمونه"});await editable.scrollIntoViewIfNeeded();await editable.click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor({timeout:current?30000:3000});
       await drawer.locator("summary").filter({hasText:"جزئیات پارت، مرور و پیوند جزوه"}).click();
       const review=drawer.locator(".reviewChips button").first();await review.click();assert.equal(await review.getAttribute("aria-pressed"),"true");
       if(current){assert.match(await drawer.locator(".reviewDays legend").innerText(),/روز پس از مطالعه/);assert.equal(await drawer.locator(".reviewDays > small").count(),0);}
@@ -111,7 +111,7 @@ try{
     }
     assert.equal(mutations,0);assert.equal(modelCalls,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
     results.push({variant:v.label,name,scenario,toolData,totalToolText:toolData.reduce((n:number,t:any)=>n+t.text.length,0)});console.log("PLANNER DENSITY PASS",v.label,name,scenario,toolData.length,toolData.reduce((n:number,t:any)=>n+t.text.length,0));
-   }catch(e){if(page)await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-failure.png"),fullPage:true}).catch(()=>{});results.push({variant:v.label,name,scenario,error:String(e),errors,unknown,mutations});throw e;}
+   }catch(e){if(page)await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-failure.png"),fullPage:true}).catch(()=>{});results.push({variant:v.label,name,scenario,error:String(e),errors,unknown,mutations});if(current)throw e;console.warn("BASELINE OBSERVED FAILURE",name,scenario,String(e));}
    finally{await context.close();}
   }
  }
