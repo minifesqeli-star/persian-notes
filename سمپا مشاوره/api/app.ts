@@ -1,4 +1,5 @@
 import { firstMonthPrice } from "./launchPricing";
+import { appContract } from "../appContract";
 import { hasCompleteProfile } from "../studentLifecycle";
 import { describeCoachService } from "../coachServiceState";
 import { readPublicCoaches } from "../publicCoach";
@@ -12,7 +13,7 @@ import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
 import { exams, library, catalog, examIndexes } from "./exams";
-import { financeIndexes, billing, finance, callback } from "./billing";
+import { financeIndexes, billing, finance, callback, level } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
 import { readFile } from "node:fs/promises";
@@ -123,6 +124,20 @@ app.get("/api/payments/zarin", verify);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
+  const uid = req.user!.id;
+  const [coach, profile] = await Promise.all([
+    db("coaches").findOne({ uid, active: true }, { projection: { _id: 1 } }),
+    db("cases").findOne({ student: uid }, { projection: { closed: 1 } }),
+  ]);
+  const serviceLevel = coach ? undefined : await level(uid).catch(() => undefined);
+  // Do not return credentials, identifiers, payment information or profile data.
+  res.setHeader("Cache-Control", "no-store");
+  res.json(appContract({
+    managementRole: req.user!.role === "admin", activeCoach: !!coach, hasProfile: !!profile,
+    closed: profile?.closed === true, serviceLevel, serverAt: new Date().toISOString(),
+  }));
+}));
 app.use("/api/economy", economy);
 app.get(
   "/api/bridge/status",
