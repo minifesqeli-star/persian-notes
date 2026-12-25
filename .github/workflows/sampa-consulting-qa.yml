@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-auth-layout-stability-qa3]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -22,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: b54192cb33484f30ce677f819ff3c45e1c47c7b6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -53,29 +56,23 @@ jobs:
           npm run release
           npm run test:release
 
-  visual:
-    if: ${{ inputs.visual_comparison }}
+  auth:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
+          ref: b54192cb33484f30ce677f819ff3c45e1c47c7b6
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Candidate shared dependencies
+      - name: Shared dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: npm ci --no-audit --no-fund
-      - name: Candidate web build
+      - name: Build actual consulting app
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -83,32 +80,21 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
+      - name: Verify validation and viewport stability with real interaction
         working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+        env:
+          AUTH_COMPARE_BASE: 9edd1563998680c66e45a820e92b4783b3a4d8c4
+          AUTH_CAPTURE_DIR: build/auth-eye-qa
+        run: node deploy/auth-ux.browser.cjs
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
-          if-no-files-found: warn
+          name: auth-layout-stability
+          path: |
+            سمپا مشاوره/build/auth-eye-qa/*details-reveal.png
+            سمپا مشاوره/build/auth-eye-qa/*login-reveal.png
+            سمپا مشاوره/build/auth-eye-qa/*recovery-reveal.png
           retention-days: 3
+          if-no-files-found: warn
