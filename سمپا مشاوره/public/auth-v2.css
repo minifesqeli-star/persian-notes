@@ -1095,3 +1095,13 @@ html.av-active #root {
 @media (max-width: 380px) {
   .av-otp input { max-width: 42px; }
 }
+
+.av-verify-to {
+  margin: 0 0 10px;
+  color: var(--av-muted);
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.av-verify-to bdi { color: var(--av-ink); font-weight: 700; }

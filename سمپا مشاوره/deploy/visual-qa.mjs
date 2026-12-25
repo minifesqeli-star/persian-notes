@@ -4,6 +4,7 @@ import { readFile, mkdir, writeFile, stat } from "node:fs/promises";
 import { resolve, relative, extname, sep } from "node:path";
 import { createRequire } from "node:module";
 import { localPerformanceSnapshot } from "./labPerformance.mjs";
+import { samplePhone,sampleEmail,signupFixtureResponse } from "./signupVisualFixture.mjs";
 const require=createRequire(import.meta.url);
 let chromium;
 try { ({chromium}=require("playwright")); } catch {
@@ -15,6 +16,82 @@ await mkdir(destination, {recursive:true});
 const origin="https://sampa-qa.invalid";
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
 const sizes=[["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]];
+async function installLocalRoutes(context,root,{signup=false,featureGate}={}) {
+  await context.route("**/*",async route=>{
+    const u=new URL(route.request().url()), method=route.request().method();
+    if(u.origin!==origin) return route.abort();
+    if(u.pathname.startsWith("/api/")) {
+      if(signup&&method==="GET"&&u.pathname==="/api/auth/features"&&featureGate) await featureGate;
+      let body;
+      if(signup&&method==="POST"&&u.pathname==="/api/auth/phone/start") {
+        try { body=route.request().postDataJSON(); } catch { body=null; }
+      }
+      const result=signup?signupFixtureResponse(method,u.pathname,body):
+        {status:503,body:{error:"QA fixture: unavailable"}};
+      return route.fulfill({status:result.status,contentType:"application/json",body:JSON.stringify(result.body)});
+    }
+    if(method!=="GET")return route.abort();
+    const path=resolve(root,u.pathname==="/"? "index.html": "."+decodeURIComponent(u.pathname));
+    if(!relative(root,path)||relative(root,path).startsWith(".."+sep))return route.abort();
+    const content=await readFile(path).catch(()=>null);
+    if(!content)return route.fulfill({status:404,body:"Not found"});
+    return route.fulfill({status:200,contentType:types[extname(path)]||"application/octet-stream",body:content});
+  });
+}
+async function overflow(page) {
+  return page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+}
+async function signupSuccess(browser,root,viewport,name) {
+  const context=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
+  try {
+    await installLocalRoutes(context,root,{signup:true});
+    const page=await context.newPage();
+    await page.goto(origin+"/#/signup",{waitUntil:"load"});
+    const phone=page.locator("input[type=tel]:visible").first();
+    await phone.waitFor({state:"visible"});
+    const nameField=page.locator('input[autocomplete=name]:visible').first();
+    if(await nameField.count())await nameField.fill("دانش‌آموز نمونه");
+    await phone.fill(samplePhone);
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:resolve(destination,"candidate-"+name+"-signup-phone-fixture.png"),animations:"disabled",fullPage:true});
+    assert(!(await overflow(page)),"Phone signup overflow in "+name);
+    await page.getByRole("button",{name:/دریافت کد تأیید/}).first().click();
+    const digits=page.locator(".av-otp:visible input,.code-boxes:visible input");
+    await digits.first().waitFor({state:"visible"});
+    assert.equal(await digits.count(),6,"OTP must have six boxes");
+    const number=page.locator(".av-verify-to:visible bdi,.auth-verify-to:visible bdi").first();
+    await number.waitFor({state:"visible"});
+    assert.equal(await number.getAttribute("dir"),"ltr");
+    const displayed=(await number.innerText()).replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+    assert.equal(displayed,samplePhone,"Visible OTP destination differs from sample contact");
+    assert(!(await overflow(page)),"OTP overflow in "+name);
+    await page.screenshot({path:resolve(destination,"candidate-"+name+"-signup-otp-fixture.png"),animations:"disabled",fullPage:true});
+    await page.getByRole("button",{name:/ویرایش شماره|تغییر شماره/}).first().click();
+    await phone.waitFor({state:"visible"});
+    assert.equal((await phone.inputValue()).replace(/\s/g,""),samplePhone);
+    return {label:"candidate",viewport:name,route:"#/signup",scenario:"mock-phone-start",sixDigits:true,destinationLtr:true,editContact:true,horizontalOverflow:false};
+  } finally {await context.close();}
+}
+async function signupLateCapabilities(browser,root) {
+  const context=await browser.newContext({viewport:{width:320,height:720},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
+  let release;
+  const featureGate=new Promise(r=>{release=r;});
+  try {
+    await installLocalRoutes(context,root,{signup:true,featureGate});
+    const page=await context.newPage();
+    await page.goto(origin+"/#/signup",{waitUntil:"load"});
+    const email=page.locator("input[type=email]:visible").first();
+    await email.waitFor({state:"visible"});
+    await email.fill(sampleEmail);
+    release();
+    // Wait for the enabled mobile alternative rather than guessing elapsed time.
+    await page.getByRole("button",{name:/ادامه با شماره موبایل|شماره موبایل/}).first().waitFor({state:"visible"});
+    assert.equal(await email.inputValue(),sampleEmail);
+    assert(!(await overflow(page)),"Late capability signup overflow");
+    await page.screenshot({path:resolve(destination,"candidate-compact-signup-late-capability-fixture.png"),animations:"disabled",fullPage:true});
+    return {label:"candidate",viewport:"compact",route:"#/signup",scenario:"mock-late-capability",emailPreserved:true,horizontalOverflow:false};
+  } finally {release();await context.close();}
+}
 const results=[];
 const browser=await chromium.launch();
 try {
@@ -42,18 +119,7 @@ try {
             } catch { observed.supported=observed.supported.filter(t=>t!==type); }
           }
         });
-        await context.route("**/*",async route=>{
-          const u=new URL(route.request().url());
-          if(u.origin!==origin) return route.abort();
-          // Explicit test-only failure state; do not invent customer or tariff records.
-          if(u.pathname.startsWith("/api/")) return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"QA fixture: unavailable"})});
-          if(route.request().method()!=="GET") return route.abort();
-          const path=resolve(root,u.pathname==="/"? "index.html": "."+decodeURIComponent(u.pathname));
-          if(!relative(root,path)||relative(root,path).startsWith(".."+sep))return route.abort();
-          const content=await readFile(path).catch(()=>null);
-          if(!content)return route.fulfill({status:404,body:"Not found"});
-          return route.fulfill({status:200,contentType:types[extname(path)]||"application/octet-stream",body:content});
-        });
+        await installLocalRoutes(context,root);
         page=await context.newPage();
         await page.goto(origin+"/",{waitUntil:"load"});
         await page.locator("h1").first().waitFor({state:"visible"});
@@ -85,7 +151,10 @@ try {
       } finally { await context.close(); }
     }
   }
+  for(const [name,width,height] of sizes.filter(([name])=>["phone","compact"].includes(name)))
+    results.push(await signupSuccess(browser,resolve(candidate),{width,height},name));
+  results.push(await signupLateCapabilities(browser,resolve(candidate)));
 } finally {
   await browser.close();
-  await writeFile(resolve(destination,"observations.json"),JSON.stringify({scope:"generated build with API unavailable; not production, manual review required",results},null,2));
+  await writeFile(resolve(destination,"observations.json"),JSON.stringify({scope:"generated builds with API outage plus separate candidate mock signup only; no SMS, verification, registration or production; manual review required",results},null,2));
 }

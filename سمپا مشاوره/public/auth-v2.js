@@ -442,6 +442,7 @@
       (isPhone ? "کد تأیید رو وارد کن" : "ایمیلت رو تأیید کن") +
       "</h1>" +
       bannerHtml(s.banner) +
+      '<p class="av-verify-to">کد ۶ رقمی به <bdi dir="ltr">' + esc(target) + '</bdi> فرستاده شد.</p>' +
       '<form class="av-form" data-form="signup-verify" novalidate>' +
       otpHtml(s.code, s.codeError) +
       '<div class="av-otp-meta">' +
