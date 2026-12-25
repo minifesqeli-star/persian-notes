@@ -7,7 +7,10 @@ export const calculatorPage = {
       <label for="correct-count">درست<input id="correct-count" inputmode="numeric" dir="ltr" type="text" placeholder="۰" maxlength="5" autocomplete="off"></label>
       <label for="wrong-count">غلط<input id="wrong-count" inputmode="numeric" dir="ltr" type="text" placeholder="۰" maxlength="5" autocomplete="off"></label>
       <label for="blank-count">نزده<input id="blank-count" inputmode="numeric" dir="ltr" type="text" placeholder="۰" maxlength="5" autocomplete="off"></label>
-    </div><div class="row"><button class="primary" type="submit" data-calculate>محاسبه درصد</button><button type="reset">پاک کردن</button></div>
+    </div><div class="examPercentActions">
+      <button class="primary examCalcPrimary" type="submit" data-calculate><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="3"/><path d="M8.5 7h7M8.5 11h.01M12 11h.01m3.5 0h.01M8.5 15h.01M12 15h.01m3.5 0h.01M8.5 18h.01M12 18h3.5"/></svg>محاسبه درصد</button>
+      <button class="examCalcReset" type="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 6M5 8V3m0 5h5"/></svg>پاک کردن</button>
+    </div>
     <p role="status" data-result></p><p id="exam-percent-error" role="alert" data-error hidden></p>
   </form><noscript><p>برای ابزار تعاملی JavaScript لازم است؛ فرمول محاسبه در ادامه آمده.</p></noscript><script type="module" src="/percent-calculator.mjs"></script>`,
   sections:[

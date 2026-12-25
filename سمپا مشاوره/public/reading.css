@@ -268,3 +268,29 @@ body.reading {
 }
 /* Shared form alert styles set display:block; respect hidden state locally. */
 .reading[data-page="exam-percentage"] .examPercentTool [data-error][hidden] { display:none; }
+
+/* Primary action takes the available width; reset is deliberately quiet and
+   text-based. Same field radius, no competing filled secondary card. */
+.reading[data-page="exam-percentage"] .examPercentActions {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:10px; margin-block:3px 0;
+}
+.reading[data-page="exam-percentage"] .examPercentActions button {
+  display:inline-flex; justify-content:center; align-items:center; gap:7px;
+  min-height:48px; margin:0; font-size:.88rem; font-weight:700; cursor:pointer;
+}
+.reading[data-page="exam-percentage"] .examPercentActions svg { width:20px; height:20px; flex:none; }
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary {
+  width:100%; min-width:0; min-height:50px; border:1px solid transparent;
+  border-radius:12px; color:#fff; background:linear-gradient(115deg,#762a8e,#8e2c72); box-shadow:0 6px 16px #62247a26;
+}
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcReset {
+  min-height:44px; padding:6px 10px; color:var(--muted);
+  border:0; border-radius:8px; background:transparent; box-shadow:none;
+  white-space:nowrap;
+}
+.reading[data-page="exam-percentage"] .examPercentActions .examCalcReset svg { width:17px; height:17px; }
+@media (hover:hover) and (pointer:fine) {
+  .reading[data-page="exam-percentage"] .examPercentActions .examCalcPrimary:hover { background:linear-gradient(115deg,#68247e,#7b245f); }
+  .reading[data-page="exam-percentage"] .examPercentActions .examCalcReset:hover { color:var(--accent); background:var(--soft); }
+}

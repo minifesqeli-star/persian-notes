@@ -30,6 +30,11 @@ try{
     const geom=await inputs.evaluateAll(xs=>xs.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
     if(label==="after"){
      assert.equal(await error.isVisible(),false,"No empty error card before input");
+     const reset=form.getByRole("button",{name:"پاک کردن"});
+     const [primaryBox,resetBox]=await Promise.all([go.boundingBox(),reset.boundingBox()]);
+     assert(primaryBox.width>resetBox.width*1.35&&primaryBox.height>=48&&resetBox.height>=44,"Primary should be visually dominant");
+     assert(primaryBox.x>=resetBox.x+resetBox.width-1,"Primary and secondary must align in RTL");
+     assert.equal(await reset.evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)","Reset must not be a competing filled box");
      assert(geom.every(r=>Math.abs(r.y-geom[0].y)<2&&r.w>=60&&r.h>=44),"Three reachable numeric fields on one row");
      for(const i of [0,1,2]){
       const f=inputs.nth(i);assert.equal(await f.getAttribute("placeholder"),"۰");assert.equal(await f.inputValue(),"");
