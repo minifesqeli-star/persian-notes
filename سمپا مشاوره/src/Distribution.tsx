@@ -11,6 +11,7 @@ import {
 } from "../plan";
 import { distribute, volume } from "../scheduling";
 import { Form, fa } from "./ui";
+import "./plannerToolInteriors.css";
 export type StudioProps = {
   p: Plan;
   day: number;
@@ -20,10 +21,11 @@ export type StudioProps = {
 export function Distribution({ p, day, capacity, apply }: StudioProps) {
   const [result, set] = useState<ReturnType<typeof distribute>>();
   const [reverse, pick] = useState(false);
+  const placed = result ? sessions(result.p).filter((t) => !p.cells[t.key]) : [];
   return (
-    <details open className="panel">
-      <summary>هدف حجمی و مسیر تا آزمون</summary>
-      <div onChange={() => set(undefined)}>
+    <section className="ptool distributionTool">
+      <div className="ptoolContext"><div><small>شروع توزیع</small><b>{when(p.startDate, day).caption}</b></div><div><small>ظرفیت روزانه</small><b>{capacity > 0 ? fa(capacity) + " دقیقه" : "ثبت نشده"}</b></div></div>
+      <div className="ptoolGroup" onChange={() => set(undefined)}>
         <Form
           label="محاسبه و پیش‌نمایش"
           save={async (v, f) => {
@@ -48,21 +50,15 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
             set(distribute(p, items, day, until, capacity, v.mode));
           }}
         >
-          <small>
-            از {when(p.startDate, day).caption} تا قبل از آزمون، با رعایت ظرفیت
-            روز و زمان‌های آزاد
-          </small>
+          <h3>مبحث و مهلت</h3>
+          <div className="ptoolFields">
           <label>
             درس
-            <input required name="subject" maxLength={160} />
+            <input required name="subject" maxLength={160} placeholder="نام درس" />
           </label>
           <label>
             مبحث
-            <input required name="topic" maxLength={300} />
-          </label>
-          <label>
-            منبع
-            <input name="source" maxLength={160} />
+            <input required name="topic" maxLength={300} placeholder="نام مبحث" />
           </label>
           <label>
             تاریخ شمسی آزمون
@@ -72,6 +68,8 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
               defaultValue={faDayString(when(p.startDate, p.weeksCount * 7))}
             />
           </label>
+          </div>
+          <h3>شیوهٔ توزیع</h3>
           <label>
             توزیع
             <select
@@ -84,12 +82,9 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
               <option value="reverse">برنامه‌ریزی معکوس تا آزمون</option>
             </select>
           </label>
-          <label>
-            <input type="checkbox" name="rest" />
-            روز قبل آزمون خالی بماند
-          </label>
+          <details className="ptoolMore"><summary>تنظیمات تکمیلی <small>منبع و روز استراحت</small></summary><label>منبع<input name="source" maxLength={160} placeholder="اختیاری" /></label><label className="ptoolCheck"><input type="checkbox" name="rest" /> روز قبل آزمون خالی بماند</label></details>
           {reverse ? (
-            [
+            <fieldset className="ptoolChoiceGrid"><legend>مراحل مطالعه</legend>{[
               "video",
               "textbook",
               "edu_test",
@@ -99,13 +94,13 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
               "exam_time",
               "exam_analysis",
             ].map((id) => (
-              <label key={id}>
+              <label className="ptoolCheck" key={id}>
                 <input type="checkbox" name="steps" value={id} defaultChecked />
                 {p.categories.find((c) => c.id === id)?.label || id}
               </label>
-            ))
+            ))}</fieldset>
           ) : (
-            <>
+            <div className="ptoolFields ptoolFieldsThree">
               <label>
                 حجم کل تست
                 <input
@@ -114,6 +109,7 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
                   min={1}
                   max={10000}
                   name="total"
+                  placeholder="تعداد تست"
                 />
               </label>
               <label>
@@ -137,7 +133,7 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
                   defaultValue={30}
                 />
               </label>
-            </>
+            </div>
           )}
           <label>
             دقیقه برای هر پارت
@@ -153,24 +149,24 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
         </Form>
       </div>
       {result && (
-        <div role="status">
-          {sessions(result.p)
-            .filter((t) => !p.cells[t.key])
-            .map((t) => (
-              <p key={t.key}>
-                {when(p.startDate, t.day).caption} · پارت {fa(t.part + 1)} ·{" "}
-                {t.subject}{" "}
-                {t.testsRange ||
-                  p.categories.find((c) => c.id === t.categoryId)?.label}
-              </p>
-            ))}
+        <section className="ptoolPreview" aria-label="پیش‌نمایش توزیع" role="status">
+          <div className="ptoolHead"><h3>پیش‌نمایش توزیع</h3><small>{fa(placed.length)} پارت</small></div>
+          <div className="ptoolRows">
+          {placed.map((t) => (
+            <div className="ptoolRow" key={t.key}>
+              <span className="ptoolIndex">{fa(t.part + 1)}</span>
+              <div><b>{t.subject} {t.topic}</b><small>{when(p.startDate, t.day).caption} · پارت {fa(t.part + 1)}</small></div>
+              <span className="ptoolRowMeta">{t.testsRange || p.categories.find((c) => c.id === t.categoryId)?.label}</span>
+            </div>
+          ))}
+          </div>
           {result.missing ? (
-            <p>{fa(result.missing)} دقیقه جا نشد. ظرفیت یا حجم را تغییر بده.</p>
+            <><p className="ptoolWarning">{fa(result.missing)} دقیقه جا نشد. ظرفیت یا حجم را تغییر بده.</p><button className="ptoolSecondary" type="button" onClick={() => set(undefined)}>بستن پیش‌نمایش</button></>
           ) : (
-            <button onClick={() => apply(result.p)}>افزودن به پیش‌نویس</button>
+            <div className="ptoolActions"><button className="primary" type="button" onClick={() => apply(result.p)}>افزودن به پیش‌نویس</button><button className="ptoolSecondary" type="button" onClick={() => set(undefined)}>انصراف</button></div>
           )}
-        </div>
+        </section>
       )}
-    </details>
+    </section>
   );
 }

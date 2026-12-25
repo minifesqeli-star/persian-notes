@@ -1,11 +1,17 @@
 import { proposals } from "../suggestions";
+import { readExternalAiPolicy, externalAiSubjectEligible } from "../consultExternalAiPolicy";
 import { limit } from "../plan";
 import { Router } from "express";
 import { z } from "zod";
-import { db, access, ApiError, handle, Req, text, line } from "./db";
+import { db, access, ApiError, handle, Req, text, line, oid } from "./db";
 import { feature } from "./billing";
 import { aiGateway } from "../../server/src/services/ai/gateway.js";
-import { schema, sessions, Plan, publishable } from "../plan";
+import { appConfig, type AIResolution } from "../../server/src/services/ai/providerConfig.js";
+import { schema, sessions, Plan, publishable, dayString } from "../plan";
+import { buildExamReviewWorkspace, examModelContext, validateExamModelDraft } from "../examAnalysisWorkspace";
+import type { Result } from "../academic";
+import {copilotRankInput,rankWithExternal} from "../plannerCopilot";
+import { PLANNING_AI_CONTEXT_VERSION, approvedLessonHistory, planningCapacity, enforcePlanningCapacity, validateExternalRevision, consultAiAvailability } from "../advisorPlanningContext";
 export const advisor = Router();
 export async function advisorIndexes() {
   await db("usage").createIndex({ student: 1, day: 1 }, { unique: true });
@@ -49,17 +55,113 @@ export function applyProposal(p: Plan, s: string) {
   if (publishable(next)) throw new ApiError(422, publishable(next));
   return next;
 }
+function approvedExternalResolution():AIResolution|null {
+  // Consult student information must not be sent via a coach's personal or
+  // custom provider configuration. The reviewed provider is OpenAI's API.
+  const config=appConfig();
+  if(!config||config.baseUrl.replace(/\/+$/,"")!=="https://api.openai.com/v1")return null;
+  return {config,source:"app",usingUserKey:false,providerLabel:"OpenAI",model:config.model,fallback:"none"};
+}
+async function externalEligibility(student: string) {
+  // Explicit enable and independently approved policy are both needed. A
+  // provider API key alone is not permission to send student information.
+  if (process.env.CONSULT_EXTERNAL_AI_ENABLED !== "true" ||
+      process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY || !approvedExternalResolution()) return false;
+  const mode = process.env.NODE_ENV === "production" ? "production" :
+    process.env.NODE_ENV === "test" ? "test" : "staging";
+  const now = Date.now();
+  const policy = readExternalAiPolicy(process.env.CONSULT_EXTERNAL_AI_POLICY, mode, now);
+  if (!policy) return false;
+  // This evidence is deliberately not writable via a student or coach endpoint.
+  const evidence = await db("ai_eligibility").findOne({ student, policyVersion: policy.version },
+    { projection: { _id: 0, policyVersion: 1, adultVerified: 1, regionEligible: 1, reviewRef: 1, expiresAt: 1 } });
+  return externalAiSubjectEligible(policy, evidence, now);
+}
+advisor.get(
+  "/:sid/availability",
+  handle(async (req: Req, res) => {
+    const { student, coach, ai, aiContextVersion } = await access(req.user!.id, req.params.sid);
+    const eligible = !!coach && await externalEligibility(student).catch(() => false);
+    res.json(consultAiAvailability(eligible,ai===true,aiContextVersion));
+  }),
+);
 advisor.post(
   "/:sid/consent",
   handle(async (req: Req, res) => {
     const { student } = await access(req.user!.id, req.params.sid, "student");
+    const {allow,planningContextVersion}=z.object({allow:z.boolean(),planningContextVersion:z.literal(PLANNING_AI_CONTEXT_VERSION).optional()}).parse(req.body);
+    // Revocation always remains available even if the external service is off.
+    if (allow && !await externalEligibility(student).catch(() => false))
+      throw new ApiError(403, "ارسال بیرونی برای این پرونده تأیید نشده است.");
     await db("cases").updateOne(
       { student },
-      { $set: { ai: z.boolean().parse(req.body.allow) } },
+      { $set: { ai: allow, aiContextVersion: allow && planningContextVersion===PLANNING_AI_CONTEXT_VERSION ? PLANNING_AI_CONTEXT_VERSION : null } },
     );
     res.json({ ok: true });
   }),
 );
+async function reserveDailyCall(student: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  await db("usage").updateOne({student,day},{$setOnInsert:{calls:0}},{upsert:true});
+  if (!(await db("usage").updateOne({student,day,calls:{$lt:10}},{$inc:{calls:1}})).modifiedCount)
+    throw new ApiError(429,"سقف روزانه دستیار پر شد.");
+  return day;
+}
+advisor.post(
+  "/:sid/exam-analysis",
+  handle(async (req: Req, res) => {
+    const uid=req.user!.id;
+    const {student,coach,ai}=await access(uid,req.params.sid,"coach");
+    if(!coach||!ai)throw new ApiError(403,"اجازهٔ دانش‌آموز برای تحلیل بیرونی لازم است.");
+    await feature(student,2);
+    if(!await externalEligibility(student).catch(()=>false))throw new ApiError(503,"مدل بیرونی برای این پرونده فعال نیست؛ تحلیل محلی را ادامه بده.");
+    const body=z.object({resultId:z.string().regex(/^[a-f0-9]{24}$/),signature:z.string().regex(/^[a-f0-9]{1,8}$/)}).strict().parse(req.body);
+    const record=await db("results").findOne({student,coach,_id:oid(body.resultId)},
+      {projection:{_id:1,paper:1,scoringRule:1,rows:1,correct:1,wrong:1,blank:1,percent:1}});
+    if(!record)throw new ApiError(404,"کارنامه در دسترس نیست.");
+    const result={...record,_id:String(record._id),paper:record.paper?String(record.paper):undefined} as unknown as Result;
+    const workspace=buildExamReviewWorkspace(result);
+    if(workspace.status!=="ready"||workspace.sourceRule!=="verified")throw new ApiError(422,"داده یا قاعدهٔ نمره‌دهی کارنامه تأیید نشده است.");
+    if(workspace.signature!==body.signature)throw new ApiError(409,"کارنامه تغییر کرده است. دوباره دریافت کن.");
+    const context=examModelContext(workspace);
+    if(!context.topics.length)throw new ApiError(422,"غلط یا نزده‌ای برای بررسی وجود ندارد.");
+    const day=await reserveDailyCall(student);
+    try{
+      const resolved=approvedExternalResolution();
+      if(!resolved)throw new ApiError(503,"مدل بیرونی فعال نیست.");
+      const response=await aiGateway.chat({
+        resolved,userId:uid,operation:"consult.exam-analysis",
+        messages:[{role:"system",content:"از شمارش قطعی سؤال‌های آزمون یک پیش‌نویس اولویت‌بندی آموزشی تهیه کن. فقط شیء JSON {items:[{evidenceId,action}]} با ۱ تا ۵ مورد. شناسه‌ها و action فقط از داده‌های ورودی و allowedActions؛ هر شناسه حداکثر یک‌بار. اولویت را بر شواهد خطا و نزده قرار بده؛ علت، زمان، تسلط یا رتبه حدس نزن. بدون متن اضافی، عدد جدید یا متن آزاد. همه موارد پیش‌نویس برای مشاور هستند."},{role:"user",content:JSON.stringify(context)}],
+        temperature:0.2,maxTokens:400,
+      });
+      const draft=validateExamModelDraft(response.content,workspace);
+      await db("usage").updateOne({student,day},{$inc:{tokens:response.usage.totalTokens||0}});
+      res.json({draft,signature:workspace.signature,source:"model",status:"review-required"});
+    }catch(e){if(e instanceof ApiError)throw e;throw new ApiError(503,"پیشنهاد معتبر آماده نشد؛ شواهد و محاسبات محلی حفظ شده‌اند.");}
+  }),
+);
+// Optional bounded ranking for the local planner copilot. No names, topics,
+// prompt text, report notes, dates or account identifiers enter model messages.
+advisor.post("/:sid/plan-priority",handle(async(req:Req,res)=>{
+  const uid=req.user!.id;
+  const {student,coach,ai,aiContextVersion}=await access(uid,req.params.sid,"coach");
+  if(!coach||!ai||aiContextVersion!==PLANNING_AI_CONTEXT_VERSION)
+    throw new ApiError(403,"رضایت معتبر دانش‌آموز برای دستیار برنامه لازم است.");
+  await feature(student,2);
+  if(!await externalEligibility(student).catch(()=>false))throw new ApiError(503,"مدل بیرونی فعال نیست؛ پیشنهادهای محلی را ادامه بده.");
+  const input=copilotRankInput.parse(req.body);
+  const resolved=approvedExternalResolution();
+  if(!resolved)throw new ApiError(503,"مدل بیرونی فعال نیست.");
+  const day=await reserveDailyCall(student);
+  try{
+    const ranked=await rankWithExternal(input,async messages=>{
+      const response=await aiGateway.chat({resolved,userId:uid,operation:"consult.plan-priority",messages,temperature:0.1,maxTokens:200});
+      return {content:response.content,tokens:response.usage.totalTokens||0};
+    });
+    await db("usage").updateOne({student,day},{$inc:{tokens:ranked.tokens}});
+    res.json({order:ranked.order,source:"model",status:"review-required"});
+  }catch(e){if(e instanceof ApiError)throw e;throw new ApiError(503,"اولویت‌بندی بیرونی معتبر نبود؛ پیشنهادهای محلی حفظ شده‌اند.");}
+}));
 advisor.post(
   "/:sid",
   handle(async (req: Req, res) => {
@@ -79,7 +181,7 @@ advisor.post(
         plan: schema.optional(),
       })
       .parse(req.body);
-    const { student, coach, ai, weekly, grade } = await access(
+    const { student, coach, ai, weekly, grade, dailyMinutes, aiContextVersion } = await access(
       uid,
       req.params.sid,
       operation === "help" ? "student" : "coach",
@@ -90,9 +192,14 @@ advisor.post(
         "دانش‌آموز باید ارسال داده‌های درسی به دستیار را تأیید کند.",
       );
     await feature(student, 2);
-    if (process.env.AI_PROVIDER !== "openai" || !process.env.OPENAI_API_KEY)
-      throw new ApiError(503, "ارائه‌دهندهٔ دستیار هنوز تنظیم نشده است.");
-    if ((operation === "plan" || operation === "revise") && !plan)
+    if (!await externalEligibility(student).catch(() => false))
+      throw new ApiError(503, "مدل بیرونی برای این پرونده فعال نیست؛ از تحلیل و پیشنهاد محلی استفاده کن.");
+    const isPlanning=operation==="plan"||operation==="revise";
+    if(operation==="analysis")throw new ApiError(400,"برای تحلیل آزمون ابتدا یک کارنامه را از بخش شواهد انتخاب کن.");
+    if(isPlanning&&aiContextVersion!==PLANNING_AI_CONTEXT_VERSION)
+      throw new ApiError(403,"دانش‌آموز باید رضایت جدید برای ارسال زمان‌بندی و سابقه برنامه را تأیید کند.");
+    const capacity=planningCapacity({weekly,dailyMinutes});
+    if (isPlanning && !plan)
       throw new ApiError(400, "برنامه لازم است.");
     const scope = { student, coach };
     const results = await db("results")
@@ -124,28 +231,13 @@ advisor.post(
       .sort({ at: -1 })
       .limit(operation === "weekly" ? 98 : 40)
       .toArray();
-    if (!results.length && operation === "analysis")
-      throw new ApiError(400, "اول پاسخ‌نامه و کلید را وارد کن.");
-    const day = new Date().toISOString().slice(0, 10);
-    await db("usage").updateOne(
-      { student, day },
-      { $setOnInsert: { calls: 0 } },
-      { upsert: true },
-    );
-    if (
-      !(
-        await db("usage").updateOne(
-          { student, day, calls: { $lt: 10 } },
-          { $inc: { calls: 1 } },
-        )
-      ).modifiedCount
-    )
-      throw new ApiError(429, "سقف روزانه دستیار پر شد.");
+    const day = await reserveDailyCall(student);
     const timetable = plan
       ? {
           days: plan.weeksCount * 7,
           blocked: plan.blocked,
-          busy: plan.busy,
+          busy: plan.busy.map(({day,start,end})=>({day,start,end})),
+          startDate: dayString(plan.startDate),
           durations: plan.parts.map((t) => t.duration),
           taken: Object.keys(plan.cells),
           daily: plan.days,
@@ -175,16 +267,17 @@ advisor.post(
               : undefined,
         }
       : undefined;
-    const current =
-      operation !== "plan" && operation !== "revise"
-        ? await db("versions").findOne(scope, { sort: { at: -1 } })
-        : null;
+    const versions = await db("versions").find(scope,{projection:{_id:0,plan:1}}).sort({at:-1}).limit(isPlanning?3:1).toArray();
+    const current=versions[0];
+    const priorLessons=isPlanning?approvedLessonHistory(versions):undefined;
     const context = JSON.stringify({
       grade,
       weeklyHours: weekly,
+      capacity: isPlanning?capacity:undefined,
+      priorLessons,
       results: results.map((r) => ({ ...r, rows: r.rows.slice(0, 40) })),
       reports,
-      lessons: current
+      lessons: !isPlanning && current
         ? sessions(current.plan)
             .slice(0, 40)
             .map(({ subject, topic, day, part, tests, duration }) => ({
@@ -202,8 +295,10 @@ advisor.post(
     if (context.length > 30000)
       throw new ApiError(400, "حجم داده برای تحلیل زیاد است.");
     try {
+      const resolved=approvedExternalResolution();
+      if(!resolved)throw new ApiError(503,"مدل بیرونی فعال نیست.");
       const result = await aiGateway.chat({
-        userId: uid,
+        resolved,userId: uid,
         operation: "consult." + operation,
         messages: [
           {
@@ -235,16 +330,16 @@ advisor.post(
       res.json(
         operation === "revise"
           ? {
-              items: proposals.parse(
+              items: validateExternalRevision(plan!,proposals.parse(
                 JSON.parse(
                   result.content
                     .replace(/^```(json)?\s*/, "")
                     .replace(/\s*```$/, ""),
                 ),
-              ),
+              ),capacity),
             }
           : operation === "plan"
-            ? { plan: applyProposal(plan!, result.content) }
+            ? { plan: enforcePlanningCapacity(plan!,applyProposal(plan!, result.content),capacity) }
             : { body: result.content.slice(0, 2000) },
       );
     } catch (e) {

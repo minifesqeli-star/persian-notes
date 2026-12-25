@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 await mkdir("build", { recursive: true });
+await mkdir("build/editorial-preview", { recursive: true });
 await build({
   entryPoints: ["seo/render.tsx"],
   bundle: true,
@@ -15,6 +16,9 @@ const { home, logo, faqs, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
+import { buildSeoInventory } from "./inventory.mjs";
+import { readingEditorial, readingContents, legalVersionNotice } from "./readingMeta.mjs";
+import { configuredSupportContact } from "./support.mjs";
 const origin = "https://sampastudy.ir",
   brand = "سمپا مشاوره",
   image = origin + "/sampa-consulting.jpg";
@@ -36,6 +40,8 @@ const org = {
   description: "مجموعهٔ سمپا به مالکیت سالار حقی، ارائه‌دهندهٔ سمپا مشاوره",
 };
 const data = pages(posts, paths, plans);
+const about = data.find((page) => page.slug === "about");
+const supportContact = about ? configuredSupportContact(process.env.CONSULT_PUBLIC_SUPPORT_EMAIL) : "";
 const main = {
   slug: "",
   title: "مشاوره و برنامه‌ریزی کنکور",
@@ -46,8 +52,8 @@ const privacy = await readFile("public/privacy.html", "utf8");
 data.push({
   slug: "privacy",
   type: "WebPage",
-  title: "حریم خصوصی و مدیریت اطلاعات",
-  lead: "چه داده‌هایی در سمپا مشاوره ذخیره می‌شوند، چه کسانی به آن‌ها دسترسی دارند و چطور می‌توان درخواست اصلاح یا حذف ثبت کرد؟",
+  title: "حریم خصوصی و امنیت",
+  lead: "نحوهٔ استفاده از اطلاعات حساب، دسترسی به پرونده، امنیت حساب، انتخاب‌های اختیاری و مسیر اصلاح یا حذف اطلاعات.",
   sections: [],
   body: privacy.slice(privacy.indexOf("<p>"), privacy.indexOf('<a href="/">')),
 });
@@ -61,7 +67,10 @@ const ref = (p) => ({
   url: origin + loc(p),
   name: p.title,
 });
-const reading = data.filter((p) => p.type === "Article");
+const reading = data.filter((p) => p.type === "Article" && p.indexable !== false);
+const compactReading = new Set(["guides","math-books","study-plan","daily-study","exam-analysis","parent-checklist","consulting","terms","privacy"]);
+const themeControl = '<button type="button" class="reading-theme" data-reading-theme aria-label="تغییر به حالت تیره" aria-pressed="false" hidden><svg class="reading-moon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" fill-opacity=".5" d="M20.9 16A9.5 9.5 0 0 1 8.1 3.1 9.5 9.5 0 1 0 20.9 16Z"/><path stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M16 3v5m-2.5-2.5h5m3 4v3m-1.5-1.5h3"/></svg><svg class="reading-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>';
+
 function metadata(p) {
   const url = origin + loc(p),
     title = p.title + " | " + brand,
@@ -131,8 +140,8 @@ function metadata(p) {
     });
   const tags = {
     description: desc,
-    robots:
-      "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1",
+    robots: p.indexable === false
+      ? "noindex,nofollow" : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1",
     "og:title": title,
     "og:description": desc,
     "og:locale": "fa_IR",
@@ -197,43 +206,48 @@ await writeFile(
 );
 for (const p of data) {
   const guide = p.type === "Article";
+  const articleBody = (p.body || "") +
+    p.sections.map(([t, b]) => "<h2>" + t + "</h2><p>" + b + "</p>").join("") +
+    (Array.isArray(p.sources) && p.sources.length ? '<h2>' + esc(p.sourceLabel || 'منابع علمی') + '</h2><ul>' + p.sources.map((source) => '<li><a href="' + esc(source.url) + '">' + esc(source.title) + '</a></li>').join("") + '</ul>' : "");
+  const readingLayout=readingContents(articleBody,p.slug === "about" ? "موضوعات پشتیبانی" : p.slug === "plans" ? "جزئیات شرایط" : (compactReading.has(p.slug) || p.slug === "exam-percentage") ? "فهرست مطالب" : "");
   const html =
-    '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg">' +
+    '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-180.png">' +
     metadata(p) +
     css +
-    '<link rel="stylesheet" href="/reading.css"></head><body class="reading"><header>' +
-    logo +
-    '<a class="btn primary" href="/#/signup">درخواست مشاوره</a></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
+    '<script src="/reading-theme.js"></script><link rel="stylesheet" href="/reading.css"><link rel="stylesheet" href="/reading-shell.css"></head><body class="reading" data-page="' + esc(p.slug) + '"' + (compactReading.has(p.slug) ? ' data-reading-compact="true"' : "") + '><header>' +
+    logo + '<div class="reading-header-actions">' + themeControl +
+    (p.slug === "about" ? '<a class="btn primary" href="/#/login">ورود به پنل</a>' : p.slug === "plans" ? '<a class="btn primary" href="/#plans">مشاهدهٔ قیمت‌ها</a>' : '<a class="btn primary" href="/#/signup">درخواست مشاوره</a>') +
+    '</div></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
     (guide ? ' / <a href="/guides.html">مجلهٔ سمپا</a>' : "") +
     " / " +
-    (guide ? "راهنمای مطالعه" : p.title) +
+    (guide ? "راهنمای مطالعه" : p.slug === "about" ? "پشتیبانی" : p.title) +
     "</nav><article><h1>" +
-    p.title +
+    (p.slug === "about" ? "درباره و پشتیبانی سمپا مشاوره" : p.title) +
     '</h1><p class="lead">' +
     p.lead +
     "</p>" +
-    (p.body || "") +
-    p.sections.map(([t, b]) => "<h2>" + t + "</h2><p>" + b + "</p>").join("") +
-    "</article><section><h2>" +
-    (p.slug === "guides" ? "راهنماهای مطالعه" : "بیشتر بخوان") +
-    "</h2>" +
+    (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
+    readingEditorial(p) + legalVersionNotice(p.slug) +
+    (p.slug === "about" ? supportContact : "") + readingLayout.contents + readingLayout.body +
+    "</article>" + (p.slug === "guides" ? '<section class="reading-directory" aria-label="راهنماها و ابزارها"><ul>' : '<section class="reading-related"><h2>بیشتر بخوان</h2>') +
     data
       .filter(
         (x) =>
-          x !== p &&
+          x !== p && x.indexable !== false &&
           (guide || p.slug === "guides"
-            ? reading.includes(x) || x.slug === "consulting"
+            ? reading.includes(x) || x.slug === "consulting" || x.slug === "exam-percentage"
             : !reading.includes(x)),
       )
-      .map(link)
-      .join("") +
+      .map(x => p.slug === "guides" ? "<li>" + link(x) + "</li>" : link(x))
+      .join("") + (p.slug === "guides" ? "</ul>" : "") +
     '</section></main><footer><a href="/">سمپا مشاوره</a><a href="/plans.html">مقایسه طرح‌ها</a><a href="/about.html">پشتیبانی</a><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></footer></body></html>';
-  await writeFile("dist" + loc(p), html);
+  // Never publish unreviewed content simply by deploying the source build.
+  await writeFile((p.indexable === false ? "build/editorial-preview" : "dist") + loc(p), html);
 }
 await writeFile(
   "dist/sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    [main, ...data]
+    [main, ...data].filter((p) => p.indexable !== false)
       .map((p) => "<url><loc>" + origin + loc(p) + "</loc></url>")
       .join("\n") +
     "\n</urlset>\n",
@@ -245,8 +259,15 @@ await writeFile(
     "\n\n> " +
     main.lead +
     "\n\n## صفحات عمومی\n\n" +
-    [main, ...data]
+    [main, ...data].filter((p) => p.indexable !== false)
       .map((p) => "- [" + p.title + "](" + origin + loc(p) + ")")
       .join("\n") +
     "\n",
+);
+
+await writeFile("build/seo-inventory.json", JSON.stringify({ scope: "generated HTML only; no Search Console verification", pages: buildSeoInventory([main, ...data], origin) }, null, 2));
+const { verifyPublicSeo } = await import("./verify.mjs");
+const seoCheck = await verifyPublicSeo("dist", origin, { requirePrivacyNotice: true });
+console.log(
+  `SEO gate: ${seoCheck.publicPages} public pages and ${seoCheck.excludedPages} excluded page(s) checked.`,
 );

@@ -1,0 +1,44 @@
+import type { StudyField, ServiceTier } from "../orderServiceV2";
+export type PurchaseState = "conflict" | "registered" | "awaiting-payment" | "failed" | "cancelled" | "refund-pending" | "refunded" | "profile-pending" | "advisor-pending" | "active" | "expired";
+export type PurchaseView = { state: PurchaseState; orderId?: string; tier?: ServiceTier; field?: StudyField; amountToman?: number; startsAt?: number; endsAt?: number; paymentRequestState?:"none"|"requesting"|"tracked"|"verifying"|"verified"|"review" };
+export type PurchaseMode = {mode:"legacy"|"v2";newOrdersEnabled:boolean;buyerApproved:boolean;newPurchaseAllowed:boolean;view:PurchaseView|null};
+export const fieldNames:Record<StudyField,string> = {experimental:"تجربی",math:"ریاضی",humanities:"انسانی"};
+const fields = new Set(Object.keys(fieldNames));
+const states = new Set<PurchaseState>(["registered","awaiting-payment","failed","cancelled","refund-pending","refunded","profile-pending","advisor-pending","active","expired"]);
+const tiers = new Set(["base","smart","all"]);
+const num = (v:unknown): v is number => typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+const id = (v:unknown):v is string=>typeof v==="string"&&!!v.trim()&&v.length<=160;
+export function readPurchaseMode(raw:unknown):PurchaseMode|undefined {
+ if(!raw||typeof raw!=="object")return;
+ const v=raw as {mode?:unknown;newOrdersEnabled?:unknown;buyerApproved?:unknown;view?:{result?:unknown;newPurchaseAllowed?:unknown;order?:{id?:unknown;tier?:ServiceTier;field?:StudyField;state?:unknown;amountToman?:unknown;startsAt?:unknown;endsAt?:unknown;paymentRequestState?:PurchaseView["paymentRequestState"]}|null;journey?:{state?:PurchaseState}|null}|null};
+ if(v.mode!=="v2"&&v.mode!=="legacy")return;
+ if(typeof v.newOrdersEnabled!=="boolean"||typeof v.buyerApproved!=="boolean")return;
+ if(v.mode==="legacy")return {mode:"legacy",newOrdersEnabled:false,buyerApproved:false,newPurchaseAllowed:false,view:null};
+ const base={mode:"v2" as const,newOrdersEnabled:v.newOrdersEnabled,buyerApproved:v.buyerApproved,newPurchaseAllowed:v.view?.newPurchaseAllowed===true};
+ const w=v.view;
+ const conflict={...base,newPurchaseAllowed:false,view:{state:"conflict" as const}};
+ if(!w||w.result!=="ready")return conflict;
+ const state=w.journey?.state||(!w.order?"registered":undefined),o=w.order;
+ if(!state||!states.has(state))return conflict;
+ if(state==="registered")return o?conflict:{...base,view:{state}};
+ if(!o||!id(o.id)||!tiers.has(o.tier||"")||!fields.has(o.field||""))return conflict;
+ if(state==="active"&&(!num(o.startsAt)||!num(o.endsAt)||o.endsAt-o.startsAt!==30*86400000))return conflict;
+ return {...base,view:{state,orderId:o.id,tier:o.tier,field:o.field,amountToman:num(o.amountToman)?o.amountToman:undefined,startsAt:num(o.startsAt)?o.startsAt:undefined,endsAt:num(o.endsAt)?o.endsAt:undefined,paymentRequestState:["none","requesting","tracked","verifying","verified","review"].includes(o.paymentRequestState||"")?o.paymentRequestState:undefined}};
+}
+export type QuoteEnvelope={quote:{id:string;tier:ServiceTier;field:StudyField;amountToman:number;listAmountToman:number;discountToman:number;periodDays:30;expiresAt:number;termsVersion:string;termsDigest:string;introductory:boolean};terms:{version:string;content:string;contentDigest:string}};
+export function readPurchaseQuote(raw:unknown,tier:ServiceTier,field:StudyField,now:number):QuoteEnvelope {
+ const a=raw as QuoteEnvelope,q=a?.quote,t=a?.terms;
+ if(!q||!t||q.tier!==tier||q.field!==field||!id(q.id)||!num(q.amountToman)||!q.amountToman||!num(q.listAmountToman)||!num(q.discountToman)||q.amountToman+q.discountToman!==q.listAmountToman||q.periodDays!==30||!num(q.expiresAt)||q.expiresAt<=now||!id(q.termsVersion)||!id(t.version)||t.version!==q.termsVersion||!/^[a-f0-9]{64}$/.test(q.termsDigest)||q.termsDigest!==t.contentDigest||typeof t.content!=="string"||!t.content.trim()||typeof q.introductory!=="boolean")throw Error("مبلغ یا شرایط سفارش معتبر نیست. دوباره درخواست بده.");
+ return {quote:{id:q.id,tier:q.tier,field:q.field,amountToman:q.amountToman,listAmountToman:q.listAmountToman,discountToman:q.discountToman,periodDays:q.periodDays,expiresAt:q.expiresAt,termsVersion:q.termsVersion,termsDigest:q.termsDigest,introductory:q.introductory},terms:{version:t.version,content:t.content,contentDigest:t.contentDigest}};
+}
+export async function verifyTermsContent(terms:QuoteEnvelope["terms"]):Promise<void> {
+ const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(terms.content));
+ const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+ if(digest!==terms.contentDigest)throw Error("نسخهٔ شرایط سفارش قابل تأیید نیست. مبلغ را دوباره بررسی کن.");
+}
+export function safePaymentUrl(raw:unknown):string {
+ if(typeof raw!=="string")throw Error("آدرس درگاه دریافت نشد.");
+ const u=new URL(raw,location.origin);
+ if(u.protocol!=="https:"||u.username||u.password)throw Error("آدرس درگاه معتبر نیست.");
+ return u.href;
+}

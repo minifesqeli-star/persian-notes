@@ -47,8 +47,8 @@
   var resendTimer = null;
   var verifyAutoTimer = null;
   var features = {
-    emailVerification: true,
-    phoneVerification: true,
+    emailVerification: "unavailable",
+    phoneVerification: false,
     loaded: false,
   };
   var appTitle = document.title;
@@ -74,7 +74,9 @@
       .replace(/\D/g, "");
   }
   function normalizePhone(text) {
-    var digits = onlyDigits(text);
+    var raw=String(text || "").split("").map(normalizeDigit).join("").trim();
+    if (!/^[+\d\s()-]*$/.test(raw)) return "";
+    var digits = raw.replace(/\D/g, "");
     if (digits.indexOf("0098") === 0) digits = digits.slice(4);
     else if (digits.indexOf("98") === 0) digits = digits.slice(2);
     if (digits.length === 10 && digits.charAt(0) === "9") digits = "0" + digits;
@@ -96,7 +98,8 @@
 
   function newSignup() {
     return {
-      method: "email",
+      method: features.phoneVerification === true ? "phone" : "email",
+      methodInteracted: false,
       stage: "contact",
       phone: "",
       email: "",
@@ -188,9 +191,9 @@
   }
 
   function bannerHtml(banner) {
-    if (!banner) return "";
+    if (!banner) return '<div class="av-banner-slot" aria-hidden="true"></div>';
     return (
-      '<div class="av-banner' +
+      '<div class="av-banner-slot"><div class="av-banner' +
       (banner.tone === "ok" ? " ok" : "") +
       '" role="' +
       (banner.tone === "ok" ? "status" : "alert") +
@@ -198,13 +201,13 @@
       (banner.tone === "ok" ? ICONS.check : ICONS.alert) +
       "<span>" +
       esc(banner.text) +
-      "</span></div>"
+      "</span></div></div>"
     );
   }
-  function fieldErrorHtml(errors, key) {
+  function fieldErrorHtml(errors, key, id) {
     if (!errors || !errors[key]) return "";
     return (
-      '<p class="av-error" role="alert">' +
+      '<p id="' + id + '-error" class="av-error" role="alert">' +
       ICONS.alert +
       "<span>" +
       esc(errors[key]) +
@@ -230,23 +233,37 @@
     );
   }
 
+  function eyeCrossed() {
+    return ICONS.eye.replace("</svg>", '<path d="M4 4L20 20" stroke="var(--av-field-bg)" stroke-width="4.5" stroke-linecap="round"/><path d="M4 4L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');
+  }
+  function togglePassword(scope, key, inputId, target) {
+    scope[key] = !scope[key];
+    var input = pane.querySelector("#" + inputId);
+    if (!input) return;
+    input.type = scope[key] ? "text" : "password";
+    target.setAttribute("aria-pressed", String(scope[key]));
+    target.setAttribute("aria-label", (scope[key] ? "پنهان کردن" : "نمایش") + (key === "showConfirm" ? " تکرار رمز" : " رمز"));
+    target.innerHTML = scope[key] ? eyeCrossed() : ICONS.eye;
+  }
+
   function eyeButton(action, shown, label) {
     return (
       '<button type="button" class="av-eye" data-action="' +
       action +
       '" aria-label="' +
-      label +
+      esc(label) +
       '" aria-pressed="' +
       (shown ? "true" : "false") +
       '">' +
-      (shown ? ICONS.eyeOff : ICONS.eye) +
+      (shown ? eyeCrossed() : ICONS.eye) +
       "</button>"
     );
   }
 
   function fieldHtml(opts) {
     var id = opts.id;
-    var invalid = opts.error ? ' aria-invalid="true"' : "";
+    var invalid = opts.errors && opts.errors[opts.key]
+      ? ' aria-invalid="true" aria-describedby="' + id + '-error"' : "";
     var controlClass = "av-control " + (opts.controlClass || "");
     return (
       '<div class="av-field">' +
@@ -269,7 +286,7 @@
       (opts.type || "text") +
       '" value="' +
       esc(opts.value) +
-      '" placeholder="' +
+      '" name="' + esc(opts.key) + '" placeholder="' +
       esc(opts.placeholder || "") +
       '" autocomplete="' +
       (opts.autocomplete || "off") +
@@ -278,14 +295,14 @@
       '" maxlength="' +
       (opts.maxlength || "120") +
       '" dir="' +
-      (opts.dir || "rtl") +
+      (opts.dir || (opts.key === "email" || opts.key === "phone" ? "ltr" : "rtl")) +
       '"' +
       (opts.inputClass ? ' class="' + opts.inputClass + '"' : "") +
       invalid +
       " />" +
       (opts.trailing || "") +
       "</div>" +
-      fieldErrorHtml(opts.errors, opts.key) +
+      fieldErrorHtml(opts.errors, opts.key, id) +
       (opts.hint ? '<p class="av-field-hint">' + esc(opts.hint) + "</p>" : "") +
       "</div>"
     );
@@ -305,8 +322,8 @@
   }
   function termsHtml() {
     return (
-      '<p class="av-terms">با ادامه دادن، ' +
-      '<a href="/terms.html" target="_blank" rel="noopener">قوانین</a> و ' +
+      '<p class="av-terms">با ساخت حساب، ' +
+      '<a href="/terms.html" target="_blank" rel="noopener">شرایط استفاده</a> و ' +
       '<a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a> سمپا رو می‌پذیری.</p>'
     );
   }
@@ -330,24 +347,24 @@
         '<input type="text" inputmode="numeric" autocomplete="' +
         (i === 0 ? "one-time-code" : "off") +
         '" maxlength="6" value="' +
-        esc(code.charAt(i) || "") +
+        esc((code.charAt(i) || "").trim()) +
         '" aria-label="رقم ' +
         faNum(i + 1) +
         '"' +
-        (error ? ' class="invalid" aria-invalid="true"' : "") +
+        (error ? ' class="invalid" aria-invalid="true" aria-describedby="av-otp-error"' : "") +
         " />";
     }
     return (
-      '<div class="av-otp" dir="ltr" role="group" aria-label="کد ۶ رقمی">' +
+      '<div class="av-otp-region"><div class="av-otp" dir="ltr" role="group" aria-label="کد ۶ رقمی">' +
       boxes +
       "</div>" +
       (error
-        ? '<p class="av-error av-code-error" role="alert">' +
+        ? '<p id="av-otp-error" class="av-error av-code-error" role="alert">' +
           ICONS.alert +
           "<span>" +
           esc(error) +
           "</span></p>"
-        : "")
+        : "") + "</div>"
     );
   }
 
@@ -390,10 +407,10 @@
           key: "phone",
           type: "tel",
           value: s.phone,
-          placeholder: "۰۹۱۲ ۳۴۵ ۶۷۸۹",
+          placeholder: "0912…",
           autocomplete: "tel",
           inputmode: "numeric",
-          maxlength: "13",
+          maxlength: "20",
           icon: ICONS.phone,
           errors: s.errors,
         })
@@ -404,7 +421,7 @@
           key: "email",
           type: "email",
           value: s.email,
-          placeholder: "example@mail.com",
+          placeholder: "name@example.com",
           autocomplete: "email",
           inputmode: "email",
           maxlength: "200",
@@ -418,11 +435,12 @@
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-contact" novalidate>' +
       field +
-      spinnerBtn("دریافت کد تأیید", "کمی صبر کن…", s.busy) +
+      spinnerBtn(features.loaded && !isPhone && features.emailVerification === "disabled" ? "ادامه" : features.loaded ? "دریافت کد تأیید" : "در حال بررسی روش ورود…", "کمی صبر کن…", s.busy || !features.loaded) +
       "</form>" +
+      (features.loaded && features.emailVerification === "unavailable" && !features.phoneVerification
+        ? '<div class="av-feature-retry" role="status"><span>بررسی روش ثبت‌نام ناموفق بود.</span><button type="button" class="av-link-btn" data-action="retry-features">تلاش مجدد</button></div>' : "") +
       alternate +
-      switchLoginHtml() +
-      termsHtml()
+      switchLoginHtml()
     );
   }
 
@@ -433,9 +451,10 @@
     return (
       progressHtml(2, 2) +
       '<h1 class="av-title av-title-gap">' +
-      (isPhone ? "کد تأیید رو وارد کن" : "ایمیلت رو تأیید کن") +
+      "تأیید کد" +
       "</h1>" +
       bannerHtml(s.banner) +
+      '<p class="av-verify-to">کد ارسال‌شده به <bdi dir="ltr">' + esc(target) + '</bdi></p>' +
       '<form class="av-form" data-form="signup-verify" novalidate>' +
       otpHtml(s.code, s.codeError) +
       '<div class="av-otp-meta">' +
@@ -445,8 +464,7 @@
       "</button></div>" +
       spinnerBtn("تأیید کد", "در حال بررسی…", s.busy) +
       "</form>" +
-      switchLoginHtml() +
-      termsHtml()
+      switchLoginHtml()
     );
   }
 
@@ -459,11 +477,11 @@
       '<h1 class="av-title av-title-gap">حسابت رو کامل کن</h1>' +
       bannerHtml(s.banner) +
       '<form class="av-form" data-form="signup-details" novalidate>' +
-      '<div class="av-verified"><span>' +
-      ICONS.check +
+      '<div class="av-verified' + ((isPhone ? s.phoneProof : s.emailProof) ? "" : " av-contact-only") + '"><span>' +
+      ((isPhone ? s.phoneProof : s.emailProof) ? ICONS.check : iconNameForMethod(s.method)) +
       "<span>" +
       (isPhone ? "شماره موبایل" : "ایمیل") +
-      ' تأیید شد: <bdi dir="ltr">' +
+      ((isPhone ? s.phoneProof : s.emailProof) ? ' تأیید شد: <bdi dir="ltr">' : ': <bdi dir="ltr">') +
       esc(target) +
       "</bdi></span></span>" +
       '<button type="button" class="av-link-btn" data-action="edit-contact">ویرایش</button>' +
@@ -508,7 +526,7 @@
         key: "confirm",
         type: s.showConfirm ? "text" : "password",
         value: s.confirm,
-        placeholder: "رمز عبور را دوباره بنویس",
+        placeholder: "تکرار رمز عبور",
         autocomplete: "new-password",
         maxlength: "128",
         dir: "rtl",
@@ -517,14 +535,14 @@
         trailing: eyeButton(
           "toggle-signup-confirm",
           s.showConfirm,
-          s.showConfirm ? "پنهان کردن رمز" : "نمایش رمز"
+          s.showConfirm ? "پنهان کردن تکرار رمز" : "نمایش تکرار رمز"
         ),
         errors: s.errors,
       }) +
+      termsHtml() +
       spinnerBtn("ساخت حساب", "در حال ساخت حساب…", s.busy) +
       "</form>" +
-      switchLoginHtml() +
-      termsHtml()
+      switchLoginHtml()
     );
   }
 
@@ -541,10 +559,10 @@
         key: "email",
         type: "text",
         value: l.email,
-        placeholder: "ایمیل یا شماره موبایل",
+        placeholder: "a@example.com / 0912…",
         autocomplete: "username",
         maxlength: "200",
-        dir: "rtl",
+        dir: "ltr",
         icon: ICONS.user,
         errors: l.errors,
       }) +
@@ -571,8 +589,7 @@
       '<div class="av-forgot"><button type="button" class="av-link-btn" data-action="forgot">رمزت رو فراموش کردی؟</button></div>' +
       spinnerBtn("وارد شو", "در حال ورود…", l.busy) +
       "</form>" +
-      switchSignupHtml() +
-      termsHtml()
+      switchSignupHtml()
     );
   }
 
@@ -586,12 +603,7 @@
         : stage === "code"
           ? "کد بازیابی رو وارد کن"
           : "رمز تازه انتخاب کن";
-    var sub =
-      stage === "email"
-        ? "ایمیل یا شماره موبایلت رو وارد کن تا کد بازیابی برات بفرستیم."
-        : stage === "code"
-          ? ""
-          : "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
+    var sub = stage === "code" ? "در صورت امکان بازیابی، کد ارسال می‌شود." : "";
     var body = "";
     if (stage === "email") {
       body =
@@ -603,27 +615,28 @@
           key: "email",
           type: "text",
           value: r.email,
-          placeholder: "ایمیل یا شماره موبایل",
+          placeholder: "a@example.com / 0912…",
           autocomplete: "username",
           maxlength: "200",
-          dir: "rtl",
+          dir: "ltr",
           icon: ICONS.user,
           errors: r.errors,
         }) +
         spinnerBtn("ارسال کد بازیابی", "کمی صبر کن…", r.busy) +
         "</form>" +
-        '<p class="av-switch">یادت اومد؟ ' +
+        '<p class="av-switch">' +
         '<button type="button" data-action="to-login">بازگشت به ورود</button></p>';
     } else if (stage === "code") {
       body =
         '<form class="av-form" data-form="reset-code" novalidate>' +
+        '<p class="av-verify-to"><bdi dir="ltr">' + esc(r.email.trim()) + '</bdi></p>' +
         otpHtml(r.code, r.codeError) +
         '<div class="av-otp-meta">' +
         resendButtonHtml(r.resendIn, r.busy) +
         '<button type="button" class="av-link-btn" data-action="reset-edit-email">ویرایش</button></div>' +
         spinnerBtn("ادامه", "در حال بررسی…", r.busy) +
         "</form>" +
-        '<p class="av-switch">یادت اومد؟ ' +
+        '<p class="av-switch">' +
         '<button type="button" data-action="to-login">بازگشت به ورود</button></p>';
     } else {
       body =
@@ -655,7 +668,7 @@
           key: "confirm",
           type: r.showConfirm ? "text" : "password",
           value: r.confirm,
-          placeholder: "رمز عبور را دوباره بنویس",
+          placeholder: "تکرار همان رمز",
           autocomplete: "new-password",
           maxlength: "128",
           dir: "rtl",
@@ -664,10 +677,11 @@
           trailing: eyeButton(
             "toggle-reset-confirm",
             r.showConfirm,
-            r.showConfirm ? "پنهان کردن رمز" : "نمایش رمز"
+            r.showConfirm ? "پنهان کردن تکرار رمز" : "نمایش تکرار رمز"
           ),
           errors: r.errors,
         }) +
+        '<button type="button" class="av-link-btn av-reset-edit" data-action="reset-edit-code">ویرایش کد بازیابی</button>' +
         spinnerBtn("ثبت رمز جدید", "در حال تغییر رمز…", r.busy) +
         "</form>" +
         '<p class="av-switch">' +
@@ -736,63 +750,61 @@
     );
     if (!inputs.length) return;
     function sync() {
-      scope.code = inputs
-        .map(function (inp) {
-          return onlyDigits(inp.value).charAt(0);
-        })
-        .join("");
+      scope.code = inputs.map(function (inp) {
+        return onlyDigits(inp.value).charAt(0) || " ";
+      }).join("").trimEnd();
+      scope.codeError = "";
+      inputs.forEach(function (x) {
+        x.classList.remove("invalid");
+        x.removeAttribute("aria-invalid");
+        x.removeAttribute("aria-describedby");
+      });
+      var err = rootEl.querySelector(".av-code-error");
+      if (err) err.remove();
     }
     function complete() {
-      if (scope.code.length === 6 && onComplete) onComplete();
+      if (/^\d{6}$/.test(scope.code) && onComplete) onComplete();
+    }
+    function fill(raw, idx) {
+      if (scope.busy) return;
+      raw = onlyDigits(raw);
+      if (!raw) return;
+      var start = raw.length >= 6 ? 0 : idx;
+      if (raw.length >= 6) inputs.forEach(function (inp) { inp.value = ""; });
+      raw.slice(0, 6-start).split("").forEach(function(d,k) { inputs[start+k].value=d; });
+      sync();
+      inputs[Math.min(start + raw.length, 5)].focus({preventScroll:true});
+      complete();
     }
     inputs.forEach(function (inp, idx) {
+      inp.addEventListener("paste", function(e) {
+        e.preventDefault();
+        fill(e.clipboardData.getData("text"), idx);
+      });
       inp.addEventListener("input", function () {
+        if (scope.busy) return;
         var raw = onlyDigits(inp.value);
-        if (raw.length > 1) {
-          inputs.forEach(function (x) {
-            x.value = "";
-          });
-          raw
-            .slice(0, 6)
-            .split("")
-            .forEach(function (d, k) {
-              if (inputs[k]) inputs[k].value = d;
-            });
-          sync();
-          var next = raw.length < 6 ? raw.length : 5;
-          if (inputs[raw.length]) inputs[raw.length].focus();
-          else inputs[5].focus();
-          complete();
-          return;
-        }
+        if (raw.length > 1) { fill(raw, idx); return; }
         inp.value = raw;
         sync();
-        inputs.forEach(function (x) {
-          x.classList.remove("invalid");
-          x.removeAttribute("aria-invalid");
-        });
-        var err = rootEl.querySelector(".av-code-error");
-        if (err) err.remove();
-        if (raw && idx < 5) inputs[idx + 1].focus();
+        if (raw && idx < 5) inputs[idx + 1].focus({preventScroll:true});
         complete();
       });
       inp.addEventListener("keydown", function (e) {
         if (e.key === "Backspace" && !inp.value && idx > 0) {
-          inputs[idx - 1].focus();
           inputs[idx - 1].value = "";
+          inputs[idx - 1].focus({preventScroll:true});
           sync();
           e.preventDefault();
-        } else if (e.key === "ArrowLeft" && idx < 5) {
-          inputs[idx + 1].focus();
+        } else if (e.key === "ArrowRight" && idx < 5) {
+          inputs[idx + 1].focus({preventScroll:true});
           e.preventDefault();
-        } else if (e.key === "ArrowRight" && idx > 0) {
-          inputs[idx - 1].focus();
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          inputs[idx - 1].focus({preventScroll:true});
           e.preventDefault();
         }
       });
-      inp.addEventListener("focus", function () {
-        inp.select();
-      });
+      inp.addEventListener("focus", function () { inp.select(); });
     });
   }
 
@@ -800,47 +812,39 @@
     if (!shell || !active) return;
     var card = shell.querySelector(".av-card");
     if (!card) return;
-    var wide = window.innerWidth > 1000;
-    var maxZoom =
-      S.route === "reset"
-        ? 1
-        : wide
-          ? window.innerHeight <= 700
-            ? 0.82
-            : 0.92
-          : 1;
-    var cur = parseFloat(getComputedStyle(card).zoom);
-    if (!cur || !isFinite(cur)) cur = 1;
-    var natural = card.getBoundingClientRect().height / cur;
-    if (!natural) return;
-    var top = shell.querySelector(".av-top");
-    var foot = shell.querySelector(".av-foot");
-    var main = shell.querySelector(".av-main");
-    var ms = main ? getComputedStyle(main) : null;
-    var pad = ms
-      ? (parseFloat(ms.paddingTop) || 0) + (parseFloat(ms.paddingBottom) || 0)
-      : 0;
-    var used =
-      (top ? top.getBoundingClientRect().height : 0) +
-      (foot ? foot.getBoundingClientRect().height : 0) +
-      pad;
-    var avail = shell.clientHeight - used - 2;
-    var z = Math.min(maxZoom, avail / natural);
-    if (!isFinite(z) || z <= 0) z = maxZoom;
-    z = Math.max(0.6, Math.min(maxZoom, z));
-    card.style.zoom = z.toFixed(4);
+    // Allow the shell to scroll instead of shrinking the user's text and touch targets.
+    card.style.zoom = "1";
   }
 
   function render(opts) {
     if (!shell || !active) return;
     opts = opts || {};
+    var scrollPane = pane.parentNode;
+    var oldForm = pane.querySelector("form");
+    var oldKind = oldForm && oldForm.getAttribute("data-form");
+    var oldScroll = scrollPane ? scrollPane.scrollTop : 0;
+    var prior = document.activeElement;
+    var priorId = prior && pane.contains(prior) && prior.id ? prior.id : "";
+    var caretStart = null, caretEnd = null;
+    if (priorId && prior instanceof HTMLInputElement) {
+      try { caretStart = prior.selectionStart; caretEnd = prior.selectionEnd; } catch (_) {}
+    }
     pane.innerHTML = paneHtml();
     var detailsStage = S.route === "signup" && S.signup.stage === "details";
+    var footerLegal = shell.querySelector(".av-foot-legal");
+    if (footerLegal) footerLegal.hidden = detailsStage;
     if (pane.parentNode) {
       pane.parentNode.classList.toggle("av-details-pane", detailsStage);
       pane.parentNode.classList.toggle("av-reset-pane", S.route === "reset");
     }
     var form = pane.querySelector("form");
+    var sameView = !!form && oldKind === form.getAttribute("data-form");
+    if (scrollPane) scrollPane.scrollTop = opts.scrollTop || !sameView ? 0 : oldScroll;
+    var scope = S[S.route];
+    if (form) form.setAttribute("aria-busy", scope.busy ? "true" : "false");
+    if (scope.busy) pane.querySelectorAll("input, button").forEach(function(control) {
+      control.disabled = true;
+    });
     if (S.route === "signup" && S.signup.stage === "verify") {
       var s = S.signup;
       bindOtp(pane, s, function () {
@@ -850,7 +854,7 @@
             active &&
             S.route === "signup" &&
             S.signup.stage === "verify" &&
-            S.signup.code.length === 6 &&
+            /^\d{6}$/.test(S.signup.code) &&
             !S.signup.busy
           ) {
             confirmSignupCode();
@@ -860,15 +864,21 @@
     } else if (S.route === "reset" && S.reset.stage === "code") {
       bindOtp(pane, S.reset, null);
     }
-    if (opts.otpFocus) {
-      var firstOtp = pane.querySelector(".av-otp input");
-      if (firstOtp) firstOtp.focus();
-    } else if (opts.focus) {
-      var focusEl = pane.querySelector(opts.focus);
-      if (focusEl) focusEl.focus();
-    } else if (opts.focusForm) {
-      var firstField = form && form.querySelector("input:not([type=hidden])");
-      if (firstField && opts.focusForm === true) firstField.focus();
+    var target = opts.otpFocus ? pane.querySelector(".av-otp input")
+      : opts.focus ? pane.querySelector(opts.focus)
+      : opts.focusForm === true ? form && form.querySelector("input:not([type=hidden])")
+      : sameView && priorId ? document.getElementById(priorId) : null;
+    if (target && !target.disabled) {
+      target.focus({preventScroll:true});
+      if (!opts.otpFocus && !opts.focus && !opts.focusForm && caretStart !== null) {
+        try {target.setSelectionRange(caretStart,caretEnd);} catch (_) {}
+      }
+      // Only reveal an actually hidden field, not a field already in the viewport.
+      if (scrollPane && (opts.focus || opts.otpFocus || opts.focusForm)) {
+        var fieldRect = target.getBoundingClientRect(), paneRect = scrollPane.getBoundingClientRect();
+        if (fieldRect.top < paneRect.top || fieldRect.bottom > paneRect.bottom)
+          target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+      }
     }
     syncResendTimer();
     if (opts.scrollTop) shell.scrollTop = 0;
@@ -904,17 +914,15 @@
       '<main class="av-main"><div class="av-card">' +
       '<aside class="av-aside" aria-label="سمپا مشاوره">' +
       '<span class="av-pixels" aria-hidden="true"><i></i><i></i><i></i></span>' +
-      '<span class="av-aside-kicker">مشاوره تحصیلی، تخصصی‌تر.</span>' +
       '<div class="av-arch"><img src="/mentor.webp" alt="" draggable="false" /></div>' +
       '<div class="av-aside-copy">' +
       '<span class="av-aside-dash" aria-hidden="true"></span>' +
       "<h2>درست و <em>اصولی</em> درس بخون.</h2>" +
-      "<p>از برنامه‌ریزی تا تحلیل آزمون، کنارتم.</p>" +
       "</div></aside>" +
       '<section class="av-pane"><div class="av-wrap"></div></section>' +
       "</div></main>" +
-      '<footer class="av-foot"><span>سمپا مشاوره</span><i aria-hidden="true">·</i>' +
-      '<a href="/about.html">پشتیبانی و ارتباط با ما</a></footer>';
+      '<footer class="av-foot">' +
+      '<a href="/about.html">پشتیبانی</a><span class="av-foot-legal"><i aria-hidden="true">·</i><a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a><i aria-hidden="true">·</i><a href="/terms.html" target="_blank" rel="noopener">قوانین</a></span></footer>';
     document.body.appendChild(shell);
     pane = shell.querySelector(".av-wrap");
     updateThemeButton();
@@ -927,6 +935,7 @@
   function clearFieldError(input) {
     if (!input) return;
     input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
     var field = input.closest(".av-field");
     if (!field) return;
     var err = field.querySelector(".av-error");
@@ -942,11 +951,16 @@
     var scope = S[scopeName];
     if (!scope) return;
     scope[key] = input.value;
+    if (scopeName === "signup" && (key === "email" || key === "phone")) scope.methodInteracted = true;
     if (scope.errors && scope.errors[key]) {
       delete scope.errors[key];
       clearFieldError(input);
     }
-    if (scope.banner && scope.banner.tone === "error") scope.banner = null;
+    if (scope.banner && scope.banner.tone === "error") {
+      scope.banner = null;
+      var banner = pane.querySelector(".av-banner:not(.ok)");
+      if (banner) banner.remove();
+    }
     input.removeAttribute("aria-invalid");
   }
 
@@ -999,10 +1013,16 @@
       render({ scrollTop: true });
       return;
     }
+    if (action === "retry-features") {
+      e.preventDefault();
+      loadFeatures();
+      return;
+    }
     if (action === "use-email") {
       e.preventDefault();
       var sig = S.signup;
       sig.method = "email";
+      sig.methodInteracted = true;
       sig.stage = "contact";
       sig.code = "";
       sig.codeError = "";
@@ -1018,6 +1038,7 @@
       e.preventDefault();
       var sigp = S.signup;
       sigp.method = "phone";
+      sigp.methodInteracted = true;
       sigp.stage = "contact";
       sigp.code = "";
       sigp.codeError = "";
@@ -1045,11 +1066,27 @@
       });
       return;
     }
+    if (action === "reset-edit-code") {
+      e.preventDefault();
+      S.reset.stage = "code";
+      S.reset.password = "";
+      S.reset.confirm = "";
+      S.reset.showPw = false;
+      S.reset.showConfirm = false;
+      S.reset.errors = {};
+      S.reset.banner = null;
+      render({ otpFocus: true, scrollTop: true });
+      return;
+    }
     if (action === "reset-edit-email") {
       e.preventDefault();
       var rs = S.reset;
       rs.stage = "email";
       rs.code = "";
+      rs.password = "";
+      rs.confirm = "";
+      rs.showPw = false;
+      rs.showConfirm = false;
       rs.codeError = "";
       rs.resendIn = 0;
       rs.banner = null;
@@ -1067,28 +1104,23 @@
       return;
     }
     if (action === "toggle-login-pw") {
-      S.login.showPw = !S.login.showPw;
-      render({ focus: "#av-login-password" });
+      togglePassword(S.login, "showPw", "av-login-password", target);
       return;
     }
     if (action === "toggle-signup-pw") {
-      S.signup.showPw = !S.signup.showPw;
-      render({ focus: "#av-signup-password" });
+      togglePassword(S.signup, "showPw", "av-signup-password", target);
       return;
     }
     if (action === "toggle-signup-confirm") {
-      S.signup.showConfirm = !S.signup.showConfirm;
-      render({ focus: "#av-signup-confirm" });
+      togglePassword(S.signup, "showConfirm", "av-signup-confirm", target);
       return;
     }
     if (action === "toggle-reset-pw") {
-      S.reset.showPw = !S.reset.showPw;
-      render({ focus: "#av-reset-password" });
+      togglePassword(S.reset, "showPw", "av-reset-password", target);
       return;
     }
     if (action === "toggle-reset-confirm") {
-      S.reset.showConfirm = !S.reset.showConfirm;
-      render({ focus: "#av-reset-confirm" });
+      togglePassword(S.reset, "showConfirm", "av-reset-confirm", target);
       return;
     }
   }
@@ -1121,7 +1153,8 @@
 
   function submitSignupContact() {
     var s = S.signup;
-    if (s.busy) return;
+    if (s.busy || !features.loaded) return;
+    s.banner = null;
     var errs = {};
     if (s.method === "phone") {
       var cleanPhone = normalizePhone(s.phone);
@@ -1210,7 +1243,7 @@
     var s = S.signup;
     if (s.busy) return;
     var clean = onlyDigits(s.code);
-    if (clean.length !== 6) {
+    if (!/^\d{6}$/.test(s.code)) {
       s.codeError = "کد تأیید ۶ رقم است.";
       render({ otpFocus: true });
       return;
@@ -1344,6 +1377,8 @@
       if (!raw) errs.email = "ایمیل یا شماره موبایل رو وارد کن.";
       else if (!isPhone && !EMAIL_RE.test(raw))
         errs.email = "ایمیل یا شماره موبایل معتبر نیست.";
+      else if (isPhone && features.phoneVerification === false)
+        errs.email = "بازیابی پیامکی اکنون در دسترس نیست؛ از ایمیل تأییدشده یا پشتیبانی استفاده کن.";
       r.errors = errs;
       if (Object.keys(errs).length) {
         focusFirstError("reset", ["email"]);
@@ -1368,9 +1403,7 @@
         } else {
           r.banner = {
             tone: "ok",
-            text: isPhone
-              ? "کد تازه به شماره موبایلت پیامک شد."
-              : "کد تازه به ایمیلت فرستاده شد.",
+            text: "درخواست ثبت شد. در صورت واجد شرایط بودن، کد جدید دریافت می‌کنی.",
           };
           render({ otpFocus: true });
         }
@@ -1391,7 +1424,7 @@
     var r = S.reset;
     if (r.busy) return;
     var clean = onlyDigits(r.code);
-    if (clean.length !== 6) {
+    if (!/^\d{6}$/.test(r.code)) {
       r.codeError = "کد بازیابی ۶ رقم است.";
       render({ otpFocus: true });
       return;
@@ -1518,22 +1551,25 @@
   }
 
   function loadFeatures() {
+    features.loaded = false;
+    if (active && S.route === "signup" && S.signup.stage === "contact") render();
     api("auth/features")
       .then(function (f) {
         features.emailVerification = f.emailVerification ? "required" : "disabled";
-        features.phoneVerification = Boolean(f.phoneVerification);
+        features.phoneVerification = f.phoneVerification === true;
         features.loaded = true;
-        if (active) {
-          if (!features.phoneVerification && S.route === "signup" && S.signup.method === "phone") {
-            S.signup.method = "email";
-            render();
-          }
+        if (active && S.route === "signup" && S.signup.stage === "contact") {
+          var s = S.signup;
+          if (features.phoneVerification && !s.methodInteracted && !s.email.trim() && !s.phone.trim())
+            s.method = "phone";
+          render();
         }
       })
       .catch(function () {
-        features.emailVerification = "required";
-        features.phoneVerification = true;
+        features.emailVerification = "unavailable";
+        features.phoneVerification = false;
         features.loaded = true;
+        if (active && S.route === "signup" && S.signup.stage === "contact") render();
       });
   }
 

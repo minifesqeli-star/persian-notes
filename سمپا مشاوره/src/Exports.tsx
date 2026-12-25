@@ -1,3 +1,4 @@
+import "./plannerEvidenceInteriors.css";
 import { useState } from "react";
 import { Plan, scheduleError } from "../plan";
 import { calendar } from "../calendar";
@@ -23,17 +24,17 @@ export function Exports({
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   const choices = (
-    <>
+    <section className="ptei ptei-exports">
       {!downloadsOnly && (
         <p>
           کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
           می‌کند.
         </p>
       )}
-      <div className="row">
+      <div className="ptei-exportGrid">
         {inline}
         {!downloadsOnly && (
-          <button
+          <button className="ptei-export ptei-link" 
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(programLink);
@@ -43,10 +44,10 @@ export function Exports({
               }
             }}
           >
-            کپی لینک برنامه
+            <span className="ptei-format">URL</span><span><b>کپی لینک برنامه</b><small>فقط برنامهٔ منتشرشده</small></span>
           </button>
         )}
-        <button
+        <button className="ptei-export" 
           onClick={() => {
             const issue = scheduleError(p);
             if (issue) return void inform(issue);
@@ -56,10 +57,11 @@ export function Exports({
             );
           }}
         >
-          {downloadsOnly ? "دانلود فایل تقویم (ICS)" : "تقویم Google و Apple · ICS"}
+          <span className="ptei-format">ICS</span><span><b>{downloadsOnly ? "دانلود فایل تقویم (ICS)" : "تقویم Google و Apple · ICS"}</b><small>افزودن به تقویم</small></span>
         </button>
         {["عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
           <button
+            className="ptei-export"
             key={i}
             disabled={busy}
             onClick={async () => {
@@ -74,11 +76,12 @@ export function Exports({
               }
             }}
           >
-            PDF {t}
+            <span className={"ptei-format ptei-paper ptei-paper-"+i} aria-hidden="true"><i/><i/><i/></span><span><b>PDF {t}</b><small>{["مناسب مشاهده و چاپ","مناسب نمایش در گوشی","طرح کم‌مصرف چاپ"][i]}</small></span>
           </button>
         ))}
       </div>
-    </>
+      {busy&&<p role="status">در حال ساخت فایل PDF…</p>}
+    </section>
   );
   return inline || downloadsOnly ? (
     choices

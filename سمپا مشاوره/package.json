@@ -4,11 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k \"tsx watch api/start.ts\" \"vite\"",
-    "build": "tsc --noEmit && vite build && node seo/prerender.mjs",
-    "test": "tsx --test test/*.test.ts",
+    "build": "tsc --noEmit && node deploy/build-web.mjs",
+    "test": "node deploy/run-tests.mjs all",
     "start": "tsx api/start.ts",
     "release": "npm run build && node deploy/release.mjs",
-    "test:release": "node deploy/verify-release.mjs"
+    "test:release": "node deploy/verify-release.mjs",
+    "test:unit": "node deploy/run-tests.mjs unit",
+    "test:integration": "node deploy/run-tests.mjs integration",
+    "qa": "npm run build && npm run test:asset-budget && npm run test",
+    "test:bundle": "node deploy/verify-bundle.mjs",
+    "test:asset-budget": "node deploy/asset-budget.mjs",
+    "marketing:link": "node --import tsx deploy/marketing-link.ts"
   },
   "dependencies": {
     "html-to-image": "1.11.13",

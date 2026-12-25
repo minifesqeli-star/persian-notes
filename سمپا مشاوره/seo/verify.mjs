@@ -1,0 +1,191 @@
+import { readFile, readdir, stat } from "node:fs/promises";
+import { resolve, relative, sep } from "node:path";
+import assert from "node:assert/strict";
+
+const ROOT = "https://sampastudy.ir";
+const htmlDecode = (value) => value
+  .replaceAll("&quot;", '"')
+  .replaceAll("&#39;", "'")
+  .replaceAll("&lt;", "<")
+  .replaceAll("&gt;", ">")
+  .replaceAll("&amp;", "&");
+
+/* The local, generated HTML is our input; these checks do not crawl user data
+   or call Search Console. They catch release regressions in controlled output. */
+function attributes(tag) {
+  const entries = [...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)];
+  return Object.fromEntries(entries.map(([, key, dq, sq, raw]) =>
+    [key.toLowerCase(), htmlDecode(dq ?? sq ?? raw ?? "")],
+  ));
+}
+
+function tags(html, kind) {
+  return [...html.matchAll(new RegExp(`<${kind}\\b[^>]*>`, "gi"))].map(([tag]) => attributes(tag));
+}
+
+export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePrivacyNotice = false } = {}) {
+  const root = resolve(dir);
+  const names = (await readdir(root)).filter((name) => name.endsWith(".html")).sort();
+  const sitemap = await readFile(resolve(root, "sitemap.xml"), "utf8");
+  const locations = [...sitemap.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map((m) => htmlDecode(m[1]));
+  assert(locations.length > 0, "Sitemap must contain public pages");
+  assert.equal(new Set(locations).size, locations.length, "Duplicate sitemap location");
+  const mapped = new Map();
+  for (const loc of locations) {
+    const url = new URL(loc);
+    assert.equal(url.origin, origin, `Unexpected sitemap origin: ${loc}`);
+    assert(!url.search && !url.hash, `Sitemap must not include query/hash: ${loc}`);
+    assert(!url.pathname.startsWith("/api/"), `API must not be indexed: ${loc}`);
+    const path = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
+    assert(path.endsWith(".html"), `Expected local HTML page: ${loc}`);
+    assert(path !== "offline.html", "Offline page must not be in sitemap");
+    const file = resolve(root, path);
+    assert(relative(root, file) && !relative(root, file).startsWith(".." + sep), `Invalid generated path: ${loc}`);
+    assert((await stat(file)).isFile(), `Sitemap page missing: ${path}`);
+    assert(!mapped.has(path), `Two sitemap URLs point to ${path}`);
+    mapped.set(path, loc);
+  }
+  assert.equal(mapped.get("index.html"), origin + "/", "Homepage canonical must use /");
+
+  const pageHtml = new Map();
+  const uniqueTitles = new Set(), uniqueDescriptions = new Set(), uniqueHeadings = new Set();
+  for (const name of names) {
+    const html = await readFile(resolve(root, name), "utf8");
+    pageHtml.set(name, html);
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? "";
+    assert(head, `Missing head: ${name}`);
+    const meta = tags(head, "meta");
+    const robots = meta.find((m) => m.name === "robots")?.content ?? "";
+    if (!mapped.has(name)) {
+      assert(/\bnoindex\b/i.test(robots), `Unlisted HTML must be noindex: ${name}`);
+      continue;
+    }
+
+    assert(!/\bnoindex\b/i.test(robots), `Public page is noindex: ${name}`);
+    const canonical = tags(head, "link").filter((m) => m.rel === "canonical");
+    assert.equal(canonical.length, 1, `Expected one canonical: ${name}`);
+    assert.equal(canonical[0].href, mapped.get(name), `Canonical differs from sitemap: ${name}`);
+    const descriptions = meta.filter((m) => m.name === "description");
+    assert.equal(descriptions.length, 1, `Expected one description: ${name}`);
+    assert(descriptions[0].content?.trim(), `Empty description: ${name}`);
+    const description = descriptions[0].content.trim().replace(/\s+/g," ");
+    assert(!uniqueDescriptions.has(description), `Duplicate public description: ${name}`);
+    uniqueDescriptions.add(description);
+    assert.equal((html.match(/<h1\b/gi) ?? []).length, 1, `Expected one H1: ${name}`);
+    const heading = htmlDecode(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, " ").trim() ?? "").replace(/\s+/g," ");
+    assert(heading && !uniqueHeadings.has(heading), `Missing or duplicate public heading: ${name}`);
+    uniqueHeadings.add(heading);
+    const rootHtml = tags(html, "html")[0];
+    assert(rootHtml?.lang?.startsWith("fa") && rootHtml.dir === "rtl", `Expected Persian RTL: ${name}`);
+    const og = meta.filter((m) => m.property === "og:url");
+    assert.equal(og.length, 1, `Expected one og:url: ${name}`);
+    assert.equal(og[0].content, mapped.get(name), `OG URL differs: ${name}`);
+    const title = head.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim();
+    assert(title, `Missing page title: ${name}`);
+    const normalizedTitle = htmlDecode(title).replace(/\s+/g," ");
+    assert(!uniqueTitles.has(normalizedTitle), `Duplicate public title: ${name}`);
+    uniqueTitles.add(normalizedTitle);
+    for (const [property, value] of [["og:title", normalizedTitle], ["og:description", description]]) {
+      const match = meta.filter(m => m.property === property);
+      assert.equal(match.length, 1, `Expected one ${property}: ${name}`);
+      assert.equal(match[0].content?.trim().replace(/\s+/g," "), value, `OG metadata differs: ${name}`);
+    }
+    const image = meta.find(m=>m.property==="og:image")?.content;
+    assert(image, `Missing OG image: ${name}`);
+    assert.equal(new URL(image).origin, origin, `OG image origin differs: ${name}`);
+    const imageFile=resolve(root, decodeURIComponent(new URL(image).pathname.slice(1)));
+    assert(relative(root,imageFile) && !relative(root,imageFile).startsWith(".."+sep), `Invalid OG image path: ${name}`);
+    assert((await stat(imageFile)).isFile(), `OG image missing: ${name}`);
+    let jsonLdCount = 0;
+    for (const m of head.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      if (attributes(m[1]).type !== "application/ld+json") continue;
+      const data = JSON.parse(m[2]);
+      assert.equal(data["@context"], "https://schema.org", `Invalid schema context: ${name}`);
+      assert(Array.isArray(data["@graph"]) && data["@graph"].length, `Empty structured data: ${name}`);
+      const page = data["@graph"].find(node => node && node["@id"] === mapped.get(name) + "#page");
+      assert(page && ["WebPage","AboutPage","CollectionPage","Article"].includes(page["@type"]), `Missing page schema: ${name}`);
+      assert.equal(page.url, mapped.get(name), `Schema URL differs: ${name}`);
+      assert.equal(page.inLanguage, "fa-IR", `Schema language differs: ${name}`);
+      assert(page.name && page.description, `Schema page metadata missing: ${name}`);
+      if (page["@type"] === "Article") {
+        assert.equal(page.mainEntityOfPage, mapped.get(name), `Article canonical differs: ${name}`);
+        assert(page.headline && page.author?.["@id"], `Article attribution missing: ${name}`);
+      }
+      jsonLdCount++;
+    }
+    assert(jsonLdCount >= 1, `Missing JSON-LD: ${name}`);
+  }
+  // The public privacy notice describes current processing, not a draft launch
+  // gate. The separate terms notice and backend release policy remain intact.
+  if (requirePrivacyNotice) {
+  const privacy = pageHtml.get("privacy.html");
+  assert(privacy, "Missing public privacy notice");
+  assert(privacy.includes("<h1>حریم خصوصی و امنیت</h1>"), "Missing privacy heading");
+  assert.doesNotMatch(privacy, /privacy-2026-12-25-draft|نسخهٔ حقوقی نهایی تأیید نشده است/);
+  for (const label of ["نگهداری اطلاعات", "اصلاح و حذف اطلاعات", "دانش‌آموزان زیر سن قانونی", "مدل بیرونی به‌صورت پیش‌فرض فعال نیست"])
+    assert(privacy.includes(label), "Missing privacy notice section: " + label);
+  assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
+  assert(pageHtml.get("index.html")?.includes("شروع مشاوره و هزینه‌ها"), "Current signup and payment FAQ missing");
+  // Production-facing copy must never turn example metrics into student data,
+  // or expose internal editorial placeholders in public articles.
+  const home = pageHtml.get("index.html");
+  assert(home.includes("آشنایی با پنل دانش‌آموز") && home.includes("داده‌های نمونه"), "Example panel disclosure is missing");
+  assert(home.includes("به پروندهٔ واقعی دانش‌آموزان تعلق ندارند"), "Example data must not be presented as a real student record");
+  assert.doesNotMatch(home, /پیش‌نمایش امکانات پنل|پیش‌نمایش پنل دانش‌آموز|داده نمایشی/);
+  for (const [name] of mapped) {
+    assert.doesNotMatch(pageHtml.get(name), /نویسنده و بازبین نام‌برده: ثبت نشده‌اند|تاریخ آخرین بازبینی: ثبت نشده\.|پیش‌نویس آموزشی تاریخ/, "An internal editorial placeholder leaked into " + name);
+  }
+  }
+  // Crawl links inside generated public HTML, not the live site. This enforces
+  // a reachable public page graph and catches broken page/fragment links.
+  const neighbors = new Map();
+  for (const [name, loc] of mapped) {
+    const html = pageHtml.get(name);
+    const links = tags(html, "a");
+    const outgoing = new Set();
+    for (const link of links) {
+      if (!link.href) continue;
+      const url = new URL(link.href, loc);
+      if (url.protocol === "mailto:" || url.protocol === "tel:") continue;
+      assert(["https:", "http:"].includes(url.protocol), `Unexpected public anchor protocol: ${name}`);
+      if (url.origin !== origin) continue;
+      const target = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
+      assert(!url.pathname.startsWith("/api/"), `Public anchor targets API: ${name}`);
+      const file = resolve(root, target);
+      assert(relative(root,file) && !relative(root,file).startsWith(".."+sep), `Invalid public link: ${name}`);
+      if (target.endsWith(".html")) {
+        assert(mapped.has(target), `Public page links to missing or non-indexed page: ${name} -> ${target}`);
+        outgoing.add(target);
+        if (url.hash) {
+          const hash = decodeURIComponent(url.hash.slice(1));
+          if (hash.startsWith("/")) {
+            assert(target === "index.html" && ["/login","/signup"].includes(hash), `Unknown app fragment: ${name}`);
+          } else {
+            const ids = [...pageHtml.get(target).matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)]
+              .map((m) => htmlDecode(m[1] ?? m[2]));
+            assert(ids.includes(hash), `Missing public fragment: ${name} -> ${target}#${hash}`);
+          }
+        }
+      } else {
+        const exists = await stat(file).then((s) => s.isFile()).catch(() => false);
+        assert(exists, `Missing public linked asset: ${name} -> ${target}`);
+      }
+    }
+    neighbors.set(name,outgoing);
+  }
+  const reachable = new Set(), queue = ["index.html"];
+  while (queue.length) {
+    const current = queue.pop();
+    if (reachable.has(current)) continue;
+    reachable.add(current);
+    for (const next of neighbors.get(current) || []) if (!reachable.has(next)) queue.push(next);
+  }
+  for (const name of mapped.keys()) assert(reachable.has(name), `Orphan indexed page: ${name}`);
+
+  const robots = await readFile(resolve(root, "robots.txt"), "utf8");
+  assert(robots.includes("Sitemap: " + origin + "/sitemap.xml"), "robots.txt missing canonical sitemap");
+  assert(/^Disallow:\s*\/api\//m.test(robots), "robots.txt must exclude API crawling");
+  const llms = await readFile(resolve(root, "llms.txt"), "utf8");
+  for (const loc of mapped.values()) assert(llms.includes(loc), `Public page missing from llms.txt: ${loc}`);
+  return { publicPages: mapped.size, excludedPages: names.length - mapped.size };
+}

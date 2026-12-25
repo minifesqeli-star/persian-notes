@@ -10,6 +10,7 @@ type Ticket = {
   kind: string;
   reason: string;
   result?: string;
+  closed?: string;
   at: string;
 };
 type Info = {
@@ -48,7 +49,7 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
       <p role="status">دریافت گزارش ماهانه…</p>
     ) : null;
   const student = (id: string) =>
-    data.cases.find((c) => c.student === id)?.name || id;
+    data.cases.find((c) => c.student === id)?.name || data.registeredAccounts?.find((account) => account.student === id)?.name || id;
   const months = [
     ...new Set([...info.monthly, ...info.expenses].map((x) => x._id)),
   ]
@@ -162,25 +163,14 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
     );
   if (tab === 2)
     return (
-      <details className="panel">
-        <summary>عملکرد مشاوران در ۳۰ روز و رضایت کلی</summary>
-        {data.coaches.map((c) => {
-          const r = info.reviews.find((x) => x._id === c.uid),
-            t = info.times[c.uid];
-          return (
-            <p key={c.uid}>
-              {c.name} •{" "}
-              {fa(info.plans.find((x) => x._id === c.uid)?.count || 0)} برنامه •
-              پاسخ اولیه{" "}
-              {t ? fa(Math.round(t.sum / t.n / 60000)) + " دقیقه" : "—"} •{" "}
-              {r
-                ? fa(Math.round(r.rating * 10) / 10) +
-                  " از ۵ با " +
-                  fa(r.votes) +
-                  " رأی"
-                : "بدون رأی"}
-            </p>
-          );
+      <details className="panel adminCoachPerformance">
+        <summary>عملکرد ۳۰ روزه و رضایت</summary>
+        {data.coaches.map(c=>{
+          const r=info.reviews.find(x=>x._id===c.uid),t=info.times[c.uid];
+          return <div key={c.uid} className="adminCoachPerformanceRow">
+            <strong>{c.name}</strong>
+            <dl><div><dt>برنامه</dt><dd>{fa(info.plans.find(x=>x._id===c.uid)?.count||0)}</dd></div><div><dt>پاسخ اولیه</dt><dd>{t&&t.n>0?fa(Math.round(t.sum/t.n/60000))+" دقیقه":"—"}</dd></div><div><dt>رضایت</dt><dd>{r&&r.votes>0?fa(Math.round(r.rating*10)/10)+" از ۵":"بدون رأی"}</dd>{r&&r.votes>0&&<small>{fa(r.votes)} رأی</small>}</div></dl>
+          </div>;
         })}
       </details>
     );
@@ -225,59 +215,5 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
         </details>
       )}
     </>
-  );
-}
-export function Requests() {
-  const [list, set] = useState<Ticket[]>([]),
-    [voted, mark] = useState(false);
-  const load = () => api("service").then(set);
-  useEffect(() => {
-    load().catch(() => {});
-  }, []);
-  return (
-    <details className="panel stack">
-      <summary>رضایت، تغییر مشاور و درخواست‌های من</summary>
-      <Form
-        label={voted ? "امتیاز ثبت شد" : "ثبت نظر"}
-        save={async (v) => {
-          await api("service/rating", { rating: +v.rating });
-          mark(true);
-        }}
-      >
-        <label>
-          رضایت از مشاور
-          <select name="rating">
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>
-                {fa(n)} از ۵
-              </option>
-            ))}
-          </select>
-        </label>
-      </Form>
-      <Form
-        label="ارسال به مدیر"
-        save={async (v, f) => {
-          await api("service/request", v);
-          f.reset();
-          await load();
-        }}
-      >
-        <label>
-          نوع درخواست
-          <select name="kind">
-            <option>تغییر مشاور</option>
-            <option>انصراف</option>
-            <option>حذف اطلاعات</option>
-          </select>
-        </label>
-        <Field name="reason" label="توضیحات" type="area" />
-      </Form>
-      {list.map((t) => (
-        <p key={t._id}>
-          {date(t.at)} • {t.kind} • {t.result || "در حال بررسی"}
-        </p>
-      ))}
-    </details>
   );
 }

@@ -8,23 +8,25 @@ import {
   CalendarDateIcon,
 } from "@solar-icons/react/bold-duotone";
 import { api, digits, fa } from "./ui";
-import { PageIntro } from "./Experience";
 import { Bridge } from "./Bridge";
-import { Requests } from "./Office";
-import { Coach, Student } from "./types";
+import { StudentServiceViews, type StudentServiceView } from "./StudentServiceViews";
+import { Student } from "./types";
+import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../publicCoach";
 import "./profile.css";
+import {fieldNames} from "./purchaseFirstState";
+import type { StudyField } from "../orderServiceV2";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
 const titles = [
-  "برای چه هدفی درس می‌خونی؟",
-  "روزت رو چطور می‌گذرونی؟",
-  "با چه منابعی درس می‌خونی؟",
-  "اطلاعاتت رو مرور کن",
+  "اطلاعات تحصیلی",
+  "زمان مطالعه",
+  "منابع مطالعاتی",
+  "مرور و تأیید",
 ];
 const resources = [
-  ["courses", "کلاس‌ها و دوره‌ها", "مثلاً کلاس آنلاین فیزیک، دو جلسه در هفته"],
-  ["exams", "آزمون‌های آزمایشی", "مثلاً قلم‌چی، هر دو هفته یک بار"],
-  ["examResult", "نتیجهٔ آخرین آزمون", "مثلاً تراز ۵۸۰۰، زیست ۶۰٪ و شیمی ۴۵٪"],
+  ["courses", "کلاس‌ها و دوره‌ها", "مثلاً کلاس فیزیک"],
+  ["exams", "آزمون‌های آزمایشی", "مثلاً قلم‌چی، دو هفته یک‌بار"],
+  ["examResult", "نتیجهٔ آخرین آزمون", "مثلاً تراز ۵۸۰۰"],
 ] as const;
 function minutes(s?: Partial<Student>) {
   return s?.dailyMinutes ?? Math.round(((s?.weekly || 0) * 60) / 7);
@@ -80,16 +82,27 @@ const normalize = (value: string) =>
 export function Profile({
   s,
   saved,
+  purchaseField,
+  completingPurchase = false,
 }: {
   s?: Student;
   saved: () => Promise<void>;
+  purchaseField?: StudyField;
+  completingPurchase?: boolean;
 }) {
+  const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
   const [step, setStep] = useState(0),
     [visited, visit] = useState(s ? 3 : 0);
   const [busy, wait] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [saveConfirmed, confirmSave] = useState(false);
+  const submitting = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
-  const [coaches, setCoaches] = useState<Coach[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [invalid, setInvalid] = useState<string[]>([]);
+  const [coaches, setCoaches] = useState<PublicCoach[]>([]);
+  const [coachState, setCoachState] = useState<"loading" | "ready" | "error">("loading");
+  const [coachAttempt, retryCoaches] = useState(0);
   const [data, set] = useState({
     grade: s?.grade || "",
     goal: s?.goal || "",
@@ -97,7 +110,7 @@ export function Profile({
     average: s?.average || "",
     availability: s?.availability || "",
     preferred:
-      s?.preferred || (!s && sessionStorage.getItem("preferred")) || "",
+      purchaseField ? "" : s?.preferred || (!s && sessionStorage.getItem("preferred")) || "",
     level: s?.level || "",
     resources: s?.resources || "",
     books: s?.books || "",
@@ -122,38 +135,54 @@ export function Profile({
     s?.subjects?.filter((row) => Object.values(row).some((x) => x.trim())) ??
     [];
   useEffect(() => {
-    api("coaches")
-      .then(setCoaches)
-      .catch(() => setCoaches([]));
-  }, []);
-  function go(n: number) {
+    if (purchaseField) { setCoachState("ready"); return; }
+    const controller = new AbortController();
+    let active = true;
+    setCoachState("loading");
+    api("coaches", undefined, controller.signal).then((response) => {
+      if (!active) return;
+      setCoaches(readPublicCoaches(response));
+      setCoachState("ready");
+    }).catch(() => {
+      if (active) setCoachState("error");
+    });
+    return () => { active = false; controller.abort(); };
+  }, [coachAttempt,purchaseField]);
+  function go(n: number, focusField?: string) {
     fail("");
+    setInvalid([]);
     setStep(n);
     visit(Math.max(visited, n));
     requestAnimationFrame(() => {
+      const field = focusField && formRef.current?.querySelector<HTMLElement>(`[name="${focusField}"]`);
+      if (field) { field.focus(); return; }
       title.current?.focus({ preventScroll: true });
       title.current?.scrollIntoView({ block: "start" });
     });
   }
   function check(n: number) {
-    const issue =
-      !data.grade.trim() || !data.goal.trim()
-        ? 0
-        : !validTime
-          ? 1
-          : -1;
+    const missing = ["grade", "goal"].filter((name) => !data[name as "grade" | "goal"].trim());
+    if(purchaseField&&!data.grade.includes(fieldNames[purchaseField])&&!missing.includes("grade"))missing.push("grade");
+    const issue = missing.length ? 0 : !validTime ? 1 : -1;
     if (issue >= 0 && issue < n) {
-      go(issue);
-      fail(
-        [
-          "پایه و هدف رو بنویس.",
-          "زمان روزانه باید بین صفر و ۲۴ ساعت و دقیقه کمتر از ۶۰ باشه.",
-        ][issue],
-      );
+      const fields = issue === 0 ? missing : [
+        ...(!/^\d{0,2}$/.test(hours) || Number(hours) > 24 || dailyMinutes > 1440 ? ["hours"] : []),
+        ...(!/^\d{0,2}$/.test(mins) || Number(mins) >= 60 ? ["minutes"] : []),
+      ];
+      go(issue, fields[0]);
+      setInvalid(fields);
+      fail(issue === 0
+        ? missing.length === 2 ? "پایه و هدف را وارد کن." : missing[0] === "grade" ? "پایه و رشته را وارد کن." : "هدف و سال کنکور را وارد کن."
+        : "زمان روزانه باید بین صفر و ۲۴ ساعت و دقیقه کمتر از ۶۰ باشد.");
       return false;
     }
     return true;
   }
+  function clearValidation(name: string) {
+    if (invalid.includes(name)) { setInvalid([]); fail(""); }
+  }
+  const errorAttrs = (name: string) => invalid.includes(name)
+    ? {"aria-invalid": true as const, "aria-describedby": "profile-form-error"} : {};
   function field(
     name: keyof typeof data,
     label: string,
@@ -167,32 +196,47 @@ export function Profile({
         <input
           name={name}
           required={required}
+          disabled={busy || saveConfirmed}
+          dir={name === "average" ? "ltr" : "rtl"}
+          inputMode={name === "average" ? "decimal" : "text"}
+          {...errorAttrs(name)}
           maxLength={max}
           value={data[name]}
           placeholder={example}
-          onChange={(e) => set({ ...data, [name]: e.target.value })}
+          onChange={(e) => { set({ ...data, [name]: e.target.value }); clearValidation(name); }}
         />
       </label>
     );
   }
+  const views: {id: StudentServiceView; label: string}[] = [
+    {id:"profile", label:"پرونده"},
+    ...(s && !completingPurchase ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
+    ...(!completingPurchase ? [{id:"requests" as const,label:"درخواست‌های من"}] : []),
+  ];
+  function selectServiceView(next: StudentServiceView) {
+    setServiceView(next);
+    // Keep the selected navigation control focused, and keep the unfinished
+    // profile draft mounted. A change of view is not a form submission.
+  }
   return (
-    <div className="panel stack profileForm">
-      <PageIntro
-        title={s ? "پروندهٔ من" : "درخواست مشاوره"}
-        icon={UserRoundedIcon}
-        hint={
-          s
-            ? "بخش موردنظرت رو انتخاب کن و در مرحلهٔ آخر تغییرات رو ذخیره کن."
-            : "از پایه و هدفت شروع کن. بقیهٔ جزئیات رو بعداً هم می‌تونی تکمیل کنی."
-        }
-      />
+    <div className="studentProfileWorkspace">
+      <nav className="studentServiceNav" aria-label="بخش‌های پرونده و خدمات">
+        {views.map(v=><button key={v.id} type="button" aria-current={serviceView===v.id?"page":undefined}
+          aria-controls={`student-service-${v.id}`} onClick={()=>selectServiceView(v.id)}>{v.label}</button>)}
+      </nav>
+    <div id="student-service-profile" className="panel stack profileForm" hidden={serviceView!=="profile"}>
+      <div className="pageIntro profileIntro">
+        <span className="symbol"><UserRoundedIcon aria-hidden="true" /></span>
+        <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
+      </div>
+      {completingPurchase&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
       <nav className="profileSteps" aria-label="مراحل پرونده">
         {steps.map((label, i) => (
           <button
             type="button"
             key={label}
             className={i < step ? "done" : undefined}
-            disabled={i > visited || busy}
+            disabled={i > visited || busy || saveConfirmed}
             aria-current={step === i ? "step" : undefined}
             onClick={() => {
               if (i <= step || check(i)) go(i);
@@ -205,14 +249,23 @@ export function Profile({
       </nav>
       <form
         className="stack"
+        ref={formRef}
+        noValidate
+        aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || !check(step + 1)) return;
+          if (submitting.current || busy || saveConfirmed || !check(step + 1)) return;
           if (step < 3) {
             go(step + 1);
             return;
           }
-          if (!consent) return;
+          if (!consent) {
+            setInvalid(["consent"]);
+            fail("برای ثبت اطلاعات، رضایت دسترسی مشاور را تأیید کن.");
+            formRef.current?.querySelector<HTMLElement>('[name="consent"]')?.focus();
+            return;
+          }
+          submitting.current = true;
           wait(true);
           fail("");
           try {
@@ -222,10 +275,13 @@ export function Profile({
               consent,
               ...(s && dailyMinutes === minutes(s) ? {} : { dailyMinutes }),
             });
-            await saved();
+            confirmSave(true);
+            try { await saved(); }
+            catch { fail("اطلاعات ثبت شد؛ دریافت نمای تازه پنل انجام نشد. دوباره به‌روزرسانی کن."); }
           } catch (err) {
             fail((err as Error).message);
           } finally {
+            submitting.current = false;
             wait(false);
           }
         }}
@@ -236,7 +292,7 @@ export function Profile({
         {step === 0 && (
           <>
             <div className="pair">
-              {field("grade", "پایه و رشته", "مثلاً دوازدهم تجربی", 140, true)}
+              {purchaseField ? <label>پایه و رشته<select name="grade" required disabled={busy || saveConfirmed} value={data.grade} {...errorAttrs("grade")} onChange={e=>{set({...data,grade:e.target.value});clearValidation("grade");}}><option value="">پایه را انتخاب کن</option>{["دهم","یازدهم","دوازدهم","فارغ‌التحصیل"].map(g=><option key={g} value={g+" "+fieldNames[purchaseField]}>{g+" "+fieldNames[purchaseField]}</option>)}</select></label> : field("grade", "پایه و رشته", "مثلاً دوازدهم تجربی", 140, true)}
               {field(
                 "goal",
                 "هدف و سال کنکور",
@@ -247,7 +303,7 @@ export function Profile({
             </div>
             <div className="pair">
               {field("school", "مدرسه (اختیاری)", "نام مدرسه", 140)}
-              {field("average", "معدل (اختیاری)", "مثلاً ۱۸٫۵", 20)}
+              {field("average", "معدل (اختیاری)", "۱۸٫۵", 20)}
             </div>
           </>
         )}
@@ -260,7 +316,7 @@ export function Profile({
                 </span>
                 <small>هدف مطالعهٔ روزانه</small>
                 <b>
-                  {dailyMinutes ? dailyLabel({ dailyMinutes }) : "تعیین نشده"}
+                  {validTime && dailyMinutes ? dailyLabel({ dailyMinutes }) : "تعیین نشده"}
                 </b>
               </div>
               <div>
@@ -269,7 +325,7 @@ export function Profile({
                 </span>
                 <small>جمع هفتگی</small>
                 <b>
-                  {dailyMinutes
+                  {validTime && dailyMinutes
                     ? weeklyLabel({ dailyMinutes })
                     : "تعیین نشده"}
                 </b>
@@ -285,11 +341,12 @@ export function Profile({
                   <button
                     type="button"
                     key={n}
-                    aria-pressed={dailyMinutes === n * 60}
+                    aria-pressed={validTime && dailyMinutes === n * 60}
+                    disabled={busy || saveConfirmed}
                     onClick={() => {
                       setHours(String(n));
                       setMins("");
-                      fail("");
+                      fail(""); setInvalid([]);
                     }}
                   >
                     <b>{fa(n)}</b>
@@ -303,13 +360,16 @@ export function Profile({
                   <input
                     id="profileHours"
                     name="hours"
+                    dir="ltr"
+                    disabled={busy || saveConfirmed}
+                    {...errorAttrs("hours")}
                     inputMode="numeric"
                     maxLength={2}
                     placeholder="۰"
                     value={hours}
                     onChange={(e) => {
                       setHours(normalize(e.target.value));
-                      fail("");
+                      clearValidation("hours");
                     }}
                   />
                 </label>
@@ -317,13 +377,16 @@ export function Profile({
                   دقیقه
                   <input
                     name="minutes"
+                    dir="ltr"
+                    disabled={busy || saveConfirmed}
+                    {...errorAttrs("minutes")}
                     inputMode="numeric"
                     maxLength={2}
                     placeholder="۰"
                     value={mins}
                     onChange={(e) => {
                       setMins(normalize(e.target.value));
-                      fail("");
+                      clearValidation("minutes");
                     }}
                   />
                 </label>
@@ -333,6 +396,8 @@ export function Profile({
               چه ساعت‌هایی آزاد یا سر کلاس هستی؟ (اختیاری)
               <textarea
                 name="availability"
+                disabled={busy || saveConfirmed}
+                dir="rtl"
                 maxLength={2000}
                 value={data.availability}
                 placeholder="مثلاً شنبه تا چهارشنبه تا ۱۴ مدرسه‌ام، عصرها از ۱۶ تا ۲۰ آزادم."
@@ -343,15 +408,11 @@ export function Profile({
         )}
         {step === 2 && (
           <>
-            <small>
-              فقط مواردی رو بنویس که استفاده می‌کنی. اگر آزمون نمی‌دی، قسمت
-              آزمون رو خالی بذار.
-            </small>
             {resources.map(([name, label, example]) => (
-              <div key={name}>{field(name, label, example)}</div>
+              <div key={name}>{field(name, `${label} (اختیاری)`, example)}</div>
             ))}
             {s?.resources &&
-              field("resources", "یادداشت قبلی دربارهٔ منابع", "", 2000)}
+              field("resources", "یادداشت قبلی دربارهٔ منابع", "یادداشت منابع مطالعاتی", 2000)}
           </>
         )}
         {step === 3 && (
@@ -360,26 +421,25 @@ export function Profile({
               <b>
                 {data.grade} · {data.goal}
               </b>
-              <div>
-                {[data.school, data.average && "معدل " + data.average]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </div>
+              {(data.school || data.average) && <div>
+                {[data.school, data.average && "معدل " + data.average].filter(Boolean).join(" · ")}
+              </div>}
               <div>هدف روزانه · {dailyLabel({ dailyMinutes })}</div>
               {data.availability && <div>زمان آزاد · {data.availability}</div>}
               <StudyDetails data={{ ...data, subjects: rows }} />
             </div>
-            <label>
+            {!purchaseField&&<><label>
               مشاور پیشنهادی (اختیاری)
               <select
                 name="preferred"
+                disabled={coachState !== "ready" || busy || saveConfirmed}
                 value={data.preferred}
                 onChange={(e) => set({ ...data, preferred: e.target.value })}
               >
                 <option value="">انتخاب توسط مجموعه</option>
                 {data.preferred &&
                   !coaches.some((c) => c.uid === data.preferred) && (
-                    <option value={data.preferred}>انتخاب قبلی</option>
+                    <option value={data.preferred}>ترجیح قبلی (قابل معرفی بودن تأیید نشده)</option>
                   )}
                 {coaches.map((c) => (
                   <option key={c.uid} value={c.uid}>
@@ -388,12 +448,28 @@ export function Profile({
                 ))}
               </select>
             </label>
+            {coachState === "ready" && publicCoachProfileHref(coaches.find(c=>c.uid===data.preferred)) && (
+              <a className="profileCoachPublicLink" href={publicCoachProfileHref(coaches.find(c=>c.uid===data.preferred))} target="_blank" rel="noopener">معرفی کامل مشاور انتخاب‌شده <AltArrowLeftIcon aria-hidden="true"/></a>
+            )}
+            {coachState === "loading" && <small role="status">دریافت فهرست مشاوران…</small>}
+            {coachState === "error" && (
+              <div role="alert" className="stack">
+                <small>فهرست مشاوران فعلاً در دسترس نیست؛ انتخاب قبلی حفظ می‌شود و ظرفیت تأیید نشده است.</small>
+                <button type="button" disabled={busy || saveConfirmed} onClick={() => { setCoachState("loading"); retryCoaches(n => n+1); }}>تلاش مجدد</button>
+              </div>
+            )}
+            {coachState === "ready" && !coaches.length && <small role="status">فعلاً مشاور قابل معرفی در فهرست نیست؛ مجموعه درخواست را بررسی می‌کند.</small>}
+            {data.preferred && coachState !== "ready" && <button type="button" disabled={busy || saveConfirmed} onClick={() => set({ ...data, preferred:"" })}>حذف ترجیح قبلی (انتخاب توسط مجموعه)</button>}
+            </>}
             <label className="profileConsent">
               <input
                 type="checkbox"
+                name="consent"
                 required
+                disabled={busy || saveConfirmed}
+                {...errorAttrs("consent")}
                 checked={consent}
-                onChange={(e) => agree(e.target.checked)}
+                onChange={(e) => { agree(e.target.checked); clearValidation("consent"); }}
               />
               <span>
                 با{" "}
@@ -405,28 +481,34 @@ export function Profile({
             </label>
           </>
         )}
-        {error && <div role="alert">{error}</div>}
+        {error && <div id="profile-form-error" className="profileError" role="alert">{error}</div>}
         <div className="profileActions">
           {step > 0 && (
-            <button type="button" disabled={busy} onClick={() => go(step - 1)}>
+            <button type="button" disabled={busy || saveConfirmed} onClick={() => go(step - 1)}>
               <AltArrowRightIcon />
               قبلی
             </button>
           )}
-          <button type="submit" className="primary" disabled={busy}>
+          {saveConfirmed && <button type="button" onClick={async () => {
+            wait(true); fail("");
+            try { await saved(); } catch { fail("اطلاعات ثبت شده؛ به‌روزرسانی ناموفق بود."); }
+            finally { wait(false); }
+          }} disabled={busy}>به‌روزرسانی پنل</button>}
+          <button type="submit" className="primary" disabled={busy || saveConfirmed}>
             {step === 3
               ? busy
                 ? "در حال ثبت…"
                 : s
-                  ? "ذخیره تغییرات"
-                  : "ثبت درخواست"
+                  ? (completingPurchase?"ثبت پرونده و ادامه":"ذخیره تغییرات")
+                  : (completingPurchase?"ثبت پرونده و ادامه":"ثبت درخواست")
               : "ادامه"}
             {step < 3 && <AltArrowLeftIcon />}
           </button>
         </div>
       </form>
-      <Bridge />
-      {s && <Requests />}
+      {!completingPurchase&&<Bridge />}
+    </div>
+      {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
     </div>
   );
 }

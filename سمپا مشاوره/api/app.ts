@@ -1,18 +1,25 @@
 import { firstMonthPrice } from "./launchPricing";
+import { appContract } from "../appContract";
+import { hasCompleteProfile } from "../studentLifecycle";
+import { describeCoachService } from "../coachServiceState";
+import { readPublicCoaches, readPublishedCoach } from "../publicCoach";
+import { renderPublicCoachPage } from "../publicCoachPage";
+import { coachProfileDraft, reviewedCoachProfile } from "../coachPublicProfile";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify } from "./zarin";
+import { verifyZibal } from "./zibal";
 import { office, service, audit } from "./office";
 import { live } from "./live";
 import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
 import { exams, library, catalog, examIndexes } from "./exams";
-import { financeIndexes, billing, finance, callback } from "./billing";
+import { financeIndexes, billing, finance, callback, level } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { ratings } from "../src/types";
@@ -75,16 +82,33 @@ app.use("/api", express.json({ limit: "1mb" }), publicInput);
 app.use("/api", monitor);
 app.get("/api/health", health);
 app.use("/api/auth", auth);
-app.get(
-  "/api/coaches",
-  handle(async (_, res) =>
-    res.json(
-      await db("coaches")
-        .find({ active: true }, { projection: { name: 1, bio: 1, uid: 1 } })
-        .toArray(),
-    ),
-  ),
-);
+// A single eligibility projection governs the public roster and individual profile.
+async function eligiblePublicCoaches(uid?: string) {
+  const candidates=readPublicCoaches(await db("coaches").find(
+    {active:true,...(uid?{uid}:{})},
+    {projection:{_id:0,name:1,bio:1,uid:1,publicProfile:1}},
+  ).toArray());
+  if(!candidates.length)return [];
+  const eligible=await User.find({
+    _id:{$in:candidates.map(coach=>coach.uid)},blocked:{$ne:true},
+    $or:[{role:"user"},{role:{$exists:false}}],
+  }).select("_id").lean();
+  const allowed=new Set(eligible.map(account=>String(account._id)));
+  return candidates.filter(coach=>allowed.has(coach.uid));
+}
+async function publishedCoach(uid: string) {
+  if(!/^[0-9a-f]{24}$/.test(uid))return undefined;
+  const [coach]=await eligiblePublicCoaches(uid);
+  return readPublishedCoach(coach);
+}
+app.get("/api/coaches",handle(async (_,res)=>{
+  res.json(await eligiblePublicCoaches());
+}));
+app.get("/api/coaches/:uid/profile",handle(async(req,res)=>{
+  const profile=await publishedCoach(String(req.params.uid));
+  if(!profile)res.status(404).json({error:"معرفی عمومی مشاور در دسترس نیست."});
+  else res.json(profile);
+}));
 app.get(
   "/api/offers",
   handle(async (_, res) => {
@@ -108,9 +132,24 @@ app.get(
 );
 app.post("/api/payments/callback", callback);
 app.get("/api/payments/zarin", verify);
+app.get("/api/payments/zibal", verifyZibal);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
+  const uid = req.user!.id;
+  const [coach, profile] = await Promise.all([
+    db("coaches").findOne({ uid, active: true }, { projection: { _id: 1 } }),
+    db("cases").findOne({ student: uid }, { projection: { closed: 1 } }),
+  ]);
+  const serviceLevel = coach ? undefined : await level(uid).catch(() => undefined);
+  // Do not return credentials, identifiers, payment information or profile data.
+  res.setHeader("Cache-Control", "no-store");
+  res.json(appContract({
+    managementRole: req.user!.role === "admin", activeCoach: !!coach, hasProfile: !!profile,
+    closed: profile?.closed === true, serviceLevel, serverAt: new Date().toISOString(),
+  }));
+}));
 app.use("/api/economy", economy);
 app.get(
   "/api/bridge/status",
@@ -132,9 +171,39 @@ app.get(
       .find(coach ? { coach: uid } : { student: uid })
       .sort({ updated: -1 })
       .toArray();
+    // Batch current entitlement evidence for this coach's existing roster.
+    // Keep historical cases, but separate them from the active work queue.
+    const serviceCases = coach ? await (async () => {
+      const students = [...new Set(cases.map((record) => String(record.student)).filter((student) => /^[a-f0-9]{24}$/.test(student)))];
+      const now = new Date();
+      const [orders, linked, accounts] = await Promise.all([
+        db("orders").find({ student: { $in: students }, paid: true, until: { $gt: now } },
+          { projection: { _id: 0, student: 1, tier: 1 } }).toArray(),
+        enabled() ? db("links").find({ uid: { $in: students }, until: { $gt: now } },
+          { projection: { _id: 0, uid: 1 } }).toArray() : Promise.resolve([]),
+        User.find({ _id: { $in: students } }).select("_id blocked").lean(),
+      ]);
+      const byAccount = new Map(accounts.map((account) => [String(account._id), account]));
+      const tiersByStudent = new Map<string, unknown[]>();
+      for (const order of orders) {
+        const student = String(order.student);
+        if (!tiersByStudent.has(student)) tiersByStudent.set(student, []);
+        tiersByStudent.get(student)!.push(order.tier);
+      }
+      const linkedStudents = new Set(linked.map((row) => String(row.uid)));
+      return cases.map((record) => {
+        const student = String(record.student);
+        const account = byAccount.get(student);
+        return { ...record, serviceState: describeCoachService({
+          closed: record.closed === true, accountPresent: !!account, accountBlocked: account?.blocked === true,
+          profileComplete: hasCompleteProfile({ grade: record.grade, goal: record.goal, consent: record.consent }),
+          currentTiers: tiersByStudent.get(student) || [], linkedEntitlement: linkedStudents.has(student),
+        }) };
+      });
+    })().catch(() => cases.map((record) => ({ ...record, serviceState: "review" as const }))) : cases;
     res.json({
       coach,
-      cases,
+      cases: serviceCases,
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });
   }),
@@ -205,9 +274,9 @@ app.use("/api/admin/finance", finance);
 app.use("/api/billing", billing);
 app.get(
   "/api/admin/overview",
-  handle(async (_, res) =>
-    res.json({
-      cases: await db("cases")
+  handle(async (_, res) => {
+    const [records, coaches, accounts] = await Promise.all([
+      db("cases")
         .find(
           {},
           {
@@ -218,13 +287,63 @@ app.get(
               grade: 1,
               preferred: 1,
               closed: 1,
+              goal: 1,
+              consent: 1,
             },
           },
         )
         .toArray(),
-      coaches: await db("coaches").find().toArray(),
-    }),
-  ),
+      db("coaches").find().toArray(),
+      // Legacy accounts with no stored role retain the ordinary-user default.
+      // Do not load contact details, credentials or verification records.
+      User.find({ $or: [{ role: "user" }, { role: { $exists: false } }] })
+        .select("_id name blocked createdAt").lean(),
+    ]);
+    const byAccount = new Map(accounts.map((account) => [String(account._id), account]));
+    const existing = new Set(records.map((record) => String(record.student)));
+    const staff = new Set(coaches.map((coach) => String(coach.uid)));
+    const registeredAccounts = accounts
+      .filter((account) => !existing.has(String(account._id)) && !staff.has(String(account._id)))
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
+      .map((account) => ({
+        student: String(account._id),
+        name: account.name,
+        blocked: account.blocked === true,
+        registeredAt: account.createdAt,
+      }));
+    // Complete-profile evidence is returned as a boolean; goals and consent
+    // records themselves are deliberately omitted from this roster response.
+    const cases = records.map(({ goal, consent, ...record }) => {
+      const account = byAccount.get(String(record.student));
+      return {
+        ...record,
+        profileComplete: hasCompleteProfile({ grade: record.grade, goal, consent }),
+        accountPresent: !!account,
+        accountBlocked: account?.blocked === true,
+        registeredAt: account?.createdAt,
+      };
+    });
+    // A legacy active flag is not evidence of public eligibility or sellable
+    // capacity. Use the same minimal account/name rules as the public roster.
+    const publicEligibleIds = new Set(readPublicCoaches(coaches.filter((c) => c.active === true))
+      .filter((c) => {
+        const account = byAccount.get(c.uid);
+        return !!account && account.blocked !== true;
+      }).map((c) => c.uid));
+    // Existing published version records only; no extra tracking or personal
+    // identifiers returned for this snapshot. Drafts are stored separately.
+    const publishedCount = await db("versions").aggregate([
+      { $match: { student: { $in: records.map(record => String(record.student)) }, at: { $type: "date", $lte: new Date() } } },
+      { $group: { _id: "$student" } },
+      { $count: "count" },
+    ]).toArray().then(rows=>Number(rows[0]?.count??0)).catch(()=>null);
+    res.json({
+      cases,
+      publishedPlanCases: publishedCount,
+      coaches: coaches.map((c) => ({ ...c, publicEligible: publicEligibleIds.has(String(c.uid)) })),
+      registeredAccounts,
+    });
+  }),
 );
 app.post(
   "/api/admin/coach",
@@ -275,6 +394,32 @@ app.post(
     res.json({ ok: true });
   }),
 );
+// Only the existing requireAdmin + audit boundary can write reviewed public profiles.
+app.post(
+  "/api/admin/coach-public-profile",
+  handle(async (req, res) => {
+    const input=z.object({
+      uid:z.string().regex(/^[0-9a-f]{24}$/),
+      action:z.enum(["draft","publish","withdraw"]),
+      draft:coachProfileDraft.optional(),
+      confirmed:z.boolean().default(false),
+    }).parse(req.body);
+    let result;
+    if(input.action==="withdraw") {
+      if(!input.confirmed) throw new ApiError(400,"تأیید لغو انتشار الزامی است.");
+      result=await db("coaches").updateOne({uid:input.uid},{$unset:{publicProfile:""}});
+    } else {
+      if(!input.draft) throw new ApiError(400,"اطلاعات پیش‌نویس لازم است.");
+      if(input.action==="publish"&&!input.confirmed) throw new ApiError(400,"بازبینی اطلاعات عمومی را تأیید کنید.");
+      const fields=input.action==="publish"
+        ? {publicProfileDraft:input.draft,publicProfile:reviewedCoachProfile(input.draft,input.confirmed,new Date().toISOString())}
+        : {publicProfileDraft:input.draft};
+      result=await db("coaches").updateOne({uid:input.uid},{$set:fields});
+    }
+    if(!result.matchedCount)throw new ApiError(404,"مشاور پیدا نشد.");
+    res.json({ok:true});
+  }),
+);
 app.post(
   "/api/admin/assign",
   handle(async (req, res) => {
@@ -322,6 +467,21 @@ app.use("/api/advisor", advisor);
 app.use("/api/study", study);
 app.use("/api", notFound);
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
+// Profile publication and search indexing are separate decisions. A reviewed
+// profile is publicly viewable, but is noindex until an explicit search policy
+// and advisor consent are available. No cached profile can survive withdrawal.
+app.get("/coach/:uid",handle(async(req,res)=>{
+  res.set({"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, follow"});
+  try {
+    const profile=await publishedCoach(String(req.params.uid));
+    if(!profile){res.status(404).type("html").send(renderPublicCoachPage());return;}
+    const photoPath=profile.profile.photoPath;
+    const photoExists=photoPath?await stat(root+photoPath.slice(1)).then(f=>f.isFile()).catch(()=>false):false;
+    res.type("html").send(renderPublicCoachPage(profile,photoExists));
+  } catch {
+    res.status(503).type("html").send(renderPublicCoachPage(undefined,false,true));
+  }
+}));
 app.get("/index.html", (_, res) => res.redirect(301, "/"));
 const verification = process.env.CONSULT_GOOGLE_SITE_VERIFICATION?.trim();
 if (verification) {

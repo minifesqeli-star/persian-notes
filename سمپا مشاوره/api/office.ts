@@ -1,3 +1,4 @@
+import { isAccountDataRequest } from "../accountDataRequest";
 import { stats } from "./health";
 import { Router, type RequestHandler } from "express";
 import { db, access, ApiError, handle, Req, text, line, oid } from "./db";
@@ -210,14 +211,16 @@ service.post(
 service.post(
   "/request",
   handle(async (req: Req, res) => {
-    const student = req.user!.id,
-      { coach } = await access(student, student, "student");
+    const student = req.user!.id;
     const data = z
       .object({
-        kind: z.enum(["تغییر مشاور", "انصراف", "حذف اطلاعات"]),
+        kind: z.enum(["تغییر مشاور", "انصراف", "اصلاح اطلاعات حساب", "حذف اطلاعات"]),
         reason: text.min(1),
       })
       .parse(req.body);
+    // Account data requests are subject-scoped by authenticated account ID.
+    // They neither require nor disclose an assigned counselor.
+    const coach = isAccountDataRequest(data.kind) ? "" : (await access(student, student, "student")).coach;
     if (
       await db("tickets").findOne({
         student,
@@ -226,8 +229,8 @@ service.post(
       })
     )
       throw new ApiError(409, "درخواست در حال بررسی است");
-    await db("tickets").insertOne({ student, coach, ...data, at: new Date() });
-    res.json({ ok: true });
+    const receipt = await db("tickets").insertOne({ student, coach, ...data, at: new Date() });
+    res.json({ ok: true, reference: String(receipt.insertedId) });
   }),
 );
 service.get(
@@ -237,7 +240,7 @@ service.get(
       await db("tickets")
         .find(
           { student: req.user!.id },
-          { projection: { kind: 1, result: 1, at: 1 } },
+          { projection: { kind: 1, result: 1, at: 1, closed: 1 } },
         )
         .sort({ at: -1 })
         .limit(20)
