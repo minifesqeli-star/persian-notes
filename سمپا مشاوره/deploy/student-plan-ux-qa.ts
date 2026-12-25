@@ -61,6 +61,8 @@ try{
      if(scenario==="active"){
       const formats=page.locator(".deliveryFormats");
       assert.equal(await formats.evaluate((e:HTMLDetailsElement)=>e.open),false);
+      assert.equal(await formats.locator("summary svg").count(),0,"One inherited disclosure chevron only");
+      assert.equal(await formats.evaluate((e:HTMLElement)=>getComputedStyle(e).paddingTop),"0px");
       await formats.locator("summary").focus();await page.keyboard.press("Enter");assert.equal(await formats.evaluate((e:HTMLDetailsElement)=>e.open),true);
       assert.equal(await formats.getByRole("button").count(),4);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-plan-formats.png"),fullPage:true,animations:"disabled"});

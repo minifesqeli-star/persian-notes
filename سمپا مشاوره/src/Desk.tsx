@@ -698,7 +698,7 @@ function PlanDelivery({ data }: { data: RecordData }) {
           <div className="deliveryFiles">
             <PdfButton plan={p} />
             <details className="deliveryFormats">
-              <summary>فرمت‌های دیگر <AltArrowLeftIcon aria-hidden="true" /></summary>
+              <summary>فرمت‌های دیگر</summary>
               <Exports p={p} downloadsOnly />
             </details>
           </div>
