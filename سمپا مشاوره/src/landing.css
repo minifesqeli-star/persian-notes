@@ -3251,3 +3251,19 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
   }
   #services .sp-bento-card.sp-bento-12 { margin-top: 18px; }
 }
+#services .sp-vignette .sp-w-examstats > div { padding:10px; }
+@media (max-width:780px) {
+  #services .sp-vignette .sp-w-examstats {
+    grid-template-columns: repeat(3,minmax(0,1fr)); gap:0;
+    border-bottom:1px solid var(--sp-line); padding-bottom:7px;
+  }
+  #services .sp-vignette .sp-w-examstats > div {
+    padding:6px 3px; border:0; border-radius:0; text-align:center;
+    box-shadow:none; background:transparent;
+  }
+  #services .sp-vignette .sp-w-examstats > div + div { border-inline-start:1px solid var(--sp-line); }
+  #services .sp-vignette .sp-w-examstats > div:nth-child(2) :is(small,b) { color:var(--sp-accent); }
+  #services .sp-vignette .sp-w-path .sp-w-state {
+    grid-column:3; grid-row:1; justify-self:end; white-space:nowrap; font-size:.72rem;
+  }
+}

@@ -35,6 +35,8 @@ try{
     const hero=page.locator(".sp-hero"),stage=page.locator(".sp-desk-stage"),detail=page.locator(".sp-hero .sp-w-trackbody");
     const geometry=await hero.boundingBox();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.screenshot({path:resolve(out,label+"-"+name+"-full.png"),fullPage:true,animations:"disabled"});
     await hero.screenshot({path:resolve(out,label+"-"+name+"-hero.png"),animations:"disabled"});
     const service=page.locator("#services");await service.scrollIntoViewIfNeeded();
     await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
@@ -54,6 +56,8 @@ try{
       assert.equal(await page.locator(".sp-hero .sp-desk-aside button.active").innerText(),"برنامه");
       await toggle.click();assert.equal(await detail.isVisible(),false);
       assert.equal(await page.locator(".sp-header-login").isVisible(),true);
+      const positions=await page.locator("#services .sp-vignette .sp-w-examstats > div").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().y));
+      assert(positions.every(y=>Math.abs(y-positions[0])<2),"Passive metrics must share one row");
       const menu=page.locator(".sp-menu-btn");await menu.click();
       assert.equal(await menu.getAttribute("aria-expanded"),"true");
       await page.keyboard.press("Escape");assert.equal(await menu.getAttribute("aria-expanded"),"false");

@@ -1001,15 +1001,15 @@ export function Landing() {
                 </div>
                 <div className="sp-vignette" aria-hidden="true" style={{ display: "grid", gap: 10 }}>
                   <div className="sp-w-examstats">
-                    <div style={{ padding: 10 }}>
+                    <div>
                       <small>آزمون</small>
                       <b style={{ fontSize: "1.08rem" }}>۱۲</b>
                     </div>
-                    <div style={{ padding: 10 }}>
+                    <div>
                       <small>آخرین</small>
                       <b style={{ fontSize: "1.08rem" }}>۶۶٪</b>
                     </div>
-                    <div style={{ padding: 10 }}>
+                    <div>
                       <small>کارنامه</small>
                       <b style={{ fontSize: "1.08rem" }}>۴</b>
                     </div>
