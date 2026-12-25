@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { api, fa, Field, Form, digits, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
+import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
 type Resource = {
   title: string;
   kind: string;
@@ -181,6 +182,41 @@ export function Library({
             <label className="row"><input type="checkbox" name="confirmed" required /> حق انتشار و صحت آموزشی را بررسی و تأیید کرده‌ام.</label>
           </Form>
         </section>
+      )}
+    </details>
+  );
+}
+const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
+  "more-evidence": "برای نتیجه‌گیری، سؤال‌های بیشتری از همین مبحث بررسی شود.",
+  "review-errors": "پاسخ سؤال‌های غلط همراه با راه‌حل و دلیل خطا بررسی شود.",
+  "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
+  "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
+};
+function ExamEvidencePanel({ result }: { result: Result }) {
+  const evidence = analyzeExamEvidence(result);
+  return (
+    <details className="panel stack">
+      <summary>تحلیل شواهد آخرین آزمون • {result.title}</summary>
+      {evidence.status === "unavailable" ? (
+        <p role="status">جزئیات پاسخ‌ها موجود نیست یا با نمره ثبت‌شده سازگار نیست. پیش از تحلیل، اطلاعات کارنامه بررسی شود.</p>
+      ) : (
+        <>
+          <small>محاسبه روی پاسخ‌های ثبت‌شده با نمره منفی یک‌سوم انجام شده است؛ بدون ارسال اطلاعات به ارائه‌دهنده بیرونی. این شواهد علت خطا یا میزان تسلط را قطعی نمی‌کنند.</small>
+          <h4>جمع‌بندی درس‌ها</h4>
+          {evidence.subjects.map((row) => (
+            <p key={row.subject}><b>{row.subject}</b> • {fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده • {fa(netPercent(row)!)}٪</p>
+          ))}
+          <h4>مباحث قابل بررسی</h4>
+          {evidence.topics.map((row) => (
+            <section className="panel stack" key={JSON.stringify([row.subject, row.topic])}>
+              <b>{row.subject} · {row.topic}</b>
+              <small>{fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده{row.sampleSmall ? " · نمونه کم" : ""}</small>
+              <small>شواهد: سؤال‌های {row.questionNumbers.map(fa).join("، ")}</small>
+              <p>{evidenceSuggestion[row.suggestion]}</p>
+            </section>
+          ))}
+          <small>انتخاب تمرین و تصمیم نهایی درباره برنامه بر عهده مشاور است.</small>
+        </>
       )}
     </details>
   );
@@ -421,9 +457,11 @@ export function Exams({ ctx }: { ctx: Context }) {
           </div>
         ))}
       </details>
+      {!!data.results.length && <ExamEvidencePanel result={data.results[0]} />}
       {!!data.results.length && (
         <div className="panel stack">
-          <h3>روند آزمون‌ها • جدیدترین ابتدا</h3>
+          <h3>آزمون‌ها • جدیدترین ابتدا</h3>
+          <small>درصد آزمون‌هایی با مباحث، سطح یا شیوه نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
           {data.results.slice(0, 8).map((r) => (
             <div key={r._id}>
               <b>
@@ -450,7 +488,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           <p>
             {fa(r.correct)} درست • {fa(r.wrong)} غلط • {fa(r.blank)} نزده
           </p>
-          {r.rows.map((row) => (
+          {(Array.isArray(r.rows) ? r.rows : []).map((row) => (
             <p key={row.number}>
               {fa(row.number)} • {row.subject}، {row.topic} • {row.difficulty} •{" "}
               {row.status}
