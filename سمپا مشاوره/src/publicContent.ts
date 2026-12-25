@@ -1,3 +1,4 @@
+import { PLAN_NAMES } from "../planIdentity";
 export const faqs = [
   [
     "مشاورم رو چطور انتخاب می‌کنم؟",
@@ -43,7 +44,7 @@ export const posts = [
 export const paths = ["math-books", "exam-analysis", "study-plan"];
 export const plans = [
   {
-    name: "همراه پایه",
+    name: PLAN_NAMES.base,
     desc: "برای ساختن عادت مطالعه و مرور کلی کارنامه.",
     features: [
       "یک تماس و برنامه‌ریزی هفتگی",
@@ -52,7 +53,7 @@ export const plans = [
     ],
   },
   {
-    name: "همراه آزمون",
+    name: PLAN_NAMES.smart,
     desc: "برای شناخت خطاهای هر مبحث و اصلاح برنامه.",
     features: [
       "یک تماس و برنامه‌ریزی هفتگی",
@@ -61,7 +62,7 @@ export const plans = [
     ],
   },
   {
-    name: "همراه نزدیک",
+    name: PLAN_NAMES.all,
     desc: "برای تمرین آزمون و پیگیری نتیجه در برنامهٔ بعد.",
     features: [
       "همهٔ خدمات همراه آزمون",

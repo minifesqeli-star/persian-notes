@@ -12,6 +12,7 @@ import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
 import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
+import { PLAN_NAMES } from "../planIdentity";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
 type Resource = {
   title: string;
@@ -583,7 +584,7 @@ export function Exams({ ctx }: { ctx: Context }) {
         {!externalEligible || !externalConsent ? (
           <p role="status">مدل بیرونی برای این پرونده فعال نیست؛ تحلیل شواهد آزمون بدون ارسال اطلاعات در بخش بالا در دسترس است.</p>
         ) : data.level < 2 ? (
-          <p>این قابلیت با طرح هوشمند یا جامع فعال می‌شود.</p>
+          <p>سطح دسترسی لازم برای این قابلیت، {PLAN_NAMES.smart} یا {PLAN_NAMES.all} است. تحلیل شواهد محلی و راهنمایی مشاور را می‌توان از مسیرهای موجود دنبال کرد.</p>
         ) : (
           <Form
             label={coach ? "پیش‌نویس تحلیل" : "پرسش از دستیار"}

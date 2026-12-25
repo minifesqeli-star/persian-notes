@@ -4,6 +4,7 @@ import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import { api, fa } from "./ui";
 import { tiers, Offer, Order, date } from "./adminData";
+import { planNameForLevel, orderMatchingLevel } from "../planIdentity";
 import { checkoutKey, currentCheckoutQuote, decodeCheckoutQuote, type QuoteSnapshot } from "./checkoutQuoteState";
 type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
 export function Finance() {
@@ -69,10 +70,7 @@ export function Finance() {
     ) : (
       <p role="status">دریافت اطلاعات…</p>
     );
-  const paid = account.orders.filter((o) => o.paid);
-  const active = paid
-    .filter((o) => o.until && Date.parse(o.until) > Date.now())
-    .sort((a, b) => Date.parse(b.until!) - Date.parse(a.until!))[0];
+  const active = orderMatchingLevel(account.orders,account.level,Date.now());
   return (
     <div className="stack moneyPage">
       <PageIntro
@@ -84,7 +82,7 @@ export function Finance() {
         <div>
           <small>طرح فعلی</small>
           <h2>
-            {["بدون اشتراک فعال", "پایه", "هوشمند", "جامع"][account.level]}
+            {planNameForLevel(account.level)}
           </h2>
           {active ? (
             <p>
@@ -93,7 +91,7 @@ export function Finance() {
           ) : (
             <p>
               {account.level
-                ? "دسترسی از طریق حساب متصل"
+                ? "سطح دسترسی فعال است؛ اعتبار سفارش متناظر مشخص نیست."
                 : "پس از تخصیص مشاور می‌توانی طرح بگیری."}
             </p>
           )}
@@ -108,12 +106,7 @@ export function Finance() {
           <div key={o.tier} className="row split">
             <span>
               <b>
-                همراه{" "}
-                {o.tier === "base"
-                  ? "پایه"
-                  : o.tier === "smart"
-                    ? "آزمون"
-                    : "نزدیک"}
+                {tiers[o.tier]}
               </b>
               <br />
               <small>
@@ -156,12 +149,7 @@ export function Finance() {
                 </button>
               </div>
               <p>
-                همراه{" "}
-                {offer.tier === "base"
-                  ? "پایه"
-                  : offer.tier === "smart"
-                    ? "آزمون"
-                    : "نزدیک"}{" "}
+                {tiers[offer.tier]}{" "}
                 · {fa(offer.days)} روز · {fa(offer.amount)} تومان
               </p>
               <label>
