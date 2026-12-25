@@ -162,6 +162,24 @@ try{
     await nav("آزمون","آزمون");
     const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examStats").waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam.png"),fullPage:true,animations:"disabled"});
+    if(check&&process.env.COACH_EXAM_ASSERT==="1"){
+      assert.equal(await exam.locator(".studentExamResult").count(),scenario==="active"?2:0);
+      assert.match(await exam.locator(".studentExamResults h3").innerText(),/دانش‌آموز/);
+      assert.equal(await exam.locator("input[type=file]").count(),0,"Only student uploads the exam report");
+      assert.equal(await exam.getByRole("button",{name:"ارسال تحلیل",exact:true}).count(),1);
+      if(scenario==="active"){
+        const evidence=exam.locator(".examEvidencePanel");
+        await evidence.locator(":scope > summary").click();
+        assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
+        assert.match(await evidence.innerText(),/نمونه کم/);
+        await page.screenshot({path:resolve(out,scenario+"-"+name+"-coach-evidence.png"),fullPage:true,animations:"disabled"});
+        await evidence.locator(":scope > summary").click();
+      }
+      const assistant=exam.locator(".examAnalysis");await assistant.locator(":scope > summary").click();
+      assert.match(await assistant.innerText(),/مدل بیرونی برای این پرونده فعال نیست/);
+      await assistant.locator(":scope > summary").click();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    }
     const toggle=page.getByRole("button",{name:"پوستهٔ تیره"});
     if(await toggle.count()){await toggle.click();await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam-dark.png"),fullPage:true,animations:"disabled"});}
     const dom=await exam.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);

@@ -204,7 +204,7 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
   const evidence = analyzeExamEvidence(result);
   const review=examReviewDraft(result);
   return (
-    <details className={"panel stack examEvidencePanel"+(!coach?" examEvidenceStudent":"")}>
+    <details className="panel stack examEvidencePanel examEvidenceStudent">
       <summary>تحلیل شواهد آزمون • {result.title}</summary>
       <label>انتخاب کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
@@ -243,9 +243,9 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
     </details>
   );
 }
-function StudentExamResults({results,onReview}: {results:Result[];onReview:(r:Result)=>void}) {
+function CaseExamResults({results,onReview,coach}: {results:Result[];onReview:(r:Result)=>void;coach:boolean}) {
   return <section className="studentExamResults">
-    <div className="examResultsHeading"><h3>کارنامه‌های من</h3><small>{fa(results.length)} آزمون</small></div>
+    <div className="examResultsHeading"><h3>{coach?"کارنامه‌های دانش‌آموز":"کارنامه‌های من"}</h3><small>{fa(results.length)} آزمون</small></div>
     {!results.length && <div className="examEmpty"><ClipboardCheckIcon aria-hidden="true"/><p>هنوز کارنامه‌ای ثبت نشده.</p></div>}
     {!!results.length && <>
       <small className="examScoreCaution">درصد آزمون‌ها با مباحث یا روش نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
@@ -328,7 +328,7 @@ export function Exams({ ctx }: { ctx: Context }) {
     }
   }
   return (
-    <div className={coach?"coachExamWorkspace":"studentExamWorkspace"}>
+    <div className="studentExamWorkspace">
       <div className="examStats">
         <div>
           <small>آزمون‌های اخیر</small>
@@ -343,10 +343,10 @@ export function Exams({ ctx }: { ctx: Context }) {
           <b>{fa(data.files.length)}</b>
         </div>
       </div>
-      {!coach&&<StudentExamResults results={data.results} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>}
-      {!coach&&!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} coach={false}/>}
-      <div className={coach?"coachExamTools":"studentExamTools"}>
-      {!coach&&<h3>ثبت و منابع آزمون</h3>}
+      <CaseExamResults results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
+      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} coach={coach}/>}
+      <div className="studentExamTools">
+      <h3>ثبت و منابع آزمون</h3>
       <Library start={coach ? undefined : start} />
       {!coach &&
         ctx.data.events
@@ -564,61 +564,6 @@ export function Exams({ ctx }: { ctx: Context }) {
         ))}
       </details>
       </div>
-      {coach&&!!data.results.length && <ExamEvidencePanel key={s.student} results={data.results} coach={coach} />}
-      {coach&&!!data.results.length && (
-        <div className="panel stack">
-          <h3>آزمون‌ها • جدیدترین ابتدا</h3>
-          <small>درصد آزمون‌هایی با مباحث، سطح یا شیوه نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
-          {data.results.slice(0, 8).map((r) => (
-            <div key={r._id}>
-              <b>
-                {r.title} • {fa(r.percent)}٪
-              </b>
-              <progress
-                aria-label={r.title}
-                max={100}
-                value={Math.max(0, r.percent)}
-              />
-              <small>
-                {r.scaled != null ? "تراز " + fa(r.scaled) : ""}{" "}
-                {r.rank ? " رتبه " + fa(r.rank) : ""}
-              </small>
-            </div>
-          ))}
-        </div>
-      )}
-      {coach&&data.results.map((r) => (
-        <details className="panel" key={r._id}>
-          <summary>
-            {r.title} • {fa(r.percent)}٪
-          </summary>
-          <p>
-            {fa(r.correct)} درست • {fa(r.wrong)} غلط • {fa(r.blank)} نزده
-          </p>
-          {(r.source || r.examDate) && <small>{r.source || "منبع نامشخص"}{r.examDate ? " · " + new Date(r.examDate + "T12:00:00Z").toLocaleDateString("fa-IR") : ""}</small>}
-          {(Array.isArray(r.rows) ? r.rows : []).map((row) => (
-            <p key={row.number}>
-              {fa(row.number)} • {row.subject}، {row.topic} • {row.difficulty} •{" "}
-              {row.status}
-            </p>
-          ))}
-          {r.paper && (
-            <button
-              aria-haspopup="dialog"
-              className="reviewTrigger"
-              onClick={async () => {
-                try {
-                  show(await api(path + "/review/" + r._id));
-                } catch (e) {
-                  notify(String(e));
-                }
-              }}
-            >
-              پاسخ تشریحی
-            </button>
-          )}
-        </details>
-      ))}
       <details className="panel examAnalysis">
         <summary>
           <StarsIcon />

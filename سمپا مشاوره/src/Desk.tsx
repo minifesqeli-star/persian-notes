@@ -1105,7 +1105,7 @@ function Events(ctx: Context & { exam: boolean }) {
     find(false);
   };
   return (
-    <div className={exam ? "stack examsPage" + (!coach ? " examsPage--student" : "") : "coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
+    <div className={exam ? "stack examsPage" + (coach ? " examsPage--coach" : " examsPage--student") : "coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
       {!exam && (
         <>
           <div className="flowHead">
@@ -1157,7 +1157,7 @@ function Events(ctx: Context & { exam: boolean }) {
           icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
           hint={
             exam
-              ? coach ? "کارنامه‌ها، پاسخ‌نامه و تحلیل دانش‌آموز را بررسی کن." : ""
+              ? ""
               : coach
                 ? "گفت‌وگو با " + ctx.s.name
                 : "پیام‌ها و زمان جلساتت با مشاور"
@@ -1319,7 +1319,7 @@ function Events(ctx: Context & { exam: boolean }) {
                 ? "ذخیرهٔ یادداشت"
                 : kind === "meeting"
                   ? "ثبت جلسه"
-                  : "ارسال"
+                  : kind === "analysis" ? "ارسال تحلیل" : "ارسال"
             }
             icon={kind === "message" ? <SendSquareIcon /> : undefined}
             save={async (v, f) => {
