@@ -2,7 +2,8 @@ import { firstMonthPrice } from "./launchPricing";
 import { appContract } from "../appContract";
 import { hasCompleteProfile } from "../studentLifecycle";
 import { describeCoachService } from "../coachServiceState";
-import { readPublicCoaches } from "../publicCoach";
+import { readPublicCoaches, readPublishedCoach } from "../publicCoach";
+import { renderPublicCoachPage } from "../publicCoachPage";
 import { coachProfileDraft, reviewedCoachProfile } from "../coachPublicProfile";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
@@ -18,7 +19,7 @@ import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback, level } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { ratings } from "../src/types";
@@ -81,25 +82,33 @@ app.use("/api", express.json({ limit: "1mb" }), publicInput);
 app.use("/api", monitor);
 app.get("/api/health", health);
 app.use("/api/auth", auth);
-app.get(
-  "/api/coaches",
-  handle(async (_, res) => {
-    const candidates = readPublicCoaches(
-      await db("coaches")
-        .find({ active: true }, { projection: { _id: 0, name: 1, bio: 1, uid: 1, publicProfile: 1 } })
-        .toArray(),
-    );
-    // An active coach record must also belong to a nonblocked ordinary account.
-    // Legacy records with no role retain the shared User model's user default.
-    const eligible = await User.find({
-      _id: { $in: candidates.map((coach) => coach.uid) },
-      blocked: { $ne: true },
-      $or: [{ role: "user" }, { role: { $exists: false } }],
-    }).select("_id").lean();
-    const allowed = new Set(eligible.map((account) => String(account._id)));
-    res.json(candidates.filter((coach) => allowed.has(coach.uid)));
-  }),
-);
+// A single eligibility projection governs the public roster and individual profile.
+async function eligiblePublicCoaches(uid?: string) {
+  const candidates=readPublicCoaches(await db("coaches").find(
+    {active:true,...(uid?{uid}:{})},
+    {projection:{_id:0,name:1,bio:1,uid:1,publicProfile:1}},
+  ).toArray());
+  if(!candidates.length)return [];
+  const eligible=await User.find({
+    _id:{$in:candidates.map(coach=>coach.uid)},blocked:{$ne:true},
+    $or:[{role:"user"},{role:{$exists:false}}],
+  }).select("_id").lean();
+  const allowed=new Set(eligible.map(account=>String(account._id)));
+  return candidates.filter(coach=>allowed.has(coach.uid));
+}
+async function publishedCoach(uid: string) {
+  if(!/^[0-9a-f]{24}$/.test(uid))return undefined;
+  const [coach]=await eligiblePublicCoaches(uid);
+  return readPublishedCoach(coach);
+}
+app.get("/api/coaches",handle(async (_,res)=>{
+  res.json(await eligiblePublicCoaches());
+}));
+app.get("/api/coaches/:uid/profile",handle(async(req,res)=>{
+  const profile=await publishedCoach(String(req.params.uid));
+  if(!profile)res.status(404).json({error:"معرفی عمومی مشاور در دسترس نیست."});
+  else res.json(profile);
+}));
 app.get(
   "/api/offers",
   handle(async (_, res) => {
@@ -458,6 +467,21 @@ app.use("/api/advisor", advisor);
 app.use("/api/study", study);
 app.use("/api", notFound);
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
+// Profile publication and search indexing are separate decisions. A reviewed
+// profile is publicly viewable, but is noindex until an explicit search policy
+// and advisor consent are available. No cached profile can survive withdrawal.
+app.get("/coach/:uid",handle(async(req,res)=>{
+  res.set({"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, follow"});
+  try {
+    const profile=await publishedCoach(String(req.params.uid));
+    if(!profile){res.status(404).type("html").send(renderPublicCoachPage());return;}
+    const photoPath=profile.profile.photoPath;
+    const photoExists=photoPath?await stat(root+photoPath.slice(1)).then(f=>f.isFile()).catch(()=>false):false;
+    res.type("html").send(renderPublicCoachPage(profile,photoExists));
+  } catch {
+    res.status(503).type("html").send(renderPublicCoachPage(undefined,false,true));
+  }
+}));
 app.get("/index.html", (_, res) => res.redirect(301, "/"));
 const verification = process.env.CONSULT_GOOGLE_SITE_VERIFICATION?.trim();
 if (verification) {

@@ -364,3 +364,7 @@
 /* Text fields need a visible focus ring even when focused after pointer navigation. */
 .profileForm form :is(input,textarea,select):focus { outline:2px solid var(--accent);outline-offset:3px; }
 .profileForm .profileConsent { min-height:44px; }
+
+.profileCoachPublicLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:.86rem;font-weight:700;color:var(--accent);text-decoration:none;cursor:pointer;align-self:start}
+.profileCoachPublicLink:hover{text-decoration:underline;text-underline-offset:4px}
+.profileCoachPublicLink svg{width:18px;height:18px;flex:none}
