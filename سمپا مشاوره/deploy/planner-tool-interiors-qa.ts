@@ -146,7 +146,7 @@ try{
     await shot("batch");if(check){await drawer.getByRole("button",{name:"پیش‌نمایش عملیات"}).click();await drawer.getByRole("button",{name:"اعمال عملیات"}).waitFor();assert.equal(await drawer.locator(".ptoolBatchDelta").count(),scenario==="active"?2:5);await shot("batch-preview");await drawer.getByRole("button",{name:"انصراف",exact:true}).click();assert.equal(await drawer.getByRole("button",{name:"اعمال عملیات"}).count(),0);await drawer.getByRole("button",{name:"پیش‌نمایش عملیات"}).click();await drawer.getByRole("button",{name:"اعمال عملیات"}).waitFor();}await drawer.getByRole("button",{name:"اعمال عملیات"}).click();await drawer.waitFor({state:"detached"});
     // Day writer: actual capacity error, then a valid preview and local draft apply.
     await open("نوشتن گروهی روز");
-    if(scenario==="empty"&&check){await drawer.getByText("برای این روز خانهٔ آزاد وجود ندارد.").waitFor();await shot("daywriter-empty");}
+    if(scenario==="empty"){await drawer.getByText("برای این روز خانهٔ آزاد وجود ندارد.").waitFor();await shot("daywriter-empty");}
     else {
      const area=drawer.locator('textarea[name="lines"]');await area.waitFor();await shot("daywriter");
      if(scenario==="active"){
