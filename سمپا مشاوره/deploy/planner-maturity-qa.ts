@@ -38,7 +38,7 @@ const variants=[{label:"after-light",root,dark:false},{label:"after-dark",root,d
 try{
  for(const v of variants)for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const)for(const [scenario,data] of [["active",active]] as const){
   const current=v.label.startsWith("after"),context=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",serviceWorkers:"block"});
-  let page:any,mutations=0,modelCalls=0;const posts:any[]=[];const errors:string[]=[],unknown:string[]=[],geometry:unknown[]=[];
+  let page:any,mutations=0,modelCalls=0;const posts:any[]=[];let releaseSlowPublish:(()=>void)|undefined;const errors:string[]=[],unknown:string[]=[],geometry:unknown[]=[];
   try{
     await context.addInitScript((dark:boolean)=>{sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",dark?"dark":"light");},v.dark);
     await context.route("**/*",async (route:any)=>{
@@ -53,7 +53,7 @@ try{
         const topics=examModelContext(workspace).topics;
         return json({source:"model",status:"review-required",signature:workspace.signature,draft:{items:topics.slice(0,2).map(t=>({evidenceId:t.evidenceId,action:t.allowedActions[0]}))}});
       }
-      if(method==="POST"&&u.pathname===("/api/study/"+student.student+"/plan")){const body=route.request().postDataJSON();posts.push(body);if(body.mode==="publish"){await new Promise(r=>setTimeout(r,1100));return json({error:"خطای آزمایشی انتشار"},409);}return json({rev:2});}
+      if(method==="POST"&&u.pathname===("/api/study/"+student.student+"/plan")){const body=route.request().postDataJSON();posts.push(body);if(body.mode==="publish"){if(posts.filter(x=>x.mode==="publish").length===2)await new Promise<void>(r=>releaseSlowPublish=r);else await new Promise(r=>setTimeout(r,1100));return json({error:"خطای آزمایشی انتشار"},409);}return json({rev:2});}
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
       if(u.pathname==="/api/auth/me")return json({user:{id:student.coach,name:"مشاور نمونه",role:"coach"}});
       if(u.pathname==="/api/desk")return json({coach:{uid:student.coach,name:"مشاور نمونه",bio:"نمونه",capacity:10,active:true,email:"fixture@example.invalid"},economy:false,cases:[student]});
@@ -99,7 +99,13 @@ try{
       await drawer.locator('input[name="topic"]').fill("پارت بازبینی‌شده");await drawer.locator(".drawerFoot").getByRole("button",{name:"ذخیره",exact:true}).click();await drawer.waitFor({state:"detached"});await page.waitForTimeout(900);assert.equal(posts.filter(x=>x.mode==="draft").length,1);assert.equal(posts[0].plan.cells["0_2"].topic,"پارت بازبینی‌شده");assert.equal(posts[0].plan.cells["0_0"].locked,true);
     }else{await snap("03-baseline-form");await close();assert.equal(posts.length,0);}
     await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.waitFor();await snap("04-publish");if(current){await drawer.getByRole("button",{name:"تأیید انتشار",exact:true}).click();await page.waitForTimeout(150);assert.ok(await drawer.getByRole("button",{name:"بستن",exact:true}).isDisabled());await page.keyboard.press("Escape");assert.ok(await drawer.isVisible());await drawer.getByRole("alert").filter({hasText:"خطای آزمایشی انتشار"}).waitFor();assert.ok(await drawer.getByRole("button",{name:"بستن",exact:true}).isEnabled());}await close();
-    assert.equal(posts.filter(x=>x.mode==="publish").length,current?1:0);
+    if(current&&name==="desktop"){
+      await page.clock.install();await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.getByRole("button",{name:"تأیید انتشار",exact:true}).click();
+      for(let i=0;!releaseSlowPublish&&i<20;i++)await new Promise(r=>setTimeout(r,50));assert.ok(releaseSlowPublish);
+      await page.clock.fastForward(31000);assert.ok(await drawer.getByRole("button",{name:"بستن",exact:true}).isEnabled());assert.match(await drawer.locator(".plannerMaturityPublishStatus").innerText(),/هنوز تأیید نشده/);
+      await drawer.getByRole("button",{name:"بستن",exact:true}).click();await page.clock.runFor(400);await drawer.waitFor({state:"detached"});releaseSlowPublish!();await page.clock.runFor(1000);
+    }
+    assert.equal(posts.filter(x=>x.mode==="publish").length,current?(name==="desktop"?2:1):0);
     assert.equal(mutations,0);assert.equal(modelCalls,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
     results.push({variant:v.label,name,scenario,geometry});console.log("PLANNER MATURITY PASS",v.label,name,scenario);
   }catch(e){if(page)await page.screenshot({path:resolve(out,v.label+"-"+name+"-"+scenario+"-failure.png"),fullPage:true}).catch(()=>{});results.push({variant:v.label,name,scenario,error:String(e),errors,unknown,mutations});throw e;}finally{await context.close();}

@@ -426,6 +426,11 @@ export function Planner({
   const [helper, assist] = useState("");
   const [partDirty, setPartDirty] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [publishLongWait, setPublishLongWait] = useState(false);
+  const publishingRef=useRef(false);
+  const currentModal=useRef(modal);
+  currentModal.current=modal;
+  useEffect(()=>{if(!publishing){setPublishLongWait(false);return;}const timer=window.setTimeout(()=>setPublishLongWait(true),30000);return()=>clearTimeout(timer);},[publishing]);
   const partForm = useRef<HTMLDivElement>(null);
   const [parsed, fill] = useState<Cell>();
   useEffect(() => {
@@ -1369,7 +1374,7 @@ export function Planner({
             stamp(dates[day])
           }
           reference={reference}
-          pending={modal==="انتشار برنامه"&&publishing}
+          pending={modal==="انتشار برنامه"&&publishing&&!publishLongWait}
           back={panelStack.length ? back : undefined}
           close={() => open("")}
         >
@@ -1649,6 +1654,7 @@ export function Planner({
                 </p>
               )}
               {data.current && <Changes before={data.current.plan} after={p} />}
+              {publishing&&<p role="status" className="plannerMaturityPublishStatus">{publishLongWait?"پاسخ انتشار هنوز تأیید نشده است. می‌توانی این پنل را ببندی؛ تا روشن شدن نتیجه دوباره انتشار نکن.":"در انتظار پاسخ انتشار…"}</p>}
               {!publishable(p) && (
                 <Form
                   label="تأیید انتشار"
@@ -1658,12 +1664,14 @@ export function Planner({
                       : undefined;
                     if (due && Date.parse(due) <= Date.now())
                       throw Error("زمان آینده را انتخاب کن");
+                    if(publishingRef.current)throw Error("انتشار قبلی هنوز در انتظار پاسخ است");
+                    publishingRef.current=true;
                     setPublishing(true);
                     try {
                       const outcome = await save("publish", v.reason, due);
                       if (outcome.kind === "failed") throw Error("ثبت انتشار تأیید نشد؛ " + outcome.error.message);
-                      open("");
-                    } finally {setPublishing(false);}
+                      if(currentModal.current==="انتشار برنامه")open("");
+                    } finally {publishingRef.current=false;setPublishing(false);}
                   }}
                 >
                   <label>
