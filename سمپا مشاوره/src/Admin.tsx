@@ -21,6 +21,7 @@ import { Library } from "./Exams";
 import { Student, Coach } from "./types";
 import {
   AdminData,
+  AdminStudent,
   Order,
   Tier,
   tiers,
@@ -29,6 +30,11 @@ import {
   orderState,
   normalize,
 } from "./adminData";
+import {
+  deriveLifecycle,
+  lifecycleLabels,
+  type LifecycleStatus,
+} from "../studentLifecycle";
 import "./admin.css";
 const tabs = [
   "نمای کلی",
@@ -46,6 +52,14 @@ const icons = [
 ];
 const names = Object.keys(tiers) as Tier[];
 const money = (n: number) => fa(n) + " تومان";
+
+type LifecycleRow = {
+  student: string;
+  name: string;
+  profile?: AdminStudent;
+  registeredAt?: string;
+  lifecycle: ReturnType<typeof deriveLifecycle<Order>>;
+};
 
 type Action =
   | { kind: "student" | "grant"; s: Student }
@@ -176,44 +190,66 @@ function Console({
     [action, edit] = useState<Action>(),
     [tier, plan] = useState<Tier>("base"),
     [limit, more] = useState(20);
-  const coach = new Map(coaches.map((c) => [c.uid, c])),
-    student = new Map(cases.map((s) => [s.student, s]));
+  const coach = new Map(coaches.map((c) => [c.uid, c]));
   const who = (id: string) => coach.get(id)?.name || "بدون مشاور";
   const count = (c: Coach) => cases.filter((s) => s.coach === c.uid).length;
-  const state = (s: Student) =>
-    s.closed
-      ? "بایگانی"
-      : !s.coach
-        ? "بدون مشاور"
-        : coach.get(s.coach)?.active
-          ? "تخصیص‌یافته"
-          : "نیازمند پیگیری";
-  const intake = cases.filter((s) => !s.closed && state(s) !== "تخصیص‌یافته");
   const free = (c: Coach) =>
     c.active ? Math.max(0, c.capacity - count(c)) : 0;
   const enabled = coaches.filter((c) => c.active);
+  const activeCoachIds = new Set(enabled.map((c) => c.uid));
+  const now = Date.now();
+  const ordersByStudent = new Map<string, Order[]>();
+  for (const order of orders) {
+    const group = ordersByStudent.get(order.student);
+    if (group) group.push(order);
+    else ordersByStudent.set(order.student, [order]);
+  }
+  const caseIds = new Set(cases.map((s) => s.student));
+  const accountRows = (data.registeredAccounts || []).filter((account) => !caseIds.has(account.student));
+  const lifecycleRows: LifecycleRow[] = [
+    ...cases.map((profile) => ({
+      student: profile.student,
+      name: profile.name,
+      profile,
+      lifecycle: deriveLifecycle(
+        profile, !!profile.accountBlocked, ordersByStudent.get(profile.student) || [],
+        activeCoachIds, now,
+      ),
+    })),
+    ...accountRows.map((account) => ({
+      student: account.student,
+      name: account.name,
+      registeredAt: account.registeredAt,
+      lifecycle: deriveLifecycle(
+        undefined, account.blocked, ordersByStudent.get(account.student) || [],
+        activeCoachIds, now,
+      ),
+    })),
+  ];
+  const student = new Map(lifecycleRows.map((row) => [row.student, row]));
+  const followUp = new Set<LifecycleStatus>([
+    "review", "paid-profile-pending", "subscribed-awaiting-counselor",
+    "profile-awaiting-counselor", "profile-incomplete",
+  ]);
+  const intake = lifecycleRows.filter((row) => followUp.has(row.lifecycle.status));
   const price = offers.find((p) => p.tier === tier);
   const matches = (...parts: string[]) =>
     normalize(parts.join(" ")).includes(normalize(q));
-  const lastExpiry = new Map<string, number>();
-  for (const o of orders)
-    if (o.paid && o.until)
-      lastExpiry.set(
-        o.student,
-        Math.max(Date.parse(o.until), lastExpiry.get(o.student) || 0),
-      );
   const renew = new Set(
-    [...lastExpiry.entries()]
-      .filter(([, at]) => at > Date.now() && at <= Date.now() + 7 * 86400000)
-      .map(([id]) => id),
+    lifecycleRows
+      .filter((row) => {
+        const at = row.lifecycle.billing.lastExpiry;
+        return at !== null && at > now && at <= now + 7 * 86400000;
+      })
+      .map((row) => row.student),
   );
-  const roster = cases.filter(
-    (s) =>
-      matches(s.name, s.grade, who(s.coach), s.student) &&
+  const roster = lifecycleRows.filter(
+    (row) =>
+      matches(row.name, row.profile?.grade || "", who(row.profile?.coach || ""), row.student) &&
       (!filter ||
-        state(s) === filter ||
-        s.coach === filter ||
-        (filter === "نزدیک تمدید" && renew.has(s.student))),
+        lifecycleLabels[row.lifecycle.status] === filter ||
+        row.profile?.coach === filter ||
+        (filter === "نزدیک تمدید" && renew.has(row.student))),
   );
   const staff = coaches.filter(
     (c) =>
@@ -230,16 +266,6 @@ function Console({
     1,
     ...names.map((t) => totals(orders.filter((o) => o.tier === t)).income),
   );
-  const subscription = (s: Student) =>
-    orders
-      .filter(
-        (o) =>
-          o.student === s.student &&
-          o.paid &&
-          o.until &&
-          Date.parse(o.until) > Date.now(),
-      )
-      .sort((a, b) => names.indexOf(b.tier) - names.indexOf(a.tier))[0];
   const nav = (i: number, f = "", push = true) => {
     if (push && i !== tab)
       history.pushState({ ...history.state, section: i }, "");
@@ -270,39 +296,50 @@ function Console({
     await reload();
     notify("تغییر ثبت شد.");
   }
-  function people(rows: Student[]) {
-    return rows.map((s) => {
-      const active = subscription(s);
-      return (
-        <button
-          className="record"
-          key={s.student}
-          onClick={() => edit({ kind: "student", s })}
-        >
+  function people(rows: LifecycleRow[]) {
+    return rows.map((row) => {
+      const profile = row.profile;
+      const { billing, status } = row.lifecycle;
+      const current = billing.current;
+      const billingLabel = current
+        ? tiers[current.tier] + " تا " + date(current.until!) +
+          (billing.status === "active-grant" ? " · رایگان" : "")
+        : billing.status === "pending" ? "پرداخت تأیید نشده"
+          : billing.status === "expired" ? "اعتبار پایان یافته"
+            : billing.status === "review" ? "اعتبار نیازمند بررسی"
+              : "بدون اشتراک فعال";
+      const content = (
+        <>
           <span className="person">
-            <i>{s.name.slice(0, 1)}</i>
+            <i>{row.name.slice(0, 1)}</i>
             <span>
-              <b>{s.name}</b>
-              <small>{s.grade}</small>
+              <b>{row.name}</b>
+              <small>{profile ? profile.grade || "پایه ثبت نشده" : "حساب بدون پرونده"}</small>
+              {!profile && row.registeredAt && <small>ثبت‌نام {date(row.registeredAt)}</small>}
             </span>
           </span>
           <span>
-            {s.coach
-              ? who(s.coach)
-              : s.preferred
-                ? "درخواست " + who(s.preferred)
-                : "انتخاب مجموعه"}
+            {!profile ? "هنوز پرونده‌ای ثبت نشده"
+              : profile.coach ? who(profile.coach)
+                : profile.preferred ? "درخواست " + who(profile.preferred)
+                  : "بدون مشاور"}
           </span>
-          <span>
-            {active
-              ? tiers[active.tier] + " تا " + date(active.until!)
-              : "بدون اشتراک فعال"}
+          <span>{billingLabel}</span>
+          <span className={"chip " + (status === "active" ? "ok" : status === "registered" || status === "archived" ? "" : "warn")}>
+            {lifecycleLabels[status]}
           </span>
-          <span
-            className={"chip " + (state(s) === "تخصیص‌یافته" ? "ok" : "warn")}
-          >
-            {state(s)}
-          </span>
+        </>
+      );
+      // Account-only rows have no case and must not expose assignment/grant actions.
+      if (!profile) return (
+        <div className="record is-account-only" key={row.student}>
+          {content}
+          <span aria-hidden="true" />
+        </div>
+      );
+      return (
+        <button className="record" key={row.student} onClick={() => edit({ kind: "student", s: profile })}>
+          {content}
           <ArrowLeftIcon />
         </button>
       );
@@ -310,19 +347,13 @@ function Console({
   }
   const filters =
     tab === 1
-      ? [
-          "بدون مشاور",
-          "تخصیص‌یافته",
-          "نیازمند پیگیری",
-          "نزدیک تمدید",
-          "بایگانی",
-        ]
+      ? [...Object.values(lifecycleLabels), "نزدیک تمدید"]
       : tab === 2
         ? ["فعال", "غیرفعال", "دارای ظرفیت"]
         : [];
   const n = tab === 1 ? roster.length : staff.length;
   const metrics = [
-    ["دانش‌آموز", cases.length],
+    ["حساب و پرونده", lifecycleRows.length],
     ["مشاور فعال", enabled.length],
     ["نیازمند پیگیری", intake.length],
     ["سهم تسویه‌نشده", sum.due],
@@ -514,7 +545,7 @@ function Console({
               </div>
               <section className="panel">
                 <div className="row split">
-                  <h2>پرونده‌های نیازمند پیگیری</h2>
+                  <h2>حساب‌ها و پرونده‌های نیازمند پیگیری</h2>
                   <button className="ghost" onClick={() => nav(1)}>
                     همهٔ دانش‌آموزان <ArrowLeftIcon />
                   </button>
@@ -522,7 +553,7 @@ function Console({
                 {intake.length ? (
                   people(intake.slice(0, 5))
                 ) : (
-                  <p>همهٔ دانش‌آموزان مشاور فعال دارند.</p>
+                  <p>مورد نیازمند پیگیری در این گروه‌بندی دیده نشد.</p>
                 )}
               </section>
               <div className="panel">
@@ -563,6 +594,22 @@ function Console({
                     </button>
                   )}
                 </div>
+                {tab === 1 && data.registeredAccounts === undefined && (
+                  <p role="status">فهرست حساب‌های بدون پرونده از نسخهٔ فعلی سرویس دریافت نشده است.</p>
+                )}
+                {tab === 1 && data.registeredAccounts !== undefined && (
+                  <div className="adminLifecycleCounts row" aria-label="گروه‌های حساب و پرونده">
+                    <button className="ghost" onClick={() => { setFilter(lifecycleLabels.registered); more(20); }}>
+                      بدون پرونده/اشتراک • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "registered").length)}
+                    </button>
+                    <button className="ghost" onClick={() => { setFilter(lifecycleLabels["subscribed-awaiting-counselor"]); more(20); }}>
+                      اشتراک فعال، منتظر مشاور • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "subscribed-awaiting-counselor").length)}
+                    </button>
+                    <button className="ghost" onClick={() => { setFilter(lifecycleLabels.active); more(20); }}>
+                      اشتراک فعال و تخصیص‌یافته • {fa(lifecycleRows.filter((row) => row.lifecycle.status === "active").length)}
+                    </button>
+                  </div>
+                )}
                 <div className="filters">
                   <input
                     type="search"
