@@ -41,6 +41,7 @@ export function createPurchaseStageClient(transport:StageTransport) {
   return {
     read:()=>send("GET","/state"),
     checkout:(input:DisplayedQuoteAcceptance)=>send("POST","/checkout",input),
+    requestPayment:(orderId:string)=>send("POST","/payment/request",{orderId}),
     completeProfile:(orderId:string)=>send("POST","/profile/complete",{orderId}),
     requestRefund:(orderId:string)=>send("POST","/refund/request",{orderId}),
     selectCoach:(orderId:string,coachId:string)=>send("POST","/coach/select",{orderId,coachId}),

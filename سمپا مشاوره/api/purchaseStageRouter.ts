@@ -25,6 +25,9 @@ const readableErrors:Record<string,string>={
   ASSIGNMENT_CONFLICT:"تغییر مشاور به پیگیری جداگانه نیاز دارد.",
   ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی طبق سیاست مصوب است.",
   REFUND_CONFLICT:"وضعیت درخواست استرداد نیازمند بررسی است.",
+  ORDER_NOT_AWAITING_PAYMENT:"این سفارش در انتظار پرداخت نیست.",
+  ZIBAL_FIXTURE_REVIEW_REQUIRED:"درخواست درگاه در انتظار بررسی است؛ پرداختی تأیید نشده است.",
+  ZIBAL_FIXTURE_MAPPING_CONFLICT:"وضعیت درخواست تغییر کرده؛ دوباره بررسی کن.",
 };
 function errorResponse(res:Response,error:unknown) {
   if(error instanceof z.ZodError) return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات فرم را دوباره بررسی کن."});
@@ -39,23 +42,33 @@ function errorResponse(res:Response,error:unknown) {
  * body fields. No live app mounts this router; payment reconciliation is
  * intentionally absent from the student transport.
  */
-export function createPurchaseStageRouter(service:StageService,resolveStudent:(req:Request)=>Promise<Scope|undefined>) {
+export function createPurchaseStageRouter(
+  service:StageService,
+  resolveStudent:(req:Request)=>Promise<Scope|undefined>,
+  requestPayment?:(scope:Scope,orderId:string)=>Promise<void>,
+) {
   if(process.env.NODE_ENV!=="test")throw Error("SYNTHETIC_PURCHASE_STAGE_ONLY");
   const router=Router();
   type StudentClient=ReturnType<StageService["student"]>;
-  function handle(run:(student:StudentClient,req:Request)=>Promise<unknown>){
+  function handle(run:(student:StudentClient,req:Request,scope:Scope)=>Promise<unknown>){
     return async(req:Request,res:Response)=>{
       res.setHeader("Cache-Control","no-store");
       if(process.env.NODE_ENV!=="test")return res.sendStatus(404);
       try {
         const scope=await resolveStudent(req);
         if(!scope || scope.role!=="student")return res.status(401).json({code:"STUDENT_CONTEXT_REQUIRED",message:"ابتدا وارد حساب دانش‌آموز شو."});
-        return res.json(await run(service.student(scope),req));
+        return res.json(await run(service.student(scope),req,scope));
       }catch(error){return errorResponse(res,error);}
     };
   }
   router.get("/state",handle(student=>student.read()));
   router.post("/checkout",handle((student,req)=>student.begin(start.parse(req.body))));
+  // Optional isolated provider request step; only the order identifier may
+  // come from the form. Reconciliation stays server-only and is not mounted.
+  if(requestPayment)router.post("/payment/request",handle(async(student,req,scope)=>{
+    await requestPayment(scope,profile.parse(req.body).orderId);
+    return student.read();
+  }));
   router.post("/profile/complete",handle((student,req)=>student.completeProfile(profile.parse(req.body).orderId)));
   router.post("/refund/request",handle((student,req)=>student.requestRefund(profile.parse(req.body).orderId)));
   router.post("/coach/select",handle((student,req)=>{const input=assignment.parse(req.body);return student.selectCoach(input.orderId,input.coachId);}));
