@@ -49,6 +49,24 @@ class _NativeRolePreviewState extends State<NativeRolePreview>{
  ]),padding:14):SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
   for(var i=0;i<tabs.length;i++) Padding(padding:const EdgeInsetsDirectional.only(end:5),child:navItem(i))
  ]));
+ String mobileLabel(int i)=>!admin&&i==1?"پرونده":tabs[i];
+ void moreTabs()=>showModalBottomSheet<void>(context:context,backgroundColor:c.card,showDragHandle:true,
+   builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.all(14),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    for(var i=4;i<tabs.length;i++)ListTile(leading:icon(icons[i]),title:text(tabs[i]),onTap:(){Navigator.pop(ctx);setState(()=>selected=i);})
+   ]))));
+ Widget mobileNav()=>SafeArea(top:false,child:Container(
+  decoration:BoxDecoration(color:c.card,border:Border(top:BorderSide(color:c.line))),
+  padding:const EdgeInsets.fromLTRB(6,5,6,6),child:Row(children:[
+   for(var i=0;i<4;i++)Expanded(child:Material(color:selected==i?c.soft:Colors.transparent,
+    borderRadius:BorderRadius.circular(12),child:InkWell(onTap:()=>setState(()=>selected=i),
+     child:Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      icon(icons[i],color:selected==i?c.accent:c.muted,size:21),text(mobileLabel(i),size:10,color:selected==i?c.accent:c.muted),
+     ]))))),
+   Expanded(child:Material(color:selected>=4?c.soft:Colors.transparent,borderRadius:BorderRadius.circular(12),
+    child:InkWell(onTap:moreTabs,child:Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      icon("more",color:selected>=4?c.accent:c.muted,size:21),text("بیشتر",size:10,color:selected>=4?c.accent:c.muted),
+    ]))))),
+  ])));
  Widget hero(bool narrow)=>ClipRRect(borderRadius:BorderRadius.circular(26),child:Container(
   decoration:const BoxDecoration(gradient:RadialGradient(center:Alignment(-.75,1.3),radius:1.65,
    colors:[Color(0xff87429b),Color(0xff482457),Color(0xff2c173c)],stops:[0,.4,.82])),
@@ -98,26 +116,26 @@ class _NativeRolePreviewState extends State<NativeRolePreview>{
   return empty(icons[selected],tabs[selected],'این بخش فقط ساختار پنل را نمایش می‌دهد؛ دسترسی و عملیات واقعی غیرفعال است.');
  }
  @override
- Widget build(BuildContext context)=>Scaffold(backgroundColor:c.bg,body:SafeArea(child:LayoutBuilder(builder:(context,box){
+ Widget build(BuildContext context)=>LayoutBuilder(builder:(context,box){
   final wide=box.maxWidth>=760,narrow=box.maxWidth<480;
-  return Column(children:[
+  return Scaffold(backgroundColor:c.bg,body:SafeArea(bottom:false,child:Column(children:[
    Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),child:Row(children:[
     SvgPicture.asset('assets/brand.svg',width:80,height:48,colorFilter:c.dark?const ColorFilter.mode(SampaColors.white,BlendMode.srcIn):null,excludeFromSemantics:true),
     const Spacer(),TextButton(onPressed:()=>Navigator.pop(context),child:text('بازگشت به پنل',weight:FontWeight.w700)),
    ])),
-   Padding(padding:const EdgeInsets.fromLTRB(12,0,12,8),child:Row(children:[
+   Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:430),child:Padding(padding:const EdgeInsets.fromLTRB(12,0,12,8),child:Row(children:[
     Expanded(child:tag('مشاور نمونه',active:!admin,onTap:()=>setState((){admin=false;selected=0;filter=0;}))),
     const SizedBox(width:8),Expanded(child:tag('مدیریت نمونه',active:admin,onTap:()=>setState((){admin=true;selected=0;filter=0;}))),
-   ])),
+   ])))),
    Expanded(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1350),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
     if(wide)Padding(padding:const EdgeInsets.all(14),child:SizedBox(width:220,child:SingleChildScrollView(child:nav(true)))),
     Expanded(child:ListView(padding:EdgeInsets.all(wide?18:12),children:[
      Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:c.soft,borderRadius:BorderRadius.circular(12)),
       child:text(admin?'نمایش نمونه پس از عامل دوم • نه دسترسی مدیریت واقعی':'نمونه پنل مشاور • هیچ اطلاعات واقعی دریافت نشده',size:11,color:c.accent)),
      const SizedBox(height:12),hero(narrow),const SizedBox(height:12),
-     if(!wide)...[nav(false),const SizedBox(height:12)],bodyContent(),
+     bodyContent(),
     ])),
    ])))),
-  ]);
- })));
+  ])),bottomNavigationBar:wide?null:mobileNav());
+ });
 }
