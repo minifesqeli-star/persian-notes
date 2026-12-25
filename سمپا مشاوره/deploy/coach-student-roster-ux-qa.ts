@@ -39,7 +39,7 @@ try{
   const cases=scenario==="empty"?[]:rows;
   const errors:string[]=[],unknown:string[]=[],writes:string[]=[];let deskReads=0;let p:any;
   try{
-    await context.addInitScript((dark:boolean)=>{sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",dark?"dark":"light");Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{throw Error("Fixture clipboard unavailable")}},configurable:true});},v.dark);
+    await context.addInitScript({content:`sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",${JSON.stringify(v.dark?"dark":"light")});Object.defineProperty(navigator,"clipboard",{value:{writeText:function(){return Promise.reject(new Error("Fixture clipboard unavailable"));}},configurable:true});`});
     await context.route("**/*",async(route:any)=>{
       const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
       const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
