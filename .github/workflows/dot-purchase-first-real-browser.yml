@@ -1,0 +1,47 @@
+name: Real local purchase-first browser QA
+on:
+  push:
+    branches: [dot/qa-purchase-first-real-browser]
+permissions:
+  contents: read
+jobs:
+  browser-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared packages
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact integrated bundle
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install ephemeral Chromium
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install chromium
+      - name: Actual browser and Express replica-set with injected provider
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-purchase-browser
+        run: node --import tsx deploy/purchase-first-real-browser-qa.ts
+      - name: Upload actual browser stages and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: purchase-first-real-browser
+          path: سمپا مشاوره/build/purchase-first-real-browser-qa/
+          if-no-files-found: warn
