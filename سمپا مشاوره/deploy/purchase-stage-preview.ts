@@ -3,7 +3,7 @@
 // This script never imports the live API/app or touches dist.
 import { build } from "esbuild";
 import express from "express";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, stat, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { once } from "node:events";
 import assert from "node:assert/strict";
@@ -21,7 +21,12 @@ const output=resolve("build/purchase-stage-preview");
 const assets=resolve(output,"assets");
 await mkdir(assets,{recursive:true});
 await build({entryPoints:["preview/purchase-stage-entry.tsx"],bundle:true,format:"esm",platform:"browser",outdir:assets,
-  entryNames:"stage-preview",external:["/*"],loader:{".woff2":"file",".ttf":"file",".png":"file",".svg":"file"},define:{"process.env.NODE_ENV":'"production"'}});
+  entryNames:"stage-preview",external:["/fonts/*"],loader:{".woff2":"file",".ttf":"file",".png":"file",".svg":"file"},define:{"process.env.NODE_ENV":'"production"'}});
+// Only public font URLs are external. Assert the browser module and CSS
+// were actually bundled, rather than silently leaving local module imports.
+assert((await stat(resolve(assets,"stage-preview.css"))).size>1000,"Missing preview stylesheet");
+const js=await readFile(resolve(assets,"stage-preview.js"),"utf8");
+assert(js.length>10000&&!/^import\s.+from\s+["']\.\.\//m.test(js),"Preview bundle contains unresolved local imports");
 await writeFile(resolve(output,"index.html"),'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>پیش‌نمایش مسیر خرید سمپا</title><link rel="stylesheet" href="/preview-assets/stage-preview.css"><div id="root"></div><script type="module" src="/preview-assets/stage-preview.js"></script></html>');
 // Explicitly allow a compile-only run on the cloud computer with no browser.
 if(process.argv.includes("--compile-only")){console.log("Synthetic preview compiled; no browser or DB started.");process.exit(0);}
@@ -93,6 +98,11 @@ try{
      assert.equal(final.capacity.holds[0].endsAt,final.orders[0].activation!.endsAt);
      assert.deepEqual(errors,[]);
      observations.push({device:device.name,width:device.width,completed:true,termConsentRequired:true,periodDays:30,horizontalOverflow:false,errors});
+   }catch(error){
+     const visible=await page.locator("body").innerText().catch(()=>"");
+     observations.push({device:device.name,completed:false,errors,visible:visible.slice(0,800)});
+     await page.screenshot({path:resolve(output,device.name+"-failure.png"),fullPage:true,animations:"disabled"}).catch(()=>{});
+     throw error;
    }finally{await context.close();await new Promise<void>(r=>server.close(()=>r()));}
  }
 }finally{await browser?.close();await dbClient.close();await mongo.stop();
