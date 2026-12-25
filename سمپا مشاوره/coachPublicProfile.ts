@@ -7,6 +7,7 @@ const publicText=(max:number)=>z.string().trim().max(max).refine(value=>{
 export const coachProfileDraft = z.object({
   fields:z.array(z.enum(COACH_FIELDS)).min(1).max(3).refine(v=>new Set(v).size===v.length),
   education:publicText(140).default(""),
+  photoPath:z.string().regex(/^\/coaches\/[a-zA-Z0-9_-]{1,80}\.(?:webp|png|jpg|jpeg)$/).optional(),
   rank:z.number().int().positive().max(9999999).optional(),
   rankContext:publicText(140).default(""),
   followUp:publicText(240).default(""),

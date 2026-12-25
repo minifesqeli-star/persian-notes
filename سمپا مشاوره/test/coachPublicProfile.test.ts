@@ -18,3 +18,12 @@ test("unsupported claims and contact details are not public profile records",()=
   assert.throws(()=>reviewedCoachProfile({...draft,followUp:"private@example.invalid"},true,"2026-12-25T00:00:00Z"));
   assert.equal(readApprovedCoachProfile({...draft,approvedAt:"invalid"}),undefined);
 });
+
+test("only owner-reviewed same-site static portraits can appear on public cards",()=>{
+  const withPhoto={...draft,photoPath:"/coaches/fixture-person.webp"};
+  const approved=reviewedCoachProfile(withPhoto,true,"2026-12-25T00:00:00Z");
+  assert.equal(approved.photoPath,"/coaches/fixture-person.webp");
+  for(const photoPath of ["https://example.invalid/photo.webp","/coaches/../secret.webp","/coaches/photo.webp?token=private","/coaches/photo.svg","//example.invalid/photo.webp"])
+    assert.throws(()=>reviewedCoachProfile({...draft,photoPath},true,"2026-12-25T00:00:00Z"));
+  assert.equal(readPublicCoaches([{uid,name:"مشاور نمونه",publicProfileDraft:withPhoto}])[0].profile,undefined);
+});

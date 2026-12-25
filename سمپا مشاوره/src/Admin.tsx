@@ -909,7 +909,7 @@ function Console({
                 <small>{action.c.publicProfile?"پروفایل بازبینی‌شده در فهرست مشاوران فعال قابل نمایش است.":"جزئیات عمومی هنوز تأیید نشده است."} ثبت پروفایل به معنی تأیید ظرفیت فروش نیست.</small>
                 <Form label="ذخیرهٔ پروفایل عمومی" save={v=>save("coach-public-profile",{
                   uid:action.c!.uid,action:v.action,confirmed:!!v.confirmed,
-                  draft:{fields:COACH_FIELDS.filter((_,i)=>!!v["field"+i]),education:v.education,rank:v.rank?+v.rank:undefined,rankContext:v.rankContext,followUp:v.followUp},
+                  draft:{fields:COACH_FIELDS.filter((_,i)=>!!v["field"+i]),education:v.education,rank:v.rank?+v.rank:undefined,rankContext:v.rankContext,followUp:v.followUp,photoPath:v.photoPath||undefined},
                 })}>
                   <fieldset>
                     <legend>رشته‌های دارای تخصص</legend>
@@ -921,6 +921,8 @@ function Console({
                   <Field name="rank" label="رتبه (اختیاری و فقط مستند)" type="number" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rank??""}/>
                   <Field name="rankContext" label="سال، رشته یا دامنهٔ رتبه" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rankContext}/>
                   <Field name="followUp" label="سبک پیگیری و مشاوره" optional max={240} value={(action.c.publicProfileDraft??action.c.publicProfile)?.followUp}/>
+                  <Field name="photoPath" label="مسیر عکس تأییدشده (اختیاری)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.photoPath}/>
+                  <small>فقط عکس دارای رضایت انتشار و مسیر محلی مانند /coaches/approved-photo.webp؛ از لینک بیرونی استفاده نکن.</small>
                   <label>نوع ذخیره<select name="action"><option value="draft">پیش‌نویس خصوصی مدیریت</option><option value="publish">انتشار اطلاعات بازبینی‌شده</option></select></label>
                   <label className="row"><input type="checkbox" name="confirmed"/>من مدارک و رضایت انتشار این اطلاعات عمومی را بررسی کرده‌ام.</label>
                 </Form>

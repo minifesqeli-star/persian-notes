@@ -147,3 +147,9 @@ body.reading {
   .reading h2 { break-after: avoid; }
   .reading a { color: black; text-decoration: underline; }
 }
+
+.reading .reading-support { display:grid; gap:6px; background:var(--card); border:1px solid var(--line); border-inline-start:4px solid var(--accent); border-radius:16px; padding:clamp(14px,3vw,20px); margin-block:18px 22px; }
+.reading .reading-support h2 { margin:0; }
+.reading .reading-support p { margin:0; font-size:.96rem; }
+.reading .reading-support-contact a { display:inline-flex; min-height:44px; align-items:center; max-width:100%; padding:8px 14px; background:var(--soft); color:var(--accent); border-radius:10px; font-weight:700; overflow-wrap:anywhere; }
+.reading h1,.reading h2 { word-spacing:.075em; }
