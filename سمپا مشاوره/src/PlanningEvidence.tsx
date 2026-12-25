@@ -1,3 +1,4 @@
+import "./plannerEvidenceInteriors.css";
 import { overview } from "../coaching";
 import { LoadChart, ExamAction } from "./CoachTools";
 import type { Student } from "./types";
@@ -102,7 +103,7 @@ export function PlanningEvidence({
   const unfinished=tasks.filter(({r})=>validPriorReport(r)&&!r.done);
   const missing=tasks.filter(({r})=>!validPriorReport(r));
   return (
-    <section className="planningEvidence planningEvidenceRefined" aria-label="عملکرد دانش‌آموز">
+    <section className="planningEvidence planningEvidenceRefined ptei ptei-evidence" aria-label="عملکرد دانش‌آموز">
       <div className="row split"><h3>عملکرد دانش‌آموز</h3><button onClick={close}>بستن</button></div>
       <LoadChart p={p} day={index} target={profile.dailyMinutes || 0} select={select}/>
       <div className="planningEvidenceTarget"><span>افزودن هدف به</span><strong>{day.caption}</strong></div>
@@ -114,6 +115,7 @@ export function PlanningEvidence({
             <div><strong>{fa(evidence.unfinished)}</strong><small>ناتمامِ گزارش‌شده</small></div>
             <div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div>
           </div>
+          <div className="ptei-stacked" aria-hidden="true">{[evidence.done,evidence.unfinished,evidence.unreported].map((n,i)=><i key={i} data-series={i} style={{width:100*n/Math.max(1,evidence.total)+"%"}}/>)}</div>
           <div className="planningPriorMeasure">
             <span>زمان ثبت‌شده</span><b>{evidence.reported?fa(evidence.recordedMinutes)+" دقیقه":"نامشخص"}</b>
             <span>پوشش گزارش</span><b>{fa(evidence.reported)} از {fa(evidence.total)} فعالیت</b>
@@ -143,6 +145,7 @@ export function PlanningEvidence({
           return <details className="planningPriorFold planningExamFold" key={r._id}>
             <summary><span>{r.title}</span><b>{fa(r.percent)}٪</b></summary>
             <div className="planningExamCounts"><span>{fa(r.correct)} درست</span><span>{fa(r.wrong)} غلط</span><span>{fa(r.blank)} نزده</span></div>
+            {exam.status==="ready"&&<div className="ptei-stacked" aria-hidden="true">{[r.correct,r.wrong,r.blank].map((n,i)=><i key={i} data-series={i} style={{width:100*n/Math.max(1,r.correct+r.wrong+r.blank)+"%"}}/>)}</div>}
             {exam.status==="unavailable"?<p className="planningEvidenceHint">شواهد سؤال‌به‌سؤال کامل یا سازگار نیست.</p>:exam.topics.filter(t=>t.wrong+t.blank>0).map(t=>{
               const topic=t.subject+" · "+t.topic;
               return t.sampleSmall?<p className="planningEvidenceHint" key={topic}>{topic} · {fa(t.total)} سؤال · نمونه محدود</p>:

@@ -1,3 +1,4 @@
+import "./plannerEvidenceInteriors.css";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
 import { Plan, Cell, parseDate, serial, catchUp, sessions } from "../plan";
@@ -59,11 +60,13 @@ export function Bank({
       )
       .catch((e) => fail(e.message));
   }, []);
+  const visible = books.filter(b=>(b.title+b.body+(b.source||"")).includes(q)).sort((a,b)=>Number(booksForStudent.some(t=>t.includes(b.source||"__")))-Number(booksForStudent.some(t=>t.includes(a.source||"__"))));
   return (
-    <details open={expanded} className="panel">
+    <details open={expanded} className="panel ptei ptei-bank">
       <summary>
         {apply ? "درج از بانک مباحث" : "چیدن مباحث تا تاریخ آزمون"}
       </summary>
+      <div className="ptei-sectionHeader"><h4>مباحث و منابع</h4><small>{fa(visible.length)} منبع</small></div>
       <input
         type="search"
         aria-label="جست‌وجوی بانک"
@@ -72,13 +75,8 @@ export function Bank({
         onChange={(e) => search(e.target.value)}
       />
       {error && <p role="alert">{error}</p>}
-      {books
-        .filter((b) => (b.title + b.body + (b.source || "")).includes(q))
-        .sort(
-          (a, b) =>
-            Number(booksForStudent.some((t) => t.includes(b.source || "__"))) -
-            Number(booksForStudent.some((t) => t.includes(a.source || "__"))),
-        )
+      {!visible.length&&<p role="status">مبحثی مطابق جست‌وجو پیدا نشد.</p>}
+      {visible
         .map((b) => {
           const subject = b.title.split("|")[0].trim(),
             topics = b.body
@@ -96,10 +94,11 @@ export function Bank({
             duration: b.duration ? Number(b.duration) : undefined,
           };
           return (
-            <details key={b._id}>
+            <details className="ptei-book" key={b._id}>
               <summary>
-                {b.title} {b.date} {info.source}
+                <span><b>{chapter||subject}</b><small>{[subject,grade,info.source,b.date].filter(Boolean).join(" · ")}</small></span><small>{fa(topics.length)} مبحث</small>
               </summary>
+              <div className="ptei-bankMeta">{[b.pages&&"صفحه: "+b.pages,b.difficulty&&"سطح: "+b.difficulty,b.duration&&"زمان پیشنهادی: "+b.duration+" دقیقه"].filter(Boolean).map(t=><small key={t}>{t}</small>)}</div>
               {b.prerequisite && <small>پیش‌نیاز · {b.prerequisite}</small>}
               <Form
                 label={apply ? "درج در انتخاب فعلی" : "افزودن به پیش‌نویس"}
@@ -135,7 +134,7 @@ export function Bank({
                 )}
                 {topics.map((topic, i) => (
                   <label
-                    className="row"
+                    className="ptei-choice"
                     key={i}
                     draggable
                     onDragStart={(e) =>
@@ -151,7 +150,7 @@ export function Bank({
                       value={topic}
                       disabled={topic.length > 500}
                     />
-                    {topic}
+                    <span><b>{topic}</b>
                     <small>
                       {fa(
                         rows.filter(
@@ -162,7 +161,7 @@ export function Bank({
                         ).length,
                       )}{" "}
                       بار انجام شده
-                    </small>
+                    </small></span>
                   </label>
                 ))}
                 <label>
