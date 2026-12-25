@@ -13,7 +13,8 @@
     "test:integration": "node deploy/run-tests.mjs integration",
     "qa": "npm run build && npm run test:asset-budget && npm run test",
     "test:bundle": "node deploy/verify-bundle.mjs",
-    "test:asset-budget": "node deploy/asset-budget.mjs"
+    "test:asset-budget": "node deploy/asset-budget.mjs",
+    "marketing:link": "node --import tsx deploy/marketing-link.ts"
   },
   "dependencies": {
     "html-to-image": "1.11.13",
