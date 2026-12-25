@@ -170,18 +170,20 @@ billing.get(
     });
   }),
 );
+// New quotes and orders always cover the full selected term. Keep accepting
+// omitted or literal 1 from older single-payment clients; never accept a
+// fractional period. Historical order readers and callbacks use saved values.
+function requireFullPayment(value: unknown) {
+  if (value !== undefined && value !== 1)
+    throw new ApiError(400, "هزینهٔ طرح فقط به‌صورت کامل و یکجا پرداخت می‌شود.");
+}
 async function priceOffer(body: any, student: string) {
+  requireFullPayment(body?.installments);
   const offer = await db("offers").findOne({
     tier: tier.parse(body.tier),
     enabled: true,
   });
   if (!offer) throw new ApiError(400, "طرح فعال نیست.");
-  const installments = z
-    .union([z.literal(1), z.literal(2), z.literal(3)])
-    .default(1)
-    .parse(body.installments);
-  if (offer.days % installments !== 0 || offer.amount < installments)
-    throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
   const discount = body.code
     ? await db("coupons").findOne({
         code: code.parse(body.code),
@@ -195,33 +197,29 @@ async function priceOffer(body: any, student: string) {
     days: Number(offer.days),
   });
   const intro =
-    installments === 1 &&
     firstPrice !== null &&
     !(await db("orders").findOne({ student, paid: true }));
   const base = intro ? firstPrice! : offer.amount;
   return {
     offer,
-    installments,
     discount,
     intro: !!intro,
     base,
-    amount: Math.ceil(
-      (base * (100 - (discount?.percent || 0))) / (100 * installments),
-    ),
+    amount: Math.ceil((base * (100 - (discount?.percent || 0))) / 100),
   };
 }
 billing.post(
   "/quote",
   handle(async (req: Req, res) => {
-    const { offer, installments, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     res.json({
       tier: offer.tier,
       list: offer.amount,
       firstMonth: intro,
       base,
-      days: offer.days / installments,
-      installments,
+      days: offer.days,
+      installments: 1,
       discount: discount?.percent || 0,
       amount,
     });
@@ -230,6 +228,7 @@ billing.post(
 billing.post(
   "/order",
   handle(async (req: Req, res) => {
+    requireFullPayment(req.body?.installments);
     const useZibal = zibalEnabled();
     if (!gateway() && !direct() && !useZibal) throw new ApiError(503, "درگاه فعال نیست.");
     if (
@@ -239,7 +238,7 @@ billing.post(
       throw new ApiError(400, "پذیرش شرایط خرید لازم است.");
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
-    const { offer, installments, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
     if (await level(student))
@@ -253,7 +252,7 @@ billing.post(
     if (!owner) throw new ApiError(409, "مشاور غیرفعال است.");
     const share = owner.commission ?? offer.share,
       plan = offer.tier,
-      days = offer.days / installments;
+      days = offer.days;
     const number = randomUUID();
     try {
       await db("orders").insertOne({
@@ -274,7 +273,7 @@ billing.post(
           share,
           discount: discount?.percent || 0,
         },
-        installments,
+        installments: 1,
         coupon: discount?.code,
         days,
         amount,
@@ -292,7 +291,7 @@ billing.post(
           existing &&
           existing.tier === plan &&
           existing.amount === amount &&
-          existing.installments === installments &&
+          existing.installments === 1 &&
           existing.coach === coach &&
           existing.days === days &&
           existing.checkoutUrl

@@ -188,6 +188,8 @@ test("registration, counselor assignment and isolation", async (t) => {
     .expect(200);
   assert.equal(intro.body.amount, 2690000);
   assert.equal(intro.body.firstMonth, true);
+  assert.equal(intro.body.days, 30);
+  assert.equal(intro.body.installments, 1);
   const input = {
     tier: "all",
     installments: 1,
@@ -231,37 +233,67 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal(renewal.body.firstMonth, false);
   await orders.deleteOne({ introStudent: student.id });
   await offers.updateOne({ tier: "all" }, { $set: { amount: 100, days: 30 } });
+  const beforeRejected = await orders.countDocuments();
+  for (const installments of [2, 3, 0, null, "1"]) {
+    await student
+      .post("billing/quote", { tier: "all", code: "sale", installments })
+      .expect(400);
+    await student
+      .post("billing/order", {
+        tier: "all", code: "sale", installments,
+        acceptTerms: true, termsVersion: "2026-12-21-v2", expectedAmount: 40,
+      })
+      .expect(400);
+  }
+  assert.equal(await orders.countDocuments(), beforeRejected);
   const quoted = await student
-    .post("billing/quote", { tier: "all", code: "sale", installments: 2 })
+    .post("billing/quote", { tier: "all", code: "sale" })
     .expect(200);
-  assert.equal(quoted.body.amount, 40);
+  assert.equal(quoted.body.amount, 80);
+  assert.equal(quoted.body.days, 30);
+  assert.equal(quoted.body.installments, 1);
+  const single = await student.post("billing/quote", { tier: "all", code: "sale", installments: 1 }).expect(200);
+  assert.deepEqual(single.body, quoted.body);
   await student
     .post("billing/order", {
-      tier: "all",
-      code: "sale",
-      installments: 2,
-      acceptTerms: true,
-      termsVersion: "2026-12-21-v2",
-      expectedAmount: 39,
+      tier: "all", code: "sale",
+      acceptTerms: true, termsVersion: "2026-12-21-v2", expectedAmount: 40,
     })
     .expect(409);
   const discounted = await student
     .post("billing/order", {
-      tier: "all",
-      code: "sale",
-      installments: 2,
-      acceptTerms: true,
-      termsVersion: "2026-12-21-v2",
-      expectedAmount: 40,
+      tier: "all", code: "sale",
+      acceptTerms: true, termsVersion: "2026-12-21-v2", expectedAmount: 80,
     })
     .expect(200);
-  assert.equal(new URL(discounted.body.url).searchParams.get("amount"), "40");
-  await dbForTest();
-  async function dbForTest() {
-    await mongoose.connection
-      .collection("consult_orders")
-      .deleteOne({ amount: 40, paid: false });
-  }
+  const discountedUrl = new URL(discounted.body.url);
+  assert.equal(discountedUrl.searchParams.get("amount"), "80");
+  const savedDiscounted = await orders.findOne({ number: discountedUrl.searchParams.get("number") });
+  assert.equal(savedDiscounted?.installments, 1);
+  assert.equal(savedDiscounted?.days, 30);
+  assert.equal(savedDiscounted?.amount, 80);
+  // Historical partial-duration orders retain the exact saved amount and term.
+  // This fixture emulates a checkout already initiated before the policy change.
+  const historical = randomUUID(), savedAmount = 40;
+  await orders.insertOne({
+    number: historical, student: other.id, coach: coach.id, tier: "all",
+    amount: savedAmount, days: 15, installments: 2, payout: 16,
+    at: new Date(), paid: false,
+  });
+  const oldRef = "historical-payment-fixture";
+  const oldSignature = signIntro("sha256", process.env.CONSULT_PAYMENT_SECRET)
+    .update("paid." + historical + "." + savedAmount + "." + oldRef).digest("hex");
+  for (let i = 0; i < 2; i++)
+    await api.post("/api/payments/callback").set("x-sampa-signature", oldSignature)
+      .send({ number: historical, amount: savedAmount, ref: oldRef }).expect(200);
+  const oldOrder = await orders.findOne({ number: historical });
+  assert.equal(oldOrder?.paid, true);
+  assert.equal(oldOrder?.amount, 40);
+  assert.equal(oldOrder?.installments, 2);
+  assert.equal(oldOrder?.days, 15);
+  assert.ok(Math.abs(oldOrder!.until.getTime() - oldOrder!.at.getTime() - 15 * 86400000) < 1000);
+  await orders.deleteOne({ number: historical });
+  await orders.deleteOne({ number: discountedUrl.searchParams.get("number"), paid: false });
   const link = new URL(
     (
       await student
