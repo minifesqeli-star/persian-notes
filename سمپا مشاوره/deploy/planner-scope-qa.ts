@@ -85,7 +85,8 @@ try{
     }else await scope.getByRole("button",{name:"یک هفته",exact:true}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     const initialSchedule=drawer.locator(".assistantInput .assistantSchedule");
-    if(scenario==="part"){const initialRow=initialSchedule.locator(".assistantScheduleRow");assert(await initialRow.evaluate((x:HTMLDetailsElement)=>x.open));assert.equal(await initialRow.locator(".assistantDayActivity[data-tone=open]").count(),1);}
+    await drawer.locator(".assistantReadyMetrics").waitFor();await initialSchedule.locator(".assistantScheduleSlots [data-state=suggested]").first().waitFor();assert.equal(draftWrites.length,0);assert.equal(modelCalls,0);
+    if(scenario==="part"){const initialRow=initialSchedule.locator(".assistantScheduleRow");assert(await initialRow.evaluate((x:HTMLDetailsElement)=>x.open));assert.equal(await initialRow.locator(".assistantDayActivity[data-tone=suggested]").count(),1);assert.match(await initialRow.locator(".assistantDayActivity[data-tone=suggested]").innerText(),/مبحث مستند/);}
     if(scenario==="week"||scenario==="ranked"){
       const lockRow=initialSchedule.locator(".assistantScheduleRow[data-day=\"0\"]");
       assert.equal(await lockRow.evaluate((x:HTMLDetailsElement)=>x.open),false);

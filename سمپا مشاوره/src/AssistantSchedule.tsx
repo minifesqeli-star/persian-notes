@@ -74,13 +74,13 @@ function DayCard({p,scope,row,preview,defaultOpen}:{p:Plan;scope:PlannerScope;ro
    </div>
  </details>;
 }
-export function AssistantSchedule({p,scope,fromDay,capacity,preview}:{p:Plan;scope:PlannerScope;fromDay:number;capacity:number;preview?:Plan}){
+export function AssistantSchedule({p,scope,fromDay,capacity,preview,ready=false}:{p:Plan;scope:PlannerScope;fromDay:number;capacity:number;preview?:Plan;ready?:boolean}){
  const rows=scopeSnapshot(p,scope,fromDay,capacity,preview);
  const changed=rows.filter(x=>x.added>0).length;
  const firstSuggested=rows.find(x=>x.added>0)?.day;
- return <section className={"assistantSchedule"+(!preview&&scope.kind==="week"?" assistantScheduleCompact":"")} aria-label={preview?"نمای برنامه پیش‌نویس":"نمای محدوده برنامه"}>
-   <div className="assistantScheduleHead"><strong>{preview?"نمای جایگذاری":"نمای زمان‌بندی"}</strong><small>{preview?fa(changed)+" از "+fa(rows.length)+" روز دارای پیشنهاد":fa(rows.reduce((n,x)=>n+x.open,0))+" خانه خالی"}</small></div>
+ return <section className={"assistantSchedule"+((!preview||ready)&&scope.kind==="week"?" assistantScheduleCompact":"")} aria-label={ready?"نمای پیشنهاد اولیه":preview?"نمای برنامه پیش‌نویس":"نمای محدوده برنامه"}>
+   <div className="assistantScheduleHead"><strong>{ready?"نمای پیشنهاد اولیه":preview?"نمای جایگذاری":"نمای زمان‌بندی"}</strong><small>{preview?fa(changed)+" از "+fa(rows.length)+" روز دارای پیشنهاد":fa(rows.reduce((n,x)=>n+x.open,0))+" خانه خالی"}</small></div>
    <div className="assistantScheduleLegend" aria-label="راهنمای رنگ"><span data-state="open">خالی</span><span data-state="existing">ثبت‌شده</span><span data-state="locked">قفل‌شده</span>{preview&&<span data-state="suggested">پیشنهاد</span>}</div>
-   <div className="assistantScheduleRows">{rows.map(row=><DayCard key={scope.kind+":"+row.day} p={p} scope={scope} row={row} preview={preview} defaultOpen={scope.kind!=="week"||!!preview&&row.day===firstSuggested}/>)}</div>
+   <div className="assistantScheduleRows">{rows.map(row=><DayCard key={scope.kind+":"+row.day} p={p} scope={scope} row={row} preview={preview} defaultOpen={scope.kind!=="week"||!ready&&!!preview&&row.day===firstSuggested}/>)}</div>
  </section>;
 }
