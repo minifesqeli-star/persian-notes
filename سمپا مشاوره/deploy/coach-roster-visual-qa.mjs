@@ -38,7 +38,7 @@ try{
    assert(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)),"Roster overflow on "+name);
    assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/متن قدیمی تکراری/);
    assert.match(await cards.first().innerText(),/رتبه/);
-   assert.match(await cards.last().innerText(),/در انتظار تأیید/);
+   assert.match(await cards.last().innerText(),/مشاور تحصیلی/);
    await page.locator(".sp-coach-avatar img[hidden]").waitFor({state:"attached"});
    await page.locator("#coaches").screenshot({path:resolve(out,name+"-roster.png"),animations:"disabled"});
    await page.goto(origin+"/about.html",{waitUntil:"load"});

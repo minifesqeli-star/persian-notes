@@ -3,7 +3,7 @@ import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
 import { studentDisplay } from "../studentDisplay";
-import { resolveDeskDestination, normalizeAdminSection } from "../deskRoute";
+import { resolveDeskDestination, normalizeAdminSection, selectDeskCase } from "../deskRoute";
 import { serviceDeliveryEvidence } from "../serviceDeliveryEvidence";
 import { Exports } from "./Exports";
 import { reportFor } from "../revisions";
@@ -191,7 +191,7 @@ export default function Desk() {
       <Preloader />
     );
   const coach = !!info.coach,
-    s = info.cases.find((c) => c.student === sid) || info.cases[0];
+    s = selectDeskCase(info.cases,coach,sid);
   if (user.role === "admin" && page === "مدیریت")
     return (
       <div className="wrap desk adminDesk">
@@ -668,7 +668,7 @@ function PlanDelivery({ data }: { data: RecordData }) {
           : "مشاور در حال نوشتن برنامه است"
         : p
           ? "برنامه آمادهٔ دانلود است"
-          : "در انتظار شروع نگارش برنامه";
+          : "هنوز برنامه‌ای منتشر نشده";
   return (
     <section className="panel planDelivery" aria-label="دریافت برنامه">
       <div className="deliveryState" role="status">
@@ -698,7 +698,7 @@ function PlanDelivery({ data }: { data: RecordData }) {
           </div>
         </>
       ) : (
-        <p>بعد از انتشار، فایل‌های برنامه را همین‌جا دانلود کن.</p>
+        <p>وقتی برنامهٔ دوره‌ات منتشر شود، فایل آن را همین‌جا دریافت کن.</p>
       )}
     </section>
   );
@@ -1188,7 +1188,7 @@ function Events(ctx: Context & { exam: boolean }) {
           icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
           hint={
             exam
-              ? "آزمون بده، پاسخ‌ها را بررسی کن یا کارنامه بفرست."
+              ? coach ? "کارنامه‌ها، پاسخ‌نامه و تحلیل دانش‌آموز را بررسی کن." : "کارنامه‌ات را ثبت کن و نتیجه آزمون را بررسی کن."
               : coach
                 ? "گفت‌وگو با " + ctx.s.name
                 : "پیام‌ها و زمان جلساتت با مشاور"

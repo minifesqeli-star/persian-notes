@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {resolveDeskDestination,normalizeAdminSection} from "../deskRoute";
+import {resolveDeskDestination,normalizeAdminSection,selectDeskCase} from "../deskRoute";
 const assigned={student:"fixture-1",coach:"fixture-coach"};
 test("default route and history are role and roster scoped",()=>{
   assert.equal(resolveDeskDestination({role:"admin",coach:false,cases:[]}).page,"مدیریت");
@@ -21,3 +21,12 @@ test("admin can restore an authorized personal pane and malformed page falls bac
 });
 
 test("admin subsection history is bounded",()=>{assert.equal(normalizeAdminSection(4),4);assert.equal(normalizeAdminSection(500),0);assert.equal(normalizeAdminSection("3"),0);});
+
+test("coach defaults to an active assigned case instead of an inactive first record",()=>{
+  const limited={...assigned,serviceState:"limited" as const};
+  const active={student:"fixture-2",coach:assigned.coach,serviceState:"active" as const};
+  assert.equal(selectDeskCase([limited,active],true)?.student,active.student);
+  assert.equal(selectDeskCase([limited,active],true,limited.student)?.student,limited.student);
+  assert.equal(resolveDeskDestination({role:"user",coach:true,cases:[limited,active],requested:{page:"برنامه"}}).sid,active.student);
+  assert.equal(selectDeskCase([limited,active],false)?.student,limited.student);
+});
