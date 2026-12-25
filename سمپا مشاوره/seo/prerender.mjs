@@ -15,6 +15,7 @@ const { home, logo, faqs, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
+import { supportContactBlock } from "./support.mjs";
 const origin = "https://sampastudy.ir",
   brand = "سمپا مشاوره",
   image = origin + "/sampa-consulting.jpg";
@@ -36,6 +37,8 @@ const org = {
   description: "مجموعهٔ سمپا به مالکیت سالار حقی، ارائه‌دهندهٔ سمپا مشاوره",
 };
 const data = pages(posts, paths, plans);
+const about = data.find((page) => page.slug === "about");
+if (about) about.body = supportContactBlock(process.env.CONSULT_PUBLIC_SUPPORT_EMAIL);
 const main = {
   slug: "",
   title: "مشاوره و برنامه‌ریزی کنکور",

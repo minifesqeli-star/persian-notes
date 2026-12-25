@@ -192,6 +192,8 @@ export function CheckoutModal({
               <a href="/terms.html" target="_blank" rel="noopener">شرایط استفاده و پرداخت</a>
               {" · "}
               <a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
+              {" · "}
+              <a href="/about.html#direct-support" target="_blank" rel="noopener">راهنمای پشتیبانی</a>
             </p>
           </div>
         </div>
