@@ -227,3 +227,52 @@
 .planDrawer .assistantReviewFooter>small{font-size:.68rem;color:var(--muted);text-align:center;line-height:1.5;}
 .planDrawer .assistantReviewFooter .assistantReviewActions{margin:0;}
 @media(max-width:360px){.planDrawer .assistantReady{padding:10px;}.planDrawer .assistantReadyMetrics small{font-size:.64rem;}.planDrawer .assistantFocusChips button{padding:5px 6px;font-size:.7rem;}.planDrawer .assistantProposalTools{padding-inline-start:26px;gap:2px;}.planDrawer .assistantInlineEdit{font-size:.72rem;}}
+
+/* Refined alignment: consistent axes in the narrow drawer; comparison is
+ * a semantic before/after list rather than two large equal-height boxes. */
+.planDrawer .assistantCompare{min-width:0;border-block:1px solid var(--line);padding-block:4px 10px;}
+.planDrawer .assistantCompare>summary{display:flex;align-items:center;gap:7px;min-height:44px;list-style:none;color:var(--accent);font-weight:700;font-size:.84rem;cursor:pointer;}
+.planDrawer .assistantCompare>summary::-webkit-details-marker{display:none;}
+.planDrawer .assistantCompare>summary small{font-weight:400;color:var(--muted);font-size:.72rem;line-height:1.55;}
+.planDrawer .assistantCompare>summary svg{width:16px;height:16px;flex:none;margin-inline-start:auto;}
+.planDrawer .assistantCompare[open]>summary svg{transform:rotate(180deg);}
+.planDrawer .assistantCompareRows{display:grid;gap:8px;min-width:0;}
+.planDrawer .assistantCompareRow{display:grid;gap:7px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--card);}
+.planDrawer .assistantCompareRow header{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0;padding-bottom:7px;border-bottom:1px solid var(--line);}
+.planDrawer .assistantCompareRow header svg{width:16px;height:16px;color:var(--accent);}
+.planDrawer .assistantCompareRow header strong{font-size:.78rem;line-height:1.6;overflow-wrap:anywhere;}
+.planDrawer .assistantCompareRow header small{font-size:.69rem;color:var(--muted);white-space:nowrap;}
+.planDrawer .assistantCompareSide{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:8px;min-width:0;}
+.planDrawer .assistantCompareLabel{color:var(--muted);font-size:.69rem;line-height:1.7;padding-block:2px;}
+.planDrawer .assistantCompareSide:last-of-type .assistantCompareLabel{color:var(--accent);font-weight:700;}
+.planDrawer .assistantCompareEmpty{font-size:.75rem;color:var(--muted);line-height:1.7;padding-block:2px;}
+.planDrawer .assistantCompareContent{display:grid;gap:3px;padding-inline-start:8px;border-inline-start:2px solid var(--line);min-width:0;overflow-wrap:anywhere;}
+.planDrawer .assistantCompareSide:last-of-type .assistantCompareContent{border-color:var(--accent);}
+.planDrawer .assistantCompareContent strong{font-size:.83rem;line-height:1.55;}
+.planDrawer .assistantCompareContent p{margin:0;font-size:.76rem;line-height:1.65;color:var(--ink);}
+.planDrawer .assistantCompareContent small,.planDrawer .assistantCompareRow>small{font-size:.68rem;color:var(--muted);line-height:1.6;}
+.planDrawer .assistantCompareMeta{display:flex;align-items:center;gap:3px 9px;flex-wrap:wrap;font-size:.69rem;line-height:1.65;color:var(--muted);min-width:0;}
+.planDrawer .assistantCompareMeta span{display:inline-flex;align-items:center;gap:4px;min-width:0;}
+.planDrawer .assistantCompareMeta svg{width:14px;height:14px;flex:none;color:var(--accent);}
+.planDrawer .assistantTimeRange{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.planDrawer .assistantReviewTotal{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;}
+.planDrawer .assistantReviewTotal span{color:var(--muted);}
+.planDrawer .assistantProposalTopic{font-size:.8rem;line-height:1.65;color:var(--ink);}
+.planDrawer .assistantProposalLocation{display:grid;grid-template-columns:15px minmax(0,1fr);align-items:start;gap:4px;}
+.planDrawer .assistantProposalLocation svg{width:15px;height:15px;color:var(--accent);margin-top:2px;}
+.planDrawer .assistantReadyHead>div,.planDrawer .assistantHeader>div{min-width:0;overflow-wrap:anywhere;}
+.planDrawer .assistantReadyMetrics>div,.planDrawer .assistantEvidenceMetrics>div{align-content:start;grid-template-rows:auto 1fr;gap:4px;padding-inline:3px;}
+.planDrawer .assistantReadyMetrics strong,.planDrawer .assistantEvidenceMetrics strong{font-variant-numeric:tabular-nums;line-height:1.35;}
+.planDrawer .assistantReadyMetrics small,.planDrawer .assistantEvidenceMetrics small{line-height:1.55;overflow-wrap:anywhere;}
+.planDrawer .assistantFocusChips button{justify-content:center;line-height:1.55;white-space:nowrap;}
+.planDrawer .assistantScopeOptions button{grid-template-rows:26px auto;align-content:center;align-items:center;justify-items:center;line-height:1.5;}
+.planDrawer .assistantScopeOptions button svg{flex:none;}
+.planDrawer .assistantScheduleDay{display:grid;grid-template-columns:minmax(0,1fr) 15px;align-items:center;}
+.planDrawer .assistantScheduleCompact .assistantScheduleDay{display:grid;}
+.planDrawer .assistantScheduleCompact .assistantScheduleRows{align-items:start;}
+.planDrawer .assistantScheduleCompact .assistantScheduleRow{align-self:stretch;}
+.planDrawer .assistantScheduleLoad{height:4px;min-width:0;}
+.planDrawer .assistantScheduleSummary{align-content:start;}
+.planDrawer .assistantDayActivityTop>small{line-height:1.7;}
+.planDrawer .assistantDayActivityMeta span{line-height:1.65;}
+@media(max-width:360px){.planDrawer .assistantCompareRow{padding:8px;}.planDrawer .assistantCompareSide{grid-template-columns:30px minmax(0,1fr);gap:6px;}.planDrawer .assistantCompareMeta{gap:4px 7px;}}
