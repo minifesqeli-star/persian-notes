@@ -1147,3 +1147,5 @@ html.av-active #root {
 .av-shell .av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
 .av-shell .av-control input[dir="ltr"] { padding-right: 45px; padding-left: 15px; }
 .av-shell .av-eye { z-index: 2; }
+
+.av-shell .av-pane.av-reset-pane .av-control input.has-eye { padding-left: 54px; padding-right: 45px; }
