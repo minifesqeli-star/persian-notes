@@ -266,3 +266,5 @@ body.reading {
 @media (hover:hover) and (pointer:fine) {
   .reading[data-page="exam-percentage"] .examPercentFields input:not(:focus):not([aria-invalid]):hover { border-color:var(--accent); }
 }
+/* Shared form alert styles set display:block; respect hidden state locally. */
+.reading[data-page="exam-percentage"] .examPercentTool [data-error][hidden] { display:none; }
