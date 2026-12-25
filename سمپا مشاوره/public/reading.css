@@ -241,3 +241,30 @@ body.reading {
     position:absolute; width:1px; min-width:0; max-width:1px; height:1px; padding:0; clip-path:inset(50%);
   }
 }
+
+/* Page 6 calculator: compact grouped numeric fields, keyboard submit and
+   clear error/result states. Direction is LTR for digits, alignment RTL. */
+.reading[data-page="exam-percentage"] .lead { background:transparent; border:0; border-radius:0; padding:0; color:var(--muted); line-height:1.9; margin-block:0 18px; }
+.reading[data-page="exam-percentage"] .examPercentFields { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.reading[data-page="exam-percentage"] .examPercentFields label { font-size:.88rem; font-weight:700; }
+.reading[data-page="exam-percentage"] .examPercentFields input {
+  text-align:right; direction:ltr; cursor:text; font-size:clamp(16px,4.2vw,20px); padding:6px 10px;
+}
+.reading[data-page="exam-percentage"] .examPercentFields input::placeholder { text-align:right; direction:ltr; opacity:1; color:var(--muted); }
+.reading[data-page="exam-percentage"] .examPercentFields input[aria-invalid="true"] { border-color:var(--alert); }
+.reading[data-page="exam-percentage"] .examPercentTool .row { display:flex; flex-wrap:wrap; gap:8px; }
+.reading[data-page="exam-percentage"] .examPercentTool [data-result]:empty { display:none; }
+.reading[data-page="exam-percentage"] .examPercentTool [data-result]:not(:empty) {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  padding:12px; background:var(--soft); margin:0;
+}
+.reading[data-page="exam-percentage"] .examPercentTool [data-result] strong { font-size:1.55rem; color:var(--accent); line-height:1.3; }
+.reading[data-page="exam-percentage"] .examPercentTool [data-result] small { font-size:.87rem; font-weight:500; color:var(--muted); }
+.reading[data-page="exam-percentage"] .examPercentTool [data-error]:not([hidden]) { margin:0; font-size:.9rem; }
+.reading[data-page="exam-percentage"] .examPercentTool button { cursor:pointer; }
+.reading[data-page="exam-percentage"] :is(button,input,a):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+@media (hover:hover) and (pointer:fine) {
+  .reading[data-page="exam-percentage"] .examPercentFields input:not(:focus):not([aria-invalid]):hover { border-color:var(--accent); }
+}
+/* Shared form alert styles set display:block; respect hidden state locally. */
+.reading[data-page="exam-percentage"] .examPercentTool [data-error][hidden] { display:none; }

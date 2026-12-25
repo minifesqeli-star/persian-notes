@@ -71,7 +71,7 @@ async function capture(p,label,width,slug,full=false){
         await theme.press('Enter');
         assert.equal(await p.locator('html').evaluate(e=>e.classList.contains('dark')),v.dark);
         const toc=p.locator('details.reading-contents');
-        if(pages.includes(slug)&&slug!=='guides'){
+        if((pages.includes(slug)&&slug!=='guides')||slug==='exam-percentage'){
           assert.equal(await toc.count(),1,slug+' missing collapsed TOC');
           assert.equal(await toc.evaluate(e=>e.open),false);
           const summary=toc.locator('summary');assert.equal(await summary.evaluate(e=>getComputedStyle(e).cursor),'pointer');
@@ -79,6 +79,13 @@ async function capture(p,label,width,slug,full=false){
           const first=toc.locator('a').first();const href=await first.getAttribute('href');
           await first.click();assert.equal(await p.evaluate(h=>Boolean(document.getElementById(h.slice(1))),href),true);
           await summary.press('Enter');assert.equal(await toc.evaluate(e=>e.open),false);
+        }
+        if(slug==='exam-percentage'){
+          const input=p.locator('#correct-count');assert.equal(await input.getAttribute('placeholder'),'۰');
+          await input.fill('۱۲');await p.locator('#wrong-count').fill('۳');await p.locator('#blank-count').fill('۵');await p.locator('[data-calculate]').click();
+          assert.match(await p.locator('[data-result]').innerText(),/۵۵|55/);
+          await p.locator('button[type=reset]').click();assert.equal(await input.inputValue(),'');
+          const y=await input.evaluate(e=>e.getBoundingClientRect().top+scrollY);report.push({variant:v.label,width,slug,firstInputY:y,calculatorFixture:true});
         }
         if(slug==='guides'){
           const rows=p.locator('.reading-directory li a');
