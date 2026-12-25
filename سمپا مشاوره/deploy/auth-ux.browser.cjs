@@ -149,5 +149,32 @@ const snapshot = async (page,variant,width,stage) => {
       console.log('PASS',variant.label,width,height,requests.join(' '));
       await context.close();
     }
+    // Simulate a failed standalone script. The real React entry point must still
+    // expose both public auth forms and an independently functioning eye control.
+    const fallback=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+    const page=await fallback.newPage();
+    await page.route('**/*',async route=>{
+      const u=new URL(route.request().url()), rel=u.pathname.slice(1)||'index.html';
+      if(u.hostname!=='auth-fixture.test') return route.abort();
+      if(rel==='auth-v2.js') return route.fulfill({contentType:'text/javascript',body:''});
+      if(rel==='api/auth/features') return route.fulfill({json:{emailVerification:true,phoneVerification:false}});
+      if(rel.startsWith('api/')) return route.fulfill({status:503,json:{error:'fixture only'}});
+      const f=path.resolve(root,'dist',rel);
+      if(!f.startsWith(path.resolve(root,'dist')+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()) return route.fulfill({status:404});
+      return route.fulfill({path:f});
+    });
+    await page.goto('https://auth-fixture.test/#/login');
+    await page.locator('#auth-email').waitFor();
+    await page.locator('#auth-password').fill('fixture1234');
+    await page.locator('.auth-eye').first().click();
+    assert.equal(await page.locator('#auth-password').getAttribute('type'),'text');
+    assert.equal(await page.locator('.auth-eye').first().getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.auth-eye-crossed').count(),1);
+    await snapshot(page,'fallback',390,'login-reveal');
+    await page.getByRole('button',{name:'ثبت‌نام کن'}).click();
+    await page.locator('#auth-name').waitFor();
+    await snapshot(page,'fallback',390,'signup');
+    await fallback.close();
+    console.log('PASS React auth fallback');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
