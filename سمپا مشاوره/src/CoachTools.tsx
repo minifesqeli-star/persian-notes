@@ -30,7 +30,7 @@ export function LoadChart({
             <button
               key={d.day}
               aria-pressed={day === d.day}
-              aria-label={name + " " + fa(d.minutes) + " دقیقه"}
+              aria-label={name + " " + fa(d.minutes) + " دقیقه، " + (d.capacity > 0 ? "ظرفیت " + fa(d.capacity) + " دقیقه" : "ظرفیت ثبت نشده")}
               onClick={() => select(d.day)}
             >
               <span>{name}</span>
@@ -51,6 +51,9 @@ export function LoadChart({
             دقیقه بیشتر از ظرفیت
           </small>
         ))}
+      {days.some(d => !p.blocked.includes(d.day) && d.capacity <= 0) && (
+        <small>{fa(days.filter(d => !p.blocked.includes(d.day) && d.capacity <= 0).length)} روز فعال بدون ظرفیت ثبت‌شده؛ مقایسه با ظرفیت این روزها ممکن نیست.</small>
+      )}
       {!!unknown && <p>{fa(unknown)} فعالیت بدون زمان مشخص</p>}
       {!!minutes && (
         <>
