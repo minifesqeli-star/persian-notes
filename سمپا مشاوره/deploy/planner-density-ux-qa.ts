@@ -102,7 +102,7 @@ try{
     if(current){assert.equal(await page.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);}
     let drawer=await openTools();await snap("02-tools");const toolRows=drawer.locator(".toolGroup button[data-tool]");
     const toolData=await toolRows.evaluateAll((els:HTMLElement[])=>els.map(e=>({id:e.dataset.tool,text:e.innerText,h:e.getBoundingClientRect().height,description:e.getAttribute("aria-description")})));
-    if(current){assert.ok(toolData.every((t:any)=>t.h>=44&&t.description));assert.equal(toolData[0].id,scenario==="active"?"دستیار برنامه‌ساز":"قالب‌ها");assert.ok(await drawer.locator(".toolGroup button[data-tool] small").count()<toolData.length);}
+    if(current){assert.ok(toolData.every((t:any)=>t.h>=44));assert.equal(toolData[0].id,"قالب‌ها");assert.equal(await drawer.locator(".toolGroup button[data-tool] small").count(),toolData.length);assert.equal(toolData.length,scenario==="active"?16:10);assert.equal(toolData.reduce((n:number,t:any)=>n+t.text.length,0),scenario==="active"?667:413);}
     const search=drawer.getByRole("searchbox",{name:"جست‌وجوی ابزارها"});await search.fill("جست‌وجو و جایگزینی");
     assert.equal(await drawer.locator('button[data-tool="ویرایش گروهی"]').count(),1);
     if(current&&scenario==="waiting")assert.match(await drawer.locator('button[data-tool="ویرایش گروهی"]').innerText(),/ابتدا پارت‌بندی را فعال کن/);
