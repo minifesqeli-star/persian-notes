@@ -104,9 +104,10 @@ try{
       assert.equal(await review.locator("[data-day='1'] [data-state=rest]").count(),1);
     }
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-review.png"),animations:"disabled"});
+    await apply.scrollIntoViewIfNeeded();await page.screenshot({path:resolve(out,scenario+"-"+name+"-review-bottom.png"),animations:"disabled"});
     await page.waitForTimeout(650);assert.equal(draftWrites.length,0);
     if(scenario==="week"){
-      const choice=proposals.locator("input[type=checkbox]").first();await choice.uncheck();assert.equal(await review.locator("[data-state=suggested]").count(),n-1);
+      const choice=proposals.locator("input[type=checkbox]").first();await choice.uncheck();await page.waitForFunction(expected=>document.querySelectorAll(".assistantReview .assistantScheduleSlots [data-state=suggested]").length===expected,n-1);assert.equal(await review.locator(".assistantScheduleSlots [data-state=suggested]").count(),n-1);
       await apply.click();await drawer.waitFor({state:"detached"});await page.waitForTimeout(1100);
       assert.equal(draftWrites.length,1);assert.equal(draftWrites[0].mode,"draft");
       assert.deepEqual(draftWrites[0].plan.cells["0_0"],plan.cells["0_0"]);

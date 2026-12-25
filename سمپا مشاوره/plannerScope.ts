@@ -61,7 +61,8 @@ export function placeScopedTasks(p:Plan,scope:PlannerScope,fromDay:number,tasks:
    const slots=scopeSlots(draft,scope,fromDay).filter(({day})=>{
     const cap=dayCap(draft,day,capacity);return cap!==null&&loadDay(draft,day)+task.minutes<=cap&&withinCalendarCap(draft,day,task.minutes,weeklyHours);
    });
-   slots.sort((a,b)=>strategy==="early"?a.day-b.day||a.part-b.part:loadDay(draft,a.day)/(dayCap(draft,a.day,capacity)||1)-loadDay(draft,b.day)/(dayCap(draft,b.day,capacity)||1)||a.day-b.day||a.part-b.part);
+   const usedDays=new Set(items.map(x=>Number(x.key.split("_")[0])));
+   slots.sort((a,b)=>strategy==="early"?a.day-b.day||a.part-b.part:(scope.kind==="week"?Number(usedDays.has(a.day))-Number(usedDays.has(b.day)):0)||loadDay(draft,a.day)/(dayCap(draft,a.day,capacity)||1)-loadDay(draft,b.day)/(dayCap(draft,b.day,capacity)||1)||a.day-b.day||a.part-b.part);
    let placed=false;
    for(const slot of slots){
     const suggestion:Suggestion={op:"add",key:slot.key,subject:task.subject.trim(),topic:task.topic.trim(),tests:task.tests,duration:task.minutes};
