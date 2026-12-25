@@ -116,6 +116,7 @@ try {
     "sampa-consult-backup.service",
     "sampa-consult-backup.timer",
     "QA-GATE.fa.md",
+    "qa-environment-preflight.mjs",
     "ROADMAP-CANDIDATE.fa.md",
   ]) {
     await cp("deploy/" + file, join(dest, "deploy", file));
