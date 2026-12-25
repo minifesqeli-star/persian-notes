@@ -1,0 +1,100 @@
+// Independent, opt-in browser acceptance of the test-only purchase flow.
+// Local loopback, isolated MongoMemoryReplSet and synthetic server sources.
+// This script never imports the live API/app or touches dist.
+import { build } from "esbuild";
+import express from "express";
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+import { MongoClient } from "mongodb";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { createCapacityState } from "../capacityV2";
+import { newPurchaseAggregate } from "../purchaseAggregateV2";
+import { partitionFixtureRepository } from "../api/purchasePartitionFixture";
+import { createPurchaseStageService } from "../api/purchaseStageService";
+import { createPurchaseStageRouter } from "../api/purchaseStageRouter";
+import type { ServerQuote, VerifiedPaymentEvidence } from "../orderServiceV2";
+
+if(process.env.NODE_ENV!=="test")throw Error("SYNTHETIC_PURCHASE_PREVIEW_ONLY");
+const output=resolve("build/purchase-stage-preview");
+const assets=resolve(output,"assets");
+await mkdir(assets,{recursive:true});
+await build({entryPoints:["preview/purchase-stage-entry.tsx"],bundle:true,format:"esm",platform:"browser",outdir:assets,
+  entryNames:"stage-preview",external:["/*"],loader:{".woff2":"file",".ttf":"file",".png":"file",".svg":"file"},define:{"process.env.NODE_ENV":'"production"'}});
+await writeFile(resolve(output,"index.html"),'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>پیش‌نمایش مسیر خرید سمپا</title><link rel="stylesheet" href="/preview-assets/stage-preview.css"><div id="root"></div><script type="module" src="/preview-assets/stage-preview.js"></script></html>');
+// Explicitly allow a compile-only run on the cloud computer with no browser.
+if(process.argv.includes("--compile-only")){console.log("Synthetic preview compiled; no browser or DB started.");process.exit(0);}
+const {chromium}=await import("playwright");
+const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
+const dbClient=new MongoClient(mongo.getUri());
+const observations:unknown[]=[];
+let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
+try{
+ await dbClient.connect();
+ browser=await chromium.launch();
+ for(const device of [{name:"desktop",width:1366,height:900},{name:"phone",width:390,height:844},{name:"compact",width:320,height:720}]){
+   const repository=partitionFixtureRepository(dbClient,"fixture-preview-"+device.name);
+   await repository.seed(newPurchaseAggregate(createCapacityState("fixture-preview-policy",[{id:"fixture-preview-coach",eligible:true,approvedFields:["math"],approvedLimit:1}])));
+   let now=Date.UTC(2026,11,25,9),seq=0,ready=false,payment:VerifiedPaymentEvidence|undefined;
+   const quote:ServerQuote={id:"fixture-preview-quote",studentId:"fixture-preview-student",field:"math",tier:"smart",periodDays:30,
+     pricingVersion:"fixture-preview-prices",termsVersion:"fixture-preview-terms",termsDigest:"a".repeat(64),listAmountToman:2490000,discountToman:0,amountToman:2490000,introductory:false,issuedAt:now-1,expiresAt:now+600000};
+   const service=createPurchaseStageService({repository,now:()=>now,nextId:k=>"fixture-preview-"+k+"-"+(++seq),
+     async quoteFor(student,id){return student===quote.studentId&&id===quote.id?quote:undefined;},
+     async eligibilityFor(){return "fixture-preview-eligible";},
+     async profileFor(student){return ready?{studentId:student,revisionId:"fixture-preview-profile",completedAt:now}:undefined;},
+     async verifiedOutcomeFor(){return payment?{kind:"verified",evidence:payment}:undefined;},
+   });
+   const app=express();app.disable("x-powered-by");app.use(express.json());
+   app.use("/fixture/purchase",createPurchaseStageRouter(service,async()=>({role:"student",studentId:quote.studentId})));
+   app.get("/",(_req,res)=>res.sendFile(resolve(output,"index.html")));
+   app.use("/preview-assets",express.static(assets,{index:false}));
+   app.use("/fonts",express.static(resolve("public/fonts"),{index:false}));
+   app.get("/mark.svg",(_req,res)=>res.sendFile(resolve("public/mark.svg")));
+   const server=app.listen(0,"127.0.0.1");await once(server,"listening");
+   const address=server.address();assert(address&&typeof address!=="string");
+   const origin="http://127.0.0.1:"+address.port;
+   const context=await browser.newContext({viewport:{width:device.width,height:device.height},reducedMotion:"reduce",serviceWorkers:"block"});
+   const page=await context.newPage();const errors:string[]=[];
+   try{
+     await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+     page.on("pageerror",error=>errors.push(error.message));
+     const shot=async(name:string)=>{
+       await page.evaluate(()=>document.fonts.ready);
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,"Horizontal overflow "+device.name+" "+name);
+       await page.screenshot({path:resolve(output,device.name+"-"+name+".png"),fullPage:true,animations:"disabled"});
+     };
+     await page.goto(origin+"/",{waitUntil:"load"});
+     await page.getByRole("heading",{name:"حسابت آماده است"}).waitFor();
+     await shot("01-registered");
+     await page.getByRole("button",{name:"مشاهده طرح‌ها"}).click();
+     const buy=page.getByRole("button",{name:"ثبت سفارش آزمایشی"});
+     assert.equal(await buy.isDisabled(),true);
+     await page.getByRole("checkbox").check();await shot("02-review");
+     await buy.click();
+     await page.getByRole("heading",{name:"در انتظار تأیید پرداخت"}).waitFor();
+     await shot("03-awaiting-payment");
+     const state=await repository.read();assert.equal(state.orders.length,1);
+     now+=20;payment={orderId:state.orders[0].id,quoteId:quote.id,amountToman:quote.amountToman,verificationId:"fixture-preview-verified",verifiedAt:now};
+     // Independent trusted fixture event. No browser-facing payment shortcut.
+     await service.reconcileFixtureOutcome(state.orders[0].id);
+     await page.getByRole("button",{name:"بررسی وضعیت پرداخت"}).click();
+     await page.getByRole("heading",{name:"پرداخت تأیید شد"}).waitFor();
+     await page.getByRole("button",{name:"تکمیل پرونده"}).click();await shot("04-profile");
+     now+=20;ready=true;
+     await page.getByRole("button",{name:"ثبت پرونده نمونه"}).click();
+     await page.getByRole("heading",{name:"پرونده آماده است"}).waitFor();
+     await page.getByRole("button",{name:"انتخاب مشاور"}).click();await page.getByRole("radio").check();await shot("05-coach");
+     now+=20;
+     await page.getByRole("button",{name:"تأیید انتخاب مشاور"}).click();
+     await page.getByRole("heading",{name:"مشاوره فعال است"}).waitFor();await shot("06-active");
+     const final=await repository.read();
+     assert.equal(final.orders[0].activation!.endsAt-final.orders[0].activation!.startsAt,30*86400000);
+     assert.equal(final.capacity.holds[0].endsAt,final.orders[0].activation!.endsAt);
+     assert.deepEqual(errors,[]);
+     observations.push({device:device.name,width:device.width,completed:true,termConsentRequired:true,periodDays:30,horizontalOverflow:false,errors});
+   }finally{await context.close();await new Promise<void>(r=>server.close(()=>r()));}
+ }
+}finally{await browser?.close();await dbClient.close();await mongo.stop();
+ await writeFile(resolve(output,"observations.json"),JSON.stringify({scope:"test-only app, synthetic quote/payment/profile and Mongo replica-set; no real user, production, gateway or SMS",observations},null,2));}
+console.log("Isolated browser purchase journey passed:",JSON.stringify(observations));
