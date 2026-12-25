@@ -27,6 +27,9 @@ test("public plan modal builds an informative, no-data account entry screen", ()
   const html = renderToStaticMarkup(createElement(CheckoutModal, {
     initialTier: "base", offers, onClose() {}, onContinue() {},
   }));
+  assert.match(html, /<dialog\b[^>]*aria-modal="true"/);
+  assert.match(html, /aria-labelledby="sp-co-title"/);
+  assert.match(html, /aria-describedby="sp-co-note"/);
   assert.match(html, /بررسی طرح پیش از ثبت‌نام/);
   assert.match(html, /هیچ سفارشی ثبت نمی‌شود و وجهی دریافت نمی‌شود/);
   assert.match(html, /ساخت حساب و ادامه/);

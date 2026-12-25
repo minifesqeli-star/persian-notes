@@ -2623,6 +2623,18 @@ body:has(.sp-root) {
   -webkit-backdrop-filter: blur(6px);
   animation: sp-pane-in 0.2s var(--sp-ease);
 }
+body dialog.sp-co-backdrop {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body dialog.sp-co-backdrop:not([open]) { display: none; }
+body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter: none; }
 .sp-co-sheet {
   width: min(520px, 100%);
   max-height: calc(100dvh - 40px);
