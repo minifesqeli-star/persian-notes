@@ -1,0 +1,11 @@
+.qa-evidence-shell{min-height:100vh;padding:18px;max-width:780px;margin:0 auto}
+.qa-evidence-shell>header{display:flex;align-items:center;gap:14px;min-height:96px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.qa-evidence-shell>header img{flex:none}
+.qa-evidence-shell>header h1{font-size:23px;margin:0;line-height:1.75;color:var(--ink)}.qa-evidence-shell>header p{font-size:13px;font-weight:400;font-family:Sahel,Arial,sans-serif;margin:0;color:var(--muted);line-height:1.8}
+.qa-evidence-shell .desk,.qa-evidence-shell .planStudio{min-width:0;width:100%;margin:0;padding:0;display:block}
+.qa-evidence-shell .qa-evidence-drawer{width:100%;max-width:100%;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:4px;box-shadow:none}
+.qa-evidence-shell .planningEvidence{padding:16px;max-height:none;overflow:visible}
+.qa-evidence-shell .planningEvidence :is(button,summary,p){overflow-wrap:anywhere;white-space:normal}
+.qa-evidence-shell .qa-chosen{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 16px}
+.qa-evidence-shell .qa-chosen h2{font-size:18px}
+@media(max-width:600px){.qa-evidence-shell{padding:10px}.qa-evidence-shell>header{padding:12px;gap:8px}.qa-evidence-shell>header h1{font-size:20px}.qa-evidence-shell>header img{width:38px;height:38px}.qa-evidence-shell .planningEvidence{padding:10px}}
