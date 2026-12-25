@@ -32,18 +32,18 @@ const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listeni
 const browser=await chromium.launch(),results:any[]=[];
 try {
  for(const [name,width,height] of [["desktop",1366,900],["phone",390,844]] as const){
-  const student=await actor("دانش‌آموز نمونه "+name),startRequests=requests,startChecks=checks,context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[],apiFailures:string[]=[];
+  const student=await actor("دانش‌آموز نمونه "+name),startRequests=requests,startChecks=checks,context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[],apiFailures:string[]=[];let page:any;
   try{
    await context.addInitScript((data:{origin:string;token:string})=>{if(location.origin===data.origin){sessionStorage.setItem("sampa.consult.token",data.token);localStorage.setItem("consult.theme","light");}},{origin,token:student.token});
    await context.route("**/*",async(route:any)=>{
     const u=new URL(route.request().url());if(u.origin===origin)return route.continue();
     if(u.origin==="https://gateway.zibal.ir"&&/^\/start\/[0-9]+$/.test(u.pathname)){
       const track=u.pathname.split("/").at(-1);assert.ok([...records.values()].some(v=>v.trackId===track));
-      return route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html lang="fa" dir="rtl"><title>درگاه آزمایشی؛ هیچ پرداخت واقعی</title><h1>درگاه کاملاً آزمایشی</h1><a href="'+origin+'/api/payments/zibal-v2?trackId='+track+'&success=0">بازگشت به سامانه آزمایشی</a></html>'});
+      return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>درگاه آزمایشی؛ هیچ پرداخت واقعی</title><h1>درگاه کاملاً آزمایشی</h1><a data-fixture-return href="'+origin+'/api/payments/zibal-v2?trackId='+track+'&success=0">بازگشت به سامانه آزمایشی</a></html>'});
     }
     return route.abort();
    });
-   const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)apiFailures.push(r.url()+":"+r.status());});
+   page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)apiFailures.push(r.url()+":"+r.status());});
    await page.goto(origin+"/#/panel",{waitUntil:"load"});
    const main=page.locator("main#content");
    const nav=async(label:string)=>{const container=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=container.getByRole("button",{name:label,exact:true});if(width<=760&&!(await b.isVisible()))await container.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
@@ -63,15 +63,16 @@ try {
    await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();await shot("03-pending");
    const order=await db("purchase_v2_orders").findOne({studentId:student.id});assert.ok(order);assert.equal(order.payment.state,"pending");assert.equal(await level(student.id),0);
    await main.getByRole("button",{name:"ورود به درگاه پرداخت"}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
+   await page.locator("[data-fixture-return]").waitFor();
    const attempt=records.get(order.id);assert.ok(attempt);assert.equal(attempt.amount,1190000);
    // First browser return is NOT proof of payment; server independently checks.
-   await page.getByRole("link",{name:"بازگشت به سامانه آزمایشی"}).click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");
+   await page.locator("[data-fixture-return]").click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");
    await main.getByText("پروندهٔ تحصیلی قفل است",{exact:true}).waitFor();assert.equal(await level(student.id),0);
    assert.equal((await db("purchase_v2_orders").findOne({id:order.id}))?.payment.state,"pending");
    await nav("امور مالی");await main.getByRole("button",{name:"ورود به درگاه پرداخت"}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
    // The mock provider is switched only here, independently of browser query.
    attempt.paid=true;
-   await page.getByRole("link",{name:"بازگشت به سامانه آزمایشی"}).click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");
+   await page.locator("[data-fixture-return]").click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");
    await main.getByRole("button",{name:"تکمیل پرونده"}).waitFor();assert.equal(await level(student.id),0);assert.equal(await db("orders").countDocuments({student:student.id}),0);await shot("04-paid-unassigned");
    await main.getByRole("button",{name:"تکمیل پرونده"}).click();await main.getByLabel("پایه و رشته").selectOption("دوازدهم تجربی");await main.getByLabel("هدف و سال کنکور").fill("هدف نمونه ۱۴۰۶");
    for(let i=0;i<3;i++)await main.getByRole("button",{name:"ادامه",exact:true}).click();
@@ -84,7 +85,7 @@ try {
    const final=await db("purchase_v2_orders").findOne({id:order.id}),mirror=await db("orders").findOne({student:student.id,v2OrderId:order.id}),studentCase=await db("cases").findOne({student:student.id});
    assert.ok(final?.activation&&mirror);assert.equal(final.activation.endsAt-final.activation.startsAt,30*86400000);assert.equal(mirror.until.getTime()-mirror.startsAt.getTime(),30*86400000);assert.equal(studentCase?.coach,coach.id);assert.equal(await level(student.id),1);assert.equal(requests,startRequests+1);assert.equal(checks,startChecks+2);
    assert.deepEqual(errors,[]);assert.deepEqual(apiFailures,[]);results.push({name,width,state:"active",providerRequests:requests-startRequests,providerVerifications:checks-startChecks,serviceDays:30});console.log("REAL PURCHASE BROWSER PASS",name);
-  }finally{await context.close();}
+  }catch(e){if(page){console.log("REAL BROWSER FIXTURE FAILURE",name,await page.title().catch(()=>""),page.url(),(await page.locator("body").innerText().catch(()=>"")).slice(0,500));await page.screenshot({path:resolve(out,name+"-failure.png"),fullPage:true}).catch(()=>{});}throw e;}finally{await context.close();}
  }
  // Legacy account-only path stays unchanged when the new gate is closed.
  gate=false;const legacy=await actor("دانش‌آموز مسیر قبلی"),ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
