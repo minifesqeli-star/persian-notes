@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app_contract.dart';
+import 'contract_source.dart';
 
 const ink = Color(0xff33203f);
 const accent = Color(0xff833ca9);
@@ -13,16 +14,11 @@ const lime = Color(0xffdcfa69);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  AppContract? fixture;
-  try {
-    fixture = AppContract.fromJson(
+  final controller = ContractController();
+  await controller.refresh(FixtureContractSource(() async =>
       jsonDecode(await rootBundle.loadString('assets/contract-fixture.json'))
-          as Map<String, dynamic>,
-    );
-  } catch (_) {
-    fixture = null;
-  }
-  runApp(SampaNativeApp(contract: fixture));
+          as Map<String, dynamic>));
+  runApp(SampaNativeApp(contract: controller.state.value));
 }
 
 class SampaNativeApp extends StatelessWidget {
@@ -69,6 +65,15 @@ class _NativePrototypeState extends State<NativePrototype> {
     child: Padding(padding: const EdgeInsets.all(16), child: child),
   );
 
+  String sampleState(String state) => const {
+    'registered':'حساب ثبت‌شده',
+    'coach-roster':'نمای فهرست مشاور',
+    'archived':'بایگانی',
+    'service-unknown':'وضعیت خدمت نامعلوم',
+    'service-active':'نمونه خدمت فعال',
+    'service-limited':'نمونه خدمت محدود',
+  }[state] ?? 'نامعلوم';
+
   Widget content() {
     if (widget.contract == null) {
       return card(const Text('نسخهٔ قرارداد نمونه خوانده نشد؛ اطلاعات فرضی نمایش داده نمی‌شود.'));
@@ -85,7 +90,7 @@ class _NativePrototypeState extends State<NativePrototype> {
             const SizedBox(height: 12),
             const FilledButton(onPressed: null, child: Text('ورود پس از تکمیل اتصال امن')),
           ])),
-          card(const Text('حالت قرارداد نمونه: حساب ثبت‌شده، بدون اطلاعات پرونده. این دادهٔ مصنوعی است.')),
+          card(Text('وضعیت قرارداد نمونه: ${sampleState(widget.contract!.accountState)}. این دادهٔ مصنوعی است.')),
         ]);
       case 1:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
