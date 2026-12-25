@@ -11,7 +11,8 @@
     "test:release": "node deploy/verify-release.mjs",
     "test:unit": "node deploy/run-tests.mjs unit",
     "test:integration": "node deploy/run-tests.mjs integration",
-    "qa": "npm run build && npm run test"
+    "qa": "npm run build && npm run test",
+    "test:bundle": "node deploy/verify-bundle.mjs"
   },
   "dependencies": {
     "html-to-image": "1.11.13",
