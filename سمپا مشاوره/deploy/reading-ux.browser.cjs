@@ -47,6 +47,7 @@ async function capture(p,label,width,slug,full=false){
       const result=await p.evaluate(()=>{
         const art=document.querySelector('article').cloneNode(true);
         art.querySelectorAll('aside,nav,details').forEach(n=>n.remove());
+        if(document.body.dataset.page==='exam-percentage')art.querySelector('#exam-percent-tool')?.remove(); // calculator form intentionally redesigned; its behavior is tested separately
         return {theme:document.documentElement.classList.contains('dark'),body:art.textContent,h1:document.querySelector('article h1').textContent,overflow:document.documentElement.scrollWidth-innerWidth,links:[...document.querySelectorAll('a[href]')].map(a=>({href:a.getAttribute('href'),local:a.origin===location.origin,pathname:a.pathname,hash:a.hash})),robots:document.querySelector('meta[name=robots]')?.content};
       });
       const key=slug+'-'+width;
