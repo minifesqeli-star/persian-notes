@@ -351,6 +351,7 @@ export function FinanceHub({
   return (
     <section
       className="finHub"
+      data-view={coach ? "coach" : undefined}
       ref={root}
       aria-label={
         admin ? "امور مالی مجموعه" : coach ? "امور مالی مشاور" : "امور مالی من"
@@ -409,7 +410,7 @@ export function FinanceHub({
         </p>
       )}
       {page === overview && (
-        <>
+        <div className={coach ? "finCoachOverview" : "finOverviewContents"}>
           <SCMMarket
             d={d}
             live={live}
@@ -476,7 +477,7 @@ export function FinanceHub({
               <AltArrowLeftIcon aria-hidden />
             </button>
           )}
-        </>
+        </div>
       )}
       {settlement && hasWallet && !personal && (
         <div className="finMethods" role="group" aria-label="نوع تسویه">
@@ -669,7 +670,7 @@ export function FinanceHub({
           compact
           close={() => show(false)}
         >
-          <div className="finTools">
+          <div className="finTools" data-view={coach ? "coach" : undefined}>
             {admin && (
               <>
                 <h3>اشتراک‌ها</h3>
@@ -711,7 +712,7 @@ export function FinanceHub({
           subtitle={student(receipt.student)}
           close={() => details(undefined)}
         >
-          <div className="finBreak">
+          <div className="finBreak finCoachReceipt">
             <div>
               <span>طرح</span>
               <b>{tiers[receipt.tier]}</b>
