@@ -110,3 +110,14 @@ test("an ambiguous historical purchase read never chooses a charge or exposes an
  assert.equal(view.order,null);
  assert.equal(view.journey,null);
 });
+test("synthetic reconciliation maintains unique receipt references and exact-order idempotency",()=>{
+ const seed=newPurchaseAggregate(createCapacityState("fixture-policy",[{id:"coach-fixture",eligible:true,approvedFields:["math"],approvedLimit:2}]));
+ let state=beginPurchase(beginPurchase(seed,fixture()),fixture("student2","order2"));
+ state=confirmPurchase(state,paidEvidence);
+ assert.equal(confirmPurchase(state,paidEvidence),state);
+ const second= {...paidEvidence,orderId:"order2",quoteId:"quote-order2",verificationId:"fixture-receipt-second"};
+ assert.throws(()=>confirmPurchase(state,{...second,verificationId:paidEvidence.verificationId}),/PAYMENT_REFERENCE_ALREADY_RECORDED/);
+ state=confirmPurchase(state,second);
+ assert.equal(state.orders.length,2);
+ assert.equal(new Set(state.orders.map(o=>"confirmation" in o.payment?o.payment.confirmation.verificationId:null)).size,2);
+});

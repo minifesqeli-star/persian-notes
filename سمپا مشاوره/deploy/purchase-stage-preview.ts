@@ -2,6 +2,7 @@
 // Local loopback, isolated MongoMemoryReplSet and synthetic server sources.
 // This script never imports the live API/app or touches dist.
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import express from "express";
 import { mkdir, writeFile, stat, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -14,7 +15,8 @@ import { newPurchaseAggregate } from "../purchaseAggregateV2";
 import { partitionFixtureRepository } from "../api/purchasePartitionFixture";
 import { createPurchaseStageService } from "../api/purchaseStageService";
 import { createPurchaseStageRouter } from "../api/purchaseStageRouter";
-import type { ServerQuote, VerifiedPaymentEvidence } from "../orderServiceV2";
+import type { VerifiedPaymentEvidence } from "../orderServiceV2";
+import {issuePurchaseQuote} from "../api/purchaseQuotePolicy";
 
 if(process.env.NODE_ENV!=="test")throw Error("SYNTHETIC_PURCHASE_PREVIEW_ONLY");
 const output=resolve("build/purchase-stage-preview");
@@ -40,10 +42,15 @@ try{
  browser=await chromium.launch();
  for(const device of [{name:"desktop",width:1366,height:900},{name:"phone",width:390,height:844},{name:"compact",width:320,height:720}]){
    const repository=partitionFixtureRepository(dbClient,"fixture-preview-"+device.name);
-   await repository.seed(newPurchaseAggregate(createCapacityState("fixture-preview-policy",[{id:"fixture-preview-coach",eligible:true,approvedFields:["math"],approvedLimit:1}])));
+   const capacity=createCapacityState("fixture-preview-policy",[{id:"fixture-preview-coach",eligible:true,approvedFields:["math"],approvedLimit:1}]);
+   await repository.seed(newPurchaseAggregate(capacity));
    let now=Date.UTC(2026,11,25,9),seq=0,ready=false,payment:VerifiedPaymentEvidence|undefined;
-   const quote:ServerQuote={id:"fixture-preview-quote",studentId:"fixture-preview-student",field:"math",tier:"smart",periodDays:30,
-     pricingVersion:"fixture-preview-prices",termsVersion:"fixture-preview-terms",termsDigest:"a".repeat(64),listAmountToman:2490000,discountToman:0,amountToman:2490000,introductory:false,issuedAt:now-1,expiresAt:now+600000};
+   const termsText="شرایط نمونه: دوره ۳۰ روزه پس از تخصیص معتبر مشاور آغاز می‌شود. هیچ پرداخت واقعی در این پیش‌نمایش انجام نمی‌شود.";
+   const quote=issuePurchaseQuote({id:"fixture-preview-quote",studentId:"fixture-preview-student",field:"math",tier:"smart",now,quoteLifetimeMs:600000,
+     tariff:{tier:"smart",periodDays:30,listAmountToman:2490000,firstAmountToman:1790000,active:true,version:"fixture-preview-prices",approvalRef:"fixture-price-approval"},
+     terms:{version:"fixture-preview-terms",content:termsText,contentDigest:createHash("sha256").update(termsText).digest("hex"),approvalRef:"fixture-terms-approval",validFrom:now-1,validUntil:now+900000},
+     buyer:{studentId:"fixture-preview-student",decisionId:"fixture-preview-eligible",status:"approved",validUntil:now+900000},
+     firstPurchase:{studentId:"fixture-preview-student",status:"ineligible",reviewRef:"fixture-preview-history-review"},capacity});
    const service=createPurchaseStageService({repository,now:()=>now,nextId:k=>"fixture-preview-"+k+"-"+(++seq),
      async quoteFor(student,id){return student===quote.studentId&&id===quote.id?quote:undefined;},
      async eligibilityFor(){return "fixture-preview-eligible";},
@@ -52,6 +59,12 @@ try{
    });
    const app=express();app.disable("x-powered-by");app.use(express.json());
    app.use("/fixture/purchase",createPurchaseStageRouter(service,async()=>({role:"student",studentId:quote.studentId})));
+   // Displayed quote snapshot from the same authoritative synthetic source
+   // used by checkout, not a second amount hard-coded into the browser.
+   app.get("/fixture/quote",(_req,res)=>res.set("Cache-Control","no-store").json({
+     quoteId:quote.id,title:"طرح متوسط نمونه",displayedAmountToman:quote.amountToman,
+     termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,termsText
+   }));
    app.get("/",(_req,res)=>res.sendFile(resolve(output,"index.html")));
    app.use("/preview-assets",express.static(assets,{index:false}));
    app.use("/fonts",express.static(resolve("public/fonts"),{index:false}));
@@ -82,6 +95,7 @@ try{
      await shot("01-registered");
      await page.getByRole("button",{name:"مشاهده طرح‌ها"}).click();
      const buy=page.getByRole("button",{name:"ثبت سفارش آزمایشی"});
+     await page.getByText(termsText,{exact:true}).waitFor();
      assert.equal(await buy.isDisabled(),true);
      await page.getByRole("checkbox").check();await shot("02-review");
      await buy.click();

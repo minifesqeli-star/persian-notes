@@ -53,6 +53,8 @@ export function beginPurchase(state: PurchaseAggregateV2, input: Parameters<type
 }
 export function confirmPurchase(state: PurchaseAggregateV2, evidence: VerifiedPaymentEvidence) {
   const before = find(state,evidence.orderId);
+  need(!state.orders.some(o=>o.id!==before.id&&"confirmation" in o.payment&&
+    o.payment.confirmation.verificationId===evidence.verificationId),"PAYMENT_REFERENCE_ALREADY_RECORDED");
   const order = confirmPaymentV2(before,evidence);
   // A retry after activation or refund cannot reopen a released hold.
   if (order === before) return state;
@@ -98,6 +100,8 @@ export function requestPurchaseRefund(state: PurchaseAggregateV2, evidence: Para
 export function confirmPurchaseRefund(state: PurchaseAggregateV2, evidence: Parameters<typeof confirmFullRefundV2>[1]) {
   const before = find(state,evidence.orderId);
   need(!before.activation,"ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY");
+  need(!state.orders.some(o=>o.id!==before.id&&o.payment.state==="refunded"&&
+    o.payment.refund.refundId===evidence.refundId),"REFUND_REFERENCE_ALREADY_RECORDED");
   const order = confirmFullRefundV2(before,evidence);
   if (order === before) return state;
   const capacity = releaseFailedOrRefundedHold(state.capacity,state.capacity.version,{

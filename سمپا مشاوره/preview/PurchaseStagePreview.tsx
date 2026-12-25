@@ -5,7 +5,7 @@ import type {createPurchaseStageClient,DisplayedQuoteAcceptance} from "../src/pu
 import type {JourneyAction} from "../purchaseJourney";
 type Client=ReturnType<typeof createPurchaseStageClient>;
 type View=Awaited<ReturnType<Client["read"]>>;
-type Quote=Omit<DisplayedQuoteAcceptance,"confirmed">&{title:string};
+type Quote=Omit<DisplayedQuoteAcceptance,"confirmed">&{title:string;termsText:string};
 type Coach={id:string;name:string};
 
 /** Isolated visual acceptance harness. This is not a production route,
@@ -35,7 +35,7 @@ export function PurchaseStagePreview({client,quote,coaches}:{client:Client;quote
      {view?.journey&&<PurchaseJourney view={view.journey} onAction={action}/>}
      {view?.newPurchaseAllowed&&expanded==="browse-plans"&&<section className="panel stack qa-detail" aria-label="بررسی طرح">
        <h3>{quote.title}</h3><p className="qa-price">{fa(quote.displayedAmountToman)} تومان <small>برای یک دوره ۳۰ روزه</small></p>
-       <p>مبلغ و شرایط نمونه‌اند. دوره پس از تخصیص معتبر مشاور شروع می‌شود.</p>
+       <p>{quote.termsText}</p>
        <label className="qa-check"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> شرایط نمونه این پیشنهاد را بررسی و تأیید کردم.</label>
        <button className="primary" type="button" disabled={!accepted||busy} onClick={()=>void perform(()=>client.checkout({quoteId:quote.quoteId,displayedAmountToman:quote.displayedAmountToman,termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,confirmed:true}),true)}>ثبت سفارش آزمایشی</button>
      </section>}
