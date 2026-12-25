@@ -26,6 +26,7 @@ import {
   UserIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api, token } from "./ui";
+import { recoveryContact } from "./recoveryContact";
 
 type Mode = "login" | "signup";
 type Screen = Mode | "reset";
@@ -390,7 +391,7 @@ export default function AuthPage({
       ];
 
   const recoverySteps = [
-    { id: "email", label: "ایمیل", icon: LetterIcon },
+    { id: "email", label: "راه تماس", icon: LetterIcon },
     { id: "code", label: "کد بازیابی", icon: ChatSquareIcon },
     { id: "password", label: "رمز جدید", icon: LockIcon },
   ] as const;
@@ -415,10 +416,10 @@ export default function AuthPage({
     }
   } else if (resetStep === "email") {
     title = "بازیابی رمز عبور";
-    subtitle = "کد بازیابی رو به ایمیل حسابت می‌فرستیم.";
+    subtitle = phoneEnabled ? "ایمیل یا موبایل تأییدشدهٔ حسابت را وارد کن." : "ایمیل تأییدشدهٔ حسابت را وارد کن؛ برای موبایل، وضعیت پیامک را بررسی کن.";
   } else if (resetStep === "code") {
     title = "کد بازیابی رو وارد کن";
-    subtitle = "کد ۶ رقمی رو از ایمیلت بردار.";
+    subtitle = "اگر این راه تماس برای بازیابی قابل استفاده باشد، کد ۶ رقمی دریافت می‌کنی.";
   } else {
     title = "رمز تازه انتخاب کن";
     subtitle = "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
@@ -650,7 +651,7 @@ export default function AuthPage({
     if (busy) return;
     setScreen("reset");
     setResetStep("email");
-    setResetEmail(email.includes("@") ? email.trim() : "");
+    setResetEmail(email.trim());
     setResetCode("");
     setResetPw("");
     setResetConfirm("");
@@ -678,28 +679,25 @@ export default function AuthPage({
 
   const sendResetCode = async (first: boolean) => {
     if (busy) return;
-    setBusy(true);
     setBanner(null);
-    if (first) {
-      const errs: Record<string, string> = {};
-      if (!resetEmail.trim()) errs.resetEmail = "ایمیل رو وارد کن.";
-      else if (!EMAIL_RE.test(resetEmail.trim()))
-        errs.resetEmail = "ایمیل واردشده معتبر نیست.";
-      setErrors(errs);
-      if (Object.keys(errs).length) {
-        setBusy(false);
-        return;
-      }
+    let contact;
+    try { contact = recoveryContact(resetEmail, phoneEnabled); }
+    catch (e) {
+      if (first) setErrors({resetEmail:(e as Error).message});
+      else setBanner({tone:"error",text:(e as Error).message});
+      return;
     }
+    setErrors({});
+    setBusy(true);
     try {
-      await api("auth/password/forgot", { email: resetEmail.trim() });
+      await api("auth/password/forgot", contact);
       setResetCode("");
       setResendIn(RESEND_SECONDS);
       if (first) setResetStep("code");
       else
         setBanner({
           tone: "ok",
-          text: "کد تازه به ایمیلت فرستاده شد.",
+          text: "درخواست ثبت شد. در صورت واجد شرایط بودن، کد جدید دریافت می‌کنی.",
         });
     } catch (e) {
       setBanner({ tone: "error", text: (e as Error).message });
@@ -731,7 +729,7 @@ export default function AuthPage({
     setBanner(null);
     try {
       await api("auth/password/reset", {
-        email: resetEmail.trim(),
+        ...recoveryContact(resetEmail, phoneEnabled),
         code: onlyDigits(resetCode),
         password: resetPw,
       });
@@ -1331,9 +1329,9 @@ export default function AuthPage({
               {screen === "reset" && resetStep === "email" && (
                 <>
                   <AuthField
-                    label="ایمیل"
+                    label="ایمیل یا شماره موبایل"
                     name="resetEmail"
-                    type="email"
+                    type="text"
                     icon={<LetterIcon />}
                     value={resetEmail}
                     onChange={(v) => {
@@ -1341,11 +1339,12 @@ export default function AuthPage({
                       clearField("resetEmail");
                     }}
                     error={errors.resetEmail}
-                    placeholder="ایمیل حسابت رو بنویس"
-                    autoComplete="email"
-                    inputMode="email"
+                    placeholder="ایمیل یا شماره موبایل حساب"
+                    autoComplete="username"
+                    inputMode="text"
                     autoFocus
                   />
+                  <p><a href="/about.html">به راه تماس ثبت‌شده دسترسی نداری؟ راهنمای پشتیبانی</a></p>
                 </>
               )}
 
@@ -1359,7 +1358,7 @@ export default function AuthPage({
                       onClick={changeResetEmail}
                       disabled={busy}
                     >
-                      تغییر ایمیل
+                      تغییر راه تماس
                     </button>
                   </div>
                   <CodeBoxes
