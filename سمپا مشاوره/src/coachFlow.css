@@ -673,3 +673,32 @@
 .voiceReview .promptActions {
   margin-inline-start: auto;
 }
+
+.conversation .compose form > .attachmentDraft,
+.conversation .compose form > .attachmentDraftError {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.attachmentDraft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.attachmentDraft img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.attachmentDraftInfo {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.attachmentDraftError { margin: 0; }

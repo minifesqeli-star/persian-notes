@@ -1426,7 +1426,7 @@ function Events(ctx: Context & { exam: boolean }) {
                 maxLength={2000}
               />
             </label>
-            {kind === "message" && <Media ctx={ctx} />}
+            {kind === "message" && <Media key={ctx.s.student} ctx={ctx} />}
           </Form>
         </article>
       )}
