@@ -1,0 +1,95 @@
+/* Student profile/service views: same design tokens, independent content, no
+   nested cards or collapsed multi-purpose form. */
+.studentProfileWorkspace {display:grid;gap:14px;min-width:0;}
+.studentProfileWorkspace > [hidden],.studentServiceViews > [hidden] {display:none!important;}
+.studentServiceNav {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  min-width:0;padding:0;border-block-end:1px solid var(--line);
+}
+.studentServiceNav:has(button:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr));}
+.studentServiceNav button {
+  min-width:0;min-height:48px;line-height:1.45;padding:7px 4px;
+  color:var(--muted);background:transparent;border:0;border-block-end:3px solid transparent;
+  border-radius:8px 8px 0 0;box-shadow:none;font-size:.9rem;cursor:pointer;
+}
+.studentServiceNav button[aria-current=page] {color:var(--ink);border-block-end-color:var(--action);font-weight:800;}
+.studentServiceNav button:hover:not(:disabled) {color:var(--accent);background:var(--soft);transform:none;filter:none;}
+.studentServiceNav button:focus-visible,.studentServicePage :is(button,a,input,select,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.studentServiceViews {min-width:0;}
+.studentServicePage.panel {
+  display:grid;gap:20px;align-content:start;min-width:0;padding:22px;
+  box-shadow:none;overflow:visible;
+}
+.studentServicePage .studentServiceTitle {margin:0;gap:10px;min-width:0;}
+.studentServicePage .studentServiceTitle h2 {margin:0;min-width:0;}
+.studentServiceForm {display:grid;gap:16px;min-width:0;max-width:640px;}
+.studentServiceForm h3,.serviceHistory h3 {margin:0;font-size:1.04rem;}
+.studentServiceForm label {display:grid;gap:7px;min-width:0;font-size:.88rem;font-weight:600;}
+.studentServiceForm :is(select,textarea) {
+  min-width:0;width:100%;min-height:46px;box-sizing:border-box;direction:rtl;text-align:right;
+  padding:11px 13px;background:var(--card);border:1px solid var(--line);border-radius:13px;
+  color:var(--ink);font-weight:400;font-size:.95rem;line-height:1.8;
+}
+.studentServiceForm textarea {min-height:110px;resize:vertical;cursor:text;}
+.studentServiceForm textarea::placeholder {direction:rtl;text-align:right;color:var(--muted);opacity:1;}
+.studentServiceForm select {cursor:pointer;}
+.studentServiceForm :is(select,textarea):focus {outline:2px solid var(--accent);outline-offset:2px;}
+.studentServicePage :is(button,input,select,textarea):disabled {cursor:not-allowed;opacity:.62;}
+.studentServicePage button:not(:disabled) {cursor:pointer;}
+.studentServiceForm button.primary {
+  justify-self:start;min-height:46px;min-width:160px;
+  color:#fff;background:var(--action);background-image:none;border-color:var(--action);
+  padding-inline:18px;box-shadow:none;
+}
+.studentServiceForm button.primary:hover:not(:disabled) {filter:brightness(.94);transform:none;}
+.serviceRating {border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px;}
+.serviceRating legend {margin-block-end:10px;color:var(--ink);font-size:.94rem;font-weight:700;}
+.serviceRatingOptions {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;}
+.serviceRatingOption {position:relative;display:block!important;min-width:0;}
+.serviceRatingOption input {
+  position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;
+}
+.serviceRatingOption > span:not(.sr-only) {
+  display:grid;place-items:center;min-width:0;min-height:52px;padding:5px;border:1px solid var(--line);
+  background:var(--card);border-radius:11px;color:var(--ink);font-size:1.1rem;font-weight:800;
+}
+.serviceRatingOption input:checked + span {background:var(--action);color:#fff;border-color:var(--action);}
+.serviceRatingOption input:focus-visible + span {outline:2px solid var(--accent);outline-offset:3px;}
+.serviceRatingOption input:hover:not(:disabled) + span {border-color:var(--accent);}
+.serviceRatingScale {display:flex;justify-content:space-between;gap:10px;line-height:1.7;color:var(--muted);}
+.serviceReceipt {display:flex;align-items:center;gap:9px;min-width:0;padding:8px 0;color:var(--ink);line-height:1.6;overflow-wrap:anywhere;}
+.serviceReceipt svg {width:23px;height:23px;color:var(--action);flex:none;}
+.serviceReceipt > div {display:grid;gap:4px;min-width:0;}
+.serviceReceipt small,.serviceHistoryList small {color:var(--muted);}
+.serviceReceipt bdi,.serviceHistoryList bdi {overflow-wrap:anywhere;}
+.serviceImportant,.serviceUnavailable {font-size:.87rem;line-height:1.9;color:var(--muted);margin:0;overflow-wrap:anywhere;}
+.serviceError {line-height:1.8;font-size:.88rem;color:var(--alert);margin:0;}
+.servicePending {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--ink);font-size:.92rem;}
+.servicePending button,.serviceHistoryHeading button,.serviceError button {
+  min-height:44px;padding:6px 11px;color:var(--accent);background:transparent;
+  border:1px solid var(--line);border-radius:9px;box-shadow:none;
+}
+.serviceHistory {display:grid;gap:12px;min-width:0;border-block-start:1px solid var(--line);padding-block-start:16px;}
+.serviceHistoryHeading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.serviceHistoryList {padding:0;margin:0;list-style:none;display:grid;gap:0;min-width:0;}
+.serviceHistoryList li {display:grid;gap:6px;min-width:0;padding:13px 0;border-block-end:1px solid var(--line);overflow-wrap:anywhere;}
+.serviceHistoryList li:last-child {border:0;}
+.serviceHistoryLine {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.serviceStatus {color:var(--accent);font-size:.82rem;font-weight:600;line-height:1.6;}
+.serviceHistoryList p {margin:0;white-space:pre-wrap;line-height:1.8;}
+.serviceSupport {justify-self:start;display:inline-flex;align-items:center;min-height:44px;line-height:1.6;color:var(--accent);font-size:.87rem;text-decoration:underline;text-underline-offset:4px;}
+@media(hover:hover) and (pointer:fine) {
+ .studentServiceForm :is(select,textarea):not(:focus):not(:disabled):hover {border-color:var(--accent);}
+ .servicePending button:hover,.serviceHistoryHeading button:hover,.serviceError button:hover {background:var(--soft);transform:none;}
+}
+@media(max-width:600px) {
+  .studentProfileWorkspace {gap:10px;}
+  .studentServiceNav {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .studentServiceNav button {min-height:44px;font-size:.82rem;}
+  .studentServicePage.panel {padding:14px;gap:16px;}
+  .studentServiceForm {gap:13px;}
+  .studentServiceForm button.primary {justify-self:stretch;min-width:0;}
+  .serviceRatingOptions {gap:5px;}
+  .serviceRatingOption > span:not(.sr-only) {min-height:46px;border-radius:9px;}
+  .studentServiceForm :is(select,textarea) {font-size:16px;}
+}

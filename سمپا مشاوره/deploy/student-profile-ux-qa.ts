@@ -95,7 +95,7 @@ try{
      await submit.click();const consent=form.locator('[name=consent]');await form.locator('[name="consent"][aria-invalid="true"]').waitFor();assert.equal(writes.length,0);await snap("04-consent-required");
      assert.equal(await form.locator('a[href="/privacy.html"]').count(),1);
      if(scenario==="active"){
-       const requests=profile.locator(":scope > details");assert.equal(await requests.locator(":scope > summary").evaluate((e:HTMLElement)=>getComputedStyle(e).display),"flex");await requests.locator("summary").focus();await requests.locator("summary").press("Enter");assert.equal(await requests.evaluate((e:HTMLDetailsElement)=>e.open),true);await snap("05-requests");await requests.locator("summary").press("Enter");
+       const requestNav=p.locator(".studentServiceNav").getByRole("button",{name:"درخواست‌های من",exact:true});await requestNav.focus();await requestNav.press("Enter");await p.locator("#student-service-requests").waitFor();assert.equal(await profile.isVisible(),false);await snap("05-requests");await p.locator(".studentServiceNav").getByRole("button",{name:"پرونده",exact:true}).click();await form.locator('[name="consent"]').waitFor();assert.equal(await form.locator('[name="consent"]').getAttribute("aria-invalid"),"true");
      }
      await consent.check();await submit.click();// form itself gets aria-busy; await actual pending response
      await p.waitForFunction(()=>document.querySelector(".profileForm > form")?.getAttribute("aria-busy")==="true");
