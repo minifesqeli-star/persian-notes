@@ -24,6 +24,7 @@ import {
 } from "./rosterModel";
 import type { Student } from "./types";
 import { coachServiceLabels, isWorkingCoachCase } from "../coachServiceState";
+import { studentDisplay } from "../studentDisplay";
 import type { Pulse } from "./Insights";
 import { fa } from "./ui";
 import { inform } from "./Prompt";
@@ -86,7 +87,7 @@ export function Roster({
   );
   const term = normalizeSearch(query);
   const matches = groups[category].filter(({ s, p }) =>
-    normalizeSearch([s.name, s.grade, s.goal, p?.tag].join(" ")).includes(term),
+    normalizeSearch([studentDisplay(s).label, s.goal, p?.tag].join(" ")).includes(term),
   );
   const visible = filteredRoster(matches, filters);
   const sorted = filters.order !== initialFilters.order;
@@ -280,7 +281,7 @@ export function Roster({
           if (!working) return (
             <article className="pupil" key={s.student}>
               <div className="profileLink">
-                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small>{s.grade}</small></span></span>
+                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi></small></span></span>
                 <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong><small>پیگیری از مدیریت</small></span>
               </div>
             </article>
@@ -302,7 +303,7 @@ export function Roster({
                       )}
                     </span>
                     <small>
-                      {[s.grade, s.goal, p?.tag].filter(Boolean).join(" · ")}
+                      {[studentDisplay(s).grade, s.goal, p?.tag].filter(Boolean).join(" · ")} · <bdi>{studentDisplay(s).reference}</bdi>
                     </small>
                   </span>
                 </span>
@@ -331,7 +332,7 @@ export function Roster({
               </button>
               <button
                 className="pupilPlan"
-                aria-label={"برنامه‌ساز برای " + s.name}
+                aria-label={"برنامه‌ساز برای " + studentDisplay(s).label}
                 title="برنامه‌ساز"
                 onClick={() => plan(s.student)}
               >
