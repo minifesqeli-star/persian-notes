@@ -9,7 +9,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { api, digits, fa } from "./ui";
 import { Bridge } from "./Bridge";
-import { Requests } from "./Office";
+import { StudentServiceViews, type StudentServiceView } from "./StudentServiceViews";
 import { Student } from "./types";
 import { readPublicCoaches, type PublicCoach } from "../publicCoach";
 import "./profile.css";
@@ -84,6 +84,7 @@ export function Profile({
   s?: Student;
   saved: () => Promise<void>;
 }) {
+  const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
   const [step, setStep] = useState(0),
     [visited, visit] = useState(s ? 3 : 0);
   const [busy, wait] = useState(false),
@@ -199,8 +200,23 @@ export function Profile({
       </label>
     );
   }
+  const views: {id: StudentServiceView; label: string}[] = [
+    {id:"profile", label:"پرونده"},
+    ...(s ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
+    {id:"requests",label:"درخواست‌های من"},
+  ];
+  function selectServiceView(next: StudentServiceView) {
+    setServiceView(next);
+    // Keep the selected navigation control focused, and keep the unfinished
+    // profile draft mounted. A change of view is not a form submission.
+  }
   return (
-    <div className="panel stack profileForm">
+    <div className="studentProfileWorkspace">
+      <nav className="studentServiceNav" aria-label="بخش‌های پرونده و خدمات">
+        {views.map(v=><button key={v.id} type="button" aria-current={serviceView===v.id?"page":undefined}
+          aria-controls={`student-service-${v.id}`} onClick={()=>selectServiceView(v.id)}>{v.label}</button>)}
+      </nav>
+    <div id="student-service-profile" className="panel stack profileForm" hidden={serviceView!=="profile"}>
       <div className="pageIntro profileIntro">
         <span className="symbol"><UserRoundedIcon aria-hidden="true" /></span>
         <h2>{s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
@@ -478,7 +494,8 @@ export function Profile({
         </div>
       </form>
       <Bridge />
-      {s && <Requests />}
+    </div>
+      <StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />
     </div>
   );
 }
