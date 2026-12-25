@@ -42,6 +42,7 @@ class _SampaNativeAppState extends State<SampaNativeApp> {
     final c = SampaColors(dark);
     return MaterialApp(
       title: 'سمپا مشاوره',
+      debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('fa', 'IR')],
@@ -113,7 +114,7 @@ class _NativePrototypeState extends State<NativePrototype> {
       SvgPicture.asset('assets/brand.svg',width:79,height:46,
         colorFilter:c.dark?const ColorFilter.mode(SampaColors.white,BlendMode.srcIn):null,
         excludeFromSemantics:true),
-      Positioned(left:1,bottom:0,child:txt('مشاوره',size:10,weight:FontWeight.w700)),
+      Positioned(right:1,bottom:0,child:txt('مشاوره',size:10,weight:FontWeight.w700)),
     ]));
   Widget iconButton(String name,String title,VoidCallback onTap) => Tooltip(message:title,
     child:Material(color:c.card,shape:CircleBorder(side:BorderSide(color:c.line)),
@@ -185,8 +186,8 @@ class _NativePrototypeState extends State<NativePrototype> {
       Positioned(left:narrow?-25:12,top:-36,child:Container(width:230,height:230,
         decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:const Color(0x40ffffff)),
           boxShadow:const [BoxShadow(color:Color(0x0dffffff),spreadRadius:28),BoxShadow(color:Color(0x08ffffff),spreadRadius:56)]))),
-      Positioned(left:0,bottom:-14,child:Image.asset('assets/mentor.webp',
-        width:narrow?119:220,height:narrow?154:223,fit:BoxFit.contain,excludeFromSemantics:true)),
+      Positioned(left:0,bottom:0,child:Image.asset('assets/mentor.webp',
+        width:narrow?119:208,height:narrow?154:202,fit:BoxFit.contain,excludeFromSemantics:true)),
       Padding(padding:EdgeInsets.fromLTRB(narrow?112:236,20,narrow?18:28,20),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           txt('سلام دانش‌آموز!',font:'Hasti',size:narrow?21:30,color:Colors.white,weight:FontWeight.w900),
@@ -197,13 +198,13 @@ class _NativePrototypeState extends State<NativePrototype> {
     ])));
   Widget stat(String iconName,String label,String value) => panel(
     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      symbol(iconName,size:36),const SizedBox(height:9),heading(value,size:18),
+      symbol(iconName,size:36),const SizedBox(height:9),heading(value,size:15),
       muted(label,size:11),
     ]),padding:const EdgeInsets.all(12),radius:18);
   Widget stats() => Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Expanded(child:stat('clock','مطالعهٔ ۷ روز','نمونه')),
-    const SizedBox(width:8),Expanded(child:stat('task','فعالیت‌های هفته','۳')),
-    const SizedBox(width:8),Expanded(child:stat('chart','پیشرفت','نمونه')),
+    Expanded(child:stat('clock','زمان برنامهٔ امروز','۹۵ دقیقه')),
+    const SizedBox(width:8),Expanded(child:stat('task','فعالیت‌های امروز',fa(dayTasks.first.length))),
+    const SizedBox(width:8),Expanded(child:stat('chart','گزارش مطالعه','ثبت نشده')),
   ]);
   Widget lesson((String,String,String) t,int i) => Container(
     padding:const EdgeInsets.symmetric(vertical:12),decoration:BoxDecoration(
@@ -229,8 +230,18 @@ class _NativePrototypeState extends State<NativePrototype> {
     ]));
   Widget home(bool narrow) => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     hero(narrow),const SizedBox(height:12),stats(),const SizedBox(height:14),
-    todayPanel(),const SizedBox(height:13),
-    empty('calendar','جلسهٔ بعدی','جلسه‌ای در این پیش‌نمایش آفلاین ثبت نشده است.'),
+    LayoutBuilder(builder:(context,box){
+      final session=empty('calendar','جلسهٔ بعدی','جلسه‌ای در این پیش‌نمایش آفلاین ثبت نشده است.');
+      final latest=empty('chat','آخرین پیام','پیام واقعی در نمونه آفلاین دریافت نشده است.');
+      return box.maxWidth>=820?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Expanded(flex:2,child:todayPanel()),const SizedBox(width:16),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          session,const SizedBox(height:12),latest,
+        ])),
+      ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        todayPanel(),const SizedBox(height:13),session,const SizedBox(height:13),latest,
+      ]);
+    }),
   ]);
   Widget week() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     sectionTitle('برنامهٔ مطالعه',subtitle:'پیش‌نمایش ساختار برنامهٔ هفتگی سمپا'),
