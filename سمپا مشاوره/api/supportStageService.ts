@@ -39,6 +39,11 @@ export function createSupportStageService(d:{store:Store;now:()=>number;nextId:(
           guard();const before=await read(ticketId);
           return summary(await commit(before,assignSupportTicket(before,scope,expectedVersion,time())),scope);
         },
+        async details(ticketId:string){
+          guard();const ticket=await read(ticketId);
+          need(ticket.owner?.id===scope.id&&ticket.owner.role===scope.role&&["reviewing","waiting"].includes(ticket.status),"OWNER_REQUIRED");
+          return {...summary(ticket,scope),description:ticket.description};
+        },
         async respond(ticketId:string,expectedVersion:number,response:string,next:"waiting"|"resolved"){
           guard();const before=await read(ticketId);
           return summary(await commit(before,respondSupportTicket(before,scope,expectedVersion,time(),response,next)),scope);

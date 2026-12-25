@@ -6,6 +6,7 @@ const status=z.enum(["received","reviewing","waiting","resolved","appealed"]);
 const summary=z.object({id:reference,category,status,updatedAt:time,version:time}).strict();
 const subject=summary.extend({response:z.string().max(1200).nullable()}).strict();
 const operator=summary.extend({createdAt:time,assigned:z.boolean(),dueAt:time.nullable(),overdue:z.boolean()}).strict();
+const assignedDetail=operator.extend({description:z.string().min(1).max(1200)}).strict();
 type Transport=(input:{method:"GET"|"POST";path:string;body?:unknown})=>Promise<{status:number;body:unknown}>;
 export class SupportStageRequestError extends Error{
  constructor(public readonly code:string,message:string){super(message);this.name="SupportStageRequestError";}
@@ -31,6 +32,7 @@ export function createSupportStageClient(transport:Transport){
   operator:{
    queue:()=>request("GET","/operator/queue",operator.array()),
    assign:(ticketId:string,expectedVersion:number)=>request("POST","/operator/assign",operator,{ticketId,expectedVersion}),
+   details:(ticketId:string)=>request("POST","/operator/details",assignedDetail,{ticketId}),
    respond:(ticketId:string,expectedVersion:number,response:string,next:"waiting"|"resolved")=>request("POST","/operator/respond",operator,{ticketId,expectedVersion,response,next}),
   }
  };

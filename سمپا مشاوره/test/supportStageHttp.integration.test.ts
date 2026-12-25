@@ -33,6 +33,9 @@ test("synthetic support journey through actual HTTP and durable fixture: receipt
  assert.equal(receipt.status,"received");assert.equal(receipt.response,null);
  assert.deepEqual((await reviewer.queue()).map(x=>x.id),[receipt.id]);
  const assigned=await reviewer.assign(receipt.id,receipt.version);
+ const assignedDetail=await reviewer.details(receipt.id);
+ assert.equal(assignedDetail.description,"Synthetic study request");
+ assert.equal(assignedDetail.assigned,true);
  const resolution=await reviewer.respond(receipt.id,assigned.version,"Synthetic response","resolved");
  assert.equal(resolution.status,"resolved");
  assert.equal((await student.list()).find(x=>x.id===receipt.id)?.response,"Synthetic response");
