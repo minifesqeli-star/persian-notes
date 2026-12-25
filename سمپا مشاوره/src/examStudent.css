@@ -1,0 +1,92 @@
+/* Student exam workspace: one sequence of records and actions, no duplicated score list. */
+.coachExamWorkspace,.coachExamTools {display:contents;}
+.studentExamWorkspace {display:grid;gap:14px;min-width:0;}
+.studentExamWorkspace .examStats {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  background:var(--card);border:1px solid var(--line);border-radius:17px;padding:12px 0;
+}
+.studentExamWorkspace .examStats > div {
+  padding:6px clamp(4px,2vw,18px);min-width:0;
+  border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--ink);text-align:center;
+}
+.studentExamWorkspace .examStats > div + div {border-inline-start:1px solid var(--line);}
+.studentExamWorkspace .examStats > div small {color:var(--muted);font-size:.77rem;line-height:1.75;}
+.studentExamWorkspace .examStats > div b {font-size:clamp(1.05rem,3vw,1.42rem);color:var(--ink);}
+.studentExamWorkspace .examStats > div:nth-child(2) b {color:var(--accent);}
+.studentExamResults,.studentExamTools {
+  background:var(--card);border:1px solid var(--line);border-radius:17px;padding:clamp(14px,2.4vw,24px);min-width:0;
+}
+.examResultsHeading {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.examResultsHeading h3,.studentExamTools > h3 {margin:0 0 8px;}
+.examResultsHeading small,.examScoreCaution {color:var(--muted);font-size:.79rem;line-height:1.8;}
+.examEmpty {display:flex;align-items:center;gap:10px;padding:18px 0;color:var(--muted);}
+.examEmpty p {margin:0;}
+.examEmpty svg {color:var(--accent);width:26px;height:26px;flex:none;}
+.examResultList {margin-top:12px;display:grid;}
+.studentExamResult {padding:0;border-block-start:1px solid var(--line);border-bottom:0;}
+.desk .studentExamResult > summary {
+  min-height:62px;padding:10px 0;gap:10px;color:var(--ink);align-items:center;
+}
+.examResultTitle {display:grid;gap:5px;flex:1;min-width:0;}
+.examResultTitle b {font-size:.95rem;overflow-wrap:anywhere;}
+.examResultTitle small {font-size:.76rem;color:var(--muted);font-weight:400;}
+.examResultPercent {color:var(--accent);font-size:1.04rem;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.studentExamResult summary:hover,.studentExamTools > details > summary:hover,.examQuestionFold > summary:hover {
+  background:var(--soft);border-radius:8px;
+}
+.studentExamResult summary:focus-visible,.studentExamTools > details > summary:focus-visible,.examQuestionFold > summary:focus-visible {
+  outline:2px solid var(--accent);outline-offset:3px;border-radius:8px;
+}
+.examResultBody {display:grid;gap:12px;padding:0 0 14px;}
+.examResultCounts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;padding:10px 0;background:var(--bg);border-radius:11px;text-align:center;}
+.examResultCounts > div + div {border-inline-start:1px solid var(--line);}
+.examResultCounts dt {font-size:.78rem;color:var(--muted);}
+.examResultCounts dd {margin:4px 0 0;font-weight:700;color:var(--ink);}
+.examResultCounts > div:first-child dd {color:#287747;}
+.dark .examResultCounts > div:first-child dd {color:#9edba7;}
+.examRankLine {display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);}
+.examRankLine b {color:var(--ink);}
+.examQuestionFold {padding:0;border-bottom:0;}
+.desk .examQuestionFold > summary {min-height:44px;color:var(--accent);}
+.examQuestionList {display:grid;}
+.examQuestionLine {display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);min-width:0;}
+.examQuestionNumber {color:var(--muted);font-size:.78rem;}
+.examQuestionLine > span:nth-child(2) {display:grid;gap:3px;flex:1;min-width:0;}
+.examQuestionLine b {font-size:.85rem;overflow-wrap:anywhere;}
+.examQuestionLine small {color:var(--muted);font-size:.76rem;}
+.examQuestionLine strong {font-size:.78rem;white-space:nowrap;color:var(--accent);}
+.examQuestionLine strong[data-status="درست"] {color:#287747;}
+.dark .examQuestionLine strong[data-status="درست"] {color:#9edba7;}
+.examQuestionLine strong[data-status="غلط"] {color:var(--alert);}
+.desk .studentExamTools > details.panel {
+  background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;border-block-start:1px solid var(--line);
+}
+.desk .studentExamTools > details > summary {min-height:56px;padding:9px 0;gap:9px;color:var(--ink);}
+.studentExamTools > details > summary svg {flex:none;width:22px;height:22px;color:var(--accent);}
+.studentExamTools > details[open] {padding-block-end:14px;}
+.studentExamWorkspace .examEvidenceStudent {padding:clamp(14px,2.4vw,23px);box-shadow:none;border-radius:17px;}
+.studentExamWorkspace .examEvidenceStudent > summary {min-height:44px;}
+.studentExamWorkspace .examEvidenceTopic {background:transparent;border:0;box-shadow:none;border-radius:0;padding:12px 0;border-block-start:1px solid var(--line);}
+.studentExamWorkspace input:not([type=file]):not([type=checkbox]),.studentExamWorkspace textarea,.studentExamWorkspace select {
+  min-height:46px;text-align:right;min-width:0;
+}
+.studentExamWorkspace input::placeholder,.studentExamWorkspace textarea::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.studentExamWorkspace :is(button,input,textarea,select,summary):focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.studentExamWorkspace .primary {background:var(--action);background-image:none;box-shadow:none;}
+.studentExamWorkspace button {min-height:44px;cursor:pointer;}
+.studentExamWorkspace button:disabled {cursor:not-allowed;}
+.desk .examsPage--student > .thread {
+  padding:16px;border-radius:17px 17px 0 0;box-shadow:none;margin-bottom:-13px;
+}
+.desk .examsPage--student > .thread > input {min-height:44px;text-align:right;}
+.desk .examsPage--student > .compose {border-radius:0 0 17px 17px;border-top:0;box-shadow:none;padding:14px;}
+.desk .examsPage--student > .compose textarea {border-color:var(--line);text-align:right;}
+.desk .examsPage--student > .compose .primary {background:var(--action);background-image:none;box-shadow:none;min-height:44px;}
+@media(max-width:480px) {
+  .studentExamWorkspace {gap:12px;}
+  .studentExamResults,.studentExamTools {padding:14px;}
+  .studentExamWorkspace .examStats > div small {font-size:.72rem;}
+  .desk .studentExamResult > summary {min-height:58px;}
+  .studentExamTools > details > summary {font-size:.91rem;}
+}
+.examsPage--student .pageIntro p:empty {display:none;}

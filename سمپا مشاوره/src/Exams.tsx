@@ -1,4 +1,5 @@
 import { PlannerDrawer } from "./PlannerDrawer";
+import "./examStudent.css";
 import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
@@ -203,7 +204,7 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
   const evidence = analyzeExamEvidence(result);
   const review=examReviewDraft(result);
   return (
-    <details className="panel stack">
+    <details className={"panel stack examEvidencePanel"+(!coach?" examEvidenceStudent":"")}>
       <summary>تحلیل شواهد آزمون • {result.title}</summary>
       <label>انتخاب کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
@@ -221,7 +222,7 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
           <div className="row split"><h4>مباحث قابل بررسی</h4><label>نمایش مباحث<select value={focus} onChange={event=>filter(event.target.value as "all"|"review")}><option value="all">همه مباحث</option><option value="review">غلط یا نزده</option></select></label></div>
           {focus==="review"&&review.status==="ready"&&!review.actions.length&&<p role="status">غلط یا نزده‌ای در شواهد این کارنامه ثبت نشده است.</p>}
           {evidence.topics.filter(row=>focus==="all"||row.wrong+row.blank>0).map((row) => (
-            <section className="panel stack" key={JSON.stringify([row.subject, row.topic])}>
+            <section className="panel stack examEvidenceTopic" key={JSON.stringify([row.subject, row.topic])}>
               <b>{row.subject} · {row.topic}</b>
               <small>{fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده{row.sampleSmall ? " · نمونه کم" : ""}</small>
               <small>شواهد: سؤال‌های {row.questionNumbers.map(fa).join("، ")}</small>
@@ -241,6 +242,39 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
       )}
     </details>
   );
+}
+function StudentExamResults({results,onReview}: {results:Result[];onReview:(r:Result)=>void}) {
+  return <section className="studentExamResults">
+    <div className="examResultsHeading"><h3>کارنامه‌های من</h3><small>{fa(results.length)} آزمون</small></div>
+    {!results.length && <div className="examEmpty"><ClipboardCheckIcon aria-hidden="true"/><p>هنوز کارنامه‌ای ثبت نشده.</p></div>}
+    {!!results.length && <>
+      <small className="examScoreCaution">درصد آزمون‌ها با مباحث یا روش نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
+      <div className="examResultList">
+        {results.map(r=><details className="studentExamResult" key={r._id}>
+          <summary>
+            <span className="examResultTitle"><b>{r.title}</b><small>{r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small></span>
+            <strong className="examResultPercent">{fa(r.percent)}٪</strong>
+          </summary>
+          <div className="examResultBody">
+            <dl className="examResultCounts">
+              <div><dt>درست</dt><dd>{fa(r.correct)}</dd></div>
+              <div><dt>غلط</dt><dd>{fa(r.wrong)}</dd></div>
+              <div><dt>نزده</dt><dd>{fa(r.blank)}</dd></div>
+            </dl>
+            {(r.scaled!=null||r.rank!=null)&&<div className="examRankLine">
+              {r.scaled!=null&&<span>تراز <b>{fa(r.scaled)}</b></span>}
+              {r.rank!=null&&<span>رتبه <b>{fa(r.rank)}</b></span>}
+            </div>}
+            {(Array.isArray(r.rows)?r.rows:[]).length>0&&<details className="examQuestionFold">
+              <summary>جزئیات پاسخ‌ها</summary>
+              <div className="examQuestionList">{r.rows.map(row=><div key={row.number} className="examQuestionLine"><span className="examQuestionNumber">{fa(row.number)}</span><span><b>{row.subject} · {row.topic}</b><small>{row.difficulty}</small></span><strong data-status={row.status}>{row.status}</strong></div>)}</div>
+            </details>}
+            {r.paper&&<button aria-haspopup="dialog" className="reviewTrigger" onClick={()=>onReview(r)}>پاسخ تشریحی</button>}
+          </div>
+        </details>)}
+      </div>
+    </>}
+  </section>;
 }
 export function Exams({ ctx }: { ctx: Context }) {
   const { s, coach, base, reload, notify } = ctx,
@@ -294,7 +328,7 @@ export function Exams({ ctx }: { ctx: Context }) {
     }
   }
   return (
-    <>
+    <div className={coach?"coachExamWorkspace":"studentExamWorkspace"}>
       <div className="examStats">
         <div>
           <small>آزمون‌های اخیر</small>
@@ -309,6 +343,10 @@ export function Exams({ ctx }: { ctx: Context }) {
           <b>{fa(data.files.length)}</b>
         </div>
       </div>
+      {!coach&&<StudentExamResults results={data.results} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>}
+      {!coach&&!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} coach={false}/>}
+      <div className={coach?"coachExamTools":"studentExamTools"}>
+      {!coach&&<h3>ثبت و منابع آزمون</h3>}
       <Library start={coach ? undefined : start} />
       {!coach &&
         ctx.data.events
@@ -426,8 +464,8 @@ export function Exams({ ctx }: { ctx: Context }) {
               {EXAM_DIFFICULTIES.map(difficulty=><option key={difficulty}>{difficulty}</option>)}
             </select>
           </label>
-          <label>گزینه‌های انتخابی (صفر برای نزده)<input name="answers" inputMode="numeric" dir="ltr" maxLength={400} required value={externalAnswers} onChange={e=>setExternalAnswers(e.target.value)} /></label>
-          <label>کلید صحیح (۱ تا ۴)<input name="key" inputMode="numeric" dir="ltr" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
+          <label>گزینه‌های انتخابی (صفر برای نزده)<input name="answers" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۰۴…" maxLength={400} required value={externalAnswers} onChange={e=>setExternalAnswers(e.target.value)} /></label>
+          <label>کلید صحیح (۱ تا ۴)<input name="key" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴…" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
           {externalPreview ? <div className="panel stack" role="status">
             <b>{fa(externalPreview.total)} سؤال · {fa(externalPreview.correct)} درست · {fa(externalPreview.wrong)} غلط · {fa(externalPreview.blank)} نزده</b>
             <small>درصد خام با نمره منفی یک‌سوم: {fa(externalPreview.percent)}٪ (در کارنامه تا یک رقم اعشار گرد می‌شود)</small>
@@ -524,8 +562,9 @@ export function Exams({ ctx }: { ctx: Context }) {
           </div>
         ))}
       </details>
-      {!!data.results.length && <ExamEvidencePanel key={s.student} results={data.results} coach={coach} />}
-      {!!data.results.length && (
+      </div>
+      {coach&&!!data.results.length && <ExamEvidencePanel key={s.student} results={data.results} coach={coach} />}
+      {coach&&!!data.results.length && (
         <div className="panel stack">
           <h3>آزمون‌ها • جدیدترین ابتدا</h3>
           <small>درصد آزمون‌هایی با مباحث، سطح یا شیوه نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
@@ -547,7 +586,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           ))}
         </div>
       )}
-      {data.results.map((r) => (
+      {coach&&data.results.map((r) => (
         <details className="panel" key={r._id}>
           <summary>
             {r.title} • {fa(r.percent)}٪
@@ -660,7 +699,7 @@ export function Exams({ ctx }: { ctx: Context }) {
             <p className="analysisText">{ai}</p>
           ))}
       </details>
-    </>
+    </div>
   );
 }
 
