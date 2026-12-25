@@ -1,5 +1,7 @@
 name: Sampa native preview QA
 on:
+  push:
+    branches: [dot/sampa-native-qa-once-99]
   workflow_dispatch:
 permissions:
   contents: read
