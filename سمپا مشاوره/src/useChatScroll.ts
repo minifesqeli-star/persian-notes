@@ -88,7 +88,7 @@ export function useChatScroll(enabled: boolean, viewKey: string, all: string[], 
       // Restore the previously read point in that channel. A new filtered
       // view opens at its beginning rather than jumping to its last result.
       const enteringSearch = viewKey.endsWith(":search") && before.key === viewKey.slice(0, -7);
-      restoreAnchor(el, views.current.get(viewKey) || (enteringSearch ? saved.current : undefined));
+      restoreAnchor(el, enteringSearch ? saved.current : views.current.get(viewKey));
     } else {
       const anchor = saved.current;
       const appended = hasNewChatTail(before, all, visible);

@@ -18,14 +18,14 @@ const browser=await chromium.launch({args:["--use-fake-device-for-media-stream",
 const report:unknown[]=[];const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 type Rect={x:number;y:number;w:number;h:number};type Geometry={shell:Rect;thread:Rect;compose:Rect|null;input:Rect|null;head:Rect;top:number;bottom:number;anchor:string;offset:number;docY:number;overflow:number};
 async function geometry(p:any):Promise<Geometry>{
- return p.evaluate(()=>{
-   const rect=(selector:string)=>{const e=document.querySelector(selector);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
-   const el=document.querySelector(".conversation .thread") as HTMLElement,b=el.getBoundingClientRect();
-   const seen=Array.from(el.querySelectorAll<HTMLElement>("article.bubbleMsg")).find(e=>e.getBoundingClientRect().bottom>b.top+1);
+ return p.evaluate(`(()=>{
+   const rect=(selector)=>{const e=document.querySelector(selector);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
+   const el=document.querySelector(".conversation .thread"),b=el.getBoundingClientRect();
+   const seen=Array.from(el.querySelectorAll("article.bubbleMsg")).find(e=>e.getBoundingClientRect().bottom>b.top+1);
    return {shell:rect(".conversation"),thread:rect(".conversation .thread"),compose:rect(".conversation .compose"),input:rect(".conversation #composer"),head:rect(".conversation .flowHead"),
      top:el.scrollTop,bottom:el.scrollHeight-el.clientHeight-el.scrollTop,anchor:seen?.dataset.chatId||seen?.textContent?.trim().slice(0,100)||"",offset:seen?seen.getBoundingClientRect().top-b.top:0,
      docY:window.scrollY,overflow:document.documentElement.scrollWidth-innerWidth};
- });
+ })()`);
 }
 function sameRect(a:Rect|null,b:Rect|null,name:string){
  assert.equal(!!a,!!b,name+" visibility");if(!a||!b)return;
