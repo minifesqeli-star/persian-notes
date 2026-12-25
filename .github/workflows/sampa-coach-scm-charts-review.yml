@@ -1,0 +1,55 @@
+name: Coach SCM chart and finance QA
+on:
+  push:
+    branches: [sampa-coach-scm-charts-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: MONGOMS_DISABLE_POSTINSTALL=1 npm ci
+      - name: Build and test candidate
+        working-directory: سمپا مشاوره
+        run: |
+          NODE_ENV=test npm ci
+          npm run build
+          npm run test:unit
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - uses: actions/checkout@v4
+        with:
+          ref: db8e884d413c6e7a8fe95edba8a22d3e8c3d328a
+          path: baseline
+          persist-credentials: false
+      - name: Build exact baseline
+        working-directory: baseline
+        run: |
+          MONGOMS_DISABLE_POSTINSTALL=1 npm ci
+          cd "سمپا مشاوره"
+          NODE_ENV=test npm ci
+          npm run build
+      - name: Capture baseline
+        working-directory: سمپا مشاوره
+        env:
+          COACH_FIN_QA_OUT: ${{ github.workspace }}/finance-evidence/before
+        run: node --import tsx deploy/coach-finance-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+      - name: Capture candidate and assert
+        working-directory: سمپا مشاوره
+        env:
+          COACH_FIN_QA_OUT: ${{ github.workspace }}/finance-evidence/after
+          COACH_FIN_QA_ASSERT: "1"
+        run: node --import tsx deploy/coach-finance-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-scm-charts-before-after
+          path: finance-evidence/
+          retention-days: 7
