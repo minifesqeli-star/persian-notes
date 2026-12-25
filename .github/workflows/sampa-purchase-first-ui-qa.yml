@@ -1,0 +1,43 @@
+name: Purchase first UI contract QA
+on:
+  push:
+    branches: [sampa-purchase-first-ui-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: MONGOMS_DISABLE_POSTINSTALL=1 npm ci
+      - name: Build and test candidate
+        working-directory: سمپا مشاوره
+        run: |
+          NODE_ENV=test npm ci
+          npm run build
+          npm run test:unit
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Current V2 lifecycle browser
+        working-directory: سمپا مشاوره
+        env:
+          PURCHASE_FIRST_QA_OUT: ${{ github.workspace }}/purchase-first-evidence/v2
+        run: node --import tsx deploy/purchase-first-ui-qa.ts dist
+      - name: Legacy finance regression
+        working-directory: سمپا مشاوره
+        env:
+          STUDENT_FINANCE_QA_OUT: ${{ github.workspace }}/purchase-first-evidence/legacy
+          STUDENT_FINANCE_ASSERT: "1"
+        run: node --import tsx deploy/student-finance-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: purchase-first-ui-evidence
+          path: purchase-first-evidence/
+          retention-days: 7
