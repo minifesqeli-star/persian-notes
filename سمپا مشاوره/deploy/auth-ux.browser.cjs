@@ -52,6 +52,56 @@ async function verifyFields(page, selector, expected=true) {
   }
 }
 
+
+// Measure while pointer is held, not just after a click. The generic button
+// press transform previously replaced the eye's centering translation.
+async function verifyEyeStable(page, inputSelector, eyeSelector) {
+  const input=page.locator(inputSelector),eye=page.locator(eyeSelector);
+  await input.fill('fixture1234');
+  await eye.scrollIntoViewIfNeeded();
+  await page.mouse.move(0,0);
+  const measure=()=>eye.evaluate(e=>{
+    const f=e.parentElement.querySelector('input'),r=e.getBoundingClientRect(),i=f.getBoundingClientRect();
+    const s=getComputedStyle(e);
+    return {x:r.left-i.left,y:r.top-i.top,w:r.width,h:r.height,fieldW:i.width,fieldH:i.height,
+      transform:s.transform,transition:s.transitionDuration,animation:s.animationName};
+  });
+  const origin=await measure();
+  const stable=async(label)=>{
+    const g=await measure();
+    for(const k of ['x','y','w','h','fieldW','fieldH']) assert.ok(Math.abs(g[k]-origin[k])<=0.75,inputSelector+' '+label+' moved '+k+': '+origin[k]+' → '+g[k]);
+    assert.ok(g.x>=-0.75&&g.y>=-0.75&&g.x+g.w<=g.fieldW+0.75&&g.y+g.h<=g.fieldH+0.75,inputSelector+' eye outside field '+JSON.stringify(g));
+    assert.ok(Math.abs(g.y+g.h/2-g.fieldH/2)<=0.75,inputSelector+' eye not vertically centered');
+  };
+  const rect=await eye.boundingBox();
+  await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+  await stable('hover');
+  try {
+    await page.mouse.down();
+    await stable('press');
+    await page.waitForTimeout(120);
+    await stable('held');
+  } finally {await page.mouse.up();}
+  await stable('released');
+  assert.equal(await input.getAttribute('type'),'text');
+  assert.equal(await input.inputValue(),'fixture1234');
+  assert.equal(await eye.getAttribute('aria-pressed'),'true');
+  await page.waitForTimeout(150);
+  await stable('revealed');
+  await eye.focus();
+  await page.keyboard.down('Space');
+  try {await page.waitForTimeout(120);await stable('keyboard held');} finally {await page.keyboard.up('Space');}
+  await stable('keyboard released');
+  assert.equal(await input.getAttribute('type'),'password');
+  assert.equal(await eye.getAttribute('aria-pressed'),'false');
+  assert.equal(await input.inputValue(),'fixture1234');
+  const g=await measure();
+  assert.equal(g.transform,'none');
+  assert.equal(g.transition,'0s');
+  assert.equal(g.animation,'none');
+  console.log('PASS stationary eye',inputSelector,page.viewportSize().width);
+}
+
 const snapshot = async (page,variant,width,stage) => {
   if (dir) await page.screenshot({path:path.join(dir,variant+'-'+width+'-'+stage+'.png'),fullPage:true});
 };
@@ -143,6 +193,7 @@ const snapshot = async (page,variant,width,stage) => {
       await snapshot(p,variant.label,width,'04-details');
       if(current){ assert.equal(await p.locator('.av-form .av-terms').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/terms.html"]').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/privacy.html"]').count(),1); assert.equal(await p.locator('#av-signup-confirm').getAttribute('placeholder'),'تکرار رمز عبور');await verifyFields(p,'.av-control input'); assert.equal(await p.locator('.av-foot-legal').isVisible(),false); }
       await p.locator('#av-signup-name').fill('کاربر نمونه');
+      if(current){await verifyEyeStable(p,'#av-signup-password','[data-action=toggle-signup-pw]');await verifyEyeStable(p,'#av-signup-confirm','[data-action=toggle-signup-confirm]');}else {try{await verifyEyeStable(p,'#av-signup-password','[data-action=toggle-signup-pw]');}catch(e){console.warn('BASELINE EYE MOTION',width,String(e));if(await p.locator('#av-signup-password').getAttribute('type')==='text')await p.locator('[data-action=toggle-signup-pw]').click();}}
       await p.locator('#av-signup-password').fill('fixture1234');
       await p.locator('[data-action=toggle-signup-pw]').click();
       assert.equal(await p.locator('#av-signup-password').getAttribute('type'),'text');
@@ -154,6 +205,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('#av-login-email').waitFor();
       await snapshot(p,variant.label,width,'05-login');
       if(current) {assert.equal(await p.locator('#av-login-password').getAttribute('placeholder'),'رمز عبور');await verifyFields(p,'.av-control input');}
+      if(current)await verifyEyeStable(p,"#av-login-password","[data-action=toggle-login-pw]");
       await p.locator("#av-login-password").fill("fixture1234");
       await p.locator("[data-action=toggle-login-pw]").click();
       assert.equal(await p.locator("#av-login-password").getAttribute("type"),"text");
@@ -173,6 +225,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('#av-reset-password').waitFor();
       await snapshot(p,variant.label,width,'08-recovery-password');
       if(current) {assert.equal(await p.locator('.av-sub').count(),0);assert.equal(await p.locator('#av-reset-password').getAttribute('placeholder'),'حداقل ۸ کاراکتر');await verifyFields(p,'.av-control input');}
+      if(current){await verifyEyeStable(p,"#av-reset-password","[data-action=toggle-reset-pw]");await verifyEyeStable(p,"#av-reset-confirm","[data-action=toggle-reset-confirm]");}
       await p.locator("#av-reset-password").fill("fixture1234");
       await p.locator("[data-action=toggle-reset-pw]").click();
       assert.equal(await p.locator("#av-reset-password").getAttribute("type"),"text");
@@ -273,6 +326,7 @@ const snapshot = async (page,variant,width,stage) => {
     await page.locator('#auth-email').waitFor();
     if(dark)await page.evaluate(()=>document.documentElement.classList.add('dark'));
     await page.evaluate(()=>document.fonts.ready);await verifyFields(page,'.auth-input input');
+    await verifyEyeStable(page,'#auth-password','.auth-eye');
     await page.locator('#auth-password').fill('fixture1234');
     await page.locator('.auth-eye').first().click();
     assert.equal(await page.locator('#auth-password').getAttribute('type'),'text');
