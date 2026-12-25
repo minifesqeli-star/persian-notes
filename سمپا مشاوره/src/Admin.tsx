@@ -38,6 +38,8 @@ import {
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import { enrollmentSnapshot } from "../enrollmentSnapshot";
 import { normalizeAdminSection } from "../deskRoute";
+import { COACH_FIELDS } from "../coachPublicProfile";
+import { askUser } from "./Prompt";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
@@ -869,9 +871,36 @@ function Console({
             </label>
           </Form>
           {action.c && (
-            <button onClick={() => nav(1, action.c!.uid)}>
-              دانش‌آموزان این مشاور
-            </button>
+            <>
+              <div className="panel stack">
+                <h3>پروفایل عمومی مشاور</h3>
+                <small>{action.c.publicProfile?"پروفایل بازبینی‌شده در فهرست مشاوران فعال قابل نمایش است.":"جزئیات عمومی هنوز تأیید نشده است."} ثبت پروفایل به معنی تأیید ظرفیت فروش نیست.</small>
+                <Form label="ذخیرهٔ پروفایل عمومی" save={v=>save("coach-public-profile",{
+                  uid:action.c!.uid,action:v.action,confirmed:!!v.confirmed,
+                  draft:{fields:COACH_FIELDS.filter((_,i)=>!!v["field"+i]),education:v.education,rank:v.rank?+v.rank:undefined,rankContext:v.rankContext,followUp:v.followUp},
+                })}>
+                  <fieldset>
+                    <legend>رشته‌های دارای تخصص</legend>
+                    {COACH_FIELDS.map((field,i)=><label className="row" key={field}>
+                      <input type="checkbox" name={"field"+i} defaultChecked={(action.c!.publicProfileDraft??action.c!.publicProfile)?.fields.includes(field)} />{field}
+                    </label>)}
+                  </fieldset>
+                  <Field name="education" label="تحصیلات (در صورت بازبینی)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.education}/>
+                  <Field name="rank" label="رتبه (اختیاری و فقط مستند)" type="number" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rank??""}/>
+                  <Field name="rankContext" label="سال، رشته یا دامنهٔ رتبه" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rankContext}/>
+                  <Field name="followUp" label="سبک پیگیری و مشاوره" optional max={240} value={(action.c.publicProfileDraft??action.c.publicProfile)?.followUp}/>
+                  <label>نوع ذخیره<select name="action"><option value="draft">پیش‌نویس خصوصی مدیریت</option><option value="publish">انتشار اطلاعات بازبینی‌شده</option></select></label>
+                  <label className="row"><input type="checkbox" name="confirmed"/>من مدارک و رضایت انتشار این اطلاعات عمومی را بررسی کرده‌ام.</label>
+                </Form>
+                {action.c.publicProfile && <button type="button" onClick={async()=>{
+                  if(await askUser("لغو انتشار پروفایل","جزئیات بازبینی‌شده از فهرست عمومی برداشته می‌شود؛ پیش‌نویس باقی می‌ماند.","لغو انتشار")) {
+                    try { await save("coach-public-profile",{uid:action.c!.uid,action:"withdraw",confirmed:true}); }
+                    catch(e) { notify((e as Error).message); }
+                  }
+                }}>لغو انتشار جزئیات عمومی</button>}
+              </div>
+              <button onClick={() => nav(1, action.c!.uid)}>دانش‌آموزان این مشاور</button>
+            </>
           )}
         </TaskPage>
       )}

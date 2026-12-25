@@ -3142,3 +3142,6 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
   outline: 2px solid var(--sp-accent);
   outline-offset: 3px;
 }
+
+.sp-coach-details { display: grid; gap: 4px; text-align: start; width: 100%; margin-bottom: 10px; overflow-wrap: anywhere; }
+.sp-coach-details small { color: var(--sp-muted); }

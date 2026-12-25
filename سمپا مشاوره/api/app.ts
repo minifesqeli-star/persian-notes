@@ -3,6 +3,7 @@ import { appContract } from "../appContract";
 import { hasCompleteProfile } from "../studentLifecycle";
 import { describeCoachService } from "../coachServiceState";
 import { readPublicCoaches } from "../publicCoach";
+import { coachProfileDraft, reviewedCoachProfile } from "../coachPublicProfile";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
@@ -84,7 +85,7 @@ app.get(
   handle(async (_, res) => {
     const candidates = readPublicCoaches(
       await db("coaches")
-        .find({ active: true }, { projection: { _id: 0, name: 1, bio: 1, uid: 1 } })
+        .find({ active: true }, { projection: { _id: 0, name: 1, bio: 1, uid: 1, publicProfile: 1 } })
         .toArray(),
     );
     // An active coach record must also belong to a nonblocked ordinary account.
@@ -372,6 +373,32 @@ app.post(
       { upsert: true },
     );
     res.json({ ok: true });
+  }),
+);
+// Only the existing requireAdmin + audit boundary can write reviewed public profiles.
+app.post(
+  "/api/admin/coach-public-profile",
+  handle(async (req, res) => {
+    const input=z.object({
+      uid:z.string().regex(/^[0-9a-f]{24}$/),
+      action:z.enum(["draft","publish","withdraw"]),
+      draft:coachProfileDraft.optional(),
+      confirmed:z.boolean().default(false),
+    }).parse(req.body);
+    let result;
+    if(input.action==="withdraw") {
+      if(!input.confirmed) throw new ApiError(400,"تأیید لغو انتشار الزامی است.");
+      result=await db("coaches").updateOne({uid:input.uid},{$unset:{publicProfile:""}});
+    } else {
+      if(!input.draft) throw new ApiError(400,"اطلاعات پیش‌نویس لازم است.");
+      if(input.action==="publish"&&!input.confirmed) throw new ApiError(400,"بازبینی اطلاعات عمومی را تأیید کنید.");
+      const fields=input.action==="publish"
+        ? {publicProfileDraft:input.draft,publicProfile:reviewedCoachProfile(input.draft,input.confirmed,new Date().toISOString())}
+        : {publicProfileDraft:input.draft};
+      result=await db("coaches").updateOne({uid:input.uid},{$set:fields});
+    }
+    if(!result.matchedCount)throw new ApiError(404,"مشاور پیدا نشد.");
+    res.json({ok:true});
   }),
 );
 app.post(
