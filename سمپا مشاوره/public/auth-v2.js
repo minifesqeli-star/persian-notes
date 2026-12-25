@@ -438,7 +438,7 @@
       spinnerBtn(features.loaded && !isPhone && features.emailVerification === "disabled" ? "ادامه" : features.loaded ? "دریافت کد تأیید" : "در حال بررسی روش ورود…", "کمی صبر کن…", s.busy || !features.loaded) +
       "</form>" +
       (features.loaded && features.emailVerification === "unavailable" && !features.phoneVerification
-        ? '<p role="status">بررسی روش ثبت‌نام ناموفق بود.</p><button type="button" class="av-btn av-btn-outline" data-action="retry-features">تلاش مجدد</button>' : "") +
+        ? '<div class="av-feature-retry" role="status"><span>بررسی روش ثبت‌نام ناموفق بود.</span><button type="button" class="av-link-btn" data-action="retry-features">تلاش مجدد</button></div>' : "") +
       alternate +
       switchLoginHtml() +
       termsHtml()
@@ -591,8 +591,7 @@
       '<div class="av-forgot"><button type="button" class="av-link-btn" data-action="forgot">رمزت رو فراموش کردی؟</button></div>' +
       spinnerBtn("وارد شو", "در حال ورود…", l.busy) +
       "</form>" +
-      switchSignupHtml() +
-      '<p class="av-terms"><a href="/about.html#direct-support">راهنمای ورود و پشتیبانی</a></p>'
+      switchSignupHtml()
     );
   }
 

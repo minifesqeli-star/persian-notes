@@ -1147,3 +1147,21 @@ html.av-active #root {
 .av-shell .av-control input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
 .av-shell .av-control input[dir="ltr"] { padding-right: 45px; padding-left: 15px; }
 .av-shell .av-eye { z-index: 2; }
+
+.av-shell .av-pane.av-reset-pane .av-control input.has-eye { padding-left: 54px; padding-right: 45px; }
+
+/* Contacts are status rows, not additional nested cards. Long addresses wrap within the text column. */
+.av-shell .av-verified { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; border: 0; border-bottom: 1px solid var(--av-line); border-radius: 0; background: transparent; padding: 0 0 6px; }
+.av-shell .av-verified > span { display: grid; grid-template-columns: 15px minmax(0,1fr); gap: 6px; min-width: 0; }
+.av-shell .av-verified bdi { overflow-wrap: anywhere; }
+.av-shell .av-verified .av-link-btn { min-height: 44px; white-space: nowrap; }
+.av-shell .av-contact-only svg { color: var(--av-muted); }
+.av-shell .av-feature-retry { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; justify-content: space-between; font-size: 12px; color: var(--av-muted); }
+.av-shell .av-feature-retry .av-link-btn { min-height: 44px; }
+@media (max-width: 760px) {
+  .av-shell .av-form { gap: 12px; }
+  .av-shell .av-pane.av-reset-pane .av-form { gap: 12px; }
+  .av-shell .av-title-gap { margin-bottom: 15px; }
+  .av-shell .av-forgot { margin-top: 0; }
+  .av-shell .av-foot a { padding: 8px 4px; }
+}
