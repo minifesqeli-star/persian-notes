@@ -82,60 +82,86 @@
 }
 .studyTrendSelected strong { color: var(--accent); font-size: .92rem; font-weight: 750; }
 .studyTrendSelected strong[data-state="missing"] { color: var(--muted); }
+/* Original block-style 60-day sequence, with an actual relative intensity scale. */
 .studyTrendPlot {
   display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  gap: 7px;
   min-width: 0;
+  width: 100%;
+  max-width: 580px;
+  gap: 8px;
 }
-.studyTrendAxis {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-direction: column;
-  color: var(--muted);
-  font-size: .72rem;
-  padding-block: 8px 27px;
-  min-width: 14px;
+.studyTrendDates { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .75rem; }
+.studyTrendDates span { white-space: nowrap; }
+.studyHome .studyTrend .studyTrendBlocks {
+  display: grid;
+  width: 100%;
+  max-width: 580px;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 5px;
+  padding: 2px;
 }
-.studyTrendAxis span:only-child { margin-block-start: auto; }
-.studyTrendPlotArea { min-width: 0; touch-action: pan-y; cursor: crosshair; }
-.studyHome .studyTrendBars {
+.desk .studyTrendBlocks button.studyTrendCell {
   display: block;
-  max-width: none;
-  transform: none;
   width: 100%;
-  height: clamp(118px, 24cqw, 174px);
-  overflow: visible;
-}
-.studyTrendGuide { stroke: var(--line); stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
-.studyTrendBaseline { stroke: var(--line); vector-effect: non-scaling-stroke; }
-.studyTrendHighlight { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
-.studyTrendBar { fill: var(--accent); opacity: .76; }
-.studyTrendBars g[data-selected="true"] .studyTrendBar { opacity: 1; }
-.studyTrendZero { fill: var(--card); stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.studyTrendMissing { stroke: var(--muted); stroke-dasharray: 2 2; stroke-width: 1.3; vector-effect: non-scaling-stroke; opacity: .66; }
-.studyTrendDates { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .74rem; padding-top: 4px; }
-.studyTrendDates span { direction: rtl; white-space: nowrap; }
-.studyTrendScrub { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: .77rem; color: var(--muted); }
-.desk .studyTrendScrub input[type="range"] {
+  aspect-ratio: 1;
   min-width: 0;
-  flex: 1;
-  width: 100%;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  min-height: 0;
   padding: 0;
-  accent-color: var(--action);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  box-shadow: none;
+  background: var(--card);
+  transform: none;
+  position: relative;
 }
-.desk .studyTrendScrub input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.desk .studyTrendBlocks .studyTrendCell[data-state="missing"] {
+  border: 1px dashed color-mix(in srgb, var(--muted) 65%, var(--card));
+  background: transparent;
+}
+.desk .studyTrendBlocks .studyTrendCell[data-state="zero"] {
+  border-color: var(--accent);
+  background: var(--card);
+}
+.desk .studyTrendBlocks .studyTrendCell[data-state="zero"]::after {
+  content: "";
+  position: absolute;
+  inset: 42%;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.studyTrendCell[data-level="1"], .studyTrendScale i[data-level="1"] { --level: 28%; }
+.studyTrendCell[data-level="2"], .studyTrendScale i[data-level="2"] { --level: 49%; }
+.studyTrendCell[data-level="3"], .studyTrendScale i[data-level="3"] { --level: 73%; }
+.studyTrendCell[data-level="4"], .studyTrendScale i[data-level="4"] { --level: 100%; }
+.desk .studyTrendBlocks .studyTrendCell[data-state="positive"],
+.studyTrendLegend .studyTrendScale i[data-state="positive"] {
+  background: color-mix(in srgb, var(--accent) var(--level), var(--card));
+}
+.desk .studyTrendBlocks .studyTrendCell[data-selected="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.desk .studyTrendBlocks .studyTrendCell:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 2;
+}
+.desk .studyTrendBlocks .studyTrendCell:hover { filter: brightness(1.06); }
+.studyTrendLegend .studyTrendScale { gap: 5px; }
+.studyTrendLegend .studyTrendScale i { width: 12px; height: 12px; border-radius: 3px; }
+@container study (width < 600px) {
+  .studyHome .studyTrend .studyTrendBlocks { grid-template-columns: repeat(12,minmax(0,1fr)); gap: 4px; }
+}
+@container study (width < 365px) {
+  .studyHome .studyTrend .studyTrendBlocks { grid-template-columns: repeat(10,minmax(0,1fr)); }
+}
 .studyTrendLegend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: .75rem; }
 .studyTrendLegend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .studyTrendLegend i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
 .studyTrendLegend i[data-state="positive"] { background: var(--accent); }
 .studyTrendLegend i[data-state="zero"] { border: 1px solid var(--accent); background: var(--card); }
-.studyTrendLegend i[data-state="missing"] { height: 8px; border-bottom: 2px dashed var(--muted); border-radius: 0; }
+.studyTrendLegend i[data-state="missing"] { border: 1px dashed var(--muted); background: transparent; }
 .studyTrendEmpty { margin: 0; color: var(--muted); font-size: .82rem; }
 @container study (width < 460px) {
   .studyHome .studyTrendRecap { gap: 10px; }
@@ -148,8 +174,7 @@
   .studyTrendPeriods small { font-size: .69rem; }
   .studyTrendPeriods b small { display: block; }
   .studyTrendSelected { align-items: baseline; font-size: .76rem; }
-  .studyTrendPlot { gap: 5px; }
-  .studyHome .studyTrendBars { height: 126px; }
-  .studyTrendAxis,.studyTrendDates { font-size: .66rem; }
+  .studyTrendPlot { gap: 6px; }
+  .studyTrendDates { font-size: .7rem; }
   .studyTrendLegend { gap: 7px 10px; font-size: .69rem; }
 }

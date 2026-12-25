@@ -2,7 +2,7 @@ import { reportFor } from "../revisions";
 import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject, type KeyboardEvent } from "react";
 import { BookBookmarkIcon, ChartSquareIcon, ShareIcon } from "@solar-icons/react/bold-duotone";
 export function metrics(rows: Report[], now = Date.now()) {
   const days = (t: number) => Math.floor((t + 12600000) / 86400000);
@@ -31,7 +31,7 @@ export function metrics(rows: Report[], now = Date.now()) {
     reportedWeek: reported.slice(0, 7).filter(Boolean).length,
   };
 }
-// 60 calendar days, oldest to newest. Missing data is never a zero minute report.
+// 60 calendar days, today to oldest, in the original RTL block grid. Missing data is never a zero minute report.
 function StudyTrend({ m, target, now, reportRef, share }: {
   m: ReturnType<typeof metrics>;
   target: number;
@@ -50,15 +50,20 @@ function StudyTrend({ m, target, now, reportRef, share }: {
     });
   const dayValue = (offset: number) =>
     m.reported[offset] ? fa(m.totals[offset]) + " دقیقه" : "بدون گزارش";
-  const scale = Math.max(1, m.best);
-  const height = 102;
-  const bottom = 116;
-  const x = (offset: number) => (59 - offset) * 10 + 5;
-  function pick(clientX: number, target: HTMLElement) {
-    const box = target.getBoundingClientRect();
-    if (!box.width) return;
-    const index = Math.min(59, Math.max(0, Math.floor((clientX - box.left) / box.width * 60)));
-    select(59 - index);
+  function moveDay(e: KeyboardEvent<HTMLButtonElement>, offset: number) {
+    const grid = e.currentTarget.parentElement;
+    if (!grid) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const next = {
+      ArrowLeft: offset + 1, ArrowRight: offset - 1,
+      ArrowDown: offset + columns, ArrowUp: offset - columns,
+      Home: 0, End: 59,
+    }[e.key as "ArrowLeft" | "ArrowRight" | "ArrowDown" | "ArrowUp" | "Home" | "End"];
+    if (next === undefined) return;
+    e.preventDefault();
+    const value = Math.max(0, Math.min(59, next));
+    select(value);
+    grid.querySelector<HTMLButtonElement>(`[data-day="${value}"]`)?.focus();
   }
   return (
     <div className="studyTrend subjectHistoryBody" aria-label="روند مطالعه در ۶۰ روز">
@@ -90,43 +95,34 @@ function StudyTrend({ m, target, now, reportRef, share }: {
           <span>{date(selected, true)}{selected === 0 ? " · امروز" : ""}</span>
           <strong data-state={!m.reported[selected] ? "missing" : m.totals[selected] === 0 ? "zero" : "positive"}>{dayValue(selected)}</strong>
         </div>
-        <div className="studyTrendPlot" dir="ltr">
-          <div className="studyTrendAxis" aria-hidden="true">
-            {m.best > 0 && <span>{fa(m.best)}</span>}
-            <span>۰</span>
-          </div>
-          <div className="studyTrendPlotArea" onPointerDown={e => pick(e.clientX, e.currentTarget)}>
-            <svg className="studyTrendBars" viewBox="0 0 600 128" preserveAspectRatio="none" role="img" aria-label="نمودار دقایق مطالعهٔ ۶۰ روز، از قدیمی‌ترین تا امروز">
-              {m.best > 0 && <path className="studyTrendGuide" d="M0 14 H600 M0 65 H600" />}
-              <path className="studyTrendBaseline" d="M0 116 H600" />
-              <rect className="studyTrendHighlight" x={x(selected) - 4.5} y="0" width="9" height="124" rx="1.5"/>
-              {m.totals.map((value, offset) => {
-                const amount = height * value / scale, state = !m.reported[offset] ? "missing" : value === 0 ? "zero" : "positive";
-                return (
-                  <g key={offset} data-day={offset} data-state={state} data-selected={selected === offset}>
-                    <title>{date(offset, true)} · {dayValue(offset)}</title>
-                    {state === "positive" ? (
-                      <rect className="studyTrendBar" x={x(offset) - 3.3} y={bottom - amount} width="6.6" height={amount} rx="1.25"/>
-                    ) : state === "zero" ? (
-                      <rect className="studyTrendZero" x={x(offset) - 3.3} y={bottom - 4} width="6.6" height="4" rx="1"/>
-                    ) : (
-                      <path className="studyTrendMissing" d={`M${x(offset)-3} ${bottom-1} h6`}/>
-                    )}
-                  </g>
-                );
-              })}
-            </svg>
-            <div className="studyTrendDates"><span>{date(59)}</span><span>{date(29)}</span><span>امروز</span></div>
+        <div className="studyTrendPlot">
+          <div className="studyTrendDates" aria-hidden="true"><span>امروز</span><span>{date(59)} · ۵۹ روز قبل</span></div>
+          <div className="heat studyTrendBlocks" role="group" dir="rtl" aria-label="نمودار بلوکی مطالعهٔ ۶۰ روز، از امروز تا ۵۹ روز قبل">
+            {m.totals.map((value, offset) => {
+              const state = !m.reported[offset] ? "missing" : value === 0 ? "zero" : "positive";
+              const level = state === "positive" ? Math.max(1, Math.min(4, Math.ceil(value / Math.max(1, m.best) * 4))) : 0;
+              return (
+                <button
+                  key={offset}
+                  type="button"
+                  className="studyTrendCell"
+                  data-day={offset}
+                  data-state={state}
+                  data-level={level}
+                  data-selected={selected === offset}
+                  aria-pressed={selected === offset}
+                  aria-label={date(offset, true) + "، " + dayValue(offset)}
+                  title={date(offset, true) + " · " + dayValue(offset)}
+                  tabIndex={selected === offset ? 0 : -1}
+                  onClick={() => select(offset)}
+                  onKeyDown={e => moveDay(e, offset)}
+                />
+              );
+            })}
           </div>
         </div>
-        <label className="studyTrendScrub">
-          <span>انتخاب روز</span>
-          <input dir="ltr" type="range" min="0" max="59" value={59-selected}
-            aria-label="انتخاب روز مطالعه" aria-valuetext={date(selected,true) + "، " + dayValue(selected)}
-            onChange={e => select(59 - Number(e.target.value))}/>
-        </label>
         <div className="studyTrendLegend" aria-label="راهنمای نمودار">
-          <span><i data-state="positive"/>مطالعه</span>
+          <span className="studyTrendScale">کم <i data-state="positive" data-level="1"/><i data-state="positive" data-level="2"/><i data-state="positive" data-level="3"/><i data-state="positive" data-level="4"/> زیاد</span>
           <span><i data-state="zero"/>صفرِ ثبت‌شده</span>
           <span><i data-state="missing"/>بدون گزارش</span>
         </div>

@@ -76,30 +76,35 @@ try{
      };
      await shot("light");
      if(check){
-      const chart=fold.locator(".studyTrendBars"),section=fold.locator(".studyTrend");
-      assert.equal(await chart.locator("g[data-day]").count(),60);
-      assert.equal(await chart.locator("g[data-state='positive']").count(),scenario==="mixed"?10:0);
-      assert.equal(await chart.locator("g[data-state='zero']").count(),scenario==="none"?0:1);
-      assert.equal(await chart.locator("g[data-state='missing']").count(),scenario==="none"?60:scenario==="zero"?59:49);
-      const slider=fold.getByRole("slider",{name:"انتخاب روز مطالعه"}),selected=fold.locator(".studyTrendSelected");
-      assert.match(await slider.getAttribute("aria-valuetext"),scenario==="mixed"?/۶۰ دقیقه/:scenario==="zero"?/۰ دقیقه/:/بدون گزارش/);
+      const chart=fold.locator(".studyTrendBlocks"),section=fold.locator(".studyTrend");
+      assert.equal(await chart.locator("button[data-day]").count(),60);
+      assert.equal(await chart.locator("button[data-state='positive']").count(),scenario==="mixed"?10:0);
+      assert.equal(await chart.locator("button[data-state='zero']").count(),scenario==="none"?0:1);
+      assert.equal(await chart.locator("button[data-state='missing']").count(),scenario==="none"?60:scenario==="zero"?59:49);
+      const current=()=>chart.locator("button[data-selected=\"true\"]"),selected=fold.locator(".studyTrendSelected");
+      assert.match(await current().getAttribute("aria-label"),scenario==="mixed"?/۶۰ دقیقه/:scenario==="zero"?/۰ دقیقه/:/بدون گزارش/);
+      assert.equal(await chart.locator("button[tabindex=\"0\"]").count(),1);
       assert.equal(await fold.locator(".subjectShareAction").count(),1);
       assert.equal(await section.locator(".studyTrendEmpty").count(),scenario==="none"?1:0);
       if(scenario==="mixed"){
        assert.match(await section.locator(".studyTrendRecord b").innerText(),/۱۵۰ دقیقه/);
        assert.doesNotMatch(await section.innerText(),/۹۹۹/);
-       await slider.focus();await slider.press("Home");
-       assert.equal(await chart.locator("g[data-day='59']").getAttribute("data-selected"),"true");
+       await current().focus();await current().press("End");
+       assert.equal(await chart.locator("button[data-day='59']").getAttribute("data-selected"),"true");
        assert.match(await selected.innerText(),/۴۵ دقیقه/);
-       await slider.press("End");await slider.press("ArrowLeft");await slider.press("ArrowLeft");
-       assert.equal(await chart.locator("g[data-day='2']").getAttribute("data-selected"),"true");
+       await current().press("Home");await current().press("ArrowLeft");await current().press("ArrowLeft");
+       assert.equal(await chart.locator("button[data-day='2']").getAttribute("data-selected"),"true");
        assert.match(await selected.innerText(),/۰ دقیقه/);
        assert.equal(await selected.locator("strong").getAttribute("data-state"),"zero");
        await shot("selected-zero");
-       await slider.press("ArrowLeft");
+       await current().press("ArrowLeft");
        assert.match(await selected.innerText(),/بدون گزارش/);
        assert.equal(await selected.locator("strong").getAttribute("data-state"),"missing");
-       await slider.press("End");
+       await current().press("Home");
+       await chart.locator("button[data-day=\"40\"]").click();
+       assert.match(await selected.innerText(),/۱۵۰ دقیقه/);
+       assert.equal(await chart.locator("button[data-day=\"40\"]").getAttribute("data-level"),"4");
+       await chart.locator("button[data-day=\"0\"]").click();
       }else if(scenario==="none"){
        assert.match(await section.locator(".studyTrendRecap h3").innerText(),/—/);
       }else{
@@ -107,10 +112,13 @@ try{
       }
       // Actual chart geometry within its parent, not a synthetic image.
       const bounds=await section.evaluate((e:HTMLElement)=>{
-       const r=e.getBoundingClientRect(),chart=e.querySelector(".studyTrendPlot")!.getBoundingClientRect();
-       return chart.left>=r.left-1&&chart.right<=r.right+1&&chart.width>100;
+       const r=e.getBoundingClientRect(),grid=e.querySelector(".studyTrendBlocks")!,chart=grid.getBoundingClientRect(),cells=[...grid.querySelectorAll<HTMLButtonElement>("button[data-day]")];
+       const b=cells[0].getBoundingClientRect();
+       const columns=getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+       return {inside:chart.left>=r.left-1&&chart.right<=r.right+1&&chart.width>100,columns,square:Math.abs(b.width-b.height)<=1.5,cellWidth:b.width};
       });
-      assert.ok(bounds,"Chart must remain inside the visible section");
+      assert.ok(bounds.inside,"Chart must remain inside the visible section");
+      assert.ok([10,12,15].includes(bounds.columns));assert.ok(bounds.square,"All blocks must be square");assert.ok(bounds.cellWidth>=20,"Mobile blocks must remain selectable");
      }else{
       assert.equal(await fold.locator(".heat i").count(),60);
      }
