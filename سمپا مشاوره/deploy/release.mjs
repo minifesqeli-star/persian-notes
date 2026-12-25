@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import {assertNoPreviewModules,assertNoPreviewMarkers} from "./preview-boundary.mjs";
 import { researchGuides } from "../seo/researchGuides.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -45,6 +46,8 @@ try {
       js: 'process.env.NODE_ENV = "production"; process.env.SAMPA_ENV_ONLY = "true";',
     },
   });
+  assertNoPreviewModules(Object.keys(result.metafile.inputs));
+  for(const file of await readdir(join(dest,"api")))if(file.endsWith(".mjs"))assertNoPreviewMarkers(await readFile(join(dest,"api",file),"utf8"),file);
   const runtime = JSON.parse(
     await readFile("deploy/runtime/package.json", "utf8"),
   );
@@ -88,6 +91,7 @@ try {
   if (!html.includes("/assets/") || /demo\.(js|css)|demoSwitcher/.test(html))
     throw Error("Unexpected web entry");
   for (const file of await readdir(join(dest, "dist"), { recursive: true })) {
+    if(file.endsWith(".js"))assertNoPreviewMarkers(await readFile(join(dest,"dist",file),"utf8"),file);
     if (/^demo\.|\.env($|\.)|\.map$|^week-example\.pdf$/.test(file))
       throw Error("Unexpected web file: " + file);
     if (
