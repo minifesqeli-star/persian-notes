@@ -1,4 +1,5 @@
 import type { Student, Coach } from "./types";
+import { PLAN_NAMES } from "../planIdentity";
 import type { RegisteredAccount } from "../studentLifecycle";
 export type AdminStudent = Student & {
   profileComplete?: boolean;
@@ -6,7 +7,7 @@ export type AdminStudent = Student & {
   accountBlocked?: boolean;
   registeredAt?: string;
 };
-export const tiers = { base: "پایه", smart: "هوشمند", all: "جامع" };
+export const tiers = PLAN_NAMES;
 export type Tier = keyof typeof tiers;
 export type Offer = {
   tier: Tier;
