@@ -13,6 +13,7 @@ const category=z.enum(["technical","billing","counseling","privacy","conduct"]);
 const bodyText=z.string().trim().min(1).max(1200);
 const receive=z.object({category,description:bodyText}).strict();
 const transition=z.object({ticketId:reference,expectedVersion:version}).strict();
+const detail=z.object({ticketId:reference}).strict();
 const respond=transition.extend({response:bodyText,next:z.enum(["waiting","resolved"])}).strict();
 const messages:Record<string,string>={
  STALE_VERSION:"وضعیت درخواست تغییر کرده؛ ابتدا دوباره دریافت کن.",
@@ -54,6 +55,7 @@ export function createSupportStageRouter(service:Service,resolveScope:(req:Reque
  router.post("/subject/appeal",student((client,req)=>{const v=transition.parse(req.body);return client.appeal(v.ticketId,v.expectedVersion);}));
  router.get("/operator/queue",operator(client=>client.queue()));
  router.post("/operator/assign",operator((client,req)=>{const v=transition.parse(req.body);return client.assign(v.ticketId,v.expectedVersion);}));
+ router.post("/operator/details",operator((client,req)=>client.details(detail.parse(req.body).ticketId)));
  router.post("/operator/respond",operator((client,req)=>{const v=respond.parse(req.body);return client.respond(v.ticketId,v.expectedVersion,v.response,v.next);}));
  return router;
 }
