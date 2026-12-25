@@ -1,0 +1,264 @@
+/* Tool interiors only. Do not style the drawer menu or planner-wide controls. */
+.ptool {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  color: var(--ink);
+  line-height: 1.75;
+}
+.ptool :is(h3,h4,p,fieldset) { margin: 0; }
+.ptool .ptoolGroup {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ptool .ptoolGroup + .ptoolGroup,
+.ptool .ptoolPreview {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.ptool .ptoolHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.ptool :is(.ptoolHead h3,form > h3) {
+  color: var(--ink);
+  font: 800 1.02rem/1.65 Vazir, sans-serif;
+  margin: 0;
+}
+.ptool .ptoolHead small,
+.ptool .ptoolHint,
+.ptool .ptoolRow small {
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.65;
+}
+.ptool .ptoolContext {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 0;
+  padding: 8px 0 13px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.ptool .ptoolContext > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  padding-inline: 12px;
+}
+.ptool .ptoolContext > div:first-child { padding-inline-start: 0; }
+.ptool .ptoolContext > div + div { border-inline-start: 1px solid var(--line); }
+.ptool .ptoolContext small { color: var(--muted); font-size: .78rem; }
+.ptool .ptoolContext b { color: var(--accent); font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; }
+.ptool form.stack {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.ptool form.stack > h3:not(:first-child) { padding-top: 8px; }
+.ptool .ptoolFields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.ptool .ptoolFieldsThree { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.planDrawer .drawerContent .ptool form label:not(.ptoolCheck) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: .85rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.65;
+}
+.planDrawer .drawerContent .ptool form :is(input:not([type="checkbox"]),select,textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--field);
+  border-radius: 11px;
+  text-align: right;
+  box-shadow: none;
+  padding: 9px 12px;
+  font: 400 .9rem/1.65 Vazir, sans-serif;
+}
+.planDrawer .drawerContent .ptool form select { padding-inline-end: 30px; text-overflow: ellipsis; }
+.planDrawer .drawerContent .ptool form textarea { resize: vertical; min-height: 140px; }
+.planDrawer .drawerContent .ptool form :is(input,textarea)::placeholder {
+  opacity: 1;
+  color: var(--muted);
+  text-align: right;
+}
+.ptool .ptoolChoiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px 8px;
+  padding: 8px 0 0;
+  border: none;
+  min-width: 0;
+}
+.ptool .ptoolChoiceGrid legend { font-weight: 700; font-size: .85rem; }
+.planDrawer .drawerContent .ptool .ptoolCheck {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.planDrawer .drawerContent .ptool .ptoolCheck input {
+  flex: 0 0 18px;
+  min-width: 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--action);
+  margin: 0;
+}
+.ptool .ptoolPreview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ptool .ptoolRows {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.ptool .ptoolRow {
+  display: grid;
+  grid-template-columns: 32px minmax(0,1fr) minmax(0,auto);
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.ptool .ptoolRow:first-child { border-top: 0; }
+.ptool .ptoolRow > div { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.ptool .ptoolRow b { font-size: .89rem; overflow-wrap: anywhere; }
+.ptool .ptoolIndex {
+  display: grid;
+  width: 32px;
+  min-height: 32px;
+  place-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: .9rem;
+}
+.ptool .ptoolRowMeta {
+  font-size: .79rem;
+  color: var(--muted);
+  text-align: end;
+  max-width: 132px;
+  overflow-wrap: anywhere;
+}
+.ptool .ptoolBadge {
+  color: var(--muted);
+  background: var(--bg);
+  padding: 4px 8px;
+  font-size: .74rem;
+  border-radius: 7px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 106px;
+}
+.ptool .ptoolBadge[data-ready="true"] { color: var(--accent); background: var(--soft); }
+.ptool .ptoolEmpty {
+  color: var(--muted);
+  font-size: .86rem;
+  padding: 12px 0;
+}
+.ptool .ptoolWarning {
+  color: var(--alert);
+  border-inline-start: 3px solid currentColor;
+  padding: 8px 10px;
+  font-size: .84rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.ptool .ptoolWarning p { margin-top: 4px; }
+.ptool .ptoolStatus { color: var(--accent); font-size: .83rem; }
+.ptool .ptoolStatus:empty { display: none; }
+.ptool .ptoolActions {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(84px,auto);
+  gap: 8px;
+}
+.planDrawer .drawerContent .ptool :is(button.primary, form.stack > button.primary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--action);
+  color: #fff;
+  box-shadow: none;
+  font-size: .9rem;
+  font-weight: 800;
+  white-space: normal;
+  position: static;
+  margin: 0;
+  transform: none;
+}
+.planDrawer .drawerContent .ptool button.primary:disabled { opacity: .46; }
+.planDrawer .drawerContent .ptool button.ptoolSecondary {
+  border: 1px solid var(--field);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--accent);
+  background: var(--card);
+  box-shadow: none;
+}
+.ptool .ptoolSlots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ptool .ptoolSlots span {
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: .78rem;
+}
+.ptool.plannerExamAction .ptoolRow { grid-template-columns: minmax(0,1fr); }
+.ptool.plannerLoadTool .loadDays { gap: 5px; }
+.ptool.plannerLoadTool .loadDays button { min-width: 0; box-shadow:none; }
+@media (max-width: 410px) {
+  .ptool .ptoolFields { gap: 10px; }
+  .ptool .ptoolFieldsThree { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ptool .ptoolContext > div { padding-inline: 8px; }
+  .ptool .ptoolContext b { font-size: .92rem; }
+  .ptool .ptoolContext small { font-size: .75rem; }
+  .ptool .ptoolRow { grid-template-columns: 28px minmax(0,1fr) minmax(0,auto); gap: 6px; }
+  .ptool .ptoolIndex { width: 28px; min-height: 28px; }
+  .ptool .ptoolRowMeta, .ptool .ptoolBadge { max-width: 78px; font-size: .72rem; }
+  .ptool .ptoolChoiceGrid { gap: 5px; }
+  .planDrawer .drawerContent .ptool .ptoolCheck { font-size: .76rem; padding: 5px 7px; }
+}
+@media (max-width: 350px) {
+  .ptool .ptoolFields:not(.ptoolFieldsThree) { grid-template-columns: 1fr; }
+  .ptool .ptoolChoiceGrid { grid-template-columns: 1fr; }
+}

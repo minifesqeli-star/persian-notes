@@ -9,6 +9,8 @@ import type { RecordData, Version } from "./types";
 import { reportFor } from "../revisions";
 import { api, fa } from "./ui";
 import { stamp } from "./Goals";
+import { summarizePlanningHistory,validPriorReport } from "../planningHistoryEvidence";
+import { analyzeExamEvidence } from "../examEvidence";
 export function PlanningEvidence({
   student,
   p,
@@ -80,124 +82,75 @@ export function PlanningEvidence({
     };
   }, [first, data.versions, data.current, base, attempt]);
   const versions = history || [];
-  const tasks = Array.from({ length: 7 }, (_, i) => {
+  const previousDays = Array.from({ length: 7 }, (_, i) => {
     const offset = (v: (typeof versions)[number]) =>
       serial(start) + i - serial(v.plan.startDate);
     const v = versions.find(
       (v) => offset(v) >= 0 && offset(v) < 7 * v.plan.weeksCount,
     );
-    return v
-      ? tasksFor(v.plan)
+    return {
+      covered:!!v,
+      tasks:v ? tasksFor(v.plan)
           .filter((t) => t.day === offset(v) && t.categoryId !== "rest")
-          .map((t) => ({ t, r: reportFor(data.reports, v, t.key) }))
-      : [];
-  }).flat();
-  const recorded = tasks.reduce((total, t) => total + (t.r?.minutes || 0), 0);
-  const delta =
-    overview(p, index, profile.dailyMinutes || 0).minutes - recorded;
-  const pending = tasks.filter(({ r }) => !r?.done);
+          .map((t) => ({ t, r: reportFor(data.reports, v, t.key) })) : [],
+    };
+  });
+  const tasks=previousDays.flatMap(d=>d.tasks);
+  const evidence=summarizePlanningHistory(tasks.map(t=>t.r),previousDays.filter(d=>d.covered).length);
+  const planned=overview(p,index,profile.dailyMinutes||0);
+  const delta=planned.minutes-evidence.recordedMinutes;
+  const unfinished=tasks.filter(({r})=>validPriorReport(r)&&!r.done);
+  const missing=tasks.filter(({r})=>!validPriorReport(r));
   return (
-    <section className="planningEvidence" aria-label="عملکرد دانش‌آموز">
-      <div className="row split">
-        <h3>عملکرد دانش‌آموز</h3>
-        <button onClick={close}>بستن</button>
-      </div>
-      <LoadChart
-        p={p}
-        day={index}
-        target={profile.dailyMinutes || 0}
-        select={select}
-      />
-      {recorded > 0 && (
-        <p>
-          زمان برنامه نسبت به گزارش هفته قبل ·{" "}
-          {delta === 0
-            ? "برابر"
-            : fa(Math.abs(delta)) + " دقیقه " + (delta > 0 ? "بیشتر" : "کمتر")}
-        </p>
-      )}
-      <p>افزودن به {day.caption}</p>
-      <details>
+    <section className="planningEvidence planningEvidenceRefined" aria-label="عملکرد دانش‌آموز">
+      <div className="row split"><h3>عملکرد دانش‌آموز</h3><button onClick={close}>بستن</button></div>
+      <LoadChart p={p} day={index} target={profile.dailyMinutes || 0} select={select}/>
+      <div className="planningEvidenceTarget"><span>افزودن هدف به</span><strong>{day.caption}</strong></div>
+      <section className="planningPrior">
+        <div className="planningEvidenceHeading"><h4>عملکرد هفته قبل</h4><small>{stamp(start)} تا {stamp(when(start,6))}</small></div>
+        {history===null?<button onClick={()=>retry(attempt+1)}>دریافت تاریخچه ناموفق بود · تلاش دوباره</button>:!history?<p role="status">در حال دریافت…</p>:tasks.length?<>
+          <div className="planningPriorCounts" aria-label="وضعیت فعالیت‌های هفته قبل">
+            <div><strong>{fa(evidence.done)}</strong><small>انجام‌شده</small></div>
+            <div><strong>{fa(evidence.unfinished)}</strong><small>ناتمامِ گزارش‌شده</small></div>
+            <div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div>
+          </div>
+          <div className="planningPriorMeasure">
+            <span>زمان ثبت‌شده</span><b>{evidence.reported?fa(evidence.recordedMinutes)+" دقیقه":"نامشخص"}</b>
+            <span>پوشش گزارش</span><b>{fa(evidence.reported)} از {fa(evidence.total)} فعالیت</b>
+          </div>
+          <small className="planningEvidenceHint">{fa(evidence.coveredDays)} روز دارای برنامه{evidence.comparable&&planned.unknown===0 ? " · "+(delta===0?"زمان برنامه برابر":fa(Math.abs(delta))+" دقیقه "+(delta>0?"بیشتر":"کمتر")+" از زمان ثبت‌شده") : " · مقایسه زمان قابل اتکا نیست"}</small>
+          {unfinished.length>0&&<details className="planningPriorFold"><summary>فعالیت‌های ناتمام ({fa(unfinished.length)})</summary>
+            {unfinished.map(({t},i)=>{
+              const title=t.part<0?t.topic:t.subject+" "+t.topic;
+              return <button className="planningGoalAction" key={t.key+"_"+i} onClick={()=>add([{day:index,text:title}])}><span>{title}</span><b>＋</b></button>;
+            })}
+          </details>}
+          {missing.length>0&&<details className="planningPriorFold"><summary>فعالیت‌های بدون گزارش ({fa(missing.length)})</summary>
+            <small className="planningEvidenceHint">بدون گزارش به معنی انجام‌نشدن نیست.</small>
+            {missing.map(({t},i)=><p key={t.key+"_"+i}>{t.part<0?t.topic:t.subject+" "+t.topic}</p>)}
+          </details>}
+        </>:<p role="status">برنامه‌ای برای هفته قبل ثبت نشده.</p>}
+      </section>
+      <details className="planningPriorFold">
         <summary>منابع و نقاط ضعف</summary>
-        <p>{profile.books || profile.resources || "منبعی ثبت نشده"}</p>
-        {profile.subjects
-          ?.filter((t) => t.weak)
-          .map((t) => (
-            <button
-              key={t.subject}
-              onClick={() =>
-                add([
-                  {
-                    day: index,
-                    text: "تمرین " + t.subject + " " + t.weak,
-                  },
-                ])
-              }
-            >
-              ＋ {t.subject} · {t.weak}
-            </button>
-          ))}
+        <p>{profile.books||profile.resources||"منبعی ثبت نشده"}</p>
+        {profile.subjects?.filter(t=>t.weak).map(t=><button className="planningGoalAction" key={t.subject} onClick={()=>add([{day:index,text:"تمرین "+t.subject+" "+t.weak}])}><span>{t.subject} · {t.weak}</span><b>＋</b></button>)}
       </details>
-      <h4>
-        هفته قبل · {stamp(start)} تا {stamp(when(start, 6))}
-      </h4>
-      {history === null ? (
-        <button onClick={() => retry(attempt + 1)}>
-          دریافت تاریخچه ناموفق بود · تلاش دوباره
-        </button>
-      ) : !history ? (
-        <p>در حال دریافت…</p>
-      ) : tasks.length ? (
-        <>
-          <p>
-            {fa(tasks.length - pending.length)} از {fa(tasks.length)} انجام شده
-            · {fa(tasks.reduce((s, v) => s + (v.r?.minutes || 0), 0))} دقیقه
-          </p>
-          {pending.map(({ t, r }) => {
-            const title = t.part < 0 ? t.topic : t.subject + " " + t.topic;
-            return (
-              <button
-                key={t.key}
-                onClick={() => add([{ day: index, text: title }])}
-              >
-                ＋ {title} · {r ? "ناتمام" : "بدون گزارش"}
-              </button>
-            );
-          })}
-        </>
-      ) : (
-        <p>برنامه‌ای برای این هفته پیدا نشد.</p>
-      )}
-      <h4>تحلیل آزمون‌ها</h4>
-      {results === null ? (
-        <button onClick={() => retry(attempt + 1)}>
-          دریافت نشد · تلاش دوباره
-        </button>
-      ) : !results ? (
-        <p>در حال دریافت…</p>
-      ) : !results.length ? (
-        <p>هنوز نتیجه‌ای ثبت نشده.</p>
-      ) : (
-        results.slice(0, 3).map((r, i) => (
-          <details key={r._id} open={!i}>
-            <summary>
-              {r.title} · {fa(r.percent)}٪
-            </summary>
-            <p>
-              {fa(r.correct)} درست · {fa(r.wrong)} غلط · {fa(r.blank)} نزده
-            </p>
-            {Array.from(
-              new Set(
-                r.rows
-                  .filter((t) => t.status !== "درست")
-                  .map((t) => t.subject + " · " + t.topic),
-              ),
-            ).map((t) => (
-              <ExamAction key={t} topic={t} day={index} p={p} apply={add} />
-            ))}
-          </details>
-        ))
-      )}
+      <section className="planningPrior">
+        <div className="planningEvidenceHeading"><h4>تحلیل آزمون‌ها</h4><small>{results ? fa(Math.min(results.length,3))+" کارنامه" : ""}</small></div>
+        {results===null?<button onClick={()=>retry(attempt+1)}>دریافت نشد · تلاش دوباره</button>:!results?<p role="status">در حال دریافت…</p>:!results.length?<p role="status">هنوز نتیجه‌ای ثبت نشده.</p>:results.slice(0,3).map(r=>{
+          const exam=analyzeExamEvidence(r);
+          return <details className="planningPriorFold planningExamFold" key={r._id}>
+            <summary><span>{r.title}</span><b>{fa(r.percent)}٪</b></summary>
+            <div className="planningExamCounts"><span>{fa(r.correct)} درست</span><span>{fa(r.wrong)} غلط</span><span>{fa(r.blank)} نزده</span></div>
+            {exam.status==="unavailable"?<p className="planningEvidenceHint">شواهد سؤال‌به‌سؤال کامل یا سازگار نیست.</p>:exam.topics.filter(t=>t.wrong+t.blank>0).map(t=>{
+              const topic=t.subject+" · "+t.topic;
+              return t.sampleSmall?<p className="planningEvidenceHint" key={topic}>{topic} · {fa(t.total)} سؤال · نمونه محدود</p>:
+              <div className="planningExamTopic" key={topic}><small>{fa(t.wrong)} غلط · {fa(t.blank)} نزده از {fa(t.total)} سؤال</small><ExamAction topic={topic} day={index} p={p} apply={add}/></div>;
+            })}
+          </details>;
+        })}
+      </section>
     </section>
   );
 }

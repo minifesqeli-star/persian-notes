@@ -396,6 +396,7 @@ export function Goals({
                     <ListCheckIcon />
                     {fa(load.tests)} تست
                   </span>
+                  {load.capacity <= 0 && <small>ظرفیت ثبت نشده</small>}
                   {load.capacity > 0 && (
                     <progress
                       aria-label="ظرفیت مطالعهٔ روز"

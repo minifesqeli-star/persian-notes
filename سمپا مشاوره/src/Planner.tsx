@@ -10,11 +10,17 @@ import {
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
+import type {ExamPlanHandoff} from "../examPlanHandoff";
+import {ExamPlanTransfer} from "./ExamPlanTransfer";
+import { studentDisplay } from "../studentDisplay";
+import { finishPlannerSave, type PlannerSaveOutcome } from "../plannerSaveOutcome";
 import { insertGoals } from "../goalEditing";
 import {
   PenNewSquareIcon,
   CalendarDateIcon,
   LockKeyholeIcon,
+  BookIcon,
+  ClipboardCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
 import { newWeek, saturday, tasksFor } from "../plan";
@@ -47,6 +53,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import "./writing.css";
 import "./plannerToolbar.css";
+import "./plannerDensity.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -88,7 +95,9 @@ export function Planner({
   students,
   switchStudent,
   studentView,
-}: Context & Picker & { studentView: (p: Plan) => React.ReactNode }) {
+  examHandoff,
+  discardExamHandoff,
+}: Context & Picker & { studentView: (p: Plan) => React.ReactNode;examHandoff?:ExamPlanHandoff;discardExamHandoff?:()=>void }) {
   const compact = useCompactPlanner();
   const phone = usePhonePlanner();
   const [p, set] = useState<Plan>(() =>
@@ -96,7 +105,7 @@ export function Planner({
   );
   const [day, select] = useState(0),
     [key, setKey] = useState(""),
-    [modal, showPanel] = useState(""),
+    [modal, showPanel] = useState(examHandoff?"پیشنهاد آزمون":""),
     [panelStack, navigate] = useState<string[]>([]),
     [query, search] = useState(""),
     [ignored, ignore] = useState<string[]>([]),
@@ -123,6 +132,7 @@ export function Planner({
   function open(id: string) {
     navigate([]);
     search("");
+    if(modal==="پیشنهاد آزمون"&&id!=="پیشنهاد آزمون")discardExamHandoff?.();
     showPanel(id);
   }
   function visit(id: string) {
@@ -299,37 +309,34 @@ export function Planner({
     reason = "",
     due?: string,
   ) {
-    queue.current = queue.current
-      .then(async () => {
-        if (mode === "draft" && saved.current === p) return;
-        statusText("در حال ذخیره…");
-        const r = await api(base + "/plan", {
-          plan: p,
-          rev: rev.current,
-          mode,
-          reason,
-          due,
-        });
-        if (mode !== "template") {
-          rev.current = r.rev;
-          saved.current = p;
+    const pending = queue.current.then(async ():Promise<PlannerSaveOutcome> => {
+      if (mode === "draft" && saved.current === p) return {kind:"confirmed"};
+      if (active.current) statusText("در حال ذخیره…");
+      const outcome = await finishPlannerSave(
+        () => api(base + "/plan", { plan: p, rev: rev.current, mode, reason, due }),
+        (r) => {
+          if (mode !== "template") {
+            rev.current = r.rev;
+            saved.current = p;
+          }
+        },
+        active.current && (mode !== "draft" || data.draft?.due) ? reload : undefined,
+      );
+      if (active.current) {
+        if (outcome.kind === "failed") statusText(outcome.error);
+        else {
+          const message = mode === "publish" ? (due ? "زمان‌بندی شد" : "منتشر شد")
+            : mode === "draft" ? "ذخیره شد" : "قالب ذخیره شد";
+          const caption = outcome.kind === "stale" ? message + "؛ دریافت نمای تازه انجام نشد" : message;
+          statusText(caption);
+          if (mode !== "draft") notify(caption);
         }
-        if (active.current) {
-          const message =
-            mode === "publish"
-              ? due
-                ? "زمان‌بندی شد"
-                : "منتشر شد"
-              : mode === "draft"
-                ? "ذخیره شد"
-                : "قالب ذخیره شد";
-          statusText(message);
-          if (mode !== "draft") notify(message);
-          if (mode !== "draft" || data.draft?.due) await reload();
-        }
-      })
-      .catch((e) => statusText(e instanceof Error ? e : new Error(String(e))));
-    return queue.current;
+      }
+      return outcome;
+    });
+    // The queue itself always settles so later draft edits can still run.
+    queue.current = pending.then(() => undefined, () => undefined);
+    return pending;
   }
   useEffect(() => {
     active.current = true;
@@ -559,7 +566,7 @@ export function Planner({
       <button
         onClick={() => {
           saved.current = structuredClone(p);
-          save("draft").then(reload);
+          void save("draft");
         }}
       >
         لغو زمان‌بندی
@@ -587,7 +594,7 @@ export function Planner({
         )}
         {selected.length > 0 && (
           <button onClick={() => choose([])}>
-            لغو انتخاب ({fa(selected.length)})
+            لغو انتخاب
           </button>
         )}
         {clip && (
@@ -724,6 +731,15 @@ export function Planner({
             {status.message}
           </p>
         )}
+        {typeof status === "string" && status.includes("دریافت نمای تازه") && (
+          <div className="editorNotice" role="status">
+            <span>{status}؛ انتشار را تکرار نکن.</span>
+            <button type="button" onClick={async () => {
+              try { await reload(); statusText("اطلاعات به‌روز شد"); }
+              catch { notify("دریافت اطلاعات هنوز ناموفق است."); }
+            }}>دریافت مجدد اطلاعات</button>
+          </div>
+        )}
         {!compact && !preview && !focusMode && (
           <div className="editorRow">
             <div
@@ -853,9 +869,9 @@ export function Planner({
               aria-label="جدول برنامهٔ درسی"
             >
               <div className={"sheet " + (preview ? "preview" : "")}>
-                <h3>
-                  {p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}
-                  {p.meta.counselor}
+                <h3 className={preview ? undefined : "plannerSheetTitle"}>
+                  {preview ? <>{p.meta.title} • {p.meta.student} • {p.meta.grade} •{" "}{p.meta.counselor}</> :
+                    <><span className="plannerEditorTitle">{p.meta.title || "برنامهٔ مطالعه"}</span><small className="plannerEditorTitle">{stamp(dates[0])} تا {stamp(dates.at(-1)!)}</small><span className="plannerExportTitle">{p.meta.title} • {p.meta.student} • {p.meta.grade} • {p.meta.counselor}</span></>}
                 </h3>
                 <table>
                   <thead>
@@ -967,6 +983,7 @@ export function Planner({
                                   />
                                 )}
                                 <button
+                                  className={!preview ? "planCellAction" : undefined}
                                   disabled={preview}
                                   onPointerDown={(e) => {
                                     held.current = false;
@@ -1077,22 +1094,23 @@ export function Planner({
                                     {localizedTime(t.range)}
                                   </small>
                                   {c ? (
-                                    <>
-                                      <b>
-                                        {c.locked && (
-                                          <LockKeyholeIcon aria-label="قفل شده" />
-                                        )}
-                                        {c.subject}
-                                      </b>
-                                      <small>
-                                        {c.source} {c.pages} {c.testsRange}
-                                      </small>
+                                    preview ? <>
+                                      <b>{c.locked && <LockKeyholeIcon aria-label="قفل شده" />}{c.subject}</b>
+                                      <small>{c.source} {c.pages} {c.testsRange}</small>
                                       <span>{c.topic}</span>
-                                      <small>
-                                        {cat?.label}{" "}
-                                        {c.testCount &&
-                                          " · " + c.testCount + " تست"}
-                                      </small>
+                                      <small>{cat?.label}{" "}{c.testCount && " · " + c.testCount + " تست"}</small>
+                                    </> : <>
+                                      <b className="planCellSubject">{c.locked&&<LockKeyholeIcon aria-label="قفل شده"/>}{c.subject || "فعالیت"}</b>
+                                      {!!c.topic&&<span className="planCellTopic">{c.topic}</span>}
+                                      {(c.source||c.pages||c.testsRange)&&<small className="planCellResources">
+                                        {!!c.source&&<span>{c.source}</span>}
+                                        {!!c.pages&&<span><BookIcon aria-hidden="true"/><span className="sr-only">صفحه </span>{c.pages}</span>}
+                                        {!!c.testsRange&&<span><ClipboardCheckIcon aria-hidden="true"/><span className="sr-only">بازه تست </span>{c.testsRange}</span>}
+                                      </small>}
+                                      {(cat?.label||!!c.testCount)&&<small className="planCellFacts">
+                                        {cat?.label&&<span>{cat.label}</span>}
+                                        {!!c.testCount&&<span>{localizedTime(c.testCount)} تست</span>}
+                                      </small>}
                                     </>
                                   ) : !preview ? (
                                     <span
@@ -1493,7 +1511,7 @@ export function Planner({
                   )}
                 </div>
               ))}
-              <small>ذخیره Ctrl+S • بازگشت Ctrl+Z • انجام دوباره Ctrl+Y</small>
+              <div className="plannerShortcutLegend" aria-label="میانبرها"><span>ذخیره <kbd dir="ltr">Ctrl+S</kbd></span><span>واگرد <kbd dir="ltr">Ctrl+Z</kbd></span><span>بازانجام <kbd dir="ltr">Ctrl+Y</kbd></span></div>
             </details>
           )}
           {modal === "کنترل برنامه" && (
@@ -1561,8 +1579,7 @@ export function Planner({
               }}
             >
               <p>
-                هدف‌ها حفظ می‌شن. بعداً می‌تونی زمان هر پارت رو جداگانه تغییر
-                بدی.
+                هدف‌ها حفظ می‌شوند؛ مدت هر پارت قابل تغییر است.
               </p>
               <label>
                 تعداد پارت در روز
@@ -1593,6 +1610,10 @@ export function Planner({
           {modal === "نمای دانش‌آموز" && studentView(p)}
           {modal === "انتشار برنامه" && (
             <>
+              <div className="panel stack" aria-label="پرونده مقصد انتشار">
+                <strong>انتشار برای: {s.name}</strong>
+                <small>{studentDisplay(s).grade} · <bdi>{studentDisplay(s).reference}</bdi> · {studentDisplay(s).state}</small>
+              </div>
               {planHint || (
                 <p>
                   {publishable(p) ||
@@ -1609,8 +1630,9 @@ export function Planner({
                       : undefined;
                     if (due && Date.parse(due) <= Date.now())
                       throw Error("زمان آینده را انتخاب کن");
+                    const outcome = await save("publish", v.reason, due);
+                    if (outcome.kind === "failed") throw Error("ثبت انتشار تأیید نشد؛ " + outcome.error.message);
                     open("");
-                    await save("publish", v.reason, due);
                   }}
                 >
                   <label>
@@ -1648,7 +1670,7 @@ export function Planner({
                         [day]: {
                           start: v.start,
                           limit: +v.limit,
-                          capacity: +v.capacity,
+                          capacity: v.capacity.trim() ? +v.capacity : undefined,
                           gap: +v.gap,
                         },
                       };
@@ -1681,15 +1703,14 @@ export function Planner({
                 <label>
                   ظرفیت مطالعه به دقیقه
                   <input
-                    required
                     type="number"
                     min={1}
                     max={1440}
                     name="capacity"
-                    defaultValue={
-                      p.days?.[day]?.capacity || s.dailyMinutes || 360
-                    }
+                    placeholder="ثبت نشده"
+                    defaultValue={p.days?.[day]?.capacity || s.dailyMinutes || ""}
                   />
+                  <small>خالی: ظرفیت پرونده؛ اگر ثبت نشده باشد، نامشخص.</small>
                 </label>
                 <label>
                   فاصله به دقیقه
@@ -1855,8 +1876,9 @@ export function Planner({
           {modal === "تاریخچه" && (
             <Revisions {...shared} data={data} backlog={backlog} base={base} />
           )}
+          {modal === "پیشنهاد آزمون" && examHandoff && <ExamPlanTransfer handoff={examHandoff} p={p} student={s.student} capacity={s.dailyMinutes||0} apply={v=>{if(replace(v)){open("");}}} reject={()=>open("")}/>}
           {modal === "دستیار برنامه‌ساز" && (
-            <Assistant {...shared} student={s.student} />
+            <Assistant key={s.student} {...shared} student={s.student} profile={s} data={data} base={base} />
           )}
           {modal === "قالب‌ها" && (
             <Templates
@@ -1996,7 +2018,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
     <>
       {!current.reviewOf && (
         <fieldset className="partField reviewDays">
-          <legend>مرور خودکار</legend>
+          <legend>مرور خودکار (روز پس از مطالعه)</legend>
           <div
             className="reviewChips"
             role="group"
@@ -2014,13 +2036,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
             ))}
           </div>
           <input type="hidden" name="intervals" value={offsets.join(",")} />
-          <small>
-            {offsets.length
-              ? "مرور پس از " +
-                offsets.map((n) => fa(n)).join("، ") +
-                " روز از مطالعه ثبت می‌شود."
-              : "بدون مرور خودکار. روزهای بعد از مطالعه را انتخاب کن."}
-          </small>
+          {!offsets.length&&<small>بدون مرور خودکار</small>}
         </fieldset>
       )}
       <div className="partPair">
@@ -2032,7 +2048,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
             dir="ltr"
             defaultValue={current.fixed}
           />
-          <small>خالی یعنی ساعت پیش‌فرض برنامه.</small>
+          <small>خالی: ساعت پیش‌فرض برنامه.</small>
         </label>
         <label className="partCheck">
           <input
@@ -2040,8 +2056,7 @@ function PartDetails({ current, books }: { current: Cell; books: string[] }) {
             name="floating"
             defaultChecked={current.floating}
           />
-          <span>ساعت شناور</span>
-          <small>انتخاب ساعت با دانش‌آموز.</small>
+          <span>ساعت به انتخاب دانش‌آموز</span>
         </label>
       </div>
       <datalist id="mybooks">

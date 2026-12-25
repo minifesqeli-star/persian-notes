@@ -1,9 +1,12 @@
 import { PageIntro, Feedback } from "./Experience";
+import "./financeStudent.css";
 import { WalletIcon, CalendarIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, fa } from "./ui";
 import { tiers, Offer, Order, date } from "./adminData";
+import { planNameForLevel, orderMatchingLevel } from "../planIdentity";
+import { checkoutKey, currentCheckoutQuote, decodeCheckoutQuote, type QuoteSnapshot } from "./checkoutQuoteState";
 type Account = { offers: Offer[]; orders: Order[]; level: number; on: boolean };
 export function Finance() {
   const [account, set] = useState<Account>(),
@@ -11,19 +14,17 @@ export function Finance() {
     [selection, select] = useState<string>(
       () => sessionStorage.getItem("sampa.selectedOffer") || "",
     ),
-    [installments, setInstallments] = useState(1),
     [coupon, setCoupon] = useState(""),
-    [accepted, setAccepted] = useState(false),
+    [acceptedKey, setAcceptedKey] = useState<string>(),
     [submitting, setSubmitting] = useState(false),
-    [quote, setQuote] = useState<{
-      amount: number;
-      discount: number;
-      days: number;
-      firstMonth?: boolean;
-      list?: number;
-    }>(),
+    [snapshot, setSnapshot] = useState<QuoteSnapshot>(),
     [quoting, setQuoting] = useState(false),
     [quoteAttempt, retryQuote] = useState(0);
+  const inFlight = useRef(false);
+  const input = { tier: selection, code: coupon, attempt: quoteAttempt };
+  const key = checkoutKey(input);
+  const quote = currentCheckoutQuote(snapshot, key);
+  const accepted = !!quote && acceptedKey === key;
   function refresh() {
     fail("");
     api("billing")
@@ -32,15 +33,17 @@ export function Finance() {
   }
   useEffect(refresh, []);
   useEffect(() => {
-    setQuote(undefined);
-    if (!selection) return;
+    setSnapshot(undefined);
+    setAcceptedKey(undefined);
+    if (!selection) { setQuoting(false); return; }
     let active = true;
+    const controller = new AbortController();
     setQuoting(true);
     const timer = window.setTimeout(() => {
-      api("billing/quote", { tier: selection, code: coupon, installments })
+      api("billing/quote", { tier: selection, code: coupon }, controller.signal)
         .then((q) => {
           if (active) {
-            setQuote(q);
+            setSnapshot({ key, quote: decodeCheckoutQuote(q, input) });
             fail("");
           }
         })
@@ -53,9 +56,10 @@ export function Finance() {
     }, 350);
     return () => {
       active = false;
+      controller.abort();
       window.clearTimeout(timer);
     };
-  }, [selection, coupon, installments, quoteAttempt]);
+  }, [selection, coupon, quoteAttempt]);
   if (!account)
     return error ? (
       <Feedback
@@ -66,22 +70,19 @@ export function Finance() {
     ) : (
       <p role="status">دریافت اطلاعات…</p>
     );
-  const paid = account.orders.filter((o) => o.paid);
-  const active = paid
-    .filter((o) => o.until && Date.parse(o.until) > Date.now())
-    .sort((a, b) => Date.parse(b.until!) - Date.parse(a.until!))[0];
+  const active = orderMatchingLevel(account.orders,account.level,Date.now());
   return (
     <div className="stack moneyPage">
       <PageIntro
         icon={WalletIcon}
         title="اشتراک من"
-        hint="اعتبار طرح، پرداخت‌ها و صورتحساب‌ها"
+        hint=""
       />
       <div className="balance">
         <div>
           <small>طرح فعلی</small>
           <h2>
-            {["مشاوره با تأیید مدیر", "پایه", "هوشمند", "جامع"][account.level]}
+            {planNameForLevel(account.level)}
           </h2>
           {active ? (
             <p>
@@ -90,58 +91,48 @@ export function Finance() {
           ) : (
             <p>
               {account.level
-                ? "دسترسی از طریق حساب متصل"
+                ? "سطح دسترسی فعال است؛ اعتبار سفارش متناظر مشخص نیست."
                 : "پس از تخصیص مشاور می‌توانی طرح بگیری."}
             </p>
           )}
         </div>
-        <WalletIcon />
+        <span className="financeBalanceIcon"><WalletIcon aria-hidden="true"/></span>
       </div>
 
-      <section className="panel stack" aria-label="انتخاب طرح">
+      <section className="panel financePlans" aria-label="انتخاب طرح">
         <h3>طرح‌های مشاوره</h3>
         {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
-        {account.offers.map((o) => (
-          <div key={o.tier} className="row split">
-            <span>
-              <b>
-                همراه{" "}
-                {o.tier === "base"
-                  ? "پایه"
-                  : o.tier === "smart"
-                    ? "آزمون"
-                    : "نزدیک"}
-              </b>
-              <br />
-              <small>
-                {fa(o.days)} روز · {fa(o.amount)} تومان
-              </small>
-            </span>
+        <div className="financeOfferList">{account.offers.map((o) => (
+          <div key={o.tier} className="financeOffer" data-selected={selection===o.tier}>
+            <div className="financeOfferMain">
+              <b>{tiers[o.tier]}</b>
+              <small>{fa(o.days)} روز · تعرفه عادی</small>
+              <span className="financeOfferPrice"><strong>{fa(o.amount)}</strong> <small>تومان</small></span>
+            </div>
             <button
               type="button"
               aria-pressed={selection === o.tier}
               onClick={() => {
                 select(o.tier);
                 sessionStorage.setItem("sampa.selectedOffer", o.tier);
-                setInstallments(1);
-                setAccepted(false);
+                setAcceptedKey(undefined);
                 fail("");
               }}
             >
               {" "}
-              {selection === o.tier ? "انتخاب شد" : "افزودن به سبد"}
+              {selection === o.tier ? "انتخاب شد" : "انتخاب طرح"}
             </button>
           </div>
-        ))}
+        ))}</div>
       </section>
       {selection &&
         (() => {
           const offer = account.offers.find((o) => o.tier === selection);
           if (!offer) return null;
           return (
-            <section className="panel stack" aria-label="سبد خرید">
+            <section className="panel financeCart" aria-label="سبد خرید">
               <div className="row split">
-                <h3>سبد خرید</h3>
+                <h3>خلاصه خرید</h3>
                 <button
                   type="button"
                   onClick={() => {
@@ -152,49 +143,26 @@ export function Finance() {
                   حذف طرح
                 </button>
               </div>
-              <p>
-                همراه{" "}
-                {offer.tier === "base"
-                  ? "پایه"
-                  : offer.tier === "smart"
-                    ? "آزمون"
-                    : "نزدیک"}{" "}
-                · {fa(offer.days)} روز · {fa(offer.amount)} تومان
-              </p>
-              <label>
-                دورهٔ پرداخت{" "}
-                <select
-                  value={installments}
-                  onChange={(e) => setInstallments(+e.target.value)}
-                >
-                  {[1, 2, 3]
-                    .filter((n) => offer.days % n === 0 && offer.amount >= n)
-                    .map((n) => (
-                      <option key={n} value={n}>
-                        {n === 1 ? "پرداخت کامل" : "پرداخت مرحله‌ای"} ·{" "}
-                        {fa(offer.days / n)} روز ·{" "}
-                        {fa(Math.ceil(offer.amount / n))} تومان
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <div className="financeCartOffer"><b>{tiers[offer.tier]}</b><span>{fa(offer.days)} روز</span><small>تعرفه عادی {fa(offer.amount)} تومان</small></div>
               <small>
-                هر پرداخت فقط همان دوره را فعال می‌کند. تخفیف در زمان ثبت سفارش
-                بررسی می‌شود.
+                هزینهٔ کامل دوره به‌صورت یکجا پرداخت می‌شود. مبلغ نهایی و تخفیف
+                در زمان ثبت سفارش بررسی می‌شوند.
               </small>
               <label>
                 کد تخفیف (اختیاری)
                 <input
                   value={coupon}
+                  dir="ltr"
+                  placeholder="کد تخفیف"
                   onChange={(e) => setCoupon(e.target.value)}
                 />
               </label>
-              <div aria-live="polite">
+              <div className="financeQuote" aria-live="polite">
                 {quoting ? (
                   "در حال محاسبه…"
                 ) : quote ? (
                   <>
-                    <b>مبلغ قابل پرداخت {fa(quote.amount)} تومان</b>
+                    <b>مبلغ قابل پرداخت <span>{fa(quote.amount)} تومان</span></b>
                     {quote.firstMonth && (
                       <small>
                         {" "}
@@ -213,11 +181,12 @@ export function Finance() {
                   "مبلغ را بررسی کن"
                 )}
               </div>
-              <label className="row">
+              <label className="financeTerms">
                 <input
                   type="checkbox"
                   checked={accepted}
-                  onChange={(e) => setAccepted(e.target.checked)}
+                  disabled={!quote || quoting || submitting}
+                  onChange={(e) => setAcceptedKey(e.target.checked ? key : undefined)}
                 />{" "}
                 <span>
                   <a href="/terms.html" target="_blank" rel="noreferrer">
@@ -257,6 +226,8 @@ export function Finance() {
                   quoting
                 }
                 onClick={async () => {
+                  if (inFlight.current || !quote || !accepted || quoting || !account.on || account.level) return;
+                  inFlight.current = true;
                   setSubmitting(true);
                   fail("");
                   try {
@@ -264,46 +235,42 @@ export function Finance() {
                       tier: offer.tier,
                       expectedAmount: quote!.amount,
                       code: coupon,
-                      installments,
                       acceptTerms: true,
                       termsVersion: "2026-12-21-v2",
                     });
                     location.assign(result.url);
                   } catch (e) {
                     fail((e as Error).message);
-                    setQuote(undefined);
+                    setSnapshot(undefined);
+                    setAcceptedKey(undefined);
+                    inFlight.current = false;
                     setSubmitting(false);
                   }
                 }}
               >
-                {submitting ? "در حال انتقال…" : "تأیید و پرداخت"}
+                {submitting ? "در حال انتقال…" : "تأیید و پرداخت کامل"}
               </button>
             </section>
           );
         })()}
-      <h3>سوابق مالی</h3>
-      {!account.orders.length && (
-        <Feedback
-          title="هنوز تراکنشی ثبت نشده"
-          body="پرداخت‌ها و وضعیت آن‌ها اینجا نمایش داده می‌شوند."
-        />
-      )}
-      {account.orders.map((o) => (
-        <article key={o._id} className="panel receipt">
-          <div>
-            <small>{date(o.at)}</small>
-            <b>
-              {tiers[o.tier]} • {fa(o.amount)} تومان
-            </b>
-            <p>
-              {o.paid && o.until
-                ? "فعال‌سازی تا " + date(o.until)
-                : "در انتظار پرداخت"}
-            </p>
-          </div>
-          {o.paid && <Invoice order={o} />}
-        </article>
-      ))}
+      <section className="panel financeHistory" aria-label="سوابق مالی">
+        <h3>سوابق مالی</h3>
+        {!account.orders.length&&<div className="financeEmpty"><WalletIcon aria-hidden="true"/><p>هنوز تراکنشی ثبت نشده.</p></div>}
+        {account.orders.map(o=>(
+          <article key={o._id} className="financeReceipt">
+            <div className="financeReceiptInfo">
+              <small>{date(o.at)}</small>
+              <b>{tiers[o.tier]}</b>
+              <strong>{fa(o.amount)} تومان</strong>
+              <p>{o.paid?(o.until?"فعال‌سازی تا "+date(o.until):"تاریخ اعتبار مشخص نیست."):"در انتظار پرداخت"}</p>
+            </div>
+            <div className="financeReceiptActions">
+              {o.paid&&<span className="financePaid">پرداخت‌شده</span>}
+              {o.paid&&<Invoice order={o}/>}
+            </div>
+          </article>
+        ))}
+      </section>
     </div>
   );
 }
