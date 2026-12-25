@@ -19,7 +19,7 @@ try{
  for(const v of variants)for(const [size,width,height] of sizes)for(const scenario of ["active","incomplete"]){
   const current=v.label.startsWith("after"),context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
   let cases:any[]=scenario==="active"?[structuredClone(basic)]:[],writes:any[]=[],errors:string[]=[],unknown:string[]=[],coachCalls=0;
-  let failedCoach=current&&scenario==="active"&&width===390&&v.dark;
+  let failedCoach=current&&scenario==="active"&&width===390&&v.dark;let p:any;
   try{
    await context.addInitScript((dark:boolean)=>{sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",dark?"dark":"light");},v.dark);
    await context.route("**/*",async(route:any)=>{
@@ -30,7 +30,7 @@ try{
         if(u.pathname!=="/api/profile"){unknown.push(method+" "+u.pathname);return json({error:"Synthetic mutation blocked"},409);}
         const body=route.request().postDataJSON();writes.push(body);
         if(!body.consent||!body.grade?.trim()||!body.goal?.trim())return json({error:"Synthetic validation"},400);
-        await new Promise(r=>setTimeout(r,180));
+        await new Promise(r=>setTimeout(r,350));
         cases=[{...basic,...body,serviceState:scenario==="active"?"active":undefined}];
         return json({ok:true});
       }
@@ -48,9 +48,15 @@ try{
     if(f===v.root||relative(v.root,f).startsWith(".."+sep))return route.abort();
     const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
    });
-   const p=await context.newPage();p.on("pageerror",(e:Error)=>errors.push(e.message));
+   p=await context.newPage();p.on("pageerror",(e:Error)=>errors.push(e.message));
    await p.goto(origin+"/#/panel",{waitUntil:"load"});
-   if(scenario==="active"){const nav=p.getByRole("button",{name:"پرونده",exact:true});await nav.first().waitFor();await nav.first().click();}
+   if(scenario==="active"){
+     await p.locator("main#content").waitFor();
+     const nav=p.getByRole("button",{name:"پرونده",exact:true});
+     const more=p.locator(".mobile-tabs").getByRole("button",{name:"بیشتر",exact:true});
+     if(await more.isVisible()&&!(await nav.first().isVisible()))await more.click();
+     await nav.first().waitFor();await nav.first().click();
+   }
    const profile=p.locator(".profileForm"),form=profile.locator(":scope > form"),submit=form.locator("button[type=submit]");
    await profile.waitFor();await p.evaluate(()=>document.fonts.ready);
    if(current)assert.equal(await p.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);
@@ -86,12 +92,12 @@ try{
      if(failedCoach){
        await form.getByRole("button",{name:"تلاش مجدد"}).click();await form.locator('[name=preferred]:enabled').waitFor();assert.equal(coachCalls,2);
      }else await form.locator('[name=preferred]:enabled').waitFor();
-     await submit.click();const consent=form.locator('[name=consent]');await consent.locator('xpath=self::*[@aria-invalid="true"]').waitFor();assert.equal(writes.length,0);await snap("04-consent-required");
+     await submit.click();const consent=form.locator('[name=consent]');await form.locator('[name="consent"][aria-invalid="true"]').waitFor();assert.equal(writes.length,0);await snap("04-consent-required");
      assert.equal(await form.locator('a[href="/privacy.html"]').count(),1);
      if(scenario==="active"){
        const requests=profile.locator(":scope > details");await requests.locator("summary").focus();await requests.locator("summary").press("Enter");assert.equal(await requests.evaluate((e:HTMLDetailsElement)=>e.open),true);await snap("05-requests");await requests.locator("summary").press("Enter");
      }
-     await consent.check();await submit.click();await form.locator('[aria-busy=true]').count(); // form itself gets aria-busy; await actual pending response
+     await consent.check();await submit.click();// form itself gets aria-busy; await actual pending response
      await p.waitForFunction(()=>document.querySelector(".profileForm > form")?.getAttribute("aria-busy")==="true");
      assert.equal(await consent.isDisabled(),true);assert.equal(await submit.isDisabled(),true);
      await p.waitForFunction(()=>!document.querySelector(".profileForm"));
@@ -101,7 +107,7 @@ try{
    assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
    report.push({variant:v.label,size,scenario,goalFields,timeFields,resourceFields,writes:writes.length,coachCalls});
    console.log("PROFILE PASS",v.label,size,scenario,writes.length);
-  }catch(e){report.push({variant:v.label,size,scenario,error:String(e),errors,unknown,writes:writes.length});throw e;}
+  }catch(e){if(p)await p.screenshot({path:resolve(out,v.label+"-"+size+"-"+scenario+"-failure.png"),fullPage:true}).catch(()=>{});report.push({variant:v.label,size,scenario,error:String(e),errors,unknown,writes:writes.length});throw e;}
   finally{await context.close();}
  }
 }finally{await browser.close();await writeFile(resolve(out,"evidence.json"),JSON.stringify(report,null,2));}
