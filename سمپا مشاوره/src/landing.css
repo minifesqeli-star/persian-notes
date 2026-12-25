@@ -3145,3 +3145,36 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
 
 .sp-coach-details { display: grid; gap: 4px; text-align: start; width: 100%; margin-bottom: 10px; overflow-wrap: anywhere; }
 .sp-coach-details small { color: var(--sp-muted); }
+
+/* R03/R05/R09/R10: retain the existing cards, gradient and accordion anatomy. */
+.sp-plan-price small { font-size: .88rem; line-height: 1.65; }
+.sp-plan-price strong { overflow-wrap: anywhere; }
+.sp-plan-actions { align-content: end; }
+.sp-bento-copy { min-width: 0; }
+.sp-bento-copy h3 { line-height: 1.55; }
+.sp-vignette { min-width: 0; overflow-wrap: anywhere; }
+.sp-bento-card:not(.sp-bento-12) .sp-vignette { margin-top: auto; }
+.sp-faq-item summary:focus-visible,
+.sp-article summary:focus-visible,
+.sp-article-link:focus-visible {
+  outline: 2px solid var(--sp-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.sp-faq-item p, .sp-article p { overflow-wrap: anywhere; }
+.sp-faq-sticky p a { color: var(--sp-accent); text-decoration: underline; text-underline-offset: 3px; }
+.sp-article-link { min-height: 44px; }
+@media (min-width: 1025px) {
+  .sp-plan-price { min-height: 112px; }
+  .sp-plan > div:first-of-type { min-height: 74px; }
+  .sp-plan-actions { min-height: 100px; }
+  @supports (grid-template-rows: subgrid) {
+    .sp-plans { row-gap: 14px; }
+    .sp-plan { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
+    .sp-plan-price, .sp-plan > div:first-of-type { min-height: 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-bento-card, .sp-faq-item summary::after { transition: none; }
+  .sp-bento-card:hover { transform: none; }
+}
