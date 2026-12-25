@@ -74,6 +74,8 @@ function saveState(status: string | Error, scheduled?: string) {
     return { state: "failed", Icon: CloudCrossIcon, label: "ذخیره انجام نشد" };
   if (status === "ذخیره نشده" || status === "در حال ذخیره…")
     return { state: "pending", Icon: CloudSyncIcon, label: status };
+  if (status.includes("دریافت نمای تازه"))
+    return { state: "synced", Icon: CloudCheckIcon, label: status };
   if (scheduled)
     return {
       state: "scheduled",
