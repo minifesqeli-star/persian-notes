@@ -61,10 +61,6 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
             <input required name="topic" maxLength={300} placeholder="نام مبحث" />
           </label>
           <label>
-            منبع
-            <input name="source" maxLength={160} placeholder="اختیاری" />
-          </label>
-          <label>
             تاریخ شمسی آزمون
             <input
               required
@@ -86,10 +82,7 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
               <option value="reverse">برنامه‌ریزی معکوس تا آزمون</option>
             </select>
           </label>
-          <label className="ptoolCheck">
-            <input type="checkbox" name="rest" />
-            روز قبل آزمون خالی بماند
-          </label>
+          <details className="ptoolMore"><summary>تنظیمات تکمیلی <small>منبع و روز استراحت</small></summary><label>منبع<input name="source" maxLength={160} placeholder="اختیاری" /></label><label className="ptoolCheck"><input type="checkbox" name="rest" /> روز قبل آزمون خالی بماند</label></details>
           {reverse ? (
             <fieldset className="ptoolChoiceGrid"><legend>مراحل مطالعه</legend>{[
               "video",
@@ -168,9 +161,9 @@ export function Distribution({ p, day, capacity, apply }: StudioProps) {
           ))}
           </div>
           {result.missing ? (
-            <p className="ptoolWarning">{fa(result.missing)} دقیقه جا نشد. ظرفیت یا حجم را تغییر بده.</p>
+            <><p className="ptoolWarning">{fa(result.missing)} دقیقه جا نشد. ظرفیت یا حجم را تغییر بده.</p><button className="ptoolSecondary" type="button" onClick={() => set(undefined)}>بستن پیش‌نمایش</button></>
           ) : (
-            <button className="primary" type="button" onClick={() => apply(result.p)}>افزودن به پیش‌نویس</button>
+            <div className="ptoolActions"><button className="primary" type="button" onClick={() => apply(result.p)}>افزودن به پیش‌نویس</button><button className="ptoolSecondary" type="button" onClick={() => set(undefined)}>انصراف</button></div>
           )}
         </section>
       )}

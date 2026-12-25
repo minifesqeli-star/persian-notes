@@ -43,7 +43,7 @@ body dialog.planDrawer[data-dock] {
   body dialog.workDrawer {
     width: var(--drawer-width);
   }
-  body:has(.workDrawer[open]) .desk.mentorDesk:has(.planStudio) {
+  body:has(.workDrawer[data-dock][open]) .desk.mentorDesk:has(.planStudio) {
     width: min(1350px, calc(100% - var(--drawer-width) - 40px));
     margin-left: max(
       calc(var(--drawer-width) + 20px),

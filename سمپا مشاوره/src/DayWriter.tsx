@@ -84,7 +84,7 @@ export function DayWriter({
               </div>;
             })}
           </div>
-          <button className="primary" type="button" onClick={() => apply(next)}>ثبت یک‌جای پارت‌ها</button>
+          <div className="ptoolActions"><button className="primary" type="button" onClick={() => apply(next)}>ثبت یک‌جای پارت‌ها</button><button className="ptoolSecondary" type="button" onClick={() => set(undefined)}>انصراف</button></div>
         </section>
       )}
       </>}
