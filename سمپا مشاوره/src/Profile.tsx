@@ -11,7 +11,8 @@ import { api, digits, fa } from "./ui";
 import { PageIntro } from "./Experience";
 import { Bridge } from "./Bridge";
 import { Requests } from "./Office";
-import { Coach, Student } from "./types";
+import { Student } from "./types";
+import { readPublicCoaches, type PublicCoach } from "../publicCoach";
 import "./profile.css";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
@@ -87,9 +88,13 @@ export function Profile({
   const [step, setStep] = useState(0),
     [visited, visit] = useState(s ? 3 : 0);
   const [busy, wait] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [saveConfirmed, confirmSave] = useState(false);
+  const submitting = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
-  const [coaches, setCoaches] = useState<Coach[]>([]);
+  const [coaches, setCoaches] = useState<PublicCoach[]>([]);
+  const [coachState, setCoachState] = useState<"loading" | "ready" | "error">("loading");
+  const [coachAttempt, retryCoaches] = useState(0);
   const [data, set] = useState({
     grade: s?.grade || "",
     goal: s?.goal || "",
@@ -122,10 +127,18 @@ export function Profile({
     s?.subjects?.filter((row) => Object.values(row).some((x) => x.trim())) ??
     [];
   useEffect(() => {
-    api("coaches")
-      .then(setCoaches)
-      .catch(() => setCoaches([]));
-  }, []);
+    const controller = new AbortController();
+    let active = true;
+    setCoachState("loading");
+    api("coaches", undefined, controller.signal).then((response) => {
+      if (!active) return;
+      setCoaches(readPublicCoaches(response));
+      setCoachState("ready");
+    }).catch(() => {
+      if (active) setCoachState("error");
+    });
+    return () => { active = false; controller.abort(); };
+  }, [coachAttempt]);
   function go(n: number) {
     fail("");
     setStep(n);
@@ -205,14 +218,16 @@ export function Profile({
       </nav>
       <form
         className="stack"
+        aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || !check(step + 1)) return;
+          if (submitting.current || busy || saveConfirmed || !check(step + 1)) return;
           if (step < 3) {
             go(step + 1);
             return;
           }
           if (!consent) return;
+          submitting.current = true;
           wait(true);
           fail("");
           try {
@@ -222,10 +237,13 @@ export function Profile({
               consent,
               ...(s && dailyMinutes === minutes(s) ? {} : { dailyMinutes }),
             });
-            await saved();
+            confirmSave(true);
+            try { await saved(); }
+            catch { fail("اطلاعات ثبت شد؛ دریافت نمای تازه پنل انجام نشد. دوباره به‌روزرسانی کن."); }
           } catch (err) {
             fail((err as Error).message);
           } finally {
+            submitting.current = false;
             wait(false);
           }
         }}
@@ -373,13 +391,14 @@ export function Profile({
               مشاور پیشنهادی (اختیاری)
               <select
                 name="preferred"
+                disabled={coachState !== "ready" || busy || saveConfirmed}
                 value={data.preferred}
                 onChange={(e) => set({ ...data, preferred: e.target.value })}
               >
                 <option value="">انتخاب توسط مجموعه</option>
                 {data.preferred &&
                   !coaches.some((c) => c.uid === data.preferred) && (
-                    <option value={data.preferred}>انتخاب قبلی</option>
+                    <option value={data.preferred}>ترجیح قبلی (قابل معرفی بودن تأیید نشده)</option>
                   )}
                 {coaches.map((c) => (
                   <option key={c.uid} value={c.uid}>
@@ -388,6 +407,15 @@ export function Profile({
                 ))}
               </select>
             </label>
+            {coachState === "loading" && <small role="status">دریافت فهرست مشاوران…</small>}
+            {coachState === "error" && (
+              <div role="alert" className="stack">
+                <small>فهرست مشاوران فعلاً در دسترس نیست؛ انتخاب قبلی حفظ می‌شود و ظرفیت تأیید نشده است.</small>
+                <button type="button" onClick={() => { setCoachState("loading"); retryCoaches(n => n+1); }}>تلاش مجدد</button>
+              </div>
+            )}
+            {coachState === "ready" && !coaches.length && <small role="status">فعلاً مشاور قابل معرفی در فهرست نیست؛ مجموعه درخواست را بررسی می‌کند.</small>}
+            {data.preferred && coachState !== "ready" && <button type="button" onClick={() => set({ ...data, preferred:"" })}>حذف ترجیح قبلی (انتخاب توسط مجموعه)</button>}
             <label className="profileConsent">
               <input
                 type="checkbox"
@@ -413,7 +441,12 @@ export function Profile({
               قبلی
             </button>
           )}
-          <button type="submit" className="primary" disabled={busy}>
+          {saveConfirmed && <button type="button" onClick={async () => {
+            wait(true); fail("");
+            try { await saved(); } catch { fail("اطلاعات ثبت شده؛ به‌روزرسانی ناموفق بود."); }
+            finally { wait(false); }
+          }} disabled={busy}>به‌روزرسانی پنل</button>}
+          <button type="submit" className="primary" disabled={busy || saveConfirmed}>
             {step === 3
               ? busy
                 ? "در حال ثبت…"
