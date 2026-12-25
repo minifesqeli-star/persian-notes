@@ -1,5 +1,6 @@
 import { PlannerDrawer } from "./PlannerDrawer";
 import "./examStudent.css";
+import "./coachExamEvidence.css";
 import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
@@ -203,6 +204,48 @@ export function ExamEvidencePanel({ results,coach=false }: { results: Result[];c
   if(!result)return null;
   const evidence = analyzeExamEvidence(result);
   const review=examReviewDraft(result);
+  if(coach) return (
+    <details className="panel stack examEvidencePanel examEvidenceStudent coachExamEvidence">
+      <summary>تحلیل شواهد آزمون</summary>
+      <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+        {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
+      </select></label>
+      {evidence.status==="unavailable" ? <p className="coachEvidenceNotice" role="status">اطلاعات سؤال‌به‌سؤال کامل یا سازگار نیست؛ ابتدا کارنامه را بررسی کن.</p> : <>
+        <small className="coachEvidenceMethod">محاسبه محلی · نمره منفی یک‌سوم · بدون تشخیص قطعی علت خطا</small>
+        <h4>جمع‌بندی درس‌ها</h4>
+        <div className="coachEvidenceSubjects">
+          {evidence.subjects.map(row=>{
+            const percent=netPercent(row);
+            return <div key={row.subject} className="coachEvidenceSubject">
+              <div className="coachEvidenceSubjectHead"><strong>{row.subject}</strong><b>{percent===null?"—":fa(percent)+"٪"}</b></div>
+              <div className="coachEvidenceBar" aria-hidden="true">
+                {row.correct>0&&<i data-tone="correct" style={{flex:row.correct}}/>}
+                {row.wrong>0&&<i data-tone="wrong" style={{flex:row.wrong}}/>}
+                {row.blank>0&&<i data-tone="blank" style={{flex:row.blank}}/>}
+              </div>
+              <dl className="coachEvidenceCounts"><div><dt>درست</dt><dd>{fa(row.correct)}</dd></div><div><dt>غلط</dt><dd>{fa(row.wrong)}</dd></div><div><dt>نزده</dt><dd>{fa(row.blank)}</dd></div></dl>
+            </div>;
+          })}
+        </div>
+        <div className="coachEvidenceTopicTop"><h4>مباحث قابل بررسی</h4><select aria-label="نمایش مباحث" value={focus} onChange={event=>filter(event.target.value as "all"|"review")}><option value="all">همه مباحث</option><option value="review">غلط یا نزده</option></select></div>
+        {focus==="review"&&review.status==="ready"&&!review.actions.length&&<p role="status">غلط یا نزده‌ای ثبت نشده است.</p>}
+        <div className="coachEvidenceTopicList">
+        {evidence.topics.filter(row=>focus==="all"||row.wrong+row.blank>0).map(row=><details className="coachEvidenceTopic" key={JSON.stringify([row.subject,row.topic])}>
+          <summary><span><strong>{row.subject} · {row.topic}</strong><small>{fa(row.total)} سؤال · {fa(row.wrong)} غلط · {fa(row.blank)} نزده</small></span>{row.sampleSmall&&<small className="coachEvidenceSample">نمونه کم</small>}</summary>
+          <div className="coachEvidenceTopicBody"><small>سؤال‌های {row.questionNumbers.map(fa).join("، ")}</small><p>{evidenceSuggestion[row.suggestion]}</p></div>
+        </details>)}
+        </div>
+        {review.status==="ready"&&review.actions.length>0&&<details className="coachEvidenceChecklist">
+          <summary>چک‌لیست بازبینی مشاور ({fa(review.actions.length)})</summary>
+          {review.actions.map(row=><div key={JSON.stringify([row.subject,row.topic])}>
+            <strong>{row.subject} · {row.topic}</strong><p>{evidenceSuggestion[row.kind]}</p>
+            <small>سؤال‌های {row.questionNumbers.map(fa).join("، ")} · {fa(row.wrong)} غلط، {fa(row.blank)} نزده</small>
+          </div>)}
+          <small>انتخاب تمرین و انتشار برنامه با مشاور است.</small>
+        </details>}
+      </>}
+    </details>
+  );
   return (
     <details className="panel stack examEvidencePanel examEvidenceStudent">
       <summary>تحلیل شواهد آزمون • {result.title}</summary>
@@ -567,7 +610,7 @@ export function Exams({ ctx }: { ctx: Context }) {
       <details className="panel examAnalysis">
         <summary>
           <StarsIcon />
-          دستیار تحصیلی سمپا
+          {coach ? "مدل آنلاین" : "دستیار تحصیلی سمپا"}
         </summary>
         {!coach && (externalEligible || allowed) && (
           <>
@@ -593,7 +636,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           </>
         )}
         {!externalEligible || !externalConsent ? (
-          <p role="status">مدل بیرونی برای این پرونده فعال نیست؛ تحلیل شواهد آزمون بدون ارسال اطلاعات در بخش بالا در دسترس است.</p>
+          <p role="status">{coach ? "مدل بیرونی برای این پرونده فعال نیست." : "مدل بیرونی برای این پرونده فعال نیست؛ تحلیل شواهد آزمون بدون ارسال اطلاعات در بخش بالا در دسترس است."}</p>
         ) : data.level < 2 ? (
           <p>سطح دسترسی لازم برای این قابلیت، {PLAN_NAMES.smart} یا {PLAN_NAMES.all} است. تحلیل شواهد محلی و راهنمایی مشاور را می‌توان از مسیرهای موجود دنبال کرد.</p>
         ) : (
