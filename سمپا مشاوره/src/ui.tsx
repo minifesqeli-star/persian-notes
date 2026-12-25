@@ -1,5 +1,6 @@
 import { useEffect, useRef, useId, ReactNode, FormEvent, useState } from "react";
 import { CloseIcon, SunIcon, MoonIcon } from "@solar-icons/react/bold-duotone";
+import { shouldClearSessionOnUnauthorized } from "../sessionResponse";
 export const fa = (n: number) => n.toLocaleString("fa-IR");
 export const digits = (s: string) =>
   s.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
@@ -24,9 +25,7 @@ export async function api(path: string, body?: object, signal?: AbortSignal) {
   });
   if (!r.ok) {
     if (
-      r.status === 401 &&
-      t &&
-      (path === "auth/me" || !path.startsWith("auth/"))
+      shouldClearSessionOnUnauthorized({status:r.status,path,requestToken:t,currentToken:sessionStorage.getItem(token),aborted:signal?.aborted})
     ) {
       sessionStorage.removeItem(token);
       location.reload();

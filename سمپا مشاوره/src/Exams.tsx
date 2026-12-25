@@ -7,7 +7,8 @@ import {
   ClipboardCheckIcon,
   DocumentTextIcon,
 } from "@solar-icons/react/bold-duotone";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {createLatestRequestGate} from "../latestRequestGate";
 import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
@@ -266,7 +267,14 @@ export function Exams({ ctx }: { ctx: Context }) {
     try { externalPreview = previewExternalAnswers(externalAnswers, externalKey); }
     catch (e) { externalError = (e as Error).message; }
   }
-  const load = async () => set(await api(path));
+  const requests=useRef(createLatestRequestGate());
+  const load = async () => {
+    const generation=requests.current.begin();
+    try{
+      const latest=await api(path);
+      if(requests.current.isCurrent(generation)){set(latest);fail("");}
+    }catch(error){if(requests.current.isCurrent(generation))throw error;}
+  };
   useEffect(() => {
     load().catch((e) => fail(e.message));
     let active = true;
@@ -275,7 +283,7 @@ export function Exams({ ctx }: { ctx: Context }) {
     api(advisor + "/availability").then((v) => {
       if (active) { setExternalEligible(v.eligible === true); setExternalConsent(v.consented === true); allow(v.consented === true); }
     }).catch(() => {});
-    return () => { active = false; };
+    return () => { active = false;requests.current.invalidate(); };
   }, [advisor]);
   if (!data) return <p>{error || "دریافت آزمون‌ها…"}</p>;
   async function start(r: Resource) {
