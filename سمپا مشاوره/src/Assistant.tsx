@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Suggestion, proposals, propose } from "../suggestions";
 import { Plan, when, sessions } from "../plan";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
 import { localPlanBatch, validateLocalPlanBatch } from "../localPlanSuggestion";
+import { draftContextMatches, planDraftContext } from "../planDraftContext";
 export function Assistant({
   p,
   student,
@@ -20,7 +21,16 @@ export function Assistant({
     [source, setSource] = useState<"local" | "external">("local"),
     [externalAvailable, setExternalAvailable] = useState(false),
     [taskCount, setTaskCount] = useState(1),
-    [unplaced, setUnplaced] = useState<ReturnType<typeof localPlanBatch>["unplaced"]>([]);
+    [unplaced, setUnplaced] = useState<ReturnType<typeof localPlanBatch>["unplaced"]>([]),
+    [draftContext,setDraftContext] = useState<string>(),[lateNotice,setLateNotice]=useState(false);
+  const context=planDraftContext(student,p,capacity);
+  const currentContext=useRef(context),requestRevision=useRef(0);
+  currentContext.current=context;
+  const stale=(items.length>0||unplaced.length>0)&&!draftContextMatches(draftContext,context);
+  function reset(){
+    requestRevision.current++;
+    set([]);pick([]);setUnplaced([]);setDraftContext(undefined);setLateNotice(false);
+  }
   useEffect(() => {
     let active = true;
     setExternalAvailable(false);
@@ -39,7 +49,7 @@ export function Assistant({
       .reduce((n, t) => n + t.duration, 0);
   let candidate: Plan | undefined,
     error = "";
-  if (chosen.length)
+  if (!stale && chosen.length)
     try {
       const selected = items.filter((_, i) => chosen.includes(i));
       candidate = source === "local"
@@ -53,13 +63,13 @@ export function Assistant({
       <summary>دستیار برنامه‌ساز · پیشنهاد و بازبینی</summary>
       <p>پیشنهاد محلی، بدون ارسال داده به بیرون: تا پنج فعالیت را با مدت و حجم تمرین مشخص کن. دستیار فقط پارت‌های خالی سازگار با ظرفیت را پیشنهاد می‌دهد؛ هیچ برنامه‌ای خودکار منتشر نمی‌شود.</p>
       <Form label="ساخت پیش‌نویس محلی" save={async (v) => {
-        set([]); pick([]); setSource("local"); setUnplaced([]);
+        reset(); setSource("local");
         const tasks = Array.from({length:taskCount}, (_,i)=>({
           subject: v["subject"+i], topic: v["topic"+i],
           minutes: Number(v["minutes"+i]), tests: Number(v["tests"+i]),
         }));
         const draft = localPlanBatch(p, tasks, capacity);
-        set(draft.items); pick(draft.items.map((_,i)=>i)); setUnplaced(draft.unplaced);
+        setDraftContext(context); set(draft.items); pick(draft.items.map((_,i)=>i)); setUnplaced(draft.unplaced);
       }}>
         {Array.from({ length: taskCount }, (_, i) => <fieldset key={i} className="stack">
           <legend>فعالیت {fa(i+1)}</legend>
@@ -73,7 +83,8 @@ export function Assistant({
           {taskCount>1 && <button type="button" onClick={()=>setTaskCount(n=>n-1)}>حذف فعالیت آخر</button>}
         </div>
       </Form>
-      {!!unplaced.length && <section role="status">
+      {(stale||lateNotice)&&<p role="status">برنامه یا ظرفیت تغییر کرده است؛ پیش‌نویس قبلی قابل اعمال نیست. پیشنهاد تازه بساز.</p>}
+      {!stale && !!unplaced.length && <section role="status">
         <p>این فعالیت‌ها در ظرفیت موجود جا نشدند. هیچ فعالیت ضروری یا قفل‌شده‌ای جابه‌جا نشده است.</p>
         <ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}</li>)}</ul>
       </section>}
@@ -87,17 +98,19 @@ export function Assistant({
       <Form
         label="دریافت پیشنهاد"
         save={async (v) => {
-          set([]);
-          pick([]);
+          reset();
+          const revision=requestRevision.current;
+          const requestedContext=context;
           setSource("external");
-          setUnplaced([]);
           const r = await api("advisor/" + student, {
             operation: "revise",
             plan: p,
             prompt: v.prompt,
           });
+          if(revision!==requestRevision.current) return;
+          if(!draftContextMatches(requestedContext,currentContext.current)){setLateNotice(true);return;}
           const list = proposals.parse(r.items);
-          set(list);
+          setDraftContext(requestedContext);set(list);
           pick(list.map((_, i) => i));
         }}
       >
@@ -112,7 +125,7 @@ export function Assistant({
       </Form>
       </>}
       </details>
-      {items.map((t, i) => (
+      {!stale && items.map((t, i) => (
         <label key={i}>
           <input
             type="checkbox"
@@ -149,7 +162,7 @@ export function Assistant({
             مطالعه از {fa(total(p))} به {fa(total(candidate))} دقیقه می‌رسد
           </p>
           <button type="button" onClick={() => {
-            if (candidate) { apply(candidate); set([]); pick([]); }
+            if (candidate && draftContextMatches(draftContext,currentContext.current)) { apply(candidate); reset(); }
           }}>
             اعمال {fa(chosen.length)} پیشنهاد
           </button>
@@ -158,9 +171,7 @@ export function Assistant({
       {!!items.length && (
         <button
           onClick={() => {
-            set([]);
-            pick([]);
-            setUnplaced([]);
+            reset();
           }}
         >
           رد همه
