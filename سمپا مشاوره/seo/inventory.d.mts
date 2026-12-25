@@ -1,0 +1,1 @@
+export declare function buildSeoInventory(pages: { slug: string; title: string; indexable?: boolean }[], origin: string): { url: string; title: string; intent: string; indexable: boolean; state: "review_pending" | "local_build_only" }[];

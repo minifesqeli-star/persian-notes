@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { AltArrowDownIcon, WalletIcon } from "@solar-icons/react/bold-duotone";
 import { fa } from "./ui";
+import { referenceRatebookReadiness } from "../economy/scmReadiness";
 import { fixed, money, type Data } from "./Economy";
 import {
   marketTrend,
@@ -29,10 +30,12 @@ function PriceTrend({
   history,
   stamp,
   rate,
+  showAxis = false,
 }: {
   history: MarketPoint[];
   rate: Rate;
   stamp?: string;
+  showAxis?: boolean;
 }) {
   const [days, range] = useState(30),
     [cursor, inspect] = useState<number>();
@@ -47,6 +50,16 @@ function PriceTrend({
   const selected = cursor === undefined ? undefined : points[cursor];
   const point = selected || last;
   const line = points.map((p) => p.x + "," + p.y).join(" ");
+  const compare = (a: Rate, b: Rate) =>
+    BigInt(a.numerator) * BigInt(b.denominator) - BigInt(b.numerator) * BigInt(a.denominator);
+  const extrema = points.reduce<{ low: Rate; high: Rate } | undefined>((acc, p) => {
+    if (!acc) return { low: p.rate, high: p.rate };
+    return {
+      low: compare(p.rate, acc.low) < 0n ? p.rate : acc.low,
+      high: compare(p.rate, acc.high) > 0n ? p.rate : acc.high,
+    };
+  }, undefined);
+  const flat = extrema && compare(extrema.low, extrema.high) === 0n;
   function scrub(clientX: number, bounds: DOMRect) {
     const x = ((clientX - bounds.left) / bounds.width) * 500;
     let closest = 0;
@@ -62,7 +75,7 @@ function PriceTrend({
           {displayRate(rate)} <small>تومان</small>
         </div>
         {growth !== null && (
-          <bdi dir="ltr" data-down={growth < 0n}>
+          <bdi dir="ltr" data-down={growth < 0n} aria-label={"تغییر قیمت در بازه: " + fa(Number(growth) / 100) + " درصد"}>
             {growth > 0n ? "+" : ""}
             {fa(Number(growth) / 100)}٪
           </bdi>
@@ -87,6 +100,13 @@ function PriceTrend({
       </div>
       {first && point && last ? (
         <>
+          <div className={showAxis ? "scmPlot" : undefined}>
+            {showAxis && extrema && (
+              <div className="scmYAxis" aria-label="محدودهٔ قیمت به تومان" data-flat={!!flat}>
+                <span>{displayRate(extrema.high)}</span>
+                {!flat && <span>{displayRate(extrema.low)}</span>}
+              </div>
+            )}
           <div
             className="scmGraph"
             dir="ltr"
@@ -167,6 +187,7 @@ function PriceTrend({
               />
             )}
           </div>
+          </div>
           <div className="scmAxis" dir="ltr">
             {selected ? (
               <span dir="rtl">
@@ -195,12 +216,14 @@ export function SCMMarket({
   settle,
   busy,
   failed,
+  coachSummary = false,
 }: {
   d?: Data;
   live: LiveMarket;
   settle: () => void;
   busy: boolean;
   failed: boolean;
+  coachSummary?: boolean;
 }) {
   const s = d?.scm,
     w = s?.wallet,
@@ -214,11 +237,14 @@ export function SCMMarket({
     return (
       <div className="scmNone" role="status">
         <WalletIcon aria-hidden />
-        {!d && busy
-          ? "دریافت موجودی…"
-          : !s
-            ? "کیف پول SCM فعال نیست."
-            : "خزانه هنوز راه‌اندازی نشده است."}
+        <div>
+          {!d && busy
+            ? "دریافت موجودی…"
+            : !s
+              ? "کیف پول SCM فعال نیست."
+              : "خزانه هنوز راه‌اندازی نشده است."}
+          {d && <div className="scmReadinessFacts"><small>عرضه ثابت مدل</small><strong><bdi>{money(referenceRatebookReadiness().totalWholeScm)} SCM</bdi></strong><small>موجودی و ارزش نقدی: پس از تأیید خزانه. امتیاز فعالیت معادل سکه یا حقوق نیست.</small></div>}
+        </div>
       </div>
     );
   return (
@@ -263,7 +289,13 @@ export function SCMMarket({
                 : "زنده"}
             </small>
           </div>
-          <PriceTrend rate={price} history={s.prices} stamp={live.stamp} />
+          <PriceTrend rate={price} history={s.prices ?? []} stamp={live.stamp} showAxis={coachSummary} />
+        </div>
+      )}
+      {!price && coachSummary && (
+        <div className="scmQuote scmPriceUnavailable">
+          <div className="scmRate"><h3>روند قیمت SCM</h3></div>
+          <p role="status" className="scmQuiet">هنوز نرخی تعیین نشده است.</p>
         </div>
       )}
     </section>

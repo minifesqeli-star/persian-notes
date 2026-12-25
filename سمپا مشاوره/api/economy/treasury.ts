@@ -1,36 +1,15 @@
 import { z } from "zod";
-import { Tx, Row, flags, check, permit, positive, proof, hash } from "./store";
+import { Tx, Row, flags, check, permit, hash } from "./store";
 import { post, wire } from "./ledger";
 import { genesis, valid, valuation, Vault } from "../../economy/coin";
 import { supply } from "../../economy/math";
 import { target } from "./setup";
+import { readScmApproval } from "../../economy/scmReadiness";
 
-const approval = z
-  .object({
-    legal: proof,
-    accounting: proof,
-    ownerApproval: proof,
-    genesisAuthorization: proof,
-    reserveOwnership: proof,
-    redemptionTerms: proof,
-    unallocated: z.literal("segregated"),
-    valuation: z.literal("onProcessing"),
-    initialToman: positive,
-    environment: z.enum(["production", "test", "staging"]),
-  })
-  .strict();
 export function consent() {
-  const result = approval.safeParse(
-    JSON.parse(process.env.SCM_AUTHORIZATION || "null"),
-  );
-  if (!result.success) return null;
-  const mode =
-    process.env.NODE_ENV === "production"
-      ? "production"
-      : process.env.NODE_ENV === "test"
-        ? "test"
-        : "staging";
-  return result.data.environment === mode ? result.data : null;
+  const mode = process.env.NODE_ENV === "production" ? "production"
+    : process.env.NODE_ENV === "test" ? "test" : "staging";
+  return readScmApproval(process.env.SCM_AUTHORIZATION, mode);
 }
 export function encode(v: Vault) {
   check(valid(v), "مغایرت در ماندهٔ خزانه.");

@@ -1,0 +1,86 @@
+/* Student subscription page: keep pricing and checkout truthful, improve information hierarchy only. */
+.moneyPage {display:grid;gap:14px;min-width:0;}
+.moneyPage .pageIntro p:empty {display:none;}
+.moneyPage :is(.financePlans,.financeCart,.financeHistory) {
+  padding:clamp(16px,2.4vw,25px);border-radius:18px;box-shadow:none;min-width:0;
+}
+.moneyPage .balance {
+  background:#281137;color:#fff8ff;
+  padding:clamp(18px,3vw,30px);border-radius:20px;gap:16px;
+}
+.moneyPage .balance h2 {margin:4px 0;font-size:clamp(1.38rem,3vw,1.8rem);}
+.moneyPage .balance p {line-height:1.75;max-width:620px;}
+.financeBalanceIcon {
+  width:clamp(54px,8vw,78px);height:clamp(54px,8vw,78px);flex:none;
+  display:grid;place-items:center;background:#fff2;border:1px solid #fff2;border-radius:20px;color:var(--lime);
+}
+.financeBalanceIcon svg {width:50%;height:50%;}
+.moneyPage :is(.financePlans h3,.financeCart h3,.financeHistory h3) {margin:0 0 12px;}
+.financeOfferList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;}
+.financeOffer {padding:8px 18px;display:grid;gap:14px;min-width:0;}
+.financeOffer + .financeOffer {border-inline-start:1px solid var(--line);}
+.financeOfferMain {min-width:0;display:grid;gap:4px;}
+.financeOfferMain > b {font-size:1rem;}
+.financeOfferMain > small {color:var(--muted);}
+.financeOfferPrice {display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;color:var(--ink);}
+.financeOfferPrice strong {font-variant-numeric:tabular-nums;font-size:clamp(1rem,2vw,1.28rem);}
+.financeOfferPrice small {color:var(--muted);font-size:.76rem;}
+.desk .moneyPage .financeOffer button {
+  min-height:44px;background:var(--soft);color:var(--accent);box-shadow:none;font-size:.88rem;
+}
+.desk .moneyPage .financeOffer button[aria-pressed=true] {
+  background:var(--action);color:white;
+}
+.desk .moneyPage .financeOffer button:hover:not([aria-pressed=true]) {background:color-mix(in srgb,var(--accent) 15%,var(--card));}
+.moneyPage .financeCart {display:grid;gap:12px;}
+.financeCart .row.split h3 {margin:0;}
+.desk .financeCart .row.split > button {min-height:44px;background:transparent;color:var(--muted);box-shadow:none;}
+.desk .financeCart .row.split > button:hover {background:var(--soft);color:var(--accent);}
+.financeCartOffer {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;border-bottom:1px solid var(--line);padding-bottom:10px;}
+.financeCartOffer small {grid-column:1/-1;color:var(--muted);}
+.financeCart > small {color:var(--muted);line-height:1.8;}
+.desk .financeCart input:not([type=checkbox]) {min-height:46px;border:1px solid var(--line);background:var(--card);border-radius:13px;text-align:right;}
+.financeCart input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.financeQuote {
+  padding:15px 13px;border-radius:13px;background:var(--soft);
+  display:grid;gap:7px;line-height:1.85;color:var(--ink);
+}
+.financeQuote b {font-size:.9rem;display:grid;gap:5px;}
+.financeQuote b span {font-size:1.28rem;color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700;}
+.financeQuote small {color:var(--muted);}
+.financeTerms {display:flex;align-items:flex-start;gap:9px;min-height:44px;line-height:1.8;font-size:.87rem;font-weight:400;}
+.financeTerms input {flex:none;margin-top:3px;cursor:pointer;}
+.financeTerms input:disabled {cursor:not-allowed;}
+.financeTerms a {color:var(--accent);text-decoration:underline;text-underline-offset:3px;}
+.desk .financeCart > .primary {min-height:48px;background:var(--action);background-image:none;color:white;box-shadow:none;}
+.desk .financeCart > .primary:disabled {cursor:not-allowed;opacity:.5;}
+.financeCart [role=status] {color:var(--muted);font-size:.87rem;line-height:1.7;margin:0;}
+.financeHistory {display:grid;gap:0;}
+.financeReceipt {display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:14px 0;min-width:0;}
+.financeReceiptInfo {display:grid;gap:3px;flex:1;min-width:0;}
+.financeReceiptInfo small,.financeReceiptInfo p {color:var(--muted);font-size:.8rem;margin:0;}
+.financeReceiptInfo strong {font-size:.96rem;font-variant-numeric:tabular-nums;}
+.financeReceiptActions {display:grid;justify-items:end;gap:6px;min-width:0;}
+.financePaid {font-size:.75rem;color:#287747;}
+.dark .financePaid {color:#9edba7;}
+.desk .financeReceiptActions button {min-height:44px;box-shadow:none;background:var(--soft);color:var(--accent);}
+.financeEmpty {display:flex;align-items:center;gap:10px;padding-block:12px;color:var(--muted);}
+.financeEmpty p {margin:0;}
+.financeEmpty svg {width:25px;height:25px;color:var(--accent);}
+.moneyPage :is(button,input,a):focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+@media (min-width:1000px) {
+  .moneyPage:has(.financeCart) {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;}
+  .moneyPage:has(.financeCart) > :is(.pageIntro,.balance,.financeHistory) {grid-column:1/-1;}
+  .moneyPage:has(.financeCart) .financeOfferList {grid-template-columns:1fr;}
+  .moneyPage:has(.financeCart) .financeOffer {grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 0;}
+  .moneyPage:has(.financeCart) .financeOffer + .financeOffer {border-inline-start:0;border-top:1px solid var(--line);}
+}
+@media (max-width:760px) {
+  .financeOfferList {grid-template-columns:1fr;}
+  .financeOffer {grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 0;gap:8px;}
+  .financeOffer + .financeOffer {border-inline-start:0;border-top:1px solid var(--line);}
+  .moneyPage .balance {padding:17px;}
+  .financeOfferPrice strong {font-size:1.05rem;}
+  .desk .moneyPage .financeOffer button {padding-inline:10px;}
+  .financeReceiptActions button {font-size:.82rem;}
+}

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { limit, Plan, Cell, cell } from "../plan";
-import { advance, shift, splitMerge } from "../editing";
+import { advance, shift, splitMerge, lockedChange } from "../editing";
 import { fa, Form } from "./ui";
+import "./plannerToolInteriors.css";
 let stack: Cell[] = [];
 export function Batch({
   p,
@@ -14,19 +15,13 @@ export function Batch({
 }) {
   const [operation, setOperation] = useState(keys.length ? "update" : "find");
   const first = p.cells[keys[0]];
+  const [preview, setPreview] = useState<{ candidate: Plan; changed: string[]; unlock: boolean }>();
   return (
-    <details
-      open
-      className={"panel batchEditor" + (keys.length ? " hasSelection" : "")}
-    >
-      <summary>ویرایش گروهی · {fa(keys.length)} انتخاب</summary>
-      <p>
-        {keys.length
-          ? "برای جابه‌جایی، آخرین خانهٔ انتخابی مقصد است."
-          : "برای ویرایش چند پارت، تیک کنار هر پارت را بزن. جایگزینی بدون انتخاب روی همهٔ پارت‌ها اعمال می‌شود."}
-      </p>
-      <Form
-        label="اعمال عملیات"
+    <section className={"ptool batchEditor" + (keys.length ? " hasSelection" : "")}>
+      <div className="ptoolContext"><div><small>خانه‌های انتخاب‌شده</small><b>{fa(keys.length)} خانه</b></div><div><small>محتوای کپی‌شده</small><b>{fa(stack.length)} پارت</b></div></div>
+      {!keys.length && <p className="ptoolHint">برای عملیات دیگر خانه‌ها را از جدول انتخاب کن.</p>}
+      <div onChange={() => setPreview(undefined)}><Form
+        label={operation === "copy" ? "کپی محتوا" : "پیش‌نمایش عملیات"}
         save={async (v) => {
           const selected = keys.length ? keys : Object.keys(p.cells);
           if (!keys.length && v.op !== "find")
@@ -50,7 +45,8 @@ export function Batch({
             change(() => {});
             return;
           }
-          change((x) => {
+          const candidate = structuredClone(p);
+          const edit = (x: Plan) => {
             if (v.op === "insert") {
               if (keys.length !== 1) throw Error("یک خانه برای درج انتخاب کن");
               const [d, j] = keys[0].split("_").map(Number);
@@ -115,7 +111,12 @@ export function Batch({
                   ),
                 });
             });
-          }, v.op === "unlock");
+          };
+          edit(candidate);
+          if (v.op !== "unlock" && lockedChange(p,candidate)) throw Error("ابتدا قفل پارت را باز کن");
+          const changed = [...new Set([...Object.keys(candidate.cells), ...Object.keys(p.cells)])].filter(k => JSON.stringify(candidate.cells[k]) !== JSON.stringify(p.cells[k]));
+          if (!changed.length) throw Error("با این تنظیمات هیچ پارتی تغییر نمی‌کند.");
+          setPreview({candidate, changed, unlock: v.op === "unlock"});
         }}
       >
         <label>
@@ -125,41 +126,50 @@ export function Batch({
             value={operation}
             onChange={(e) => setOperation(e.target.value)}
           >
-            {Object.entries({
-              update: "تغییر ویژگی‌های پرشده",
-              lock: "قفل",
-              unlock: "باز کردن قفل",
-              insert: "درج جای خالی قبل از پارت",
-              time: "چسباندن فقط ساعت و مدت",
-              content: "چسباندن فقط محتوا",
-              swap: "تعویض دو خانه",
-              move: "انتقال به آخرین خانهٔ انتخابی",
-              duplicate: "تکثیر در مقصد خالی",
-              fill: "ادامهٔ بازه از خانهٔ اول",
-              split: "تقسیم بین خانه‌های متوالی",
-              merge: "ادغام مباحث و تعداد تست",
-              copy: "کپی محتوا بدون لینک و توصیه",
-              paste: "جایگذاری محتوا (" + fa(stack.length) + ")",
-              find: "جایگزینی در درس و مبحث · بدون انتخاب در کل برنامه",
-            }).map(([v, t]) => (
-              <option key={v} value={v} disabled={!keys.length && v !== "find"}>
-                {t}
-              </option>
+            {([
+              ["محتوا و جست‌وجو", [
+                ["update", "تغییر ویژگی‌های پرشده"],
+                ["find", "جایگزینی در درس و مبحث"],
+                ["fill", "ادامهٔ بازه از خانهٔ اول"],
+                ["split", "تقسیم بین خانه‌های متوالی"],
+                ["merge", "ادغام مباحث و تعداد تست"],
+              ]],
+              ["چیدمان پارت‌ها", [
+                ["insert", "درج جای خالی قبل از پارت"],
+                ["swap", "تعویض دو خانه"],
+                ["move", "انتقال به آخرین خانهٔ انتخابی"],
+                ["duplicate", "تکثیر در مقصد خالی"],
+              ]],
+              ["کپی و جایگذاری", [
+                ["copy", "کپی محتوا بدون لینک و توصیه"],
+                ["paste", "جایگذاری محتوا (" + fa(stack.length) + ")"],
+                ["time", "چسباندن فقط ساعت و مدت"],
+                ["content", "چسباندن فقط محتوا"],
+              ]],
+              ["قفل پارت‌ها", [["lock", "قفل"], ["unlock", "باز کردن قفل"]]],
+            ] as [string, [string, string][]][]).map(([group, options]) => (
+              <optgroup key={group} label={group}>
+                {options.map(([value, label]) => <option key={value} value={value} disabled={!keys.length && value !== "find"}>{label}</option>)}
+              </optgroup>
             ))}
           </select>
         </label>
         {operation === "find" && (
           <>
+            {!keys.length && <p className="ptoolWarning">جایگزینی روی همهٔ پارت‌های برنامه اعمال می‌شود.</p>}
+            <div className="ptoolFields">
             <label>
-              عبارت فعلی <input name="q" required />
+              عبارت فعلی <input name="q" required placeholder="عبارت جست‌وجو" />
             </label>
             <label>
               جایگزین با <input name="text" placeholder="خالی برای حذف عبارت" />
             </label>
+            </div>
           </>
         )}
+        {["move", "duplicate"].includes(operation) && <p className="ptoolHint">آخرین خانهٔ انتخابی مقصد است.</p>}
         {operation === "update" && (
-          <>
+          <div className="ptoolFields">
             <label>
               فعالیت
               <select name="categoryId">
@@ -173,11 +183,11 @@ export function Batch({
             </label>
             <label>
               منبع
-              <input name="source" />
+              <input name="source" placeholder="بدون تغییر" />
             </label>
             <label>
               اولویت
-              <input name="priority" />
+              <input name="priority" placeholder="بدون تغییر" />
             </label>
             <label>
               مدت به دقیقه
@@ -189,9 +199,14 @@ export function Batch({
                 placeholder="دقیقه"
               />
             </label>
-          </>
+          </div>
         )}
-      </Form>
-    </details>
+      </Form></div>
+      {preview && <section className="ptoolPreview" aria-label="پیش‌نمایش عملیات گروهی">
+        <div className="ptoolHead"><h3>تغییرات پیشنهادی</h3><small>{fa(preview.changed.length)} خانه</small></div>
+        <div className="ptoolRows">{preview.changed.map(k => { const before = p.cells[k], after = preview.candidate.cells[k]; const [d,j] = k.split("_").map(Number); const describe = (v?:Cell) => v ? [v.subject,v.topic,v.duration ? fa(Number(v.duration))+" دقیقه" : "",v.source,v.priority,v.categoryId ? p.categories.find(c=>c.id===v.categoryId)?.label : "",v.locked?"قفل":"",v.fixed,v.pages,v.testCount ? fa(Number(v.testCount))+" تست" : "",v.testsRange].filter(Boolean).join(" · ") : "خالی"; return <div className="ptoolBatchDelta" key={k}><small>روز {fa(d+1)} · پارت {fa(j+1)}</small><del>{describe(before)}</del><b>{describe(after)}</b></div>;})}</div>
+        <div className="ptoolActions"><button className="primary" type="button" onClick={() => change(x => { for (const k of preview.changed) { const v=preview.candidate.cells[k]; if (v) x.cells[k]=structuredClone(v); else delete x.cells[k]; } },preview.unlock)}>اعمال عملیات</button><button className="ptoolSecondary" type="button" onClick={() => setPreview(undefined)}>انصراف</button></div>
+      </section>}
+    </section>
   );
 }

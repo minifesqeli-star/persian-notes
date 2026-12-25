@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {rankWithExternal,toRankInput,reorderCandidates,compareCopilotDays,copilotRankInput} from "../plannerCopilot";
+import {buildPersonalContext,placePersonalContext} from "../personalPlanSuggestion";
+import {cell,newWeek,today,when,tasksFor} from "../plan";
+import {validateLocalPlanBatch} from "../localPlanSuggestion";
+import type {Student,Version,Report} from "../src/types";
+const profile:Student={student:"private-id",coach:"private-coach",name:"نام محرمانه",grade:"دوازدهم",goal:"هدف محرمانه",level:"متوسط",availability:"عصر",resources:"",preferred:"",weekly:1,dailyMinutes:60,subjects:[{subject:"فیزیک",rating:"نیاز به تمرین",strong:"",weak:"موضوع جدید"}]};
+const p=newWeek();p.startDate=today();p.parts=[{id:"p1",duration:30},{id:"p2",duration:30}];p.cells["0_0"]=cell.parse({subject:"قفل",topic:"فعالیت اصلی",categoryId:"textbook",locked:true});
+const old=newWeek();old.startDate=when(today(),-7);old.parts=[{id:"p1",duration:30}];old.cells["4_0"]=cell.parse({subject:"موضوع محرمانه",topic:"مبحث محرمانه",categoryId:"edu_test",testCount:10});old.cells["5_0"]=cell.parse({subject:"شیمی",topic:"مرور",categoryId:"edu_test",testCount:10});old.cells["6_0"]=cell.parse({subject:"بی‌گزارش",topic:"نامشخص",categoryId:"textbook"});
+const version:Version={_id:"version-private",at:new Date().toISOString(),plan:old};
+const reports:Report[]=tasksFor(old).slice(0,2).map((t,i)=>({version:version._id,key:t.key,subject:t.subject,topic:t.topic,minutes:i?30:0,tests:i?8:0,done:!!i,note:"یادداشت محرمانه",at:new Date().toISOString()}));
+const evidence=buildPersonalContext(p,profile,[version],reports);
+test("local copilot uses observed facts, estimates unknowns only through coach and preserves weekly/day limits",()=>{
+ assert.equal(evidence.candidates.length,2);
+ assert.equal(evidence.unreported,1);assert(!evidence.candidates.some(x=>x.subject==="بی‌گزارش"));
+ assert(evidence.missing.some(x=>x.subject==="فیزیک"&&x.actionable===true));
+ const before=JSON.stringify(p),draft=placePersonalContext(p,evidence,60,1);
+ assert.equal(draft.items.length,1);assert.equal(draft.unplaced.length,1);
+ assert.equal(JSON.stringify(p),before);
+ const after=validateLocalPlanBatch(p,draft.items,60,1);
+ assert.deepEqual(after.cells["0_0"],p.cells["0_0"]);
+ assert.equal(compareCopilotDays(p,after,60,1).weeks[0].after,60);
+ assert.throws(()=>validateLocalPlanBatch(p,[{op:"add",key:"1_0",subject:"x",topic:"y",tests:0,duration:31}],60,1));
+});
+test("mock external adapter receives only a strict opaque numeric payload and validates full ordering",async()=>{
+ const input=toRankInput(evidence.candidates);
+ let calls=0;
+ const reply=await rankWithExternal(input,async messages=>{
+  calls++;
+  const raw=messages[1].content;
+  for(const name of ["private-id","version-private","محرمانه","شیمی","فیزیک"])assert(!raw.includes(name));
+  assert.deepEqual(Object.keys(JSON.parse(raw)),["candidates"]);
+  assert.deepEqual(Object.keys(JSON.parse(raw).candidates[0]).sort(),["id","kind","priority","minutes","tests","profileMatch","examErrors","examTotal"].sort());
+  return {content:JSON.stringify({order:["C2","C1"]}),tokens:42};
+ });
+ assert.equal(calls,1);assert.equal(reply.tokens,42);
+ assert.equal(reorderCandidates(evidence.candidates,reply.order)[0].id,evidence.candidates[1].id);
+ await assert.rejects(rankWithExternal(input,async()=>({content:'{"order":["C1","C1"]}',tokens:1})));
+ await assert.rejects(rankWithExternal(input,async()=>({content:'{"order":["C1","C2"],"prompt":"bad"}',tokens:1})));
+ assert.throws(()=>copilotRankInput.parse({...input,student:"forbidden"}));
+ assert.throws(()=>copilotRankInput.parse({candidates:[{...input.candidates[0],topic:"free text"}]}));
+});
