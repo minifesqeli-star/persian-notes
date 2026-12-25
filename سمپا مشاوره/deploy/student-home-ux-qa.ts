@@ -61,12 +61,15 @@ try{
     const targets=await tabs.evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText,x:r.x,y:r.y,w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
     const tabsReports=[];
     for(const [index,label] of ["today","reports","follow","subjects","history"].entries()){
-     if(scenario==="waiting"&&index>0)continue;
+     
      await tabs.nth(index).click();
      const activeAttr=await tabs.nth(index).getAttribute("aria-selected");
      assert.equal(activeAttr,"true");
      assert.equal(await page.locator(".homeTabPanel").getAttribute("aria-labelledby"),await tabs.nth(index).getAttribute("id"));
-     assert.equal(await page.locator(".studentCover").count(),index===0?1:0,"Student greeting is shown on day tab only");
+     assert.equal(await page.locator(".studentCover").count(),1,"One contextual cover in every tab");
+     assert.match(await page.locator(".studentCover h2").innerText(),[/سلام/,/گزارش‌های مطالعه/,/پیگیری برنامه/,/عملکرد در درس‌ها/,/تاریخچهٔ برنامه/][index]);
+     assert.equal(await page.locator(".studentCover button").count(),index===0?1:0);
+     if(index>0)assert.doesNotMatch(await page.locator(".studentCover").innerText(),/سلام|هدف تحصیلی نمونه/);
      if(index>0)assert.equal(await page.locator("main button").filter({hasText:"آخرین پیام"}).count(),0,"No duplicated day-only notice");
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
      assert.equal(overflow,false);

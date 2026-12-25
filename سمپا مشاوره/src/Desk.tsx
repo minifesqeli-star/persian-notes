@@ -488,11 +488,19 @@ function Case(props: Props) {
         key={page + props.homeVisit}
         startOnReports={page === "گزارش‌ها"}
         dayExtras={coach ? undefined : dayExtras}
-        header={(openToday) => (
+        header={(openToday, section) => {
+          const sectionCopy = {
+            reports: { title: "گزارش‌های مطالعه", body: "زمان مطالعه و عملکرد ثبت‌شده‌ات" },
+            follow: { title: "پیگیری برنامه", body: "فعالیت‌های انجام‌شده و باقی‌مانده" },
+            subjects: { title: "عملکرد در درس‌ها", body: "روند مطالعه و تست‌زنی به تفکیک درس" },
+            history: { title: "تاریخچهٔ برنامه", body: "برنامه‌های منتشرشده در دوره‌های قبلی" },
+          } as const;
+          const copy = !coach && section !== "day" ? sectionCopy[section] : null;
+          return (
           <div className="band welcome studentCover">
             <div>
               <h2>
-                {coach ? (
+                {copy ? copy.title : coach ? (
                   <>
                     پروندهٔ <bdi>{s.name}</bdi>
                   </>
@@ -503,17 +511,18 @@ function Case(props: Props) {
                 )}
               </h2>
               <p>
-                {[s.grade, s.goal].filter(Boolean).join(" • ")}
+                {copy ? copy.body : [s.grade, s.goal].filter(Boolean).join(" • ")}
               </p>
-              {!coach && !("count" in homeState) && <p className="dayCaption" role="status">{homeState.status}</p>}
-              <button onClick={() => coach || homeState.target === "plan" ? go("برنامه") : openToday()}>
+              {!copy && !coach && !("count" in homeState) && <p className="dayCaption" role="status">{homeState.status}</p>}
+              {!copy && <button onClick={() => coach || homeState.target === "plan" ? go("برنامه") : openToday()}>
                 {coach ? "طراحی برنامه" : homeState.action}
                 <AltArrowLeftIcon aria-hidden="true" />
-              </button>
+              </button>}
             </div>
             <img src="/mentor.webp" alt="" />
           </div>
-        )}
+          );
+        }}
         highlights={(openTab) => <Highlights ctx={ctx} openTab={openTab} />}
         track={(task) => (
           <Timeline

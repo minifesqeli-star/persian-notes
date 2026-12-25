@@ -36,7 +36,7 @@ export function ReportDesk({
   ctx: Context;
   startOnReports: boolean;
   dayExtras?: ReactNode;
-  header: (openToday: () => void) => ReactNode;
+  header: (openToday: () => void, section: Section) => ReactNode;
   track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
   highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
@@ -114,14 +114,14 @@ export function ReportDesk({
   return (
     <>
     <div className={"coachFlow reportDesk" + (!coach ? " reportDesk--student" : "")}>
-      {(coach || tab === "day") && header(() => {
+      {header(() => {
         expand("");
         go("day");
         requestAnimationFrame(() => {
           dayView.current?.focus({ preventScroll: true });
           dayView.current?.scrollIntoView({ block: "start", behavior: "instant" });
         });
-      })}
+      }, tab)}
       <div className="homeTabs" role="tablist" aria-label="برنامه و گزارش‌ها">
         {sections.map(({ id, title, icon: Icon }, index) => (
           <button
