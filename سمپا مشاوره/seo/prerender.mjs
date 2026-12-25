@@ -206,19 +206,20 @@ for (const p of data) {
   const articleBody = (p.body || "") +
     p.sections.map(([t, b]) => "<h2>" + t + "</h2><p>" + b + "</p>").join("") +
     (Array.isArray(p.sources) && p.sources.length ? '<h2>' + esc(p.sourceLabel || 'منابع علمی') + '</h2><ul>' + p.sources.map((source) => '<li><a href="' + esc(source.url) + '">' + esc(source.title) + '</a></li>').join("") + '</ul>' : "");
-  const readingLayout=readingContents(articleBody);
+  const readingLayout=readingContents(articleBody,p.slug === "about");
   const html =
     '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-180.png">' +
     metadata(p) +
     css +
-    '<link rel="stylesheet" href="/reading.css"></head><body class="reading"><header>' +
+    '<link rel="stylesheet" href="/reading.css"></head><body class="reading" data-page="' + esc(p.slug) + '"><header>' +
     logo +
-    '<a class="btn primary" href="/#/signup">درخواست مشاوره</a></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
+    (p.slug === "about" ? '<a class="btn primary" href="/#/login">ورود به پنل</a>' : '<a class="btn primary" href="/#/signup">درخواست مشاوره</a>') +
+    '</header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
     (guide ? ' / <a href="/guides.html">مجلهٔ سمپا</a>' : "") +
     " / " +
-    (guide ? "راهنمای مطالعه" : p.title) +
+    (guide ? "راهنمای مطالعه" : p.slug === "about" ? "پشتیبانی" : p.title) +
     "</nav><article><h1>" +
-    p.title +
+    (p.slug === "about" ? "درباره و پشتیبانی سمپا مشاوره" : p.title) +
     '</h1><p class="lead">' +
     p.lead +
     "</p>" +

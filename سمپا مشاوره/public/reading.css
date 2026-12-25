@@ -153,3 +153,37 @@ body.reading {
 .reading .reading-support p { margin:0; font-size:.96rem; }
 .reading .reading-support-contact a { display:inline-flex; min-height:44px; align-items:center; max-width:100%; padding:8px 14px; background:var(--soft); color:var(--accent); border-radius:10px; font-weight:700; overflow-wrap:anywhere; }
 .reading h1,.reading h2 { word-spacing:.075em; }
+
+/* Page 4: support-first layout; isolate visual changes to the About page. */
+.reading[data-page="about"] h1 { margin-block: .8rem .35rem; }
+.reading[data-page="about"] .lead {
+  background:transparent; border:0; border-radius:0; padding:0;
+  color:var(--muted); font-size:1rem; line-height:1.9; margin-block:0 18px;
+}
+.reading[data-page="about"] .reading-support {
+  display:grid; gap:9px; margin-block:16px 18px; border-inline-start-width:1px;
+  padding:clamp(16px,3vw,24px); box-shadow:none;
+}
+.reading[data-page="about"] .reading-support h2 { font-size:1.23rem; }
+.reading[data-page="about"] .reading-support p { line-height:1.85; font-size:.91rem; }
+.reading[data-page="about"] .reading-support-contact a {
+  justify-content:center; min-height:48px; padding:8px 14px; cursor:pointer;
+  background:var(--soft); border:1px solid var(--line); font-size:clamp(.79rem,3.8vw,1.05rem);
+}
+.reading[data-page="about"] .reading-support-contact a:hover {
+  text-decoration:none; border-color:var(--accent); color:var(--accent);
+}
+.reading[data-page="about"] .reading-contents { padding:0; margin-block:16px; border:0; border-radius:0; border-block-end:1px solid var(--line); }
+.reading[data-page="about"] .reading-contents summary { cursor:pointer; padding:6px 0; min-height:44px; font-weight:700; color:var(--accent); }
+.reading[data-page="about"] .reading-contents ol { margin:0 0 10px; }
+.reading[data-page="about"] .reading-contents a { display:inline-flex; min-height:40px; align-items:center; }
+.reading[data-page="about"] :is(a,summary):focus-visible {
+  outline:2px solid var(--accent); outline-offset:3px; border-radius:6px;
+}
+.reading[data-page="about"] a.btn:hover { text-decoration:none; }
+.reading[data-page="about"] article h2:not(#direct-support) { margin:1.25em 0 .30em; }
+.reading[data-page="about"] article > p:not(.lead) { margin:.3em 0 .9em; line-height:1.95; }
+@media (max-width:480px) {
+  .reading[data-page="about"] .reading-support-contact a { width:100%; overflow-wrap:anywhere; }
+  .reading[data-page="about"] article > p:not(.lead) { font-size:1rem; }
+}

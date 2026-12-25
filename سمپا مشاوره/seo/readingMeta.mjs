@@ -7,14 +7,14 @@ export function readingEditorial(page) {
     (drafted ? ' تاریخ تهیهٔ پیش‌نویس: <time datetime="'+escape(page.draftedAt)+'">'+escape(page.draftedAt)+'</time>.' : "") +
     '</p>'+(page.sources?.length ? '<p>منابع در پایان مقاله آمده‌اند.</p>' : '<p>منبع مستقل برای این راهنما در صفحه ثبت نشده است.</p>')+'</aside>';
 }
-export function readingContents(body) {
+export function readingContents(body, collapsible = false) {
   const links=[];
   const withAnchors=body.replace(/<h2>([^<]+)<\/h2>/g,(_,label)=>{
     const id="reading-section-"+(links.length+1);
     links.push('<li><a href="#'+id+'">'+label+'</a></li>');
     return '<h2 id="'+id+'">'+label+'</h2>';
   });
-  const contents=links.length?'<nav class="reading-contents" aria-label="فهرست مطالب"><p>فهرست مطالب</p><ol>'+links.join("")+'</ol></nav>':"";
+  const contents=links.length?(collapsible?'<details class="reading-contents" aria-label="موضوعات پشتیبانی"><summary>موضوعات پشتیبانی</summary><ol>'+links.join("")+'</ol></details>':'<nav class="reading-contents" aria-label="فهرست مطالب"><p>فهرست مطالب</p><ol>'+links.join("")+'</ol></nav>'):"";
   return {body:withAnchors,contents};
 }
 export function legalVersionNotice(slug) {
