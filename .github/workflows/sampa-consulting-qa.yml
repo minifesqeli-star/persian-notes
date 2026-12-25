@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-coach-roster-planner-refinement]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -110,5 +112,75 @@ jobs:
         with:
           name: sampa-visual-qa
           path: سمپا مشاوره/build/visual-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  coach-student-roster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Review corrected compact coach roster
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/coach-student-roster-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-roster-refined
+          path: سمپا مشاوره/build/coach-student-roster-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  coach-case:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Review single-row planner and all coach case interactions
+        working-directory: سمپا مشاوره
+        run: COACH_CASE_ASSERT=1 COACH_CHAT_ASSERT=1 COACH_PLANNER_ASSERT=1 COACH_EXAM_ASSERT=1 node --import tsx deploy/coach-case-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-planner-refined
+          path: سمپا مشاوره/build/coach-case-qa/
           if-no-files-found: warn
           retention-days: 3
