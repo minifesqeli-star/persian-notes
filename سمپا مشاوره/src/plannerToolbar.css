@@ -388,3 +388,34 @@
 
 .chooseStudent .studentPickLabel { display: grid; min-width: 0; text-align: start; gap: 1px; }
 .chooseStudent .studentPickLabel small { display: block; font-size: .68rem; line-height: 1.45; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Mobile editor separates student identity from command buttons, not from the plan itself. */
+@media(max-width:760px) {
+  .desk .planStudio .editorHeader {
+    display:grid;grid-template-columns:1fr;gap:4px;
+    padding:8px 10px 6px;min-height:0;
+  }
+  .desk .planStudio .editorStudent {display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px 6px;border-bottom:1px solid var(--line);}
+  .desk .planStudio .editorStudent .chooseStudent {
+    flex:1 1 0;justify-content:space-between;min-width:0;margin:0;
+    padding:4px 5px;font-size:1.04rem;gap:8px;text-align:right;
+  }
+  .desk .planStudio .editorStudent .studentPickLabel {flex:1;min-width:0;}
+  .desk .planStudio .editorStudent .chooseStudent strong {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .desk .planStudio .editorStudent .saveIndicator {min-width:44px;width:44px;min-height:44px;}
+  .desk .planStudio .editorCommands {justify-content:space-between;gap:4px;min-width:0;}
+  .desk .planStudio .editorUtilities {margin:0;padding:0;}
+  .desk .planStudio .editorUtilities::after {display:none;}
+  .desk .planStudio .editorCommands .openTools {min-width:66px;padding:0 6px;}
+  .desk .planStudio .editorCommands .plannerToolLabel {font-size:.84rem;}
+  .desk .planStudio .editorCommands :is(.openTools,.morePlan) {min-height:44px;}
+  .desk .planStudio .editorCommands .publishPlan {min-height:44px;min-width:72px;margin:0;padding-inline:12px;background:var(--brand);background-image:none;}
+  .desk .planStudio .editorHeader > .editHistory {justify-content:flex-end;}
+  .desk .planStudio .editorCommands button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+}
+@media(max-width:359px) {
+  .desk .planStudio .editorHeader {padding-inline:7px;}
+  .desk .planStudio .editorStudent .chooseStudent {font-size:.96rem;}
+  .desk .planStudio .editorCommands {gap:2px;}
+  .desk .planStudio .editorCommands .publishPlan {padding-inline:10px;}
+}
