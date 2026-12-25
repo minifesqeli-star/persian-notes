@@ -148,6 +148,21 @@ async function verifyAuthValidationStability(page, kind, current=true, fallback=
   }catch(e){if(current)throw e;console.warn("BASELINE AUTH LAYOUT SHIFT",kind,page.viewportSize().width,String(e));}
 }
 
+async function verifySignupTopInset(page,stage,fallback=false) {
+  const size=page.viewportSize();
+  const inset=await page.evaluate(f=>{
+    const pane=document.querySelector(f?".auth-pane":".av-pane");
+    const leading=pane.querySelector(f?"h1":".av-progress-row");
+    const p=pane.getBoundingClientRect(), l=leading.getBoundingClientRect();
+    return {top:l.top-p.top+pane.scrollTop,padding:parseFloat(getComputedStyle(pane).paddingTop)};
+  },fallback);
+  if(size.height>520){
+    const min=stage==="details"?28:40;
+    assert.ok(inset.top>=min-1,stage+" insufficient top breathing room "+JSON.stringify(inset));
+    assert.ok(inset.padding>=min-1,stage+" insufficient configured padding");
+  }
+  console.log("PASS signup top inset",stage,size.width,JSON.stringify(inset));
+}
 const snapshot = async (page,variant,width,stage) => {
   if (dir) await page.screenshot({path:path.join(dir,variant+'-'+width+'-'+stage+'.png'),fullPage:true});
 };
@@ -191,6 +206,7 @@ const snapshot = async (page,variant,width,stage) => {
       if(variant.dark){await p.evaluate(()=>document.documentElement.classList.add('dark'));assert.equal(await p.locator('html').evaluate(e=>e.classList.contains('dark')),true);}
       await p.waitForFunction(()=>!document.querySelector('.av-form button[type=submit]').disabled);
       await p.evaluate(()=>document.fonts.ready);
+      if(current)await verifySignupTopInset(p,'contact');
       await snapshot(p,variant.label,width,'01-signup');
       await verifyAuthValidationStability(p,'contact',current);
       await email.fill('');
@@ -224,6 +240,7 @@ const snapshot = async (page,variant,width,stage) => {
         assert.equal(await submit.evaluate(e=>getComputedStyle(e).cursor),'not-allowed');
       }
       await otp.first().waitFor();
+      if(current)await verifySignupTopInset(p,'verify');
       await snapshot(p,variant.label,width,'03-otp');
       if(current) assert.equal(await p.locator('.av-terms').count(),0);
       if(current) {
@@ -238,6 +255,7 @@ const snapshot = async (page,variant,width,stage) => {
       await otp.first().fill('۱۲۳۴۵۶');
       await p.locator('#av-signup-name').waitFor();
       assert.equal(requests.filter(x=>x==='api/auth/email/confirm').length,1);
+      if(current)await verifySignupTopInset(p,'details');
       await snapshot(p,variant.label,width,'04-details');
       await verifyAuthValidationStability(p,'details',current);
       if(current){ assert.equal(await p.locator('.av-form .av-terms').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/terms.html"]').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/privacy.html"]').count(),1); assert.equal(await p.locator('#av-signup-confirm').getAttribute('placeholder'),'تکرار رمز عبور');await verifyFields(p,'.av-control input'); assert.equal(await p.locator('.av-foot-legal').isVisible(),false); }
@@ -388,7 +406,7 @@ const snapshot = async (page,variant,width,stage) => {
     await page.locator('#auth-name').waitFor();
     assert.equal(await page.locator('.auth-legal-links a[href="/privacy.html"]').isVisible(),true);
     assert.equal(await page.locator('.auth-legal-links a[href="/terms.html"]').isVisible(),true);
-    await verifyFields(page,'.auth-input input');await snapshot(page,dark?'fallback-dark':'fallback',fw,'signup');
+    await verifyFields(page,'.auth-input input');await verifySignupTopInset(page,'contact',true);await snapshot(page,dark?'fallback-dark':'fallback',fw,'signup');
     await fallback.close();
     console.log('PASS React auth fallback',dark?'dark':'light',fw,fh);
     }

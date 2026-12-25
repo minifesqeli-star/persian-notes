@@ -2296,3 +2296,16 @@ body select:disabled {
   .auth-shell .auth-box { height: 100%; max-height: none; grid-template-columns: minmax(0,1fr); }
   .auth-shell .auth-pane { scrollbar-gutter: auto; }
 }
+
+/* Match registration spacing in the React fallback, without reintroducing
+   content-driven card height or vertical centering. */
+.auth-shell .auth-pane-signup-profile,
+.auth-shell .auth-pane-signup-verify { padding-block-start:clamp(40px,7vh,60px); }
+.auth-shell .auth-pane-signup-password { padding-block-start:30px; }
+@media (max-width:760px) {
+  .auth-shell .auth-pane-signup-profile,
+  .auth-shell .auth-pane-signup-verify { padding-block-start:40px; }
+}
+@media (max-height:520px) {
+  .auth-shell .auth-pane-signup { padding-block-start:20px; }
+}

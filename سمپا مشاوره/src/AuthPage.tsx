@@ -836,6 +836,7 @@ export default function AuthPage({
           <section
             className={
               "auth-pane" +
+              (screen === "signup" ? " auth-pane-signup auth-pane-signup-" + step : "") +
               (screen === "reset" ? " auth-pane-reset" : "") +
               (screen === "signup" && step === "verify"
                 ? " auth-pane-verify"

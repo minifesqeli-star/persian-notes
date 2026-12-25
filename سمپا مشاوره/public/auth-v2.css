@@ -1234,3 +1234,38 @@ html.av-active #root {
   .av-shell .av-foot { padding-bottom: 8px; }
   .av-shell .av-pane, .av-shell .av-pane.av-details-pane, .av-shell .av-pane.av-reset-pane { padding-block: 18px 12px; }
 }
+
+/* Consistent breathing room in registration without changing the anchored
+   outer card or adding a scrollbar when the full form fits. Use spare space
+   on the shorter contact/verification stages, not content-dependent centering. */
+.av-shell .av-pane:has(form[data-form="signup-contact"]),
+.av-shell .av-pane:has(form[data-form="signup-verify"]) {
+  padding-block-start: clamp(44px, 7.5vh, 68px);
+}
+.av-shell .av-pane.av-details-pane {
+  padding-block-start: 32px;
+  padding-block-end: 14px;
+}
+.av-shell .av-details-pane .av-progress-row { margin-bottom: 12px; }
+.av-shell .av-details-pane .av-banner-slot { height: 28px; }
+@media (min-width: 761px) {
+  .av-shell:has(form[data-form^="signup-"]) .av-main { padding-block: 8px 0; }
+}
+@media (min-width: 761px) and (max-height: 820px) {
+  .av-shell .av-pane.av-details-pane {
+    padding-block-start: 30px;
+    padding-block-end: 10px;
+  }
+}
+@media (max-width:760px) {
+  .av-shell .av-pane:has(form[data-form="signup-contact"]),
+  .av-shell .av-pane:has(form[data-form="signup-verify"]) { padding-block-start: 44px; }
+  .av-shell .av-pane.av-details-pane { padding-block-start: 30px; padding-block-end: 14px; }
+}
+/* A real keyboard or a very short window is the only reason to compact the
+   padding; focus, input value and validation state never affect this. */
+@media (max-height:520px) {
+  .av-shell .av-pane:has(form[data-form="signup-contact"]),
+  .av-shell .av-pane:has(form[data-form="signup-verify"]),
+  .av-shell .av-pane.av-details-pane { padding-block-start:20px; }
+}
