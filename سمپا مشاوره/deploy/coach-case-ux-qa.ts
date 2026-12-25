@@ -108,6 +108,27 @@ try{
       await analysis.click();const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await page.screenshot({path:resolve(out,scenario+"-"+name+"-evidence.png"),fullPage:true,animations:"disabled"});
       await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
     }
+    if(check&&process.env.COACH_PLANNER_ASSERT==="1"){
+      const choose=planner.locator(".chooseStudent");
+      const identity=await choose.boundingBox(),commands=await planner.locator(".editorCommands").boundingBox();
+      if(width<=760)assert(identity&&commands&&identity.y+identity.height<=commands.y+1,"Student identity and commands separate, no overlap");
+      assert.match(await choose.getAttribute("aria-label")||"",/دانش‌آموز نمونه/);
+      const publish=planner.getByRole("button",{name:"انتشار برنامه",exact:true});
+      const preview=planner.getByRole("button",{name:"پیش‌نمایش",exact:true});
+      const tools=planner.getByRole("button",{name:"ابزارها",exact:true});
+      assert(await preview.isVisible());
+      await tools.click();let drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-tools.png"),fullPage:true,animations:"disabled"});
+      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+      await preview.click();await planner.getByRole("button",{name:"ویرایش",exact:true}).waitFor();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-preview.png"),fullPage:true,animations:"disabled"});
+      await planner.getByRole("button",{name:"ویرایش",exact:true}).click();
+      await publish.click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
+      assert.match(await drawer.locator('[aria-label="پرونده مقصد انتشار"]').innerText(),/دانش‌آموز نمونه/);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-planner-publish-confirm.png"),fullPage:true,animations:"disabled"});
+      await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    }
     await nav("گفت‌وگو","گفت‌وگو");
     const chat=page.locator(".conversation");await chat.waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
@@ -122,7 +143,7 @@ try{
         const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")!;ctx.font=st.font;
         return {input:r.toJSON(),media:m.toJSON(),send:b.toJSON(),available:r.width-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight),required:ctx.measureText(input.placeholder).width};
       });
-      assert(geometry.available>=geometry.required-1,"Full placeholder fits coach composer");
+      assert(geometry.available>=geometry.required-1,"Full placeholder fits coach composer "+JSON.stringify(geometry));
       assert(Math.abs(geometry.input.y+geometry.input.height/2-geometry.media.y-geometry.media.height/2)<3&&Math.abs(geometry.input.y+geometry.input.height/2-geometry.send.y-geometry.send.height/2)<3);
       await chat.locator(".canned summary").click();
       await chat.locator(".canned button").first().click();assert((await chat.locator("#composer").inputValue()).length>0);await chat.locator("#composer").fill("");
