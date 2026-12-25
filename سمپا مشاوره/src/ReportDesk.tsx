@@ -1,4 +1,4 @@
-import { ReactNode, useState, Fragment } from "react";
+import { ReactNode, useState, useRef, Fragment } from "react";
 import {
   CalendarDateIcon,
   GraphUpIcon,
@@ -34,7 +34,7 @@ export function ReportDesk({
 }: {
   ctx: Context;
   startOnReports: boolean;
-  header: ReactNode;
+  header: (openToday: () => void) => ReactNode;
   track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
   highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
@@ -42,6 +42,7 @@ export function ReportDesk({
   const { data, s, coach } = ctx,
     version = data.current;
   const [expanded, expand] = useState("");
+  const dayView = useRef<HTMLDivElement>(null);
   const [tab, go] = useState<Section>(startOnReports ? "reports" : "day"),
     [offset, shift] = useState(0),
     [filter, pick] = useState("همه"),
@@ -109,7 +110,14 @@ export function ReportDesk({
     fa(Math.floor(m / 60)) + " ساعت و " + fa(m % 60) + " دقیقه";
   return (
     <div className="coachFlow reportDesk">
-      {header}
+      {header(() => {
+        expand("");
+        go("day");
+        requestAnimationFrame(() => {
+          dayView.current?.focus({ preventScroll: true });
+          dayView.current?.scrollIntoView({ block: "start", behavior: "instant" });
+        });
+      })}
       <nav className="homeTabs" aria-label="برنامه و گزارش‌ها">
         {sections.map(({ id, title, icon: Icon }) => (
           <button
@@ -125,7 +133,7 @@ export function ReportDesk({
           </button>
         ))}
       </nav>
-      {tab === "day" && track()}
+      {tab === "day" && <div ref={dayView} tabIndex={-1} aria-label="برنامهٔ امروز">{track()}</div>}
       {tab === "reports" && (
         <div className="flowBody">
           {highlights(go)}
