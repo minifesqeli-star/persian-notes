@@ -588,9 +588,9 @@
           : "رمز تازه انتخاب کن";
     var sub =
       stage === "email"
-        ? "ایمیل یا شماره موبایلت رو وارد کن تا کد بازیابی برات بفرستیم."
+        ? "ایمیل یا شماره موبایل تأییدشدهٔ حسابت را وارد کن."
         : stage === "code"
-          ? ""
+          ? "اگر این راه تماس برای بازیابی قابل استفاده باشد، کد ۶ رقمی دریافت می‌کنی."
           : "رمزت باید حداقل ۸ کاراکتر داشته باشه.";
     var body = "";
     if (stage === "email") {
@@ -612,6 +612,7 @@
         }) +
         spinnerBtn("ارسال کد بازیابی", "کمی صبر کن…", r.busy) +
         "</form>" +
+        '<p class="av-switch"><a href="/about.html">به راه تماس ثبت‌شده دسترسی نداری؟ راهنمای پشتیبانی</a></p>' +
         '<p class="av-switch">یادت اومد؟ ' +
         '<button type="button" data-action="to-login">بازگشت به ورود</button></p>';
     } else if (stage === "code") {
@@ -1344,6 +1345,8 @@
       if (!raw) errs.email = "ایمیل یا شماره موبایل رو وارد کن.";
       else if (!isPhone && !EMAIL_RE.test(raw))
         errs.email = "ایمیل یا شماره موبایل معتبر نیست.";
+      else if (isPhone && features.phoneVerification === false)
+        errs.email = "بازیابی پیامکی اکنون در دسترس نیست؛ از ایمیل تأییدشده یا پشتیبانی استفاده کن.";
       r.errors = errs;
       if (Object.keys(errs).length) {
         focusFirstError("reset", ["email"]);
@@ -1368,9 +1371,7 @@
         } else {
           r.banner = {
             tone: "ok",
-            text: isPhone
-              ? "کد تازه به شماره موبایلت پیامک شد."
-              : "کد تازه به ایمیلت فرستاده شد.",
+            text: "درخواست ثبت شد. در صورت واجد شرایط بودن، کد جدید دریافت می‌کنی.",
           };
           render({ otpFocus: true });
         }
