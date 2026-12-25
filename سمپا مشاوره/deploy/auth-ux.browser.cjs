@@ -114,13 +114,14 @@ async function measureAuthLayout(page, fallback=false) {
       return {id:e.id,y:v.top-pr.top+pane.scrollTop,x:v.left-pr.left,h:v.height,w:v.width};
     });
     const footer=shell.querySelector(f?".auth-top":".av-foot").getBoundingClientRect();
-    return {frame:{x:r.x,y:r.y,w:r.width,h:r.height},fields,footerY:footer.y,outer:document.scrollingElement.scrollTop,shellScroll:shell.scrollTop,outerOverflow:shell.scrollHeight-shell.clientHeight,paneScroll:pane.scrollTop,paneOverflow:pane.scrollHeight-pane.clientHeight};
+    const pos=shell.scrollTop;shell.scrollTop=pos+1;const shellCanScroll=shell.scrollTop!==pos;shell.scrollTop=pos;
+    return {frame:{x:r.x,y:r.y,w:r.width,h:r.height},fields,footerY:footer.y,outer:document.scrollingElement.scrollTop,shellScroll:shell.scrollTop,shellCanScroll,outerOverflow:shell.scrollHeight-shell.clientHeight,paneScroll:pane.scrollTop,paneOverflow:pane.scrollHeight-pane.clientHeight};
   },fallback);
 }
 function assertAuthLayoutStable(before,after,label,{fields=true,outer=true}={}) {
   for(const k of Object.keys(before.frame))assert.ok(Math.abs(before.frame[k]-after.frame[k])<=0.75,label+" card "+k+" changed "+before.frame[k]+" → "+after.frame[k]);
   assert.ok(Math.abs(before.footerY-after.footerY)<=0.75,label+" fixed outer area moved");
-  if(outer) {assert.equal(after.outer,0,label+" document scrolled");assert.equal(after.shellScroll,0,label+" shell scrolled");assert.ok(after.outerOverflow<=1,label+" outer shell overflow "+after.outerOverflow);}
+  if(outer) {assert.equal(after.outer,0,label+" document scrolled");assert.equal(after.shellScroll,0,label+" shell scrolled");assert.equal(after.shellCanScroll,false,label+" outer shell remains scrollable");}
   if(fields) for(const b of before.fields){const a=after.fields.find(x=>x.id===b.id);if(!a)continue;for(const k of ["y","x","h","w"])assert.ok(Math.abs(b[k]-a[k])<=0.75,label+" "+b.id+" "+k+" changed "+b[k]+" → "+a[k]);}
 }
 async function verifyAuthValidationStability(page, kind, current=true, fallback=false) {
@@ -142,7 +143,8 @@ async function verifyAuthValidationStability(page, kind, current=true, fallback=
       if(kind==="details"){await page.locator(prefix+"confirm").fill("fixture1234");assertAuthLayoutStable(before,await measureAuthLayout(page,fallback),kind+" corrected confirmation");}
     }
     const clean=await measureAuthLayout(page,fallback);
-    console.log("PASS stable auth layout",kind,page.viewportSize().width,JSON.stringify({height:clean.frame.h,paneOverflow:clean.paneOverflow,outerOverflow:clean.outerOverflow}));
+    if(current&&!fallback&&kind==="details"&&page.viewportSize().width>=390)assert.ok(clean.paneOverflow<=1,"Normal viewport details needs scrolling "+clean.paneOverflow);
+    console.log("PASS stable auth layout",kind,page.viewportSize().width,JSON.stringify({height:clean.frame.h,paneOverflow:clean.paneOverflow,outerOverflow:clean.outerOverflow,shellCanScroll:clean.shellCanScroll}));
   }catch(e){if(current)throw e;console.warn("BASELINE AUTH LAYOUT SHIFT",kind,page.viewportSize().width,String(e));}
 }
 
