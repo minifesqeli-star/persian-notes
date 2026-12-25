@@ -10,6 +10,8 @@ import {
 import { GoalPart } from "./CoachTools";
 import { DayWriter } from "./DayWriter";
 import { PlanningEvidence } from "./PlanningEvidence";
+import type {ExamPlanHandoff} from "../examPlanHandoff";
+import {ExamPlanTransfer} from "./ExamPlanTransfer";
 import { studentDisplay } from "../studentDisplay";
 import { finishPlannerSave, type PlannerSaveOutcome } from "../plannerSaveOutcome";
 import { insertGoals } from "../goalEditing";
@@ -90,7 +92,9 @@ export function Planner({
   students,
   switchStudent,
   studentView,
-}: Context & Picker & { studentView: (p: Plan) => React.ReactNode }) {
+  examHandoff,
+  discardExamHandoff,
+}: Context & Picker & { studentView: (p: Plan) => React.ReactNode;examHandoff?:ExamPlanHandoff;discardExamHandoff?:()=>void }) {
   const compact = useCompactPlanner();
   const phone = usePhonePlanner();
   const [p, set] = useState<Plan>(() =>
@@ -98,7 +102,7 @@ export function Planner({
   );
   const [day, select] = useState(0),
     [key, setKey] = useState(""),
-    [modal, showPanel] = useState(""),
+    [modal, showPanel] = useState(examHandoff?"پیشنهاد آزمون":""),
     [panelStack, navigate] = useState<string[]>([]),
     [query, search] = useState(""),
     [ignored, ignore] = useState<string[]>([]),
@@ -125,6 +129,7 @@ export function Planner({
   function open(id: string) {
     navigate([]);
     search("");
+    if(modal==="پیشنهاد آزمون"&&id!=="پیشنهاد آزمون")discardExamHandoff?.();
     showPanel(id);
   }
   function visit(id: string) {
@@ -1867,6 +1872,7 @@ export function Planner({
           {modal === "تاریخچه" && (
             <Revisions {...shared} data={data} backlog={backlog} base={base} />
           )}
+          {modal === "پیشنهاد آزمون" && examHandoff && <ExamPlanTransfer handoff={examHandoff} p={p} student={s.student} capacity={s.dailyMinutes||0} apply={v=>{if(replace(v)){open("");}}} reject={()=>open("")}/>}
           {modal === "دستیار برنامه‌ساز" && (
             <Assistant key={s.student} {...shared} student={s.student} profile={s} data={data} base={base} />
           )}

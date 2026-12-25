@@ -59,6 +59,7 @@ import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
+import type {ExamPlanHandoff} from "../examPlanHandoff";
 const CoachFinance = lazy(() =>
   import("./FinanceHub").then(({ CoachFinance }) => ({
     default: CoachFinance,
@@ -398,7 +399,7 @@ function Case(props: Props) {
   const [data, set] = useState<RecordData>(),
     [error, fail] = useState(""),
     [history, show] = useState<Version>(),
-    [historyLoading, loadingHistory] = useState(false);
+    [historyLoading, loadingHistory] = useState(false),[examHandoff,setExamHandoff]=useState<ExamPlanHandoff>();
   const historyRequests=useRef(createLatestRequestGate());
   const requests=useRef(createLatestRequestGate());
   const reload = async () => {
@@ -414,6 +415,7 @@ function Case(props: Props) {
     reload().catch((e) => fail(e.message));
     return ()=>{requests.current.invalidate();historyRequests.current.invalidate();};
   }, [page, revision]);
+  useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
   if (error)
     return (
       <Feedback
@@ -457,13 +459,15 @@ function Case(props: Props) {
     return (
       <Planner
         {...ctx}
+        examHandoff={examHandoff?.student===s.student?examHandoff:undefined}
+        discardExamHandoff={()=>setExamHandoff(undefined)}
         studentView={(plan) => (
           <Timeline {...ctx} version={{ plan, _id: "preview", at: "" }} />
         )}
       />
     );
   if (page === "گفت‌وگو" || page === "آزمون")
-    return <Events key={page} {...ctx} exam={page === "آزمون"} />;
+    return <Events key={page} {...ctx} exam={page === "آزمون"} onPlan={coach?(v)=>{if(v.student===s.student){setExamHandoff(v);go("برنامه");}}:undefined} />;
   if (page === "برنامه") return (
     <div className="panel studentDeliveryPage">
       <PlanDelivery data={data} />
@@ -1008,7 +1012,7 @@ function Timeline({
     );
   }
 }
-function Events(ctx: Context & { exam: boolean }) {
+function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void }) {
   const { coach, base, data, reload, exam } = ctx;
   const [kind, pick] = useState(
     exam ? (coach ? "analysis" : "exam") : "message",
@@ -1164,7 +1168,7 @@ function Events(ctx: Context & { exam: boolean }) {
           }
         />
       )}
-      {exam && <Exams ctx={ctx} />}
+      {exam && <Exams ctx={ctx} onPlan={ctx.onPlan} />}
       <div
         className="thread stack"
         ref={log}
