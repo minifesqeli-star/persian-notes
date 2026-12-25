@@ -64,7 +64,7 @@ const ref = (p) => ({
   url: origin + loc(p),
   name: p.title,
 });
-const reading = data.filter((p) => p.type === "Article");
+const reading = data.filter((p) => p.type === "Article" && p.indexable !== false);
 function metadata(p) {
   const url = origin + loc(p),
     title = p.title + " | " + brand,
@@ -134,8 +134,8 @@ function metadata(p) {
     });
   const tags = {
     description: desc,
-    robots:
-      "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1",
+    robots: p.indexable === false
+      ? "noindex,nofollow" : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1",
     "og:title": title,
     "og:description": desc,
     "og:locale": "fa_IR",
@@ -215,15 +215,17 @@ for (const p of data) {
     '</h1><p class="lead">' +
     p.lead +
     "</p>" +
+    (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
     (p.body || "") +
     p.sections.map(([t, b]) => "<h2>" + t + "</h2><p>" + b + "</p>").join("") +
+    (Array.isArray(p.sources) && p.sources.length ? '<h2>منابع علمی</h2><ul>' + p.sources.map((source) => '<li><a href="' + esc(source.url) + '">' + esc(source.title) + '</a></li>').join("") + '</ul>' : "") +
     "</article><section><h2>" +
     (p.slug === "guides" ? "راهنماهای مطالعه" : "بیشتر بخوان") +
     "</h2>" +
     data
       .filter(
         (x) =>
-          x !== p &&
+          x !== p && x.indexable !== false &&
           (guide || p.slug === "guides"
             ? reading.includes(x) || x.slug === "consulting"
             : !reading.includes(x)),
@@ -236,7 +238,7 @@ for (const p of data) {
 await writeFile(
   "dist/sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    [main, ...data]
+    [main, ...data].filter((p) => p.indexable !== false)
       .map((p) => "<url><loc>" + origin + loc(p) + "</loc></url>")
       .join("\n") +
     "\n</urlset>\n",
@@ -248,7 +250,7 @@ await writeFile(
     "\n\n> " +
     main.lead +
     "\n\n## صفحات عمومی\n\n" +
-    [main, ...data]
+    [main, ...data].filter((p) => p.indexable !== false)
       .map((p) => "- [" + p.title + "](" + origin + loc(p) + ")")
       .join("\n") +
     "\n",

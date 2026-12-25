@@ -1,3 +1,4 @@
+import { researchGuides } from "./researchGuides.mjs";
 // Public copy is curated at build time. Never include API responses or account data.
 export function pages(posts, paths, plans) {
   const articles = [
@@ -52,6 +53,7 @@ export function pages(posts, paths, plans) {
       sections: articles[i],
       type: "Article",
     })),
+    ...researchGuides,
     {
       slug: "daily-study",
       type: "Article",
