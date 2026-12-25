@@ -166,11 +166,13 @@ export function Form({
   save,
   label = "ذخیره",
   icon,
+  scrollError = true,
 }: {
   children: ReactNode;
   save: (v: Record<string, string>, form: HTMLFormElement) => Promise<unknown>;
   label?: string;
   icon?: ReactNode;
+  scrollError?: boolean;
 }) {
   const [pending, set] = useState(false),
     [error, err] = useState("");
@@ -201,7 +203,7 @@ export function Form({
         <small
           role="alert"
           ref={(el) => {
-            if (el) el.scrollIntoView({ block: "nearest" });
+            if (el && scrollError) el.scrollIntoView({ block: "nearest" });
           }}
         >
           {error}
