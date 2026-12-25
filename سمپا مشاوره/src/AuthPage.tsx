@@ -111,7 +111,7 @@ function AuthField({
           }
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? id + "-error" : undefined}
-          dir={["email","phone","resetEmail"].includes(name) ? "ltr" : name === "name" || !value ? "rtl" : "ltr"}
+          dir={["email","phone","resetEmail"].includes(name) ? "ltr" : "rtl"}
         />
         {trailing}
       </div>
@@ -955,7 +955,7 @@ export default function AuthPage({
                       clearField("email");
                     }}
                     error={errors.email}
-                    placeholder="name@example.com / 0912…"
+                    placeholder="a@example.com / 0912…"
                     autoComplete="username"
                     autoFocus
                   />
@@ -970,6 +970,7 @@ export default function AuthPage({
                       clearField("password");
                     }}
                     error={errors.password}
+                    placeholder="رمز عبور"
                     autoComplete="current-password"
                     trailing={
                       <EyeButton
@@ -1227,6 +1228,7 @@ export default function AuthPage({
                       clearField("confirm");
                     }}
                     error={errors.confirm}
+                    placeholder="تکرار رمز عبور"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton
@@ -1308,7 +1310,7 @@ export default function AuthPage({
                       clearField("resetEmail");
                     }}
                     error={errors.resetEmail}
-                    placeholder="name@example.com / 0912…"
+                    placeholder="a@example.com / 0912…"
                     autoComplete="username"
                     inputMode="text"
                     autoFocus
@@ -1395,6 +1397,7 @@ export default function AuthPage({
                       clearField("resetConfirm");
                     }}
                     error={errors.resetConfirm}
+                    placeholder="تکرار همان رمز"
                     autoComplete="new-password"
                     trailing={
                       <EyeButton

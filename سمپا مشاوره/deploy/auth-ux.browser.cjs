@@ -16,6 +16,7 @@ const variants = [{
   js: fs.readFileSync('public/auth-v2.js', 'utf8'),
   css: fs.readFileSync('public/auth-v2.css', 'utf8')
 }];
+variants.push({...variants[0],label:"after-dark",dark:true});
 if (process.env.AUTH_COMPARE_BASE) {
   const sha = process.env.AUTH_COMPARE_BASE;
   assert.match(sha, /^[0-9a-f]{7,40}$/);
@@ -23,6 +24,34 @@ if (process.env.AUTH_COMPARE_BASE) {
   variants.unshift({label:'before', js:read('auth-v2.js'), css:read('auth-v2.css')});
 }
 const dimensions = [[320,640],[390,844],[820,900],[1366,768]];
+async function verifyFields(page, selector, expected=true) {
+  const result=await page.locator(selector).evaluateAll(inputs=>inputs.map(input=>{
+    const style=getComputedStyle(input),placeholder=getComputedStyle(input,'::placeholder');
+    const r=input.getBoundingClientRect(),rightIcon=input.parentElement.querySelector('.av-ic,.auth-input > svg');
+    const eye=input.parentElement.querySelector('.av-eye,.auth-eye');
+    const rightEdge=r.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth);
+    const leftEdge=r.left+parseFloat(style.paddingLeft)+parseFloat(style.borderLeftWidth);
+    const context=document.createElement('canvas').getContext('2d');
+    context.font=placeholder.font || style.font;
+    return {id:input.id,text:input.placeholder,alignment:style.textAlign,placeholderAlignment:placeholder.textAlign,
+      direction:style.direction,placeholderDirection:placeholder.direction,declaredDirection:input.getAttribute('dir'),
+      rightClearance:rightIcon?rightIcon.getBoundingClientRect().left-rightEdge:null,
+      leftClearance:eye?leftEdge-eye.getBoundingClientRect().right:null,
+      textWidth:context.measureText(input.placeholder).width,available:leftEdge<rightEdge?rightEdge-leftEdge:0};
+  }));
+  assert.ok(result.length>0,'Expected actual form fields');
+  for(const field of result) {
+    assert.ok(field.text,field.id+' placeholder missing');
+    assert.equal(field.alignment,'right',field.id+' input alignment');
+    assert.equal(field.placeholderAlignment,'right',field.id+' placeholder alignment');
+    assert.equal(field.direction,field.declaredDirection,field.id+' bidi input direction');
+    assert.equal(field.placeholderDirection,field.declaredDirection,field.id+' bidi placeholder direction');
+    assert.ok(field.rightClearance===null||field.rightClearance>=4,field.id+' right icon clearance '+field.rightClearance);
+    assert.ok(field.leftClearance===null||field.leftClearance>=4,field.id+' eye clearance '+field.leftClearance);
+    assert.ok(field.textWidth<=field.available+1,field.id+' placeholder clipped: '+field.textWidth+' > '+field.available);
+  }
+}
+
 const snapshot = async (page,variant,width,stage) => {
   if (dir) await page.screenshot({path:path.join(dir,variant+'-'+width+'-'+stage+'.png'),fullPage:true});
 };
@@ -36,7 +65,8 @@ const snapshot = async (page,variant,width,stage) => {
       const context = await browser.newContext({viewport:{width,height}, serviceWorkers:'block'});
       const p = await context.newPage();
       const requests = [];
-      const current = variant.label === 'after';
+      const current = variant.label.startsWith('after');
+      if(variant.dark) await context.addInitScript(()=>{localStorage.setItem('consult.theme','dark');});
       await p.route('**/*', async route => {
         const u = new URL(route.request().url()), rel = u.pathname.slice(1) || 'index.html';
         if(u.hostname !== 'auth-fixture.test') return route.abort();
@@ -62,10 +92,12 @@ const snapshot = async (page,variant,width,stage) => {
       const email = p.locator('#av-signup-email');
       const otp = p.locator('.av-otp input');
       await email.waitFor();
+      if(variant.dark){await p.evaluate(()=>document.documentElement.classList.add('dark'));assert.equal(await p.locator('html').evaluate(e=>e.classList.contains('dark')),true);}
       await p.waitForFunction(()=>!document.querySelector('.av-form button[type=submit]').disabled);
       await p.evaluate(()=>document.fonts.ready);
       await snapshot(p,variant.label,width,'01-signup');
       if(current) {
+        await verifyFields(p,'.av-control input');
         assert.equal(await email.getAttribute('dir'),'ltr');
         assert.equal(await p.locator('.av-form .av-terms').count(),0);
         assert.equal(await p.locator('.av-foot-legal a[href="/privacy.html"]').isVisible(),true);
@@ -109,7 +141,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('#av-signup-name').waitFor();
       assert.equal(requests.filter(x=>x==='api/auth/email/confirm').length,1);
       await snapshot(p,variant.label,width,'04-details');
-      if(current){ assert.equal(await p.locator('.av-form .av-terms').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/terms.html"]').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/privacy.html"]').count(),1); assert.equal(await p.locator('#av-signup-confirm').getAttribute('placeholder'),''); assert.equal(await p.locator('.av-foot-legal').isVisible(),false); }
+      if(current){ assert.equal(await p.locator('.av-form .av-terms').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/terms.html"]').count(),1); assert.equal(await p.locator('.av-form .av-terms a[href="/privacy.html"]').count(),1); assert.equal(await p.locator('#av-signup-confirm').getAttribute('placeholder'),'تکرار رمز عبور');await verifyFields(p,'.av-control input'); assert.equal(await p.locator('.av-foot-legal').isVisible(),false); }
       await p.locator('#av-signup-name').fill('کاربر نمونه');
       await p.locator('#av-signup-password').fill('fixture1234');
       await p.locator('[data-action=toggle-signup-pw]').click();
@@ -121,7 +153,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('[data-action=to-login]').click();
       await p.locator('#av-login-email').waitFor();
       await snapshot(p,variant.label,width,'05-login');
-      if(current) assert.equal(await p.locator('#av-login-password').getAttribute('placeholder'),'');
+      if(current) {assert.equal(await p.locator('#av-login-password').getAttribute('placeholder'),'رمز عبور');await verifyFields(p,'.av-control input');}
       await p.locator("#av-login-password").fill("fixture1234");
       await p.locator("[data-action=toggle-login-pw]").click();
       assert.equal(await p.locator("#av-login-password").getAttribute("type"),"text");
@@ -131,7 +163,7 @@ const snapshot = async (page,variant,width,stage) => {
       await p.locator('[data-action=forgot]').click();
       await p.locator('#av-reset-email').waitFor();
       await snapshot(p,variant.label,width,'06-recovery-contact');
-      if(current) assert.equal(await p.locator('.av-sub').count(),0);
+      if(current) {assert.equal(await p.locator('.av-sub').count(),0);await verifyFields(p,'.av-control input');}
       await submit.click();
       await otp.first().waitFor();
       await snapshot(p,variant.label,width,'07-recovery-otp');
@@ -140,7 +172,7 @@ const snapshot = async (page,variant,width,stage) => {
       await submit.click();
       await p.locator('#av-reset-password').waitFor();
       await snapshot(p,variant.label,width,'08-recovery-password');
-      if(current) {assert.equal(await p.locator('.av-sub').count(),0);assert.equal(await p.locator('#av-reset-password').getAttribute('placeholder'),'حداقل ۸ کاراکتر');}
+      if(current) {assert.equal(await p.locator('.av-sub').count(),0);assert.equal(await p.locator('#av-reset-password').getAttribute('placeholder'),'حداقل ۸ کاراکتر');await verifyFields(p,'.av-control input');}
       await p.locator("#av-reset-password").fill("fixture1234");
       await p.locator("[data-action=toggle-reset-pw]").click();
       assert.equal(await p.locator("#av-reset-password").getAttribute("type"),"text");
@@ -193,7 +225,7 @@ const snapshot = async (page,variant,width,stage) => {
         const field=page.locator(phoneEnabled?'#av-signup-phone':'#av-signup-email');
         await field.waitFor();
         await page.waitForFunction(()=>!document.querySelector('.av-form button[type=submit]').disabled);
-        assert.equal(await field.getAttribute('dir'),'ltr');
+        assert.equal(await field.getAttribute('dir'),'ltr'); if(variant.label.startsWith('after'))await verifyFields(page,'.av-control input');
         await snapshot(page,variant.label,width,phoneEnabled?'10-phone-contact':'11-feature-off-contact');
         await field.fill(phoneEnabled?'۰۹۱۲ ۰۰۰ ۰۰۰۰':'fixture@example.invalid');
         await page.locator('.av-form button[type=submit]').click();
@@ -209,19 +241,21 @@ const snapshot = async (page,variant,width,stage) => {
           assert.ok(requests.some(x=>x.rel==='api/auth/phone/confirm'&&x.body.code==='123456'));
         } else {
           assert.equal(requests.some(x=>x.rel.startsWith('api/auth/phone/')),false);
-          if(variant.label==='after') assert.ok(!(await page.locator('.av-verified').innerText()).includes('تأیید شد'));
+          if(variant.label.startsWith('after')) assert.ok(!(await page.locator('.av-verified').innerText()).includes('تأیید شد'));
         }
         await snapshot(page,variant.label,width,phoneEnabled?'10-phone-details':'11-feature-off-details');
         console.log('PASS',variant.label,width,phoneEnabled?'phone':'feature disabled');
       } catch(error){
-        if(variant.label==='after')throw error;
+        if(variant.label.startsWith('after'))throw error;
         console.warn('BASELINE OBSERVED PHONE/FEATURE FAILURE',width,phoneEnabled,String(error));
         await snapshot(page,variant.label,width,'phone-observed-failure');
       }finally{await context.close()}
     }
     // Simulate a failed standalone script. The real React entry point must still
     // expose both public auth forms and an independently functioning eye control.
-    const fallback=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+    for(const dark of [false,true]) for(const [fw,fh] of dimensions){
+    const fallback=await browser.newContext({viewport:{width:fw,height:fh},serviceWorkers:'block'});
+    if(dark)await fallback.addInitScript(()=>{localStorage.setItem('consult.theme','dark');});
     const page=await fallback.newPage();
     await page.route('**/*',async route=>{
       const u=new URL(route.request().url()), rel=u.pathname.slice(1)||'index.html';
@@ -235,18 +269,21 @@ const snapshot = async (page,variant,width,stage) => {
     });
     await page.goto('https://auth-fixture.test/#/login');
     await page.locator('#auth-email').waitFor();
+    if(dark)await page.evaluate(()=>document.documentElement.classList.add('dark'));
+    await page.evaluate(()=>document.fonts.ready);await verifyFields(page,'.auth-input input');
     await page.locator('#auth-password').fill('fixture1234');
     await page.locator('.auth-eye').first().click();
     assert.equal(await page.locator('#auth-password').getAttribute('type'),'text');
     assert.equal(await page.locator('.auth-eye').first().getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('.auth-eye-crossed').count(),1);
-    await snapshot(page,'fallback',390,'login-reveal');
+    await snapshot(page,dark?'fallback-dark':'fallback',fw,'login-reveal');
     await page.getByRole('button',{name:'ثبت‌نام کن'}).click();
     await page.locator('#auth-name').waitFor();
     assert.equal(await page.locator('.auth-legal-links a[href="/privacy.html"]').isVisible(),true);
     assert.equal(await page.locator('.auth-legal-links a[href="/terms.html"]').isVisible(),true);
-    await snapshot(page,'fallback',390,'signup');
+    await verifyFields(page,'.auth-input input');await snapshot(page,dark?'fallback-dark':'fallback',fw,'signup');
     await fallback.close();
-    console.log('PASS React auth fallback');
+    console.log('PASS React auth fallback',dark?'dark':'light',fw,fh);
+    }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

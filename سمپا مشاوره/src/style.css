@@ -2955,8 +2955,8 @@ header,
   margin-bottom: 0;
 }
 
-.auth-pane .auth-input input[dir="ltr"] { direction: ltr; text-align: left; }
-.auth-shell .auth-pane .auth-input input[dir="ltr"]::placeholder { direction: ltr; text-align: left; }
+.auth-pane .auth-input input[dir="ltr"] { direction: ltr; text-align: right; }
+.auth-shell .auth-pane .auth-input input[dir="ltr"]::placeholder { direction: ltr; text-align: right; }
 
 /* React auth fallback uses the same tablet/mobile policy as the public shell. */
 @media (min-width: 761px) and (max-width: 980px) {
