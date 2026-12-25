@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-qa-once-95]
   workflow_dispatch:
     inputs:
       release_smoke:
