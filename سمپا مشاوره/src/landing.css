@@ -3057,3 +3057,61 @@ body:has(.sp-root) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Public plan review: retain checkout sheet tokens without rendering a payment form. */
+.sp-co-review .sp-co-body {
+  margin-top: 16px;
+}
+.sp-co-review .sp-co-tier:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+.sp-co-preview-features {
+  margin: 5px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--sp-ink);
+}
+.sp-co-preview-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.8;
+}
+.sp-co-preview-features svg,
+.sp-co-preview-info svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--sp-accent);
+}
+.sp-co-preview-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--sp-line);
+  border-radius: 13px;
+  background: var(--sp-soft);
+  color: var(--sp-ink);
+  font-size: 0.8rem;
+  line-height: 1.9;
+}
+.sp-co-review .sp-co-note {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.sp-co-review .sp-co-note a {
+  color: var(--sp-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-co-review :is(button, a):focus-visible {
+  outline: 2px solid var(--sp-accent);
+  outline-offset: 3px;
+}

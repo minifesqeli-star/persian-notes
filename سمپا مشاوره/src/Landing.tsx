@@ -875,7 +875,7 @@ export function Landing() {
                           type="button"
                           className={"sp-btn " + (featured ? "sp-btn-lime" : "sp-btn-primary")}
                           onClick={() => {
-                            sessionStorage.setItem("sampa.selectedOffer", tier);
+                            sessionStorage.removeItem("sampa.checkoutDraft");
                             setCheckoutTier(tier);
                           }}
                         >
@@ -1619,13 +1619,12 @@ export function Landing() {
         <CheckoutModal
           initialTier={checkoutTier}
           offers={offers}
-          coaches={loading || unavailable ? [] : coaches}
           onClose={() => setCheckoutTier(null)}
-          onCompleteSignup={(t, cUid) => {
+          onContinue={(t, mode) => {
+            // Remember only the selected plan, never personal details.
             sessionStorage.setItem("sampa.selectedOffer", t);
-            if (cUid) sessionStorage.setItem("preferred", cUid);
             setCheckoutTier(null);
-            showAuth("signup");
+            showAuth(mode);
           }}
         />
       )}
