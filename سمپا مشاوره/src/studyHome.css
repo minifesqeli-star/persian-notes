@@ -907,7 +907,7 @@
 .subjectSectionHead {justify-content:space-between;}
 .studyHome :is(.subjectSectionHead h3,.subjectRowHead h4,.archiveSummary h3,.archiveDays h3) {margin:0;}
 .subjectSectionHead small,.subjectAccuracy,.archiveOverview small {color:var(--muted);}
-.studyHome .subjectList {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;}
+.studyHome .subjectList {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 24px;}
 .studyHome .subjectProgressRow {
   border-block-end: 1px solid var(--line);
   padding: 14px 0 16px;
@@ -959,12 +959,13 @@
 .homeQuietEmpty p {margin:0;}
 .studyHome .archiveVersionSelect {display:grid;gap:6px;max-width:440px;font-size:.85rem;color:var(--muted);}
 .studyHome .archiveVersionSelect select {min-height:44px;min-width:0;}
-.archiveSummary {padding:0 0 18px;display:grid;gap:15px;border-bottom:1px solid var(--line);}
-.archiveSummaryTitle {display:grid;gap:4px;}
+.archiveSummary {padding:0 0 18px;display:grid;gap:15px;border-bottom:1px solid var(--line);min-width:0;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;}
+.archiveSummaryTitle {display:grid;gap:4px;grid-column:1;}
+.archiveProgress {grid-column:1;}
 .archiveProgress .row {gap:8px;}
 .archiveProgress strong {color:var(--accent);font-variant-numeric:tabular-nums;}
 .archiveProgress progress {margin-block-start:5px;}
-.archiveFileActions {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px;}
+.archiveFileActions {display:grid;grid-template-columns:1fr;align-items:start;gap:4px;grid-column:2;grid-row:1/3;justify-self:end;width:min(100%,240px);}
 .desk .archiveFileActions > button {min-height:44px;background:var(--action);color:white;box-shadow:none;justify-content:center;}
 .archiveFileActions > small {grid-column:1/-1;}
 .studyHome .archiveExports {border-bottom:0;}
@@ -994,7 +995,8 @@
   .studyHome .subjectList {grid-template-columns:1fr;}
   .studyHome .subjectOverview,.studyHome .archiveOverview {gap:14px;}
   .studyHome .subjectProgressRow {padding-block:10px 14px;}
-  .archiveFileActions {grid-template-columns:1fr;}
+  .archiveSummary {grid-template-columns:1fr;}
+  .archiveFileActions {grid-column:auto;grid-row:auto;width:100%;justify-self:stretch;}
   .archiveActivityTitle {flex-wrap:wrap;}
   .subjectFacts dt {font-size:.74rem;}
 }

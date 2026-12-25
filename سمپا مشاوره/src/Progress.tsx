@@ -106,10 +106,10 @@ export function Progress({
     });
     return (
       <section className="subjectOverview">
-        <header className="subjectSectionHead">
+        <div className="subjectSectionHead">
           <h3>درس‌های برنامهٔ جاری</h3>
           <small>{fa(subjects.length)} درس</small>
-        </header>
+        </div>
         {subjects.length === 0 && <div className="homeQuietEmpty" role="status"><BookBookmarkIcon aria-hidden="true"/><p>هنوز برنامه‌ای منتشر نشده.</p></div>}
         <div className="subjectList">
           {subjects.map(({label,total,done,planned,actual,tests,right,answered}) => (
