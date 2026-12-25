@@ -4,7 +4,6 @@ import { api, fa, Form, Field } from "./ui";
 import { AdminData, date } from "./adminData";
 import { settlementState } from "./financeModel";
 import { excel } from "./GroupTools";
-import { recordedTicketStatus, ticketReference } from "./ticketStatus";
 type Ticket = {
   _id: string;
   student: string;
@@ -216,81 +215,5 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
         </details>
       )}
     </>
-  );
-}
-export function Requests() {
-  const [list, set] = useState<Ticket[]>([]),
-    [voted, mark] = useState(false),
-    [loading, setLoading] = useState(true),
-    [error, fail] = useState(""),
-    [receipt, setReceipt] = useState("");
-  const load = async () => {
-    setLoading(true);
-    fail("");
-    try { set(await api("service")); }
-    catch (e) { fail((e as Error).message); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => {
-    void load();
-  }, []);
-  return (
-    <details className="panel stack">
-      <summary>رضایت، تغییر مشاور و درخواست‌های من</summary>
-      <Form
-        label={voted ? "امتیاز ثبت شد" : "ثبت نظر"}
-        save={async (v) => {
-          await api("service/rating", { rating: +v.rating });
-          mark(true);
-        }}
-      >
-        <label>
-          رضایت از مشاور
-          <select name="rating">
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>
-                {fa(n)} از ۵
-              </option>
-            ))}
-          </select>
-        </label>
-      </Form>
-      <Form
-        label="ارسال به مدیر"
-        save={async (v, f) => {
-          const saved = await api("service/request", v);
-          const reference = ticketReference(saved?.reference);
-          setReceipt(reference ? "درخواست ثبت شد. شماره پیگیری: " + reference : "درخواست ثبت شد.");
-          f.reset();
-          await load();
-        }}
-      >
-        <label>
-          نوع درخواست
-          <select name="kind">
-            <option>تغییر مشاور</option>
-            <option>انصراف</option>
-            <option>اصلاح اطلاعات حساب</option>
-            <option>حذف اطلاعات</option>
-          </select>
-        </label>
-        <Field name="reason" label="توضیحات" type="area" />
-      </Form>
-      {receipt && <p role="status">{receipt}</p>}
-      <div className="row split"><h3>سوابق درخواست‌ها</h3><button type="button" onClick={load} disabled={loading}>به‌روزرسانی</button></div>
-      {loading && <p role="status">دریافت درخواست‌ها…</p>}
-      {error && <p role="alert">{error} <button type="button" onClick={load}>تلاش مجدد</button></p>}
-      {!loading && !error && !list.length && <p>هنوز درخواستی ثبت نشده است.</p>}
-      {list.map((t) => (
-        <section className="panel stack" key={t._id}>
-          <b>{t.kind} • {recordedTicketStatus(t)}</b>
-          <small>{date(t.at)}{t.closed ? " · بسته‌شده در " + date(t.closed) : ""}</small>
-          {!!ticketReference(t._id) && <small>شماره پیگیری: <bdi dir="ltr">{t._id}</bdi></small>}
-          {t.result && <p>{t.result}</p>}
-        </section>
-      ))}
-      <small>ثبت یا بستن درخواست به معنی تکمیل استرداد، حذف اطلاعات یا تغییر مشاور نیست؛ نتیجه عملی را از مسیر پشتیبانی پیگیری کن.</small>
-      <a href="/about.html#direct-support">ارتباط مستقل با پشتیبانی</a>
-    </details>
   );
 }
