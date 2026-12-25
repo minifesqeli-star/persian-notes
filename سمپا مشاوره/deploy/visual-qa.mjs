@@ -110,6 +110,46 @@ async function signupLateCapabilities(browser,root) {
     return {label:"candidate",viewport:"compact",route:"#/signup",scenario:"mock-late-capability",emailPreserved:true,contactLayout:layout,horizontalOverflow:false};
   } finally {release();await context.close();}
 }
+
+async function verifyLandingInteraction(page,name) {
+  const titleMeasurements=await page.locator("#coaches h2.sp-single-title,#read h2.sp-single-title").evaluateAll(els=>els.map(el=>{
+    const range=document.createRange();range.selectNodeContents(el);
+    const rect=range.getBoundingClientRect();
+    const lines=[...range.getClientRects()].filter(r=>r.width>0);
+    return {text:el.textContent,available:el.clientWidth,width:rect.width,lines:new Set(lines.map(r=>Math.round(r.top))).size,whiteSpace:getComputedStyle(el).whiteSpace};
+  }));
+  assert.equal(titleMeasurements.length,2,"Both requested headings exist");
+  for(const t of titleMeasurements) {
+    assert.equal(t.whiteSpace,"nowrap",name+" "+t.text);
+    assert.equal(t.lines,1,name+" wraps "+t.text);
+    assert(t.width<=t.available+1,name+" title overflow "+JSON.stringify(t));
+  }
+  const cards=page.locator("#read .sp-journal > .sp-article"),count=await cards.count();
+  assert(count>=3,"Expected journal articles");
+  const heights=()=>cards.evaluateAll(els=>els.map(el=>({h:el.getBoundingClientRect().height,open:!!el.querySelector("details")?.open})));
+  const initial=await heights();
+  for(let i=0;i<count;i++){
+    const summary=cards.nth(i).locator("summary");
+    await summary.click();
+    const opened=await heights();
+    assert.equal(opened[i].open,true,name+" clicked article not open");
+    for(let j=0;j<count;j++)if(j!==i){
+      assert.equal(opened[j].open,initial[j].open,name+" neighbour opened unexpectedly");
+      assert(Math.abs(opened[j].h-initial[j].h)<=1,name+" neighbour stretched "+j+" "+initial[j].h+"→"+opened[j].h);
+    }
+    await summary.click();
+    const closed=await heights();
+    assert.equal(closed[i].open,false,name+" article did not close");
+  }
+  const top=page.locator("footer .sp-backtop");
+  await top.scrollIntoViewIfNeeded();
+  assert(await page.evaluate(()=>window.scrollY>100),name+" expected footer scroll position");
+  await top.click();
+  await page.waitForFunction(()=>window.scrollY<=1);
+  console.log("PASS independent journal, single-line headings, footer top",name,JSON.stringify(titleMeasurements));
+  return {titleMeasurements,independentJournal:count,footerBackToTop:true};
+}
+
 const results=[];
 const browser=await chromium.launch();
 try {
@@ -158,6 +198,7 @@ try {
         if(label==="candidate"){
           assert(!overflow,"Horizontal overflow on "+name);
           assert.equal(accordion,true,"FAQ keyboard activation failed on "+name);
+          results.push({label,viewport:name,route:"/",...await verifyLandingInteraction(page,name)});
         }
         await page.goto(origin+"/#/signup",{waitUntil:"load"});
         await page.getByRole("heading",{level:1,name:/ثبت.?نام|ساخت حساب کاربری/}).waitFor({state:"visible"});

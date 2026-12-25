@@ -384,7 +384,7 @@ export function Landing() {
   }
 
   return (
-    <div className={"sp-root" + (motionReady ? " sp-motion" : "")}>
+    <div id="page-top" className={"sp-root" + (motionReady ? " sp-motion" : "")}>
       {/* ── Sticky Header ── */}
       <header id="site-header" className="sp-header">
         <div className="sp-container sp-header-inner">
@@ -1370,7 +1370,7 @@ export function Landing() {
                 <MedalStarIcon />
                 مشاورها
               </span>
-              <h2>مشاورت رو بشناس<br className="sp-desk-br" /> و انتخاب کن</h2>
+              <h2 className="sp-single-title">مشاورت رو بشناس و انتخاب کن</h2>
               <p>
                 {loading
                   ? "در حال دریافت فهرست مشاورها…"
@@ -1505,7 +1505,7 @@ export function Landing() {
                 <DiplomaIcon />
                 مجلهٔ سمپا
               </span>
-              <h2>راهنمای عملی مطالعه<br className="sp-desk-br" /> و تحلیل آزمون</h2>
+              <h2 className="sp-single-title">راهنمای عملی مطالعه و تحلیل آزمون</h2>
               <p>نکته‌های کوتاه و کاربردی برای اینکه هر هفته را هوشمندانه‌تر جمع کنی.</p>
             </div>
             <div className="sp-journal">
@@ -1617,7 +1617,10 @@ export function Landing() {
                 __html: `<a referrerpolicy='origin' target='_blank' rel='noopener' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><span>استعلام نشان اعتماد</span></a>`,
               }}
             />
-            <a className="sp-backtop" href="#site-header">بازگشت به بالا ↑</a>
+            <a className="sp-backtop" href="#page-top" onClick={(event) => {
+              event.preventDefault();
+              window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+            }}>بازگشت به بالای صفحه ↑</a>
           </div>
         </div>
       </footer>
