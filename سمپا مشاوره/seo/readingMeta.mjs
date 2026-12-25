@@ -19,5 +19,6 @@ export function readingContents(body, collapsedLabel = "") {
 }
 export function legalVersionNotice(slug) {
   if (!["terms","privacy"].includes(slug)) return "";
+  if (slug === "privacy") return '<aside class="reading-editorial reading-legal-status" aria-label="راهنمای حریم خصوصی"><p>این اطلاعیه دربارهٔ نحوهٔ فعلی استفاده از اطلاعات در سمپا مشاوره است. برای چاپ یا ذخیرهٔ آن از گزینهٔ چاپ مرورگر استفاده کن.</p></aside>';
   return '<aside class="reading-editorial reading-legal-status" aria-label="وضعیت نسخه"><p>وضعیت: نسخهٔ حقوقی نهایی تأیید نشده است.</p><p>متن پیشنهادی مسیر جدید در ۴ دی ۱۴۰۵ به تأیید مدیریت رسیده است؛ تاریخ تصویب حقوقی نهایی و پذیرش اجرای آن هنوز ثبت نشده. مسیر جدید هنوز منتشر نشده است. برای چاپ یا ذخیره PDF از گزینهٔ چاپ مرورگر استفاده کن.</p></aside>';
 }

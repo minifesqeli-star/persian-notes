@@ -52,8 +52,8 @@ const privacy = await readFile("public/privacy.html", "utf8");
 data.push({
   slug: "privacy",
   type: "WebPage",
-  title: "حریم خصوصی و مدیریت اطلاعات",
-  lead: "چه داده‌هایی در سمپا مشاوره ذخیره می‌شوند، چه کسانی به آن‌ها دسترسی دارند و چطور می‌توان درخواست اصلاح یا حذف ثبت کرد؟",
+  title: "حریم خصوصی و امنیت",
+  lead: "نحوهٔ استفاده از اطلاعات حساب، دسترسی به پرونده، امنیت حساب، انتخاب‌های اختیاری و مسیر اصلاح یا حذف اطلاعات.",
   sections: [],
   body: privacy.slice(privacy.indexOf("<p>"), privacy.indexOf('<a href="/">')),
 });
