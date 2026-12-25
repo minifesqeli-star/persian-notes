@@ -58,8 +58,20 @@ test("purchase stage service persists the sample checkout-to-assignment journey 
     async profileFor(student){return ready?{studentId:student,revisionId:"fixture-study-profile",completedAt:clock}:undefined;},
     async verifiedOutcomeFor(){return payment?{kind:"verified",evidence:payment}:undefined;},
   });
-  const student=stage.student({role:"student",studentId:quote.studentId});
-  const pending=await student.begin({quoteId:quote.id,displayedAmountToman:quote.amountToman,termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,confirmed:true});
+  const {createPurchaseStageRouter}=await import("../api/purchaseStageRouter");
+  const {createPurchaseStageClient}=await import("../src/purchaseStageClient");
+  const express=(await import("express")).default;
+  const request=(await import("supertest")).default;
+  // This app exists only inside this synthetic test. Session scope is
+  // resolved from the fixture, not from student-submitted form fields.
+  const app=express();app.use(express.json());
+  app.use("/fixture",createPurchaseStageRouter(stage,async()=>({role:"student",studentId:quote.studentId})));
+  const api=request(app);
+  const student=createPurchaseStageClient(async({method,path,body})=>{
+    const response=method==="GET"?await api.get("/fixture"+path):await api.post("/fixture"+path).type("json").send(JSON.stringify(body));
+    return {status:response.status,body:response.body};
+  });
+  const pending=await student.checkout({quoteId:quote.id,displayedAmountToman:quote.amountToman,termsVersion:quote.termsVersion,termsDigest:quote.termsDigest,confirmed:true});
   assert.equal(pending.journey?.state,"awaiting-payment");
   const orderId=pending.order!.id;
   clock+=10;payment={orderId,quoteId:quote.id,amountToman:quote.amountToman,verificationId:"fixture-paid-stage",verifiedAt:clock};
