@@ -16,3 +16,16 @@ test("contents anchors preserve original heading and body text; legal notice nev
   assert.match(legalVersionNotice("terms"),/تأیید نشده/);
   assert.equal(legalVersionNotice("about"),"");
 });
+
+test("compact metadata still retains publisher, unknown authors, reviewer and independent source status",()=>{
+  const existing=readingEditorial({type:"Article"});
+  assert.match(existing,/ناشر: سمپا مشاوره/);
+  assert.match(existing,/نویسنده و بازبین نام‌برده: ثبت نشده‌اند/);
+  assert.match(existing,/منبع مستقل برای این راهنما در صفحه ثبت نشده است/);
+  assert.match(existing,/reading-editorial-meta/);
+  const collapsed=readingContents("<h2>عنوان</h2><p>متن</p>","فهرست مطالب");
+  assert.match(collapsed.contents,/<details[^>]*>/);
+  assert.doesNotMatch(collapsed.contents,/<details[^>]*\sopen(?:\s|>)/);
+  assert.match(collapsed.contents,/<summary>فهرست مطالب<\/summary>/);
+  assert.match(legalVersionNotice("privacy"),/نسخهٔ حقوقی نهایی تأیید نشده است/);
+});
