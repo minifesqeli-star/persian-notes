@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-qa-once-116]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -44,13 +46,13 @@ jobs:
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: npm run qa
       - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: |
           npm run release
+          npm run test:bundle -- --require-clean
           npm run test:release
 
   visual:
