@@ -76,6 +76,20 @@ void main() {
       expect(find.text('نمونه رابط تأیید ۶ رقمی؛ هیچ کدی ارسال نشده است.'),findsOneWidget);
       expect(tester.takeException(),isNull);
       await save('auth-verify-light');
+      await tester.tap(find.text('بازگشت به نمونه پنل'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('پیش‌نمایش پنل مشاور و مدیریت'));
+      await tester.tap(find.text('پیش‌نمایش پنل مشاور و مدیریت'));
+      await tester.pumpAndSettle();
+      expect(find.text('دانش‌آموزان من'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      await save('coach-roster-light');
+      await tester.tap(find.text('مدیریت نمونه'));
+      await tester.pumpAndSettle();
+      expect(find.text('نمای وضعیت عضویت تا شروع خدمت'),findsOneWidget);
+      expect(tester.takeException(),isNull);
+      await save('management-overview-light');
+
 
     });
   }
