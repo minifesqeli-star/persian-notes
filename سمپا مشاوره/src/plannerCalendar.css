@@ -1,0 +1,16 @@
+/* Calendar framing for legacy partial weeks. Boundary rows are visibly
+   outside the recorded plan and do not contain editable controls. */
+.calendarOutsideDay {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;padding:10px 12px;background:var(--bg);color:var(--muted);border-block-end:1px solid var(--line);font-size:.85rem;}
+.calendarOutsideDay small {font-size:.76rem;color:var(--muted);}
+.desk .planStudio .sheet:not(.preview) .calendarOutsideRow :is(th,td) {background:var(--bg);color:var(--muted);padding:7px 9px;font-size:.8rem;text-align:right;}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) .calendarOutsideRow {display:none;}
+.desk .planStudio .sheet.capture .calendarOutsideRow {display:none!important;}
+@media print {.calendarOutsideRow,.calendarOutsideDay {display:none!important;}}
+.phoneSheet .dateWeeks[data-three=true] {grid-template-columns:repeat(3,minmax(0,1fr));}
+.phoneSheet .dateWeeks[data-three=true] button {font-size:.77rem;padding-inline:3px;}
+.phoneSheet .dateDays button:disabled {opacity:.62;cursor:not-allowed;background:transparent;}
+.phoneSheet .dateDays button[data-in-plan=false]:not(:disabled) small {color:var(--accent);}
+.legacyCalendarNote {display:block;color:var(--muted);font-size:.8rem;line-height:1.7;}
+@media(max-width:359px) {
+  .phoneSheet .dateDays button {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 16px;gap:4px;padding-inline:5px;}
+}

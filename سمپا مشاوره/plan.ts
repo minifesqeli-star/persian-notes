@@ -13,15 +13,15 @@ const date = z
     "تاریخ شمسی معتبر نیست",
   );
 type Day = z.infer<typeof date>;
-export function today() {
-  const s = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Tehran",
-  }).format(new Date());
-  const {
-    jy: year,
-    jm: month,
-    jd: day,
-  } = jalali.toJalaali(new Date(s + "T12:00:00"));
+export function today(now = new Date()) {
+  // Derive the Gregorian calendar date in Tehran, independent of the
+  // browser/runner's local timezone. No local midnight conversion.
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran", calendar: "gregory", numberingSystem: "latn",
+    year: "numeric", month: "numeric", day: "numeric",
+  }).formatToParts(now);
+  const value = (type: "year" | "month" | "day") => Number(parts.find(p => p.type === type)?.value);
+  const { jy: year, jm: month, jd: day } = jalali.toJalaali(value("year"), value("month"), value("day"));
   return { year, month, day };
 }
 export const serial = (d: Day) => jalali.j2d(d.year, d.month, d.day);
@@ -174,7 +174,7 @@ export function blank(student = "", grade = "", counselor = ""): Plan {
   return {
     meta: { student, grade, counselor, title: "برنامهٔ مطالعاتی", notes: "" },
     weeksCount: 2,
-    startDate: today(),
+    startDate: saturday(),
     morningStart: "08:00",
     eveningStart: "16:00",
     breakMinutes: 15,
@@ -368,6 +368,37 @@ export function catchUp(p: Plan, tasks: Cell[], from: number) {
 export function saturday(date: Day = today()) {
   const { year, month, day } = when(date, -((serial(date) + 2) % 7));
   return { year, month, day };
+}
+/** Calendar presentation only. Original offsets remain the keys for cells,
+ * goals, reports, restrictions and history. A legacy midweek plan can span
+ * more calendar weeks than its number of seven-day program periods. */
+export function calendarWeeks(startDate: Day, plannedDays: number, availableDays = plannedDays) {
+  const firstOffset = serial(saturday(startDate)) - serial(startDate);
+  const groups: {startOffset:number;days:{offset:number;date:ReturnType<typeof when>;inPlan:boolean;selectable:boolean}[]}[] = [];
+  for (let startOffset=firstOffset; startOffset<availableDays; startOffset+=7) {
+    groups.push({startOffset,days:Array.from({length:7},(_,i)=>{
+      const offset=startOffset+i;
+      return {offset,date:when(startDate,offset),inPlan:offset>=0&&offset<plannedDays,selectable:offset>=0&&offset<availableDays};
+    })});
+  }
+  return groups;
+}
+/** Comparing dates rather than Persian/Latin formatted strings prevents an
+ * unchanged legacy date from being silently snapped to Saturday on save. */
+export function editedPlanStart(current: Day, dateText: string): Day {
+  const requested=parseDate(dateText);
+  return serial(requested)===serial(current)?current:saturday(requested);
+}
+export function correctedPlanDay(current: Day, offset: number, dateText: string): Day {
+  const requested=parseDate(dateText);
+  if(serial(requested)===serial(current)+offset)return current;
+  const candidate=when(requested,-offset);
+  if((serial(candidate)-serial(current))%7!==0)throw Error("برای اصلاح تاریخ، همان روز هفته را انتخاب کن؛ روزهای برنامه جابه‌جا نمی‌شوند.");
+  return {year:candidate.year,month:candidate.month,day:candidate.day};
+}
+export function hasDatedPlanContent(p: Plan) {
+  return Object.keys(p.cells).length>0 || Object.values(p.goals||{}).some(rows=>rows.length>0) ||
+    p.busy.length>0 || p.blocked.length>0 || Object.keys(p.days||{}).length>0;
 }
 export function newWeek(student = "", grade = "", coach = ""): Plan {
   return {

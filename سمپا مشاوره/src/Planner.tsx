@@ -23,7 +23,8 @@ import {
   ClipboardCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
-import { newWeek, saturday, tasksFor } from "../plan";
+import { newWeek, calendarWeeks, editedPlanStart, correctedPlanDay, hasDatedPlanContent, tasksFor } from "../plan";
+import "./plannerCalendar.css";
 import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
@@ -60,11 +61,9 @@ import { catchUp, conflicts } from "../plan";
 import { useEffect, useRef, useState } from "react";
 import {
   blank,
-  dayString,
   faDayString,
   serial,
   today,
-  parseDate,
   when,
   sessions,
   times,
@@ -172,6 +171,11 @@ export function Planner({
     dates = Array.from({ length: p.weeksCount * 7 }, (_, i) =>
       when(p.startDate, i),
     );
+  const weeks=calendarWeeks(p.startDate,p.weeksCount*7);
+  // Calendar display can include non-editable boundary days; preview/export
+  // remains the actual recorded plan range and existing task keys are unchanged.
+  const displayDays=preview?dates.map((date,offset)=>({date,offset,inPlan:true})):weeks.flatMap(w=>w.days);
+  const calendarWeekName=(i:number)=>["هفته اول","هفته دوم","هفته سوم"][i]||"هفته "+fa(i+1);
   function affectedSlot() {
     if (!issue || issue.day === null) return;
     if (issue.kind === "conflict") return issue.day + "_" + issue.part;
@@ -647,15 +651,13 @@ export function Planner({
               const nextDay = +e.target.value;
               select(nextDay);
               if (view === "grid")
-                document
-                  .querySelectorAll(".sheet tbody tr")
-                  [nextDay]?.scrollIntoView({ block: "nearest" });
+                document.querySelector(`.sheet tbody tr[data-plan-day="${nextDay}"]`)?.scrollIntoView({ block: "nearest" });
             }}
           >
-            {Array.from({ length: p.weeksCount }, (_, week) => (
-              <optgroup key={week} label={week === 0 ? "هفته اول" : "هفته دوم"}>
-                {dates.slice(week * 7, week * 7 + 7).map((d, index) => {
-                  const i = week * 7 + index;
+            {weeks.map((week,index) => (
+              <optgroup key={week.startOffset} label={calendarWeekName(index)}>
+                {week.days.filter(slot=>slot.inPlan).map(slot => {
+                  const i=slot.offset,d=slot.date;
                   return (
                     <option key={i} value={i}>
                       {compact && view === "daily"
@@ -812,8 +814,10 @@ export function Planner({
         <div className={"studioGrid " + (preview ? "" : view)}>
           {!preview && view === "calendar" ? (
             <div className="studioAgenda">
-              {dates.map((d, i) => (
-                <section key={i}>
+              {displayDays.map(slot=>{
+                const i=slot.offset,d=slot.date;
+                if(!slot.inPlan)return <section key={i} className="calendarOutsideDay" data-calendar-day={i}><strong>{d.caption}</strong><small>خارج از بازهٔ برنامه</small></section>;
+                return (<section key={i} data-plan-day={i}>
                   <button
                     onClick={() => {
                       select(i);
@@ -858,8 +862,8 @@ export function Planner({
                       </button>
                     </>
                   )}
-                </section>
-              ))}
+                </section>);
+              })}
             </div>
           ) : (
             <div
@@ -890,8 +894,10 @@ export function Planner({
                     </tr>
                   </thead>
                   <tbody>
-                    {dates.map((d, i) => (
-                      <tr className={day === i ? "focusDay" : ""} key={i}>
+                    {displayDays.map(slot=>{
+                      const i=slot.offset,d=slot.date;
+                      if(!slot.inPlan)return <tr key={i} className="calendarOutsideRow" data-calendar-day={i}><th scope="row">{d.caption}</th><td colSpan={Math.max(1,p.parts.length+(Object.keys(p.goals||{}).length?1:0))}>خارج از بازهٔ برنامه</td></tr>;
+                      return (<tr className={day === i ? "focusDay" : ""} key={i} data-plan-day={i}>
                         <th scope="row">
                           <button
                             title="اصلاح تاریخ"
@@ -1140,8 +1146,8 @@ export function Planner({
                             );
                           })
                         )}
-                      </tr>
-                    ))}
+                      </tr>);
+                    })}
                   </tbody>
                 </table>
                 <p>{p.meta.notes}</p>
@@ -1819,14 +1825,16 @@ export function Planner({
           {modal === "اصلاح تاریخ" && (
             <Form
               save={async (v) => {
-                const d = saturday(when(parseDate(v.date), -day));
+                const d=correctedPlanDay(p.startDate,day,v.date);
+                if(serial(d)===serial(p.startDate)){open("");return;}
+                if(hasDatedPlanContent(p)&&!(await askUser("تغییر تاریخ برنامه","تاریخ همهٔ فعالیت‌های پیش‌نویس به اندازهٔ این تغییر جابه‌جا می‌شود. نسخه‌های قبلی تغییر نمی‌کنند.","تغییر تاریخ")))return;
                 if (!change((x) => (x.startDate = d))) return;
                 open("");
               }}
             >
               <Field
                 name="date"
-                label="تاریخ شمسی این روز"
+                label="تاریخ شمسی این روز (همان روز هفته)"
                 value={faDayString(dates[day])}
               />
             </Form>
@@ -2213,28 +2221,20 @@ function Settings({
   const [n, set] = useState(p.parts.length);
   return (
     <Form
-      save={async (v) =>
-        done(
-          schema.parse({
-            ...p,
-            ...(!timingHelp && {
-              meta: { ...p.meta, title: v.title, notes: v.notes },
-              startDate:
-                v.date === dayString(p.startDate)
-                  ? p.startDate
-                  : saturday(parseDate(v.date)),
-              weeksCount: +v.weeks,
-            }),
-            morningStart: v.morning,
-            eveningStart: v.evening,
-            breakMinutes: +v.gap,
-            parts: Array.from({ length: n }, (_, i) => ({
-              id: p.parts[i]?.id ?? crypto.randomUUID(),
-              duration: +v["part" + i],
-            })),
-          }),
-        )
-      }
+      save={async (v) => {
+        const startDate=timingHelp?p.startDate:editedPlanStart(p.startDate,v.date);
+        if(!timingHelp&&serial(startDate)!==serial(p.startDate)&&hasDatedPlanContent(p)&&!(await askUser(
+          "تغییر تاریخ شروع برنامه",
+          "فعالیت‌های پیش‌نویس به شروع جدید "+faDayString(startDate)+" منتقل می‌شوند. سوابق و نسخه‌های منتشرشده تغییر نمی‌کنند.",
+          "تغییر تاریخ",
+        )))return;
+        done(schema.parse({
+          ...p,
+          ...(!timingHelp&&{meta:{...p.meta,title:v.title,notes:v.notes},startDate,weeksCount:+v.weeks}),
+          morningStart:v.morning,eveningStart:v.evening,breakMinutes:+v.gap,
+          parts:Array.from({length:n},(_,i)=>({id:p.parts[i]?.id??crypto.randomUUID(),duration:+v["part"+i]})),
+        }));
+      }}
     >
       {timingHelp ? (
         <p className="timingHelp">{timingHelp}</p>
@@ -2243,9 +2243,10 @@ function Settings({
           <Field name="title" label="عنوان برنامه" value={p.meta.title} />
           <Field
             name="date"
-            label="تاریخ شمسی (شروع از شنبهٔ هفتهٔ انتخابی)"
+            label="تاریخ شروع (شنبه برای بازهٔ جدید)"
             value={faDayString(p.startDate)}
           />
+          <small className="legacyCalendarNote">تاریخ فعلی با ذخیرهٔ سایر تنظیمات تغییر نمی‌کند.</small>
           <label>
             طول برنامه
             <select name="weeks" defaultValue={p.weeksCount}>
