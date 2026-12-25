@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-qa-once-121]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -44,13 +46,13 @@ jobs:
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: npm run qa
       - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: |
           npm run release
+          npm run test:bundle -- --require-clean
           npm run test:release
 
   visual:
@@ -110,5 +112,44 @@ jobs:
         with:
           name: sampa-visual-qa
           path: سمپا مشاوره/build/visual-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  purchase-stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared packages
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Install consulting packages and isolated browser
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Synthetic V2 purchase journey through browser and Mongo
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/purchase-stage-preview.ts
+      - name: Save synthetic visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-zibal-v2-purchase-qa
+          path: |
+            سمپا مشاوره/build/purchase-stage-preview/*.png
+            سمپا مشاوره/build/purchase-stage-preview/observations.json
           if-no-files-found: warn
           retention-days: 3
