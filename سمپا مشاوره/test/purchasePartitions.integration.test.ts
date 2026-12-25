@@ -150,3 +150,30 @@ test("synthetic approved quote and exact terms persist across store recreation w
   await assert.rejects(reopened.save({...quote,termsVersion:"fixture-different-terms"},termsText),/QUOTE_SNAPSHOT_CONFLICT/);
   assert.deepEqual(await reopened.readForStudent(quote.studentId,quote.id),{quote,termsText});
 });
+test("synthetic coexistence preflight projects counts and leaves old orders unchanged when V2 storage is added",async(t)=>{
+  const {inspectLegacyPurchaseFixture}=await import("../api/legacyPurchaseFixturePreflight");
+  const mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
+  const client=new MongoClient(mongo.getUri());
+  t.after(async()=>{ await client.close(); await mongo.stop(); });
+  await client.connect();
+  const legacy=client.db("sampa_consult_synthetic").collection("legacy_purchase_fixture-preflight");
+  const originals=[
+    {student:"synthetic-A",tier:"smart",paid:true,amount:2490000,until:new Date(now+100),note:"synthetic private data"},
+    {student:"synthetic-B",tier:"base",paid:false,amount:1990000,until:new Date(now+100)},
+    {student:"synthetic-C",tier:"base",paid:true,amount:0,until:new Date(now-1)},
+  ];
+  await legacy.insertMany(originals);
+  const originalCount=await legacy.countDocuments();
+  const originalSnapshot=await legacy.find({}).sort({_id:1}).toArray();
+  const pre=await inspectLegacyPurchaseFixture(client,"fixture-preflight",now);
+  assert.equal(pre.total,3);assert.equal(pre.count["legacy-paid-active"],1);
+  assert.equal(pre.count["legacy-unconfirmed"],1);assert.equal(pre.count["legacy-grant-expired"],1);
+  assert.equal(pre.automaticConversions,0);
+  assert.equal(JSON.stringify(pre).includes("synthetic-A"),false);
+  const repository=partitionFixtureRepository(client,"fixture-preflight");
+  await repository.seed(newPurchaseAggregate(createCapacityState("fixture-policy",[{id:"fixture-coach",eligible:true,approvedFields:["math"],approvedLimit:1}])));
+  await persistPurchaseTransition(repository,0,s=>beginPurchase(s,fixture("student-new","order-new")));
+  assert.deepEqual(await inspectLegacyPurchaseFixture(client,"fixture-preflight",now),pre);
+  assert.equal(await legacy.countDocuments(),originalCount);
+  assert.deepEqual(await legacy.find({}).sort({_id:1}).toArray(),originalSnapshot);
+});
