@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-qa-once-106]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -43,8 +45,26 @@ jobs:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: npm run qa
+      - name: Install browser for isolated support preview
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Test actual support component in Chromium
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/support-stage-preview.ts
+      - name: Save preview evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-support-stage-preview
+          path: سمپا مشاوره/build/support-stage-preview/
+          if-no-files-found: warn
+          retention-days: 3
       - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
