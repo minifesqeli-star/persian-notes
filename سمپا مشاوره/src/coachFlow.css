@@ -1002,3 +1002,19 @@ body:has(.desk .conversation) { overflow:hidden; overscroll-behavior:none; }
 @media(max-width:359px) {
   .desk .studentConversation .compose[data-compose-kind=message] form:has(.mediaAccessory) { padding:3px; }
 }
+
+/* The existing tablet shell switches .body to block at 900px. Explicitly
+   allocate its horizontal menu and the conversation remaining height rather
+   than letting the chat overflow underneath the menu on that breakpoint. */
+@media(min-width:761px) and (max-width:900px) {
+  .desk:has(.conversation) .body {
+    display:flex;flex-direction:column;gap:10px;min-block-size:0;
+  }
+  .desk:has(.conversation) .body > aside {
+    flex:0 0 auto;max-block-size:none;min-block-size:0;
+    margin-block-end:0;position:static;overflow:visible;
+  }
+  .desk:has(.conversation) .body > main {
+    flex:1 1 0;min-block-size:0;min-inline-size:0;
+  }
+}
