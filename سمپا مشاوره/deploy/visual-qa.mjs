@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdir, writeFile, stat } from "node:fs/promises";
 import { resolve, relative, extname, sep } from "node:path";
 import { createRequire } from "node:module";
+import { localPerformanceSnapshot } from "./labPerformance.mjs";
 const require=createRequire(import.meta.url);
 let chromium;
 try { ({chromium}=require("playwright")); } catch {
@@ -24,6 +25,23 @@ try {
       const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:"reduce",serviceWorkers:"block"});
       let page;
       try {
+        await context.addInitScript(()=>{
+          const observed={supported:PerformanceObserver.supportedEntryTypes||[],lcp:[],shifts:[],longtasks:[]};
+          window.__sampaLabObserved=observed;
+          for(const type of ["largest-contentful-paint","layout-shift","longtask"]) {
+            if(!observed.supported.includes(type))continue;
+            try {
+              const observer=new PerformanceObserver(list=>{
+                for(const e of list.getEntries()) {
+                  if(type==="largest-contentful-paint") observed.lcp.push(e.startTime);
+                  if(type==="layout-shift") observed.shifts.push({startTime:e.startTime,value:e.value,hadRecentInput:e.hadRecentInput});
+                  if(type==="longtask") observed.longtasks.push(e.duration);
+                }
+              });
+              observer.observe({type,buffered:true});
+            } catch { observed.supported=observed.supported.filter(t=>t!==type); }
+          }
+        });
         await context.route("**/*",async route=>{
           const u=new URL(route.request().url());
           if(u.origin!==origin) return route.abort();
@@ -40,6 +58,8 @@ try {
         await page.goto(origin+"/",{waitUntil:"load"});
         await page.locator("h1").first().waitFor({state:"visible"});
         await page.evaluate(()=>document.fonts.ready);
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const lab=localPerformanceSnapshot(await page.evaluate(()=>window.__sampaLabObserved));
         await page.screenshot({path:resolve(destination,label+"-"+name+"-home.png"),fullPage:true,animations:"disabled"});
         const overflow=await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth+1);
         const planSection=page.locator("#plans");
@@ -50,7 +70,7 @@ try {
           await summary.focus(); await summary.press("Enter");
           accordion=await summary.evaluate(el=>Boolean(el.closest("details")?.open));
         }
-        results.push({label,viewport:name,route:"/",horizontalOverflow:overflow,faqKeyboardExpanded:accordion});
+        results.push({label,viewport:name,route:"/",horizontalOverflow:overflow,faqKeyboardExpanded:accordion,localPerformance:lab});
         if(label==="candidate"){
           assert(!overflow,"Horizontal overflow on "+name);
           assert.equal(accordion,true,"FAQ keyboard activation failed on "+name);
