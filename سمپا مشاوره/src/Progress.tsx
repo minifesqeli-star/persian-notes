@@ -3,7 +3,6 @@ import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
 import { useRef, useState, type RefObject } from "react";
-import "./studyTrend.css";
 import { BookBookmarkIcon, ChartSquareIcon, ShareIcon } from "@solar-icons/react/bold-duotone";
 export function metrics(rows: Report[], now = Date.now()) {
   const days = (t: number) => Math.floor((t + 12600000) / 86400000);
