@@ -28,6 +28,7 @@ import { Profile, StudyDetails, dailyLabel } from "./Profile";
 import { useLive, Attachment, Media } from "./Chat";
 import { DailyTrack } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
+import { saveReportAndRefresh } from "./reportSaveState";
 import { Roster } from "./Roster";
 import "./workspace.css";
 import { PdfButton } from "./PdfButton";
@@ -695,6 +696,7 @@ function Timeline({
   coach,
   reload,
   base,
+  notify,
 }: Context & {
   version: Version | null;
   archive?: boolean;
@@ -702,6 +704,9 @@ function Timeline({
 }) {
   const p = version?.plan;
   const [key, edit] = useState("");
+  const [stale, markStale] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
   const timer = useClock(base);
 
   if (!p || !version)
@@ -727,7 +732,7 @@ function Timeline({
           {t.categoryId !== "rest" &&
             !r?.done &&
             timer.control(version._id + t.key)}
-          <button aria-haspopup="dialog" onClick={() => edit(t.key)}>
+          <button disabled={stale} aria-haspopup="dialog" onClick={() => edit(t.key)}>
             <ClipboardCheckIcon />
             {r ? "ویرایش گزارش" : "ثبت گزارش"}
           </button>
@@ -791,28 +796,32 @@ function Timeline({
   const editor = activity && (
     <PlannerDrawer
       title={r ? "ویرایش گزارش" : "ثبت گزارش"}
-      subtitle={activity.subject}
+      subtitle={activity.subject + " · " + when(p.startDate, activity.day).caption}
       close={() => edit("")}
     >
       <Form
         label={r ? "ذخیرهٔ تغییرات" : "ثبت گزارش"}
         save={async (v) => {
-          await api(base + "/report", {
-            key,
-            version: version._id,
-            minutes: +v.minutes,
-            tests: +v.tests,
-            note: v.note,
-            correct: v.correct ? +v.correct : null,
-            wrong: v.wrong ? +v.wrong : null,
-            mastery: +v.mastery,
-            focus: +v.focus,
-            reason: v.done ? "" : v.reason,
-            done: !!v.done,
-          });
-          timer.reset(version._id + key);
-          await reload();
+          const outcome = await saveReportAndRefresh(
+            () => api(base + "/report", {
+              key,
+              version: version._id,
+              minutes: +v.minutes,
+              tests: +v.tests,
+              note: v.note,
+              correct: v.correct ? +v.correct : null,
+              wrong: v.wrong ? +v.wrong : null,
+              mastery: +v.mastery,
+              focus: +v.focus,
+              reason: v.done ? "" : v.reason,
+              done: !!v.done,
+            }),
+            () => timer.reset(version._id + key),
+            reload,
+          );
+          markStale(outcome === "stale");
           edit("");
+          notify("گزارش ثبت شد.");
         }}
       >
         <ReportFields
@@ -824,6 +833,20 @@ function Timeline({
     </PlannerDrawer>
   );
   if (!archive) {
+    const staleNotice = stale && (
+      <div className="panel stack" role="status" aria-busy={refreshing}>
+        <strong>گزارش ثبت شد؛ نمایش اطلاعات هنوز به‌روز نیست.</strong>
+        <small>برای دیدن نتیجه، اطلاعات را دوباره دریافت کن؛ نیازی به ارسال مجدد نیست.</small>
+        <button type="button" disabled={refreshing} onClick={async () => {
+          if (refreshingRef.current) return;
+          refreshingRef.current = true;
+          setRefreshing(true);
+          try { await reload(); markStale(false); }
+          catch { notify("دریافت اطلاعات هنوز ممکن نیست."); }
+          finally { refreshingRef.current = false; setRefreshing(false); }
+        }}>{refreshing ? "در حال دریافت…" : "به‌روزرسانی گزارش‌ها"}</button>
+      </div>
+    );
     const detail = (t: Activity) => {
       const rest = t.categoryId === "rest";
       const r = report(t.key);
@@ -862,6 +885,7 @@ function Timeline({
     if (typeof track === "object")
       return (
         <>
+          {staleNotice}
           {detail(track)}
           {editor}
         </>
@@ -879,6 +903,7 @@ function Timeline({
     );
     return (
       <>
+        {staleNotice}
         {track ? (
           path
         ) : (
