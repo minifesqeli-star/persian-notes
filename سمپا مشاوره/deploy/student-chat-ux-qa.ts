@@ -105,7 +105,7 @@ try{
       const geometry=await chat.locator(".compose form").evaluate((form:HTMLElement)=>{
         const input=form.querySelector("textarea")!, media=form.querySelector(".mediaTools")!, send=form.querySelector("button.primary")!;
         const r=input.getBoundingClientRect(),m=media.getBoundingClientRect(),b=send.getBoundingClientRect(),st=getComputedStyle(input);
-        const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")!;ctx.font=st.font;
+        const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")!;const placeholderStyle=getComputedStyle(input,"::placeholder");ctx.font=[placeholderStyle.fontWeight,placeholderStyle.fontSize,placeholderStyle.fontFamily].join(" ");
         const available=r.width-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight);
         return {input:r.toJSON(),media:m.toJSON(),send:b.toJSON(),available,required:ctx.measureText(input.placeholder).width,placeholder:input.placeholder};
       });

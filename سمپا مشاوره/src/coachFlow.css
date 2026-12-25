@@ -1018,3 +1018,9 @@ body:has(.desk .conversation) { overflow:hidden; overscroll-behavior:none; }
     flex:1 1 0;min-block-size:0;min-inline-size:0;
   }
 }
+
+/* Keep the established placeholder readable on the narrowest phones without
+   reducing the actual textarea's 16px input font (mobile zoom avoidance). */
+@media (max-width:359px) {
+  .desk .conversation .compose[data-compose-kind=message] #composer::placeholder {font-size:14px;}
+}
