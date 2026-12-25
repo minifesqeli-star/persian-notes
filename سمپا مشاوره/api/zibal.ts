@@ -31,7 +31,15 @@ export const tomanToRial = (amount: number) => {
     throw new ApiError(400,"مبلغ سفارش معتبر نیست.");
   return amount * 10;
 };
-type Config = NonNullable<ReturnType<typeof zibalConfig>>;
+/** Shared strict response check for V2. A non-confirmation is not a terminal
+ * outcome, and a success lacking the exact bound order or amount is review. */
+export function boundZibalVerification(result:Record<string,unknown>,number:string,amount:number):string|undefined {
+  if(result.result!==100)return undefined;
+  const ref=refSchema.safeParse(result.refNumber);
+  if(result.amount!==tomanToRial(amount)||result.orderId!==number||!ref.success)throw new ApiError(409,"تطابق سفارش و مبلغ پرداخت تأیید نشد.");
+  return "zb_"+ref.data;
+}
+type Config = Omit<NonNullable<ReturnType<typeof zibalConfig>>,"callbackUrl"> & {callbackUrl:string};
 export function zibalClient(config:Config, transport?:typeof fetch) {
   // Synthetic sandbox deliberately cannot make a network call. Real sandbox
   // URLs and staging must be separately authorized and configured.
@@ -73,6 +81,11 @@ export function zibalClient(config:Config, transport?:typeof fetch) {
       return verifyOrder(number,trackId,amount,false);
     },
     // Test-only V2 verification contract. No live caller uses this method.
+    async verifyBoundLive(number:string,trackId:string,amount:number){
+      if(config.mode!=="live"||process.env.NODE_ENV!=="production"||process.env.CONSULT_PURCHASE_V2_ZIBAL_BOUND_VERIFIED!=="true")throw Error("V2_PROVIDER_APPROVAL_REQUIRED");
+      const result=await post("verify",{trackId:Number(trackSchema.parse(trackId))});
+      return boundZibalVerification(result,number,amount);
+    },
     verifyBound(number:string,trackId:string,amount:number){
       if(config.mode!=="sandbox"||process.env.NODE_ENV!=="test")
         throw Error("SYNTHETIC_ZIBAL_PURCHASE_ONLY");

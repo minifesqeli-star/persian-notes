@@ -1,4 +1,6 @@
 import { firstMonthPrice } from "./launchPricing";
+import {createPurchaseV2PublicDocuments} from "./purchaseV2PublicDocuments";
+import {initPurchaseFirstIndexes,productionPurchaseFirst,purchaseFirstFor,createPurchaseFirstRouter,createPurchaseFirstAdminRouter,purchaseFirstCallback,purchaseProfileError} from "./purchaseFirst";
 import { appContract } from "../appContract";
 import { hasCompleteProfile } from "../studentLifecycle";
 import { describeCoachService } from "../coachServiceState";
@@ -30,6 +32,7 @@ import { requireAuth, requireAdmin } from "../../server/src/middleware/auth.js";
 import { errorHandler, notFound } from "../../server/src/middleware/error.js";
 import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
+app.locals.purchaseFirst=productionPurchaseFirst();
 app.enable("consulting password admin");
 export async function init() {
   await indexes();
@@ -44,6 +47,7 @@ export async function init() {
   await advisorIndexes();
   await examIndexes();
   await financeIndexes();
+  await initPurchaseFirstIndexes();
   for (const [table, key] of [
     ["coaches", "uid"],
     ["cases", "student"],
@@ -130,12 +134,15 @@ app.get(
     );
   }),
 );
+app.get("/api/purchase-v2/public",handle(async(req,res)=>{res.json({available:!!await purchaseFirstFor(req).released()});}));
+app.get("/api/payments/zibal-v2",purchaseFirstCallback);
 app.post("/api/payments/callback", callback);
 app.get("/api/payments/zarin", verify);
 app.get("/api/payments/zibal", verifyZibal);
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.use("/api/purchase-v2",createPurchaseFirstRouter());
 app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
   const uid = req.user!.id;
   const [coach, profile] = await Promise.all([
@@ -201,9 +208,11 @@ app.get(
         }) };
       });
     })().catch(() => cases.map((record) => ({ ...record, serviceState: "review" as const }))) : cases;
+    const purchaseV2=!coach&&req.user?.role!=="admin"?await purchaseFirstFor(req).state(uid):undefined;
     res.json({
       coach,
       cases: serviceCases,
+      ...(purchaseV2?.mode==="v2"?{purchaseV2}:{}),
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });
   }),
@@ -248,6 +257,7 @@ app.post(
     if (await db("coaches").findOne({ uid: student }))
       throw new ApiError(409, "حساب مشاور است.");
     const user = await User.findById(student).select("name");
+    try {if(await purchaseFirstFor(req).saveProfile(student,p,user!.name)){res.json({ok:true});return;}} catch(e){throw purchaseProfileError(e);}
     await db("cases").updateOne(
       { student },
       {
@@ -260,6 +270,7 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin, audit);
+app.use("/api/admin/purchase-v2",createPurchaseFirstAdminRouter());
 app.use("/api/admin/office", office);
 app.use("/api/service", service);
 app.post("/api/admin/template", addTemplate);
@@ -358,20 +369,24 @@ app.post(
         commission: z.number().int().min(0).max(100).nullable().default(null),
       })
       .parse(req.body);
+    const runtime=purchaseFirstFor(req);
+    await runtime.capacityWrite(async session=>{
+    const opt=session?{session}:{};
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
       blocked: { $ne: true },
-    }).select("name email");
-    if (!user || (await db("cases").findOne({ student: String(user._id) })))
+    }).select("name email").session(session??null);
+    if (!user || (await db("cases").findOne({ student: String(user._id) },opt)))
       throw new ApiError(
         400,
         "یک حساب ثبت‌شده بدون پروندهٔ دانش‌آموز انتخاب کنید.",
       );
     const uid = String(user._id);
-    const assigned = await db("cases").countDocuments({ coach: uid });
-    if (assigned > capacity)
+    const assigned = await db("cases").countDocuments({ coach: uid },opt);
+    const reserved=await runtime.reservedSeats(uid,session);
+    if (assigned+reserved > capacity)
       throw new ApiError(409, "ظرفیت از تعداد دانش‌آموزان فعلی کمتر است.");
-    if (!active && assigned)
+    if (!active && (assigned||reserved))
       throw new ApiError(
         409,
         "قبل از غیرفعال‌سازی، دانش‌آموزان را به مشاور دیگری منتقل کنید.",
@@ -389,8 +404,9 @@ app.post(
           limited,
         },
       },
-      { upsert: true },
+      { upsert: true,...opt },
     );
+    });
     res.json({ ok: true });
   }),
 );
@@ -431,7 +447,11 @@ app.post(
         expected: id.or(z.literal("")).optional(),
       })
       .parse(req.body);
-    const previous = await db("cases").findOne({ student });
+    const runtime=purchaseFirstFor(req);
+    await runtime.capacityWrite(async session=>{
+    if(await runtime.hasV2(student,session))throw new ApiError(409,"تخصیص این پرونده از مسیر خرید جدید و بررسی خدمت انجام می‌شود.");
+    const opt=session?{session}:{};
+    const previous = await db("cases").findOne({ student },opt);
     if (!previous) throw new ApiError(404, "پرونده پیدا نشد.");
     if (expected !== undefined && expected !== previous.coach)
       throw new ApiError(
@@ -446,20 +466,21 @@ app.post(
     if (previous.coach !== coach || !!previous.closed !== closed) {
       let slot: number | null = null;
       if (coach) {
-        const c = await db("coaches").findOne({ uid: coach, active: true });
-        const occupied = new Set(await db("cases").distinct("slot", { coach }));
-        if (!c || occupied.size >= c.capacity)
+        const c = await db("coaches").findOne({ uid: coach, active: true },opt);
+        const occupied = new Set(await db("cases").distinct("slot", { coach },opt));
+        if (!c || (await db("cases").countDocuments({coach},opt))+(await runtime.reservedSeats(coach,session)) >= c.capacity)
           throw new ApiError(409, "ظرفیت تکمیل شده یا مشاور در دسترس نیست.");
         slot = 0;
         while (occupied.has(slot)) slot++;
       }
       const result = await db("cases").updateOne(
         { student, coach: previous.coach },
-        { $set: { coach, slot, closed, updated: new Date() } },
+        { $set: { coach, slot, closed, updated: new Date() } },opt,
       );
       if (!result.matchedCount)
         throw new ApiError(409, "تخصیص هم‌زمان تغییر کرد.");
     }
+    });
     res.json({ ok: true });
   }),
 );
@@ -507,6 +528,7 @@ if (verification) {
     }),
   );
 }
+app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released()));
 app.use(
   express.static(root, {
     setHeaders(res, file) {
