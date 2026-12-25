@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-qa-once-93]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -43,6 +45,27 @@ jobs:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: npm run qa
+      - name: Install Chromium for isolated purchase preview
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Run isolated purchase stage preview
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/purchase-stage-preview.ts
+      - name: Save synthetic preview evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-purchase-stage-preview
+          path: |
+            سمپا مشاوره/build/purchase-stage-preview/*.png
+            سمپا مشاوره/build/purchase-stage-preview/observations.json
+          retention-days: 3
+          if-no-files-found: warn
       - name: Build standalone release artifact and run synthetic smoke
         if: ${{ inputs.release_smoke }}
         working-directory: سمپا مشاوره
