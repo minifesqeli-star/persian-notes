@@ -3,6 +3,7 @@ import { z } from "zod";
 import { access, ApiError, db, handle, line, oid, Req, text } from "./db";
 import { feature, level } from "./billing";
 import { score, sheet } from "../academic";
+import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, isExamDate } from "../externalExamInput";
 import { approvedResourceFields, draftResourceFields, visibleResourceFilter } from "../resourcePublication";
 export const exams = Router(),
   library = Router();
@@ -179,14 +180,17 @@ exams.post(
   "/:sid/external",
   handle(async (req: Req, res) => {
     const { student, coach } = await access(req.user!.id, req.params.sid);
-    const { title, subject, topic, difficulty, answers, key, rank, scaled } = z
+    const { title, subject, topic, difficulty, answers, key, rank, scaled, source, examDate, scoringRule } = z
       .object({
         title: line,
         subject: line,
         rank: z.coerce.number().int().positive().max(9999999).optional(),
         scaled: z.coerce.number().int().min(0).max(99999).optional(),
         topic: line,
-        difficulty: z.enum(["آسان", "متوسط", "سخت"]),
+        difficulty: z.enum(EXAM_DIFFICULTIES),
+        source: z.enum(EXAM_SOURCES).default("نامشخص"),
+        examDate: z.string().refine(isExamDate, "تاریخ آزمون معتبر نیست.").optional(),
+        scoringRule: z.literal(EXTERNAL_SCORE_RULE).default(EXTERNAL_SCORE_RULE),
         answers: z.string().regex(/^[0-4]{1,200}$/),
         key: z.string().regex(/^[1-4]{1,200}$/),
       })
@@ -198,9 +202,6 @@ exams.post(
         subject,
         topic,
         difficulty,
-        prompt: "",
-        explanation: "",
-        options: [],
         answer: +k,
       })),
       [...answers].map(Number),
@@ -212,6 +213,9 @@ exams.post(
       title,
       rank,
       scaled,
+      source,
+      examDate,
+      scoringRule,
       ...result,
     });
     res.json(result);

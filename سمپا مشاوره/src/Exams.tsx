@@ -8,10 +8,11 @@ import {
   DocumentTextIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
-import { api, fa, Field, Form, digits, token } from "./ui";
+import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
 import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
+import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
 type Resource = {
   title: string;
   kind: string;
@@ -237,6 +238,15 @@ export function Exams({ ctx }: { ctx: Context }) {
       items: Question[];
     }>(),
     [review, show] = useState<Review>();
+  const [externalAnswers, setExternalAnswers] = useState("");
+  const [externalKey, setExternalKey] = useState("");
+  const [externalStale, setExternalStale] = useState(false);
+  let externalPreview: ReturnType<typeof previewExternalAnswers> | undefined;
+  let externalError = "";
+  if (externalAnswers || externalKey) {
+    try { externalPreview = previewExternalAnswers(externalAnswers, externalKey); }
+    catch (e) { externalError = (e as Error).message; }
+  }
   const load = async () => set(await api(path));
   useEffect(() => {
     load().catch((e) => fail(e.message));
@@ -344,18 +354,32 @@ export function Exams({ ctx }: { ctx: Context }) {
         <Form
           label="محاسبه و ثبت"
           save={async (v, f) => {
+            const preview = previewExternalAnswers(v.answers,v.key);
             await api(path + "/external", {
               ...v,
               scaled: v.scaled || undefined,
               rank: v.rank || undefined,
-              answers: digits(v.answers).replace(/\s/g, ""),
-              key: digits(v.key).replace(/\s/g, ""),
+              examDate: v.examDate || undefined,
+              scoringRule: EXTERNAL_SCORE_RULE,
+              answers: preview.answers,
+              key: preview.key,
             });
             f.reset();
-            await load();
+            setExternalAnswers(""); setExternalKey("");
+            notify("کارنامه ثبت شد.");
+            try { await load(); setExternalStale(false); }
+            catch { setExternalStale(true); }
           }}
         >
-          <Field name="title" label="نام آزمون و تاریخ" />
+          <Field name="title" label="نام آزمون" />
+          <div className="pair">
+            <label>منبع آزمون
+              <select name="source" defaultValue="نامشخص">
+                {EXAM_SOURCES.map(source=><option key={source}>{source}</option>)}
+              </select>
+            </label>
+            <Field name="examDate" label="تاریخ آزمون (در صورت اطلاع)" type="date" optional />
+          </div>
           <div className="pair">
             <Field
               type="number"
@@ -371,15 +395,22 @@ export function Exams({ ctx }: { ctx: Context }) {
           </div>
           <label>
             سطح اعلام‌شده برای مجموعه
-            <select name="difficulty">
-              <option>آسان</option>
-              <option>متوسط</option>
-              <option>سخت</option>
+            <select name="difficulty" defaultValue="نامشخص">
+              {EXAM_DIFFICULTIES.map(difficulty=><option key={difficulty}>{difficulty}</option>)}
             </select>
           </label>
-          <Field name="answers" label="گزینه‌های انتخابی" max={200} />
-          <Field name="key" label="کلید صحیح" max={200} />
+          <label>گزینه‌های انتخابی (صفر برای نزده)<input name="answers" inputMode="numeric" dir="ltr" maxLength={400} required value={externalAnswers} onChange={e=>setExternalAnswers(e.target.value)} /></label>
+          <label>کلید صحیح (۱ تا ۴)<input name="key" inputMode="numeric" dir="ltr" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
+          {externalPreview ? <div className="panel stack" role="status">
+            <b>{fa(externalPreview.total)} سؤال · {fa(externalPreview.correct)} درست · {fa(externalPreview.wrong)} غلط · {fa(externalPreview.blank)} نزده</b>
+            <small>درصد خام با نمره منفی یک‌سوم: {fa(externalPreview.percent)}٪ (در کارنامه تا یک رقم اعشار گرد می‌شود)</small>
+          </div> : externalError && <p role="status">{externalError}</p>}
+          <label><input type="checkbox" required name="confirmRule" /> قانون نمره‌دهی این آزمون، کسر یک پاسخ درست به ازای سه پاسخ غلط است.</label>
         </Form>
+        {externalStale && <div role="status" className="stack">
+          <small>کارنامه ثبت شده؛ نمایش اطلاعات هنوز تازه نیست. دوباره ثبت نکن.</small>
+          <button type="button" onClick={async()=>{try{await load();setExternalStale(false);}catch{notify("دریافت اطلاعات ناموفق بود.");}}}>دریافت مجدد کارنامه‌ها</button>
+        </div>}
       </details>
       <details className="panel">
         <summary>
@@ -497,6 +528,7 @@ export function Exams({ ctx }: { ctx: Context }) {
           <p>
             {fa(r.correct)} درست • {fa(r.wrong)} غلط • {fa(r.blank)} نزده
           </p>
+          {(r.source || r.examDate) && <small>{r.source || "منبع نامشخص"}{r.examDate ? " · " + new Date(r.examDate + "T12:00:00Z").toLocaleDateString("fa-IR") : ""}</small>}
           {(Array.isArray(r.rows) ? r.rows : []).map((row) => (
             <p key={row.number}>
               {fa(row.number)} • {row.subject}، {row.topic} • {row.difficulty} •{" "}
