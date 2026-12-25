@@ -98,19 +98,21 @@ const sampleSteps: SampleStep[] = [
 
 const weekData = [
   [
-    { day: "22", month: "آذر", name: "شنبه", today: true, minutes: 180, summary: "زیست‌شناسی، شیمی", done: 2, total: 3 },
-    { day: "23", month: "آذر", name: "یک‌شنبه", today: false, minutes: 210, summary: "ریاضی، فیزیک", done: 0, total: 3 },
-    { day: "24", month: "آذر", name: "دوشنبه", today: false, minutes: 150, summary: "زیست‌شناسی، مرور خطا", done: 0, total: 2 },
-    { day: "25", month: "آذر", name: "سه‌شنبه", today: false, minutes: 180, summary: "شیمی، ریاضی", done: 0, total: 3 },
-    { day: "26", month: "آذر", name: "چهارشنبه", today: false, minutes: 120, summary: "جمع‌بندی و تست زمان‌دار", done: 0, total: 2 },
+    { day: "22", month: "آذر", name: "شنبه", sampleDay: true, minutes: sampleSteps.reduce((sum, step) => sum + step.minutes, 0), summary: "زیست‌شناسی، شیمی، ریاضی", done: sampleSteps.filter((step) => step.defaultDone).length, total: sampleSteps.length },
+    { day: "23", month: "آذر", name: "یک‌شنبه", sampleDay: false, minutes: 210, summary: "ریاضی، فیزیک", done: 0, total: 3 },
+    { day: "24", month: "آذر", name: "دوشنبه", sampleDay: false, minutes: 150, summary: "زیست‌شناسی، مرور خطا", done: 0, total: 2 },
+    { day: "25", month: "آذر", name: "سه‌شنبه", sampleDay: false, minutes: 180, summary: "شیمی، ریاضی", done: 0, total: 3 },
+    { day: "26", month: "آذر", name: "چهارشنبه", sampleDay: false, minutes: 120, summary: "جمع‌بندی و تست زمان‌دار", done: 0, total: 2 },
   ],
   [
-    { day: "29", month: "آذر", name: "شنبه", today: false, minutes: 195, summary: "فیزیک، زیست‌شناسی", done: 0, total: 3 },
-    { day: "30", month: "آذر", name: "یک‌شنبه", today: false, minutes: 165, summary: "شیمی، ریاضی", done: 0, total: 3 },
-    { day: "01", month: "دی", name: "دوشنبه", today: false, minutes: 180, summary: "آزمون آمادگی مبحثی", done: 0, total: 2 },
-    { day: "02", month: "دی", name: "سه‌شنبه", today: false, minutes: 150, summary: "تحلیل آزمون و اصلاح برنامه", done: 0, total: 2 },
+    { day: "29", month: "آذر", name: "شنبه", sampleDay: false, minutes: 195, summary: "فیزیک، زیست‌شناسی", done: 0, total: 3 },
+    { day: "30", month: "آذر", name: "یک‌شنبه", sampleDay: false, minutes: 165, summary: "شیمی، ریاضی", done: 0, total: 3 },
+    { day: "01", month: "دی", name: "دوشنبه", sampleDay: false, minutes: 180, summary: "آزمون آمادگی مبحثی", done: 0, total: 2 },
+    { day: "02", month: "دی", name: "سه‌شنبه", sampleDay: false, minutes: 150, summary: "تحلیل آزمون و اصلاح برنامه", done: 0, total: 2 },
   ],
 ];
+
+const samplePlanTotal = weekData.flat().reduce((sum, day) => sum + day.total, 0);
 
 const heatLevels = [
   0.14, 0.45, 0.72, 0.55, 0.9, 0.68, 0.25, 0.85, 0.95, 0.62,
@@ -162,7 +164,7 @@ const steps = [
 ] as const;
 
 const outcomes = [
-  ["همان محیط واقعی پنل", "همین نمایی که این‌جا می‌بینی، دقیقاً ساختار واقعی پنل دانش‌آموز پس از ورود است."],
+  ["پیش‌نمایش امکانات پنل", "این نما از ساختار پنل دانش‌آموز الهام گرفته و با داده‌های نمونه قابل مشاهده است."],
   ["تصمیم بر اساس دادهٔ واقعی", "درصدها، تداوم مطالعه و خطاهای پرتکرار کنار هم قرار می‌گیرند تا هفتهٔ بعد دقیق‌تر شود."],
   ["همراهی انسانی مشاور", "ساختار دقیق پنل در خدمت گفت‌وگوی واقعی تو و مشاور اختصاصی‌ات است."],
 ] as const;
@@ -395,9 +397,10 @@ export function Landing() {
           </nav>
           <div className="sp-header-actions">
             <Theme />
-            <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
-              شروع کنید
-            </button>
+            <a className="sp-header-login" href="#/login">ورود به پنل</a>
+            <a className="sp-btn sp-btn-primary sp-btn-sm" href="#plans">
+              مشاهدهٔ طرح‌ها
+            </a>
             <button
               type="button"
               className="sp-menu-btn"
@@ -433,9 +436,9 @@ export function Landing() {
               <a className="sp-btn sp-btn-secondary sp-btn-sm" href="#plans" onClick={() => toggle(false)}>
                 طرح‌ها
               </a>
-              <button type="button" className="sp-btn sp-btn-primary sp-btn-sm" onClick={go}>
-                ثبت‌نام
-              </button>
+              <a className="sp-btn sp-btn-primary sp-btn-sm" href="#/login" onClick={() => toggle(false)}>
+                ورود به پنل
+              </a>
             </div>
           </div>
         </>
@@ -475,15 +478,14 @@ export function Landing() {
                   height="460"
                 />
                 <div className="sp-desk-halo">
-                <div className="sp-desk-frame" aria-label="نمای تعاملی واقعی پنل دانش‌آموز سمپا">
+                <div className="sp-desk-frame" aria-label="نمای تعاملی پنل دانش‌آموز با داده نمونه">
                   {/* Real Desk header */}
                   <div className="sp-desk-header">
                     <div className="sp-desk-brand">
                       <Brand />
                       <span>{deskTab}</span>
                       <small className="sp-desk-live">
-                        <i aria-hidden="true" />
-                        نمونهٔ زنده
+                        داده نمونه
                       </small>
                     </div>
                   <div className="sp-desk-user">
@@ -493,7 +495,7 @@ export function Landing() {
                     <div className="sp-desk-acct">
                       <span className="sp-desk-acct-av">س</span>
                       <div>
-                        <b>سارا رضایی (نمونه)</b>
+                        <b>دانش‌آموز نمونه</b>
                         <small>دانش‌آموز</small>
                       </div>
                     </div>
@@ -527,7 +529,7 @@ export function Landing() {
                             <span className="sp-w-sstat-ico"><ClockCircleIcon /></span>
                             <span>
                               <b>{fa(Math.floor(totalMinutes / 60))} س {fa(totalMinutes % 60)} د</b>
-                              <small>مطالعهٔ امروز</small>
+                              <small>مطالعهٔ روز نمونه</small>
                             </span>
                           </div>
                           <div className="sp-w-sstat">
@@ -552,11 +554,11 @@ export function Landing() {
                             <div className="sp-w-cover-info">
                               <span>
                                 <CalendarDateIcon />
-                                ۲۲ آذر تا ۲۸ آذر
+                                ۲۲ تا ۲۶ آذر
                               </span>
-                              <h3>برنامهٔ هفتهٔ جاری — دوازدهم تجربی</h3>
+                              <h3>نمونه برنامهٔ هفتگی — دوازدهم تجربی</h3>
                               <span>
-                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت امروز انجام شده
+                                {fa(doneCount)} از {fa(sampleSteps.length)} فعالیت روز نمونه انجام شده
                               </span>
                             </div>
                             <span className="sp-w-cover-btn" aria-hidden="true">
@@ -568,7 +570,7 @@ export function Landing() {
 
                           <div className="sp-w-trackbody">
                             <div className="sp-w-trackover">
-                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های امروز" />
+                              <CompletionRing done={doneCount} count={sampleSteps.length} label="پیشرفت فعالیت‌های روز نمونه" />
                               <div className="sp-w-tracktotals">
                                 <b>{fa(doneCount)} از {fa(sampleSteps.length)} فعالیت انجام شده</b>
                                 <div>
@@ -659,7 +661,7 @@ export function Landing() {
                             <h3>نمای هفتگی برنامه</h3>
                             <span>برای دیدن هر روز روی همان ردیف کلیک کن</span>
                           </div>
-                          <CompletionRing done={doneCount} count={13} label="پیشرفت کل برنامه" cover />
+                          <CompletionRing done={doneCount} count={samplePlanTotal} label="پیشرفت کل برنامه" cover />
                         </div>
                         <div className="sp-w-weekwrap">
                           <div className="sp-w-weeks" role="group" aria-label="هفتهٔ برنامه">
@@ -681,7 +683,7 @@ export function Landing() {
                                 key={d.day + d.month}
                                 type="button"
                                 className="sp-w-dayrow"
-                                aria-current={d.today ? "date" : undefined}
+                                data-sample-day={d.sampleDay ? "true" : undefined}
                                 aria-pressed={pickedDay === i}
                                 onClick={() => setPickedDay(i)}
                               >
@@ -692,15 +694,15 @@ export function Landing() {
                                 <span className="sp-w-topics">
                                   <strong>
                                     {d.name}
-                                    {d.today && <em>امروز</em>}
+                                    {d.sampleDay && <em>روز نمونه</em>}
                                   </strong>
                                   <small>
                                     {fa(d.minutes)} دقیقه · {d.summary}
                                   </small>
                                 </span>
                                 <span className="sp-w-dayprog">
-                                  <small>{fa(d.done)}/{fa(d.total)}</small>
-                                  <i><i style={{ width: `${Math.round((d.done / d.total) * 100)}%` }} /></i>
+                                  <small>{fa(d.sampleDay ? doneCount : d.done)}/{fa(d.total)}</small>
+                                  <i><i style={{ width: `${Math.round(((d.sampleDay ? doneCount : d.done) / d.total) * 100)}%` }} /></i>
                                 </span>
                               </button>
                             ))}
@@ -934,8 +936,7 @@ export function Landing() {
               </span>
               <h2 className="sp-bento-title">همه ابزارایی که واسه موفقیت تو کنکور نیاز داری،<br className="sp-bento-br" /> در اختیار تو</h2>
               <p>
-                هر بخش دقیقاً از همان ساختار پنل واقعی دانش‌آموز می‌آید — بدون
-                ابزارک‌های نمایشی و بی‌ربط.
+                این پیش‌نمایش‌ها ساختار امکانات پنل دانش‌آموز را با داده‌های نمونه نشان می‌دهند.
               </p>
             </div>
 
@@ -958,8 +959,8 @@ export function Landing() {
                       <div
                         key={d.day}
                         className="sp-w-dayrow"
-                        aria-current={d.today ? "date" : undefined}
-                        aria-pressed={d.today}
+                        data-sample-day={d.sampleDay ? "true" : undefined}
+                        data-demo-selected={d.sampleDay ? "true" : undefined}
                         style={{ cursor: "default" }}
                       >
                         <span className="sp-w-date">
@@ -967,7 +968,7 @@ export function Landing() {
                           <small>{d.month}</small>
                         </span>
                         <span className="sp-w-topics">
-                          <strong>{d.name}{d.today && <em>امروز</em>}</strong>
+                          <strong>{d.name}{d.sampleDay && <em>روز نمونه</em>}</strong>
                           <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
                         </span>
                         <span className="sp-w-dayprog">
@@ -986,7 +987,7 @@ export function Landing() {
                     <GraphUpIcon />
                     تحلیل آزمون
                   </span>
-                  <h3>آمار واقعی کارنامه و مبحث‌های ضعیف</h3>
+                  <h3>نمای کارنامه و مبحث‌های نیازمند تمرین</h3>
                   <p>
                     کارت‌های آزمون و نمودار درصدها همان نمای صفحهٔ آزمون در پنل
                     تو هستند.
@@ -1091,7 +1092,7 @@ export function Landing() {
                     <ChartSquareIcon />
                     نقشهٔ استمرار
                   </span>
-                  <h3>گزارش ۶۰ روزهٔ واقعی مطالعه</h3>
+                  <h3>نمونه گزارش ۶۰ روزهٔ مطالعه</h3>
                   <p>
                     درست مثل صفحهٔ پیشرفت داشبورد، شدت رنگ هر خانه زمان مطالعهٔ
                     همان روز را نشان می‌دهد.
@@ -1133,12 +1134,12 @@ export function Landing() {
             <div className="sp-sec-head is-center" data-reveal="">
               <span className="sp-eyebrow sp-eyebrow-dark">
                 <DocumentTextIcon />
-                پنل واقعی دانش‌آموز
+                پیش‌نمایش پنل دانش‌آموز
               </span>
-              <h2 className="sp-dark-title">هر سه نمای اصلی پنل، دقیقاً همان‌طور که هست</h2>
+              <h2 className="sp-dark-title">هر سه نمای اصلی پنل دانش‌آموز</h2>
               <p>
                 برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه — با همان زبان
-                طراحی و ساختار پنل واقعی سمپا مشاوره.
+                طراحی و ساختار پنل سمپا مشاوره؛ تمام اعداد و تاریخ‌ها در این بخش نمونه هستند.
               </p>
             </div>
 
@@ -1190,7 +1191,7 @@ export function Landing() {
                         <DownloadIcon />
                         دریافت برنامه
                       </span>
-                      <CompletionRing done={2} count={13} label="پیشرفت کل" cover />
+                      <CompletionRing done={weekData[0][0].done} count={samplePlanTotal} label="پیشرفت کل" cover />
                     </div>
                     <div className="sp-w-weekwrap">
                       <div className="sp-w-weeks">
@@ -1211,8 +1212,8 @@ export function Landing() {
                           <div
                             key={d.day + d.month}
                             className="sp-w-dayrow"
-                            aria-current={d.today ? "date" : undefined}
-                            aria-pressed={d.today}
+                            data-sample-day={d.sampleDay ? "true" : undefined}
+                            data-demo-selected={d.sampleDay ? "true" : undefined}
                             style={{ cursor: "default" }}
                           >
                             <span className="sp-w-date">
@@ -1220,7 +1221,7 @@ export function Landing() {
                               <small>{d.month}</small>
                             </span>
                             <span className="sp-w-topics">
-                              <strong>{d.name}{d.today && <em>امروز</em>}</strong>
+                              <strong>{d.name}{d.sampleDay && <em>روز نمونه</em>}</strong>
                               <small>{fa(d.minutes)} دقیقه · {d.summary}</small>
                             </span>
                             <span className="sp-w-dayprog">
