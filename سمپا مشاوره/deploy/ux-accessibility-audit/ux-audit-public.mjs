@@ -27,11 +27,7 @@ export async function installLocalRoutes(context,{role='public',data}={}){
   return bytes?route.fulfill({status:200,contentType:types[extname(p)]||'application/octet-stream',body:bytes}):route.fulfill({status:404,body:'Not found'});
  });
 }
-const sizes=els.map(e=>({e,size:parseFloat(getComputedStyle(e).fontSize)}));
-  for(const {e,size} of sizes){e.setAttribute('data-audit-previous-style',e.getAttribute('style')||'');e.style.setProperty('font-size',(size*2)+'px','important')}
- });const after=await page.evaluate(domMetrics);await page.evaluate(()=>{for(const e of document.querySelectorAll('[data-audit-previous-style]')){e.setAttribute('style',e.getAttribute('data-audit-previous-style'));e.removeAttribute('data-audit-previous-style')}});
- return {before:{scrollWidth:before.scrollWidth,clippings:before.clippings},after:{scrollWidth:after.scrollWidth,clippings:after.clippings},method:'temporary computed 2x font size stress, not actual browser zoom'};
-}
+
 const sizes=[320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560];
 const routes=['/','/#/signup','/#/login','/#/reset','/plans.html','/consulting.html','/terms.html','/privacy.html','/guides.html','/exam-analysis.html','/study-plan.html','/daily-study.html'];
 const b=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});

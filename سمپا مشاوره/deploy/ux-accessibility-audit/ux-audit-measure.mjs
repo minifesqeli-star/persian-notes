@@ -3,11 +3,11 @@ import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const results=[],root=resolve(process.env.AUDIT_OUT||"build/ux-accessibility");
-const seen=new Set();let candidateCount=0;
+const seen=new Set(),behaviorSeen=new Set();let candidateCount=0,targetCount=0;
 await mkdir(root,{recursive:true});
 export function domMetrics(){
  const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility==='visible'&&c.display!=='none'&&!e.closest('[inert],[hidden],[aria-hidden="true"]')};
- const selector=e=>{if(e.id)return '#'+CSS.escape(e.id);const parts=[];while(e&&e!==document.body&&parts.length<10){let s=e.tagName.toLowerCase();if(e.classList.length)s+='.'+[...e.classList].slice(0,3).map(CSS.escape).join('.');if(e.parentElement){const sib=[...e.parentElement.children].filter(x=>x.tagName===e.tagName);if(sib.length>1)s+=':nth-of-type('+(sib.indexOf(e)+1)+')'}parts.unshift(s);e=e.parentElement}return 'body > '+parts.join(' > ')};
+ const selector=e=>{if(e.id)return '#'+CSS.escape(e.id);const parts=[];while(e&&e!==document.body&&parts.length<30){let s=e.tagName.toLowerCase();if(e.classList.length)s+='.'+[...e.classList].slice(0,3).map(CSS.escape).join('.');if(e.parentElement){const sib=[...e.parentElement.children].filter(x=>x.tagName===e.tagName);if(sib.length>1)s+=':nth-of-type('+(sib.indexOf(e)+1)+')'}parts.unshift(s);e=e.parentElement}return 'body > '+parts.join(' > ')};
  const rgb=s=>{const m=s.match(/^rgba?\(\s*([0-9.]+)[, ]+\s*([0-9.]+)[, ]+\s*([0-9.]+)(?:\s*[,/]\s*([0-9.]+))?\s*\)$/);return m?m.slice(1,4).map(Number).concat(m[4]===undefined?1:Number(m[4])):null};
  const composite=(top,bottom)=>{const a=top[3]+bottom[3]*(1-top[3]);return a?[0,1,2].map(i=>(top[i]*top[3]+bottom[i]*bottom[3]*(1-top[3]))/a).concat(a):[0,0,0,0]};
  const lum=c=>[0.2126,0.7152,0.0722].reduce((v,w,i)=>{let p=c[i]/255;return v+w*(p<=0.04045?p/12.92:Math.pow((p+0.055)/1.055,2.4))},0);
@@ -48,7 +48,11 @@ export async function motion(page){return page.evaluate(()=>[...document.getAnim
 export async function measureTextResize(page){
  const before=await page.evaluate(domMetrics); await page.evaluate(()=>{
   const els=[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().width>0&&([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||e.matches('input,button,textarea,select')));
-  
+  const sizes=els.map(e=>({e,size:parseFloat(getComputedStyle(e).fontSize)}));
+  for(const {e,size} of sizes){e.setAttribute('data-audit-previous-style',e.getAttribute('style')||'');e.style.setProperty('font-size',(size*2)+'px','important')}
+ });const after=await page.evaluate(domMetrics);await page.evaluate(()=>{for(const e of document.querySelectorAll('[data-audit-previous-style]')){e.setAttribute('style',e.getAttribute('data-audit-previous-style'));e.removeAttribute('data-audit-previous-style')}});
+ return {before:{scrollWidth:before.scrollWidth,clippings:before.clippings},after:{scrollWidth:after.scrollWidth,clippings:after.clippings},method:'temporary computed 2x font size stress, not actual browser zoom'};
+}
 async function axeScan(page){
  try{
   if(!await page.evaluate(()=>!!window.axe)){const script=await readFile(require.resolve("axe-core/axe.min.js"),"utf8");await page.addScriptTag({content:script});}
@@ -61,12 +65,12 @@ const lum=x=>rgb(x).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
 async function preview(page,candidate,theme,contextLabel){
  const key=JSON.stringify([contextLabel.split(":")[0],candidate.tag,candidate.selector.split(" > ").slice(-2).join(">"),candidate.fg,candidate.bg,theme]);
- if(seen.has(key)||candidateCount>=14)return null;
+ if(seen.has(key)||candidateCount>=10)return null;
  const el=page.locator(candidate.selector);
  if(await el.count()!==1||!await el.isVisible())return null;
  if(candidate.rect.width<5||candidate.rect.height<5||candidate.text.length<2)return null;
  // No global overrides. Use existing palette shades and check exact rendered foreground/background.
- const colors=theme==="dark"?[{hex:"#FFF8FF",rgb:[255,248,255]},{hex:"#DDFA77",rgb:[221,250,119]},{hex:"#281137",rgb:[40,17,55]}]:[{hex:"#281137",rgb:[40,17,55]},{hex:"#8E2C72",rgb:[142,44,114]},{hex:"#FFF8FF",rgb:[255,248,255]}];
+ const colors=theme==="dark"?[{hex:"#FFF8FF",rgb:[255,248,255]},{hex:"#DDFA77",rgb:[221,250,119]},{hex:"#33203f",rgb:[51,32,63]}]:[{hex:"#33203f",rgb:[51,32,63]},{hex:"#8E2C72",rgb:[142,44,114]},{hex:"#FFF8FF",rgb:[255,248,255]}];
  const chosen=colors.find(c=>contrast(c.rgb,candidate.bg)>=candidate.threshold);
  if(!chosen)return null;
  const state=await el.evaluate(e=>({style:e.getAttribute('style'),x:scrollX,y:scrollY}));
@@ -87,6 +91,29 @@ async function preview(page,candidate,theme,contextLabel){
   await el.evaluate((e,s)=>{if(s.style===null)e.removeAttribute('style');else e.setAttribute('style',s.style);},state);await page.evaluate(s=>scrollTo(s.x,s.y),state);
  }
 }
+
+async function previewTarget(page,target,theme,contextLabel){
+ if(targetCount>=6||!target.spacingConflict||target.inlineLink||!['BUTTON'].includes(target.tag))return null;
+ const key="target:"+JSON.stringify([target.selector.split(" > ").slice(-2).join(">"),theme]);if(seen.has(key))return null;
+ const el=page.locator(target.selector);if(await el.count()!==1||!await el.isVisible())return null;
+ if(target.rect.width<4||target.rect.height<4)return null;
+ const state=await el.evaluate(e=>({style:e.getAttribute('style'),x:scrollX,y:scrollY,sw:document.documentElement.scrollWidth}));
+ const id="target-"+process.env.AUDIT_ROLE+"-"+String(++targetCount).padStart(2,'0');
+ try{
+  await el.scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>({x:scrollX,y:scrollY}));
+  const before=await el.boundingBox();if(!before)return null;
+  await page.screenshot({path:resolve(root,id+"-before.png"),animations:"disabled"});
+  await el.evaluate(e=>{e.style.setProperty("min-inline-size","24px","important");e.style.setProperty("min-block-size","24px","important");});
+  const after=await el.boundingBox(),afterScroll=await page.evaluate(()=>({x:scrollX,y:scrollY,sw:document.documentElement.scrollWidth}));
+  if(!after||after.width<24||after.height<24||afterScroll.sw>state.sw+1||Math.abs(afterScroll.y-scroll.y)>1||Math.abs(afterScroll.x-scroll.x)>1)return null;
+  await page.screenshot({path:resolve(root,id+"-after.png"),animations:"disabled"});
+  seen.add(key);
+  return {id,kind:"target-size candidate",context:contextLabel,selector:target.selector,text:target.label,viewport:page.viewportSize(),theme,scroll,beforeImage:id+"-before.png",afterImage:id+"-after.png",before:{rect:before,spacingConflict:true},after:{rect:after,scrollWidth:afterScroll.sw},source:"isolated min-inline-size:24px;min-block-size:24px override only; actual candidate DOM restored"};
+ }finally{
+  await el.evaluate((e,s)=>{if(s.style===null)e.removeAttribute('style');else e.setAttribute('style',s.style);},state);await page.evaluate(s=>scrollTo(s.x,s.y),state);
+ }
+}
+
 export async function auditCapture(page,opts={}){
  const filename=String(opts.path||"state").split("/").at(-1).replace(/\.png$/,"");
  if(filename.endsWith("-viewport")||filename.includes("failure"))return;
@@ -100,6 +127,18 @@ export async function auditCapture(page,opts={}){
    row.candidates=[];for(const item of row.contrasts.filter(x=>x.ratio<x.threshold-.08).slice(0,12)){
     const p=await preview(page,item,theme,contextLabel).catch(()=>null);if(p){row.candidates.push(p);if(row.candidates.length>=3)break;}
    }
+  }
+  if([390,1366].includes(m.width)&&m.smallTargets.length){
+   row.targetCandidates=[];for(const t of m.smallTargets.filter(x=>x.spacingConflict&&!x.inlineLink)){
+    const p=await previewTarget(page,t,theme,contextLabel).catch(()=>null);if(p){row.targetCandidates.push(p);if(row.targetCandidates.length>=2)break;}
+   }
+  }
+  const behaviorKey=(process.env.AUDIT_ROLE||"public")+":"+m.width+":"+theme;
+  if(process.env.AUDIT_ROLE!=="public"&&[320,390,1366].includes(m.width)&&!behaviorSeen.has(behaviorKey)){
+   behaviorSeen.add(behaviorKey);
+   const restore=await page.evaluate(()=>{window.__uxAuditPrevFocus=document.activeElement;return{x:scrollX,y:scrollY}});
+   try{row.keyboard=await keyboard(page,18);row.motionReduce=await motion(page);await page.emulateMedia({reducedMotion:'no-preference'});row.motionStandard=await motion(page);await page.emulateMedia({reducedMotion:'reduce'});row.textResize=await measureTextResize(page);}
+   finally{await page.evaluate(s=>{const e=window.__uxAuditPrevFocus;delete window.__uxAuditPrevFocus;if(e?.isConnected&&e!==document.body)e.focus({preventScroll:true});scrollTo(s.x,s.y)},restore)}
   }
   results.push(row);
  }catch(e){results.push({context:contextLabel,error:String(e)});}
