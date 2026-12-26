@@ -81,7 +81,7 @@ try{
         await finance.getByRole("button",{name:/استعلام از بانک/}).waitFor();
         assert.equal(await finance.locator(".payPending .pendingSummary").count(),1);
       }else{
-        assert.match(await finance.locator(".remainingDays").innerText(),scenario==="renewal"?/۵ روز/:/۱۴ روز/);
+        assert.match(await finance.locator(".remainingDays").innerText(),scenario==="renewal"?/۵\s+روز/:/۱۴\s+روز/);
         assert.equal(await finance.locator(".payOffers button").count(),0);
         assert.equal(await finance.locator(".renewalNotice").count(),scenario==="renewal"?1:0);
         if(scenario==="renewal"){
