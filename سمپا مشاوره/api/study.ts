@@ -2,11 +2,13 @@ import { diff } from "../revisions";
 import type { Plan } from "../plan";
 import { signal } from "./live";
 import { feature } from "./billing";
+import {localEventPlan} from "./localEventPlan";
 import { Router } from "express";
 import { z } from "zod";
 import { db, access, oid, Req, handle, ApiError, line, text } from "./db";
 import { publishable, schema, scheduleError, tasksFor } from "../plan";
 export const study = Router();
+study.post("/:sid/local-event-plan",localEventPlan);
 export async function indexes() {
   await db("drafts").createIndex({ due: 1 }, { sparse: true });
   for (const table of ["versions", "events", "reports", "drafts"])
