@@ -3,16 +3,16 @@ import { Plan,serial,sessions,times,today } from "./plan";
 import { subjectKey, StudyRequest } from "./studyPolicy";
 type HistoryVersion={_id:string;at:Date|string;plan:Plan;inherited?:Record<string,string>};
 type HistoryReport={version:string;key:string;at:Date|string;recorded?:Date|string;subject:string;topic:string;done:boolean;minutes:number;tests:number;correct?:number|null;wrong?:number|null};
-const ms=(s:Date|string)=>s instanceof Date?s.getTime():Date.parse(s);
-const norm=(s:string|undefined)=>(s??"").trim().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ").replace(/\u200c/g," ");
+const ms=(s:Date|string)=>s instanceof Date?s.getTime():typeof s==="string"?Date.parse(s):NaN;
+const norm=(s:string|undefined)=>(typeof s==="string"?s:"").trim().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ").replace(/\u200c/g," ");
 const midnight=(day:number)=>{const g=jalali.d2g(day);return Date.UTC(g.gy,g.gm-1,g.gd)-210*60000;};
 type Task=ReturnType<typeof sessions>[number];
 type Candidate={date:number;version:HistoryVersion;task:Task};
 function signature(t:Task,date:number) {
- return JSON.stringify([date,subjectKey(t.subject),norm(t.topic),norm(t.source),t.duration,t.categoryId,t.tests,norm(t.testsRange),norm(t.exercise),t.scopeSource??null]);
+ return JSON.stringify([date,subjectKey(t.subject),norm(t.topic),norm(t.source),t.duration,t.categoryId,t.tests,norm(t.testsRange),norm(t.exercise),norm(t.grade),norm(t.chapter),norm(t.pages),t.scopeSource??null]);
 }
 function validReport(r:HistoryReport,t:Task,date:number,now:number) {
- return subjectKey(r.subject)===subjectKey(t.subject)&&norm(r.topic)===norm(t.topic)&&typeof r.done==="boolean"&&
+ return typeof r.subject==="string"&&typeof r.topic==="string"&&subjectKey(r.subject)===subjectKey(t.subject)&&norm(r.topic)===norm(t.topic)&&typeof r.done==="boolean"&&
   Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=1440&&Number.isInteger(r.tests)&&r.tests>=0&&r.tests<=9999&&
   (r.correct==null||Number.isInteger(r.correct)&&r.correct>=0)&&(r.wrong==null||Number.isInteger(r.wrong)&&r.wrong>=0)&&
   (r.correct??0)+(r.wrong??0)<=r.tests&&Number.isFinite(ms(r.at))&&ms(r.at)>=midnight(date)&&ms(r.at)<=now&&
@@ -58,12 +58,13 @@ export function planningHistory(requests:StudyRequest[],versions:HistoryVersion[
    return {...c,status:r.done?"completed" as const:"unfinished" as const,minutes:r.minutes,tests:r.tests,remainingMinutes:Math.max(0,t.duration-r.minutes),remainingTests:Math.max(0,t.tests-r.tests)};
  });
  return requests.map(r=>{
-   const found=observations.filter(o=>subjectKey(o.task.subject)===subjectKey(r.subject)&&norm(o.task.topic)===norm(r.topic)&&norm(o.task.source)===norm(r.source)&&
-     (!r.scopeSource||JSON.stringify(o.task.scopeSource)===JSON.stringify(r.scopeSource))).sort((a,b)=>b.date-a.date);
+   const found=observations.filter(o=>subjectKey(o.task.subject)===subjectKey(r.subject)&&norm(o.task.topic)===norm(r.topic)&&!!norm(r.source)&&norm(o.task.source)===norm(r.source)&&
+     JSON.stringify(o.task.scopeSource??null)===JSON.stringify(r.scopeSource??null)).sort((a,b)=>b.date-a.date);
    const recent=found[0];
    const base={subject:r.subject,topic:r.topic,matched:found.length};
+   if(!norm(r.source))return {...base,status:"unknown",reason:"منبع مشخص نیست؛ برای اولویت‌بندی خودکار استفاده نشده."} as HistoryHint;
    if(!recent)return {...base,status:"no-match",reason:"سابقه همسان و قابل تطبیق یافت نشد."} as HistoryHint;
-   if(recent.status==="unknown"||found.some(o=>o.date===recent.date&&o.status!==recent.status))return {...base,status:"unknown",date:recent.date,reason:"گزارش معتبر یا هویت تاریخی یکتا در دسترس نیست؛ نتیجه‌گیری نشده است."} as HistoryHint;
+   if(recent.status==="unknown"||found.some(o=>o!==recent&&o.date===recent.date&&(o.status!==recent.status||signature(o.task,o.date)!==signature(recent.task,recent.date)||("minutes" in o&&"minutes" in recent&&(o.minutes!==recent.minutes||o.tests!==recent.tests)))))return {...base,status:"unknown",date:recent.date,reason:"گزارش معتبر یا هویت تاریخی یکتا در دسترس نیست؛ نتیجه‌گیری نشده است."} as HistoryHint;
    return {...base,status:recent.status,priorMinutes:recent.minutes,priorTests:recent.tests,remainingMinutes:recent.remainingMinutes,remainingTests:recent.remainingTests,date:recent.date,reason:recent.status==="unfinished"?"گزارش صریح کار ناتمام در همین مبحث؛ اولویت بررسی بیشتر، نه تغییر خودکار حجم.":"گزارش پایان فعالیت؛ نشانه تسلط قطعی نیست."} as HistoryHint;
  });
 }
