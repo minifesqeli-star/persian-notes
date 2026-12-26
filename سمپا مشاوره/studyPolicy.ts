@@ -2,6 +2,9 @@ import { Plan, Cell, count, limit, sessions, serial, today, times, conflicts, sc
 import { loadDay } from "./scheduling";
 import { validCoachRate, validScope, validEventScope, scopeLabel, bookMemberships, type CoachRate, type SourceScope, type EventScope } from "./studyKnowledge";
 
+const eventIdentity=(e:EventScope)=>{try{return JSON.stringify([e.provider,e.kind,serial(parseDate(e.date)),e.source,e.version]);}catch{return "";}};
+const eventEndClock=(end?:string)=>end?Number(end.slice(0,2))*60+Number(end.slice(-2)):0;
+function ownEventEnd(p:Plan,d:number,e:EventScope){const slots=times(p,d);return Math.max(eventEndClock(e.end),0,...sessions(p).filter(t=>t.day===d&&t.categoryId==="exam_time"&&t.eventScope&&eventIdentity(t.eventScope)===eventIdentity(e)).map(t=>slots[t.part].end));}
 export type StudyLevel = "weak" | "medium" | "strong";
 export const targets = { weak: [40,75], medium: [75,120], strong: [120,200] } as const;
 export const rates = {
@@ -122,8 +125,9 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
         const examEnd=Math.max(0,...entries.filter(c=>c.categoryId==="exam_time").map(c=>slots[c.part].end),...after.busy.filter(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||"")).map(b=>Number(b.end.slice(0,2))*60+Number(b.end.slice(-2))));
         let confirmedEnd=examEnd;
         if(t.eventScope&&serial(parseDate(t.eventScope.date))===serial(after.startDate)+d){
-          if(t.eventScope.end)confirmedEnd=Math.max(confirmedEnd,Number(t.eventScope.end.slice(0,2))*60+Number(t.eventScope.end.slice(-2)));
-          if(!confirmedEnd)return "زمان پایان آزمون مشخص نیست؛ تحلیل را به روز بعد موکول کن.";
+          const ownEnd=ownEventEnd(after,d,t.eventScope);
+          if(!ownEnd)return "زمان پایان همین آزمون مشخص نیست؛ تحلیل را به روز بعد موکول کن.";
+          confirmedEnd=Math.max(confirmedEnd,ownEnd);
         }
         if(slots[t.part].start<confirmedEnd)return "تحلیل آزمون باید پس از پایان آزمون باشد.";
       }
@@ -169,14 +173,15 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
   const {first,end}=scope.kind==="week"?weekRange(p,scope.day):{first:scope.day,end:scope.day+1};
   if(scope.kind==="part"&&(!Number.isInteger(scope.part)||scope.part!<0||scope.part!>=limit(p,scope.day)||p.cells[scope.day+"_"+scope.part]))throw Error("پارت آزاد و معتبر انتخاب کن.");
   if(first<0||scope.day<0||scope.day>=p.weeksCount*7||end>p.weeksCount*7||!Number.isInteger(scope.day))throw Error("روز معتبر انتخاب کن.");
-  const confirmedEvents=requests.flatMap(r=>r.eventScope?[{day:serial(parseDate(r.eventScope.date))-serial(p.startDate),end:r.eventScope.end}]:[]);
+  const confirmedEvents=requests.flatMap(r=>r.eventScope?[{day:serial(parseDate(r.eventScope.date))-serial(p.startDate),scope:r.eventScope}]:[]);
   for(let d=first;d<end;d++){
     const events=confirmedEvents.filter(e=>e.day===d);
     const registeredSlots=times(result.plan,d);
-    const eventEnd=Math.max(0,...events.filter(e=>!!e.end).map(e=>Number(e.end!.slice(0,2))*60+Number(e.end!.slice(-2))),...sessions(result.plan).filter(c=>c.day===d&&c.categoryId==="exam_time").map(c=>registeredSlots[c.part].end),...result.plan.busy.filter(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||"")).map(b=>Number(b.end.slice(0,2))*60+Number(b.end.slice(-2))));
+    const ownEnds=events.map(e=>ownEventEnd(result.plan,d,e.scope));
+    const eventEnd=Math.max(0,...ownEnds,...sessions(result.plan).filter(c=>c.day===d&&c.categoryId==="exam_time").map(c=>registeredSlots[c.part].end),...result.plan.busy.filter(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||"")).map(b=>Number(b.end.slice(0,2))*60+Number(b.end.slice(-2))));
     const cap=capacityFor(result.plan,d,capacity);
     const inherited=loadDay(p,d)>cap&&cap>0?"ظرفیت از قبل پر یا بیش از حد است؛ پارت‌های موجود حفظ شدند":"";
-    const reason=p.blocked.includes(d)?"روز بسته است":isPast(p,d,options.asOf??today())?"روز گذشته است":!cap?"ظرفیت روز تعیین نشده":!limit(p,d)?"پارت‌بندی تعیین نشده":events.length&&!eventEnd?"ساعت پایان آزمون تاییدشده مشخص نیست؛ برای این روز کار جدید حدس زده نشد":hasGoals(p,d)?"اهداف متنی روز زمان مشخص ندارند؛ ابتدا آنها را به پارت تبدیل کن": inherited;
+    const reason=p.blocked.includes(d)?"روز بسته است":isPast(p,d,options.asOf??today())?"روز گذشته است":!cap?"ظرفیت روز تعیین نشده":!limit(p,d)?"پارت‌بندی تعیین نشده":events.length&&ownEnds.some(e=>!e)?"ساعت پایان یکی از آزمون‌های تاییدشده مشخص نیست؛ برای این روز کار جدید حدس زده نشد":hasGoals(p,d)?"اهداف متنی روز زمان مشخص ندارند؛ ابتدا آنها را به پارت تبدیل کن": inherited;
     const capGoal=options.testCap??targets[level][1];
     const target=[Math.min(targets[level][0],capGoal),capGoal] as [number,number];
     if(reason){result.days.push({day:d,tests:dayTests(result.plan,d),target,capacity:cap,minutes:loadDay(result.plan,d),reason});continue;}
