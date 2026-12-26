@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {blank,cell,parseDate,sessions,times} from "../plan";
 import {knowledgeVersion,sources,validEventScope,EventScope} from "../studyKnowledge";
-import {studyDraft,StudyRequest,stripStalePolicyMetadata} from "../studyPolicy";
+import {studyDraft,StudyRequest,stripStalePolicyMetadata,policyError} from "../studyPolicy";
 const asOf=parseDate("1405/10/05");
 const setup=()=>{const p=blank();p.weeksCount=1;p.startDate=asOf;p.parts=p.parts.slice(0,8);p.days=Object.fromEntries(Array.from({length:7},(_,d)=>[d,{start:"07:00",limit:8,gap:10,capacity:360}]));return p;};
 const event=(date="1405/10/6",end?:string):EventScope=>({provider:"school",kind:"school",date,source:"برنامه تاییدشده مشاور",enrollmentConfirmed:true,topicScopeConfirmed:true,end,version:knowledgeVersion});
@@ -41,4 +41,14 @@ test("unknown own exam end cannot borrow unrelated registered slot or another ev
  const q=setup();q.cells["1_0"]=cell.parse({subject:"آزمون",categoryId:"exam_time",duration:180,eventScope:event(),locked:true});
  const linked=studyDraft(q,[analysis(event())],{kind:"day",day:1},"weak",0,{asOf});assert.equal(linked.added,1);
  assert.ok(times(linked.plan,1)[sessions(linked.plan).find(t=>t.categoryId==="exam_analysis")!.part].start>=times(linked.plan,1)[0].end);
+});test("persisted confirmed event constrains later ordinary local requests and direct revised draft",()=>{
+ const p=setup();p.cells["0_0"]=cell.parse({subject:"زیست",topic:"آمادگی قبلی",duration:60,categoryId:"textbook",eventScope:event("1405/10/6","10:00")});
+ const ordinary=studyDraft(p,[{subject:"فیزیک",topic:"مبحث دیگر",maxTests:30,studyMinutes:0}],{kind:"day",day:1},"strong",0,{asOf});assert.equal(ordinary.added,0);
+ const review=studyDraft(p,[{subject:"فیزیک",topic:"مرور",maxTests:0,studyMinutes:60}],{kind:"day",day:1},"strong",0,{asOf});
+ const t=sessions(review.plan).find(x=>x.day===1)!;assert.ok(times(review.plan,1)[t.part].start>=600);
+ const direct=structuredClone(p);direct.cells["1_0"]=cell.parse({subject:"فیزیک",topic:"مرور",duration:60,categoryId:"review_book"});
+ assert.match(policyError(p,direct,0,{asOf}),/بعد از پایان/);
+ p.cells["0_0"].eventScope=event();p.cells["1_0"]=cell.parse({subject:"آزمون دیگر",duration:60,categoryId:"exam_time"});
+ const unknown=studyDraft(p,[{subject:"فارسی",topic:"مرور",maxTests:0,studyMinutes:60}],{kind:"day",day:1},"weak",0,{asOf});assert.equal(unknown.added,0);
+ const reconfirm=studyDraft(p,[analysis(event("1405/10/6","10:00"))],{kind:"day",day:1},"weak",0,{asOf});assert.equal(reconfirm.added,1);
 });
