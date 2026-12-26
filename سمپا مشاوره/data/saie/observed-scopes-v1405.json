@@ -1,0 +1,4906 @@
+{
+  "schemaVersion": 1,
+  "version": "1405.0.1",
+  "academicYear": "1405-1406",
+  "retrievedAt": "2026-12-26",
+  "releaseStatus": "draft",
+  "rightsStatus": "pending-review",
+  "calVersion": "1405.0.2",
+  "curriculumVersion": "1405.0.1",
+  "observations": [
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "زیست‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-biology",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 51
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 38,
+          "end": 55
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 24,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 36,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "زیست‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-biology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 54
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 60
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 36,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "هندسه 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geometry",
+      "pageRanges": [
+        {
+          "start": 34,
+          "end": 49
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-math",
+      "pageRanges": [
+        {
+          "start": 38,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 24,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "هندسه 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geometry",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی و آمار 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-human-math",
+      "pageRanges": [
+        {
+          "start": 39,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "علوم و فنون ادبی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-literary-arts",
+      "pageRanges": [
+        {
+          "start": 38,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جامعه‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-sociology",
+      "pageRanges": [
+        {
+          "start": 36,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "عربی تخصصی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-arabic-human",
+      "pageRanges": [
+        {
+          "start": 31,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "تاریخ 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-history",
+      "pageRanges": [
+        {
+          "start": 50,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جغرافیای ایران و استان‌شناسی",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geography-iran",
+      "pageRanges": [
+        {
+          "start": 22,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "منطق",
+      "schoolGrade": 10,
+      "candidateBookId": "10-logic",
+      "pageRanges": [
+        {
+          "start": 32,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "اقتصاد",
+      "schoolGrade": 10,
+      "candidateBookId": "10-economics",
+      "pageRanges": [
+        {
+          "start": 44,
+          "end": 80
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی و آمار 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-human-math",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "علوم و فنون ادبی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-literary-arts",
+      "pageRanges": [
+        {
+          "start": 12,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جامعه‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-sociology",
+      "pageRanges": [
+        {
+          "start": 3,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "عربی تخصصی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-arabic-human",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "تاریخ 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-history",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جغرافیای ایران و استان‌شناسی",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geography-iran",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "منطق",
+      "schoolGrade": 10,
+      "candidateBookId": "10-logic",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-10-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "اقتصاد",
+      "schoolGrade": 10,
+      "candidateBookId": "10-economics",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 80
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "زیست‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-biology",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 71
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 28,
+          "end": 49
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 29,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-math",
+      "pageRanges": [
+        {
+          "start": 42,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 41,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "زیست‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-biology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 78
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-experimental",
+      "pdfPageNumber": 4,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "حسابان 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-calculus",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "هندسه 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geometry",
+      "pageRanges": [
+        {
+          "start": 24,
+          "end": 38
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "آمار و احتمال",
+      "schoolGrade": 11,
+      "candidateBookId": "11-statistics",
+      "pageRanges": [
+        {
+          "start": 21,
+          "end": 43
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-math",
+      "pageRanges": [
+        {
+          "start": 32,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 29,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "حسابان 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-calculus",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "هندسه 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geometry",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 38
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "آمار و احتمال",
+      "schoolGrade": 11,
+      "candidateBookId": "11-statistics",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-math",
+      "pdfPageNumber": 4,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی و آمار 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-human-math",
+      "pageRanges": [
+        {
+          "start": 16,
+          "end": 29
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "علوم و فنون ادبی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-literary-arts",
+      "pageRanges": [
+        {
+          "start": 36,
+          "end": 54
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جامعه‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-sociology",
+      "pageRanges": [
+        {
+          "start": 35,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "روان‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-psychology",
+      "pageRanges": [
+        {
+          "start": 52,
+          "end": 98
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "عربی تخصصی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-arabic-human",
+      "pageRanges": [
+        {
+          "start": 21,
+          "end": 39
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "تاریخ 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-history",
+      "pageRanges": [
+        {
+          "start": 44,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geography",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 73
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فلسفه 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-philosophy",
+      "pageRanges": [
+        {
+          "start": 28,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "ریاضی و آمار 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-human-math",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 33
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "علوم و فنون ادبی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-literary-arts",
+      "pageRanges": [
+        {
+          "start": 10,
+          "end": 56
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جامعه‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-sociology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 72
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "روان‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-psychology",
+      "pageRanges": [
+        {
+          "start": 8,
+          "end": 111
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "عربی تخصصی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-arabic-human",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "تاریخ 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-history",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 94
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geography",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-11-humanities",
+      "pdfPageNumber": 4,
+      "subjectLabel": "فلسفه 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-philosophy",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 49
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 5,
+      "subjectLabel": "زیست‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-biology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review",
+      "chapterOrdinals": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 5,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 5,
+      "subjectLabel": "شیمی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 5,
+      "subjectLabel": "ریاضی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 5,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 8,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "زیست‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-biology",
+      "pageRanges": [
+        {
+          "start": 63,
+          "end": 72
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "زیست‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-biology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 53,
+          "end": 64
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 38
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "شیمی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-chemistry",
+      "pageRanges": [
+        {
+          "start": 67,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 50
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "ریاضی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-math",
+      "pageRanges": [
+        {
+          "start": 77,
+          "end": 100
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "ریاضی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 10
+        },
+        {
+          "start": 25,
+          "end": 30
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-experimental",
+      "pdfPageNumber": 6,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 59,
+          "end": 75
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 5,
+      "subjectLabel": "حسابان 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-calculus",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 69
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 5,
+      "subjectLabel": "هندسه 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geometry",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 5,
+      "subjectLabel": "ریاضیات گسسته",
+      "schoolGrade": 12,
+      "candidateBookId": "12-discrete-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 42
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 5,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 69
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 5,
+      "subjectLabel": "شیمی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "حسابان 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-calculus",
+      "pageRanges": [
+        {
+          "start": 71,
+          "end": 83
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "حسابان 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-calculus",
+      "pageRanges": [
+        {
+          "start": 14,
+          "end": 36
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "هندسه 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geometry",
+      "pageRanges": [
+        {
+          "start": 47,
+          "end": 50
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "هندسه 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geometry",
+      "pageRanges": [
+        {
+          "start": 20,
+          "end": 30
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "ریاضیات گسسته",
+      "schoolGrade": 12,
+      "candidateBookId": "12-discrete-math",
+      "pageRanges": [
+        {
+          "start": 43,
+          "end": 48
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "آمار و احتمال",
+      "schoolGrade": 11,
+      "candidateBookId": "11-statistics",
+      "pageRanges": [
+        {
+          "start": 69,
+          "end": 95
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-math",
+      "pageRanges": [
+        {
+          "start": 61,
+          "end": 72
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 44
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "شیمی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-chemistry",
+      "pageRanges": [
+        {
+          "start": 67,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-math",
+      "pdfPageNumber": 6,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 50
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 5,
+      "subjectLabel": "ریاضی و آمار 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-human-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 60
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 5,
+      "subjectLabel": "علوم و فنون ادبی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-literary-arts",
+      "pageRanges": [
+        {
+          "start": 10,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 5,
+      "subjectLabel": "جامعه‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-sociology",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 6,
+      "subjectLabel": "عربی تخصصی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-arabic-human",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 36
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 6,
+      "subjectLabel": "تاریخ 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-history",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 91
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 6,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geography",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 6,
+      "subjectLabel": "فلسفه 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-philosophy",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 51
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "ریاضی و آمار 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-human-math",
+      "pageRanges": [
+        {
+          "start": 61,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "ریاضی و آمار 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-human-math",
+      "pageRanges": [
+        {
+          "start": 71,
+          "end": 109
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "علوم و فنون ادبی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-literary-arts",
+      "pageRanges": [
+        {
+          "start": 66,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "علوم و فنون ادبی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-literary-arts",
+      "pageRanges": [
+        {
+          "start": 35,
+          "end": 56
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "جامعه‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-sociology",
+      "pageRanges": [
+        {
+          "start": 54,
+          "end": 64
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "جامعه‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-sociology",
+      "pageRanges": [
+        {
+          "start": 27,
+          "end": 54
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 7,
+      "subjectLabel": "روان‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-psychology",
+      "pageRanges": [
+        {
+          "start": 134,
+          "end": 157
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "عربی تخصصی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-arabic-human",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 42
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "عربی تخصصی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-arabic-human",
+      "pageRanges": [
+        {
+          "start": 31,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "تاریخ 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-history",
+      "pageRanges": [
+        {
+          "start": 92,
+          "end": 98
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "تاریخ 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-history",
+      "pageRanges": [
+        {
+          "start": 30,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geography",
+      "pageRanges": [
+        {
+          "start": 59,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geography",
+      "pageRanges": [
+        {
+          "start": 19,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "فلسفه 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-philosophy",
+      "pageRanges": [
+        {
+          "start": 52,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "منطق",
+      "schoolGrade": 10,
+      "candidateBookId": "10-logic",
+      "pageRanges": [
+        {
+          "start": 62,
+          "end": 71
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "فلسفه 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-philosophy",
+      "pageRanges": [
+        {
+          "start": 58,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "maz",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "maz-strategic-12-humanities",
+      "pdfPageNumber": 8,
+      "subjectLabel": "اقتصاد",
+      "schoolGrade": 10,
+      "candidateBookId": "10-economics",
+      "pageRanges": [
+        {
+          "start": 81,
+          "end": 104
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "زیست‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-biology",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 54
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 52
+        },
+        {
+          "start": 53,
+          "end": 60
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 30,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 42,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "زیست‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-biology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 32
+        },
+        {
+          "start": 33,
+          "end": 54
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 22
+        },
+        {
+          "start": 23,
+          "end": 60
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 42,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "هندسه 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geometry",
+      "pageRanges": [
+        {
+          "start": 34,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-math",
+      "pageRanges": [
+        {
+          "start": 40,
+          "end": 60
+        },
+        {
+          "start": 61,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 30,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 77
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "هندسه 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geometry",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 52
+        },
+        {
+          "start": 53,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-human-math",
+      "pageRanges": [
+        {
+          "start": 39,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-literary-arts",
+      "pageRanges": [
+        {
+          "start": 38,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-sociology",
+      "pageRanges": [
+        {
+          "start": 36,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-arabic-human",
+      "pageRanges": [
+        {
+          "start": 31,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-history",
+      "pageRanges": [
+        {
+          "start": 42,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیای ایران و استان‌شناسی",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geography-iran",
+      "pageRanges": [
+        {
+          "start": 22,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "منطق",
+      "schoolGrade": 10,
+      "candidateBookId": "10-logic",
+      "pageRanges": [
+        {
+          "start": 34,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "اقتصاد",
+      "schoolGrade": 10,
+      "candidateBookId": "10-economics",
+      "pageRanges": [
+        {
+          "start": 43,
+          "end": 80
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-human-math",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-literary-arts",
+      "pageRanges": [
+        {
+          "start": 12,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-sociology",
+      "pageRanges": [
+        {
+          "start": 3,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-arabic-human",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-history",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیای ایران و استان‌شناسی",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geography-iran",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "منطق",
+      "schoolGrade": 10,
+      "candidateBookId": "10-logic",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-10-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "اقتصاد",
+      "schoolGrade": 10,
+      "candidateBookId": "10-economics",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 80
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "زیست‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-biology",
+      "pageRanges": [
+        {
+          "start": 45,
+          "end": 52
+        },
+        {
+          "start": 53,
+          "end": 78
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 28,
+          "end": 38
+        },
+        {
+          "start": 39,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 50
+        },
+        {
+          "start": 51,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "ریاضی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-math",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 46
+        },
+        {
+          "start": 65,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 41,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "زیست‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-biology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 52
+        },
+        {
+          "start": 53,
+          "end": 78
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 38
+        },
+        {
+          "start": 39,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 50
+        },
+        {
+          "start": 51,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "ریاضی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-math",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 46
+        },
+        {
+          "start": 47,
+          "end": 76
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-experimental",
+      "pdfPageNumber": 1,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "حسابان 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-calculus",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 62
+        },
+        {
+          "start": 63,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "هندسه 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geometry",
+      "pageRanges": [
+        {
+          "start": 25,
+          "end": 38
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "آمار و احتمال",
+      "schoolGrade": 11,
+      "candidateBookId": "11-statistics",
+      "pageRanges": [
+        {
+          "start": 30,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-math",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 44
+        },
+        {
+          "start": 45,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 50
+        },
+        {
+          "start": 51,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "حسابان 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-calculus",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 36
+        },
+        {
+          "start": 37,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "هندسه 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geometry",
+      "pageRanges": [
+        {
+          "start": 9,
+          "end": 38
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "آمار و احتمال",
+      "schoolGrade": 11,
+      "candidateBookId": "11-statistics",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 44
+        },
+        {
+          "start": 45,
+          "end": 66
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-math",
+      "pdfPageNumber": 1,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 50
+        },
+        {
+          "start": 51,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-human-math",
+      "pageRanges": [
+        {
+          "start": 22,
+          "end": 33
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-literary-arts",
+      "pageRanges": [
+        {
+          "start": 38,
+          "end": 56
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-sociology",
+      "pageRanges": [
+        {
+          "start": 35,
+          "end": 72
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "روان‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-psychology",
+      "pageRanges": [
+        {
+          "start": 52,
+          "end": 111
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-arabic-human",
+      "pageRanges": [
+        {
+          "start": 21,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-history",
+      "pageRanges": [
+        {
+          "start": 44,
+          "end": 94
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geography",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فلسفه 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-philosophy",
+      "pageRanges": [
+        {
+          "start": 34,
+          "end": 49
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-human-math",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 33
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-literary-arts",
+      "pageRanges": [
+        {
+          "start": 10,
+          "end": 56
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-sociology",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 72
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "روان‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-psychology",
+      "pageRanges": [
+        {
+          "start": 8,
+          "end": 111
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-arabic-human",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-history",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 94
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geography",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-11-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فلسفه 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-philosophy",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 49
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "زیست‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-biology",
+      "pageRanges": [],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review",
+      "chapterOrdinals": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 42,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "زیست‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-biology",
+      "pageRanges": [
+        {
+          "start": 63,
+          "end": 68
+        },
+        {
+          "start": 69,
+          "end": 72
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "زیست‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-biology",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 52
+        },
+        {
+          "start": 53,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "زیست‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-biology",
+      "pageRanges": [
+        {
+          "start": 25,
+          "end": 32
+        },
+        {
+          "start": 33,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 53,
+          "end": 61
+        },
+        {
+          "start": 62,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 22,
+          "end": 44
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-experimental",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "شیمی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-chemistry",
+      "pageRanges": [
+        {
+          "start": 67,
+          "end": 73
+        },
+        {
+          "start": 73,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 25,
+          "end": 50
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 24,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-math",
+      "pageRanges": [
+        {
+          "start": 77,
+          "end": 92
+        },
+        {
+          "start": 93,
+          "end": 100
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-math",
+      "pageRanges": [
+        {
+          "start": 25,
+          "end": 41
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 28,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-experimental",
+      "pdfPageNumber": 2,
+      "subjectLabel": "زمین‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geology",
+      "pageRanges": [
+        {
+          "start": 59,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "حسابان 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-calculus",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 44
+        },
+        {
+          "start": 45,
+          "end": 69
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "هندسه 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geometry",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضیات گسسته",
+      "schoolGrade": 12,
+      "candidateBookId": "12-discrete-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 42
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 28
+        },
+        {
+          "start": 30,
+          "end": 60
+        },
+        {
+          "start": 61,
+          "end": 69
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "حسابان 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-calculus",
+      "pageRanges": [
+        {
+          "start": 71,
+          "end": 83
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "حسابان 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-calculus",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 70
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-math",
+      "pageRanges": [
+        {
+          "start": 36,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "هندسه 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geometry",
+      "pageRanges": [
+        {
+          "start": 47,
+          "end": 50
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "هندسه 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geometry",
+      "pageRanges": [
+        {
+          "start": 20,
+          "end": 30
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "هندسه 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-geometry",
+      "pageRanges": [
+        {
+          "start": 29,
+          "end": 44
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضیات گسسته",
+      "schoolGrade": 12,
+      "candidateBookId": "12-discrete-math",
+      "pageRanges": [
+        {
+          "start": 43,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "آمار و احتمال",
+      "schoolGrade": 11,
+      "candidateBookId": "11-statistics",
+      "pageRanges": [
+        {
+          "start": 21,
+          "end": 47
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-physics-math",
+      "pageRanges": [
+        {
+          "start": 69,
+          "end": 76
+        },
+        {
+          "start": 77,
+          "end": 81
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-physics-math",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 61
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فیزیک 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-physics-math",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "شیمی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-chemistry",
+      "pageRanges": [
+        {
+          "start": 67,
+          "end": 79
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "شیمی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-chemistry",
+      "pageRanges": [
+        {
+          "start": 25,
+          "end": 50
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-math",
+      "pdfPageNumber": 2,
+      "subjectLabel": "شیمی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-chemistry",
+      "pageRanges": [
+        {
+          "start": 24,
+          "end": 46
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-human-math",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 60
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-literary-arts",
+      "pageRanges": [
+        {
+          "start": 12,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-sociology",
+      "pageRanges": [
+        {
+          "start": 2,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-arabic-human",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 36
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-history",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 91
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geography",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-10-25",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فلسفه 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-philosophy",
+      "pageRanges": [
+        {
+          "start": 1,
+          "end": 51
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "review"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-human-math",
+      "pageRanges": [
+        {
+          "start": 61,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-human-math",
+      "pageRanges": [
+        {
+          "start": 33,
+          "end": 55
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "ریاضی و آمار 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-human-math",
+      "pageRanges": [
+        {
+          "start": 21,
+          "end": 33
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-literary-arts",
+      "pageRanges": [
+        {
+          "start": 67,
+          "end": 82
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "علوم و فنون ادبی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-literary-arts",
+      "pageRanges": [
+        {
+          "start": 35,
+          "end": 56
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-sociology",
+      "pageRanges": [
+        {
+          "start": 54,
+          "end": 64
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-sociology",
+      "pageRanges": [
+        {
+          "start": 29,
+          "end": 53
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جامعه‌شناسی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-sociology",
+      "pageRanges": [
+        {
+          "start": 27,
+          "end": 54
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "روان‌شناسی",
+      "schoolGrade": 11,
+      "candidateBookId": "11-psychology",
+      "pageRanges": [
+        {
+          "start": 134,
+          "end": 157
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-arabic-human",
+      "pageRanges": [
+        {
+          "start": 37,
+          "end": 42
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "عربی تخصصی 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-arabic-human",
+      "pageRanges": [
+        {
+          "start": 31,
+          "end": 62
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 3",
+      "schoolGrade": 12,
+      "candidateBookId": "12-history",
+      "pageRanges": [
+        {
+          "start": 92,
+          "end": 98
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 1",
+      "schoolGrade": 10,
+      "candidateBookId": "10-history",
+      "pageRanges": [
+        {
+          "start": 29,
+          "end": 60
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "تاریخ 2",
+      "schoolGrade": 11,
+      "candidateBookId": "11-history",
+      "pageRanges": [
+        {
+          "start": 30,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 12,
+      "candidateBookId": "12-geography",
+      "pageRanges": [
+        {
+          "start": 59,
+          "end": 65
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "جغرافیا",
+      "schoolGrade": 11,
+      "candidateBookId": "11-geography",
+      "pageRanges": [
+        {
+          "start": 19,
+          "end": 52
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فلسفه 2",
+      "schoolGrade": 12,
+      "candidateBookId": "12-philosophy",
+      "pageRanges": [
+        {
+          "start": 52,
+          "end": 58
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "منطق",
+      "schoolGrade": 10,
+      "candidateBookId": "10-logic",
+      "pageRanges": [
+        {
+          "start": 53,
+          "end": 71
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "فلسفه 1",
+      "schoolGrade": 11,
+      "candidateBookId": "11-philosophy",
+      "pageRanges": [
+        {
+          "start": 58,
+          "end": 68
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    },
+    {
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "jalaliDate": "1405-11-09",
+      "documentId": "kanoon-strategic-12-humanities",
+      "pdfPageNumber": 2,
+      "subjectLabel": "اقتصاد",
+      "schoolGrade": 10,
+      "candidateBookId": "10-economics",
+      "pageRanges": [
+        {
+          "start": 81,
+          "end": 104
+        }
+      ],
+      "mappingStatus": "unverified-edition",
+      "evidenceStatus": "observed",
+      "scopeKind": "unknown"
+    }
+  ]
+}
