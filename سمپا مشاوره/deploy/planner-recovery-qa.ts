@@ -97,7 +97,7 @@ try{
    let saved:any;for(let i=0;i<60;i++){saved=await db("drafts").findOne(scope);if(saved?.plan&&Object.keys(saved.plan.cells).length>Object.keys(p.cells).length)break;await new Promise(r=>setTimeout(r,100));}
    assert.equal(Object.keys(saved.plan.cells).length,Object.keys(p.cells).length+generated);
    if(fresh){assert.ok(saved.plan.cells["2_1"]);assert.equal(saved.plan.days["2"].capacity,120);}
-   else{assert.deepEqual(saved.plan.cells["0_0"],p.cells["0_0"]);assert.deepEqual(saved.plan.startDate,p.startDate);assert.ok(Object.keys(saved.plan.cells).every(k=>k==="0_0"||(!p.blocked.includes(+k.split("_")[0])&&+k.split("_")[0]>=fromDay)));}
+   else{assert.deepEqual(saved.plan.cells["0_0"],p.cells["0_0"]);assert.equal(serial(saved.plan.startDate),serial(p.startDate));assert.ok(Object.keys(saved.plan.cells).every(k=>k==="0_0"||(!p.blocked.includes(+k.split("_")[0])&&+k.split("_")[0]>=fromDay)));}
    assert.equal(await db("versions").countDocuments(scope),0);assert.equal(posts.filter(x=>x.mode==="publish").length,0);assert.equal(modelCalls,0);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
    await shot("04-draft");results.push({name,kind,generated,draftOnly:true,modelCalls,errors,failed});
   }finally{await context.close();}
