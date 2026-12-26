@@ -12,7 +12,11 @@ import { buildExamReviewWorkspace, examModelContext, validateExamModelDraft } fr
 import type { Result } from "../academic";
 import {copilotRankInput,rankWithExternal} from "../plannerCopilot";
 import { PLANNING_AI_CONTEXT_VERSION, approvedLessonHistory, planningCapacity, enforcePlanningCapacity, validateExternalRevision, consultAiAvailability } from "../advisorPlanningContext";
+import {readSaieContext,reviewSaieExam,rankSaiePlan} from "./saieIntegration";
 export const advisor = Router();
+advisor.get("/:sid/saie-context",readSaieContext);
+advisor.post("/:sid/saie-exam-review",reviewSaieExam);
+advisor.post("/:sid/saie-plan-rank",rankSaiePlan);
 export async function advisorIndexes() {
   await db("usage").createIndex({ student: 1, day: 1 }, { unique: true });
 }

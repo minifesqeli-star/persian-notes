@@ -11,6 +11,9 @@ import { Form, api, fa } from "./ui";
 import type {ManualStudyTask} from "../localPlanSuggestion";
 import { draftContextMatches, planDraftContext } from "../planDraftContext";
 import { StarsIcon, ClockCircleIcon, CloseIcon, CheckCircleIcon, CalendarDateIcon, Book2Icon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
+import {SaieStrategy,type StrategyDraft} from "./SaieStrategy";
+import {buildStrategicPlan,validateStrategicBatch,strategicAdaptationFromHistory,type StrategicPlanningInput} from "../saie/strategicPlanning";
+import {presentationCandidates,validatePresentationRank} from "../saieRankPresentation";
 import "./planAssistant.css";
 export function Assistant({
   p,
@@ -36,13 +39,14 @@ export function Assistant({
   const missingRef=useRef<HTMLDetailsElement>(null),adjustRef=useRef<HTMLDetailsElement>(null),manualRef=useRef<HTMLDetailsElement>(null);
   const [items, set] = useState<Suggestion[]>([]),
     [chosen, pick] = useState<number[]>([]),
-    [source, setSource] = useState<"local" | "personal" | "ranked">("local"),
+    [source, setSource] = useState<"local" | "personal" | "ranked" | "saie">("local"),
+    [saieInput,setSaieInput]=useState<StrategicPlanningInput>(),[saieWarnings,setSaieWarnings]=useState<string[]>([]),[saieRankOrder,setSaieRankOrder]=useState<number[]>([]),[saieMode,setSaieMode]=useState<"local"|"ai-enhanced">("local"),[saieRankNotice,setSaieRankNotice]=useState(""),
     [strategy,setStrategy]=useState<"balanced"|"early">("balanced"),
     [priorityMode,setPriorityMode]=useState<"evidence"|"catchup"|"exam">("evidence"),
     [ranking,setRanking]=useState(false),[rankingError,setRankingError]=useState(""),
     [estimates,setEstimates]=useState<Record<number,{selected:boolean;minutes:string;tests:string}>>({}),
     [history,setHistory] = useState<Version[] | null>(),
-    [exams,setExams] = useState<Result[] | null>(),
+    [exams,setExams] = useState<Result[] | null>(),[examServiceLevel,setExamServiceLevel]=useState(0),
     [historyAttempt,retryHistory] = useState(0),
     [personalEvidence,setPersonalEvidence] = useState<PersonalEvidence[]>([]),
     [planningConsentRequired,setPlanningConsentRequired] = useState(false),
@@ -64,21 +68,24 @@ export function Assistant({
     return()=>{active=false;};
   },[idsKey,base,student,data.current,historyAttempt]);
   useEffect(()=>{
-    let active=true;setExams(undefined);
-    api("exams/"+student).then(v=>{if(active)setExams(Array.isArray(v.results)?v.results:[]);}).catch(()=>{if(active)setExams(null);});
+    let active=true;setExams(undefined);setExamServiceLevel(0);
+    api("exams/"+student).then(v=>{if(active){setExams(Array.isArray(v.results)?v.results:[]);setExamServiceLevel(Number(v.level)||0);}}).catch(()=>{if(active)setExams(null);});
     return()=>{active=false;};
   },[student,historyAttempt]);
   const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[],SCOPED_LIMIT);
+  const strategicEvidence=examServiceLevel>=2?evidence:buildPersonalContext(p,profile,history||[],data.reports,now,[],SCOPED_LIMIT);
+  const adaptation=strategicAdaptationFromHistory(p,history||[],data.reports,now);
   useEffect(()=>{setScope(old=>old.day<p.weeksCount*7?old:{...old,day:Math.max(0,p.weeksCount*7-1),part:0})},[p.weeksCount]);
-  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,weekly,strategy,priorityMode,scope,idsKey,history,exams,data.reports,serial(now)]);
-  const currentContext=useRef(context),requestRevision=useRef(0);
+  const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,weekly,strategy,priorityMode,scope,idsKey,history,exams,examServiceLevel,data.reports,serial(now)]);
+  const currentContext=useRef(context),requestRevision=useRef(0),lastSaie=useRef<{context:string;plan:Plan}>();
+  const [previousSaie,setPreviousSaie]=useState<Plan>();
   currentContext.current=context;
-  useEffect(()=>{setEstimates({})},[context]);
+  useEffect(()=>{setEstimates({});if(lastSaie.current?.context!==context){lastSaie.current=undefined;setPreviousSaie(undefined);}},[context]);
   useEffect(()=>{if(scope.kind==="part")setTaskCount(1)},[scope.kind]);
   const stale=(items.length>0||unplaced.length>0)&&!draftContextMatches(draftContext,context);
   function reset(){
     requestRevision.current++;
-    set([]);pick([]);setUnplaced([]);setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);setRankingError("");setRemaining(0);
+    set([]);pick([]);setUnplaced([]);setSaieInput(undefined);setSaieWarnings([]);setSaieRankOrder([]);setSaieMode("local");setSaieRankNotice("");setPersonalEvidence([]);setDraftContext(undefined);setLateNotice(false);setRankingError("");setRemaining(0);
   }
   useEffect(() => {
     let active = true;
@@ -104,7 +111,7 @@ export function Assistant({
   if (!stale && chosen.length)
     try {
       const selected = items.filter((_, i) => chosen.includes(i));
-      candidate = validateScopedPlanBatch(p,scope,prior.fromDay,selected,capacity,weekly);
+      candidate = source==="saie"&&saieInput?validateStrategicBatch(saieInput,selected):validateScopedPlanBatch(p,scope,prior.fromDay,selected,capacity,weekly);
     } catch (e) {
       error = (e as Error).message;
     }
@@ -113,6 +120,12 @@ export function Assistant({
   function adoptDraft(draft:ReturnType<typeof placeScopedTasks>,nextSource:"local"|"personal"|"ranked",candidates:PersonalEvidence[]=[]){
     reset();setSource(nextSource);
     setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setRemaining(draft.remaining);setPersonalEvidence(draft.indices.map(i=>candidates[i]).filter(Boolean));
+  }
+  function adoptSaie(draft:StrategyDraft,input:StrategicPlanningInput){
+    setPreviousSaie(lastSaie.current?.context===context?lastSaie.current.plan:undefined);lastSaie.current={context,plan:draft.plan};
+    reset();setSource("saie");setSaieInput(input);setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setRemaining(draft.remaining);
+    setSaieWarnings([draft.adaptation.reason,...draft.warnings].filter(Boolean));
+    setPersonalEvidence(draft.indices.map((index,i)=>{const t=input.topics[index],q=draft.priorities.find(x=>x.index===index),item=draft.items[i];const priorEvidence=evidence.candidates.find(x=>x.id===t.id);return {...priorEvidence,id:t.id,subject:t.subject,topic:t.topic,kind:priorEvidence?.kind||("coach" as const),task:{subject:t.subject,topic:t.taskTopic||t.topic,minutes:item.op==="add"?item.duration:0,tests:item.op==="add"?item.tests:0},reason:[...(q?.reasons.map(x=>x.detail)||[]),...(q?.notes||[])].join(" · "),source:t.source.ref,date:priorEvidence?.date||"",priority:q?.score||0};}));
   }
   function placeDraft(tasks:ManualStudyTask[],nextSource:"local"|"personal"|"ranked",candidates:PersonalEvidence[]=[]){
     adoptDraft(placeScopedTasks(p,scope,prior.fromDay,tasks,capacity,weekly,strategy),nextSource,candidates);
@@ -150,7 +163,16 @@ export function Assistant({
     const manual:PersonalEvidence[]=selectedEstimates.map(({x,i,e})=>({id:"estimated:"+i,subject:x.subject,topic:x.topic,kind:"coach",source:x.source||"بررسی مشاور",reason:x.reason+" حجم با تأیید مشاور تعیین شد.",date:"",priority:5,task:{subject:x.subject.slice(0,120),topic:x.topic.slice(0,300),minutes:+e.minutes,tests:+e.tests}}));
     makeDraft(includeKnown?[...manual,...known]:manual,"personal");
   }
-  const comparison=candidate?compareScopedPlan(p,candidate,capacity,weekly):undefined;
+  const rankContext=JSON.stringify([context,items]);const rankCurrent=useRef(rankContext);rankCurrent.current=rankContext;
+  useEffect(()=>{setSaieRankOrder([]);setSaieMode("local");setSaieRankNotice("");},[rankContext]);
+  const rankBatch=source==="saie"&&saieInput&&candidate&&!stale?presentationCandidates(saieInput,buildStrategicPlan(saieInput),items):undefined;
+  const order=saieRankOrder.length===items.length?saieRankOrder:items.map((_,i)=>i);
+  async function enhanceSaieOrder(){if(!rankBatch?.eligible||!externalAvailable||ranking)return;setRanking(true);setSaieRankNotice("");const requested=rankContext,revision=++requestRevision.current;
+    try{const reply=await api("advisor/"+student+"/saie-plan-rank",{candidates:rankBatch.candidates,requestExternal:true});if(revision!==requestRevision.current||requested!==rankCurrent.current)return;if(reply?.status!=="review-required"||!["local","ai-enhanced"].includes(reply?.mode))throw Error("پاسخ معتبر نیست.");const ordered=validatePresentationRank(rankBatch,reply.value,items.length);setSaieRankOrder(ordered);setSaieMode(reply.mode);if(reply.mode==="local")setSaieRankNotice("مدل بیرونی آماده نیست؛ ترتیب محلی حفظ شد.");else setSaieRankNotice("فقط ترتیب نمایش پیشنهادهای هم‌امتیاز تغییر کرده؛ برنامه و زمان‌ها دست‌نخورده‌اند.");}
+    catch{if(revision===requestRevision.current&&requested===rankCurrent.current)setSaieRankNotice("اولویت‌بندی بیرونی آماده نشد؛ پیشنهادهای محلی حفظ شده‌اند.");}finally{setRanking(false);}
+  }
+  useEffect(()=>{if(source==="saie"&&candidate&&!stale)lastSaie.current={context,plan:candidate};},[source,candidate,stale,context]);
+  const comparison=candidate?compareScopedPlan(p,candidate,source==="saie"&&saieInput?saieInput.dailyCapacityMinutes:capacity,weekly):undefined;
   return (
     <section className="planAssistant" aria-label="دستیار برنامه‌ساز">
       <div className="assistantInput" hidden={reviewing}>
@@ -159,6 +181,7 @@ export function Assistant({
           <div><h3>دستیار برنامهٔ شخصی</h3><span>پیشنهاد محلی · بدون ارسال داده به سرویس بیرونی</span></div>
         </div>
         <ScopeChooser p={p} scope={scope} fromDay={prior.fromDay} onChange={setScope}/>
+        <SaieStrategy p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} weekly={weekly} profile={profile} student={student} evidence={strategicEvidence} adaptation={adaptation} pending={pending} onGenerate={adoptSaie}/>
         <section className="assistantReady" aria-label="پیشنهاد آمادهٔ دستیار">
           <div className="assistantReadyHead"><span className="assistantReadyMark"><StarsIcon aria-hidden="true"/></span><div><h4>{pending?"در حال آماده‌سازی":readyDraft?.items.length?"پیشنهاد آمادهٔ بازبینی":"پیشنهاد نیازمند تکمیل"}</h4><small>{pending?"پرونده و گزارش‌ها بررسی می‌شوند":readyDraft?.items.length?"پیشنهاد آماده است · هنوز ذخیره نشده":"زمان و تعداد تمرین را مشخص کن"}</small></div></div>
           {pending?<div role="status" className="assistantReadyPending"><i/><span>بررسی گزارش‌ها و کارنامه‌ها…</span></div>:known.length>0?<><div className="assistantReadyMetrics" aria-label="نتیجهٔ پیشنهادها"><div><strong>{fa(readyDraft?.items.length||0)}</strong><small>پارت قابل افزودن</small></div><div><strong>{fa(readyMinutes)}</strong><small>دقیقه برنامه</small></div><div><strong>{fa(readyDays)}</strong><small>روز دارای پیشنهاد</small></div></div>
@@ -232,7 +255,7 @@ export function Assistant({
         <div className="assistantReview">
           <div className="assistantHeader">
             <CheckCircleIcon aria-hidden="true"/>
-            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"اولویت مدل بیرونی · تنظیم در پنل"} · قبل از انتشار</span></div>
+            <div><h3 ref={reviewHeading} tabIndex={-1}>بازبینی پیشنهادها</h3><span>{source==="saie"?(saieMode==="ai-enhanced"?"SAIE · AI-Enhanced · ترتیب نمایش":"SAIE · موتور محلی"):source==="personal"?"بر اساس پرونده و گزارش":source==="local"?"پیشنهاد محلی":"اولویت مدل بیرونی · تنظیم در پنل"} · قبل از انتشار</span></div>
           </div>
           {!stale && <>
             <div className="assistantReviewStats">
@@ -240,10 +263,13 @@ export function Assistant({
               <div><span>زمان مطالعه</span><strong className="assistantReviewTotal"><bdi>{fa(total(p))}</bdi>{candidate&&<><span aria-hidden="true">←</span><bdi>{fa(total(candidate))}</bdi></>} <small>دقیقه</small></strong></div>
             </div>
             {items.length>0&&<div className="assistantSelectionActions" role="group" aria-label="انتخاب پیشنهادها"><button type="button" disabled={chosen.length===items.length} onClick={()=>pick(items.map((_,i)=>i))}>انتخاب همه</button><button type="button" disabled={!chosen.length} onClick={()=>pick([])}>لغو انتخاب</button></div>}
-            <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} preview={candidate}/>
+            <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={source==="saie"&&saieInput?saieInput.dailyCapacityMinutes:capacity} preview={candidate}/>
+            {source==="saie"&&saieWarnings.length>0&&<details className="saieGaps"><summary>محدودیت‌های تصمیم‌گیری</summary><ul>{saieWarnings.map((x,i)=><li key={i}>{x}</li>)}</ul></details>}
             {remaining>0&&<small className="assistantHistoryNote">{fa(remaining)} پیشنهاد دیگر در این محدوده بررسی نشد.</small>}
+            {source==="saie"&&externalAvailable&&rankBatch?.eligible&&<button className="saieEnhance" type="button" disabled={ranking} onClick={()=>void enhanceSaieOrder()}><StarsIcon aria-hidden="true"/>{ranking?"در حال بررسی…":"بهبود ترتیب پیشنهادهای هم‌امتیاز"}</button>}
+            {saieRankNotice&&source==="saie"&&<small role="status" className="assistantHistoryNote">{saieRankNotice}</small>}
             {items.length>0&&<div className="assistantProposals" role="group" aria-label="پیشنهادهای برنامه">
-              {items.map((t,i)=><div className="assistantProposal" key={i}><label className="assistantProposalChoice">
+              {order.map(i=>{const t=items[i];return <div className="assistantProposal" key={i}><label className="assistantProposalChoice">
                 <input type="checkbox" checked={chosen.includes(i)} onChange={()=>pick(chosen.includes(i)?chosen.filter(j=>j!==i):[...chosen,i])}/>
                 <span className="assistantProposalBody">
                   <strong>{t.op==="add" ? t.subject : p.cells[t.key]?.subject || "تغییر پارت"}</strong>{t.op==="add"&&<span className="assistantProposalTopic">{t.topic}</span>}
@@ -251,7 +277,7 @@ export function Assistant({
                   {t.op!=="move"&&<span className="assistantProposalMeta"><ClockCircleIcon aria-hidden="true"/> {fa(t.duration)} دقیقه {t.op==="add"&&<>· {fa(t.tests)} تست</>}</span>}
                   {source!=="local"&&personalEvidence[i]&&<><small className="assistantEvidenceSource">{personalEvidence[i].source}</small><span className="assistantProofChips"><small>{personalEvidence[i].kind==="unfinished"?"ناتمام قطعی":personalEvidence[i].kind==="review"?"مرور گزارش‌شده":"حجم با تصمیم مشاور"}</small>{personalEvidence[i].examTotal&&<small>شواهد آزمون</small>}</span></>}
                 </span>
-              </label><div className="assistantProposalTools">{source!=="local"&&personalEvidence[i]&&<details className="assistantReason"><summary>دلیل پیشنهاد</summary><small>{personalEvidence[i].reason}</small></details>}{source!=="local"&&t.op==="add"&&<button type="button" className="assistantInlineEdit" aria-label={"ویرایش حجم پیشنهاد "+fa(i+1)} onClick={()=>editProposal(i)}><Tuning2Icon aria-hidden="true"/>ویرایش حجم</button>}</div></div>)}
+              </label><div className="assistantProposalTools">{source!=="local"&&personalEvidence[i]&&<details className="assistantReason"><summary>دلیل پیشنهاد</summary><small>{personalEvidence[i].reason}</small></details>}{source!=="local"&&t.op==="add"&&<button type="button" className="assistantInlineEdit" aria-label={"ویرایش حجم پیشنهاد "+fa(i+1)} onClick={()=>editProposal(i)}><Tuning2Icon aria-hidden="true"/>ویرایش حجم</button>}</div></div>})}
             </div>}
             {source!=="local"&&items.length>0&&<details className="assistantAdjust" ref={adjustRef}><summary>ویرایش زمان و تعداد تست پیشنهادها</summary>{items.map((t,i)=>t.op==="add"&&<fieldset className="assistantTask" data-adjust-index={i} key={i}><legend>{t.subject} · {t.topic}</legend><div className="assistantNumbers"><label>مدت (دقیقه)<input aria-label={"مدت پیشنهاد "+fa(i+1)} type="number" min={1} max={360} value={t.duration} onChange={e=>set(items.map((x,j)=>i===j?{...t,duration:Number(e.target.value)}:x))}/></label><label>تعداد تست<input aria-label={"تست پیشنهاد "+fa(i+1)} type="number" min={0} max={500} value={t.tests} onChange={e=>set(items.map((x,j)=>i===j?{...t,tests:Number(e.target.value)}:x))}/></label></div></fieldset>)}</details>}
             {!!unplaced.length && <section className="assistantNotice" role="status">
@@ -259,8 +285,9 @@ export function Assistant({
               <details><summary>جزئیات فعالیت‌های جایگذاری‌نشده</summary><ul>{unplaced.map(t=><li key={t.index}>{t.subject} · {t.topic}{t.reason ? " — "+t.reason:""}</li>)}</ul></details>
             </section>}
             {error && <p role="alert" className="assistantNotice">{error}</p>}
-            {source!=="local"&&chosen.length>0&&<button type="button" onClick={()=>makeDraft(items.flatMap((t,i)=>chosen.includes(i)&&t.op==="add"&&personalEvidence[i]?[{...personalEvidence[i],task:{subject:t.subject,topic:t.topic,minutes:t.duration,tests:t.tests}}]:[]),"personal")}>بازچینی فعالیت‌های انتخاب‌شده</button>}
+            {source!=="local"&&source!=="saie"&&chosen.length>0&&<button type="button" onClick={()=>makeDraft(items.flatMap((t,i)=>chosen.includes(i)&&t.op==="add"&&personalEvidence[i]?[{...personalEvidence[i],task:{subject:t.subject,topic:t.topic,minutes:t.duration,tests:t.tests}}]:[]),"personal")}>بازچینی فعالیت‌های انتخاب‌شده</button>}
             {candidate && <AssistantChanges before={p} after={candidate}/>}
+            {source==="saie"&&previousSaie&&candidate&&<details className="saieGaps"><summary>مقایسه با پیشنهاد قبلی</summary><AssistantChanges before={previousSaie} after={candidate}/></details>}
             {comparison&&<details className="assistantLoadCompare"><summary>حجم قبل و بعد</summary>{comparison.weeks.map(x=><p key={x.week}>هفته {fa(x.week+1)} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}{comparison.days.map(x=><p key={x.day}>{when(p.startDate,x.day).caption} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}</details>}
           </>}
           <div className="assistantReviewFooter">

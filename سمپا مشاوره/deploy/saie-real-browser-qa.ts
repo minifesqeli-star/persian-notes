@@ -1,0 +1,83 @@
+/* Actual authenticated browser -> Express -> ephemeral Mongo.
+ * Synthetic educational data only, no provider network or live account. */
+import assert from "node:assert/strict";
+import {mkdir,writeFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {createRequire} from "node:module";
+import mongoose from "mongoose";
+import {MongoMemoryReplSet} from "mongodb-memory-server";
+import request from "supertest";
+import {randomUUID} from "node:crypto";
+import {newWeek,saturday,today,when,cell} from "../plan";
+import {score} from "../academic";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const out=resolve("build/saie-real-browser-qa");await mkdir(out,{recursive:true});
+process.env.CONSULT_EXTERNAL_AI_ENABLED="false";process.env.CONSULT_SAIE_EXTERNAL_ENABLED="false";delete process.env.OPENAI_API_KEY;
+const replica=await MongoMemoryReplSet.create({replSet:{count:1}});await mongoose.connect(replica.getUri());
+const {app,init}=await import("../api/app"),{db}=await import("../api/db");
+await init();const api=request(app);
+async function actor(name:string){const {body}=await api.post("/api/auth/register").send({name,email:"saie-fixture-"+randomUUID()+"@example.org",password:randomUUID()}).expect(201);return {id:String(body.user.id),token:String(body.token),auth:"Bearer "+body.token};}
+const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listening?r():server.once("listening",()=>r()));const addr=server.address();assert.ok(addr&&typeof addr!=="string");const origin="http://127.0.0.1:"+addr.port;
+const browser=await chromium.launch(),results:unknown[]=[];
+try{
+ for(const [name,width,height,dark] of [["desktop",1366,900,false],["tablet",820,1180,false],["phone",390,844,true],["compact",320,720,false],["new-student",390,844,false]] as const){
+  const initial=name==="new-student";
+  const coach=await actor("مشاور آزمایشی "+name),student=await actor("دانش‌آموز آزمایشی "+name),scope={student:student.id,coach:coach.id};
+  await db("coaches").insertOne({uid:coach.id,name:"مشاور نمونه",active:true,capacity:2,bio:"نمونه"});
+  await db("cases").insertOne({...scope,name:"دانش‌آموز نمونه",grade:"دوازدهم تجربی",goal:"کنکور",level:"متوسط",weekly:21,dailyMinutes:180,availability:"عصر",resources:"",consent:true,slot:1,created:new Date()});
+  await db("orders").insertOne({...scope,tier:initial?"base":"smart",paid:true,until:new Date(Date.now()+7*86400000),at:new Date()});
+  const prior=newWeek("دانش‌آموز نمونه","دوازدهم تجربی","مشاور نمونه"),p=structuredClone(prior);
+  prior.startDate=when(saturday(today()),-7);p.startDate=saturday(today());
+  prior.parts=[{id:"saie-prior-a",duration:60},{id:"saie-prior-b",duration:30}];
+  prior.cells["6_0"]=cell.parse({subject:"زیست‌شناسی",topic:"فعالیت آموزشی نمونه",categoryId:"study",testCount:"10"});
+  p.parts=[{id:"saie-a",duration:45},{id:"saie-b",duration:35},{id:"saie-c",duration:50}];
+  p.cells["0_0"]=cell.parse({subject:"شیمی",topic:"پارت قفل‌شده نمونه",categoryId:"study",testCount:"5",locked:true});
+  if(initial)p.cells={};
+  const version=initial?null:await db("versions").insertOne({...scope,plan:prior,at:new Date(Date.now()-7*86400000),rev:1});
+  const initialDraft=await db("drafts").insertOne({...scope,plan:p,rev:2,at:new Date()});
+  if(version)await db("reports").insertOne({...scope,version:String(version.insertedId),key:"6_0",subject:"زیست‌شناسی",topic:"فعالیت آموزشی نمونه",done:false,minutes:20,tests:2,note:"",at:new Date(Date.now()-86400000)});
+  const exam=score(Array.from({length:6},()=>({subject:"زیست‌شناسی",topic:"فعالیت آموزشی نمونه",difficulty:"متوسط" as const,answer:1})),[1,2,0,1,2,0]);
+  if(!initial)await db("results").insertOne({...scope,...exam,title:"آزمون نمونه",source:"سایر",scoringRule:"four-choice-negative-third-v1",at:new Date()});
+  const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[],failed:string[]=[],posts:any[]=[];
+  try{
+   await context.addInitScript((data:{origin:string;token:string;dark:boolean})=>{if(location.origin===data.origin){sessionStorage.setItem("sampa.consult.token",data.token);localStorage.setItem("consult.theme",data.dark?"dark":"light");}},{origin,token:coach.token,dark});
+   await context.route("**/*",async (r:any)=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname.endsWith("/plan")&&r.request().method()==="POST")posts.push(r.request().postDataJSON());return r.continue();});
+   const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)failed.push(r.url()+":"+r.status());});
+   await page.goto(origin+"/#/panel",{waitUntil:"load"});
+   const roster=page.locator(".roster .profileLink").first();await roster.waitFor();await roster.click();await page.locator(".studyHome .reportDesk").waitFor();
+   const nav=async(desktop:string,mobile=desktop)=>{const menu=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=menu.getByRole("button",{name:width<=760?mobile:desktop,exact:true});if(width<=760&&!(await b.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
+   const shot=async(step:string)=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:resolve(out,name+"-"+step+".png"),animations:"disabled",fullPage:true});};
+   await nav("برنامه‌ساز","برنامه");const planner=page.locator(".planStudio"),drawer=page.locator(".planDrawer[open]");await planner.waitFor();
+   await planner.getByRole("button",{name:"ابزارها",exact:true}).click();await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
+   const strategy=drawer.locator(".saieStrategy");await strategy.waitFor();await strategy.locator(":scope > summary").click();
+   await strategy.getByLabel("هدف راهبرد").selectOption(initial?"finals":"konkur");if(!initial)await strategy.getByRole("checkbox",{name:"هدف رقابتی بالاتر"}).check();
+   await strategy.getByLabel("سقف روزانه راهبرد").fill("160");
+   await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).waitFor();await shot("01-strategy");
+   const before=await db("versions").countDocuments(scope),draftBefore=await db("drafts").findOne({_id:initialDraft.insertedId});
+   if(initial){await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();await strategy.getByRole("alert").waitFor();assert.match(await strategy.innerText(),/فعالیت دارای شواهد/);await shot("01-empty");await strategy.locator(".saieManual > summary").click();await strategy.getByLabel("درس راهبردی").fill("ریاضی");await strategy.getByLabel("مبحث راهبردی").fill("موضوع انتخاب‌شدهٔ مشاور");await strategy.getByLabel("نوع فعالیت راهبردی").selectOption("written");await strategy.getByLabel("مدت فعالیت راهبردی").fill("25");await strategy.getByLabel("تست فعالیت راهبردی").fill("0");await strategy.getByRole("button",{name:"افزودن فعالیت به پیشنهاد"}).click();await shot("02-coach-input");}
+   await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();
+   await drawer.getByRole("heading",{name:"بازبینی پیشنهادها",exact:true}).waitFor();
+   const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();assert.ok(await apply.isVisible());assert.equal(await db("versions").countDocuments(scope),before);assert.deepEqual((await db("drafts").findOne({_id:initialDraft.insertedId}))?.plan,draftBefore?.plan);assert.equal(posts.filter(x=>x.mode==="publish").length,0);
+   await shot("02-preview");
+   if(name==="desktop"){await drawer.getByRole("button",{name:"ویرایش فعالیت‌ها",exact:true}).click();await strategy.getByLabel("هدف راهبرد").selectOption("balanced");await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();await drawer.getByRole("heading",{name:"بازبینی پیشنهادها",exact:true}).waitFor();await drawer.getByText("مقایسه با پیشنهاد قبلی",{exact:true}).click();await shot("02-compare-version");}
+   const edit=drawer.getByRole("button",{name:/ویرایش حجم پیشنهاد/}).first();await edit.click();const minutes=drawer.getByLabel(/مدت پیشنهاد/).first(),prev=await minutes.inputValue();
+   await minutes.fill("361");await drawer.getByRole("alert").waitFor();assert.equal(await apply.count(),0);await minutes.fill(prev);await apply.waitFor();await shot("03-edit");
+   await apply.click();await drawer.waitFor({state:"hidden"});
+   for(let i=0;i<50;i++){const d=await db("drafts").findOne(scope);if(d?.plan&&Object.keys(d.plan.cells).length>Object.keys(p.cells).length)break;await new Promise(r=>setTimeout(r,100));}
+   const draft=await db("drafts").findOne(scope);assert.ok(draft&&Object.keys(draft.plan.cells).length>Object.keys(p.cells).length);if(initial){assert.equal(Object.keys(draft.plan.cells).length,1);assert.equal(Object.values(draft.plan.cells).some((x:any)=>x.topic==="موضوع انتخاب‌شدهٔ مشاور"),true);}else assert.equal(draft.plan.cells["0_0"].locked,true);assert.equal(await db("versions").countDocuments(scope),before);assert.equal(posts.filter(x=>x.mode==="publish").length,0);await shot("04-draft");
+   if(name==="desktop"){
+    await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.getByRole("button",{name:"تأیید انتشار",exact:true}).click();
+    for(let i=0;i<50;i++){if(await db("versions").countDocuments(scope)>before)break;await new Promise(r=>setTimeout(r,100));}
+    assert.equal(await db("versions").countDocuments(scope),before+1);assert.equal(posts.filter(x=>x.mode==="publish").length,1);await drawer.waitFor({state:"hidden"});
+   }
+   if(initial){assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);results.push({name,width,height,dark,draftSaved:true,explicitPublish:false,initialCoachEvidence:true,external:false});console.log("SAIE REAL BROWSER PASS "+name);continue;}
+   await nav("آزمون","آزمون");const exams=page.locator(".examsPage");await exams.waitFor();const evidence=exams.locator(".examEvidencePanel");await evidence.locator(":scope > summary").click();
+   const saie=exams.locator(".saieExamInsights");await saie.waitFor();await saie.locator(":scope > summary").click();assert.match(await saie.innerText(),/Local/);await shot("05-exam");
+   await saie.getByRole("button",{name:"بازبینی پیشنهادهای راهبردی"}).click();
+   const review=exams.getByRole("region",{name:"بازبینی تخصصی کارنامه"});await review.getByRole("checkbox",{name:/انتخاب پیشنهاد/}).first().check();await review.getByRole("button",{name:/مرور نهایی/}).click();
+   assert.match(await review.innerText(),/برای دانش‌آموز ارسال نشده/);await shot("06-exam-review");
+   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);results.push({name,width,height,dark,draftSaved:true,explicitPublish:name==="desktop",examReview:true,external:false});console.log("SAIE REAL BROWSER PASS "+name);
+  }finally{await context.close();}
+ }
+ await writeFile(resolve(out,"results.json"),JSON.stringify(results,null,2));
+}finally{await browser.close();await new Promise<void>(r=>server.close(()=>r()));await mongoose.disconnect();await replica.stop();}

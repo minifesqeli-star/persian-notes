@@ -206,7 +206,7 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
-export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan }: { results: Result[];coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;onPlan?:(v:ExamPlanHandoff)=>void }) {
+export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
   const [picked,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
   const result=results.find(r=>r._id===picked)||results[0];
   if(!result)return null;
@@ -252,7 +252,7 @@ export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailabl
           <small>انتخاب تمرین و انتشار برنامه با مشاور است.</small>
         </details>}
       </>}
-      {advisor&&<CoachExamAnalysis result={result} history={results} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>}
+      {advisor&&<CoachExamAnalysis result={result} history={results} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>}
     </details>
   );
   return (
@@ -398,7 +398,7 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
         </div>
       </div>
       <CaseExamResults results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
-      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
+      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
       <div className="studentExamTools">
       <h3>ثبت و منابع آزمون</h3>
       <Library start={coach ? undefined : start} />

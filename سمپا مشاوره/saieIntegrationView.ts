@@ -1,0 +1,10 @@
+import type {SaieGrade,SaieField,SaieLevel,SaieGoal} from "./saieIntegrationProfile";
+import type {buildSaieStudentProfile} from "./api/saie/student";
+import type {analyzeSaieExam} from "./api/saie/exam";
+import type {SaieKnowledgeSnapshot} from "./api/saie/knowledgeStore";
+type Profile=ReturnType<typeof buildSaieStudentProfile>;
+type Exam=ReturnType<typeof analyzeSaieExam>;
+type ExamReady=Extract<Exam,{status:"ready"}>;
+export type SaieContextView={version:"saie-context-v1";mode:"local";calendar:{academicYear:string;asOf:string};selection:{grade:SaieGrade|null;field:SaieField|null;level:SaieLevel;goal:SaieGoal|null};serviceLevel:number;
+ profile:Pick<Profile,"version"|"academic"|"capacity"|"subjects"|"limitations">&{history:Pick<Profile["history"],"window"|"totals">;examSummary:{status:Profile["examSummary"]["status"];unavailable:number;records:number}};
+ latestExam:Pick<ExamReady,"status"|"score"|"actions"|"limitations">|Exclude<Exam,ExamReady>|null;knowledge:SaieKnowledgeSnapshot|null;limitations:string[]};
