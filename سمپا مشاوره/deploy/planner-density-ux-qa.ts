@@ -102,11 +102,33 @@ try{
     if(current){assert.equal(await page.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);}
     let drawer=await openTools();await snap("02-tools");const toolRows=drawer.locator(".toolGroup button[data-tool]");
     const toolData=await toolRows.evaluateAll((els:HTMLElement[])=>els.map(e=>({id:e.dataset.tool,text:e.innerText,h:e.getBoundingClientRect().height,description:e.getAttribute("aria-description")})));
-    if(current){assert.ok(toolData.every((t:any)=>t.h>=44));assert.equal(toolData[0].id,"قالب‌ها");assert.equal(await drawer.locator(".toolGroup button[data-tool] small").count(),toolData.length);assert.equal(toolData.length,scenario==="active"?16:10);assert.equal(toolData.reduce((n:number,t:any)=>n+t.text.length,0),scenario==="active"?667:413);}
+    if(current){
+       assert.ok(toolData.every((t:any)=>t.h>=44));
+       const expected= scenario==="active"
+        ?["قالب‌ها","نوشتن گروهی روز","توزیع مطالعه","مرورهای مرتبط","دستیار برنامه‌ساز","ویرایش گروهی","تحلیل و عملکرد","پرونده","منابع","کنترل برنامه","حجم مطالعه","تاریخچه","دریافت خروجی","تنظیم برنامه","فعالیت‌ها","مدیریت داده‌ها"]
+        :["قالب‌ها","انتخاب پارت‌بندی","دستیار برنامه‌ساز","تحلیل و عملکرد","پرونده","منابع","تاریخچه","دریافت خروجی","تنظیم برنامه","فعالیت‌ها","مدیریت داده‌ها"];
+       assert.deepEqual(toolData.map((t:any)=>t.id),expected);
+       assert.equal(await drawer.locator(".toolGroup button[data-tool] small").count(),expected.length);
+       assert.equal(toolData.reduce((n:number,t:any)=>n+t.text.length,0),scenario==="active"?667:413+"دستیار برنامه‌ساز\nپیشنهاد و بازبینی برنامه".length);
+     }
     const search=drawer.getByRole("searchbox",{name:"جست‌وجوی ابزارها"});await search.fill("جست‌وجو و جایگزینی");
     assert.equal(await drawer.locator('button[data-tool="ویرایش گروهی"]').count(),1);
     if(current&&scenario==="waiting")assert.match(await drawer.locator('button[data-tool="ویرایش گروهی"]').innerText(),/ابتدا پارت‌بندی را فعال کن/);
-    await snap("03-tools-search");await search.fill("");await close();
+    await snap("03-tools-search");await search.fill("");
+     if(current&&scenario==="waiting"){
+       await drawer.locator('button[data-tool="دستیار برنامه‌ساز"]').click();
+       const readiness=drawer.getByRole("status",{name:"آمادگی برنامه‌ساز"});
+       assert.match(await readiness.innerText(),/تعداد و مدت پارت‌ها را مشخص کن/);
+       await snap("03a-assistant-recovery");
+       await readiness.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).click();
+       const count=drawer.locator('input[name="n"]'),duration=drawer.locator('input[name="minutes"]');await count.waitFor();
+       assert.equal(await count.inputValue(),"");assert.equal(await duration.inputValue(),"");
+       await drawer.getByRole("button",{name:"ساخت پارت‌ها",exact:true}).waitFor();
+       await snap("03b-parts-config");
+       await page.keyboard.press("Escape");
+       await readiness.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).waitFor();
+     }
+     await close();
     if(scenario==="active"){
       const grid=planner.locator(".sheet:not(.preview)");await grid.waitFor();
       const cell=grid.locator("td > button").filter({hasText:"مرور مبحث نمونه"});await cell.waitFor();
