@@ -156,6 +156,7 @@ function LocalAssistant({p,student,capacity,day,setup,apply}:{p:Plan;student:str
           setPreview({...r,plan:schema.parse(r.plan)} as StudyDraft);setSnapshot(before);
         }catch(e){setErr((e as Error).message);}finally{setPending(false);}
       }}>
+        <fieldset disabled={pending}>
         <label>محدوده<select aria-label="محدوده پیشنهاد" value={kind} onChange={e=>{scope(e.target.value as StudyScope["kind"]);setPreview(undefined);}}><option value="part">یک پارت</option><option value="day">روز انتخاب‌شده</option><option value="week">هفته انتخاب‌شده</option></select></label>
         <span>{when(p.startDate,day).caption}</span>
         {kind==="part"&&<label>پارت آزاد<select aria-label="پارت آزاد" value={selected??""} onChange={e=>{setPart(+e.target.value);setPreview(undefined);}}>{!slots.length&&<option value="">پارت آزاد نیست</option>}{slots.map(n=><option key={n} value={n}>پارت {fa(n+1)}</option>)}</select></label>}
@@ -174,6 +175,7 @@ function LocalAssistant({p,student,capacity,day,setup,apply}:{p:Plan;student:str
         <button type="button" disabled={rows.length>=12} onClick={()=>{setRows(v=>[...v,emptyRequest()]);setPreview(undefined);}}>افزودن مبحث</button>
         {!hasCapacity&&<p role="status">ظرفیت مطالعه مشخص نیست. در تنظیم روز یا پرونده دانش‌آموز تعیین کن.</p>}
         <button type="submit" disabled={pending||!level||!hasCapacity||(kind==="part"&&selected===undefined)}>{pending?"در حال بررسی ظرفیت…":"ساخت پیش‌نویس پیشنهادی"}</button>
+        </fieldset>
       </form>
       {err&&<p role="alert">{err}</p>}
       {preview&&<>
