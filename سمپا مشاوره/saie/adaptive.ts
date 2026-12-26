@@ -1,4 +1,11 @@
 import {
+  beforeFridayExam,
+  konkurRequest,
+  makePolicy,
+  buildKonkurTopics,
+  loadSummary,
+} from "./konkurPlan";
+import {
   topicQuotas,
   studyIntent,
   studySequence,
@@ -23,6 +30,10 @@ import {
 
 export function requestMinutes(text: string) {
   const m = text
+    .replace(
+      /(روزی|روزانه|هر روز)\s*[۰-۹٠-٩\d]+\s*(دقیقه|ساعت)\s*(?:برای\s*)?(?:دروس\s*)?(نهایی|تشریحی)/g,
+      " ",
+    )
     .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
     .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
     .match(/(?:روزی|روزانه|هر روز|سقف)\s*(\d+)\s*(دقیقه|ساعت)/);
@@ -114,6 +125,11 @@ export function adaptivePlan(
     : undefined;
   if (until && untilIndex === undefined)
     throw Error("روز پایانی خارج از بازه است. محدوده را روی هفته بگذار.");
+  const examDay = target
+    ? target.day
+    : examDate
+      ? serial(today(new Date(examDate + "T12:00:00Z")))
+      : null;
   const lastBeforeExam = target
     ? target.day - serial(base.plan.startDate) - 1
     : undefined;
@@ -162,7 +178,18 @@ export function adaptivePlan(
             .filter((d) => d > end && !(withAnalysis && d === analysisDay))
             .map((day) => ({ day, windows: [] })),
         ];
+  const request =
+    !manualOnly && scope.kind !== "part"
+      ? konkurRequest(profile, text, cap)
+      : undefined;
   const plan = draftSlots(base.plan, cap);
+  if (request && plan !== base.plan) {
+    const slots = Math.min(8, Math.max(2, Math.ceil(cap / 60) + 1));
+    plan.parts = Array.from({ length: slots }, (_, i) => ({
+      id: "p" + (i + 1),
+      duration: Math.min(cap, 30),
+    }));
+  }
   // Only a new, empty template may adopt an earlier requested start.
   if (
     plan !== base.plan &&
@@ -199,19 +226,14 @@ export function adaptivePlan(
     (focused || library.some((b) => named(b.subject)) || weak.some(named));
   const include = (s: string) => !avoid(s) && (!only || named(s));
   const isWeak = (s: string) => weak.some((w) => matches(s, w));
-  const examDay = target
-    ? target.day
-    : examDate
-      ? serial(today(new Date(examDate + "T12:00:00Z")))
-      : null;
   const near =
     examDay !== null &&
     days.some((d) => {
       const gap = examDay - serial(plan.startDate) - d;
       return gap >= 0 && gap <= 6;
     });
-  const intent = studyIntent(text, profile.goal);
-  const written = intent.goal === "finals" || intent.onlyWritten;
+  const intent = studyIntent(request?.brief ?? text, profile.goal);
+  const written = !request && (intent.goal === "finals" || intent.onlyWritten);
   const free = scopeSlots(plan, scope, fromDay).filter((s) =>
     days.includes(s.day),
   );
@@ -452,7 +474,7 @@ export function adaptivePlan(
       ? Infinity
       : specific
         ? 0
-        : Math.floor(count / 3);
+        : Math.min(request ? days.length : Infinity, Math.floor(count / 3));
   const reviews = personal.filter(
     (t) => t.source.kind === "reported" && t.action === "review",
   );
@@ -473,6 +495,20 @@ export function adaptivePlan(
     availability,
     topics: history,
     flexibleStart: true,
+    ...(request
+      ? {
+          konkur: makePolicy(
+            request,
+            plan,
+            days.filter(
+              (d) =>
+                availability?.find((a) => a.day === d)?.windows.length !== 0 &&
+                serial(plan.startDate) + d !== examDay,
+            ),
+            examDay,
+          ),
+        }
+      : {}),
   };
   if (withAnalysis && target) {
     input.examAnalysisDay = analysisDay;
@@ -504,6 +540,36 @@ export function adaptivePlan(
         },
       },
     ];
+  }
+  // For a known exam from the student record (without a selected local
+  // calendar), keep the exam day itself out of ordinary study allocations.
+  if (
+    request &&
+    !target &&
+    examDay !== null &&
+    days.includes(examDay - serial(plan.startDate))
+  ) {
+    const day = examDay - serial(plan.startDate);
+    input.availability = [
+      ...(availability ?? []).filter((a) => a.day !== day),
+      { day, windows: [] },
+    ];
+  }
+  // Reserve the eve of a Friday exam even for shorter schedules and other
+  // levels. A precise volume or single-purpose brief takes precedence.
+  if (
+    !request &&
+    !manualOnly &&
+    scope.kind !== "part" &&
+    !intent.count &&
+    !intent.noTest &&
+    !intent.onlyWritten &&
+    !intent.onlyBook &&
+    !intent.onlyReview &&
+    !intent.onlyTest &&
+    !written
+  ) {
+    input.recapDay = days.find((day) => beforeFridayExam(plan, day, examDay));
   }
   const first = buildStrategicPlan(input);
   const available = Math.max(
@@ -550,24 +616,86 @@ export function adaptivePlan(
     slow: !!slow,
     competitive: !!profile.competitiveTarget,
   };
-  const quotas = topicQuotas(seeds, text, intent);
-  const courses = studySequence(seeds, { ...sequenceConfig, quotas });
-  const allowOther = !restricted && !namedUnits.length && !intent.count;
-  if (!manualOnly && (available || selected.length)) {
-    const take = Math.max(available, selected.length);
-    input.topics.push(...courses.slice(0, take));
-    if (allowOther && courses.length < available) {
-      const other = estimated.filter((x) => !seeds.includes(x));
+  const quotas = topicQuotas(seeds, request?.brief ?? text, intent);
+  const practice = selected.length
+    ? selected
+    : namedUnits.length
+      ? namedUnits
+      : estimated;
+  if (input.konkur && practice.length) {
+    const general =
+      !selected.length && !namedUnits.length && !focused && !restricted
+        ? books
+            .filter(
+              (b) =>
+                /فارسی|زبان خارجی|دین و زندگی|عربی/.test(b.subject) &&
+                include(b.subject),
+            )
+            .map((b, i): StrategicTopic => ({
+              id: "final-" + i,
+              subject: b.subject,
+              topic: b.units[0],
+              source: {
+                kind: "estimate",
+                ref: "تمرین نهایی از فهرست درسی پایه",
+              },
+              action: "written",
+            }))
+        : [];
+    const finals = general.length ? [...general, ...practice] : practice;
+    input.topics.push(
+      ...buildKonkurTopics({
+        input,
+        first,
+        policy: input.konkur,
+        seeds: practice,
+        finals,
+        weak: isWeak,
+        slow: !!slow,
+      }),
+    );
+  } else {
+    if (input.recapDay !== undefined && practice.length) {
+      const policy = {
+        low: 100,
+        high: 150,
+        mock: /آزمون\s*(?:نمونه|شبیه)/.test(text),
+        days: [{ day: input.recapDay, kind: "recap" as const }],
+      };
       input.topics.push(
-        ...studySequence(
-          other.slice(0, available - courses.length),
-          sequenceConfig,
-        ).slice(0, available - courses.length),
+        ...buildKonkurTopics({
+          input,
+          first,
+          policy,
+          seeds: practice,
+          finals: practice,
+          weak: isWeak,
+          slow: !!slow,
+        }),
       );
+    }
+    const courses = studySequence(seeds, { ...sequenceConfig, quotas });
+    const allowOther = !restricted && !namedUnits.length && !intent.count;
+    if (
+      !manualOnly &&
+      (days.length !== 1 || input.recapDay === undefined) &&
+      (available || selected.length)
+    ) {
+      const take = Math.max(available, selected.length);
+      input.topics.push(...courses.slice(0, take));
+      if (allowOther && courses.length < available) {
+        const other = estimated.filter((x) => !seeds.includes(x));
+        input.topics.push(
+          ...studySequence(
+            other.slice(0, available - courses.length),
+            sequenceConfig,
+          ).slice(0, available - courses.length),
+        );
+      }
     }
   }
   let result = buildStrategicPlan(input);
-  if (intent.count && !manualOnly) {
+  if (intent.count && !manualOnly && !input.konkur) {
     const planned = result.evidence.reduce(
       (n, t) => n + (t.sequence ? (t.effort?.tests ?? 0) : 0),
       0,
@@ -629,6 +757,25 @@ export function adaptivePlan(
         result.items.length.toLocaleString("fa-IR") +
         " فعالیت قابل تکمیل است. این برآورد قطعی نیست.",
     );
+  }
+  if (input.konkur && input.konkur.days.length) {
+    const totals = loadSummary(result.plan, input.konkur);
+    if (totals.missing)
+      warnings.push(
+        "با زمان و پارت‌های آزاد، " +
+          totals.missing.toLocaleString("fa-IR") +
+          " تست تا حداقل هدف این بازه باقی می‌ماند.",
+      );
+    if (totals.shortFinals)
+      warnings.push(
+        "زمان نهایی در " +
+          totals.shortFinals.toLocaleString("fa-IR") +
+          " روز کمتر از یک ساعت است.",
+      );
+    if (input.konkur.days.some((d) => d.kind === "recap"))
+      warnings.push(
+        "در روز جمع‌بندی، مباحث قبلی و نکات کتاب درسی مرور می‌شوند.",
+      );
   }
   if (result.evidence.some((t) => t.effort?.source === "estimate"))
     warnings.push(

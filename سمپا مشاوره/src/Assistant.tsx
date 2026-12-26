@@ -1,3 +1,4 @@
+import {loadSummary} from "../saie/konkurPlan";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Suggestion } from "../suggestions";
 import {reorderCandidates,toRankInput} from "../plannerCopilot";
@@ -206,6 +207,7 @@ export function Assistant({
     }
     pick([...next].sort((a,b)=>a-b));
   }
+  const practiceLoad=source==="saie"&&!stale&&!error&&saieInput?.konkur?.days.length?loadSummary(candidate??p,saieInput.konkur):undefined;
   const pickedMinutes=(day:number)=>chosen.reduce((n,i)=>n+(slot(i)[0]===day&&items[i].op==="add"?items[i].duration:0),0);
   const previewTime=(day:number,part:number)=>candidate?times(candidate,day)[part]?.range.replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[+d]):"";
   const proofLabel=(i:number)=>{const ev=personalEvidence[i],topic=source==="saie"&&saieInput?saieInput.topics.find(t=>t.id===ev?.id):undefined;return topic?.source.kind==="estimate"||topic?.effort?.source==="estimate"?"برآورد موتور محلی":topic?.source.kind==="verified"&&topic.effort?.source==="verified"?"برآورد نسخهٔ مصوب":ev?.kind==="unfinished"?"ناتمام قطعی":ev?.kind==="review"?"مرور گزارش‌شده":"حجم با تصمیم مشاور";};
@@ -300,7 +302,9 @@ export function Assistant({
       {reviewing && (
         <div className="assistantReview">
           <div className="studyStep" ref={reviewHeading} role="heading" aria-level={3} tabIndex={-1}><button type="button" onClick={editSetup}>تنظیم برنامه</button><i/><span><CheckCircleIcon/>بازبینی</span></div>
-          {source==="saie"&&<p role="status" className="studySummary">{saieMode==="ai-enhanced"?"ترتیب نمایش با کمک مدل تنظیم شد. ":""}{saieWarnings.find(w=>w.includes("تست درخواستی"))||saieWarnings.find(w=>w.startsWith("برآورد ساده"))||"زمان و حجم فعالیت‌ها را بررسی کن. هنوز چیزی ذخیره نشده است."}</p>}
+          {source==="saie"&&<p role="status" className="studySummary">{saieMode==="ai-enhanced"?"ترتیب نمایش با کمک مدل تنظیم شد. ":""}{practiceLoad?<>{fa(practiceLoad.total)} تست در {fa(practiceLoad.days.length)} روز مطالعه · میانگین روزانه {practiceLoad.average.toLocaleString("fa-IR")} تست
+            {practiceLoad.missing>0&&<span> · {fa(practiceLoad.missing)} تست تا حداقل هدف</span>}
+            {practiceLoad.shortFinals>0&&<span> · {fa(practiceLoad.shortFinals)} روز زیر یک ساعت نهایی</span>}</>:saieWarnings.find(w=>w.includes("تست درخواستی"))||saieWarnings.find(w=>w.startsWith("برآورد ساده"))||"زمان و حجم فعالیت‌ها را بررسی کن. هنوز چیزی ذخیره نشده است."}</p>}
           {!stale && <>
             <div className="assistantReviewStats">
               <div><span>انتخاب‌شده</span><strong>{fa(chosen.length)} از {fa(items.length)}</strong></div>
@@ -313,8 +317,9 @@ export function Assistant({
             {items.length>0&&<div className="assistantProposals" role="group" aria-label="پیشنهادهای برنامه">
               {order.map((i,n)=>{
                 const t=items[i],day=slot(i)[0],isSelected=chosen.includes(i),ev=personalEvidence[i];
+                const volume=practiceLoad?.days.find(d=>d.day===day);
                 return <div key={i} className="studyTask">
-                  {(n===0||slot(order[n-1])[0]!==day)&&<h4>{when(p.startDate,day).caption}<small>{fa(pickedMinutes(day))} دقیقه</small></h4>}
+                  {(n===0||slot(order[n-1])[0]!==day)&&<h4>{when(p.startDate,day).caption}<small>{volume?<>{volume.kind==="recap"?"جمع‌بندی · ":""}{fa(volume.tests)} تست · {fa(volume.finals)} دقیقه نهایی</>:<>{fa(pickedMinutes(day))} دقیقه</>}</small></h4>}
                   <div className="studyRow" data-chosen={isSelected}>
                     <label className="studyChoice"><input type="checkbox" checked={isSelected} onChange={()=>toggleTask(i)}/>
                       <span><b>{t.op==="add"?t.subject:label(t.key)}</b>{t.op==="add"&&<><span>{t.topic}</span><small className="studyWhen">{isSelected&&candidate&&<bdi dir="ltr">{previewTime(day,slot(i)[1])}</bdi>}{t.tests>0&&<strong>{fa(t.tests)} تست</strong>}</small></>}</span>

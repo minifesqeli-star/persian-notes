@@ -13,7 +13,8 @@ const profile: Student = {
   coach: "demo",
   name: "سارا محمدی",
   grade: "دوازدهم تجربی",
-  goal: "",
+  goal: "کنکور",
+  exams: "ماز",
   level: "متوسط",
   availability: "",
   resources: "",
@@ -27,7 +28,11 @@ const data: RecordData = {
   reports: [],
   templates: [],
 };
-const fresh = () => newWeek(profile.name, profile.grade, "مشاور نمونه");
+// Keep the isolated sample on a real exam week, independent of the device date.
+const fresh = () => ({
+  ...newWeek(profile.name, profile.grade, "مشاور نمونه"),
+  startDate: { year: 1405, month: 10, day: 5 },
+});
 function Preview() {
   const [p, setP] = useState(fresh),
     [saved, show] = useState(false);
@@ -56,7 +61,10 @@ function Preview() {
               const day = tasks.filter((x) => x.day === d);
               return day.length ? (
                 <article key={d}>
-                  <h3>{when(p.startDate, d).caption}</h3>
+                  <h3>
+                    {when(p.startDate, d).caption} ·{" "}
+                    {fa(day.reduce((n, t) => n + t.tests, 0))} تست
+                  </h3>
                   {day.map((t) => (
                     <p key={t.key}>
                       <bdi dir="ltr">

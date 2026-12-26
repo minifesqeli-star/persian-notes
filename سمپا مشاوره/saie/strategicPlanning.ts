@@ -1,3 +1,4 @@
+import {KONKUR_WEEK_LIMIT,type KonkurPolicy} from "./konkurPlan";
 import {studyStart} from "./studyClock";
 import {serial,times,tasksFor,type Plan} from "../plan";
 import {scopeSlots,scopeDays,calendarScopeWeeks,validateScopedPlanBatch,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
@@ -56,6 +57,9 @@ export type StrategicPlanningInput={
   * explicit [] means unavailable. Omitted days use the existing plan. */
  /** The day of the selected exam is reserved for its post-exam task. */
  examAnalysisDay?: number;
+ konkur?: KonkurPolicy;
+ /** Exam-eve reservation for a schedule without the average practice target. */
+ recapDay?: number;
  /** Adaptive drafts may search a free interval inside a slot. */
  flexibleStart?:boolean;
  availability?:{day:number;windows:{start:number;end:number}[]}[];
@@ -151,6 +155,12 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
  const topicList=Array.isArray(input.topics)?input.topics:[];
  if(topicList.length>240)warnings.push("ورودی بیش از ۲۴۰ فعالیت دارد؛ سقف پردازش برای جلوگیری از بار بیش‌ازحد اعمال شد.");
  for(const m of input.mastery||[])if(m?.reviewed===true&&typeof m.topicId==="string"&&m.topicId.trim()&&typeof m.source==="string"&&m.source.trim())knownMastery.add(m.topicId.trim());
+ const practiceSet=(t:StrategicTopic)=>{
+   const day=t.sequence?.onDay;
+   if(day===undefined||!t.id.startsWith("konkur-"))return "";
+   if(day!==input.recapDay&&!input.konkur?.days.some(d=>d.day===day))return "";
+   return day+"."+t.sequence!.order;
+ };
  const signatures=new Set<string>();
  for(const [index,raw] of topicList.slice(0,240).entries()){
    const parsed=topicSchema.safeParse(raw);if(!parsed.success){reject(index,raw,"invalid","فعالیت یا منشأ آن معتبر نیست.");continue;}
@@ -161,8 +171,9 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
      reject(index,t,"mismatch","مبحث با رشته یا پایهٔ ثبت‌شده سازگار نیست.");continue;
    }
    const key=(t.topicId||topicSignature(t.subject,t.topic))+"|"+t.action;
-   // Distinct reviewed repeats need an explicit different date or action.
-   const sig=key+"|"+(t.lastReviewDay??"")+"|"+(t.deadlineDay??"")+"|"+(t.sequence?.after??"");
+   // An explicitly numbered practice set is distinct even on the same day.
+   const set=practiceSet(t);
+   const sig=key+"|"+(t.lastReviewDay??"")+"|"+(t.deadlineDay??"")+"|"+(t.sequence?.after??"")+"|"+set;
    if(signatures.has(sig)){reject(index,t,"duplicate","فعالیت هم‌معنی تکراری است؛ یک نسخه کافی است.");continue;}signatures.add(sig);
    if(t.topicId&&t.masteryRef&&t.source.kind!=="reported"&&t.source.kind!=="estimate"){if(t.mastered===true)knownMastery.add(t.topicId);if(t.mastered===false)deniedMastery.add(t.topicId);}
    for(const id of t.required||[])requiredBy.set(id,(requiredBy.get(id)||0)+1);
@@ -214,7 +225,7 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
  for(const rank of ordered){
    const t=topicByIndex.get(rank.index)!;
    if(attempts>=ATTEMPT_LIMIT){reject(rank.index,t,"limit","سقف جست‌وجوی ایمن تکمیل شد؛ فعالیت در مرحلهٔ بعد بازبینی شود.");continue;}
-   if(items.length>=SCOPED_LIMIT||scope.kind==="part"&&items.length>=1){reject(rank.index,t,"limit","سقف فعالیت قابل پیشنهاد در محدوده تکمیل شده است.");continue;}
+   if(items.length>=(input.konkur?KONKUR_WEEK_LIMIT:SCOPED_LIMIT)||scope.kind==="part"&&items.length>=1){reject(rank.index,t,"limit","سقف فعالیت قابل پیشنهاد در محدوده تکمیل شده است.");continue;}
    if(!t.effort||t.effort.source!==t.source.kind&&!t.effort.ref||t.action==="written"&&t.effort.tests!==0||["test","timed"].includes(t.action)&&t.effort.tests===0){
      reject(rank.index,t,"missing-effort","مدت یا حجم فعالیت مستند نیست یا با نوع فعالیت سازگار نیست؛ مشاور باید تعیین کند.");continue;
    }
@@ -229,11 +240,13 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    if(seq?.after&&!previous){reject(rank.index,t,"spacing","فعالیت قبلی این مبحث هنوز در برنامه جا نگرفته است.");continue;}
    const gap=seq?.after&&t.action==="review"?Math.max(seq.gap,policy.minimumReviewGapDays):seq?.gap??0;
    const slots=scopeSlots(draft,scope,input.fromDay).filter(s=>
+     (seq?.onDay!==undefined||t.source.kind==="coach"||s.day!==input.recapDay&&!input.konkur?.days.some(d=>d.day===s.day&&d.kind!=="regular"))&&
      (seq?.onDay!==undefined?s.day===seq.onDay:s.day!==input.examAnalysisDay)&&
      (!previous||s.day>=previous.day+gap&&(s.day>previous.day||s.part>previous.part)));
    if(previous&&!slots.length){reject(rank.index,t,"spacing","برای تمرین بعدی این مبحث زمان آزاد با فاصلهٔ مناسب باقی نمانده است.");continue;}
    const beforeDeadline=slots.filter(s=>due===null||startDay+s.day<=due);
-   const afterReview=beforeDeadline.filter(s=>reviewEarliest===null||startDay+s.day>=reviewEarliest).filter(s=>previous&&gap===0&&previous.day===s.day||!scheduled.some(day=>Math.abs(day-(startDay+s.day))<(t.action==="review"?policy.minimumReviewGapDays:1)));
+   const distinctSet=practiceSet(t);
+   const afterReview=beforeDeadline.filter(s=>reviewEarliest===null||startDay+s.day>=reviewEarliest).filter(s=>distinctSet||previous&&gap===0&&previous.day===s.day||!scheduled.some(day=>Math.abs(day-(startDay+s.day))<(t.action==="review"?policy.minimumReviewGapDays:1)));
    if(slots.length>0&&!beforeDeadline.length){reject(rank.index,t,"deadline","پارت آزاد پیش از مهلت ثبت‌شده وجود ندارد.");continue;}
    if(beforeDeadline.length>0&&!afterReview.length){reject(rank.index,t,"spacing","فاصلهٔ مرور/تکرار با فعالیت‌های موجود یا تاریخ ثبت‌شده سازگار نیست.");continue;}
    const allowed=afterReview.filter(s=>room(s.day,t.effort!.minutes));
@@ -326,7 +339,12 @@ export function validateStrategicBatch(input:StrategicPlanningInput,items:Sugges
    const fixed=initial.plan.cells[edit.key]?.fixed;
    if(fixed)fixedStarts.set(edit.key,fixed);
  }
- const next=validateScopedPlanBatch(input.plan,input.scope,input.fromDay,items,input.dailyCapacityMinutes,input.weeklyCapacityHours,fixedStarts);
+ // Replay only this engine's own verified rows, in bounded batches. Ordinary
+ // scoped drafts and external proposals keep their original 30-row boundary.
+ let next=input.plan;
+ if(items.length>(input.konkur?KONKUR_WEEK_LIMIT:SCOPED_LIMIT))throw Error("تعداد فعالیت از ظرفیت بازبینی بیشتر است.");
+ for(let i=0;i<items.length;i+=SCOPED_LIMIT)
+   next=validateScopedPlanBatch(next,input.scope,input.fromDay,items.slice(i,i+SCOPED_LIMIT),input.dailyCapacityMinutes,input.weeklyCapacityHours,fixedStarts);
  for(const x of items){
    if(x.op!=="add")throw Error("نوع پیشنهاد نامعتبر است.");
    const seq=original.get(x.key)!.topic.sequence;

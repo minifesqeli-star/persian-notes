@@ -1,3 +1,4 @@
+import { konkurRequest, KONKUR_DEFAULT_MINUTES } from "../saie/konkurPlan";
 import { requestWindow } from "../saie/studyClock";
 import { StudySources } from "./StudySources";
 import { scopeDays } from "../plannerScope";
@@ -223,7 +224,22 @@ export function SaieStrategy({
       bookPicks,
     ],
   );
-  const suggested = requestMinutes(brief) ?? (capacity || 60);
+  const requestedMinutes = requestMinutes(brief);
+  const knownMinutes = customLimit.trim()
+    ? Number(customLimit)
+    : (requestedMinutes ?? (capacity || KONKUR_DEFAULT_MINUTES));
+  const practicePlan = useMemo(() => {
+    if (!goal || scope.kind === "part" || (manualOnly && manual.length)) return;
+    try {
+      return konkurRequest({ goal, level }, brief, knownMinutes);
+    } catch {
+      // Generation reports invalid volumes in the form.
+      return undefined;
+    }
+  }, [brief, goal, level, scope.kind, manualOnly, manual.length, knownMinutes]);
+  const suggested =
+    requestedMinutes ??
+    (capacity || (practicePlan ? KONKUR_DEFAULT_MINUTES : 60));
   const dailyOverride = customLimit.trim() ? Number(customLimit) : suggested;
   const capValid =
     Number.isInteger(dailyOverride) &&
@@ -476,7 +492,10 @@ export function SaieStrategy({
           )
           .map((s) => s.subject),
         examDate:
-          !missingDate && providerChoice !== "" && selectedMatches
+          !missingDate &&
+          providerChoice !== "" &&
+          !/بدون آزمون/.test(brief) &&
+          selectedMatches
             ? scientific.nextExam?.date
             : undefined,
       });
@@ -722,7 +741,7 @@ export function SaieStrategy({
               ? "بین ۱ و " + fa(capacity || 1440) + " دقیقه انتخاب کن."
               : fa(dailyOverride) +
                 " دقیقه در روز" +
-                (!capacity && !customLimit && !requestMinutes(brief)
+                (!capacity && !customLimit && !requestedMinutes
                   ? " (تخمینی)"
                   : "")}
             {recovery ? " · تمرین سبک" : ""}
@@ -742,6 +761,15 @@ export function SaieStrategy({
                 (onCalendar && examAnalysis && !manualOnly ? " و تحلیل" : "")
               : ""}
           </small>
+          {practicePlan && !recovery && (
+            <small>
+              هدف روزانه · میانگین {fa(practicePlan.low)}
+              {practicePlan.high !== practicePlan.low
+                ? " تا " + fa(practicePlan.high)
+                : ""}{" "}
+              تست و ۱ تا ۲ ساعت نهایی
+            </small>
+          )}
           {missingDate && (
             <small role="status">
               تاریخ درخواستی در تقویم این آزمون پیدا نشد. از «آزمون هدف» تاریخ
