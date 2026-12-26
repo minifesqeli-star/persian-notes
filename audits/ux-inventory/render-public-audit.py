@@ -8,12 +8,12 @@ ROOT=Path(os.environ.get('AUDIT_DIST',str(Path(__file__).resolve().parents[2]/'�
 OUT=Path(os.environ.get('AUDIT_OUT',str(Path(__file__).parent/'out'))).resolve();OUT.mkdir(parents=True,exist_ok=True)
 ORIGIN='https://ux-audit-fixture.invalid'
 WIDTHS=[320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560]
-PAGES={'home':'/','login':'/#/login','signup':'/#/signup','reset':'/#/reset',**{p.stem:'/'+p.name for p in ROOT.glob('*.html') if p.name!='index.html'}}
+PAGES={'home':'/','login':'/#/login','signup':'/#/signup','signup-email':'/#/signup','reset':'/#/login',**{p.stem:'/'+p.name for p in ROOT.glob('*.html') if p.name!='index.html'}}
 HEIGHT=lambda w:720 if w<=375 else 844 if w<=430 else 1024 if w<=1024 else 900 if w<=1440 else 1080 if w<=1920 else 1440
 API={
  '/api/offers':[{'tier':'base','amount':1990000,'firstMonth':1190000,'days':30},{'tier':'smart','amount':2490000,'firstMonth':1790000,'days':30},{'tier':'all','amount':3490000,'firstMonth':2690000,'days':30}],
  '/api/coaches':[{'uid':'000000000000000000000001','name':'مشاور نمونه یک','bio':'متن آزمایشی مشاور رشته تجربی'},{'uid':'000000000000000000000002','name':'مشاور نمونه دو','bio':'متن آزمایشی مشاور رشته ریاضی'}],
- '/api/auth/features':{'email':True,'phone':True},
+ '/api/auth/features':{'emailVerification':True,'phoneVerification':True},
  '/api/purchase-v2/public':{'available':False},'/api/bridge':{'enabled':False},'/api/bridge/status':{'enabled':False},
  '/api/auth/me':{'user':None},
 }
@@ -46,7 +46,7 @@ def main():
   with open(full,'w') as fout:
    for theme,width_list in [('light',WIDTHS),('dark',[320,390,820,1366]),('readable',[320,390,1366])]:
     ctx=browser.new_context(viewport={'width':320,'height':720},device_scale_factor=1,reduced_motion='reduce',service_workers='block',color_scheme='dark' if theme=='dark' else 'light')
-    ctx.add_init_script(f"localStorage.setItem('consult.theme',{json.dumps('dark' if theme=='dark' else 'light')});localStorage.setItem('consult.readable',{json.dumps('true' if theme=='readable' else 'false')});")
+    ctx.add_init_script(f"if(location.origin==={json.dumps(ORIGIN)}){{localStorage.setItem('consult.theme',{json.dumps('dark' if theme=='dark' else 'light')});localStorage.setItem('consult.readable',{json.dumps('true' if theme=='readable' else 'false')});}}")
     unknown=[];blocked=[];writes=[]
     def route(r):
      u=urlparse(r.request.url)
@@ -73,7 +73,12 @@ def main():
        page.goto('about:blank');page.goto(ORIGIN+routepath,wait_until='load',timeout=12000)
        page.evaluate("document.fonts.ready")
        if name=='home':page.wait_for_selector('.sp-hero, .sp-plans-band',timeout=4000)
-       if name in ('login','signup','reset'):page.wait_for_timeout(180)
+       if name in ('login','signup','signup-email','reset'):
+        page.locator('.av-shell').wait_for(state='visible',timeout=5000)
+        if name in ('signup','signup-email'):
+         page.locator('#av-signup-phone').wait_for(state='visible',timeout=5000)
+         if name=='signup-email':page.locator('[data-action=use-email]').click();page.locator('#av-signup-email').wait_for(state='visible',timeout=5000)
+        if name=='reset':page.locator('[data-action=forgot]').click();page.locator('#av-reset-email').wait_for(state='visible',timeout=5000)
        page.evaluate('window.scrollTo(0,0)')
        data=page.evaluate(JS);data.update(page=name,path=routepath,theme=theme,errors=errors[st[0]:],unknown=unknown[st[1]:],blocked=sorted(set(blocked[st[2]:])),writes=writes[st[3]:],renderStatus='local-fixture')
        # Route identification: reset must actually display a form, not guessed from requested hash.
@@ -95,7 +100,7 @@ def main():
     if theme=="readable":
      css_text="""
 html.readable .av-shell .av-label {font-size:.78125rem}
-html.readable .av-shell .av-control input {font-size:.9375rem}
+html.readable .av-shell .av-control input {font-size:1rem}
 @media(max-width:760px){
 html.readable .av-shell .av-label {font-size:.8125rem}
 html.readable .av-shell .av-control input {font-size:1rem}
@@ -108,12 +113,16 @@ html.readable .av-shell .av-control input {font-size:1rem}
            if(e.tagName==='INPUT'){const p=getComputedStyle(e,'::placeholder'),c=document.createElement('canvas').getContext('2d');c.font=[p.fontWeight,p.fontSize,p.fontFamily].join(' ');x.placeholderWidth=c.measureText(e.placeholder).width;x.available=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);}
            return x;})};
      }"""
-     for name,routepath in [('signup','/#/signup'),('login','/#/login'),('reset','/#/reset')]:
+     for name,routepath in [('signup','/#/signup'),('signup-email','/#/signup'),('login','/#/login'),('reset','/#/login')]:
       for width in [320,390,1366]:
        pp=ctx.new_page();pp.set_viewport_size({'width':width,'height':HEIGHT(width)})
        try:
         pp.goto(ORIGIN+routepath,wait_until='load')
-        pp.locator('.av-shell').wait_for(state='visible',timeout=3500)
+        pp.locator('.av-shell').wait_for(state='visible',timeout=5000)
+        if name in ('signup','signup-email'):
+         pp.locator('#av-signup-phone').wait_for(state='visible',timeout=5000)
+         if name=='signup-email':pp.locator('[data-action=use-email]').click();pp.locator('#av-signup-email').wait_for(state='visible',timeout=5000)
+        if name=='reset':pp.locator('[data-action=forgot]').click();pp.locator('#av-reset-email').wait_for(state='visible',timeout=5000)
         pp.evaluate('document.fonts.ready')
         if pp.locator('.av-shell .av-control input').count()==0:raise Exception('Auth state does not display the expected form')
         before=pp.evaluate(geom_js)
@@ -138,10 +147,10 @@ html.readable .av-shell .av-control input {font-size:1rem}
      proved=[c for c in cases if 'before' in c]
      (OUT/'readable-mode-candidate-evidence.json').write_text(json.dumps(cases,ensure_ascii=False,indent=2))
      # Conservative: all verified signup/login widths must pass; reset may be unavailable.
-     required={(n,w) for n in ('signup','login') for w in (320,390,1366)}
+     required={(n,w) for n in ('signup','signup-email','login','reset') for w in (320,390,1366)}
      if required.issubset({(c['page'],c['width']) for c in proved}):
       primary=next(c for c in proved if c['page']=='signup' and c['width']==390)
-      registry=[{'id':'UX-500','page':'ثبت‌نام و ورود (حالت نوشته‌های درشت‌تر)','component':'Auth v2 field label and input typography','viewport':{'width':390,'height':844},'beforeImage':primary['beforeImage'],'afterImage':primary['afterImage'],'description':'تنظیم نوشته‌های درشت‌تر اندازه برچسب و ورودی احراز هویت را تغییر نمی‌دهد.','reason':'مقیاس موجود ۱۱۵٪ پنل به‌صورت موضعی با rem به برچسب و ورودی‌های اصلی منتقل شود؛ رنگ، تراکم پایه، فرایند و اندازه پیش‌فرض دست نخورند. این تنظیم اپ است نه آزمون WCAG زوم ۲۰۰٪.','reference':'https://www.w3.org/TR/WCAG22/#resize-text','measurements':{'normal':primary['normal'],'beforeReadable':primary['before'],'afterTemporaryCSS':primary['after'],'testedCases':len(proved),'failedOrUnexercised':len(cases)-len(proved)},'priority':'P2','complexity':'کم','risk':'متوسط؛ خوانایی باید در OTP، خطا، کیبورد واقعی، رشته طولانی و حالت تاریک نیز بازآزمایی شود. این تغییر فقط برچسب/ورودی است، نه اصلاح کامل همه متن‌ها.','files':['سمپا مشاوره/src/experience.css:23','سمپا مشاوره/src/Experience.tsx:258-266','سمپا مشاوره/public/auth-v2.css:399-417,1017-1023'],'dependencies':[],'status':'Pending Owner Approval'}]
+      registry=[{'id':'UX-500','page':'ثبت‌نام، ورود، بازیابی (حالت نوشته‌های درشت‌تر)','component':'Auth v2 field label and input typography','viewport':{'width':390,'height':844},'beforeImage':primary['beforeImage'],'afterImage':primary['afterImage'],'description':'تنظیم نوشته‌های درشت‌تر اندازه برچسب و ورودی احراز هویت را تغییر نمی‌دهد.','reason':'مقیاس موجود ۱۱۵٪ پنل به‌صورت موضعی با rem به برچسب و ورودی‌های اصلی منتقل شود؛ رنگ، تراکم پایه، فرایند و اندازه پیش‌فرض دست نخورند. این تنظیم اپ است نه آزمون WCAG زوم ۲۰۰٪.','reference':'https://www.w3.org/TR/WCAG22/#resize-text','measurements':{'normal':primary['normal'],'beforeReadable':primary['before'],'afterTemporaryCSS':primary['after'],'testedCases':len(proved),'failedOrUnexercised':len(cases)-len(proved)},'priority':'P2','complexity':'کم','risk':'متوسط؛ خوانایی باید در OTP، خطا، کیبورد واقعی، رشته طولانی و حالت تاریک نیز بازآزمایی شود. این تغییر فقط برچسب/ورودی است، نه اصلاح کامل همه متن‌ها.','files':['سمپا مشاوره/src/style.css:169-178','سمپا مشاوره/src/experience.css:23','سمپا مشاوره/src/Experience.tsx:258-266','سمپا مشاوره/public/auth-v2.css:399-417,1017-1023'],'dependencies':[],'status':'Pending Owner Approval'}]
      else:registry=[]
      (OUT/'proposal-registry.json').write_text(json.dumps(registry,ensure_ascii=False,indent=2))
     ctx.close()
