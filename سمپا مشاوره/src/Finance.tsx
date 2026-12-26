@@ -1,3 +1,5 @@
+import { planNameForLevel, orderMatchingLevel } from "../planIdentity";
+import { decodeCheckoutQuote, type CheckoutQuote } from "./checkoutQuoteState";
 import { Feedback } from "./Experience";
 import {
   WalletIcon,
@@ -41,14 +43,7 @@ type Account = {
   eligibility: "ready" | "profile" | "coach" | "closed";
   pending?: Pending | null;
 };
-type Quote = {
-  amount: number;
-  days: number;
-  firstMonth: boolean;
-  list: number;
-  discount: number;
-  key: string;
-};
+type Quote = CheckoutQuote & { key:string };
 const key = "sampa.selectedOffer";
 const draftKey = "sampa.paymentDraft";
 
@@ -58,11 +53,11 @@ function readDraft(owner: string) {
     if (
       saved?.owner === owner &&
       saved.tier === sessionStorage.getItem(key) &&
-      [1, 2, 3].includes(saved.installments) &&
+      saved.installments === 1 &&
       typeof saved.coupon === "string"
     )
       return {
-        installments: Number(saved.installments),
+        installments: 1,
         coupon: saved.coupon.slice(0, 30) as string,
       };
   } catch {
@@ -101,7 +96,6 @@ export function Finance({
   const [account, set] = useState<Account>(),
     [error, fail] = useState(""),
     [selection, select] = useState(() => sessionStorage.getItem(key) || ""),
-    [installments, period] = useState(draft.installments),
     [coupon, code] = useState(draft.coupon),
     [accepted, agree] = useState(""),
     [busy, wait] = useState(false),
@@ -118,7 +112,7 @@ export function Finance({
   const quoteKey = JSON.stringify([
     selection,
     coupon.trim(),
-    installments,
+    1,
     attempt,
   ]);
   const current = quote?.key === quoteKey ? quote : undefined;
@@ -134,12 +128,6 @@ export function Finance({
       const data: Account = await paymentApi("billing");
       if (id !== requestId.current) return;
       set(data);
-      const plan = data.offers.find((o) => o.tier === selection);
-      if (
-        plan &&
-        (plan.days % installments !== 0 || plan.amount < installments)
-      )
-        period(1);
       if (
         data.level ||
         (selection && !data.offers.some((o) => o.tier === selection))
@@ -148,14 +136,13 @@ export function Finance({
         sessionStorage.removeItem(key);
         sessionStorage.removeItem(draftKey);
         code("");
-        period(1);
       }
     } catch (e) {
       if (id === requestId.current) fail((e as Error).message);
     }
   }
   useEffect(() => {
-    if (returned) history.replaceState(history.state, "", "/");
+    if (returned) history.replaceState(history.state, "", "/#/panel");
     void refresh();
     const back = (e: PageTransitionEvent) => {
       if (e.persisted) {
@@ -185,9 +172,9 @@ export function Finance({
     if (selection && cart)
       sessionStorage.setItem(
         draftKey,
-        JSON.stringify({ owner, tier: selection, installments, coupon }),
+        JSON.stringify({ owner, tier: selection, installments:1, coupon }),
       );
-  }, [cart, selection, owner, installments, coupon]);
+  }, [cart, selection, owner, coupon]);
   useEffect(() => {
     agree("");
     quoteFail("");
@@ -198,11 +185,11 @@ export function Finance({
       () => {
         paymentApi(
           "billing/quote",
-          { tier: selection, code: coupon.trim(), installments },
+          { tier: selection, code: coupon.trim(), installments:1 },
           12000,
         )
           .then((q) => {
-            if (active) setQuote({ ...q, key: quoteKey });
+            if (active) setQuote({ ...decodeCheckoutQuote(q,{tier:selection,code:coupon.trim(),attempt}), key: quoteKey });
           })
           .catch((e) => {
             if (active) quoteFail(e.message);
@@ -223,7 +210,6 @@ export function Finance({
       code("");
     }
     select(tier);
-    period(1);
     agree("");
     fail("");
     setReturn(null);
@@ -253,7 +239,7 @@ export function Finance({
               expectedAmount: current!.amount,
               expectedDays: current!.days,
               code: coupon.trim(),
-              installments,
+              installments:1,
               acceptTerms: true,
               termsVersion: "2026-12-21-v2",
             }
@@ -306,9 +292,7 @@ export function Finance({
     ) : (
       <p role="status">دریافت اطلاعات…</p>
     );
-  const active = account.orders
-    .filter((o) => o.paid && o.until && Date.parse(o.until) > Date.now())
-    .sort((a, b) => Date.parse(b.until!) - Date.parse(a.until!))[0];
+  const active = orderMatchingLevel(account.orders, account.level, Date.now());
   const blocker =
     blockers[account.eligibility] ||
     (!account.on
@@ -320,20 +304,14 @@ export function Finance({
         <div>
           <small>اشتراک من</small>
           <h2>
-            {active
-              ? name(active.tier)
-              : account.level
-                ? "اشتراک حساب متصل"
-                : pending
-                  ? "پیگیری پرداخت"
-                  : "انتخاب طرح مشاوره"}
+            {planNameForLevel(account.level)}
           </h2>
           {active ? (
             <p>
               <CalendarIcon /> اعتبار تا {date(active.until!)}
             </p>
           ) : (
-            !account.level && (
+            account.level ? <p>سطح دسترسی فعال است؛ اعتبار سفارش متناظر مشخص نیست.</p> : (
               <p>
                 {pending
                   ? "قبل از پرداخت دوباره، وضعیت همین سفارش را بررسی کن."
@@ -430,7 +408,7 @@ export function Finance({
                 )}
               </div>
             )}
-            <div className="payOffers" role="group" aria-label="انتخاب طرح">
+            <section className="payOffers" aria-label="انتخاب طرح">
               {names.map((t) => {
                 const o = account.offers.find((x) => x.tier === t);
                 return (
@@ -438,6 +416,7 @@ export function Finance({
                     <button
                       key={t}
                       aria-pressed={t === selection}
+                      aria-label={"انتخاب طرح " + name(t)}
                       disabled={busy}
                       onClick={() => choose(t)}
                     >
@@ -455,7 +434,7 @@ export function Finance({
                   )
                 );
               })}
-            </div>
+            </section>
             {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
             {offer && (
               <section className="payCart" aria-label="سبد خرید">
@@ -470,37 +449,12 @@ export function Finance({
                   </button>
                 </div>
                 <div className="payFields">
-                  <label>
-                    دورهٔ پرداخت
-                    <select
-                      value={installments}
-                      disabled={busy}
-                      onChange={(e) => {
-                        period(+e.target.value);
-                        fail("");
-                      }}
-                    >
-                      {[1, 2, 3]
-                        .filter(
-                          (n) => offer.days % n === 0 && offer.amount >= n,
-                        )
-                        .map((n) => (
-                          <option key={n} value={n}>
-                            {n === 1 ? "کامل" : "مرحله‌ای"} ·{" "}
-                            {fa(offer.days / n)} روز ·{" "}
-                            {price(
-                              n === 1
-                                ? (offer.firstMonth ?? offer.amount)
-                                : Math.ceil(offer.amount / n),
-                            )}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                  <div className="payTerm"><strong>پرداخت کامل دوره</strong><small>{fa(offer.days)} روز</small></div>
                   <label>
                     کد تخفیف (اختیاری)
                     <input
-                      placeholder="کد را وارد کن"
+                      placeholder="کد تخفیف"
+                      dir="ltr"
                       value={coupon}
                       maxLength={30}
                       disabled={busy}
@@ -512,8 +466,7 @@ export function Finance({
                   </label>
                 </div>
                 <small>
-                  هر پرداخت فقط دورهٔ انتخابی را فعال می‌کند. قیمت ماه اول برای
-                  پرداخت کامل است.
+                  هزینهٔ کامل دوره یکجا پرداخت می‌شود. مبلغ نهایی در زمان ثبت سفارش بررسی می‌شود.
                 </small>
                 <div className="payTotal" aria-live="polite">
                   {current ? (
@@ -521,7 +474,7 @@ export function Finance({
                       <span>
                         مبلغ قابل پرداخت · {fa(current.days)} روز
                         {current.discount > 0 &&
-                          " · " + fa(current.discount) + "٪ تخفیف"}
+                          " · تخفیف " + fa(current.discount) + "٪"}
                       </span>
                       <strong>{price(current.amount)}</strong>
                     </>
@@ -571,15 +524,15 @@ export function Finance({
                     {busy
                       ? "در حال انتقال…"
                       : account.provider === "zibal"
-                        ? "پرداخت با زیبال"
-                        : "تأیید و پرداخت"}
+                        ? "پرداخت کامل با زیبال"
+                        : "تأیید و پرداخت کامل"}
                   </button>
                 </div>
               </section>
             )}
           </>
         )}
-        <h3>سوابق مالی</h3>
+        <section className="payHistory" aria-label="سوابق مالی"><h3>سوابق مالی</h3>
         {!account.orders.length && <p>هنوز تراکنشی ثبت نشده است.</p>}
         {account.orders.map((o) => (
           <article key={o._id} className="receipt">
@@ -601,7 +554,7 @@ export function Finance({
             </div>
             {o.paid && <Invoice order={o} />}
           </article>
-        ))}
+        ))}</section>
       </div>
     </section>
   );

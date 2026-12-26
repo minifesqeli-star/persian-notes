@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Plan, cell, schema, sessions } from "../plan";
 import { distribute } from "../scheduling";
-import { Form, api } from "./ui";
+import { Form, api, fa } from "./ui";
+import "./plannerToolInteriors.css";
 import { StudioProps } from "./Distribution";
 import { Changes } from "./Revisions";
 import { RecordData } from "./types";
@@ -22,9 +23,12 @@ export function Templates({
 } & StudioProps) {
   const [candidate, set] = useState<Plan>(),
     [msg, tell] = useState("");
+  const request = useRef(0);
+  const invalidate = () => { request.current++; set(undefined); };
   return (
-    <details open>
-      <summary>کتابخانه قالب‌های شخصی و مجموعه</summary>
+    <section className="ptool templateTool">
+      <section className="ptoolGroup" aria-label="ذخیره قالب">
+        <div className="ptoolHead"><h3>ذخیرهٔ قالب</h3><small>{keys.length ? fa(keys.length) + " پارت انتخاب‌شده" : "برنامهٔ جاری"}</small></div>
       <Form
         label="ذخیره در کتابخانه"
         save={async (v) => {
@@ -90,6 +94,7 @@ export function Templates({
           tell("قالب ذخیره شد");
         }}
       >
+        <div className="ptoolFields">
         <label>
           نوع قالب
           <select name="kind" defaultValue={keys.length ? "انتخاب" : "هفته"}>
@@ -102,18 +107,23 @@ export function Templates({
         </label>
         <label>
           نام قالب
-          <input name="title" maxLength={120} required />
+          <input name="title" maxLength={120} required placeholder="نام قالب" />
         </label>
-        <small>
-          برای یک پارت یا یک زنجیره، گزینهٔ انتخاب را بزن. نام، توصیه، پیوند و
-          محدودیت دانش‌آموز حذف می‌شوند. متن مبحث را برای اطلاعات شخصی بررسی کن.
-        </small>
+        </div>
+        <small className="ptoolHint">نام، توصیه و پیوندهای دانش‌آموز حذف می‌شوند؛ متن مبحث را برای اطلاعات شخصی بررسی کن.</small>
       </Form>
-      {!!data.templates.length && (
-        <Form
+      <small role="status" className="ptoolStatus">{msg}</small>
+      </section>
+      <section className="ptoolGroup" aria-label="قالب‌های موجود">
+        <div className="ptoolHead"><h3>قالب‌های موجود</h3><small>{fa(data.templates.length)} قالب</small></div>
+      {data.templates.length ? (
+        <div onChange={invalidate}><Form
           label="پیش‌نمایش قالب"
           save={async (v) => {
+            const ticket = ++request.current;
+            set(undefined);
             const source = schema.parse(await api(base + "/template/" + v.id));
+            if (ticket !== request.current) return;
             if (v.mode === "full") {
               set({
                 ...source,
@@ -154,6 +164,7 @@ export function Templates({
             set(schema.parse(result.p));
           }}
         >
+          <div className="ptoolFields">
           <label>
             قالب
             <select name="id">
@@ -171,16 +182,18 @@ export function Templates({
               <option value="full">جایگزینی کامل با حفظ تاریخ و کلاس‌ها</option>
             </select>
           </label>
-        </Form>
-      )}
-      <small role="status">{msg}</small>
+          </div>
+        </Form></div>
+      ) : <p className="ptoolEmpty" role="status">هنوز قالبی ذخیره نشده است.</p>}
+      </section>
       {candidate && (
-        <>
+        <section className="ptoolPreview" aria-label="پیش‌نمایش تغییرات قالب">
+          <div className="ptoolHead"><h3>پیش‌نمایش تغییرات</h3><small>پیش از اعمال</small></div>
           <Changes before={p} after={candidate} />
-          <button onClick={() => apply(candidate)}>اعمال قالب</button>
-          <button onClick={() => set(undefined)}>انصراف</button>
-        </>
+          <p className="ptoolHint">پیش‌نمایش روی برنامهٔ جاری اعمال نشده است.</p>
+          <div className="ptoolActions"><button className="primary" type="button" onClick={() => apply(candidate)}>اعمال قالب</button><button className="ptoolSecondary" type="button" onClick={invalidate}>انصراف</button></div>
+        </section>
       )}
-    </details>
+    </section>
   );
 }

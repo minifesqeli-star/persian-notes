@@ -3,7 +3,8 @@ import { Sheet } from "./PhonePlanner";
 import { AltArrowDownIcon, GraphUpIcon } from "@solar-icons/react/bold-duotone";
 import { interpret, batchGoals, overview } from "../coaching";
 import { useRef, useState, useLayoutEffect } from "react";
-import { Plan, when, serial, saturday } from "../plan";
+import { Plan, when, serial, saturday, calendarWeeks, hasDatedPlanContent } from "../plan";
+import "./plannerCalendar.css";
 import {
   insertGoals,
   moveGoal,
@@ -12,6 +13,7 @@ import {
   rows,
 } from "../goalEditing";
 import { fa } from "./ui";
+import { askUser } from "./Prompt";
 import {
   AltArrowRightIcon,
   AltArrowLeftIcon,
@@ -66,11 +68,19 @@ export function Goals({
   books: string[];
   convert: (d: number, id: string, text: string) => void;
 }) {
-  const base = day >= 7 ? 7 : 0,
-    days = Array.from({ length: 7 }, (_, i) => base + i),
-    date = (i: number) => when(p.startDate, i);
+  const calendarGroups=calendarWeeks(p.startDate,p.weeksCount*7,14);
+  const activeWeek=calendarGroups.find(w=>w.days.some(slot=>slot.offset===day))||calendarGroups[0];
+  const base=activeWeek.startOffset;
+  const days=activeWeek.days.filter(slot=>slot.inPlan).map(slot=>slot.offset);
+  const date=(i:number)=>when(p.startDate,i);
+  const weekName=(i:number)=>["هفته اول","هفته دوم","هفته سوم"][i]||"هفته "+fa(i+1);
+  async function shiftWeek(delta:number){
+    if(serial(p.startDate)!==serial(saturday(p.startDate))&&hasDatedPlanContent(p)&&!(await askUser("انتقال بازهٔ برنامه","تاریخ پیش‌نویس به اندازهٔ یک هفته تغییر می‌کند؛ سوابق قبلی حفظ می‌شوند.","انتقال برنامه")))return;
+    const next=date(delta);change(x=>{x.startDate={year:next.year,month:next.month,day:next.day};});
+  }
   // Browsing another week must not move the editor or change a draft.
   const [calendar, setCalendar] = useState<number | null>(null);
+  const calendarView=calendarGroups.find(w=>w.startOffset===calendar)||activeWeek;
   const dayTitle = date(day).caption.split(" ")[0] + " " + stamp(date(day));
   const [menu, show] = useState(""),
     [drop, mark] = useState<number>();
@@ -107,11 +117,10 @@ export function Goals({
       if (op !== "delete") jump(+destination);
     }
   }
-  const week = overview(p, day, target);
-  const load = week.days[day - base];
+  const week = overview(p, day, target, days);
+  const load = week.days.find(row=>row.day===day)!;
   const maxMinutes = Math.max(1, ...week.days.map((row) => row.minutes));
-  const dayRatio =
-    load.capacity > 0 ? Math.round((100 * load.minutes) / load.capacity) : 0;
+  const dayRatio = load.capacity > 0 ? Math.round((100 * load.minutes) / load.capacity) : 0;
   const drag = useRef<{ d: number; id: string }>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -162,6 +171,7 @@ export function Goals({
     );
   }
   function chooseDay(d: number) {
+    if(d<0||d>=14)return;
     if (
       d >= 7 &&
       p.weeksCount === 1 &&
@@ -184,7 +194,7 @@ export function Goals({
     >
       <span>
         <strong>{dayTitle}</strong>
-        {!compact && <small>{base ? "هفته دوم" : "هفته اول"}</small>}
+        {!compact && <small>{weekName(calendarGroups.indexOf(activeWeek))}</small>}
       </span>
       <AltArrowDownIcon aria-hidden="true" />
     </button>
@@ -225,7 +235,7 @@ export function Goals({
           if (change(duplicateWeek)) jump(7);
         }}
       >
-        کپی هفته اول به دوم
+        {serial(p.startDate)===serial(saturday(p.startDate))?"کپی هفته اول به دوم":"کپی ۷ روز اول برنامه به ۷ روز بعد"}
       </button>
     </div>
   );
@@ -286,47 +296,26 @@ export function Goals({
         )}
         {calendar !== null && (
           <Sheet title="انتخاب روز" close={() => setCalendar(null)}>
-            <div className="dateWeeks" role="group" aria-label="انتخاب هفته">
-              <button
-                aria-pressed={calendar === 0}
-                onClick={() => setCalendar(0)}
-              >
-                هفته اول
-              </button>
-              <button
-                aria-pressed={calendar === 7}
-                onClick={() => setCalendar(7)}
-              >
-                {p.weeksCount === 1 && <span aria-hidden="true">＋</span>}
-                هفته دوم
-              </button>
+            <div className="dateWeeks" data-three={calendarGroups.length>2||undefined} role="group" aria-label="انتخاب هفته">
+              {calendarGroups.map((group,index)=><button key={group.startOffset}
+                 aria-pressed={calendarView.startOffset===group.startOffset} onClick={()=>setCalendar(group.startOffset)}
+                 title={stamp(group.days[0].date)+" تا "+stamp(group.days[6].date)}>
+                {group.days.every(slot=>!slot.inPlan)&&group.days.some(slot=>slot.selectable)&&<span aria-hidden="true">＋</span>}
+                {weekName(index)}
+              </button>)}
             </div>
-            {calendar === 7 && p.weeksCount === 1 && (
-              <small className="newWeekNote" role="status">
-                با انتخاب روز، هفتهٔ دوم به برنامه اضافه می‌شه.
-              </small>
+            {calendarView.days.some(slot=>slot.selectable&&!slot.inPlan)&&p.weeksCount===1&&(
+              <small className="newWeekNote" role="status">انتخاب روز خارج از بازهٔ فعلی، هفتهٔ دوم برنامه را اضافه می‌کند.</small>
             )}
-            <div
-              className="dateDays"
-              role="group"
-              aria-label={calendar ? "روزهای هفته دوم" : "روزهای هفته اول"}
-            >
-              {Array.from({ length: 7 }, (_, i) => {
-                const d = calendar + i;
-                const current = date(d);
-                return (
-                  <button
-                    key={d}
-                    aria-pressed={day === d}
-                    onClick={() => chooseDay(d)}
-                  >
-                    <strong>{current.caption.split(" ")[0]}</strong>
-                    <span>{stamp(current)}</span>
-                    <small>{status(d)}</small>
-                    {day === d && <CheckCircleIcon aria-hidden="true" />}
-                  </button>
-                );
-              })}
+            <div className="dateDays" role="group" aria-label={"روزهای "+weekName(calendarGroups.indexOf(calendarView))}>
+              {calendarView.days.map(slot=><button key={slot.offset} disabled={!slot.selectable}
+                 data-calendar-day={slot.offset} data-in-plan={slot.inPlan} aria-pressed={day===slot.offset}
+                 onClick={()=>chooseDay(slot.offset)}>
+                 <strong>{slot.date.caption.split(" ")[0]}</strong>
+                 <span>{stamp(slot.date)}</span>
+                 <small>{slot.inPlan?status(slot.offset):slot.selectable?"افزودن به برنامه":"خارج از بازه"}</small>
+                 {day===slot.offset&&<CheckCircleIcon aria-hidden="true"/>}
+              </button>)}
             </div>
             {compact && calendar === base && (
               <details className="dateOptions">
@@ -358,11 +347,7 @@ export function Goals({
                 <button
                   title="انتقال برنامه به هفته قبل"
                   aria-label="انتقال برنامه به هفته قبل"
-                  onClick={() =>
-                    change((x) => {
-                      x.startDate = saturday(date(-7));
-                    })
-                  }
+                  onClick={()=>void shiftWeek(-7)}
                 >
                   <AltArrowRightIcon />
                 </button>
@@ -378,25 +363,14 @@ export function Goals({
                 <button
                   title="انتقال برنامه به هفته بعد"
                   aria-label="انتقال برنامه به هفته بعد"
-                  onClick={() =>
-                    change((x) => {
-                      x.startDate = saturday(date(7));
-                    })
-                  }
+                  onClick={()=>void shiftWeek(7)}
                 >
                   <AltArrowLeftIcon />
                 </button>
               </div>
-              {serial(p.startDate) !== serial(saturday(p.startDate)) && (
-                <button
-                  onClick={() =>
-                    change((x) => {
-                      x.startDate = saturday(x.startDate);
-                    })
-                  }
-                >
-                  شروع از شنبه
-                </button>
+              {serial(p.startDate)!==serial(saturday(p.startDate))&&(
+                hasDatedPlanContent(p)?<small className="legacyCalendarNote">بازهٔ ثبت‌شده حفظ می‌شود؛ روزهای خارج از بازه قابل ویرایش نیستند.</small>:
+                <button onClick={()=>change(x=>{x.startDate=saturday(x.startDate);})}>شروع از شنبه</button>
               )}
             </details>
           </Sheet>
@@ -443,6 +417,14 @@ export function Goals({
                     <ListCheckIcon />
                     {fa(load.tests)} تست
                   </span>
+                  {load.capacity <= 0 && <small>ظرفیت ثبت نشده</small>}
+                  {load.capacity > 0 && (
+                    <progress
+                      aria-label="ظرفیت مطالعهٔ روز"
+                      max={load.capacity}
+                      value={Math.min(load.minutes, load.capacity)}
+                    />
+                  )}
                   {load.unknown > 0 && (
                     <small>{fa(load.unknown)} بدون زمان</small>
                   )}
@@ -532,7 +514,9 @@ export function Goals({
           desktopMenu,
         )}
       {compact && batchControls}
-      {(single ? [day] : days).map((d) => {
+      {(single ? [{offset:day,inPlan:true,date:date(day)}] : activeWeek.days).map(slot=> {
+        const d=slot.offset;
+        if(!slot.inPlan)return <div key={d} className="calendarOutsideDay" data-calendar-day={d}><strong>{slot.date.caption}</strong><small>خارج از بازهٔ برنامه</small></div>;
         const list = p.goals?.[d] || [],
           blocked = p.blocked.includes(d),
           label = date(d).caption;

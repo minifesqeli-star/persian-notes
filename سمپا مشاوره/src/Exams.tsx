@@ -1,24 +1,39 @@
 import { PlannerDrawer } from "./PlannerDrawer";
+import "./examStudent.css";
+import "./adminLibrary.css";
+import "./coachExamEvidence.css";
 import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
   Book2Icon,
   ChartSquareIcon,
+  Tuning2Icon,
   StarsIcon,
   ClipboardCheckIcon,
   DocumentTextIcon,
 } from "@solar-icons/react/bold-duotone";
-import { useEffect, useState } from "react";
-import { api, fa, Field, Form, digits, token } from "./ui";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import {createLatestRequestGate} from "../latestRequestGate";
+import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
+import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
+import { examReviewDraft } from "../examReviewDraft";
+import { CoachExamAnalysis } from "./CoachExamAnalysis";
+const ExamMetadataImport=lazy(()=>import("./ExamMetadataImport").then(m=>({default:m.ExamMetadataImport})));
+import type {ExamPlanHandoff} from "../examPlanHandoff";
+import { PLAN_NAMES } from "../planIdentity";
+import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
 type Resource = {
   title: string;
   kind: string;
   body: string;
   date: string;
   _id: string;
+  publicationState?: "draft" | "published";
+  hidden?: boolean;
 };
+type DraftPreview = Resource & { items?: Question[]; source?: string; edition?: string; pages?: string };
 type Scores = {
   results: Result[];
   files: { at: string; _id: string }[];
@@ -34,20 +49,32 @@ export function Library({
 }) {
   const [entries, set] = useState<Resource[]>([]),
     [error, fail] = useState(""),
-    [mode, pick] = useState("منبع");
-  const load = async () => set(await api("catalog"));
+    [mode, pick] = useState("منبع"),
+    [preview, setPreview] = useState<DraftPreview>(),
+    [loading, setLoading] = useState(true),
+    [create,setCreate]=useState(false),[query,searchLibrary]=useState(""),[kindFilter,setKindFilter]=useState(""),[stateFilter,setStateFilter]=useState(""),[libraryFilters,setLibraryFilters]=useState(false);
+  const previewRef=useRef<HTMLElement>(null);
+  const load = async () => {
+    setLoading(true);
+    fail("");
+    try { set(await api(admin ? "admin/library" : "catalog")); }
+    catch (e) { fail((e as Error).message); }
+    finally { setLoading(false); }
+  };
   useEffect(() => {
-    load().catch((e) => fail(e.message));
-  }, []);
+    void load();
+  }, [admin]);
+  useEffect(()=>{if(preview){previewRef.current?.focus({preventScroll:true});previewRef.current?.scrollIntoView({block:"start"});}},[preview?._id]);
+  const stateOf=(r:Resource)=>r.hidden?"بایگانی":r.publicationState==="draft"?"پیش‌نویس":r.publicationState==="published"?"منتشرشده":"نیازمند بازبینی حقوق";
+  const normalized=(v:string)=>v.trim().toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c]/g,"");
+  const visible=admin?entries.filter(r=>(!kindFilter||r.kind===kindFilter)&&(!stateFilter||stateOf(r)===stateFilter)&&normalized([r.title,r.kind,r.date].join(" ")).includes(normalized(query))):entries;
+  const Container=admin?"section":"details";
   return (
-    <details className="panel">
-      <summary>
-        <Book2Icon />
-        منابع، بودجه‌بندی و بانک آزمون
-      </summary>
-      {admin && (
+    <Container className={"panel"+(admin?" adminLibrary":"")}>
+      {admin?<div className="adminLibraryHeading"><div><h2>منابع و بانک آزمون</h2><small>{fa(entries.length)} محتوا</small></div><button type="button" className="primary" aria-expanded={create} onClick={()=>setCreate(v=>!v)}>{create?"بستن فرم":"افزودن پیش‌نویس"}</button></div>:<summary><Book2Icon /> منابع، بودجه‌بندی و بانک آزمون</summary>}
+      {admin && create && (
         <Form
-          label="انتشار"
+          label="ذخیره پیش‌نویس"
           save={async (v, f) => {
             const items =
               mode === "آزمون" ? sheet.parse(JSON.parse(v.items)) : undefined;
@@ -63,6 +90,7 @@ export function Library({
             await load();
             f.reset();
             pick("منبع");
+            setCreate(false);
           }}
         >
           <label>
@@ -79,7 +107,7 @@ export function Library({
               در یک خط جدا وارد کن.
             </small>
           )}
-          <Field name="title" label="عنوان" />
+          <Field name="title" label="عنوان" placeholder="عنوان محتوا" />
           {mode !== "آزمون" && (
             <details>
               <summary>مشخصات مشترک مباحث</summary>
@@ -95,7 +123,7 @@ export function Library({
               ))}
             </details>
           )}
-          <Field name="date" label="تاریخ شمسی" optional max={40} />
+          <Field name="date" label="تاریخ شمسی" placeholder="۱۴۰۵/۱۰/۰۱" optional max={40} />
           <Field name="body" label="توضیحات و سرفصل‌ها" type="area" optional />
           {mode === "آزمون" && (
             <label>
@@ -112,27 +140,33 @@ export function Library({
           )}
         </Form>
       )}
-      {error && <p>{error}</p>}
-      {!entries.length && <p>هنوز محتوایی منتشر نشده.</p>}
-      {entries.map((r) => (
-        <details key={r._id}>
-          <summary>
-            {r.kind} • {r.title} {r.date}
-          </summary>
+      {admin&&<><div className="adminLibraryToolbar"><input type="search" aria-label="جست‌وجوی منابع" placeholder="جست‌وجو…" value={query} onChange={e=>searchLibrary(e.target.value)}/><button type="button" aria-label="فیلترهای منابع" aria-expanded={libraryFilters} title="فیلترها" onClick={()=>setLibraryFilters(v=>!v)}><Tuning2Icon aria-hidden="true"/></button></div><div className="adminLibraryFilters" hidden={!libraryFilters}><select aria-label="نوع محتوا" value={kindFilter} onChange={e=>setKindFilter(e.target.value)}><option value="">همه انواع</option>{["منبع","بودجه‌بندی","آزمون"].map(k=><option key={k}>{k}</option>)}</select><select aria-label="وضعیت محتوا" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="">همه وضعیت‌ها</option>{["پیش‌نویس","منتشرشده","بایگانی","نیازمند بازبینی حقوق"].map(k=><option key={k}>{k}</option>)}</select></div><div className="adminLibraryResult"><small>{fa(visible.length)} نتیجه</small>{(query||kindFilter||stateFilter)&&<button type="button" onClick={()=>{searchLibrary("");setKindFilter("");setStateFilter("");}}>پاک کردن فیلترها</button>}</div></>}
+      {loading && <p role="status">در حال دریافت فهرست منابع…</p>}
+      {error && <p role="alert">{error} <button type="button" onClick={load}>تلاش مجدد</button></p>}
+      {!loading && !error && !entries.length && <p>هنوز محتوایی {admin ? "ثبت" : "منتشر"} نشده.</p>}
+      {admin&&!loading&&!error&&entries.length>0&&!visible.length&&<p role="status">محتوایی با این فیلتر پیدا نشد.</p>}
+      {visible.map((r) => (
+        <details key={r._id} className={admin?"adminLibraryEntry":undefined}>
+          {admin?<summary><span><b>{r.title}</b><small>{r.kind}{r.date?" · "+r.date:""}</small></span><small className="adminLibraryState" data-state={r.hidden?"archived":r.publicationState||"review"}>{stateOf(r)}</small></summary>:<summary>{r.kind} • {r.title} {r.date}</summary>}
           <p>{r.body}</p>
           {admin ? (
-            <button
-              onClick={async () => {
+            <>
+              {!r.hidden && r.publicationState === "draft" && (
+                <button type="button" onClick={async () => {
+                  fail("");
+                  try { setPreview(await api("admin/library/draft/" + r._id)); }
+                  catch (e) { fail((e as Error).message); }
+                }}>پیش‌نمایش و بازبینی پیش‌نویس</button>
+              )}
+              {!r.hidden && <button type="button" onClick={async () => {
+                if(!await askUser("بایگانی محتوا","این محتوا از فهرست قابل استفاده خارج می‌شود.","بایگانی"))return;
                 try {
                   await api("admin/library/archive", { key: r._id });
+                  if (preview?._id === r._id) setPreview(undefined);
                   await load();
-                } catch (e) {
-                  fail(String(e));
-                }
-              }}
-            >
-              بایگانی
-            </button>
+                } catch (e) { fail((e as Error).message); }
+              }}>بایگانی</button>}
+            </>
           ) : (
             start &&
             r.kind === "آزمون" && (
@@ -141,10 +175,162 @@ export function Library({
           )}
         </details>
       ))}
+      {admin && preview && (
+        <section className="panel stack adminLibraryPreview" ref={previewRef} tabIndex={-1} aria-label="بازبینی پیش‌نویس">
+          <div className="row split"><h3>{preview.title}</h3><button type="button" onClick={() => setPreview(undefined)}>بستن</button></div>
+          <p>{preview.body}</p>
+          {preview.source && <small>{preview.source} • {preview.edition} • {preview.pages}</small>}
+          {preview.items?.map((q, i) => (
+            <details key={i}><summary>{fa(i + 1)}. {q.prompt}</summary><ol>{q.options.map((option, j) => <li key={j}>{option}</li>)}</ol><p>پاسخ: {fa(q.answer)} • {q.explanation}</p></details>
+          ))}
+          <Form label="تأیید و انتشار" key={preview._id} save={async (v) => {
+            await api("admin/library/publish", {
+              key: preview._id, rightsKind: v.rightsKind,
+              rightsReference: v.rightsReference, educationalReview: v.educationalReview,
+              confirmed: v.confirmed === "on",
+            });
+            setPreview(undefined);
+            await load();
+          }}>
+            <label>مبنای حق استفاده<select name="rightsKind" required><option value="">انتخاب کنید</option><option value="original">محتوای تألیفی و دارای حق انتشار</option><option value="written-permission">اجازه کتبی صاحب اثر</option></select></label>
+            <Field name="rightsReference" label="مرجع داخلی مدرک حق استفاده (بدون اطلاعات حساس)" />
+            <Field name="educationalReview" label="مرجع بازبینی آموزشی" />
+            <label className="row"><input type="checkbox" name="confirmed" required /> حق انتشار و صحت آموزشی را بررسی و تأیید کرده‌ام.</label>
+          </Form>
+        </section>
+      )}
+    </Container>
+  );
+}
+const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
+  "more-evidence": "برای نتیجه‌گیری، سؤال‌های بیشتری از همین مبحث بررسی شود.",
+  "review-errors": "پاسخ سؤال‌های غلط همراه با راه‌حل و دلیل خطا بررسی شود.",
+  "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
+  "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
+};
+export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
+  const [picked,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
+  const result=results.find(r=>r._id===picked)||results[0];
+  if(!result)return null;
+  const evidence = analyzeExamEvidence(result);
+  const review=examReviewDraft(result);
+  if(coach) return (
+    <details className="panel stack examEvidencePanel examEvidenceStudent coachExamEvidence">
+      <summary>تحلیل شواهد آزمون <small className="coachAnalysisSummaryHint"> · بازبینی و پیشنهاد</small></summary>
+      <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+        {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
+      </select></label>
+      {evidence.status==="unavailable" ? <p className="coachEvidenceNotice" role="status">اطلاعات سؤال‌به‌سؤال کامل یا سازگار نیست؛ ابتدا کارنامه را بررسی کن.</p> : <>
+        <small className="coachEvidenceMethod">محاسبه محلی · نمره منفی یک‌سوم · بدون تشخیص قطعی علت خطا</small>
+        <h4>جمع‌بندی درس‌ها</h4>
+        <div className="coachEvidenceSubjects">
+          {evidence.subjects.map(row=>{
+            const percent=netPercent(row);
+            return <div key={row.subject} className="coachEvidenceSubject">
+              <div className="coachEvidenceSubjectHead"><strong>{row.subject}</strong><b>{percent===null?"—":fa(percent)+"٪"}</b></div>
+              <div className="coachEvidenceBar" aria-hidden="true">
+                {row.correct>0&&<i data-tone="correct" style={{flex:row.correct}}/>}
+                {row.wrong>0&&<i data-tone="wrong" style={{flex:row.wrong}}/>}
+                {row.blank>0&&<i data-tone="blank" style={{flex:row.blank}}/>}
+              </div>
+              <dl className="coachEvidenceCounts"><div><dt>درست</dt><dd>{fa(row.correct)}</dd></div><div><dt>غلط</dt><dd>{fa(row.wrong)}</dd></div><div><dt>نزده</dt><dd>{fa(row.blank)}</dd></div></dl>
+            </div>;
+          })}
+        </div>
+        <div className="coachEvidenceTopicTop"><h4>مباحث قابل بررسی</h4><select aria-label="نمایش مباحث" value={focus} onChange={event=>filter(event.target.value as "all"|"review")}><option value="all">همه مباحث</option><option value="review">غلط یا نزده</option></select></div>
+        {focus==="review"&&review.status==="ready"&&!review.actions.length&&<p role="status">غلط یا نزده‌ای ثبت نشده است.</p>}
+        <div className="coachEvidenceTopicList">
+        {evidence.topics.filter(row=>focus==="all"||row.wrong+row.blank>0).map(row=><details className="coachEvidenceTopic" key={JSON.stringify([row.subject,row.topic])}>
+          <summary><span><strong>{row.subject} · {row.topic}</strong><small>{fa(row.total)} سؤال · {fa(row.wrong)} غلط · {fa(row.blank)} نزده</small></span>{row.sampleSmall&&<small className="coachEvidenceSample">نمونه کم</small>}</summary>
+          <div className="coachEvidenceTopicBody"><small>سؤال‌های {row.questionNumbers.map(fa).join("، ")}</small><p>{evidenceSuggestion[row.suggestion]}</p></div>
+        </details>)}
+        </div>
+        {review.status==="ready"&&review.actions.length>0&&<details className="coachEvidenceChecklist">
+          <summary>چک‌لیست بازبینی مشاور ({fa(review.actions.length)})</summary>
+          {review.actions.map(row=><div key={JSON.stringify([row.subject,row.topic])}>
+            <strong>{row.subject} · {row.topic}</strong><p>{evidenceSuggestion[row.kind]}</p>
+            <small>سؤال‌های {row.questionNumbers.map(fa).join("، ")} · {fa(row.wrong)} غلط، {fa(row.blank)} نزده</small>
+          </div>)}
+          <small>انتخاب تمرین و انتشار برنامه با مشاور است.</small>
+        </details>}
+      </>}
+      {advisor&&<CoachExamAnalysis result={result} history={results} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>}
+    </details>
+  );
+  return (
+    <details className="panel stack examEvidencePanel examEvidenceStudent">
+      <summary>تحلیل شواهد آزمون • {result.title}</summary>
+      <label>انتخاب کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+        {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
+      </select></label>
+      <small>تحلیل فقط برای کارنامه انتخاب‌شده است؛ درصد آزمون‌های متفاوت مستقیماً قابل مقایسه نیست.</small>
+      {evidence.status === "unavailable" ? (
+        <p role="status">جزئیات پاسخ‌ها موجود نیست یا با نمره ثبت‌شده سازگار نیست. پیش از تحلیل، اطلاعات کارنامه بررسی شود.</p>
+      ) : (
+        <>
+          <small>محاسبه روی پاسخ‌های ثبت‌شده با نمره منفی یک‌سوم انجام شده است؛ بدون ارسال اطلاعات به ارائه‌دهنده بیرونی. این شواهد علت خطا یا میزان تسلط را قطعی نمی‌کنند.</small>
+          <h4>جمع‌بندی درس‌ها</h4>
+          {evidence.subjects.map((row) => (
+            <p key={row.subject}><b>{row.subject}</b> • {fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده • {fa(netPercent(row)!)}٪</p>
+          ))}
+          <div className="row split"><h4>مباحث قابل بررسی</h4><label>نمایش مباحث<select value={focus} onChange={event=>filter(event.target.value as "all"|"review")}><option value="all">همه مباحث</option><option value="review">غلط یا نزده</option></select></label></div>
+          {focus==="review"&&review.status==="ready"&&!review.actions.length&&<p role="status">غلط یا نزده‌ای در شواهد این کارنامه ثبت نشده است.</p>}
+          {evidence.topics.filter(row=>focus==="all"||row.wrong+row.blank>0).map((row) => (
+            <section className="panel stack examEvidenceTopic" key={JSON.stringify([row.subject, row.topic])}>
+              <b>{row.subject} · {row.topic}</b>
+              <small>{fa(row.total)} سؤال • {fa(row.correct)} درست، {fa(row.wrong)} غلط، {fa(row.blank)} نزده{row.sampleSmall ? " · نمونه کم" : ""}</small>
+              <small>شواهد: سؤال‌های {row.questionNumbers.map(fa).join("، ")}</small>
+              <p>{evidenceSuggestion[row.suggestion]}</p>
+            </section>
+          ))}
+          {coach&&review.status==="ready"&&review.actions.length>0&&<details className="panel stack">
+            <summary>چک‌لیست بازبینی مشاور · فقط بر اساس شواهد همین کارنامه</summary>
+            <p>این چک‌لیست علت خطا را حدس نمی‌زند و به برنامه اضافه یا منتشر نمی‌شود؛ تصمیم و زمان تمرین با مشاور است.</p>
+            {review.actions.map(row=><div key={JSON.stringify([row.subject,row.topic])}>
+              <b>{row.subject} · {row.topic}</b><p>{evidenceSuggestion[row.kind]}</p>
+              <small>شماره سؤال‌های مبحث: {row.questionNumbers.map(fa).join("، ")} · {fa(row.wrong)} غلط و {fa(row.blank)} نزده</small>
+            </div>)}
+          </details>}
+          <small>انتخاب تمرین و تصمیم نهایی درباره برنامه بر عهده مشاور است.</small>
+        </>
+      )}
     </details>
   );
 }
-export function Exams({ ctx }: { ctx: Context }) {
+function CaseExamResults({results,onReview,coach}: {results:Result[];onReview:(r:Result)=>void;coach:boolean}) {
+  return <section className="studentExamResults">
+    <div className="examResultsHeading"><h3>{coach?"کارنامه‌های دانش‌آموز":"کارنامه‌های من"}</h3><small>{fa(results.length)} آزمون</small></div>
+    {!results.length && <div className="examEmpty"><ClipboardCheckIcon aria-hidden="true"/><p>هنوز کارنامه‌ای ثبت نشده.</p></div>}
+    {!!results.length && <>
+      <small className="examScoreCaution">درصد آزمون‌ها با مباحث یا روش نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
+      <div className="examResultList">
+        {results.map(r=><details className="studentExamResult" key={r._id}>
+          <summary>
+            <span className="examResultTitle"><b>{r.title}</b><small>{r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>وضعیت پاسخ واردشده؛ کلید رسمی تأیید نشده</small>}</span>
+            <strong className="examResultPercent">{fa(r.percent)}٪</strong>
+          </summary>
+          <div className="examResultBody">
+            <dl className="examResultCounts">
+              <div><dt>درست</dt><dd>{fa(r.correct)}</dd></div>
+              <div><dt>غلط</dt><dd>{fa(r.wrong)}</dd></div>
+              <div><dt>نزده</dt><dd>{fa(r.blank)}</dd></div>
+            </dl>
+            {(r.scaled!=null||r.rank!=null)&&<div className="examRankLine">
+              {r.scaled!=null&&<span>تراز <b>{fa(r.scaled)}</b></span>}
+              {r.rank!=null&&<span>رتبه <b>{fa(r.rank)}</b></span>}
+            </div>}
+            {(Array.isArray(r.rows)?r.rows:[]).length>0&&<details className="examQuestionFold">
+              <summary>جزئیات پاسخ‌ها</summary>
+              <div className="examQuestionList">{r.rows.map(row=><div key={row.number} className="examQuestionLine"><span className="examQuestionNumber">{fa(row.number)}</span><span><b>{row.subject} · {row.topic}</b><small>{row.difficulty}</small></span><strong data-status={row.status}>{row.status}</strong></div>)}</div>
+            </details>}
+            {r.paper&&<button aria-haspopup="dialog" className="reviewTrigger" onClick={()=>onReview(r)}>پاسخ تشریحی</button>}
+          </div>
+        </details>)}
+      </div>
+    </>}
+  </section>;
+}
+export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)=>void }) {
   const { s, coach, base, reload, notify } = ctx,
     path = "exams/" + s.student,
     advisor = "advisor/" + s.student;
@@ -152,16 +338,43 @@ export function Exams({ ctx }: { ctx: Context }) {
     [error, fail] = useState(""),
     [ai, answer] = useState(""),
     [allowed, allow] = useState(!!s.ai),
+    [externalEligible, setExternalEligible] = useState(false),
+    [externalConsent, setExternalConsent] = useState(false),
+    [planningConsentRequired,setPlanningConsentRequired]=useState(false),
     [paper, test] = useState<{
       title: string;
       key: string;
       items: Question[];
     }>(),
     [review, show] = useState<Review>();
-  const load = async () => set(await api(path));
+  const [externalAnswers, setExternalAnswers] = useState("");
+  const [externalKey, setExternalKey] = useState("");
+  const [externalStale, setExternalStale] = useState(false);
+  let externalPreview: ReturnType<typeof previewExternalAnswers> | undefined;
+  let externalError = "";
+  if (externalAnswers || externalKey) {
+    try { externalPreview = previewExternalAnswers(externalAnswers, externalKey); }
+    catch (e) { externalError = (e as Error).message; }
+  }
+  const requests=useRef(createLatestRequestGate());
+  const load = async () => {
+    const generation=requests.current.begin();
+    try{
+      const latest=await api(path);
+      if(requests.current.isCurrent(generation)){set(latest);fail("");}
+    }catch(error){if(requests.current.isCurrent(generation))throw error;}
+  };
   useEffect(() => {
     load().catch((e) => fail(e.message));
-  }, []);
+    let active = true;
+    setExternalEligible(false);
+    setExternalConsent(false);
+    setPlanningConsentRequired(false);
+    api(advisor + "/availability").then((v) => {
+      if (active) { setExternalEligible(v.eligible === true); setExternalConsent(v.consented === true); setPlanningConsentRequired(v.planningConsentRequired === true); allow(v.consented === true); }
+    }).catch(() => {});
+    return () => { active = false;requests.current.invalidate(); };
+  }, [advisor]);
   if (!data) return <p>{error || "دریافت آزمون‌ها…"}</p>;
   async function start(r: Resource) {
     try {
@@ -171,7 +384,7 @@ export function Exams({ ctx }: { ctx: Context }) {
     }
   }
   return (
-    <>
+    <div className="studentExamWorkspace">
       <div className="examStats">
         <div>
           <ClipboardCheckIcon aria-hidden="true" />
@@ -189,7 +402,12 @@ export function Exams({ ctx }: { ctx: Context }) {
           <b>{fa(data.files.length)}</b>
         </div>
       </div>
+      <CaseExamResults results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
+      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
+      <div className="studentExamTools">
+      <h3>ثبت و منابع آزمون</h3>
       <Library start={coach ? undefined : start} />
+      {coach&&data.level>=2&&<Suspense fallback={<small role="status">در حال آماده‌سازی ورود فراداده…</small>}><ExamMetadataImport key={s.student} student={s.student} onCommitted={load}/></Suspense>}
       {!coach &&
         ctx.data.events
           .filter(
@@ -261,42 +479,64 @@ export function Exams({ ctx }: { ctx: Context }) {
         <Form
           label="محاسبه و ثبت"
           save={async (v, f) => {
+            const preview = previewExternalAnswers(v.answers,v.key);
             await api(path + "/external", {
               ...v,
               scaled: v.scaled || undefined,
               rank: v.rank || undefined,
-              answers: digits(v.answers).replace(/\s/g, ""),
-              key: digits(v.key).replace(/\s/g, ""),
+              examDate: v.examDate || undefined,
+              scoringRule: EXTERNAL_SCORE_RULE,
+              answers: preview.answers,
+              key: preview.key,
             });
             f.reset();
-            await load();
+            setExternalAnswers(""); setExternalKey("");
+            notify("کارنامه ثبت شد.");
+            try { await load(); setExternalStale(false); }
+            catch { setExternalStale(true); }
           }}
         >
-          <Field name="title" label="نام آزمون و تاریخ" />
+          <Field name="title" label="نام آزمون" placeholder="نام یا عنوان آزمون" />
+          <div className="pair">
+            <label>منبع آزمون
+              <select name="source" defaultValue="نامشخص">
+                {EXAM_SOURCES.map(source=><option key={source}>{source}</option>)}
+              </select>
+            </label>
+            <Field name="examDate" label="تاریخ میلادی (اختیاری)" type="date" optional />
+          </div>
           <div className="pair">
             <Field
               type="number"
               optional
               label="تراز اعلام‌شده"
+              placeholder="مثلاً ۵۸۰۰"
               name="scaled"
             />
-            <Field type="number" optional label="رتبه" name="rank" />
+            <Field type="number" optional label="رتبه" name="rank" placeholder="مثلاً ۱۲۰" />
           </div>
           <div className="pair">
-            <Field name="subject" label="درس" />
-            <Field name="topic" label="مبحث" />
+            <Field name="subject" label="درس" placeholder="نام درس" />
+            <Field name="topic" label="مبحث" placeholder="عنوان مبحث" />
           </div>
           <label>
             سطح اعلام‌شده برای مجموعه
-            <select name="difficulty">
-              <option>آسان</option>
-              <option>متوسط</option>
-              <option>سخت</option>
+            <select name="difficulty" defaultValue="نامشخص">
+              {EXAM_DIFFICULTIES.map(difficulty=><option key={difficulty}>{difficulty}</option>)}
             </select>
           </label>
-          <Field name="answers" label="گزینه‌های انتخابی" max={200} />
-          <Field name="key" label="کلید صحیح" max={200} />
+          <label>گزینه‌های انتخابی (صفر برای نزده)<input name="answers" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۰۴…" maxLength={400} required value={externalAnswers} onChange={e=>setExternalAnswers(e.target.value)} /></label>
+          <label>{coach ? "کلید صحیح (۱ تا ۴)" : "کلید پاسخ‌نامه (۱ تا ۴)"}<input name="key" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴…" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
+          {externalPreview ? <div className="panel stack examExternalPreview" role="status">
+            <b>{fa(externalPreview.total)} سؤال · {fa(externalPreview.correct)} درست · {fa(externalPreview.wrong)} غلط · {fa(externalPreview.blank)} نزده</b>
+            <small>درصد خام با نمره منفی یک‌سوم: {fa(externalPreview.percent)}٪ (در کارنامه تا یک رقم اعشار گرد می‌شود)</small>
+          </div> : externalError && <p role="status">{externalError}</p>}
+          <label><input type="checkbox" required name="confirmRule" /> قانون نمره‌دهی این آزمون، کسر یک پاسخ درست به ازای سه پاسخ غلط است.</label>
         </Form>
+        {externalStale && <div role="status" className="stack">
+          <small>کارنامه ثبت شده؛ نمایش اطلاعات هنوز تازه نیست. دوباره ثبت نکن.</small>
+          <button type="button" onClick={async()=>{try{await load();setExternalStale(false);}catch{notify("دریافت اطلاعات ناموفق بود.");}}}>دریافت مجدد کارنامه‌ها</button>
+        </div>}
       </details>
       <details className="panel">
         <summary>
@@ -325,12 +565,18 @@ export function Exams({ ctx }: { ctx: Context }) {
               await load();
             }}
           >
-            <input
-              type="file"
-              name="file"
-              required
-              accept="image/jpeg,image/png,application/pdf"
-            />
+            <div className="studentExamUploadField">
+              <label htmlFor="student-exam-report-file">انتخاب فایل کارنامه</label>
+              <small id="student-exam-report-file-hint">PDF، JPEG یا PNG؛ حداکثر ۵ مگابایت</small>
+              <input
+                id="student-exam-report-file"
+                type="file"
+                name="file"
+                required
+                aria-describedby="student-exam-report-file-hint"
+                accept="image/jpeg,image/png,application/pdf"
+              />
+            </div>
           </Form>
         )}
         {data.files.map((f) => (
@@ -383,75 +629,27 @@ export function Exams({ ctx }: { ctx: Context }) {
           </div>
         ))}
       </details>
-      {!!data.results.length && (
-        <div className="panel stack">
-          <h3>روند آزمون‌ها • جدیدترین ابتدا</h3>
-          {data.results.slice(0, 8).map((r) => (
-            <div key={r._id}>
-              <b>
-                {r.title} • {fa(r.percent)}٪
-              </b>
-              <progress
-                aria-label={r.title}
-                max={100}
-                value={Math.max(0, r.percent)}
-              />
-              <small>
-                {r.scaled != null ? "تراز " + fa(r.scaled) : ""}{" "}
-                {r.rank ? " رتبه " + fa(r.rank) : ""}
-              </small>
-            </div>
-          ))}
-        </div>
-      )}
-      {data.results.map((r) => (
-        <details className="panel" key={r._id}>
-          <summary>
-            {r.title} • {fa(r.percent)}٪
-          </summary>
-          <p>
-            {fa(r.correct)} درست • {fa(r.wrong)} غلط • {fa(r.blank)} نزده
-          </p>
-          {r.rows.map((row) => (
-            <p key={row.number}>
-              {fa(row.number)} • {row.subject}، {row.topic} • {row.difficulty} •{" "}
-              {row.status}
-            </p>
-          ))}
-          {r.paper && (
-            <button
-              aria-haspopup="dialog"
-              className="reviewTrigger"
-              onClick={async () => {
-                try {
-                  show(await api(path + "/review/" + r._id));
-                } catch (e) {
-                  notify(String(e));
-                }
-              }}
-            >
-              پاسخ تشریحی
-            </button>
-          )}
-        </details>
-      ))}
+      </div>
       <details className="panel examAnalysis">
         <summary>
           <StarsIcon />
-          دستیار تحصیلی سمپا
+          {coach ? "مدل آنلاین · هفته و جلسه" : "دستیار تحصیلی سمپا"}
         </summary>
-        {!coach && (
+        {!coach && (externalEligible || allowed) && (
           <>
-            <p>
+            {externalEligible && <p>
               با اجازهٔ تو، پایه، هدف هفتگی، خلاصه گزارش‌ها، تمرکز و تسلط، مباحث،
               نتیجهٔ سؤال‌ها و متن درخواست برای ارائه‌دهندهٔ هوش مصنوعی ارسال
-              می‌شود. اطلاعات شخصی را در متن وارد نکن.
-            </p>
+              می‌شود. برای برنامه‌ریزی، تاریخ و درس و مبحث پارت‌های اخیر، زمان و تعداد تست و ظرفیت ثبت‌شدهٔ روزانه/هفتگی نیز ارسال می‌شوند. اطلاعات شخصی را در متن وارد نکن.
+            </p>}
             <button
+              type="button"
               onClick={async () => {
                 try {
-                  await api(advisor + "/consent", { allow: !allowed });
+                  await api(advisor + "/consent", { allow: !allowed,planningContextVersion: !allowed?"planning-history-v1":undefined });
                   allow(!allowed);
+                  setExternalConsent(!allowed);
+                  setPlanningConsentRequired(false);
                 } catch (e) {
                   notify(String(e));
                 }
@@ -459,10 +657,13 @@ export function Exams({ ctx }: { ctx: Context }) {
             >
               {allowed ? "لغو اجازه" : "اجازهٔ تحلیل داده‌های درسی"}
             </button>
+            {planningConsentRequired&&externalEligible&&<button type="button" onClick={async()=>{try{await api(advisor+"/consent",{allow:true,planningContextVersion:"planning-history-v1"});setPlanningConsentRequired(false);}catch(e){notify(String(e));}}}>تأیید رضایت برای اطلاعات برنامه‌ریزی</button>}
           </>
         )}
-        {data.level < 2 ? (
-          <p>این قابلیت با طرح هوشمند یا جامع فعال می‌شود.</p>
+        {!externalEligible || !externalConsent ? (
+          <p role="status">{coach ? "مدل بیرونی برای این پرونده فعال نیست." : "مدل بیرونی برای این پرونده فعال نیست؛ تحلیل شواهد آزمون بدون ارسال اطلاعات در بخش بالا در دسترس است."}</p>
+        ) : data.level < 2 ? (
+          <p>سطح دسترسی لازم برای این قابلیت، {PLAN_NAMES.smart} یا {PLAN_NAMES.all} است. تحلیل شواهد محلی و راهنمایی مشاور را می‌توان از مسیرهای موجود دنبال کرد.</p>
         ) : (
           <Form
             label={coach ? "پیش‌نویس تحلیل" : "پرسش از دستیار"}
@@ -479,9 +680,9 @@ export function Exams({ ctx }: { ctx: Context }) {
           >
             {coach ? (
               <label>
-                نوع تحلیل
+                نوع تحلیل (تحلیل کارنامه در بخش شواهد)
                 <select name="operation">
-                  <option value="analysis">تحلیل آزمون</option>
+
                   <option value="weekly">عملکرد هفته و تنظیم حجم</option>
                   <option value="meeting">آمادگی پیش از جلسه</option>
                   <option value="recovery">پیشنهاد جبران</option>
@@ -512,7 +713,7 @@ export function Exams({ ctx }: { ctx: Context }) {
             <p className="analysisText">{ai}</p>
           ))}
       </details>
-    </>
+    </div>
   );
 }
 

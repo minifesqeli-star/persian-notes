@@ -1,0 +1,32 @@
+/* Administrator resource library only; other role catalogs remain unchanged. */
+.adminLibrary {display:grid;gap:12px;min-width:0;}
+.adminLibraryHeading,.adminLibraryResult {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.adminLibraryHeading h2 {margin:0;font-size:1.04rem;line-height:1.6;}
+.adminLibraryHeading small,.adminLibraryResult small {color:var(--muted);font-size:.77rem;}
+.adminLibraryHeading button {min-height:44px;white-space:nowrap;font-size:.81rem;padding-inline:12px;}
+.adminLibraryToolbar {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;}
+.desk .adminLibraryToolbar input {margin:0;min-width:0;width:100%;min-height:44px;text-align:right;direction:rtl;border-color:var(--line);border-radius:11px;padding-inline:12px;}
+.adminLibraryToolbar input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.desk .adminLibraryToolbar button {display:grid;place-items:center;min-height:44px;width:44px;min-width:44px;padding:0;border:1px solid var(--line);color:var(--accent);border-radius:11px;background:transparent;box-shadow:none;}
+.adminLibraryToolbar button[aria-expanded=true]{background:var(--soft);}
+.adminLibraryToolbar svg {width:22px;height:22px;}
+.adminLibraryFilters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.adminLibraryFilters[hidden]{display:none!important;}
+.adminLibraryFilters select {min-width:0;min-height:44px;text-align:right;font-size:.82rem;}
+.adminLibraryResult button {background:transparent;color:var(--accent);min-height:44px;box-shadow:none;border:0;font-size:.79rem;}
+.desk .adminLibraryEntry {border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:0;background:transparent;box-shadow:none;}
+.desk .adminLibraryEntry > summary {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 0;cursor:pointer;}
+.adminLibraryEntry summary > span {display:grid;gap:4px;min-width:0;flex:1;}
+.adminLibraryEntry summary b {font-size:.91rem;overflow-wrap:anywhere;}
+.adminLibraryEntry summary small {font-size:.77rem;line-height:1.5;color:var(--muted);}
+.adminLibraryState {padding:4px 7px;border-radius:8px;background:var(--soft);color:var(--accent)!important;font-size:.73rem!important;max-width:40%;text-align:center;}
+.adminLibraryState[data-state=published]{color:#196752!important;background:#dff7e9;}
+.adminLibraryState[data-state=review]{color:#874112!important;background:#fff0d9;}
+.adminLibraryEntry > p {font-size:.83rem;color:var(--muted);line-height:1.7;}
+.adminLibraryEntry > button {min-height:44px;margin:4px 0;}
+.adminLibraryPreview {outline:none;scroll-margin-top:22px;}
+.adminLibrary :is(button,input,select,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+@media(max-width:420px){.adminLibraryHeading h2{font-size:.93rem;}.adminLibraryHeading button{font-size:.75rem;padding-inline:8px;}.adminLibraryEntry summary b{font-size:.85rem;}}
+
+/* UX-308 — approved UI refinement. */
+.adminLibraryState{font-size:12.8px!important;line-height:1.5;white-space:normal}

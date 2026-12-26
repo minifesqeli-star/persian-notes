@@ -1,4 +1,5 @@
 import { firstMonthPrice } from "./launchPricing";
+import { purchaseFirstFor } from "./purchaseFirst";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import {
@@ -10,6 +11,7 @@ import {
   reconcile,
   release,
 } from "./zibal";
+import { zibalEnabled } from "./zibalPurchase";
 import { code } from "./office";
 import { Router } from "express";
 import { z } from "zod";
@@ -40,6 +42,7 @@ export async function financeIndexes() {
       },
     },
   );
+  await db("orders").createIndex({ zibalTrackId: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
   await db("orders").createIndex(
     { checkoutStudent: 1 },
@@ -104,11 +107,13 @@ function checkoutFor(order: Record<string, unknown>) {
     direct()
   )
     return paymentLink(order.trackId);
+  if (order.paymentProvider === "zibal" && typeof order.zibalTrackId === "string" && zibalEnabled())
+    return paymentLink(order.zibalTrackId);
   if (
     gateway() &&
     (!order.provider || order.provider === "signed") &&
     !order.trackId &&
-    !order.authority
+    !order.authority && !order.zibalTrackId && order.paymentProvider!=="zibal" && order.paymentProvider!=="zibal-v2"
   )
     return order.checkoutUrl;
   return null;
@@ -139,18 +144,21 @@ export const callback = handle(async (req, res) => {
   const header = Buffer.from(req.get("x-sampa-signature") || "");
   if (header.length !== mac.length || !timingSafeEqual(mac, header))
     throw new ApiError(403, "امضای نامعتبر");
-  const order = await db("orders").findOne({
+  const signedOrder = {
     number,
     amount,
     authority: { $exists: false },
     paymentState: { $ne: "failed" },
     trackId: { $exists: false },
     provider: { $in: ["signed", null] },
-  });
+    paymentProvider:{ $nin:["zibal","zibal-v2"] },
+    zibalTrackId:{ $exists:false },
+  };
+  const order=await db("orders").findOne(signedOrder);
   if (!order) throw new ApiError(400, "مغایرت سفارش");
   if (!order.paid)
     await db("orders").updateOne(
-      { number, paid: false },
+      { ...signedOrder, paid: false },
       {
         $set: {
           paid: true,
@@ -223,7 +231,7 @@ billing.get(
         db("offers")
           .find(
             { enabled: true },
-            { projection: { tier: 1, days: 1, amount: 1 } },
+            { projection: { tier: 1, days: 1, amount: 1, enabled: 1 } },
           )
           .toArray(),
         db("orders")
@@ -245,6 +253,9 @@ billing.get(
                 student: 1,
                 coach: 1,
                 paymentState: 1,
+                v2OrderId:1,
+                purchaseVersion:1,
+                startsAt:1,
               },
             },
           )
@@ -349,18 +360,20 @@ billing.post(
   }),
 );
 
+// New quotes and orders always cover the full selected term. Keep accepting
+// omitted or literal 1 from older single-payment clients; never accept a
+// fractional period. Historical order readers and callbacks use saved values.
+function requireFullPayment(value: unknown) {
+  if (value !== undefined && value !== 1)
+    throw new ApiError(400, "هزینهٔ طرح فقط به‌صورت کامل و یکجا پرداخت می‌شود.");
+}
 async function priceOffer(body: any, student: string) {
+  requireFullPayment(body?.installments);
   const offer = await db("offers").findOne({
     tier: tier.parse(body.tier),
     enabled: true,
   });
   if (!offer) throw new ApiError(400, "طرح فعال نیست.");
-  const installments = z
-    .union([z.literal(1), z.literal(2), z.literal(3)])
-    .default(1)
-    .parse(body.installments);
-  if (offer.days % installments !== 0 || offer.amount < installments)
-    throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
   if (body.code && !code.safeParse(body.code).success)
     throw new ApiError(
       400,
@@ -379,17 +392,15 @@ async function priceOffer(body: any, student: string) {
     days: Number(offer.days),
   });
   const intro =
-    installments === 1 &&
     firstPrice !== null &&
     !(await db("orders").findOne({ student, paid: true }));
   const base = intro ? firstPrice! : offer.amount;
   const amount = Math.ceil(
-    (base * (100 - (discount?.percent || 0))) / (100 * installments),
+    (base * (100 - (discount?.percent || 0))) / 100,
   );
   if (direct()) rialsFor(amount);
   return {
     offer,
-    installments,
     discount,
     intro: !!intro,
     base,
@@ -399,15 +410,16 @@ async function priceOffer(body: any, student: string) {
 billing.post(
   "/quote",
   handle(async (req: Req, res) => {
-    const { offer, installments, discount, amount, intro, base } =
+    if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
+    const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     res.json({
       tier: offer.tier,
       list: offer.amount,
       firstMonth: intro,
       base,
-      days: offer.days / installments,
-      installments,
+      days: offer.days,
+      installments: 1,
       discount: discount?.percent || 0,
       amount,
     });
@@ -416,6 +428,8 @@ billing.post(
 billing.post(
   "/order",
   handle(async (req: Req, res) => {
+    requireFullPayment(req.body?.installments);
+    if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
     if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
     if (
       req.body.acceptTerms !== true ||
@@ -426,7 +440,7 @@ billing.post(
       { coach, closed } = await access(student, student, "student");
     if (closed) throw new ApiError(409, "پرونده بایگانی شده است.");
     await clearUnsent(student);
-    const { offer, installments, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
     if (await level(student))
@@ -437,14 +451,14 @@ billing.post(
     if (
       req.body.expectedAmount !== amount ||
       (req.body.expectedDays !== undefined &&
-        req.body.expectedDays !== offer.days / installments)
+        req.body.expectedDays !== offer.days)
     )
       throw new ApiError(409, "مبلغ تغییر کرده است. دوباره مبلغ را بررسی کن.");
     const owner = await db("coaches").findOne({ uid: coach, active: true });
     if (!owner) throw new ApiError(409, "مشاور غیرفعال است.");
     const share = owner.commission ?? offer.share,
       plan = offer.tier,
-      days = offer.days / installments;
+      days = offer.days;
     const number = randomUUID();
     try {
       await db("orders").insertOne({
@@ -466,7 +480,7 @@ billing.post(
           share,
           discount: discount?.percent || 0,
         },
-        installments,
+        installments: 1,
         coupon: discount?.code,
         days,
         amount,
@@ -486,7 +500,7 @@ billing.post(
           url &&
           existing.tier === plan &&
           existing.amount === amount &&
-          existing.installments === installments &&
+          existing.installments === 1 &&
           existing.coach === coach &&
           existing.days === days &&
           (existing.paymentState === undefined ||

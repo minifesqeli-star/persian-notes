@@ -1,11 +1,11 @@
-.desk .moneyPage {
+.desk .moneyPage:not(.purchaseFirstFinance) {
   container: purchase / inline-size;
   border: 1px solid var(--line);
   border-radius: 22px;
   overflow: clip;
   background: var(--card);
 }
-.desk .moneyPage .balance {
+.desk .moneyPage:not(.purchaseFirstFinance) .balance {
   border-radius: 0;
   margin: 0;
   padding: 20px clamp(16px, 4cqw, 32px);
@@ -17,11 +17,11 @@
   );
   color: white;
 }
-.moneyPage .balance h2 {
+.moneyPage:not(.purchaseFirstFinance) .balance h2 {
   color: white;
   margin-block: 3px;
 }
-.moneyPage .balance > svg {
+.moneyPage:not(.purchaseFirstFinance) .balance > svg {
   color: var(--lime);
 }
 .purchaseBody,
@@ -134,7 +134,7 @@
   min-height: 48px;
   min-width: 180px;
 }
-.desk .moneyPage .receipt,
+.desk .moneyPage:not(.purchaseFirstFinance) .receipt,
 .payCart,
 .payPending {
   padding-block: 14px;
@@ -177,3 +177,10 @@
     margin-top: 4px;
   }
 }
+
+/* Keep the full-payment action flat and the LTR coupon value right-aligned. */
+.desk .payConfirm button {background-image:none;}
+.desk .payFields input {text-align:right;}
+.payFields input::placeholder {text-align:right;}
+.payTerm {display:grid;align-content:center;gap:4px;}
+.payTerm small {color:var(--muted);}

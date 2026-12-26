@@ -1,0 +1,1418 @@
+{
+  "version": "1.0.0",
+  "status": "research-review-required",
+  "checkedOn": "2026-12-26",
+  "scope": "Iran secondary education planning; research evidence is not Iran-specific validation",
+  "releasePolicy": "Coach review required; cannot auto-publish. All design rules are educational engineering heuristics, not proven product outcomes.",
+  "privacyPolicy": "Use only minimal student-specific planning data, voluntary self-reports; no clinical diagnosis, private device monitoring or cross-student ranking.",
+  "confidenceScale": {
+    "high": "Multiple studies or synthesis support the underlying principle; no individual benefit guarantee.",
+    "moderate": "Conditional or indirect evidence; coach evaluates fit.",
+    "limited": "Narrow or correlational evidence, no causal inference or individual forecast."
+  },
+  "overlapPolicy": "Treat related mechanisms as one rationale, not additive independent boosts. Guardrails override ranking.",
+  "sources": [
+    {
+      "id": "roediger-karpicke-2006",
+      "authors": [
+        "Henry L. Roediger III",
+        "Jeffrey D. Karpicke"
+      ],
+      "year": 2006,
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "doi": "10.1111/j.1467-9280.2006.01693.x",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "یادآوری فعال در آزمون تأخیری بهتر از بازخوانی بود؛ در آزمون فوری بازخوانی مزیت داشت."
+    },
+    {
+      "id": "rowland-2014",
+      "authors": [
+        "Christopher A. Rowland"
+      ],
+      "year": 2014,
+      "title": "The Effect of Testing Versus Restudy on Retention: A Meta-Analytic Review of the Testing Effect",
+      "doi": "10.1037/a0037559",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25150680/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "مزیت آزمون نسبت به بازخوانی در یادداری؛ نوع آزمون و بازیابی مؤثرند."
+    },
+    {
+      "id": "cepeda-2006",
+      "authors": [
+        "Nicholas J. Cepeda",
+        "Harold Pashler",
+        "Edward Vul",
+        "John T. Wixted",
+        "Doug Rohrer"
+      ],
+      "year": 2006,
+      "title": "Distributed Practice in Verbal Recall Tasks: A Review and Quantitative Synthesis",
+      "doi": "10.1037/0033-2909.132.3.354",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "اثر فاصله به فاصله نگهداری نیز وابسته است؛ شواهد عمدتاً یادآوری کلامی."
+    },
+    {
+      "id": "cepeda-2008",
+      "authors": [
+        "Nicholas J. Cepeda",
+        "Edward Vul",
+        "Doug Rohrer",
+        "John T. Wixted",
+        "Harold Pashler"
+      ],
+      "year": 2008,
+      "title": "Spacing Effects in Learning: A Temporal Ridgeline of Optimal Retention",
+      "doi": "10.1111/j.1467-9280.2008.02209.x",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19076480/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "فاصله مفید با افق یادداری ارتباط دارد؛ یک فاصله مناسب همگانی نیست."
+    },
+    {
+      "id": "brunmair-richter-2019",
+      "authors": [
+        "Matthias Brunmair",
+        "Tobias Richter"
+      ],
+      "year": 2019,
+      "title": "Similarity Matters: A Meta-Analysis of Interleaved Learning and Its Moderators",
+      "doi": "10.1037/bul0000209",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31556629/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "مزیت درهم‌آمیزی وابسته به نوع محتوا و شباهت دسته‌هاست؛ برای کلمات همیشه مطلوب نبود."
+    },
+    {
+      "id": "taylor-rohrer-2010",
+      "authors": [
+        "Kelli Taylor",
+        "Doug Rohrer"
+      ],
+      "year": 2010,
+      "title": "The Effect of Interleaving Practice",
+      "doi": "10.1002/acp.1598",
+      "url": "https://digitalcommons.usf.edu/psy_facpub/1760/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "تمرین درهم‌آمیخته ریاضی با فاصله کنترل‌شده، یادداری تأخیری بهتر و عملکرد تمرین دشوارتر داشت."
+    },
+    {
+      "id": "rohrer-taylor-2007",
+      "authors": [
+        "Doug Rohrer",
+        "Kelli M. Taylor"
+      ],
+      "year": 2007,
+      "title": "The Shuffling of Mathematics Practice Problems Boosts Learning",
+      "doi": "10.1007/s11251-007-9015-8",
+      "url": "https://digitalcommons.usf.edu/psy_facpub/1767/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "مخلوط‌کردن انواع مسائل آموخته‌شده با تأخیر در آزمون ریاضی سود داشت."
+    },
+    {
+      "id": "bertsch-2007",
+      "authors": [
+        "Sharon Bertsch",
+        "Bryan J. Pesta",
+        "Richard Wiscott",
+        "Michael A. McDaniel"
+      ],
+      "year": 2007,
+      "title": "The Generation Effect: A Meta-Analytic Review",
+      "doi": "10.3758/BF03193441",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17645161/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "تولید اطلاعات در شرایط مناسب نسبت به خواندن آماده مزیت یادداری داشت؛ اثر به شرایط وابسته است."
+    },
+    {
+      "id": "richland-2009",
+      "authors": [
+        "Lindsey E. Richland",
+        "Nate Kornell",
+        "Liche Sean Kao"
+      ],
+      "year": 2009,
+      "title": "The Pretesting Effect: Do Unsuccessful Retrieval Attempts Enhance Learning?",
+      "doi": "10.1037/a0016496",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19751074/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "پرسش قبل از مطالعه، با آموزش بعدی، حتی پس از پاسخ نادرست می‌تواند یادگیری را بهبود دهد."
+    },
+    {
+      "id": "kornell-2009",
+      "authors": [
+        "Nate Kornell",
+        "Matthew Jensen Hays",
+        "Robert A. Bjork"
+      ],
+      "year": 2009,
+      "title": "Unsuccessful Retrieval Attempts Enhance Subsequent Learning",
+      "doi": "10.1037/a0015729",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19586265/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "تلاش ناکام برای بازیابی همراه با ارائه پاسخ صحیح به یادگیری بعدی کمک کرد."
+    },
+    {
+      "id": "chi-1994",
+      "authors": [
+        "Michelene T. H. Chi",
+        "Nicholas De Leeuw",
+        "Mei-Hung Chiu",
+        "Christian Lavancher"
+      ],
+      "year": 1994,
+      "title": "Eliciting Self-Explanations Improves Understanding",
+      "doi": "10.1207/s15516709cog1803_3",
+      "url": "https://www.sciencedirect.com/science/article/pii/0364021394900167",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "توضیح دادن برای خود در نمونه کوچک دانش‌آموزان به فهم متن علمی کمک کرد."
+    },
+    {
+      "id": "bisra-2018",
+      "authors": [
+        "Kripa Bisra",
+        "Qing Liu",
+        "John C. Nesbit",
+        "Farimah Salimi",
+        "Philip H. Winne"
+      ],
+      "year": 2018,
+      "title": "Inducing Self-Explanation: A Meta-Analysis",
+      "doi": "10.1007/s10648-018-9434-x",
+      "url": "https://eric.ed.gov/?id=EJ1186664",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "تلقین خودتوضیح‌دهی در مجموعه پژوهش‌ها سود آموزشی داشت؛ کیفیت راهنما و شرایط اهمیت دارند."
+    },
+    {
+      "id": "sweller-1988",
+      "authors": [
+        "John Sweller"
+      ],
+      "year": 1988,
+      "title": "Cognitive Load During Problem Solving: Effects on Learning",
+      "doi": "10.1207/s15516709cog1202_4",
+      "url": "https://www.sciencedirect.com/science/article/pii/0364021388900237",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "جست‌وجوی راه‌حل برای نوآموز ممکن است منابع ذهنی لازم برای یادگیری ساختار را مصرف کند."
+    },
+    {
+      "id": "sweller-cooper-1985",
+      "authors": [
+        "John Sweller",
+        "Graham A. Cooper"
+      ],
+      "year": 1985,
+      "title": "The Use of Worked Examples as a Substitute for Problem Solving in Learning Algebra",
+      "doi": "10.1207/s1532690xci0201_3",
+      "url": "https://www.tandfonline.com/doi/abs/10.1207/s1532690xci0201_3",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "نمونه‌های حل‌شده برای نوآموزان جبر مفید بودند."
+    },
+    {
+      "id": "renkl-2002",
+      "authors": [
+        "Alexander Renkl",
+        "Robert K. Atkinson",
+        "Uwe H. Maier",
+        "Richard Staley"
+      ],
+      "year": 2002,
+      "title": "From Example Study to Problem Solving: Smooth Transitions Help Learning",
+      "doi": "10.1080/00220970209599510",
+      "url": "https://www.tandfonline.com/doi/abs/10.1080/00220970209599510",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "کاهش تدریجی مراحل آماده مسیر نمونه تا حل مستقل را در شرایط بررسی‌شده بهتر کرد."
+    },
+    {
+      "id": "nelson-dunlosky-1991",
+      "authors": [
+        "Thomas O. Nelson",
+        "John Dunlosky"
+      ],
+      "year": 1991,
+      "title": "When People's Judgments of Learning (JOLs) are Extremely Accurate at Predicting Subsequent Recall: The Delayed-JOL Effect",
+      "doi": "10.1111/j.1467-9280.1991.tb00147.x",
+      "url": "https://journals.sagepub.com/doi/abs/10.1111/j.1467-9280.1991.tb00147.x",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "قضاوت یادگیری به‌صورت تأخیری و با نشانه مناسب، پیش‌بینی یادآوری را بهبود داد."
+    },
+    {
+      "id": "dignath-2023",
+      "authors": [
+        "Charlotte Dignath",
+        "Reyn van Ewijk",
+        "Franziska Perels",
+        "Sabine Fabriz"
+      ],
+      "year": 2023,
+      "title": "Let Learners Monitor the Learning Content and Their Learning Behavior! A Meta-analysis on the Effectiveness of Tools to Foster Monitoring",
+      "doi": "10.1007/s10648-023-09718-4",
+      "url": "https://link.springer.com/article/10.1007/s10648-023-09718-4",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "ابزارهای پایش یادگیری بسته به نحوه طراحی و بازخورد اثر متفاوت دارند."
+    },
+    {
+      "id": "macnamara-2014",
+      "authors": [
+        "Brooke N. Macnamara",
+        "David Z. Hambrick",
+        "Frederick L. Oswald"
+      ],
+      "year": 2014,
+      "title": "Deliberate Practice and Performance in Music, Games, Sports, Education, and Professions: A Meta-Analysis",
+      "doi": "10.1177/0956797614535810",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24986855/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "ارتباط تمرین هدفمند و عملکرد، به‌ویژه سهم کوچک‌تر تبیین تفاوت‌ها در آموزش؛ رابطه علی نیست."
+    },
+    {
+      "id": "kulik-1988",
+      "authors": [
+        "James A. Kulik",
+        "Chen-Lin C. Kulik"
+      ],
+      "year": 1988,
+      "title": "Timing of Feedback and Verbal Learning",
+      "doi": "10.3102/00346543058001079",
+      "url": "https://journals.sagepub.com/doi/10.3102/00346543058001079",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "در محیط‌های کلاسی بازخورد فوری غالباً سودمند و در برخی کارهای آزمایشگاهی بازخورد تأخیری مفید بود."
+    },
+    {
+      "id": "wisniewski-2020",
+      "authors": [
+        "Benedikt Wisniewski",
+        "Klaus Zierer",
+        "John Hattie"
+      ],
+      "year": 2020,
+      "title": "The Power of Feedback Revisited: A Meta-Analysis of Educational Feedback Research",
+      "doi": "10.3389/fpsyg.2019.03087",
+      "url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.03087/full",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "محتوای بازخورد و نوع آن به اندازه ارائه بازخورد اهمیت دارد."
+    },
+    {
+      "id": "butterfield-metcalfe-2001",
+      "authors": [
+        "B. Butterfield",
+        "J. Metcalfe"
+      ],
+      "year": 2001,
+      "title": "Errors Committed With High Confidence Are Hypercorrected",
+      "doi": "10.1037/0278-7393.27.6.1491",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11713883/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "اصلاح پاسخ‌های نادرست با اطمینان بالا در شرایط بررسی‌شده به‌یادماندنی بود."
+    },
+    {
+      "id": "kulik-mastery-1990",
+      "authors": [
+        "Chen-Lin C. Kulik",
+        "James A. Kulik",
+        "Robert L. Bangert-Drowns"
+      ],
+      "year": 1990,
+      "title": "Effectiveness of Mastery Learning Programs: A Meta-Analysis",
+      "doi": "10.3102/00346543060002265",
+      "url": "https://journals.sagepub.com/doi/10.3102/00346543060002265",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "در برنامه‌های یادگیری تسلطی، عملکرد آموزشی غالباً بهتر شد؛ زمان و تکمیل دوره نیز محدودیت دارند."
+    },
+    {
+      "id": "pan-rickard-2018",
+      "authors": [
+        "Steven C. Pan",
+        "Timothy C. Rickard"
+      ],
+      "year": 2018,
+      "title": "Transfer of Test-Enhanced Learning: Meta-Analytic Review and Synthesis",
+      "doi": "10.1037/bul0000151",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29733621/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "انتقال حاصل از بازیابی فعال وابسته به نوع انتقال، محتوای آزمون و شرایط است."
+    },
+    {
+      "id": "gick-holyoak-1983",
+      "authors": [
+        "Mary L. Gick",
+        "Keith J. Holyoak"
+      ],
+      "year": 1983,
+      "title": "Schema Induction and Analogical Transfer",
+      "doi": "10.1016/0010-0285(83)90002-6",
+      "url": "https://www.sciencedirect.com/science/article/pii/0010028583900026",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "مقایسه مثال‌های مشابه می‌تواند فهم ساختار و انتقال قیاسی را تسهیل کند."
+    },
+    {
+      "id": "murre-dros-2015",
+      "authors": [
+        "Jaap M. J. Murre",
+        "Joeri Dros"
+      ],
+      "year": 2015,
+      "title": "Replication and Analysis of Ebbinghaus’ Forgetting Curve",
+      "doi": "10.1371/journal.pone.0120644",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120644",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "بازآزمایی منحنی فراموشی روی یک نفر و مواد خاص؛ نه پیش‌بینی درصد فراموشی فرد."
+    },
+    {
+      "id": "newbury-2021",
+      "authors": [
+        "C. R. Newbury",
+        "R. Crowley",
+        "K. Rastle",
+        "J. Tamminen"
+      ],
+      "year": 2021,
+      "title": "Sleep Deprivation and Memory: Meta-Analytic Reviews of Studies on Sleep Deprivation Before and After Learning",
+      "doi": "10.1037/bul0000348",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8893218/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "محرومیت حاد از خواب پیش یا پس از یادگیری با افت یادداری همراه بود؛ تعمیم بالینی مجاز نیست."
+    },
+    {
+      "id": "rubinstein-2001",
+      "authors": [
+        "J. S. Rubinstein",
+        "D. E. Meyer",
+        "J. E. Evans"
+      ],
+      "year": 2001,
+      "title": "Executive Control of Cognitive Processes in Task Switching",
+      "doi": "10.1037/0096-1523.27.4.763",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11518143/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "جابه‌جایی وظیفه هزینه پردازشی دارد؛ بزرگی اثر به قواعد و پیچیدگی وابسته است."
+    },
+    {
+      "id": "boksem-2005",
+      "authors": [
+        "M. A. S. Boksem",
+        "T. F. Meijman",
+        "M. M. Lorist"
+      ],
+      "year": 2005,
+      "title": "Effects of Mental Fatigue on Attention: An ERP Study",
+      "doi": "10.1016/j.cogbrainres.2005.04.011",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/15913965/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "در تکلیف توجه طولانی، نشانه‌های خستگی و تغییر عملکرد مشاهده شدند."
+    },
+    {
+      "id": "albulescu-2022",
+      "authors": [
+        "Patricia Albulescu",
+        "Irina Macsinga",
+        "Andrei Rusu",
+        "Coralia Sulea",
+        "Alexandra Bodnaru",
+        "Bogdan Tudor Tulbure"
+      ],
+      "year": 2022,
+      "title": "“Give Me a Break!” A Systematic Review and Meta-Analysis on the Efficacy of Micro-Breaks for Increasing Well-Being and Performance",
+      "doi": "10.1371/journal.pone.0272460",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0272460",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "استراحت کوتاه به بهزیستی و خستگی کمک کرد، اما بهبود کلی عملکرد معنادار نبود."
+    },
+    {
+      "id": "von-der-embse-2018",
+      "authors": [
+        "Nathaniel von der Embse",
+        "Dane Jester",
+        "Devlina Roy",
+        "James Post"
+      ],
+      "year": 2018,
+      "title": "Test Anxiety Effects, Predictors, and Correlates: A 30-Year Meta-Analytic Review",
+      "doi": "10.1016/j.jad.2017.11.048",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29156362/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "اضطراب آزمون و عملکرد رابطه منفی دارند؛ همبستگی، نه تشخیص یا علیت فردی."
+    },
+    {
+      "id": "dent-koenka-2016",
+      "authors": [
+        "Amy L. Dent",
+        "Alison C. Koenka"
+      ],
+      "year": 2016,
+      "title": "The Relation Between Self-Regulated Learning and Academic Achievement Across Childhood and Adolescence: A Meta-Analysis",
+      "doi": "10.1007/s10648-015-9320-8",
+      "url": "https://eric.ed.gov/?id=EJ1110189",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "میان خودتنظیمی و موفقیت تحصیلی ارتباط مشاهده شد، وابسته به نوع راهبرد و نحوه اندازه‌گیری."
+    },
+    {
+      "id": "dignath-buttner-2008",
+      "authors": [
+        "Charlotte Dignath",
+        "Gerhard Büttner"
+      ],
+      "year": 2008,
+      "title": "Components of Fostering Self-Regulated Learning Among Students. A Meta-Analysis on Intervention Studies at Primary and Secondary School Level",
+      "doi": "10.1007/s11409-008-9029-x",
+      "url": "https://eric.ed.gov/?id=EJ817558",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "مداخلات خودتنظیمی در مدرسه در شرایط مختلف سود دارند؛ طراحی و سن یادگیرنده مهم است."
+    },
+    {
+      "id": "harkin-2016",
+      "authors": [
+        "Benjamin Harkin",
+        "Thomas L. Webb",
+        "Betty P. I. Chang",
+        "Andrew Prestwich",
+        "Mark Conner",
+        "Ian Kellar",
+        "Yael Benn",
+        "Paschal Sheeran"
+      ],
+      "year": 2016,
+      "title": "Does Monitoring Goal Progress Promote Goal Attainment? A Meta-Analysis of the Experimental Evidence",
+      "doi": "10.1037/bul0000025",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26479070/",
+      "design": "meta-analysis",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "پایش پیشرفت هدف در مجموعه آزمایش‌ها به تحقق هدف کمک کرد؛ ثبت خصوصی برای محصول کافی است."
+    },
+    {
+      "id": "morisano-2010",
+      "authors": [
+        "Dominique Morisano",
+        "Jacob B. Hirsh",
+        "Jordan B. Peterson",
+        "Robert O. Pihl",
+        "Bruce M. Shore"
+      ],
+      "year": 2010,
+      "title": "Setting, Elaborating, and Reflecting on Personal Goals Improves Academic Performance",
+      "doi": "10.1037/a0018478",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20230067/",
+      "design": "controlled",
+      "verification": "primary-abstract-or-publisher-record",
+      "findingFa": "مداخله هدف‌گذاری تأملی در دانشجویان دارای مشکل تحصیلی سود داشت؛ تعمیم مستقیم به کنکور اثبات نشده است."
+    }
+  ],
+  "rules": [
+    {
+      "id": "retrieval-practice",
+      "principle": "Retrieval Practice",
+      "titleFa": "تمرین بازیابی",
+      "confidence": "high",
+      "overlapGroup": "retrieval",
+      "sourceIds": [
+        "roediger-karpicke-2006",
+        "rowland-2014"
+      ],
+      "evidenceSummary": "بازیابی از حافظه، بدون دیدن پاسخ، و اصلاح بعدی به یادداری کمک می‌کند.",
+      "conditions": "پس از آشنایی با مبحث، فرصت بازیابی مستقل و پاسخ صحیح فراهم باشد.",
+      "limitations": "امتیاز آزمون تمرینی یا حدس بی‌بازخورد شاخص قطعی تسلط نیست.",
+      "contentTypes": "مفاهیم، تعاریف، مراحل حل",
+      "learnerLevels": "همه؛ نوآموز با راهنمایی",
+      "rule": {
+        "when": "مبحث قبلاً مطالعه شده و نتیجه یادآوری اخیر کم‌اطمینان یا ناموجود است.",
+        "actions": [
+          "review",
+          "test"
+        ],
+        "inputMetrics": [
+          "lastStudyAt",
+          "lastRecallAt",
+          "recallAccuracy",
+          "evidenceCount"
+        ],
+        "evaluation": "یادآوری تأخیری سؤال هم‌سطح؛ درصد درست و تعداد نمونه",
+        "guardrails": "پاسخ صحیح را پس از تلاش ارائه کن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "active-recall",
+      "principle": "Active Recall",
+      "titleFa": "یادآوری فعال",
+      "confidence": "high",
+      "overlapGroup": "retrieval",
+      "sourceIds": [
+        "roediger-karpicke-2006",
+        "rowland-2014"
+      ],
+      "evidenceSummary": "صورت اجرایی تمرین بازیابی با سؤال، فلش‌کارت یا بازگویی بدون منبع.",
+      "conditions": "هدف قابل پاسخ و منبع تصحیح معتبر موجود باشد.",
+      "limitations": "اثر جدا و مستقل از بازیابی فرض نمی‌شود؛ بازخوانی گاهی برای آموزش اولیه لازم است.",
+      "contentTypes": "مفاهیم، واژگان، فرمول همراه کاربرد",
+      "learnerLevels": "همه با سطح دشواری متناسب",
+      "rule": {
+        "when": "دانش‌آموز قبلاً آموزش دیده؛ بازخوانی مکرر یا پاسخ از روی متن گزارش شده است.",
+        "actions": [
+          "review",
+          "diagnostic"
+        ],
+        "inputMetrics": [
+          "priorExposure",
+          "recallAccuracy",
+          "evidenceCount"
+        ],
+        "evaluation": "پاسخ مستقل جدید در فاصله بعدی",
+        "guardrails": "بدون تکرار امتیاز گروه بازیابی."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "spaced-practice",
+      "principle": "Spaced Practice",
+      "titleFa": "تمرین فاصله‌دار",
+      "confidence": "high",
+      "overlapGroup": "spacing",
+      "sourceIds": [
+        "cepeda-2006",
+        "cepeda-2008"
+      ],
+      "evidenceSummary": "نوبت‌های جداگانه مطالعه/بازیابی نسبت به تمرین فشرده غالباً یادداری را بهبود می‌دهند.",
+      "conditions": "فاصله متناسب با افق هدف، یادآوری موفق اخیر و زمان آزاد.",
+      "limitations": "بازه روزانه ثابت و درصد فراموشی همگانی قابل استنتاج نیست.",
+      "contentTypes": "حقایق، مفاهیم و تمرین‌های قبلاً آموخته",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "مرور قبلی ثبت شده؛ مهلت هدف و پنجره آزاد معتبر موجود است.",
+        "actions": [
+          "review"
+        ],
+        "inputMetrics": [
+          "lastRecallAt",
+          "recallAccuracy",
+          "targetDate",
+          "availableMinutes"
+        ],
+        "evaluation": "عملکرد تأخیری و مرورهای انجام‌شده",
+        "guardrails": "فاصله را با شواهد تنظیم کن؛ نه طبق عدد جهانی."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "interleaved-practice",
+      "principle": "Interleaved Practice",
+      "titleFa": "تمرین درهم‌آمیخته",
+      "confidence": "high",
+      "overlapGroup": "practice-structure",
+      "sourceIds": [
+        "brunmair-richter-2019",
+        "taylor-rohrer-2010",
+        "rohrer-taylor-2007"
+      ],
+      "evidenceSummary": "ترکیب خانواده‌های مسئله در شرایط مناسب تشخیص راهبرد را تقویت می‌کند.",
+      "conditions": "چند روش پایه آموخته شده و دسته‌ها قابل تمایز و اشتباه‌پذیرند.",
+      "limitations": "برای همه مواد کلامی/متن و مبتدی مطلق برتر نیست؛ با تغییر وظیفه در میانه مسئله فرق دارد.",
+      "contentTypes": "ریاضی، مسائل محاسباتی، طبقه‌بندی",
+      "learnerLevels": "متوسط/قوی؛ ضعیف پس از آموزش پایه",
+      "rule": {
+        "when": "دو خانواده مرتبط مسائل آموخته شده و انتخاب روش نیاز به تمرین دارد.",
+        "actions": [
+          "test",
+          "written"
+        ],
+        "inputMetrics": [
+          "knownStrategyCount",
+          "strategySelectionErrors",
+          "priorExposure"
+        ],
+        "evaluation": "دقت انتخاب راهبرد در نمونه جدید تأخیری",
+        "guardrails": "تغییر فقط پس از اتمام مسئله؛ روش‌های بی‌ربط را مخلوط نکن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "distributed-practice",
+      "principle": "Distributed Practice",
+      "titleFa": "تمرین توزیع‌شده",
+      "confidence": "high",
+      "overlapGroup": "spacing",
+      "sourceIds": [
+        "cepeda-2006",
+        "cepeda-2008"
+      ],
+      "evidenceSummary": "توزیع حجم ثابت تمرین در چند فرصت یادگیری، وجه برنامه‌ریزی اثر فاصله‌گذاری است.",
+      "conditions": "پنجره‌های زمانی معتبر و هدف یادداری وجود داشته باشد.",
+      "limitations": "مزیت افزوده جدا از فاصله‌گذاری فرض نشود؛ توزیع با زمان در دسترس محدود است.",
+      "contentTypes": "مرور, حل مسئله و مطالب آموخته",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "تکرار یک مبحث در یک نوبت طولانی برنامه‌ریزی شده و پنجره جایگزین قبل از موعد وجود دارد.",
+        "actions": [
+          "learn",
+          "review",
+          "test"
+        ],
+        "inputMetrics": [
+          "plannedMinutes",
+          "availableMinutes",
+          "targetDate",
+          "priorExposure"
+        ],
+        "evaluation": "دقایق واقعی و سنجش تأخیری با حجم برابر تقریبی",
+        "guardrails": "حجم غیرممکن را به روز دیگری منتقل نکن؛ عقب‌ماندگی را گزارش کن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "blocked-practice",
+      "principle": "Blocked Practice",
+      "titleFa": "تمرین بلوکی",
+      "confidence": "moderate",
+      "overlapGroup": "practice-structure",
+      "sourceIds": [
+        "brunmair-richter-2019",
+        "taylor-rohrer-2010",
+        "sweller-cooper-1985"
+      ],
+      "evidenceSummary": "تمرکز موقت بر یک ساختار مسئله می‌تواند آموزش اولیه یا تمایز موارد خاص را تسهیل کند.",
+      "conditions": "راهبرد پایه هنوز کسب نشده و تمرین هم‌نوع با بازخورد ممکن است.",
+      "limitations": "تسلط در همان نوع سؤال ممکن است توهم تسلط ایجاد کند؛ درهم‌آمیزی بعدی را حذف نکن.",
+      "contentTypes": "مسائل تازه، نمونه‌های هم‌ساخت",
+      "learnerLevels": "ضعیف و نوآموز؛ قوی فقط اصلاح ضعف خاص",
+      "rule": {
+        "when": "راهبرد ناشناخته یا خطای مرحله‌ای مکرر مشاهده شده است.",
+        "actions": [
+          "learn",
+          "written",
+          "test"
+        ],
+        "inputMetrics": [
+          "priorExposure",
+          "knownStrategyCount",
+          "errorCategories"
+        ],
+        "evaluation": "حل مستقل نمونه همان خانواده و سپس انتقال",
+        "guardrails": "پس از یادگیری پایه به تمرین متنوع گذر کن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "generation-effect",
+      "principle": "Generation Effect",
+      "titleFa": "اثر تولید",
+      "confidence": "high",
+      "overlapGroup": "active-production",
+      "sourceIds": [
+        "bertsch-2007",
+        "kornell-2009"
+      ],
+      "evidenceSummary": "ساختن پاسخ، واژه یا گام راه‌حل به‌جای دریافت آماده می‌تواند یادداری را تقویت کند.",
+      "conditions": "تلاش تولیدی قابل انجام و تصحیح بعدی امکان‌پذیر باشد.",
+      "limitations": "حدس بی‌هدف یا مسئله فراتر از زمینه، سود تضمینی ندارد.",
+      "contentTypes": "تعاریف، مفهوم، پاسخ تشریحی، تکمیل مراحل",
+      "learnerLevels": "همه؛ ضعیف با سرنخ",
+      "rule": {
+        "when": "پاسخ آماده در دسترس است ولی تلاش مستقل قابل انجام است.",
+        "actions": [
+          "test",
+          "written",
+          "review"
+        ],
+        "inputMetrics": [
+          "priorExposure",
+          "independentAttempt",
+          "feedbackAvailable"
+        ],
+        "evaluation": "یادآوری/تولید مستقل در نمونه بعدی",
+        "guardrails": "پس از تلاش کوتاه، کمک مرحله‌ای و پاسخ صحیح."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "testing-effect",
+      "principle": "Testing Effect",
+      "titleFa": "اثر آزمون",
+      "confidence": "high",
+      "overlapGroup": "retrieval",
+      "sourceIds": [
+        "roediger-karpicke-2006",
+        "rowland-2014"
+      ],
+      "evidenceSummary": "خود آزمون می‌تواند ابزار یادگیری باشد، جدا از نقش سنجش.",
+      "conditions": "آزمون کم‌ریسک، بعد از مطالعه و با فرصت اصلاح.",
+      "limitations": "آزمون پراسترس یا امتیاز فوری معادل یادگیری نیست؛ اثر مستقل از بازیابی شمرده نمی‌شود.",
+      "contentTypes": "اطلاعات و پاسخ مسئله",
+      "learnerLevels": "همه با دشواری مناسب",
+      "rule": {
+        "when": "مبحث آموخته شده و آزمون کوتاه تأخیری در دسترس است.",
+        "actions": [
+          "test",
+          "diagnostic",
+          "review"
+        ],
+        "inputMetrics": [
+          "priorExposure",
+          "lastRecallAt",
+          "feedbackAvailable",
+          "evidenceCount"
+        ],
+        "evaluation": "آزمون جدید تأخیری، با تعداد نمونه",
+        "guardrails": "آزمون آموزشی را آزمون گزینشی یا رتبه‌سنج معرفی نکن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "pretesting-effect",
+      "principle": "Pretesting Effect",
+      "titleFa": "اثر پیش‌آزمون",
+      "confidence": "moderate",
+      "overlapGroup": "active-production",
+      "sourceIds": [
+        "richland-2009",
+        "kornell-2009"
+      ],
+      "evidenceSummary": "پرسش اولیه می‌تواند توجه به پاسخ آموزشی بعدی را هدایت کند.",
+      "conditions": "مبحث تازه، سؤال مرتبط، بلافاصله فرصت مطالعه/تصحیح.",
+      "limitations": "پیش‌آزمون جای آموزش نیست؛ نمره آن ضعف قطعی فرد نیست.",
+      "contentTypes": "موضوعات مفهومی و اطلاعات قابل بررسی",
+      "learnerLevels": "همه؛ سؤال کوتاه و کم‌فشار",
+      "rule": {
+        "when": "مبحث هنوز آموزش داده نشده و سؤال هدفمند و منبع صحیح موجود است.",
+        "actions": [
+          "diagnostic",
+          "learn"
+        ],
+        "inputMetrics": [
+          "priorExposure",
+          "feedbackAvailable",
+          "availableMinutes"
+        ],
+        "evaluation": "آزمون پس از مطالعه با سؤال جدید",
+        "guardrails": "پاسخ غلط پیش‌آزمون را در درصد تسلط ثبت نکن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "self-explanation",
+      "principle": "Self-Explanation",
+      "titleFa": "خودتوضیح‌دهی",
+      "confidence": "high",
+      "overlapGroup": "active-production",
+      "sourceIds": [
+        "chi-1994",
+        "bisra-2018"
+      ],
+      "evidenceSummary": "توضیح چرایی مفهوم و مراحل حل می‌تواند فهم و پیوندها را عمیق کند.",
+      "conditions": "پرسش راهنما، محتوای معتبر و امکان بررسی توضیح.",
+      "limitations": "توضیح روان ولی غلط دلیل تسلط نیست؛ ارزیابی انسانی برای متن باز.",
+      "contentTypes": "فهم مفهومی، روابط، اثبات و مراحل حل",
+      "learnerLevels": "همه؛ ضعیف با سرنخ",
+      "rule": {
+        "when": "پاسخ درست بدون توضیح یا خطای ارتباط مفاهیم مشاهده شده است.",
+        "actions": [
+          "learn",
+          "written",
+          "review"
+        ],
+        "inputMetrics": [
+          "conceptualErrors",
+          "explanationEvidence",
+          "feedbackAvailable"
+        ],
+        "evaluation": "توضیح مستقل و نمونه انتقال با داوری مشاور",
+        "guardrails": "متن دانش‌آموز را خودکار صحیح/غلط قطعی نخوان."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "cognitive-load-theory",
+      "principle": "Cognitive Load Theory",
+      "titleFa": "نظریه بار شناختی",
+      "confidence": "moderate",
+      "overlapGroup": "instruction-scaffold",
+      "sourceIds": [
+        "sweller-1988",
+        "sweller-cooper-1985",
+        "renkl-2002"
+      ],
+      "evidenceSummary": "برای یادگیری ساختار جدید، پیچیدگی و جست‌وجوی اضافی را کاهش بده.",
+      "conditions": "سطح پیش‌نیاز و پیچیدگی تکلیف با نشانه‌های آموزشی مشخص است.",
+      "limitations": "بار شناختی از نمره یا زمان به‌تنهایی تشخیص داده نمی‌شود؛ راهنمایی زیاد برای قوی‌ها نامناسب است.",
+      "contentTypes": "مسائل چندمرحله‌ای و مفاهیم جدید",
+      "learnerLevels": "ضعیف/متوسط؛ کاهش تدریجی کمک برای قوی",
+      "rule": {
+        "when": "پیش‌نیازها ناقص یا خطاهای مرحله‌ای تکراری در موضوع جدید گزارش شده است.",
+        "actions": [
+          "learn",
+          "catchup",
+          "written"
+        ],
+        "inputMetrics": [
+          "prerequisiteStatus",
+          "errorCategories",
+          "priorExposure"
+        ],
+        "evaluation": "حل مستقل مراحل و انتقال نزدیک",
+        "guardrails": "پیش‌نیاز را اول ترمیم؛ برنامه را با تکلیف اضافه اشباع نکن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "metacognition",
+      "principle": "Metacognition",
+      "titleFa": "فراشناخت",
+      "confidence": "moderate",
+      "overlapGroup": "monitoring",
+      "sourceIds": [
+        "nelson-dunlosky-1991",
+        "dignath-2023"
+      ],
+      "evidenceSummary": "مقایسه پیش‌بینی یادگیری با عملکرد واقعی می‌تواند خودارزیابی را بهبود دهد.",
+      "conditions": "پاسخ مستقل، خودارزیابی داوطلبانه و نتیجه بعدی قابل مقایسه.",
+      "limitations": "خودگزارش قطعی و برچسب شخصیتی نیست؛ عدم ثبت یعنی نامعلوم.",
+      "contentTypes": "همه محتوا",
+      "learnerLevels": "همه با پرسش قابل فهم",
+      "rule": {
+        "when": "دانش‌آموز اطمینان خود را ثبت کرده و عملکرد مستقل قابل بررسی است.",
+        "actions": [
+          "diagnostic",
+          "review"
+        ],
+        "inputMetrics": [
+          "confidenceSelfReport",
+          "recallAccuracy",
+          "evidenceCount"
+        ],
+        "evaluation": "فاصله اطمینان و دقت در نمونه‌های بعدی",
+        "guardrails": "داده داوطلبانه و حداقلی؛ عدم تنبیه."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "deliberate-practice",
+      "principle": "Deliberate Practice",
+      "titleFa": "تمرین هدفمند",
+      "confidence": "moderate",
+      "overlapGroup": "error-correction",
+      "sourceIds": [
+        "macnamara-2014",
+        "wisniewski-2020"
+      ],
+      "evidenceSummary": "تمرین مشخص بر ضعف، هدف عملکردی و اصلاح قابل اجرا؛ نه صرفاً ساعت بیشتر.",
+      "conditions": "ضعف با شواهد واقعی شناسایی و تمرین اصلاحی موجود باشد.",
+      "limitations": "متاآنالیز عمدتاً ارتباط را نشان می‌دهد؛ تضمین رتبه، ساعت جادویی یا علیت فردی ندارد.",
+      "contentTypes": "مهارت حل و اجرای مراحل",
+      "learnerLevels": "همه در ضعف‌های مشخص",
+      "rule": {
+        "when": "خطای مشخص و تکراری با نمونه کافی یا نظر مشاور ثبت شده است.",
+        "actions": [
+          "test",
+          "written",
+          "catchup"
+        ],
+        "inputMetrics": [
+          "errorCategories",
+          "evidenceCount",
+          "feedbackAvailable"
+        ],
+        "evaluation": "کاهش تکرار خطای همان نوع در نمونه جدید",
+        "guardrails": "هدف کوچک و قابل اجرا، نه افزایش کورکورانه حجم."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "desirable-difficulties",
+      "principle": "Desirable Difficulties",
+      "titleFa": "دشواری‌های مطلوب",
+      "confidence": "moderate",
+      "overlapGroup": "challenge",
+      "sourceIds": [
+        "roediger-karpicke-2006",
+        "taylor-rohrer-2010",
+        "cepeda-2008"
+      ],
+      "evidenceSummary": "برخی دشواری‌های کنترل‌شده مثل بازیابی و فاصله ممکن است تمرین را سخت‌تر و یادداری را بهتر کنند.",
+      "conditions": "پیش‌نیاز موجود، امکان موفقیت با تلاش، بازخورد.",
+      "limitations": "هر سختی مطلوب نیست؛ فشار، خستگی، زمان‌بندی غیرممکن یا نمره پایین دلیل مزیت نیست.",
+      "contentTypes": "مسائل آموخته و یادآوری",
+      "learnerLevels": "متوسط/قوی؛ ضعیف با کمک",
+      "rule": {
+        "when": "پاسخ‌های آسان پایدار و احراز پیش‌نیاز؛ افزایش کوچک چالش قابل آزمودن است.",
+        "actions": [
+          "test",
+          "review",
+          "written"
+        ],
+        "inputMetrics": [
+          "recallAccuracy",
+          "prerequisiteStatus",
+          "evidenceCount",
+          "availableMinutes"
+        ],
+        "evaluation": "عملکرد تأخیری و گزارش امکان انجام",
+        "guardrails": "بدون امتیاز مجدد بازیابی/فاصله؛ کاهش سختی در شکست تکراری."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "feedback-timing",
+      "principle": "Feedback Timing",
+      "titleFa": "زمان‌بندی بازخورد",
+      "confidence": "high",
+      "overlapGroup": "error-correction",
+      "sourceIds": [
+        "kulik-1988",
+        "wisniewski-2020"
+      ],
+      "evidenceSummary": "بازخورد دقیق درباره خطا، گام بعدی و پاسخ صحیح؛ timing تابع هدف و موقعیت.",
+      "conditions": "منبع پاسخ معتبر، نوع آزمون و امکان تلاش مستقل روشن باشد.",
+      "limitations": "یک تأخیر جهانی مناسب نیست؛ در آزمون شبیه‌سازی پس از پایان، در آموزش فوری به اقتضا.",
+      "contentTypes": "سؤال آموزشی و آزمون",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "تلاش مستقل انجام شده و بازخورد معتبر موجود است.",
+        "actions": [
+          "review",
+          "written"
+        ],
+        "inputMetrics": [
+          "feedbackAvailable",
+          "activityType",
+          "independentAttempt",
+          "errorCategories"
+        ],
+        "evaluation": "اصلاح دلیل خطا و حل نمونه بعدی",
+        "guardrails": "پاسخ در میانه آزمون زمان‌دار نمایش داده نشود."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "error-based-learning",
+      "principle": "Error-Based Learning",
+      "titleFa": "یادگیری از خطا",
+      "confidence": "moderate",
+      "overlapGroup": "error-correction",
+      "sourceIds": [
+        "kornell-2009",
+        "butterfield-metcalfe-2001",
+        "wisniewski-2020"
+      ],
+      "evidenceSummary": "تلاش، بازشناسی خطا، دلیل اصلاح، سپس آزمون دوباره.",
+      "conditions": "کلید/پاسخ معتبر و خطا مستند باشد.",
+      "limitations": "حدس دلخواه، ثبت خطا بدون اصلاح یا طبقه‌بندی خودکار بدون مدرک کافی نیست.",
+      "contentTypes": "آزمون‌ها، مسائل و پاسخ‌های مفهومی",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "پاسخ غلط یا نزده با علت بررسی‌شده ثبت شده است.",
+        "actions": [
+          "catchup",
+          "review",
+          "test"
+        ],
+        "inputMetrics": [
+          "errorCategories",
+          "feedbackAvailable",
+          "confidenceSelfReport",
+          "evidenceCount"
+        ],
+        "evaluation": "نرخ تکرار خطای مشخص در نمونه تأخیری",
+        "guardrails": "اگر علت معلوم نیست، از مشاور بررسی بخواه."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "mastery-learning",
+      "principle": "Mastery Learning",
+      "titleFa": "یادگیری تسلطی",
+      "confidence": "high",
+      "overlapGroup": "prerequisite",
+      "sourceIds": [
+        "kulik-mastery-1990"
+      ],
+      "evidenceSummary": "آموزش، سنجش، اصلاح و سنجش مجدد قبل از وابستگی سنگین مبحث بعدی.",
+      "conditions": "پیش‌نیاز واقعی، معیار معتبر و فرصت جبران مشخص باشند.",
+      "limitations": "آستانه درصد ثابت جهانی ندارد؛ نباید تکمیل کل برنامه را نامحدود معطل کند.",
+      "contentTypes": "مباحث زنجیره‌ای و پیش‌نیاز",
+      "learnerLevels": "همه؛ ضعیف با جبران هدفمند",
+      "rule": {
+        "when": "مبحث آینده وابسته به پیش‌نیازی است که شواهد کافی از آن نداریم یا خطای مستند دارد.",
+        "actions": [
+          "catchup",
+          "diagnostic",
+          "learn"
+        ],
+        "inputMetrics": [
+          "prerequisiteStatus",
+          "evidenceCount",
+          "recallAccuracy",
+          "targetDate"
+        ],
+        "evaluation": "شواهد حل مستقل و تصمیم صریح مشاور",
+        "guardrails": "پیش‌نیاز مهم را رفع؛ باقی مطالب مستقل را مسدود نکن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "transfer-of-learning",
+      "principle": "Transfer of Learning",
+      "titleFa": "انتقال یادگیری",
+      "confidence": "moderate",
+      "overlapGroup": "transfer",
+      "sourceIds": [
+        "pan-rickard-2018",
+        "gick-holyoak-1983"
+      ],
+      "evidenceSummary": "فهم ساختار و کاربرد در مثال جدید؛ انتقال نزدیک تا دور باید جدا سنجیده شود.",
+      "conditions": "ساختار پایه آموخته و نمونه تازه قابل مقایسه باشد.",
+      "limitations": "موفقیت روی سؤال تکراری انتقال را اثبات نمی‌کند؛ انتقال دور تضمین ندارد.",
+      "contentTypes": "مسئله تازه، مقایسه روش و مفهوم",
+      "learnerLevels": "متوسط/قوی؛ ضعیف با مثال مشابه",
+      "rule": {
+        "when": "تمرین هم‌شکل موفق بوده ولی نمونه جدید یا کاربرد تغییر کرده سنجیده نشده است.",
+        "actions": [
+          "written",
+          "test",
+          "diagnostic"
+        ],
+        "inputMetrics": [
+          "knownStrategyCount",
+          "novelTaskPerformance",
+          "evidenceCount"
+        ],
+        "evaluation": "عملکرد نمونه جدید با تغییر پوشش و زمینه",
+        "guardrails": "سؤال تکراری را شاهد انتقال نخوان."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "worked-examples",
+      "principle": "Worked Examples",
+      "titleFa": "نمونه‌های حل‌شده",
+      "confidence": "moderate",
+      "overlapGroup": "instruction-scaffold",
+      "sourceIds": [
+        "sweller-cooper-1985",
+        "renkl-2002",
+        "sweller-1988"
+      ],
+      "evidenceSummary": "مطالعه مثال حل‌شده، تکمیل بخش حذف‌شده و گذر به حل مستقل.",
+      "conditions": "نوآموز با ساختار واقعی مسئله و راه‌حل معتبر روبه‌روست.",
+      "limitations": "کپی صرف مثال یا راهنمایی کامل دائمی سود مستقل را ثابت نمی‌کند.",
+      "contentTypes": "جبر، محاسبات، حل چندمرحله‌ای",
+      "learnerLevels": "ضعیف/متوسط؛ قوی هنگام موضوع جدید",
+      "rule": {
+        "when": "ساختار مسئله جدید است یا حل مستقل با خطای مرحله‌ای متوقف شده است.",
+        "actions": [
+          "learn",
+          "written",
+          "catchup"
+        ],
+        "inputMetrics": [
+          "priorExposure",
+          "prerequisiteStatus",
+          "errorCategories",
+          "feedbackAvailable"
+        ],
+        "evaluation": "حل مستقل با راهنمایی کمتر و سپس نمونه مشابه",
+        "guardrails": "کمک را مرحله‌ای کم کن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "forgetting-curves",
+      "principle": "Forgetting Curves",
+      "titleFa": "منحنی‌های فراموشی",
+      "confidence": "limited",
+      "overlapGroup": "spacing",
+      "sourceIds": [
+        "murre-dros-2015",
+        "cepeda-2006"
+      ],
+      "evidenceSummary": "بدون مرور ممکن است قابلیت یادآوری تغییر کند؛ از زمان سپری‌شده به‌عنوان نشانه اولویت استفاده کن.",
+      "conditions": "آخرین بازیابی و نتیجه آن واقعی و تاریخ معتبر است.",
+      "limitations": "درصد فراموشی شخصی یا منحنی ثابت برای همه محتواها استنتاج نمی‌شود.",
+      "contentTypes": "مفاهیم، داده‌های حفظی",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "از آخرین یادآوری موفق فاصله گذشته و فرصت مرور معتبر وجود دارد.",
+        "actions": [
+          "review",
+          "diagnostic"
+        ],
+        "inputMetrics": [
+          "lastRecallAt",
+          "recallAccuracy",
+          "targetDate"
+        ],
+        "evaluation": "نمونه یادآوری کنونی در مقابل پیشین",
+        "guardrails": "هیچ درصد یا تاریخ قطعی فراموشی تولید نکن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "sleep-and-memory-consolidation",
+      "principle": "Sleep and Memory Consolidation",
+      "titleFa": "خواب و تثبیت حافظه",
+      "confidence": "high",
+      "overlapGroup": "wellbeing",
+      "sourceIds": [
+        "newbury-2021"
+      ],
+      "evidenceSummary": "از کاهش زمان خواب برای جا دادن برنامه جلوگیری کن؛ محرومیت حاد در پژوهش‌ها با افت یادداری همراه است.",
+      "conditions": "پنجره خواب/استراحت تعیین‌شده توسط دانش‌آموز و خانواده یا مشاور.",
+      "limitations": "نسخه پزشکی، تعداد ساعت یکسان، تشخیص کم‌خوابی یا ادعای اثر دقیق فردی ممنوع.",
+      "contentTypes": "همه محتوا",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "تکلیف پیشنهادی با خواب یا استراحت محافظت‌شده تعارض دارد.",
+        "actions": [
+          "review",
+          "catchup"
+        ],
+        "inputMetrics": [
+          "protectedRestWindows",
+          "availableMinutes",
+          "targetDate"
+        ],
+        "evaluation": "عدم تداخل، گزارش داوطلبانه قابلیت انجام",
+        "guardrails": "خواب را نادیده نگیر؛ اگر ظرفیت نیست عقب‌ماندگی را گزارش کن."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "attention-and-task-switching",
+      "principle": "Attention and Task Switching",
+      "titleFa": "توجه و جابه‌جایی وظیفه",
+      "confidence": "moderate",
+      "overlapGroup": "wellbeing",
+      "sourceIds": [
+        "rubinstein-2001"
+      ],
+      "evidenceSummary": "جابه‌جایی میان اهداف یا قواعد کار هزینه پردازشی دارد؛ پنجره تمرکز روشن تعیین کن.",
+      "conditions": "کار قابل تقسیم و تغییر در مرز طبیعی تکلیف انجام شود.",
+      "limitations": "عدد ثابت برای بازیابی تمرکز یا اندازه هزینه گوشی وجود ندارد.",
+      "contentTypes": "مطالعه و حل مسئله",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "گزارش اختلال در میانه کار یا تعداد تغییرات بی‌برنامه؛ پنجره تمرکز انتخاب شده است.",
+        "actions": [
+          "learn",
+          "test",
+          "written"
+        ],
+        "inputMetrics": [
+          "interruptionSelfReport",
+          "availableMinutes",
+          "activityType"
+        ],
+        "evaluation": "تکمیل تکلیف در پنجره و گزارش داوطلبانه",
+        "guardrails": "ردگیری دستگاه یا پاداش/تنبیه نظارتی انجام نده."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "mental-fatigue",
+      "principle": "Mental Fatigue",
+      "titleFa": "خستگی ذهنی",
+      "confidence": "moderate",
+      "overlapGroup": "wellbeing",
+      "sourceIds": [
+        "boksem-2005",
+        "albulescu-2022"
+      ],
+      "evidenceSummary": "خستگی ذهنی و کیفیت توجه ممکن است با زمان کار تغییر کنند؛ استراحت را برنامه‌پذیر کن.",
+      "conditions": "گزارش اختیاری/نشانه عملکردی همراه با شرایط و امکان استراحت.",
+      "limitations": "مدت ثابت پومودورو، تشخیص بالینی و تضمین افزایش عملکرد از استراحت مجاز نیست.",
+      "contentTypes": "همه",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "دانش‌آموز از دشواری ادامه کار گزارش داده یا پنجره بدون استراحت با ظرفیت شخصی ناسازگار است.",
+        "actions": [
+          "review",
+          "catchup"
+        ],
+        "inputMetrics": [
+          "fatigueSelfReport",
+          "protectedRestWindows",
+          "availableMinutes"
+        ],
+        "evaluation": "امکان تکمیل و گزارش اختیاری بعد از اصلاح",
+        "guardrails": "کاهش بار/جابجایی؛ استراحت قید است نه تکلیف نمره‌دار."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "test-anxiety",
+      "principle": "Test Anxiety",
+      "titleFa": "اضطراب آزمون",
+      "confidence": "limited",
+      "overlapGroup": "wellbeing",
+      "sourceIds": [
+        "von-der-embse-2018"
+      ],
+      "evidenceSummary": "ارتباط اضطراب آزمون و عملکرد گزارش شده؛ تجربه فرد را با سؤال داوطلبانه و فشار کم لحاظ کن.",
+      "conditions": "خودگزارش اختیاری و حق رد پیشنهاد؛ مشاور انسانی بررسی کند.",
+      "limitations": "همبستگی دلیل علیت، بیماری، یا مجوز درمان نیست؛ نمره پایین نشانه تشخیصی نیست.",
+      "contentTypes": "آزمون آموزشی و شبیه‌سازی",
+      "learnerLevels": "همه با انتخاب فرد",
+      "rule": {
+        "when": "دانش‌آموز خودش نگرانی درباره آزمون یا فشار زمان را گزارش کرده است.",
+        "actions": [
+          "diagnostic",
+          "test"
+        ],
+        "inputMetrics": [
+          "anxietySelfReport",
+          "availableMinutes",
+          "consentToDiscuss"
+        ],
+        "evaluation": "انجام داوطلبانه و بازخورد مشاور",
+        "guardrails": "بدون تشخیص؛ در ناراحتی پایدار ارجاع به متخصص واجد صلاحیت از مسیر مشاور."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "self-regulated-learning",
+      "principle": "Self-Regulated Learning",
+      "titleFa": "یادگیری خودتنظیم",
+      "confidence": "moderate",
+      "overlapGroup": "monitoring",
+      "sourceIds": [
+        "dent-koenka-2016",
+        "dignath-buttner-2008",
+        "dignath-2023"
+      ],
+      "evidenceSummary": "چرخه هدف، انجام، پایش و اصلاح برنامه با مشارکت دانش‌آموز.",
+      "conditions": "ثبت پیشرفت حداقلی و فرصت بازبینی، نه مراقبت اجباری.",
+      "limitations": "شواهد ارتباطی و مداخله‌ای جدا هستند؛ عدم گزارش را عدم تلاش فرض نکن.",
+      "contentTypes": "همه",
+      "learnerLevels": "همه؛ نوآموز با ساختار بیشتر",
+      "rule": {
+        "when": "پایبندی نامعلوم یا عدم تطابق زمان واقعی و برنامه، و امکان بازبینی وجود دارد.",
+        "actions": [
+          "diagnostic",
+          "review"
+        ],
+        "inputMetrics": [
+          "plannedMinutes",
+          "actualMinutes",
+          "completionStatus",
+          "studentFeedback"
+        ],
+        "evaluation": "قابلیت انجام و کیفیت اصلاح هدف",
+        "guardrails": "گزارش اختیاری؛ حفاظت حریم خصوصی."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    },
+    {
+      "id": "goal-setting",
+      "principle": "Goal Setting",
+      "titleFa": "هدف‌گذاری",
+      "confidence": "moderate",
+      "overlapGroup": "monitoring",
+      "sourceIds": [
+        "harkin-2016",
+        "morisano-2010"
+      ],
+      "evidenceSummary": "هدف رفتاری کوچک، مشخص، شدنی و قابل بازبینی تنظیم کن.",
+      "conditions": "زمان آزاد معتبر، مشارکت فرد و امکان پایش خصوصی.",
+      "limitations": "تعیین رتبه تضمینی یا هدف‌گذاری براساس همسالان اثبات‌شده نیست.",
+      "contentTypes": "همه",
+      "learnerLevels": "همه",
+      "rule": {
+        "when": "هدف مبهم یا با ظرفیت ناسازگار است و فرد هدف آموزشی را اعلام کرده.",
+        "actions": [
+          "diagnostic",
+          "learn",
+          "review"
+        ],
+        "inputMetrics": [
+          "studentGoal",
+          "availableMinutes",
+          "targetDate",
+          "completionStatus"
+        ],
+        "evaluation": "پیشرفت هدف واقعی و بازبینی مشترک",
+        "guardrails": "هدف فراتر از ظرفیت را تعدیل؛ انتشار عمومی پیشرفت اجباری نیست."
+      },
+      "engineeringHeuristic": true,
+      "coachReview": "required",
+      "missingDataPolicy": "اگر داده لازم موجود نیست، نتیجه نامعلوم است؛ پیشنهاد سبک/گردآوری شواهد و بررسی مشاور؛ نه فرض صفر، ضعف یا تسلط."
+    }
+  ]
+}

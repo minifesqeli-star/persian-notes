@@ -105,14 +105,14 @@
   transform: none;
   box-shadow: none;
 }
-.desk .homeTabs button:is(:hover, [aria-pressed="true"]) {
+.desk .homeTabs button:is(:hover, [aria-selected="true"]) {
   color: var(--accent);
   background: linear-gradient(
     transparent,
     color-mix(in srgb, var(--soft) 64%, transparent)
   );
 }
-.homeTabs button[aria-pressed="true"]::after {
+.homeTabs button[aria-selected="true"]::after {
   content: "";
   height: 3px;
   position: absolute;
@@ -856,3 +856,190 @@
     align-content: center;
   }
 }
+
+/* Student home: persistent tab controls, simpler metric strip, no repeated
+   hero or day-only notices inside the secondary report sections. */
+.studyHome .homeTabPanel { min-width:0; }
+.desk .studyHome .homeTabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:7px; }
+.desk .reportDesk .studyStats {
+  gap:0; border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden;
+}
+.desk .reportDesk .studyStats button {
+  min-height:74px; gap:9px; margin:0; padding:12px 10px;
+  background:transparent; border:0; border-radius:0; box-shadow:none;
+}
+.desk .reportDesk .studyStats button + button { border-inline-start:1px solid var(--line); }
+.desk .reportDesk .studyStats button:hover { background:var(--soft); }
+.desk .reportDesk .studyStats button:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; }
+.desk .reportDesk .studyStats button > svg { flex:none; }
+.desk .reportDesk .flowReview { padding:10px 12px; border-radius:10px; }
+.desk .reportDesk .flowReview button {
+  min-height:44px; padding:6px 12px; background:transparent; color:var(--accent); box-shadow:none;
+}
+.desk .reportDesk .flowReview button:hover { background:var(--card); }
+@container study (width < 620px) {
+  .desk .reportDesk .studyStats button {
+    flex-direction:column; justify-content:center; padding:8px 3px; gap:4px;
+    min-height:80px;
+  }
+  .desk .reportDesk .studyStats .symbol { width:27px; height:27px; min-width:27px; border-radius:8px; }
+  .desk .reportDesk .studyStats .symbol svg { width:16px; height:16px; }
+  .desk .reportDesk .studyStats button > svg { display:none; }
+  .desk .reportDesk .studyStats b { font-size:.96rem; }
+  .desk .reportDesk .studyStats small { font-size:.72rem; line-height:1.55; }
+}
+
+/* Student subject and archive tabs: information first, one surface, no stacked cards. */
+.studyHome .subjectOverview,
+.studyHome .archiveOverview {
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+.studyHome .subjectSectionHead,
+.studyHome .subjectRowHead,
+.studyHome .archiveActivityTitle {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.subjectSectionHead {justify-content:space-between;}
+.studyHome :is(.subjectSectionHead h3,.subjectRowHead h4,.archiveSummary h3,.archiveDays h3) {margin:0;}
+.subjectSectionHead small,.subjectAccuracy,.archiveOverview small {color:var(--muted);}
+.studyHome .subjectList {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 24px;}
+.studyHome .subjectProgressRow {
+  border-block-end: 1px solid var(--line);
+  padding: 14px 0 16px;
+  min-width:0;
+  display:grid;
+  gap:10px;
+}
+.subjectRowHead h4 {font-size:1rem;flex:1;overflow-wrap:anywhere;}
+.subjectRowHead strong {font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap;}
+.subjectBookIcon,.archiveDayIcon,.archiveActivityIcon {
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  flex:0 0 36px;
+  background:var(--soft);
+  color:var(--accent);
+  border-radius:11px;
+}
+.subjectBookIcon svg,.archiveDayIcon svg,.archiveActivityIcon svg {width:21px;height:21px;}
+.studyHome .subjectProgressRow progress,.studyHome .archiveProgress progress {
+  display:block;
+  width:100%;
+  height:7px;
+  accent-color:var(--action);
+}
+.studyHome .subjectFacts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:8px;}
+.subjectFacts dt {font-size:.77rem;line-height:1.55;color:var(--muted);}
+.subjectFacts dd {margin:2px 0 0;font-weight:700;font-size:.88rem;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.subjectAccuracy {font-size:.78rem;}
+.subjectReview {display:grid;gap:5px;border-inline-start:3px solid var(--accent);padding:10px 12px;}
+.subjectReview ul {margin:0;padding-inline-start:20px;}
+.subjectReview small {color:var(--muted);}
+.studyHome .subjectHistoryFold,.studyHome .archiveNotes,.studyHome .archiveExports,.studyHome .archiveDay {padding:0;border-bottom:1px solid var(--line);min-width:0;}
+.studyHome :is(.subjectHistoryFold,.archiveNotes,.archiveExports,.archiveDay) > summary {min-height:44px;padding:8px 0;cursor:pointer;gap:10px;color:var(--accent);}
+.studyHome :is(.subjectHistoryFold,.archiveNotes,.archiveExports,.archiveDay) > summary:hover {background:var(--soft);border-radius:8px;}
+.studyHome :is(.subjectHistoryFold,.archiveNotes,.archiveExports,.archiveDay) > summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px;border-radius:8px;}
+.subjectHistoryFold summary svg {width:22px;height:22px;flex:none;}
+.subjectHistoryBody {padding:0 0 12px;display:grid;gap:12px;}
+.subjectShareReport {background:var(--soft);border-radius:12px;padding:14px;display:grid;gap:4px;color:var(--ink);}
+.subjectShareReport h3,.subjectShareReport p {margin:0;}
+.subjectShareReport small,.subjectHistoryBody > small,.subjectPeriodFacts {color:var(--muted);font-size:.82rem;}
+.subjectPeriodFacts {display:flex;flex-wrap:wrap;gap:8px 18px;}
+.subjectHistoryBody .heat {max-width:580px;width:100%;}
+.desk .subjectShareAction {background:transparent;color:var(--accent);box-shadow:none;justify-self:start;min-height:44px;padding-inline:0;}
+.subjectShareAction svg {width:19px;height:19px;}
+.studyHome .homeQuietEmpty {min-height:92px;display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;color:var(--muted);background:var(--bg);border-radius:12px;}
+.homeQuietEmpty svg {width:25px;height:25px;flex:none;color:var(--accent);}
+.homeQuietEmpty p {margin:0;}
+.studyHome .archiveVersionSelect {display:grid;gap:6px;max-width:440px;font-size:.85rem;color:var(--muted);}
+.studyHome .archiveVersionSelect select {min-height:44px;min-width:0;}
+.archiveSummary {padding:0 0 18px;display:grid;gap:15px;border-bottom:1px solid var(--line);min-width:0;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;}
+.archiveSummaryTitle {display:grid;gap:4px;grid-column:1;}
+.archiveProgress {grid-column:1;}
+.archiveProgress .row {gap:8px;}
+.archiveProgress strong {color:var(--accent);font-variant-numeric:tabular-nums;}
+.archiveProgress progress {margin-block-start:5px;}
+.archiveFileActions {display:grid;grid-template-columns:1fr;align-items:start;gap:4px;grid-column:2;grid-row:1/3;justify-self:end;width:min(100%,240px);}
+.desk .archiveFileActions > button {min-height:44px;background:var(--action);color:white;box-shadow:none;justify-content:center;}
+.archiveFileActions > small {grid-column:1/-1;}
+.studyHome .archiveExports {border-bottom:0;}
+.archiveExports .row {display:grid;grid-template-columns:1fr;gap:0;}
+.desk .archiveExports .row button {min-height:44px;background:transparent;color:var(--accent);box-shadow:none;justify-content:start;padding:8px;border-bottom:1px solid var(--line);border-radius:0;}
+.desk .archiveExports .row button:hover:not(:disabled) {background:var(--soft);}
+.archiveNotes p {margin:4px 0 10px;}
+.archiveDays {display:grid;gap:3px;}
+.archiveDays h3 {margin-bottom:5px!important;}
+.studyHome .archiveDay > summary {color:var(--ink);padding-block:10px;min-height:60px;}
+.archiveDayTitle {display:grid;gap:3px;flex:1;min-width:0;}
+.archiveDayTitle b,.archiveDayCount {overflow-wrap:anywhere;}
+.archiveDayCount {font-size:.84rem;color:var(--accent);font-weight:700;white-space:nowrap;}
+.archiveDayActivities {display:grid;padding-inline-start:8px;}
+.archiveActivity {display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0;}
+.archiveActivityIcon {width:30px;height:30px;flex-basis:30px;border-radius:9px;}
+.archiveActivityIcon svg {width:18px;height:18px;}
+.archiveActivityIcon.completed {color:#287747;background:color-mix(in srgb,#287747 12%,var(--card));}
+.archiveActivityBody {flex:1;min-width:0;display:grid;gap:4px;}
+.archiveActivityTitle {justify-content:space-between;align-items:baseline;}
+.archiveActivityTitle small {white-space:nowrap;}
+.archiveActivityBody p {margin:0;overflow-wrap:anywhere;}
+.archiveActivityBody small {overflow-wrap:anywhere;}
+.archiveActivityBody .lessonNotes {padding:0;}
+.archiveActivityBody .lessonNotes summary {min-height:44px;}
+@container study (width < 620px) {
+  .studyHome .subjectList {grid-template-columns:1fr;}
+  .studyHome .subjectOverview,.studyHome .archiveOverview {gap:14px;}
+  .studyHome .subjectProgressRow {padding-block:10px 14px;}
+  .archiveSummary {grid-template-columns:1fr;}
+  .archiveFileActions {grid-column:auto;grid-row:auto;width:100%;justify-self:stretch;}
+  .archiveActivityTitle {flex-wrap:wrap;}
+  .subjectFacts dt {font-size:.74rem;}
+}
+
+/* Refine the archive hierarchy without hiding or removing additional information. */
+.studyHome .archiveVersionSelect {max-width:none;}
+.studyHome .archiveSummary {
+  padding:clamp(16px,2.4cqw,24px);
+  border:1px solid var(--line);
+  background:var(--bg);
+  border-radius:17px;
+  gap:20px;
+}
+.archiveSummaryTitle h3 {font-size:clamp(1.05rem,2cqw,1.35rem);}
+.archiveSummaryTitle small {line-height:1.85;}
+.archiveProgress .row {line-height:1.8;}
+.archiveFileActions {width:min(100%,260px);align-self:center;}
+.archiveFileActions > button {border-radius:11px;}
+.studyHome .archiveExports > summary {padding-inline:7px;}
+.archiveDays {gap:6px;padding-block-start:5px;}
+.studyHome .archiveDay > summary {padding:12px 10px;gap:10px;}
+.studyHome .archiveDay[open] > summary {background:var(--soft);border-radius:10px;margin-bottom:8px;}
+.archiveDayCount {display:grid;justify-items:center;gap:2px;line-height:1.3;padding:4px 8px;}
+.archiveDayCount small {font-size:.67rem;font-weight:400;}
+.archiveDayTitle b {font-weight:700;}
+.archiveDayActivities {padding:0 10px;}
+.studyHome .archiveActivity {padding-block:14px;}
+.archiveActivityBody .lessonNotes > summary {justify-content:space-between;font-size:.83rem;color:var(--accent);}
+@container study (width < 620px) {
+  .studyHome .archiveSummary {gap:16px;padding:15px;}
+  .archiveFileActions {width:100%;}
+  .studyHome .archiveDay > summary {padding-inline:3px;}
+  .archiveDayCount {padding-inline:2px;}
+  .archiveDayActivities {padding:0 3px;}
+}
+
+/* The advisor sees the same coherent case tabs, keeping the selected student identifiable. */
+.desk.mentorDesk .studyHome .studentCover > div h2 {overflow-wrap:normal;}
+.desk.mentorDesk .studyHome .studentCover > div p {overflow-wrap:anywhere;}
+.desk.mentorDesk .coachCaseDetails {box-shadow:none;padding:14px 18px;border-radius:16px;}
+.desk.mentorDesk .coachCaseDetails > summary {min-height:44px;}
+.desk.mentorDesk .coachCaseDetails > p {line-height:1.9;}
+
+/* UX-202/203: case labels retain the existing hierarchy while scaling with text size. */
+.desk.mentorDesk .studyHome .subjectFacts dt {font-size:.8125rem;line-height:1.65;}
+.desk.mentorDesk .studyHome .archiveDayCount small {font-size:.78125rem;line-height:1.5;}

@@ -1,0 +1,55 @@
+/* Scoped to the existing assistant drawer. No global input/card redesign. */
+.planDrawer .saieStrategy {min-width:0;border:1px solid var(--line);border-radius:12px;margin:10px 0 12px;background:var(--surface);overflow:hidden;}
+.planDrawer .saieStrategy>summary {display:flex;align-items:center;gap:9px;min-height:56px;padding:9px 11px;cursor:pointer;list-style:none;}
+.planDrawer .saieStrategy>summary::-webkit-details-marker {display:none;}
+.planDrawer .saieStrategy>summary>svg {width:23px;height:23px;flex:none;color:var(--accent);}
+.planDrawer .saieStrategy>summary>span:nth-child(2) {display:grid;gap:2px;min-width:0;flex:1;line-height:1.55;}
+.planDrawer .saieStrategy>summary b {font-size:.88rem;font-weight:700;}
+.planDrawer .saieStrategy>summary small {font-size:.74rem;color:var(--muted);}
+.planDrawer .saieMode {font-size:.71rem;color:var(--accent);background:var(--soft);padding:3px 7px;border-radius:6px;flex:none;direction:ltr;}
+.planDrawer .saieStrategy[open]>summary {border-bottom:1px solid var(--line);}
+.planDrawer .saieStrategyBody {display:grid;gap:12px;padding:12px;min-width:0;}
+.planDrawer .saieFieldGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.planDrawer .saieFieldGrid label,.planDrawer .saieCapacityRow label {display:grid;gap:5px;font-size:.78rem;min-width:0;}
+.planDrawer .saieStrategy :is(input:not([type=checkbox]),select) {width:100%;min-width:0;margin:0;min-height:44px;text-align:right;padding-inline:9px;border-radius:9px;border:1px solid var(--line);}
+.planDrawer .saieStrategy input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.planDrawer .saieStrategy input[type=number] {direction:ltr;text-align:right;}
+.planDrawer .saieCheck {display:flex;align-items:center;gap:8px;min-height:44px;font-size:.83rem;cursor:pointer;}
+.planDrawer .saieCheck input {width:20px;height:20px;min-width:20px;min-height:20px;margin:0;accent-color:var(--accent);}
+.planDrawer .saieCheck:has(input:disabled) {cursor:default;color:var(--muted);}
+.planDrawer .saieCapacityRow,.planDrawer .saieSourceRow {display:flex;gap:9px;align-items:center;min-width:0;}
+.planDrawer .saieCapacityRow>svg,.planDrawer .saieSourceRow>svg {width:20px;height:20px;flex:none;color:var(--accent);}
+.planDrawer .saieCapacityRow label,.planDrawer .saieSourceRow span {flex:1;min-width:0;}
+.planDrawer .saieSourceRow span {display:grid;gap:2px;overflow-wrap:anywhere;}
+.planDrawer .saieSourceRow b {font-size:.82rem;}
+.planDrawer .saieSourceRow small,.planDrawer .saieInlineStatus {font-size:.76rem;color:var(--muted);line-height:1.65;}
+.planDrawer .saieInlineStatus {display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;}
+.planDrawer .saieInlineStatus button {min-height:44px;color:var(--accent);background:transparent;border:0;box-shadow:none;}
+.planDrawer .saieGaps {font-size:.78rem;border-block-start:1px solid var(--line);padding-top:6px;color:var(--muted);}
+.planDrawer .saieGaps summary {min-height:40px;cursor:pointer;line-height:1.65;}
+.planDrawer .saieGaps ul {margin-block:4px 0;padding-inline-start:17px;overflow-wrap:anywhere;}
+.planDrawer .saieGaps li {margin-bottom:5px;}
+.planDrawer .saieGenerate {width:100%;min-height:46px;}
+.planDrawer .saieStrategy :is(button,input,select,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+@media(max-width:350px){.planDrawer .saieStrategyBody {padding:10px;gap:10px;}.planDrawer .saieFieldGrid {gap:7px;}.planDrawer .saieStrategy>summary {padding:8px;gap:7px;}.planDrawer .saieStrategy>summary b {font-size:.8rem;}}
+
+.planDrawer .saieManual {border-block-start:1px solid var(--line);padding-top:6px;min-width:0;}
+.planDrawer .saieManual summary {font-size:.82rem;min-height:40px;cursor:pointer;}
+.planDrawer .saieManualFields {display:grid;gap:8px;padding-block:6px;min-width:0;}
+.planDrawer .saieManualFields label {display:grid;gap:4px;min-width:0;font-size:.78rem;}
+.planDrawer .saieManualFields>button,.planDrawer .saieManualItem>button {min-height:44px;color:var(--accent);}
+.planDrawer .saieManualItem {min-width:0;border-block-end:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:space-between;padding-block:5px;}
+.planDrawer .saieManualItem>span {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:.8rem;}
+.planDrawer .saieManualItem small {color:var(--muted);font-size:.74rem;}
+
+.planDrawer .saieProfileFacts {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding-block:5px;font-size:.76rem;align-items:baseline;}
+.planDrawer .saieProfileFacts b {color:var(--accent);font-size:.78rem;}
+.planDrawer .saieProfileSubjects {display:grid;gap:4px;padding-block:7px;}
+.planDrawer .saieProfileSubjects>div {display:grid;gap:2px;min-width:0;border-block-start:1px solid var(--line);padding-block:5px;overflow-wrap:anywhere;}
+.planDrawer .saieProfileSubjects b {font-size:.82rem;color:var(--text);}
+.planDrawer .saieProfileSubjects small {font-size:.75rem;color:var(--muted);}
+.planDrawer .saieEnhance{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--accent);}.planDrawer .saieEnhance svg{width:18px;height:18px;flex:none;}.planDrawer .saiePhaseSelect{display:grid;gap:5px;min-width:0;font-size:.78rem;}.planDrawer .saieRefresh{min-height:44px;color:var(--accent);background:transparent;border:0;box-shadow:none;}.planDrawer .saieCapacityRow label>span{display:flex;align-items:center;gap:6px;}.planDrawer .saieCapacityRow label>span svg{width:17px;height:17px;color:var(--accent);flex:none;}.planDrawer .saieStrategyBody{gap:9px;}.planDrawer .saieCheck{min-height:40px;}.planDrawer .saiePrereqs{border-block-start:1px solid var(--line);font-size:.78rem;color:var(--muted);padding-top:6px;min-width:0;}.planDrawer .saiePrereqs summary{min-height:40px;cursor:pointer;}.planDrawer .saiePrereqs .saieCheck{font-size:.79rem;overflow-wrap:anywhere;}
+/* UX-208/209/210: scope spacing, explanation and touch-target size to SAIE. */
+.planDrawer .drawerContent .saieStrategy>summary {padding-block:9px;padding-inline-start:12px;padding-inline-end:28px;}
+.planDrawer .saieGoalHint {margin:0;color:var(--muted);font-size:.8125rem;line-height:1.55;}
+.planDrawer .saieStrategyBody>.saieCheck {min-height:44px;}

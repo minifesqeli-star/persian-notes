@@ -1,4 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
+import { studentDisplay } from "../studentDisplay";
+import { isWorkingCoachCase } from "../coachServiceState";
 import {
   PlannerDrawer,
   DrawerSearch,
@@ -72,6 +74,8 @@ function saveState(status: string | Error, scheduled?: string) {
     return { state: "failed", Icon: CloudCrossIcon, label: "ذخیره انجام نشد" };
   if (status === "ذخیره نشده" || status === "در حال ذخیره…")
     return { state: "pending", Icon: CloudSyncIcon, label: status };
+  if (status.includes("دریافت نمای تازه"))
+    return { state: "synced", Icon: CloudCheckIcon, label: status };
   if (scheduled)
     return {
       state: "scheduled",
@@ -335,29 +339,33 @@ export function StudentPicker({
     filter("");
   }
   const term = normalizeSearch(search);
+  const currentLabel = studentDisplay(s);
   const matches = students.filter((t) =>
-    normalizeSearch(t.name + " " + t.grade).includes(term),
+    normalizeSearch(studentDisplay(t).label).includes(term),
   );
   return (
     <>
       <button
         className="chooseStudent"
-        title={s.name}
-        aria-label={"انتخاب دانش‌آموز، " + s.name}
+        title={currentLabel.label}
+        aria-label={"انتخاب دانش‌آموز، " + currentLabel.label}
         onClick={() => setVisible(true)}
         aria-haspopup="dialog"
       >
         <span className="writerInitial" aria-hidden="true">
           {s.name.trim().slice(0, 1)}
         </span>
-        <strong>{s.name}</strong>
+        <span className="studentPickLabel">
+          <strong>{s.name}</strong>
+          <small>{currentLabel.grade} · <bdi>{currentLabel.reference}</bdi></small>
+        </span>
         <AltArrowDownIcon />
       </button>
       {visible && (
         <Sheet title="دانش‌آموزان" close={close}>
           <DrawerSearch
             label="جست‌وجوی دانش‌آموز"
-            placeholder="نام یا پایه…"
+            placeholder="نام، پایه، رشته یا شناسه نمایشی…"
             query={search}
             search={filter}
           />
@@ -367,6 +375,8 @@ export function StudentPicker({
                 key={t.student}
                 data-tool={t.student}
                 aria-pressed={t.student === s.student}
+                disabled={!isWorkingCoachCase(t.serviceState)}
+                aria-label={studentDisplay(t).label}
                 onClick={() => {
                   close();
                   if (t.student !== s.student) switchStudent(t.student);
@@ -377,7 +387,7 @@ export function StudentPicker({
                 </span>
                 <span>
                   <strong>{t.name}</strong>
-                  <small>{t.grade}</small>
+                  <small>{studentDisplay(t).grade} · <bdi>{studentDisplay(t).reference}</bdi> · {studentDisplay(t).state}</small>
                 </span>
                 {t.student === s.student && (
                   <CheckCircleIcon aria-hidden="true" />

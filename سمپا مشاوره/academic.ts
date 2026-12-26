@@ -12,7 +12,12 @@ export const question = z.object({
 });
 export const sheet = z.array(question).min(1).max(100);
 export type Question = z.infer<typeof question>;
-export function score(items: Question[], answers: number[]) {
+type ScorableQuestion = Pick<Question,"subject" | "topic" | "answer"> & { difficulty: Question["difficulty"] | "نامشخص" };
+export function score(items: ScorableQuestion[], answers: number[]) {
+  if (!items.length || items.length !== answers.length ||
+      answers.some(a => !Number.isInteger(a) || a < 0 || a > 4) ||
+      items.some(q=>!Number.isInteger(q.answer) || q.answer<1 || q.answer>4))
+    throw Error("پاسخ‌ها و کلید معتبر و هم‌تعداد نیستند.");
   const rows = items.map((q, i) => ({
     subject: q.subject,
     topic: q.topic,
@@ -35,6 +40,9 @@ export type Result = ReturnType<typeof score> & {
   rank?: number;
   scaled?: number;
   paper?: string;
+  source?: string;
+  examDate?: string;
+  scoringRule?: string;
   title: string;
   _id: string;
   at: string;

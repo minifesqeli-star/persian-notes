@@ -123,7 +123,7 @@ function PlanPreview(props: DatedProps) {
   }
 
   return (
-    <section className="dailyTrack" aria-label="پیش‌نمایش مسیر مطالعه">
+    <section className="dailyTrack" aria-label="مسیر مطالعه">
       <PlanOverview version={version} days={days} />
       <div className="trackCalendar">
         <div className="trackTop">

@@ -23,6 +23,8 @@ dialog small {
   gap: 8px;
   align-items: center;
 }
+.adminDesk .filters { flex-wrap: wrap; }
+.adminDesk .filters :is(input, select) { flex: 1 1 150px; min-width: 0; }
 .adminTabs {
   padding: 6px;
   border-radius: 20px;
@@ -207,3 +209,132 @@ dialog small {
     display: none;
   }
 }
+
+/* Compact lifecycle filters, using the existing admin colors and records. */
+.adminLifecycleCounts {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adminLifecycleCounts button {
+  white-space: normal;
+  text-align: right;
+}
+.admin .record.is-account-only:hover {
+  background: none;
+}
+.adminLifecycleCounts button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Management overview only — retain brand header and direct five-section navigation. */
+.admin .adminTabShort {display:none;}
+.admin .adminTabs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;}
+.admin .adminTabs button {min-width:0;min-height:44px;cursor:pointer;}
+.admin .adminTabs button:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;}
+.admin .adminOverviewFoldGroup {display:grid;gap:0;padding:0 20px;overflow:hidden;}
+.admin .adminOverviewFoldGroup > details.panel {margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;padding:0;}
+.admin .adminOverviewFoldGroup > details.panel:last-child {border-bottom:0;}
+.admin .adminOverviewFoldGroup > details > summary {min-height:54px;padding-block:12px;cursor:pointer;line-height:1.55;}
+.admin .adminOverviewFoldGroup > details[open] > :not(summary) {margin-block:8px 12px;}
+.admin .adminOverviewFoldGroup > details > summary:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+@media(max-width:760px){
+ .admin .adminTabs {gap:3px;padding:4px;}
+ .admin .adminTabs button {white-space:nowrap;min-height:58px;font-size:clamp(.65rem,2.7vw,.76rem);padding:5px 2px;gap:3px;}
+ .admin .adminTabFull {display:none;}
+ .admin .adminTabShort {display:inline;}
+ .admin .adminOverviewMetrics {gap:0;border:1px solid var(--line);background:var(--card);border-radius:18px;overflow:hidden;}
+ .admin .adminOverviewMetrics .panel {border:0;box-shadow:none;background:transparent;color:var(--ink);border-radius:0;min-width:0;padding:12px;display:grid;gap:7px;}
+ .admin .adminOverviewMetrics .panel:nth-child(odd) {border-inline-end:1px solid var(--line);}
+ .admin .adminOverviewMetrics .panel:nth-child(-n+2) {border-bottom:1px solid var(--line);}
+ .admin .adminOverviewMetrics .panel:first-child small {color:var(--muted);}
+ .admin .adminOverviewMetrics .panel:first-child b {color:var(--accent);}
+ .admin .adminOverviewMetrics .panel small {font-size:.77rem;line-height:1.55;}
+ .admin .adminOverviewMetrics .panel .row {gap:5px;flex-wrap:nowrap;align-items:flex-start;}
+ .admin .adminOverviewMetrics .panel .symbol {flex:none;width:30px;height:30px;}
+ .admin .adminOverviewMetrics .panel b {font-size:clamp(1rem,4.7vw,1.3rem);}
+ .admin .adminOverviewMetrics .panel b small {font-size:.68rem;}
+ .admin .adminOverviewFoldGroup {padding:0 14px;}
+ .admin .adminOverviewFoldGroup > details > summary {min-height:50px;padding-block:10px;font-size:.86rem;}
+ .admin .adminHero h1 {font-size:clamp(1.05rem,5vw,1.4rem);line-height:1.6;}
+ .admin .adminHero small {font-size:.73rem;}
+ .admin .adminHero button {min-height:44px;white-space:nowrap;}
+}
+
+/* Management student list: readable lifecycle groups, quiet search, advanced filters on demand. */
+.admin .adminStatusShort {display:none;}
+.admin .adminQuickRoster {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line);padding-bottom:6px;margin:0;}
+.admin .adminQuickRoster button {display:grid;justify-items:center;gap:3px;min-height:54px;padding:6px 3px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--muted);font-size:.82rem;cursor:pointer;text-align:center;}
+.admin .adminQuickRoster button b {font-size:1.04rem;color:var(--ink);}
+.admin .adminQuickRoster button[aria-pressed=true] {background:var(--soft);border-radius:11px;color:var(--accent);}
+.admin .adminQuickRoster button[aria-pressed=true] b {color:var(--accent);}
+.admin .adminRosterToolbar {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:7px;align-items:center;}
+.admin .adminRosterToolbar input {margin:0;min-width:0;width:100%;min-height:44px;text-align:right;direction:rtl;border-color:var(--line);padding-inline:12px;border-radius:12px;}
+.admin .adminRosterToolbar input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.admin .adminRosterToolbar button {display:grid;place-items:center;min-height:44px;width:44px;padding:0;border:1px solid var(--line);color:var(--accent);border-radius:11px;background:transparent;box-shadow:none;cursor:pointer;}
+.admin .adminRosterToolbar button[aria-expanded=true]{background:var(--soft);}
+.admin .adminRosterToolbar button svg {width:22px;height:22px;}
+.admin .adminAdvancedRoster {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.admin .adminAdvancedRoster[hidden] {display:none!important;}
+.admin .adminAdvancedRoster select {min-width:0;width:100%;max-width:none;min-height:44px;text-align:right;font-size:.81rem;border-radius:11px;}
+.admin .adminRosterResult {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.admin .adminRosterResult button {min-height:44px;font-size:.8rem;}
+.admin .adminStudents :is(button,input,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.admin .adminStudentRecord.is-account-only {cursor:default;}
+@media(max-width:760px){
+ .admin .adminQuickRoster button {font-size:clamp(.65rem,2.65vw,.78rem);white-space:nowrap;min-height:50px;}
+ .admin .adminAdvancedRoster {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .admin .adminStudentRecord {min-height:82px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"identity status" "coach billing";gap:6px 9px;padding:12px 0;}
+ .admin .adminStudentRecord .adminStudentIdentity {grid-area:identity;text-align:right;justify-self:stretch;}
+ .admin .adminStudentRecord .adminStudentCoach {grid-area:coach;color:var(--muted);text-align:right;justify-self:start;font-size:.75rem;line-height:1.55;}
+ .admin .adminStudentRecord .adminStudentBilling {grid-area:billing;justify-self:end;text-align:left;color:var(--muted);font-size:.75rem;line-height:1.55;}
+ .admin .adminStudentRecord .adminStudentStatus {grid-area:status;justify-self:end;text-align:right;align-self:start;padding:5px 8px;font-size:.73rem;line-height:1.5;max-width:100%;}
+ .admin .adminStudentRecord .adminStatusFull {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ .admin .adminStudentRecord .adminStatusShort {display:inline;}
+ .admin .adminStudentRecord .person small {font-size:.75rem;line-height:1.55;}
+ .admin .adminStudentRecord.is-account-only {grid-template-areas:"identity status" "billing billing";}
+ .admin .adminStudentRecord.is-account-only .adminStudentCoach,.admin .adminStudentRecord.is-account-only > span[aria-hidden] {display:none;}
+ .admin .adminStudentRecord.is-account-only .adminStudentBilling {justify-self:start;text-align:right;}
+}
+
+@media(max-width:760px){.admin .adminOverviewMetrics .panel:first-child .symbol {background:var(--soft);color:var(--accent);}.admin .adminOverviewMetrics .panel:first-child .symbol svg {color:inherit;}}
+
+/* Management coach list: identity, verified availability state and capacity. */
+.admin .adminCoachSearch input {width:100%;margin:0;min-height:44px;text-align:right;direction:rtl;border-color:var(--line);border-radius:11px;padding-inline:12px;}
+.admin .adminCoachSearch input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.admin .adminCoachCapacity {display:grid;min-width:0;gap:5px;font-size:.81rem;line-height:1.55;}
+.admin .adminCoachCapacity progress {width:100%;height:7px;accent-color:var(--accent);}
+.admin .adminCoachRecord button:focus-visible,.admin .adminCoachRecord:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+.admin .adminCoachPerformanceRow {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);}
+.admin .adminCoachPerformanceRow:last-child {border-bottom:0;}
+.admin .adminCoachPerformanceRow strong{font-size:.92rem;line-height:1.6;overflow-wrap:anywhere;}
+.admin .adminCoachPerformanceRow dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0;}
+.admin .adminCoachPerformanceRow dl>div{display:grid;gap:3px;min-width:0;}
+.admin .adminCoachPerformanceRow dt,.admin .adminCoachPerformanceRow small{font-size:.72rem;color:var(--muted);}
+.admin .adminCoachPerformanceRow dd{margin:0;font-size:.84rem;font-weight:700;overflow-wrap:anywhere;}
+@media(max-width:760px){
+ .admin .adminCoachRecord {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"identity state" "capacity capacity";gap:6px 12px;min-height:82px;padding:12px 0;}
+ .admin .adminCoachIdentity {grid-area:identity;}
+ .admin .adminCoachRecord .adminCoachEmail,.admin .adminCoachRecord .adminCoachBio {display:none;}
+ .admin .adminCoachRecord .adminCoachState {grid-area:state;align-self:start;justify-self:end;text-align:right;font-size:.74rem;line-height:1.55;padding:5px 8px;white-space:normal;}
+ .admin .adminCoachRecord .adminCoachCapacity {grid-area:capacity;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;justify-self:stretch;text-align:right;}
+ .admin .adminCoachPerformanceRow{grid-template-columns:1fr;gap:8px;}
+}
+
+/* UX-300 — approved UI refinement. */
+@media(max-width:760px){.desk .admin .adminTabs[aria-label] button{font-size:12px;line-height:1.5;white-space:normal;min-height:58px;overflow-wrap:normal;padding:5px 2px}}
+
+/* UX-301 — approved UI refinement. */
+@media(max-width:760px){.admin .adminOverviewMetrics .panel b small{font-size:12px;line-height:1.55;white-space:nowrap}}
+
+/* UX-302 — approved UI refinement. */
+@media(max-width:760px){.admin .adminQuickRoster button{white-space:normal;font-size:12px;line-height:1.5;min-height:56px;align-content:center}}
+
+/* UX-303 — approved UI refinement. */
+@media(max-width:760px){.admin .adminStudentRecord .adminStudentStatus{font-size:12.8px;white-space:normal;line-height:1.5}}
+
+/* UX-304 — approved UI refinement. */
+.admin .adminCoachPerformanceRow dt,.admin .adminCoachPerformanceRow small{font-size:12.8px;line-height:1.7}
+
+/* UX-312 — approved UI refinement. */
+.admin:has(.adminStudents) > details.panel > summary{min-height:44px;align-items:center}

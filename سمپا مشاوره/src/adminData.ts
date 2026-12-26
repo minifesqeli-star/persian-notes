@@ -1,10 +1,13 @@
 import type { Student, Coach } from "./types";
-import { plans } from "./publicContent";
-export const tiers = {
-  base: plans[0].name,
-  smart: plans[1].name,
-  all: plans[2].name,
+import { PLAN_NAMES } from "../planIdentity";
+import type { RegisteredAccount } from "../studentLifecycle";
+export type AdminStudent = Student & {
+  profileComplete?: boolean;
+  accountPresent?: boolean;
+  accountBlocked?: boolean;
+  registeredAt?: string;
 };
+export const tiers = PLAN_NAMES;
 export type Tier = keyof typeof tiers;
 export type Offer = {
   tier: Tier;
@@ -39,12 +42,14 @@ export function paymentReferences(o: Order): [string, string][] {
   if (o.ref?.startsWith("zibal_"))
     rows.push(["کد پیگیری زیبال", o.ref.slice(6)]);
   const bank =
-    o.bankRef || (o.ref?.startsWith("zp_") ? o.ref.slice(3) : undefined);
+    o.bankRef || (o.ref?.startsWith("zp_") || o.ref?.startsWith("zb_") ? o.ref.slice(3) : undefined);
   if (bank) rows.push(["شمارهٔ مرجع بانک", bank]);
   return rows;
 }
 export type AdminData = {
-  cases: Student[];
+  cases: AdminStudent[];
+  registeredAccounts?: RegisteredAccount[];
+  publishedPlanCases?: number | null;
   coaches: Coach[];
   orders: Order[];
   offers: Offer[];

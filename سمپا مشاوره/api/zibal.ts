@@ -108,6 +108,7 @@ export async function clearUnsent(student: string) {
       checkoutStudent: student,
       paid: false,
       trackId: { $exists: false },
+      zibalTrackId: { $exists: false },
       authority: { $exists: false },
       checkoutUrl: { $exists: false },
       at: { $lt: new Date(Date.now() - 60_000) },
@@ -282,3 +283,6 @@ export const verify = handle(async (req, res) => {
   }
   res.redirect("/?payment=" + status);
 });
+
+// Versioned purchase-first provider and callback for previously issued legacy-format orders.
+export { zibalConfig, zibalEnabled, zibalClient, tomanToRial, boundZibalVerification, beginZibal, verifyZibal } from "./zibalPurchase";

@@ -1,0 +1,45 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {reviewedCoachProfile} from "../coachPublicProfile";
+import {readPublishedCoach,publicCoachProfileHref,readPublicCoaches} from "../publicCoach";
+import {renderPublicCoachPage} from "../publicCoachPage";
+const uid="100000000000000000000001";
+const approved=reviewedCoachProfile({fields:["ریاضی","تجربی"],education:"<معرفی نمونه>",rank:123,rankContext:"آزمون نمونه",followUp:"پیگیری نمونه",photoPath:"/coaches/fixture.webp"},true,"2026-12-25T00:00:00Z");
+test("detail publication requires reviewed fields and keeps private or legacy values out",()=>{
+ const base={uid,name:"مشاور نمونه",bio:"legacy-only",email:"fixture@example.invalid",phone:"09120000000",capacity:100,publicProfileDraft:{...approved,approvedAt:undefined}};
+ assert.equal(readPublishedCoach(base),undefined);
+ assert.equal(publicCoachProfileHref(base),undefined);
+ const profile=readPublishedCoach({...base,publicProfile:{...approved,privateNote:"private-only"}})!;
+ assert.equal(publicCoachProfileHref({...base,publicProfile:approved}),"/coach/"+uid);
+ assert.deepEqual(Object.keys(profile).sort(),["name","profile","uid"]);
+ assert.deepEqual(Object.keys(profile.profile).sort(),["education","fields","followUp","photoPath","rank","rankContext"]);
+ assert.doesNotMatch(JSON.stringify(profile),/legacy-only|private-only|fixture@example|09120000000|approvedAt|capacity/);
+ for(const name of ["09120000000","۰۹۱۲ ۰۰۰ ۰۰۰۰","https://example.invalid","fixture@example.invalid"])assert.equal(readPublicCoaches([{uid,name}]).length,0);
+});
+test("public detail output escapes reviewed text, omits absent portrait, and never invents credentials",()=>{
+ const p=readPublishedCoach({uid,name:"مشاور <نمونه>",publicProfile:approved})!;
+ const html=renderPublicCoachPage(p);
+ assert.match(html,/مشاور &lt;نمونه&gt;/);
+ assert.doesNotMatch(html,/<معرفی نمونه>|<img class="pc-photo"/);
+ assert.match(html,/name="robots" content="noindex, follow"/);
+ assert.match(html,new RegExp('href="https://sampastudy.ir/coach/'+uid+'"'));
+ assert.match(html,new RegExp('href="/\\?coach='+uid+'#/signup"'));
+ assert.match(renderPublicCoachPage(p,true),/src="\/coaches\/fixture.webp"/);
+ const minimal=readPublishedCoach({uid,name:"مشاور نمونه",publicProfile:reviewedCoachProfile({fields:["انسانی"]},true,"2026-12-25T00:00:00Z")})!;
+ const minimalHTML=renderPublicCoachPage(minimal);
+ assert.doesNotMatch(minimalHTML,/رتبهٔ اعلام‌شده|سوابق معرفی‌شده|شیوهٔ پیگیری|<img class="pc-photo"/);
+ assert.doesNotMatch(renderPublicCoachPage(),/canonical|\?coach=/);
+});
+test("UX-011: released purchase first renders a generic signup CTA and no pre-payment coach preference",()=>{
+ const profile=readPublishedCoach({uid,name:"مشاور نمونه",publicProfile:approved})!;
+ const legacy=renderPublicCoachPage(profile,false,false,false);
+ assert.match(legacy,/ثبت ترجیح در ثبت‌نام/);
+ assert.match(legacy,new RegExp('href="/\\?coach='+uid+'#/signup"'));
+ const current=renderPublicCoachPage(profile,false,false,true);
+ assert.match(current,/مسیر انتخاب مشاور/);
+ assert.match(current,/پس از ساخت حساب، پرداخت تأییدشده و تکمیل پرونده/);
+ assert.match(current,/معرفی این مشاور به معنی رزرو ظرفیت نیست/);
+ assert.match(current,/class="pc-primary" href="\/#\/signup">ساخت حساب و ادامه/);
+ assert.doesNotMatch(current,/\?coach=|ثبت ترجیح در ثبت‌نام/);
+ assert.match(current,/name="robots" content="noindex, follow"/);
+});

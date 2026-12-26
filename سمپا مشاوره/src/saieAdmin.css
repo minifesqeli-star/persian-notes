@@ -1,0 +1,39 @@
+/* Existing management tab, a single optional ledger. */
+.saieAdmin {min-width:0;}
+.saieAdmin>summary {display:flex;align-items:center;gap:9px;min-height:48px;cursor:pointer;list-style:none;}
+.saieAdmin>summary::-webkit-details-marker {display:none;}
+.saieAdmin>summary svg,.saieAdminActive>svg {width:23px;height:23px;color:var(--accent);flex:none;}
+.saieAdmin>summary small {margin-inline-start:auto;color:var(--muted);font-size:.76rem;}
+.saieAdminBody {display:grid;gap:12px;min-width:0;padding-block:10px;}
+.saieAdminFilters {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:8px;}
+.saieAdminBody label {display:grid;gap:5px;font-size:.83rem;min-width:0;}
+.saieAdminBody :is(select,input:not([type=checkbox])) {width:100%;min-width:0;min-height:44px;text-align:right;}
+.saieAdminBody input::placeholder {text-align:right;color:var(--muted);opacity:1;}
+.saieAdminBody button {min-height:44px;}
+.saieAdminFilters button {display:flex;align-items:center;justify-content:center;gap:6px;}
+.saieAdminFilters button svg {width:18px;height:18px;}
+.saieAdminActive {display:flex;align-items:center;gap:10px;padding-block:8px;border-block:1px solid var(--line);}
+.saieAdminActive span {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;}
+.saieAdminActive small,.saieAdminVersions small,.saieAdminBody>small {color:var(--muted);font-size:.76rem;}
+.saieAdminVersions {display:grid;min-width:0;}
+.saieAdminVersions button {display:flex;justify-content:space-between;align-items:center;text-align:right;gap:8px;border:none;border-block-end:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;padding:8px 4px;min-width:0;}
+.saieAdminVersions button>span {display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;}
+.saieAdminVersions button[aria-pressed=true] {background:var(--soft);color:var(--accent);}
+.saieAdminImport,.saieAdminReview {border-block-start:1px solid var(--line);padding-top:8px;min-width:0;}
+.saieAdminImport>summary,.saieAdminReview summary,.saieAdminPreview summary {min-height:42px;cursor:pointer;}
+.saieAdminImport[open],.saieAdminReview,.saieAdminPreview {display:grid;gap:8px;}
+.saieAdminBody pre {max-height:240px;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;padding:10px;background:var(--soft);font-size:11px;border-radius:8px;margin:0;}
+.saieAdminReviewHead {display:flex;gap:8px;align-items:center;justify-content:space-between;}
+.saieAdminReview small {overflow-wrap:anywhere;}
+.saieAdminBody .saieAdminCheck {display:flex;align-items:center;gap:8px;min-height:44px;}
+.saieAdminCheck input {width:20px;height:20px;min-width:20px;margin:0;accent-color:var(--accent);}
+.saieAdminActions {display:flex;gap:8px;flex-wrap:wrap;}
+.saieAdminActions button {flex:1 1 120px;}
+.saieAdmin :is(button,input,select,summary):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+@media(max-width:600px){.saieAdminFilters {grid-template-columns:1fr 1fr}.saieAdminFilters button {grid-column:1/-1}.saieAdmin>summary{flex-wrap:wrap}.saieAdmin>summary small{margin-inline-start:0;}}
+
+/* UX-306 — approved UI refinement. */
+.saieAdmin .saieAdminImport>summary,.saieAdmin .saieAdminReview details>summary{min-height:48px;align-items:center}
+
+/* UX-307 — approved UI refinement. */
+.saieAdminBody pre{font-size:12.8px;line-height:1.65}

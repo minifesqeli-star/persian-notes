@@ -5,7 +5,9 @@ import { publishDue } from "./study";
 import { reminders } from "./live";
 import mongoose from "mongoose";
 import { app, init } from "./app";
+import { zibalConfig } from "./zibal";
 import { env } from "../../server/src/config/env.js";
+zibalConfig(); // Reject invalid or mixed payment config before database connect.
 if (env.nodeEnv === "production") {
   if (
     isTestMerchant() ||
