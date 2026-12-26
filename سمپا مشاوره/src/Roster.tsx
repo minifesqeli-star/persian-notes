@@ -1,4 +1,5 @@
 import { useRef, useState, useMemo } from "react";
+import {ClayAvatar} from "./ClayAvatar";
 import {
   AltArrowLeftIcon,
   CalendarDateIcon,
@@ -309,7 +310,7 @@ export function Roster({
           if (!working) return (
             <article className="pupil pupilArchive" data-duplicate={duplicate || undefined} key={s.student}>
               <div className="profileLink">
-                <span className="pupilIdentity"><i aria-hidden="true">{s.name[0]}</i><span><strong>{s.name}</strong><small className="pupilMeta"><span>{studentDisplay(s).grade}</span><span className="pupilMetaSeparator" aria-hidden="true">·</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi></small><small className="pupilMobileDetail">{coachServiceLabels[s.serviceState!]}</small></span></span>
+                <span className="pupilIdentity"><i aria-hidden="true"><ClayAvatar path={s.avatarPath} name={s.name}/></i><span><strong>{s.name}</strong><small className="pupilMeta"><span>{studentDisplay(s).grade}</span><span className="pupilMetaSeparator" aria-hidden="true">·</span><bdi className="pupilReference" title="شناسه دانش‌آموز">{studentDisplay(s).reference}</bdi></small><small className="pupilMobileDetail">{coachServiceLabels[s.serviceState!]}</small></span></span>
                 <span className="pupilStatus"><strong>{coachServiceLabels[s.serviceState!]}</strong></span>
               </div>
             </article>
@@ -337,7 +338,7 @@ export function Roster({
                         : undefined
                     }
                   >
-                    <span>{s.name[0]}</span>
+                    <span><ClayAvatar path={s.avatarPath} name={s.name}/></span>
                   </i>
                   <span>
                     <span className="pupilName">
