@@ -7,6 +7,8 @@ import type {Report,Version} from "../src/types";
 import {reportFor} from "../revisions";
 import {validPriorReport} from "../planningHistoryEvidence";
 import {today} from "../plan";
+import type {Result} from "../academic";
+import {analyzeExamEvidence,SCORE_RULE} from "../examEvidence";
 import {z} from "zod";
 
 /**
@@ -119,15 +121,16 @@ function scoreTopic(t:StrategicTopic,index:number,input:StrategicPlanningInput,p
 export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanningResult{
  const p=input.plan,scope=input.scope,warnings:string[]=[];
  const conf=input.config?policySchema.safeParse(input.config):null;
- const policy=conf?.success?conf.data:STRATEGIC_POLICY;
- if(conf&&!conf.success)warnings.push("تنظیمات نامعتبر بود؛ سیاست نسخه‌بندی‌شدهٔ پیش‌فرض استفاده شد.");
+ const versionConflict=conf?.success&&conf.data.version===STRATEGIC_POLICY.version&&JSON.stringify(conf.data)!==JSON.stringify(STRATEGIC_POLICY);
+ const policy=conf?.success&&!versionConflict?conf.data:STRATEGIC_POLICY;
+ if(conf&&!conf.success||versionConflict)warnings.push("تنظیمات نامعتبر بود؛ سیاست نسخه‌بندی‌شدهٔ پیش‌فرض استفاده شد.");
  const profile=profileSchema.safeParse(input.profile);
  const days=scopeDays(p,scope),baseDay=serial(p.startDate)+Math.max(input.fromDay,...(days.length?[days[0]]:[0]));
  const adaptation=adaptationFor(input.adaptation,policy);
  const items:Suggestion[]=[],indices:number[]=[],evidence:StrategicTopic[]=[],priorities:StrategicPriority[]=[],unplaced:StrategicUnplaced[]=[];
- const eligible:{topic:StrategicTopic;index:number}[]=[],knownMastery=new Set<string>(),requiredBy=new Map<string,number>(),seen=new Set<string>();
+ const eligible:{topic:StrategicTopic;index:number}[]=[],knownMastery=new Set<string>(),deniedMastery=new Set<string>(),requiredBy=new Map<string,number>(),seen=new Set<string>();
  const reject=(index:number,t:Partial<StrategicTopic>,code:StrategicUnplaced["code"],reason:string)=>unplaced.push({index,id:typeof t?.id==="string"?t.id:"invalid-"+index,subject:typeof t?.subject==="string"?t.subject:"",topic:typeof t?.topic==="string"?t.topic:"",code,reason});
- const scopeValid=!!profile.success&&validInt(input.fromDay,0,14)&&validInt(input.dailyCapacityMinutes,0,1440)&&Number.isFinite(input.weeklyCapacityHours)&&input.weeklyCapacityHours>=0&&input.weeklyCapacityHours<=168&&days.length>0&&["week","day","part"].includes(scope.kind)&&validInt(scope.part,0,13);
+ const scopeValid=!!profile.success&&validInt(input.fromDay,0,p.weeksCount*7)&&validInt(input.dailyCapacityMinutes,0,1440)&&Number.isFinite(input.weeklyCapacityHours)&&input.weeklyCapacityHours>=0&&input.weeklyCapacityHours<=168&&days.length>0&&["week","day","part"].includes(scope.kind)&&validInt(scope.part,0,13);
  const dayWindows=new Map<number,{start:number;end:number}[]>();
  let availabilityValid=true;
  for(const a of input.availability||[]){
@@ -152,10 +155,11 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    // Distinct reviewed repeats need an explicit different date or action.
    const sig=key+"|"+(t.lastReviewDay??"")+"|"+(t.deadlineDay??"");
    if(signatures.has(sig)){reject(index,t,"duplicate","فعالیت هم‌معنی تکراری است؛ یک نسخه کافی است.");continue;}signatures.add(sig);
-   if(t.mastered===true&&t.topicId&&t.masteryRef&&t.source.kind!=="reported")knownMastery.add(t.topicId);
+   if(t.topicId&&t.masteryRef&&t.source.kind!=="reported"){if(t.mastered===true)knownMastery.add(t.topicId);if(t.mastered===false)deniedMastery.add(t.topicId);}
    for(const id of t.required||[])requiredBy.set(id,(requiredBy.get(id)||0)+1);
    eligible.push({topic:t,index});
  }
+ for(const id of deniedMastery)if(knownMastery.delete(id))warnings.push("شواهد متعارض تسلط؛ پیش‌نیاز "+id+" نیازمند بازبینی است.");
  for(const x of eligible)priorities.push(scoreTopic(x.topic,x.index,input,policy,baseDay,knownMastery,requiredBy));
  priorities.sort((a,b)=>b.score-a.score||a.index-b.index);
  const topicByIndex=new Map(eligible.map(x=>[x.index,x.topic]));
@@ -233,8 +237,16 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
 
 /** Preserve existing real report-derived quantities; no curriculum IDs are
  * invented. Review suggestions keep their previous visible text. */
-export function strategicTopicsFromPersonalContext(context:PersonalContext):StrategicTopic[]{
- const known:StrategicTopic[]=context.candidates.map(c=>({id:c.id,subject:c.subject,topic:c.topic,taskTopic:c.task.topic,action:c.kind==="unfinished"?"catchup":c.kind==="review"?"review":"learn",source:{kind:c.kind==="coach"?"coach":"reported",ref:c.source||c.id},effort:{minutes:c.task.minutes,tests:c.task.tests,source:c.kind==="coach"?"coach":"reported"},...(c.examTotal&&c.examErrors!==undefined?{exam:{errors:c.examErrors,total:c.examTotal,verified:true,source:c.source}}:{})}));
+export function strategicTopicsFromPersonalContext(context:PersonalContext,exams:Result[]=[]):StrategicTopic[]{
+ // Re-open exact latest scoped evidence instead of trusting an aggregate
+ // count alone. Explicit supported scoring rule and identifier are required.
+ const latest=[...exams].sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+ const assessed=latest?.scoringRule===SCORE_RULE&&latest._id?analyzeExamEvidence(latest):undefined;
+ const rows=assessed?.status==="ready"?assessed.topics.filter(x=>!x.sampleSmall):[];
+ const known:StrategicTopic[]=context.candidates.map(c=>{
+   const match=rows.find(x=>topicSignature(x.subject,x.topic)===topicSignature(c.subject,c.topic)&&x.total===c.examTotal&&x.wrong+x.blank===c.examErrors);
+   return {id:c.id,subject:c.subject,topic:c.topic,taskTopic:c.task.topic,action:c.kind==="unfinished"?"catchup":c.kind==="review"?"review":"learn",source:{kind:c.kind==="coach"?"coach":"reported",ref:c.source||c.id},effort:{minutes:c.task.minutes,tests:c.task.tests,source:c.kind==="coach"?"coach":"reported"},...(match?{exam:{wrong:match.wrong,blank:match.blank,total:match.total,verified:true,source:"آزمون "+latest._id+" · "+SCORE_RULE}}:c.examTotal&&c.examErrors!==undefined?{exam:{errors:c.examErrors,total:c.examTotal,verified:false,source:"شمارش تجمیعی؛ منبع آزمون باید بازبینی شود."}}:{})};
+ });
  const partial:StrategicTopic[]=context.missing.filter(x=>x.actionable).map((x,i)=>({id:"missing:"+i,subject:x.subject,topic:x.topic,action:"diagnostic",source:{kind:"coach",ref:x.source||"نیازمند تعیین حجم توسط مشاور"}}));
  return [...known,...partial];
 }

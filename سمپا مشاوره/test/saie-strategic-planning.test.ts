@@ -4,6 +4,8 @@ import {newWeek,cell,serial,when,times,today,type Plan} from "../plan";
 import {scopeSlots,validateScopedPlanBatch,calendarScopeWeeks} from "../plannerScope";
 import {loadDay} from "../scheduling";
 import {buildStrategicPlan,validateStrategicBatch,strategicTopicsFromPersonalContext,strategicAdaptationFromHistory,STRATEGIC_POLICY,type StrategicTopic,type StrategicPlanningInput,type StrategicProfile} from "../saie/strategicPlanning";
+import {score,type Result} from "../academic";
+import {SCORE_RULE} from "../examEvidence";
 import type {PersonalContext} from "../personalPlanSuggestion";
 import type {Report,Version} from "../src/types";
 
@@ -161,7 +163,9 @@ test("SAIE no duplicate IDs, no unknown effort/verified provenance, no overwriti
 test("SAIE report adapter preserves exact combined errors, quantities, missing effort and no official IDs",()=>{
  const context={candidates:[{id:"recorded-1",subject:"درس نمونه",topic:"مبحث نمونه",kind:"unfinished",task:{subject:"درس نمونه",topic:"مبحث نمونه",minutes:25,tests:4},source:"گزارش نمونه",reason:"ناتمام",date:"",priority:0,examTotal:8,examErrors:3}],missing:[{subject:"نمونه",topic:"بدون زمان",reason:"مشخص نیست",actionable:true}],covered:1,reported:1,unreported:4,unfinished:1,done:0,fromDay:0,plannedMinutes:95,actualMinutes:5,profileWeak:0,examMatches:1,examReview:1} satisfies PersonalContext;
  const tasks=strategicTopicsFromPersonalContext(context);
- assert.equal(tasks.length,2);assert.equal(tasks[0].topicId,undefined);assert.deepEqual(tasks[0].exam,{errors:3,total:8,verified:true,source:"گزارش نمونه"});assert.equal(tasks[1].effort,undefined);
+ assert.equal(tasks.length,2);assert.equal(tasks[0].topicId,undefined);assert.deepEqual(tasks[0].exam,{errors:3,total:8,verified:false,source:"شمارش تجمیعی؛ منبع آزمون باید بازبینی شود."});assert.equal(tasks[1].effort,undefined);
+ const scored:Result={...score(Array.from({length:8},()=>({subject:"درس نمونه",topic:"مبحث نمونه",difficulty:"متوسط" as const,answer:1})),[1,1,1,1,1,2,2,0]),title:"آزمون مصنوعی",_id:"synthetic-exam",at:"2026-01-01",scoringRule:SCORE_RULE};
+ const checked=strategicTopicsFromPersonalContext(context,[scored]);assert.deepEqual(checked[0].exam,{wrong:2,blank:1,total:8,verified:true,source:"آزمون synthetic-exam · "+SCORE_RULE});
  const r=verify(input(plan(),tasks));assert.equal(r.items.length,1);assert.equal(r.items[0].op,"add");assert(r.unplaced.some(x=>x.code==="missing-effort"));
 });
 test("SAIE adaptation adapter excludes unreported and invalid records",()=>{
@@ -183,4 +187,27 @@ test("SAIE coach subset and explicit edits revalidate same strategic constraints
  assert.throws(()=>validateStrategicBatch(i,[{...item,subject:"موضوع دیگر"}]));
  assert.throws(()=>validateStrategicBatch(i,[{...item,key:"3_0"}]));
  assert.equal(validateStrategicBatch(i,[{...item,duration:25}]).cells[item.key]?.duration,25);
+});
+
+test("SAIE conflicting mastery claims never unlock a dependent topic",()=>{
+ const i=input(plan(),[
+  topic("mastered",{topicId:"conflict",mastered:true,masteryRef:"synthetic review 1"}),
+  topic("not-mastered",{topicId:"conflict",action:"learn",mastered:false,masteryRef:"synthetic review 2"}),
+  topic("dependent",{required:["conflict"]})
+ ]);
+ const r=verify(i);assert(r.warnings.some(x=>x.includes("متعارض")));assert(r.unplaced.some(x=>x.id==="dependent"&&x.code==="prerequisite"));
+});
+test("SAIE unknown profile cap permits only an explicit valid day override",()=>{
+ const p=plan(),i=input(p,[topic("override")]);i.dailyCapacityMinutes=0;i.weeklyCapacityHours=0;p.days={"3":{capacity:60,start:"08:00",limit:3,gap:10}};
+ const r=verify(i);assert.equal(r.items.length,1);assert(r.items.every(x=>x.key.startsWith("3_")));
+ i.fromDay=8;assert.equal(verify(i).items.length,0);
+});
+test("SAIE modified policy cannot reuse the default policy version",()=>{
+ const i=input();const r=verify({...i,config:{...STRATEGIC_POLICY,weights:{...STRATEGIC_POLICY.weights,goal:0}}});
+ assert(r.warnings.some(x=>x.includes("تنظیمات")));
+});
+
+test("SAIE busy classroom overlap cannot be proposed even when daily capacity permits",()=>{
+ const p=plan();p.busy=[{day:0,start:"08:35",end:"09:15",kind:"کلاس مصنوعی"}];const i=input(p,[topic("busy")]);i.scope={kind:"day",day:0,part:0};
+ const r=verify(i);assert.deepEqual(r.items.map(x=>x.key),["0_2"]);
 });
