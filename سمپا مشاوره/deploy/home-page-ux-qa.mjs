@@ -67,7 +67,16 @@ try{
      const faq=page.locator(".sp-faq-item").first();await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),true);
      await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),false);
      await plan.click();const dialog=page.locator("dialog[open]");await dialog.waitFor();
-     assert.match(await dialog.innerText(),/مبلغ کامل دوره/);await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+     assert.equal(await dialog.locator(".sp-co-preview-info").count(),0);
+     assert.equal(await dialog.locator("form,input,select").count(),0);
+     assert.match(await dialog.locator(".sp-co-summary").innerText(),/تومان/);
+     assert.match(await dialog.locator(".sp-co-summary").innerText(),/حساب‌های واجد شرایط|تعرفهٔ اعلام‌شده/);
+     assert.equal(await dialog.locator(".sp-co-actions button").count(),2);
+     assert.match(await dialog.locator(".sp-co-actions").innerText(),/ساخت حساب و ادامه/);
+     assert.match(await dialog.locator(".sp-co-actions").innerText(),/حساب دارم؛ وارد شو/);
+     assert.doesNotMatch(await dialog.innerText(),/اینجا هیچ سفارشی|پس از تکمیل پرونده و تخصیص مشاور/);
+     await dialog.screenshot({path:resolve(out,label+"-"+name+"-checkout.png"),animations:"disabled"});
+     await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
      assert.equal(await plan.evaluate(el=>document.activeElement===el),true);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }

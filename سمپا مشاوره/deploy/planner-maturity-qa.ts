@@ -133,9 +133,20 @@ try{
     }else{
       assert.equal(await metrics.locator("strong").first().innerText(),"۰");
       assert.match(await ready.locator(".assistantReadyCaution").innerText(),/جا نشد/);
-      await ready.getByRole("button",{name:/ساخت .* پیشنهاد شخصی/}).click();
-      assert.equal(await drawer.locator(".assistantApply").count(),0);assert.match(await drawer.locator(".assistantReview").innerText(),/در ظرفیت موجود جا نشد/);
-      await page.screenshot({path:resolve(out,scenario+"-"+name+"-unplaced.png"),animations:"disabled"});await page.waitForTimeout(700);assert.equal(draftWrites.length,0);
+      assert.equal(await ready.getByRole("button",{name:/ساخت .* پیشنهاد شخصی/}).isDisabled(),true,"Unknown capacity must prevent a doomed proposal");
+      assert.equal(await drawer.locator(".assistantApply").count(),0);
+      const readiness=drawer.getByRole("status",{name:"آمادگی برنامه‌ساز"});
+      assert.match(await readiness.innerText(),/ظرفیت مطالعهٔ روزهای انتخابی ثبت نشده است/);
+      const capacityDay=readiness.getByLabel("روز برای تنظیم ظرفیت");await capacityDay.waitFor();
+      assert.equal(await capacityDay.locator("option[value='2']").count(),0,"Blocked day cannot be offered for capacity recovery");
+      assert.equal(await capacityDay.locator("option[value='0']").count(),1,"Eligible target day is offered");
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-unplaced.png"),animations:"disabled"});
+      await capacityDay.selectOption("0");
+      const form=drawer.locator('input[name="capacity"]');await form.waitFor();
+      assert.equal(await form.inputValue(),"","Unknown capacity remains empty; no fabricated default");
+      assert.equal(await drawer.getByRole("button",{name:"تنظیم همین روز",exact:true}).isEnabled(),true);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-configure-capacity.png"),animations:"disabled"});
+      await page.waitForTimeout(700);assert.equal(draftWrites.length,0);
     }
     assert.equal(modelCalls,0);assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
