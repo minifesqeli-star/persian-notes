@@ -3,7 +3,7 @@ import { Suggestion, proposals, propose } from "../suggestions";
 import { Plan, when, sessions, limit, schema } from "../plan";
 import { StudyDraft, StudyLevel, StudyRequest, StudyScope, rateFor, weekRange, subjectKey } from "../studyPolicy";
 import { subjects } from "../quick";
-import { bookMemberships, knowledgeVersion, policyVersion, profileContext, sources, type SourceScope } from "../studyKnowledge";
+import { bookMemberships, knowledgeVersion, policyVersion, profileContext, sources, type SourceScope, type EventScope } from "../studyKnowledge";
 import type { HistoryHint } from "../studyHistory";
 import { Form, api, fa } from "./ui";
 import { Changes } from "./Revisions";
@@ -136,7 +136,7 @@ export function Assistant({
   );
 }
 
-type LocalRow=StudyRequest & {bookChoice?:string;bookConfirmed?:boolean;rateMinutes?:number;rateNote?:string;rateConfirmed?:boolean};
+type LocalRow=StudyRequest & {bookChoice?:string;bookConfirmed?:boolean;rateMinutes?:number;rateNote?:string;rateConfirmed?:boolean;eventProvider?:string;eventDate?:string;eventEnd?:string;eventSource?:string;eventEnrollment?:boolean;eventTopics?:boolean};
 type LocalPreview=StudyDraft & {context?:{hints:HistoryHint[];profile:ReturnType<typeof profileContext>;legacyExamCount:number;knowledgeVersion:string;policyVersion:string;historyLimit:string}};
 const bookValue=(b:(typeof bookMemberships)[number])=>b.field+":"+b.grade+":"+b.bookCode;
 const emptyRequest=():LocalRow=>({subject:"زیست‌شناسی",topic:"",studyMinutes:0,maxTests:0,activity:"learning"});
@@ -154,7 +154,7 @@ function LocalAssistant({p,student,capacity,grade,day,setup,apply}:{p:Plan;stude
       if(i!==j)return r;
       const changedIdentity=["subject","topic","source","activity","bookChoice"].some(k=>k in changes&&changes[k as keyof LocalRow]!==r[k as keyof LocalRow]);
       const next={...r,...changes};
-      if(changedIdentity){next.bookConfirmed=false;next.rateConfirmed=false;if(!rateFor(next.subject))next.maxTests=0;}
+      if(changedIdentity){next.bookConfirmed=false;next.rateConfirmed=false;next.eventTopics=false;if(!rateFor(next.subject))next.maxTests=0;}
       return next;
     }));setPreview(undefined);
   }
@@ -169,14 +169,21 @@ function LocalAssistant({p,student,capacity,grade,day,setup,apply}:{p:Plan;stude
         e.preventDefault();setErr("");setPreview(undefined);setPending(true);
         const before=stamp;
         try{
-          const requests=rows.map(({bookChoice,bookConfirmed,rateMinutes,rateNote,rateConfirmed,...row})=>{
+          const requests=rows.map(({bookChoice,bookConfirmed,rateMinutes,rateNote,rateConfirmed,eventProvider,eventDate,eventEnd,eventSource,eventEnrollment,eventTopics,...row})=>{
             const book=bookChoice?booksFor(row).find(b=>bookValue(b)===bookChoice):undefined;
             if(bookChoice&&(!book||!bookConfirmed))throw Error("منبع و چاپ موقت انتخاب‌شده را تایید کن.");
             const scopeSource=book?{targetYear:book.targetYear,field:book.field,grade:book.grade,bookCode:book.bookCode,edition:book.edition,confirmed:true,version:knowledgeVersion,status:"owner-approved-provisional"} as SourceScope:undefined;
             const coachRate=(!rateFor(row.subject)&&rateConfirmed&&rateMinutes&&rateNote?.trim())?{minutesPer5:rateMinutes,source:rateNote,confirmed:true as const,version:policyVersion}:undefined;
-            return {...row,scopeSource,coachRate,source:book?book.title+" | چاپ "+book.edition+" | "+book.bookCode:row.source?.trim()||undefined,maxTests:finals?0:row.maxTests};
+            let eventScope:EventScope|undefined;
+            if(eventProvider){
+              if(!eventDate||!eventSource?.trim()||!eventEnrollment||!eventTopics)throw Error("تاریخ، منشأ، شرکت و دامنه آزمون هدف را تایید کن.");
+              const provider=eventProvider==="kanoon-special"?"kanoon":eventProvider as EventScope["provider"];
+              eventScope={provider,kind:eventProvider==="kanoon-special"?"special-school-mcq":provider==="school"||provider==="manual"?provider:"regular",date:eventDate,source:eventProvider==="kanoon-special"?sources.kanoonSpecial.url:eventSource.trim(),end:eventEnd||undefined,enrollmentConfirmed:true,topicScopeConfirmed:true,version:knowledgeVersion};
+            }
+            return {...row,scopeSource,coachRate,eventScope,source:book?book.title+" | چاپ "+book.edition+" | "+book.bookCode:row.source?.trim()||undefined,maxTests:finals?0:row.maxTests};
           });
-          const r=await api("advisor/"+student+"/local-plan",{plan:p,scope:{kind,day,part:kind==="part"?selected:undefined},level,requests,finalsOnly:finals,mode,testCap:testCap===""?undefined:+testCap});
+          const endpoint=requests.some(r=>r.eventScope)?"study/"+student+"/local-event-plan":"advisor/"+student+"/local-plan";
+          const r=await api(endpoint,{plan:p,scope:{kind,day,part:kind==="part"?selected:undefined},level,requests,finalsOnly:finals,mode,testCap:testCap===""?undefined:+testCap});
           setPreview({...r,plan:schema.parse(r.plan)} as LocalPreview);setSnapshot(before);
         }catch(e){setErr((e as Error).message);}finally{setPending(false);}
       }}>
@@ -195,6 +202,12 @@ function LocalAssistant({p,student,capacity,grade,day,setup,apply}:{p:Plan;stude
           {!r.examAnalysis&&<label>تعداد تست موجود در مبحث (تأیید مشاور)<input type="number" step={5} min={0} max={500} required disabled={!rateReady(r)||finals||r.activity==="written"} value={finals||!rateReady(r)||r.activity==="written"?0:r.maxTests} onChange={e=>edit(i,{maxTests:+e.target.value})}/></label>}
           {!r.examAnalysis&&!rateFor(r.subject)&&!finals&&r.activity!=="written"&&<details><summary>نرخ اختصاصی حل و تحلیل (اختیاری)</summary><small>نرخ مرجع این درس تعریف نشده است. فقط با تایید مشاور تست پیشنهاد می‌شود.</small><label>دقیقه حل و تحلیل هر ۵ تست<input type="number" step={5} min={5} max={180} value={r.rateMinutes??""} onChange={e=>edit(i,{rateMinutes:e.target.value?+e.target.value:undefined,rateConfirmed:false,maxTests:0})}/></label><label>مبنای نرخ<input value={r.rateNote??""} maxLength={160} placeholder="مثلاً زمان مشاهده‌شده در تمرین" onChange={e=>edit(i,{rateNote:e.target.value,rateConfirmed:false,maxTests:0})}/></label><label><input type="checkbox" checked={!!r.rateConfirmed} onChange={e=>edit(i,{rateConfirmed:e.target.checked,maxTests:0})}/>این نرخ را برای مبحث تأیید می‌کنم</label></details>}
           <details><summary>منبع و مهلت (اختیاری)</summary><small>تقویم‌های <a href={sources.maz.url} target="_blank" rel="noopener noreferrer">ماز</a> و <a href={sources.kanoon.url} target="_blank" rel="noopener noreferrer">قلم‌چی</a> فقط مرجع؛ <a href={sources.kanoonSpecial.url} target="_blank" rel="noopener noreferrer">۴ و ۱۱ دی ۱۴۰۵ آزمون ویژه</a>، موعد را فقط پس از تایید دامنه و ثبت‌نام دستی وارد کن.</small>{!r.examAnalysis&&booksFor(r).length>0&&<><label>شناسه کتاب کنکور ۱۴۰۶ (موقت)<select value={r.bookChoice??""} onChange={e=>edit(i,{bookChoice:e.target.value,bookConfirmed:false})}><option value="">منبع انتخاب نشده</option>{booksFor(r).map(b=><option key={bookValue(b)} value={bookValue(b)}>{b.title} · {b.bookCode} · چاپ {b.edition} · {b.field==="math"?"ریاضی":b.field==="experimental"?"تجربی":"انسانی"} / پایه {b.grade}</option>)}</select></label>{r.bookChoice&&<label><input type="checkbox" checked={!!r.bookConfirmed} onChange={e=>edit(i,{bookConfirmed:e.target.checked})}/>تطابق این مبحث و چاپ را تایید می‌کنم؛ فهرست موقت است، اصل رسمی بررسی نشده.</label>}</>}{!r.bookChoice&&<label>منبع یا ویرایش مورد تأیید مشاور<input maxLength={160} value={r.source??""} onChange={e=>edit(i,{source:e.target.value})}/></label>}<label>مهلت مطالعه<select value={r.deadlineDay??""} onChange={e=>edit(i,{deadlineDay:e.target.value===""?undefined:+e.target.value})}><option value="">بدون مهلت مشخص</option>{Array.from({length:p.weeksCount*7},(_,d)=><option key={d} value={d}>{when(p.startDate,d).caption}</option>)}</select></label></details>
+          <details><summary>آزمون هدف و تاریخ (اختیاری)</summary><small>فقط رویداد تاییدشده برای همین دانش‌آموز؛ دامنه رسمی خودکار فعال نیست.</small><label>نوع آزمون هدف<select value={r.eventProvider??""} onChange={e=>edit(i,{eventProvider:e.target.value,eventDate:"",eventEnd:"",eventSource:e.target.value==="kanoon-special"?sources.kanoonSpecial.url:"",eventEnrollment:false,eventTopics:false})}><option value="">بدون آزمون هدف</option><option value="maz">ماز · تایید دستی</option><option value="kanoon">قلم‌چی · تایید دستی</option><option value="kanoon-special">قلم‌چی · آزمون ویژه ۴ و ۱۱ دی ۱۴۰۵</option><option value="school">آزمون مدرسه / نهایی</option><option value="manual">آزمون دیگر</option></select></label>
+          {r.eventProvider&&<>{r.eventProvider==="kanoon-special"?<label>تاریخ آزمون ویژه<select value={r.eventDate??""} onChange={e=>edit(i,{eventDate:e.target.value,eventEnrollment:false,eventTopics:false})}><option value="">انتخاب تاریخ</option>{sources.kanoonSpecial.days.map(d=><option key={d}>{d}</option>)}</select></label>:<label>تاریخ شمسی آزمون<input maxLength={16} placeholder="۱۴۰۵/۱۰/۱۱" value={r.eventDate??""} onChange={e=>edit(i,{eventDate:e.target.value,eventEnrollment:false,eventTopics:false})}/></label>}
+          <label>منبع تایید رویداد<input maxLength={500} placeholder="اطلاعیه، برنامه مدرسه یا تایید مشاور" disabled={r.eventProvider==="kanoon-special"} value={r.eventSource??""} onChange={e=>edit(i,{eventSource:e.target.value,eventEnrollment:false,eventTopics:false})}/></label>
+          <label>ساعت واقعی پایان آزمون (در صورت اطلاع)<input type="time" value={r.eventEnd??""} onChange={e=>edit(i,{eventEnd:e.target.value,eventEnrollment:false,eventTopics:false})}/></label>
+          <label><input type="checkbox" checked={!!r.eventEnrollment} onChange={e=>edit(i,{eventEnrollment:e.target.checked})}/>شرکت این دانش‌آموز در آزمون را تایید می‌کنم</label><label><input type="checkbox" checked={!!r.eventTopics} onChange={e=>edit(i,{eventTopics:e.target.checked})}/>دامنه همین مبحث/آزمون را تایید می‌کنم</label></>}
+          </details>
           {rows.length>1&&<button type="button" onClick={()=>{setRows(v=>v.filter((_,j)=>i!==j));setPreview(undefined);}}>حذف مبحث</button>}
         </fieldset>)}
         <button type="button" disabled={rows.length>=12} onClick={()=>{setRows(v=>[...v,emptyRequest()]);setPreview(undefined);}}>افزودن مبحث</button>
