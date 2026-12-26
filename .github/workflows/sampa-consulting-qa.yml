@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/saie-planning-qa]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -53,29 +55,21 @@ jobs:
           npm run release
           npm run test:release
 
-  visual:
-    if: ${{ inputs.visual_comparison }}
+  coach-case:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Candidate shared dependencies
+      - name: Shared dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: npm ci --no-audit --no-fund
-      - name: Candidate web build
+      - name: Build actual consulting app
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -83,32 +77,70 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
+      - name: Verify entire coach case with integrated finance
         working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+        run: COACH_CASE_ASSERT=1 COACH_CHAT_ASSERT=1 COACH_PLANNER_ASSERT=1 COACH_EXAM_ASSERT=1 node --import tsx deploy/coach-case-ux-qa.ts dist
+      - name: Personalized planning fixture
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/personal-plan-qa.ts dist
+      - name: Checked exam handoff fixture
         if: always()
-        uses: actions/upload-artifact@v4
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/exam-handoff-qa.ts dist
+      - name: Local and mock-external planner copilot fixture
+        if: always()
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-copilot-qa.ts dist
+      - name: Scope part day week and graphical review fixture
+        if: always()
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-scope-qa.ts dist
+      - name: Ready preview quick focus refinement and explicit approval fixture
+        if: always()
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-maturity-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
+          name: planner-maturity-qa
+          path: سمپا مشاوره/build/planner-maturity-qa/
           if-no-files-found: warn
           retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-scope-qa
+          path: سمپا مشاوره/build/planner-scope-qa/
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-copilot-qa
+          path: سمپا مشاوره/build/planner-copilot-qa/
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exam-handoff-qa
+          path: سمپا مشاوره/build/exam-handoff-qa/
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-plan-qa
+          path: سمپا مشاوره/build/personal-plan-qa/
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-case-final
+          path: سمپا مشاوره/build/coach-case-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
