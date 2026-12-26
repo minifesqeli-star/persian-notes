@@ -16,7 +16,7 @@ test("canonical owner policy and aliases use minute/test multiples",()=>{
   assert.equal(subjectKey("زیست‌شناسی ۲"),"biology");
   assert.equal(subjectKey("زیست دهم"),"biology");
   assert.equal(subjectKey("ریاضی و آمار"),"math-statistics");
-  assert.equal(subjectKey("حسابان"),"calculus");
+  assert.equal(subjectKey("حسابان"),"calculus");assert.equal(subjectKey("ریاضیات گسسته"),"discrete");
   assert.equal(testMinutes("هندسه",30),undefined);
   assert.deepEqual([testMinutes("زیست",45),testMinutes("فیزیک",30),testMinutes("شیمی",35),testMinutes("ریاضی",30)],[150,120,150,150]);
   assert.deepEqual([testMinutes("زیست",45,false),testMinutes("فیزیک",30,false),testMinutes("شیمی",35,false),testMinutes("ریاضی",30,false)],[120,90,120,120]);
@@ -130,4 +130,19 @@ test("analysis after registered test is prioritized over optional study",()=>{
  const r=run(p,[req("فارسی",0,180),{subject:"تحلیل آزمون",topic:"آزمون ثبت‌شده",maxTests:0,studyMinutes:180,examAnalysis:true}]);
  const analysis=sessions(r.plan).find(t=>t.categoryId==="exam_analysis");
  assert.equal(analysis?.duration,180);assert.equal(analysis?.part,1);assert.equal(r.unplaced.find(t=>t.subject==="فارسی")?.minutes,180);
+});test("urgent deadline wins over longer optional study when only one slot",()=>{
+ const p=setup(180);p.parts=p.parts.slice(0,1);p.days![0].limit=1;
+ const r=run(p,[req("شیمی",0,120),{...req("فارسی",0,60),activity:"written",deadlineDay:0}],"day","medium");
+ assert.equal(sessions(r.plan)[0].subject,"فارسی");
+ assert.throws(()=>studyDraft(p,[{...req("فارسی",0,60),activity:"written"}],{kind:"day",day:0},"weak",0,{asOf,mode:"konkur"}));
+});
+test("bounded multi-day inventory search stays feasible (12 rows; no artificial filling)",{timeout:30000},()=>{
+ const p=setup(360);const requested=Array.from({length:12},(_,i)=>({...req(["زیست","شیمی","فیزیک","ریاضی"][i%4],25,30),topic:"مبحث "+i}));
+ const r=run(p,requested,"week","strong");
+ assert.ok(r.days.every(d=>d.minutes<=360));
+ assert.ok(sessions(r.plan).reduce((n,t)=>n+t.tests,0)<=300);
+ assert.ok(r.added>0);
+});test("duplicate source topic inventory is rejected rather than doubled",()=>{
+ const p=setup();
+ assert.throws(()=>run(p,[req("زیست",45),req("زیست‌شناسی",45)]),/تکراری/);
 });
