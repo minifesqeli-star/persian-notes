@@ -1,0 +1,49 @@
+name: Synthetic 600-program benchmark Stage B
+on:
+  push:
+    branches: [dot/qa-study-benchmark600]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2c7dc6b7a49b0ef290ecc2db2c789574c4d08097
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact product dependencies
+        working-directory: product
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Install consulting dependencies
+        working-directory: product/سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Run actual studyDraft with preregistered synthetic cases
+        working-directory: product/سمپا مشاوره
+        env:
+          BENCHMARK_PRODUCT_SHA: 2c7dc6b7a49b0ef290ecc2db2c789574c4d08097
+          BENCHMARK_QA_SHA: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_PRODUCT_SHA"
+          cp "../../qa/سمپا مشاوره/deploy/benchmark600.ts" deploy/benchmark600.ts
+          node --import tsx deploy/benchmark600.ts build/benchmark600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sampa-benchmark600-B-2c7dc6b
+          path: product/سمپا مشاوره/build/benchmark600/
+          if-no-files-found: warn
+          retention-days: 7
