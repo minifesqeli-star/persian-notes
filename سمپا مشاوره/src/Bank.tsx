@@ -1,3 +1,4 @@
+import {library,normalize} from "../saie/library";
 import "./plannerEvidenceInteriors.css";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
@@ -16,7 +17,7 @@ type Book = {
   date: string;
   _id: string;
 };
-const starter = [
+const starter = [...library.map(b=>[b.title,b.units.join("\n")]),
   [
     "زیست‌شناسی | دوازدهم | مولکول‌های اطلاعاتی",
     "نوکلئیک اسیدها\nهمانندسازی دنا\nپروتئین‌ها",
@@ -60,7 +61,7 @@ export function Bank({
       )
       .catch((e) => fail(e.message));
   }, []);
-  const visible = books.filter(b=>(b.title+b.body+(b.source||"")).includes(q)).sort((a,b)=>Number(booksForStudent.some(t=>t.includes(b.source||"__")))-Number(booksForStudent.some(t=>t.includes(a.source||"__"))));
+  const visible = books.filter(b=>normalize(b.title+b.body+(b.source||"")).includes(normalize(q))).sort((a,b)=>Number(booksForStudent.some(t=>t.includes(b.source||"__")))-Number(booksForStudent.some(t=>t.includes(a.source||"__"))));
   return (
     <details open={expanded} className="panel ptei ptei-bank">
       <summary>

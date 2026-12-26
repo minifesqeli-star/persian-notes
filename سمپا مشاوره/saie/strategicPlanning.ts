@@ -23,12 +23,12 @@ const Goal=z.enum(["konkur","finals","balanced"]);
 const Action=z.enum(["learn","review","catchup","test","written","diagnostic","timed"]);
 const Id=z.string().trim().min(1).max(240);
 const DayNumber=z.number().int().min(1).max(5_000_000);
-const sourceSchema=z.object({kind:z.enum(["verified","coach","reported"]),ref:Id,version:Id.optional()}).strict().refine(x=>x.kind!=="verified"||!!x.version,"Verified source requires a version");
+const sourceSchema=z.object({kind:z.enum(["verified","coach","reported","estimate"]),ref:Id,version:Id.optional()}).strict().refine(x=>x.kind!=="verified"||!!x.version,"Verified source requires a version");
 const topicSchema=z.object({
  id:Id,topicId:Id.optional(),subject:z.string().trim().min(1).max(120),topic:z.string().trim().min(1).max(300),
  taskTopic:z.string().trim().min(1).max(300).optional(),grade:Grade.optional(),field:Field.optional(),source:sourceSchema,
  required:z.array(Id).max(30).optional(),recommended:z.array(Id).max(30).optional(),mastered:z.boolean().optional(),masteryRef:Id.optional(),
- effort:z.object({minutes:z.number().int().min(1).max(360),tests:z.number().int().min(0).max(500),source:z.enum(["coach","reported","verified"]),ref:Id.optional()}).strict().optional(),
+ effort:z.object({minutes:z.number().int().min(1).max(360),tests:z.number().int().min(0).max(500),source:z.enum(["coach","reported","verified","estimate"]),ref:Id.optional()}).strict().optional(),
  weakness:z.number().min(0).max(1).optional(),weaknessRef:Id.optional(),
  exam:z.union([z.object({wrong:z.number().int().nonnegative(),blank:z.number().int().nonnegative(),total:z.number().int().positive().max(500),source:Id,verified:z.boolean()}).strict(),z.object({errors:z.number().int().nonnegative(),total:z.number().int().positive().max(500),source:Id,verified:z.boolean()}).strict()]).optional(),
  lastReviewDay:DayNumber.optional(),reviewSource:Id.optional(),
@@ -38,7 +38,7 @@ const topicSchema=z.object({
 }).strict().refine(x=>!x.exam||("errors" in x.exam?x.exam.errors:x.exam.wrong+x.exam.blank)<=x.exam.total,"Invalid exam denominator");
 export type StrategicTopic=z.infer<typeof topicSchema>;
 export type StrategicProfile={grade:10|11|12|"graduate";field:"experimental"|"math"|"humanities";level:"weak"|"average"|"strong"|"unknown";goal:"konkur"|"finals"|"balanced";competitiveTarget?:boolean};
-const profileSchema=z.object({grade:z.union([Grade,z.literal("graduate")]),field:Field,level:Level,goal:Goal,competitiveTarget:z.boolean().optional()}).strict();
+const profileSchema=z.object({grade:z.union([Grade,z.literal("graduate")]).nullable(),field:Field.nullable(),level:Level,goal:Goal,competitiveTarget:z.boolean().optional()}).strict();
 const weightsSchema=z.object({goal:z.number().int().min(0).max(20),deadline:z.number().int().min(0).max(20),exam:z.number().int().min(0).max(20),weakness:z.number().int().min(0).max(20),catchup:z.number().int().min(0).max(20),spacing:z.number().int().min(0).max(20),prerequisite:z.number().int().min(0).max(20),importance:z.number().int().min(0).max(20),phase:z.number().int().min(0).max(20),competition:z.number().int().min(0).max(20),level:z.number().int().min(0).max(20)}).strict();
 const policySchema=z.object({version:Id,weights:weightsSchema,minimumReviewGapDays:z.number().int().min(1).max(30),examMinSample:z.number().int().min(5).max(500),adaptationMinReports:z.number().int().min(4).max(84),lowCompletion:z.number().min(0).max(.8),lowTimeRatio:z.number().min(0).max(.9),reserveRatio:z.number().min(0).max(.25)}).strict();
 export type StrategicPlanningPolicy=z.infer<typeof policySchema>;
@@ -48,7 +48,7 @@ export const STRATEGIC_POLICY:StrategicPlanningPolicy=Object.freeze({
 });
 export type StrategicPlanningInput={
  plan:Plan;scope:PlannerScope;fromDay:number;dailyCapacityMinutes:number;weeklyCapacityHours:number;
- profile:StrategicProfile;topics:StrategicTopic[];
+ profile:Omit<StrategicProfile,"grade"|"field">&{grade:StrategicProfile["grade"]|null;field:StrategicProfile["field"]|null};topics:StrategicTopic[];
  /** Day is plan-relative; intervals are actual clock minutes [start,end]. An
   * explicit [] means unavailable. Omitted days use the existing plan. */
  availability?:{day:number;windows:{start:number;end:number}[]}[];
@@ -150,14 +150,14 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    const t=parsed.data;
    if(seen.has(t.id)){reject(index,t,"duplicate","شناسهٔ فعالیت تکراری است.");continue;}seen.add(t.id);
    if(!scopeValid||!availabilityValid){reject(index,t,"scope","محدوده یا پنجره‌های مطالعه معتبر نیستند.");continue;}
-   if(t.field&&t.field!==input.profile.field||t.grade&&input.profile.grade!=="graduate"&&t.grade>input.profile.grade){
+   if(t.field&&t.field!==input.profile.field||t.grade&&input.profile.grade!=="graduate"&&(!input.profile.grade||t.grade>input.profile.grade)){
      reject(index,t,"mismatch","مبحث با رشته یا پایهٔ ثبت‌شده سازگار نیست.");continue;
    }
    const key=(t.topicId||topicSignature(t.subject,t.topic))+"|"+t.action;
    // Distinct reviewed repeats need an explicit different date or action.
    const sig=key+"|"+(t.lastReviewDay??"")+"|"+(t.deadlineDay??"");
    if(signatures.has(sig)){reject(index,t,"duplicate","فعالیت هم‌معنی تکراری است؛ یک نسخه کافی است.");continue;}signatures.add(sig);
-   if(t.topicId&&t.masteryRef&&t.source.kind!=="reported"){if(t.mastered===true)knownMastery.add(t.topicId);if(t.mastered===false)deniedMastery.add(t.topicId);}
+   if(t.topicId&&t.masteryRef&&t.source.kind!=="reported"&&t.source.kind!=="estimate"){if(t.mastered===true)knownMastery.add(t.topicId);if(t.mastered===false)deniedMastery.add(t.topicId);}
    for(const id of t.required||[])requiredBy.set(id,(requiredBy.get(id)||0)+1);
    eligible.push({topic:t,index});
  }

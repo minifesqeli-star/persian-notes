@@ -1924,7 +1924,7 @@ export function Planner({
           )}
           {modal === "پیشنهاد آزمون" && examHandoff && <ExamPlanTransfer handoff={examHandoff} p={p} student={s.student} capacity={s.dailyMinutes||0} apply={v=>{if(replace(v)){open("");}}} reject={()=>open("")}/>}
           {modal === "دستیار برنامه‌ساز" && (
-            <Assistant key={s.student} {...shared} student={s.student} profile={s} data={data} base={base}
+            <Assistant key={s.student} {...shared} apply={draft=>{if(!applyPlan(draft))return false;setView(compact?"daily":"grid");return true;}} student={s.student} profile={s} data={data} base={base}
               configureParts={()=>visit("انتخاب پارت‌بندی")}
               configureDay={d=>{select(d);visit("زمان و ظرفیت روز");}}
               configurePlan={()=>visit("تنظیم برنامه")}
