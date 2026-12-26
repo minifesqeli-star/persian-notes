@@ -206,7 +206,8 @@ const cases: {id:string;view:string;scenario?:string;check:(p:any,w:number)=>Pro
 }},
 {id:"UX-110",view:"chat",check:async(p)=>{
   await p.getByRole("button",{name:"پاسخ",exact:true}).filter({visible:true}).first().click();
-  const chip=p.locator(".chatReplyChip");await chip.waitFor();assert.match(await chip.innerText(),/^لغو پاسخ به/);
+  const chip=p.locator(".chatReplyChip");await chip.waitFor();assert.match((await chip.innerText()).replace(/\s+/g," "),/^لغو پاسخ به/);
+  assert(await chip.evaluate((e:HTMLElement)=>{const a=e.firstElementChild!.getBoundingClientRect(),b=e.lastElementChild!.getBoundingClientRect();return Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)<=2 && Math.min(a.right,b.right)-Math.max(a.left,b.left)<=1;}),"cancel and preview must be side-by-side, not stacked");
   assert.match(await chip.getAttribute("aria-label"),/^لغو پاسخ به/);await chip.click();await chip.waitFor({state:"detached"});await p.locator("#composer").evaluate((e:HTMLElement)=>new Promise<void>((resolve,reject)=>requestAnimationFrame(()=>{if(document.activeElement===e)resolve();else reject(Error("focus not restored"));})));
   await p.getByRole("button",{name:"پاسخ",exact:true}).filter({visible:true}).first().click();await chip.waitFor();
 }},
