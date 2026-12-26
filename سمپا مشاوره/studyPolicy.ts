@@ -1,6 +1,6 @@
 import { Plan, Cell, count, limit, sessions, serial, today, times, conflicts, scheduleError } from "./plan";
 import { loadDay } from "./scheduling";
-import { validCoachRate, validScope, bookMemberships, type CoachRate, type SourceScope } from "./studyKnowledge";
+import { validCoachRate, validScope, scopeLabel, bookMemberships, type CoachRate, type SourceScope } from "./studyKnowledge";
 
 export type StudyLevel = "weak" | "medium" | "strong";
 export const targets = { weak: [40,75], medium: [75,120], strong: [120,200] } as const;
@@ -68,7 +68,7 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
     for(const c of [a,b]) if(c&&isStudy(c)) set.add(subjectKey(c.subject));
     subjects.set(day,set);
     if(!b)continue;
-    if(b.scopeSource&&(!validScope(b.scopeSource)||!bookMemberships.some(x=>x.bookCode===b.scopeSource!.bookCode&&subjectKey(x.subject)===subjectKey(b.subject))))return "منبع و چاپ منتخب در فهرست موقت تأییدشده نیست.";
+    if(b.scopeSource&&(!validScope(b.scopeSource)||b.source!==scopeLabel(b.scopeSource)||!bookMemberships.some(x=>x.bookCode===b.scopeSource!.bookCode&&subjectKey(x.subject)===subjectKey(b.subject))))return "منبع و چاپ منتخب در فهرست موقت تأییدشده نیست.";
     if(b.coachRate&&(!validCoachRate(b.coachRate)||!!rateFor(b.subject)))return "نرخ اختصاصی فقط برای درس فاقد نرخ مرجع و با تایید مشاور مجاز است.";
     const duration=b.duration??after.parts[part].duration;
     const n=count(b);
@@ -152,7 +152,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
     if(r.scopeSource&&(!validScope(r.scopeSource)||!bookMemberships.some(x=>x.bookCode===r.scopeSource!.bookCode&&subjectKey(x.subject)===subjectKey(r.subject))))throw Error("چاپ یا شناسه کتاب با فهرست موقت ۱۴۰۶ همخوان نیست.");
     if(r.coachRate&&(!validCoachRate(r.coachRate)||rateFor(r.subject)))throw Error("نرخ اختصاصی معتبر نیست یا درس نرخ مرجع دارد.");
     if(r.deadlineDay!==undefined&&(!Number.isInteger(r.deadlineDay)||r.deadlineDay<0||r.deadlineDay>=p.weeksCount*7))throw Error("مهلت معتبر در بازه برنامه تعیین کن.");
-    return {...r};
+    return {...r,source:r.scopeSource?scopeLabel(r.scopeSource):r.source};
   }).sort((a,b)=>Number(!!b.examAnalysis)-Number(!!a.examAnalysis)||(a.deadlineDay??99)-(b.deadlineDay??99)||Number(!!b.studyMinutes)-Number(!!a.studyMinutes)||(b.historyPriority??0)-(a.historyPriority??0));
   const result={plan:structuredClone(p),days:[],unplaced:[],added:0} as StudyDraft;
   const {first,end}=scope.kind==="week"?weekRange(p,scope.day):{first:scope.day,end:scope.day+1};
@@ -162,12 +162,13 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
     const cap=capacityFor(result.plan,d,capacity);
     const inherited=loadDay(p,d)>cap&&cap>0?"ظرفیت از قبل پر یا بیش از حد است؛ پارت‌های موجود حفظ شدند":"";
     const reason=p.blocked.includes(d)?"روز بسته است":isPast(p,d,options.asOf??today())?"روز گذشته است":!cap?"ظرفیت روز تعیین نشده":!limit(p,d)?"پارت‌بندی تعیین نشده":hasGoals(p,d)?"اهداف متنی روز زمان مشخص ندارند؛ ابتدا آنها را به پارت تبدیل کن": inherited;
-    const target=[targets[level][0],options.testCap??targets[level][1]] as [number,number];
+    const capGoal=options.testCap??targets[level][1];
+    const target=[Math.min(targets[level][0],capGoal),capGoal] as [number,number];
     if(reason){result.days.push({day:d,tests:dayTests(result.plan,d),target,capacity:cap,minutes:loadDay(result.plan,d),reason});continue;}
     const noTests=options.finalsOnly||options.mode==="finals"||examDay(result.plan,d);
     // Bounded per-day search. Preserve mandatory non-test work before maximizing feasible volume.
-    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; analysisPlaced:number; urgentComplete:number; urgentPlaced:number; historyPlaced:number; added:number};
-    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,analysisPlaced:0,urgentComplete:0,urgentPlaced:0,historyPlaced:0,added:0};
+    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; studyComplete:number; analysisPlaced:number; urgentComplete:number; urgentPlaced:number; historyPlaced:number; added:number};
+    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,studyComplete:0,analysisPlaced:0,urgentComplete:0,urgentPlaced:0,historyPlaced:0,added:0};
     let beam=[initial];
     for(let i=0;i<inventory.length;i++){
       const candidates:State[]=[];
@@ -209,12 +210,12 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
               }
               if(policyError(p,next,capacity,{...options,preserveExisting:true}))continue;
               const left=state.left.map((l,j)=>j===i?({...l,studyMinutes:l.studyMinutes-study,maxTests:l.maxTests-n}):l);
-              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,analysisPlaced:state.analysisPlaced+(r.examAnalysis?study:0),urgentComplete:state.urgentComplete+Number(r.deadlineDay===d&&study===r.studyMinutes&&n===r.maxTests),urgentPlaced:state.urgentPlaced+(r.deadlineDay===d?study+(testMinutes(r.subject,n,true,r.coachRate)??0):0),historyPlaced:state.historyPlaced+(r.historyPriority??0)*(study+(testMinutes(r.subject,n,true,r.coachRate)??0)),added:state.added+Number(!!study)+Number(!!n)});
+              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,studyComplete:state.studyComplete+Number(!!study),analysisPlaced:state.analysisPlaced+(r.examAnalysis?study:0),urgentComplete:state.urgentComplete+Number(r.deadlineDay===d&&study===r.studyMinutes&&n===r.maxTests),urgentPlaced:state.urgentPlaced+(r.deadlineDay===d?study+(testMinutes(r.subject,n,true,r.coachRate)??0):0),historyPlaced:state.historyPlaced+(r.historyPriority??0)*(study+(testMinutes(r.subject,n,true,r.coachRate)??0)),added:state.added+Number(!!study)+Number(!!n)});
             }
           }
         }
       }
-      const score=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyPlaced,a.historyPlaced,Math.min(dayTests(a.plan,d),target[1]),a.added,-loadDay(a.plan,d)];
+      const score=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyComplete,a.historyPlaced,a.studyPlaced,Math.min(dayTests(a.plan,d),target[1]),a.added,-loadDay(a.plan,d)];
       candidates.sort((a,b)=>{const x=score(a),y=score(b);for(let n=0;n<x.length;n++)if(x[n]!==y[n])return y[n]-x[n];return 0;});
       // Remove duplicate placements and retain a bounded set of distinct layouts.
       // Keep high-scoring states AND low-load alternatives so optional tests cannot
@@ -223,7 +224,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       const unique=candidates.filter(c=>{const key=JSON.stringify(c.plan.cells);if(seen.has(key))return false;seen.add(key);return true;});
       const primary=unique.slice(0,6);
       const reserve=unique.filter(c=>!primary.includes(c)).sort((a,b)=>
-        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyPlaced-a.studyPlaced||b.historyPlaced-a.historyPlaced||loadDay(a.plan,d)-loadDay(b.plan,d)).slice(0,4);
+        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyComplete-a.studyComplete||b.historyPlaced-a.historyPlaced||b.studyPlaced-a.studyPlaced||loadDay(a.plan,d)-loadDay(b.plan,d)).slice(0,4);
       beam=[...primary,...reserve];
     }
     const best=beam[0];result.plan=best.plan;result.added+=best.added;
@@ -238,4 +239,17 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
   const clockError=scheduleError(result.plan);
   if(clockError)result.blocking=clockError;
   return result;
+}
+
+/** Manual edits do not create or carry a new approval for a different task.
+ * Unedited persisted metadata (including previous policy versions) stays readable. */
+export function stripStalePolicyMetadata(before:Plan,after:Plan){
+ const identity=(c:Cell)=>JSON.stringify([c.subject,c.topic,c.source,c.categoryId,c.duration,c.testCount,c.testsRange,c.pages,c.grade,c.chapter,c.exercise,c.instruction,c.scopeSource,c.coachRate]);
+ for(const [key,c] of Object.entries(after.cells)){
+  const old=before.cells[key];
+  const part=Number(key.split("_")[1]);
+  const durationChanged=!!old&&(old.duration??before.parts[part]?.duration)!==(c.duration??after.parts[part]?.duration);
+  if((c.scopeSource||c.coachRate)&&(!old||identity(old)!==identity(c)||durationChanged)){delete c.scopeSource;delete c.coachRate;}
+ }
+ return after;
 }
