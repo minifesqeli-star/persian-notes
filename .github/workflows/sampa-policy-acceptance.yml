@@ -1,0 +1,65 @@
+name: Sampa SAIE study-volume acceptance
+on:
+  push:
+    branches: [dot/saie-study-volume-policy-qa-20261227]
+permissions:
+  contents: read
+env:
+  NODE_ENV: test
+  MONGOMS_DISABLE_POSTINSTALL: "1"
+  MONGOMS_DOWNLOAD_DIR: /tmp/sampa-policy-mongo
+  CONSULT_EXTERNAL_AI_ENABLED: "false"
+  CONSULT_SAIE_EXTERNAL_ENABLED: "false"
+  AI_PROVIDER: ""
+  OPENAI_API_KEY: ""
+  CONSULT_ZIBAL_MERCHANT: ""
+  JWT_SECRET: local-synthetic-qa-key-not-production
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
+      - run: test "$(git rev-parse HEAD)" = 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm ci
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: npm test
+        working-directory: سمپا مشاوره
+  real-local-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
+      - run: test "$(git rev-parse HEAD)" = 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm ci
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: pip install playwright==1.51.0 && python -m playwright install --with-deps chromium
+      - run: node --import tsx test/study-policy.browser.ts
+        working-directory: سمپا مشاوره
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sampa-policy-browser-1b6707a
+          path: سمپا مشاوره/build/study-policy-qa
+          if-no-files-found: warn
