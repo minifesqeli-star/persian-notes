@@ -26,6 +26,9 @@ export function StudySources({
   exams,
   exam,
   missingDate,
+  onCalendar,
+  analysis,
+  changeAnalysis,
   select,
   confirmed,
   confirm,
@@ -41,6 +44,9 @@ export function StudySources({
   exams: LocalExam[];
   exam?: LocalExam;
   missingDate: boolean;
+  onCalendar: boolean;
+  analysis: boolean;
+  changeAnalysis: (v: boolean) => void;
   select: (id: string) => void;
   confirmed: boolean;
   confirm: (value: boolean) => void;
@@ -98,7 +104,7 @@ export function StudySources({
             (exams.length ? (
               <>
                 <label>
-                  تا پیش از کدام آزمون؟
+                  تاریخ آزمون
                   <select
                     aria-label="تاریخ آزمون"
                     value={exam?.id ?? ""}
@@ -113,6 +119,16 @@ export function StudySources({
                     ))}
                   </select>
                 </label>
+                {onCalendar && (
+                  <label className="saieCheck">
+                    <input
+                      type="checkbox"
+                      checked={analysis}
+                      onChange={(e) => changeAnalysis(e.target.checked)}
+                    />
+                    تحلیل در روز آزمون، از ساعت ۱۴ به بعد
+                  </label>
+                )}
                 {!exam ? (
                   <small>برای درخواستت تاریخ منطبقی پیدا نشد.</small>
                 ) : exam.references.length > 0 ? (

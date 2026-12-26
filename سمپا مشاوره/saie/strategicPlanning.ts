@@ -1,3 +1,4 @@
+import {studyStart} from "./studyClock";
 import {serial,times,tasksFor,type Plan} from "../plan";
 import {scopeSlots,scopeDays,calendarScopeWeeks,validateScopedPlanBatch,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
 import {loadDay} from "../scheduling";
@@ -25,6 +26,8 @@ const Id=z.string().trim().min(1).max(240);
 const DayNumber=z.number().int().min(1).max(5_000_000);
 const sourceSchema=z.object({kind:z.enum(["verified","coach","reported","estimate"]),ref:Id,version:Id.optional()}).strict().refine(x=>x.kind!=="verified"||!!x.version,"Verified source requires a version");
 const topicSchema=z.object({
+ // Local lesson sequences refer only to other suggestions in this draft.
+ sequence:z.object({order:z.number().int().min(0).max(30),after:Id.optional(),gap:z.number().int().min(0).max(13),onDay:z.number().int().min(0).max(13).optional(),notBefore:z.number().int().min(0).max(1439).optional(),category:z.enum(["textbook","edu_test","timed_test","review_book","review_test","exam_time","exam_analysis"])}).strict().optional(),
  id:Id,topicId:Id.optional(),subject:z.string().trim().min(1).max(120),topic:z.string().trim().min(1).max(300),
  taskTopic:z.string().trim().min(1).max(300).optional(),grade:Grade.optional(),field:Field.optional(),source:sourceSchema,
  required:z.array(Id).max(30).optional(),recommended:z.array(Id).max(30).optional(),mastered:z.boolean().optional(),masteryRef:Id.optional(),
@@ -51,6 +54,10 @@ export type StrategicPlanningInput={
  profile:Omit<StrategicProfile,"grade"|"field">&{grade:StrategicProfile["grade"]|null;field:StrategicProfile["field"]|null};topics:StrategicTopic[];
  /** Day is plan-relative; intervals are actual clock minutes [start,end]. An
   * explicit [] means unavailable. Omitted days use the existing plan. */
+ /** The day of the selected exam is reserved for its post-exam task. */
+ examAnalysisDay?: number;
+ /** Adaptive drafts may search a free interval inside a slot. */
+ flexibleStart?:boolean;
  availability?:{day:number;windows:{start:number;end:number}[]}[];
  mastery?:{topicId:string;source:string;reviewed:true}[];
  /** A phase is optional and must be from a reviewed version, never inferred
@@ -155,7 +162,7 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    }
    const key=(t.topicId||topicSignature(t.subject,t.topic))+"|"+t.action;
    // Distinct reviewed repeats need an explicit different date or action.
-   const sig=key+"|"+(t.lastReviewDay??"")+"|"+(t.deadlineDay??"");
+   const sig=key+"|"+(t.lastReviewDay??"")+"|"+(t.deadlineDay??"")+"|"+(t.sequence?.after??"");
    if(signatures.has(sig)){reject(index,t,"duplicate","فعالیت هم‌معنی تکراری است؛ یک نسخه کافی است.");continue;}signatures.add(sig);
    if(t.topicId&&t.masteryRef&&t.source.kind!=="reported"&&t.source.kind!=="estimate"){if(t.mastered===true)knownMastery.add(t.topicId);if(t.mastered===false)deniedMastery.add(t.topicId);}
    for(const id of t.required||[])requiredBy.set(id,(requiredBy.get(id)||0)+1);
@@ -193,7 +200,18 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    const key=topicSignature(t.subject,t.topic);
    assignedTopics.set(key,[...(assignedTopics.get(key)||[]),serial(p.startDate)+t.day]);
  }
- for(const rank of priorities){
+ // Respect both priority scores and the order in which a topic is learnt,
+ // practised and retrieved. A failed stage cannot spawn a phantom review.
+ const placed=new Map<string,{day:number;part:number}>();
+ const ordered=[...priorities].sort((a,b)=>(topicByIndex.get(a.index)?.sequence?.order??0)-(topicByIndex.get(b.index)?.sequence?.order??0));
+ const tail=new Map<string,number>();
+ for(const rank of [...ordered].reverse()){
+   const t=topicByIndex.get(rank.index)!, seq=t.sequence;
+   if(!seq?.after)continue;
+   const gap=t.action==="review"?Math.max(seq.gap,policy.minimumReviewGapDays):seq.gap;
+   tail.set(seq.after,Math.max(tail.get(seq.after)??0,gap+(tail.get(t.id)??0)));
+ }
+ for(const rank of ordered){
    const t=topicByIndex.get(rank.index)!;
    if(attempts>=ATTEMPT_LIMIT){reject(rank.index,t,"limit","سقف جست‌وجوی ایمن تکمیل شد؛ فعالیت در مرحلهٔ بعد بازبینی شود.");continue;}
    if(items.length>=SCOPED_LIMIT||scope.kind==="part"&&items.length>=1){reject(rank.index,t,"limit","سقف فعالیت قابل پیشنهاد در محدوده تکمیل شده است.");continue;}
@@ -206,9 +224,16 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    if(due!==null&&due<baseDay){reject(rank.index,t,"deadline","مهلت ثبت‌شده گذشته است؛ زمان یا هدف باید بازبینی شود.");continue;}
    const key=topicSignature(t.subject,t.topic);
    const scheduled=assignedTopics.get(key)||[];
-   const slots=scopeSlots(draft,scope,input.fromDay);
+   const seq=t.sequence;
+   const previous=seq?.after?placed.get(seq.after):undefined;
+   if(seq?.after&&!previous){reject(rank.index,t,"spacing","فعالیت قبلی این مبحث هنوز در برنامه جا نگرفته است.");continue;}
+   const gap=seq?.after&&t.action==="review"?Math.max(seq.gap,policy.minimumReviewGapDays):seq?.gap??0;
+   const slots=scopeSlots(draft,scope,input.fromDay).filter(s=>
+     (seq?.onDay!==undefined?s.day===seq.onDay:s.day!==input.examAnalysisDay)&&
+     (!previous||s.day>=previous.day+gap&&(s.day>previous.day||s.part>previous.part)));
+   if(previous&&!slots.length){reject(rank.index,t,"spacing","برای تمرین بعدی این مبحث زمان آزاد با فاصلهٔ مناسب باقی نمانده است.");continue;}
    const beforeDeadline=slots.filter(s=>due===null||startDay+s.day<=due);
-   const afterReview=beforeDeadline.filter(s=>reviewEarliest===null||startDay+s.day>=reviewEarliest).filter(s=>!scheduled.some(day=>Math.abs(day-(startDay+s.day))<(t.action==="review"?policy.minimumReviewGapDays:1)));
+   const afterReview=beforeDeadline.filter(s=>reviewEarliest===null||startDay+s.day>=reviewEarliest).filter(s=>previous&&gap===0&&previous.day===s.day||!scheduled.some(day=>Math.abs(day-(startDay+s.day))<(t.action==="review"?policy.minimumReviewGapDays:1)));
    if(slots.length>0&&!beforeDeadline.length){reject(rank.index,t,"deadline","پارت آزاد پیش از مهلت ثبت‌شده وجود ندارد.");continue;}
    if(beforeDeadline.length>0&&!afterReview.length){reject(rank.index,t,"spacing","فاصلهٔ مرور/تکرار با فعالیت‌های موجود یا تاریخ ثبت‌شده سازگار نیست.");continue;}
    const allowed=afterReview.filter(s=>room(s.day,t.effort!.minutes));
@@ -217,7 +242,10 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    const dayLoads=new Map<number,{same:number;ratio:number}>();
    const currentTasks=tasksFor(draft),subject=normalize(t.subject);
    for(const day of new Set(allowed.map(x=>x.day)))dayLoads.set(day,{same:currentTasks.filter(x=>x.day===day&&normalize(x.subject)===subject).length,ratio:loadDay(draft,day)/(capFor(draft,day,input.dailyCapacityMinutes)||1)});
-   allowed.sort((a,b)=>Number(usedDays.has(a.day))-Number(usedDays.has(b.day))||dayLoads.get(a.day)!.same-dayLoads.get(b.day)!.same||dayLoads.get(a.day)!.ratio-dayLoads.get(b.day)!.ratio||a.day-b.day||a.part-b.part);
+   // Reserve enough calendar days for the later stages before filling gaps.
+   const last=Math.max(-1,...allowed.filter(x=>dayWindows.get(x.day)?.length!==0).map(x=>x.day));
+   const latest=last-(tail.get(t.id)??0);
+   allowed.sort((a,b)=>Math.max(0,a.day-latest)-Math.max(0,b.day-latest)||Number(usedDays.has(a.day))-Number(usedDays.has(b.day))||dayLoads.get(a.day)!.same-dayLoads.get(b.day)!.same||dayLoads.get(a.day)!.ratio-dayLoads.get(b.day)!.ratio||a.day-b.day||a.part-b.part);
    let selected=false;
    for(const slot of allowed){
      if(attempts>=ATTEMPT_LIMIT)break;attempts++;
@@ -226,10 +254,13 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
        // Each prefix is already valid. Validate one incremental item against
        // that prefix (the shared guard preserves all existing cell times,
        // including earlier proposals), then check its exact clock window.
-       const next=validateScopedPlanBatch(draft,scope,input.fromDay,[item],input.dailyCapacityMinutes,input.weeklyCapacityHours);
+       const fixed=input.flexibleStart?studyStart(draft,slot.day,slot.part,t.effort.minutes,dayWindows.get(slot.day),seq?.notBefore):undefined;
+       if(fixed===null)continue;
+       const next=validateScopedPlanBatch(draft,scope,input.fromDay,[item],input.dailyCapacityMinutes,input.weeklyCapacityHours,fixed?new Map([[item.key,fixed]]):undefined);
+       if(seq&&next.categories.some(c=>c.id===seq.category))next.cells[item.key].categoryId=seq.category;
        const windows=dayWindows.get(slot.day),time=times(next,slot.day)[slot.part];
        if(windows&&(!time||!windows.some(w=>time.start>=w.start&&time.end<=w.end)))continue;
-       draft=next;items.push(item);indices.push(rank.index);evidence.push(t);usedDays.add(slot.day);
+       placed.set(t.id,slot);draft=next;items.push(item);indices.push(rank.index);evidence.push(t);usedDays.add(slot.day);
        assignedTopics.set(key,[...scheduled,startDay+slot.day]);selected=true;break;
      }catch{/* try next feasible slot; never relax the validator */}
    }
@@ -287,10 +318,21 @@ export function validateStrategicBatch(input:StrategicPlanningInput,items:Sugges
    seen.add(edit.key);
    if(old.topic.action==="written"&&edit.tests!==0||["test","timed"].includes(old.topic.action)&&edit.tests===0)throw Error("تعداد تست با نوع فعالیت سازگار نیست.");
  }
- const next=validateScopedPlanBatch(input.plan,input.scope,input.fromDay,items,input.dailyCapacityMinutes,input.weeklyCapacityHours);
+ const selectedIds=new Set(items.map(x=>original.get(x.key)!.topic.id));
+ const fixedStarts=new Map<string,string>();
+ for(const edit of items){
+   const seq=original.get(edit.key)!.topic.sequence;
+   if(seq?.after&&!selectedIds.has(seq.after))throw Error("برای این تمرین، مرحلهٔ قبلی مبحث را هم انتخاب کن.");
+   const fixed=initial.plan.cells[edit.key]?.fixed;
+   if(fixed)fixedStarts.set(edit.key,fixed);
+ }
+ const next=validateScopedPlanBatch(input.plan,input.scope,input.fromDay,items,input.dailyCapacityMinutes,input.weeklyCapacityHours,fixedStarts);
  for(const x of items){
    if(x.op!=="add")throw Error("نوع پیشنهاد نامعتبر است.");
+   const seq=original.get(x.key)!.topic.sequence;
+   if(seq&&next.categories.some(c=>c.id===seq.category))next.cells[x.key].categoryId=seq.category;
    const [day,part]=x.key.split("_").map(Number),windows=input.availability?.find(a=>a.day===day)?.windows,time=times(next,day)[part];
+   if(seq?.notBefore&&time.start<seq.notBefore)throw Error("ساعت تحلیل باید پس از آزمون باشد.");
    if(windows&&(!time||!windows.some(w=>time.start>=w.start&&time.end<=w.end)))throw Error("فعالیت با پنجرهٔ مطالعهٔ ثبت‌شده سازگار نیست.");
  }
  for(const cap of initial.capacity){

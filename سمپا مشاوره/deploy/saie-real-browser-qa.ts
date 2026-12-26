@@ -56,7 +56,21 @@ try{
    await strategy.getByLabel("سقف روزانه راهبرد").fill("160");
    await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).waitFor();await shot("01-strategy");
    const before=await db("versions").countDocuments(scope),draftBefore=await db("drafts").findOne({_id:initialDraft.insertedId});
-   if(initial){await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).click();await drawer.locator(".assistantApply").waitFor();await shot("01-empty");await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();await strategy.locator(".studyExpert > summary").click();await strategy.locator(".saieManual > summary").click();await strategy.getByLabel("درس راهبردی").fill("ریاضی");await strategy.getByLabel("مبحث راهبردی").fill("موضوع انتخاب‌شدهٔ مشاور");await strategy.getByLabel("نوع فعالیت راهبردی").selectOption("written");await strategy.getByLabel("مدت فعالیت راهبردی").fill("25");await strategy.getByLabel("تست فعالیت راهبردی").fill("0");await strategy.getByRole("button",{name:"افزودن فعالیت به پیشنهاد"}).click();await strategy.getByRole("checkbox",{name:"فقط فعالیت‌های دستی"}).check();await shot("02-coach-input");}
+   if(initial){
+     await drawer.getByRole("button",{name:"یک روز",exact:true}).click();
+     const dayPicker=drawer.getByLabel("روز هدف",{exact:true});
+     assert.equal(await dayPicker.locator("option:disabled").count(),0);
+     for(const day of [0,6]){
+       await dayPicker.selectOption(String(day));
+       await strategy.locator(".saieGenerate").click();
+       await drawer.locator(".assistantApply").waitFor();
+       assert.equal(await drawer.locator(".studyTask h4").count(),1);
+       assert.match(await drawer.locator(".studyTask h4").innerText(),day===0?/شنبه/:/جمعه/);
+       assert.ok(await drawer.locator(".studyWhen bdi").count()>0);
+       await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();
+     }
+     await drawer.getByRole("button",{name:"یک هفته",exact:true}).click();
+     await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).click();await drawer.locator(".assistantApply").waitFor();await shot("01-empty");await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();await strategy.locator(".studyExpert > summary").click();await strategy.locator(".saieManual > summary").click();await strategy.getByLabel("درس راهبردی").fill("ریاضی");await strategy.getByLabel("مبحث راهبردی").fill("موضوع انتخاب‌شدهٔ مشاور");await strategy.getByLabel("نوع فعالیت راهبردی").selectOption("written");await strategy.getByLabel("مدت فعالیت راهبردی").fill("25");await strategy.getByLabel("تست فعالیت راهبردی").fill("0");await strategy.getByRole("button",{name:"افزودن فعالیت به پیشنهاد"}).click();await strategy.getByRole("checkbox",{name:"فقط فعالیت‌های دستی"}).check();await shot("02-coach-input");}
    await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).click();
    await drawer.getByRole("heading",{name:/بازبینی/}).waitFor();
    const apply=drawer.getByRole("button",{name:/افزودن .* فعالیت به پیش‌نویس/});await apply.waitFor();assert.ok(await apply.isVisible());assert.equal(await db("versions").countDocuments(scope),before);assert.deepEqual((await db("drafts").findOne({_id:initialDraft.insertedId}))?.plan,draftBefore?.plan);assert.equal(posts.filter(x=>x.mode==="publish").length,0);

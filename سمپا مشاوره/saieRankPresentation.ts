@@ -9,7 +9,7 @@ export function presentationCandidates(input:StrategicPlanningInput,result:Strat
   const index=result.indices[i],t=input.topics[index],q=result.priorities.find(v=>v.index===index);
   if(!t||!q||item.op!=="add")return null;
   const exam=t.exam?.verified?t.exam:undefined;
-  const independent=!(t.required?.length||t.recommended?.length||t.deadlineDay!==undefined||t.lastReviewDay!==undefined||t.mastered);
+  const independent=!(t.sequence?.after||t.sequence?.onDay!==undefined||input.topics.some(x=>x.sequence?.after===t.id)||t.required?.length||t.recommended?.length||t.deadlineDay!==undefined||t.lastReviewDay!==undefined||t.mastered);
   return {candidate:{id:"P"+(i+1),action:t.action,score:q.score,minutes:item.duration,tests:item.tests,...(exam?{examErrors:"errors" in exam?exam.errors:exam.wrong+exam.blank,examTotal:exam.total}:{})} as SaiePresentationCandidate,independent};
  });
  if(rows.some(x=>!x))return {candidates:[],eligible:false};

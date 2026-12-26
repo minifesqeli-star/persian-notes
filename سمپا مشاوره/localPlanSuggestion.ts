@@ -15,12 +15,12 @@ function unchangedExistingTimes(before: Plan, after: Plan) {
   return true;
 }
 /** A local proposal is never applied or published automatically. */
-export function validateLocalPlanSuggestion(p: Plan, suggestion: Suggestion, capacity: number, weeklyHours?: number) {
+export function validateLocalPlanSuggestion(p: Plan, suggestion: Suggestion, capacity: number, weeklyHours?: number, fixedStarts?:ReadonlyMap<string,string>) {
   if (suggestion.op !== "add") throw Error("نوع پیشنهاد محلی هنوز پشتیبانی نمی‌شود.");
   const [day] = suggestion.key.split("_").map(Number);
   const max = capacityOn(p, day, capacity);
   if (!validCapacity(max)) throw Error("ظرفیت روز مطالعه مشخص نشده است.");
-  const next = propose(p, proposals.parse([suggestion]), capacity);
+  const next = propose(p, proposals.parse([suggestion]), capacity, fixedStarts);
   if (loadDay(next, day) > max || !unchangedExistingTimes(p, next))
     throw Error("ظرفیت یا زمان پارت‌های موجود اجازه این پیشنهاد را نمی‌دهد.");
   if(weeklyHours!==undefined)enforcePlanningCapacity(p,next,planningCapacity({dailyMinutes:capacity,weekly:weeklyHours}));

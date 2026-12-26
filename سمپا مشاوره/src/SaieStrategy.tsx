@@ -1,3 +1,4 @@
+import { requestWindow } from "../saie/studyClock";
 import { StudySources } from "./StudySources";
 import { scopeDays } from "../plannerScope";
 import {
@@ -167,12 +168,15 @@ export function SaieStrategy({
     [bookPicks, setBooks] = useState<ResourcePick[]>([]),
     [onlyPicks, restrict] = useState(false),
     [recovery, recover] = useState(false);
+  const [startTime, setStartTime] = useState(""),
+    [endTime, setEndTime] = useState("");
+  const [examAnalysis, setAnalysis] = useState(true);
   const scopeStart =
     scopeDays(p, scope).find((d) => d >= fromDay && !p.blocked.includes(d)) ??
     scope.day;
   const targetDay = serial(p.startDate) + Math.max(scopeStart, fromDay);
   const exams = useMemo(
-    () => availableExams(grade, field, provider, targetDay),
+    () => availableExams(grade, field, provider, targetDay - 1),
     [grade, field, provider, targetDay],
   );
   const requested = provider ? requestedExam(exams, brief) : undefined;
@@ -181,6 +185,10 @@ export function SaieStrategy({
   const exam =
     chosenExam ??
     (requested === undefined ? exams[0] : (requested ?? undefined));
+  const onCalendar =
+    !!exam &&
+    scopeDays(p, scope).includes(exam.day - serial(p.startDate)) &&
+    !p.blocked.includes(exam.day - serial(p.startDate));
   const confirmKey = exam && [grade, field, exam.id].join("/");
   const confirmed = !!confirmKey && approval === confirmKey;
   const picks = [...bookPicks, ...(confirmed && exam ? exam.references : [])];
@@ -205,6 +213,9 @@ export function SaieStrategy({
       field,
       scope,
       customLimit,
+      startTime,
+      endTime,
+      examAnalysis,
       goal,
       brief,
       exam?.id,
@@ -440,7 +451,16 @@ export function SaieStrategy({
           })),
         adaptation,
       };
+      if (!!startTime !== !!endTime)
+        throw Error(
+          "برای محدود کردن ساعت مطالعه، شروع و پایان را با هم مشخص کن.",
+        );
       const { input, result } = adaptivePlan(base, {
+        examAnalysis: onCalendar && examAnalysis,
+        window:
+          startTime && endTime
+            ? requestWindow("از " + startTime + " تا " + endTime)
+            : undefined,
         text: brief,
         target: exam,
         picks: manualOnly && manual.length ? [] : picks,
@@ -511,7 +531,7 @@ export function SaieStrategy({
               if (requestedExam(exams, value) !== requested) setExamId("");
               setBrief(value);
             }}
-            placeholder="مثلاً مرور زیست و شیمی تا سه‌شنبه، روزی ۶۰ دقیقه"
+            placeholder="مثلاً کتاب درسی، ۱۲ تست از مبحث مشتق و مرور، از ساعت ۱۶ تا ۱۹"
           />
         </label>
         <div className="studyMainFields">
@@ -549,7 +569,7 @@ export function SaieStrategy({
           <details className="studyFold studyProfile">
             <summary>
               <UserIcon />
-              <span>مشخصات</span>
+              <span>مشخصات و ساعت</span>
               <strong>
                 {grade ? gradeLabels[grade] : "پایه؟"}{" "}
                 {field ? fieldLabels[field] : "رشته؟"} ·{" "}
@@ -618,6 +638,36 @@ export function SaieStrategy({
                   </select>
                 </label>
               </div>
+              <div className="studyMainFields studyTimeFields">
+                <label>
+                  شروع مطالعه
+                  <input
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                  />
+                </label>
+                <label>
+                  پایان مطالعه
+                  <input
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                  />
+                </label>
+              </div>
+              {(startTime || endTime) && (
+                <button
+                  type="button"
+                  className="studyClear"
+                  onClick={() => {
+                    setStartTime("");
+                    setEndTime("");
+                  }}
+                >
+                  بازگشت به ساعت‌های تقویم
+                </button>
+              )}
               {!selectedMatches && grade && field && (
                 <small className="assistantHistoryNote">
                   پایه یا رشته فقط برای این پیشنهاد انتخاب شده؛ پرونده تغییر
@@ -651,6 +701,9 @@ export function SaieStrategy({
             exams={exams}
             exam={exam}
             missingDate={missingDate}
+            onCalendar={onCalendar}
+            analysis={examAnalysis}
+            changeAnalysis={setAnalysis}
             select={(id) => {
               setExamId(id);
               approve("");
@@ -674,7 +727,20 @@ export function SaieStrategy({
                   : "")}
             {recovery ? " · تمرین سبک" : ""}
             {manual.length ? " · " + fa(manual.length) + " فعالیت دستی" : ""}
-            {exam ? " · تا پیش از " + exam.label : ""}
+            {startTime && endTime && (
+              <>
+                {" "}
+                ·{" "}
+                <bdi>
+                  {startTime} – {endTime}
+                </bdi>
+              </>
+            )}
+            {exam
+              ? " · آزمون " +
+                exam.label +
+                (onCalendar && examAnalysis && !manualOnly ? " و تحلیل" : "")
+              : ""}
           </small>
           {missingDate && (
             <small role="status">

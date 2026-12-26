@@ -1,3 +1,15 @@
+import {
+  topicQuotas,
+  studyIntent,
+  studySequence,
+  explicitlyNamed,
+} from "./studySequence";
+import {
+  clockText,
+  intersectWindows,
+  requestWindow,
+  type StudyWindow,
+} from "./studyClock";
 import { library, normalize } from "./library";
 import type { LocalExam, ResourcePick } from "./studyPack";
 import { scopeDays, scopeSlots, calendarScopeWeeks } from "../plannerScope";
@@ -25,6 +37,8 @@ type Options = {
   restricted?: boolean;
   recovery?: boolean;
   manualOnly?: boolean;
+  examAnalysis?: boolean;
+  window?: StudyWindow;
 };
 export function draftSlots(plan: StrategicPlanningInput["plan"], cap: number) {
   if (plan.parts.length) return plan;
@@ -79,6 +93,8 @@ export function adaptivePlan(
     restricted = false,
     recovery = false,
     manualOnly = false,
+    examAnalysis = false,
+    window,
   }: Options,
 ) {
   const { scope, fromDay, profile, dailyCapacityMinutes: cap } = base;
@@ -122,16 +138,41 @@ export function adaptivePlan(
           : " محدوده‌ای انتخاب نشده و موضوعات، پیشنهاد تمرینی‌اند."),
     );
   if (until) warnings.push("مهلت تعیین‌شده توسط مشاور تا پایان " + until);
+  const analysisDay = target
+    ? target.day - serial(base.plan.startDate)
+    : undefined;
+  const withAnalysis =
+    examAnalysis &&
+    !manualOnly &&
+    analysisDay !== undefined &&
+    calendar.includes(analysisDay) &&
+    analysisDay >= fromDay &&
+    !base.plan.blocked.includes(analysisDay) &&
+    (untilIndex === undefined || analysisDay <= untilIndex);
+  const studyWindow = window ?? requestWindow(text);
+  const rawWindows = intersectWindows(calendar, base.availability, studyWindow);
   const availability =
     end === undefined
-      ? base.availability
+      ? rawWindows
       : [
-          ...(base.availability || []).filter((a) => a.day <= end),
+          ...(rawWindows || []).filter(
+            (a) => a.day <= end || (withAnalysis && a.day === analysisDay),
+          ),
           ...calendar
-            .filter((d) => d > end)
+            .filter((d) => d > end && !(withAnalysis && d === analysisDay))
             .map((day) => ({ day, windows: [] })),
         ];
   const plan = draftSlots(base.plan, cap);
+  // Only a new, empty template may adopt an earlier requested start.
+  if (
+    plan !== base.plan &&
+    studyWindow &&
+    studyWindow.start <
+      Number(plan.morningStart.slice(0, 2)) * 60 +
+        Number(plan.morningStart.slice(3))
+  ) {
+    plan.morningStart = clockText(studyWindow.start);
+  }
   if (plan !== base.plan)
     warnings.push(
       "برای هفتهٔ بدون پارت، پارت‌های پیشنهادی فقط در پیش‌نویس ایجاد می‌شوند.",
@@ -146,6 +187,7 @@ export function adaptivePlan(
   const named = (s: string) => matches(s, text);
   const avoid = (s: string) =>
     text
+      .replace(/بدون\s*تست/g, "")
       .split(/بدون|به جز|به‌جز/)
       .slice(1)
       .some((x) => matches(s, x.split(/[،.؛]/)[0]));
@@ -168,31 +210,8 @@ export function adaptivePlan(
       const gap = examDay - serial(plan.startDate) - d;
       return gap >= 0 && gap <= 6;
     });
-  const review =
-    /مرور|جمع‌بندی|جمع بندی/.test(text) || (near && !/تست|آموزش/.test(text));
-  const written =
-    /تشریحی|نهایی|بدون تست/.test(text) || profile.goal === "finals";
-  const test =
-    !written && (/تست|کنکور/.test(text) || profile.goal === "konkur");
-  const action = written
-    ? "written"
-    : review
-      ? "review"
-      : test
-        ? profile.level === "strong"
-          ? "timed"
-          : "test"
-        : profile.level === "weak" || /آموزش/.test(text)
-          ? "learn"
-          : "diagnostic";
-  const label = {
-    written: "حل تشریحی و تصحیح",
-    review: "مرور و تحلیل خطا",
-    test: "تست و تحلیل پاسخ",
-    timed: "تست زمان‌دار و تحلیل",
-    learn: "مطالعه و حل مثال",
-    diagnostic: "خودسنجی و ثبت اشکال",
-  }[action];
+  const intent = studyIntent(text, profile.goal);
+  const written = intent.goal === "finals" || intent.onlyWritten;
   const free = scopeSlots(plan, scope, fromDay).filter((s) =>
     days.includes(s.day),
   );
@@ -223,12 +242,13 @@ export function adaptivePlan(
         )
       : Infinity;
   // A nearly full day must not reduce every other session to a few minutes.
-  const typical = slow ? 20 : profile.level === "strong" ? 40 : 30;
+  const typical = slow ? 20 : cap >= 180 ? 45 : cap >= 120 ? 40 : 30;
+  const windowSize = studyWindow ? studyWindow.end - studyWindow.start : 1440;
   const minutes = Math.max(
     1,
-    Math.min(typical, Math.max(0, ...room), remaining),
+    Math.min(typical, Math.max(0, ...room), remaining, windowSize),
   );
-  if (!days.length)
+  if (!days.length && !withAnalysis)
     warnings.unshift(
       "در این بازه روز آزاد پیش از مهلت وجود ندارد. تاریخ یا محدوده را تغییر بده.",
     );
@@ -236,7 +256,7 @@ export function adaptivePlan(
     warnings.unshift(
       "سقف مطالعهٔ این هفته تکمیل شده است. هفتهٔ دیگری انتخاب کن.",
     );
-  else if (!free.length || !room.some(Boolean))
+  else if (!withAnalysis && (!free.length || !room.some(Boolean)))
     warnings.unshift(
       "ظرفیت روزها یا پارت‌های این بازه پر است. روز دیگری انتخاب کن.",
     );
@@ -257,7 +277,8 @@ export function adaptivePlan(
     .filter(
       (t) =>
         include(t.subject) &&
-        (!/بدون تست/.test(text) ||
+        (manualOnly ||
+          (!intent.noTest && !written) ||
           (!t.effort?.tests && !["test", "timed"].includes(t.action))),
     )
     .map((t) =>
@@ -302,29 +323,22 @@ export function adaptivePlan(
       (!pick && (!include(subject) || scheduled(subject, unit))) ||
       base.topics.some(
         (t) =>
+          !(
+            t.source.kind === "reported" &&
+            t.action === "review" &&
+            !t.required?.length &&
+            (pick || intent.count || intent.onlyBook || intent.onlyWritten)
+          ) &&
           normalize(t.subject) === normalize(subject) &&
           normalize(t.topic) === normalize(unit),
       )
     )
       return;
     const list = pick ? selected : estimated;
-    const studyAction =
-      action === "diagnostic" && profile.level === "average" && !isWeak(subject)
-        ? list.length % 2 === 0
-          ? "learn"
-          : "written"
-        : action;
-    const title =
-      studyAction === "learn"
-        ? "مطالعه و حل مثال"
-        : studyAction === "written"
-          ? "حل تشریحی و تصحیح"
-          : label;
     list.push({
       id: (pick ? "pick-" : "estimate-") + list.length,
       subject,
       topic: unit,
-      taskTopic: title + " · " + unit,
       ...(pick
         ? {
             importance: 1,
@@ -334,7 +348,7 @@ export function adaptivePlan(
               : {}),
           }
         : {}),
-      action: studyAction,
+      action: "learn",
       source: {
         kind: "estimate",
         ref: pick
@@ -348,7 +362,6 @@ export function adaptivePlan(
                   ? "نزدیکی آزمون"
                   : "تمرین آغازین"),
       },
-      effort: effort(studyAction === "test" || studyAction === "timed"),
     });
   };
   for (const pick of picks) {
@@ -421,24 +434,161 @@ export function adaptivePlan(
   const count = Math.min(
     scope.kind === "part" ? 1 : 30,
     free.length,
-    room.reduce((n, r) => n + Math.floor(r / minutes), 0),
+    room.reduce((n, r) => n + Math.ceil(r / minutes), 0),
+    Math.ceil(remaining / minutes),
   );
-  const input = {
+  // Historical reviews compete with new work. Never let a backlog of
+  // completed tasks crowd out a targeted request or an entire open week.
+  const namedUnits = explicitlyNamed(estimated, text);
+  const specific =
+    selected.length > 0 ||
+    namedUnits.length > 0 ||
+    !!intent.count ||
+    intent.onlyBook ||
+    intent.onlyTest ||
+    intent.onlyWritten;
+  const maxReviews =
+    manualOnly || intent.onlyReview || (!estimated.length && !selected.length)
+      ? Infinity
+      : specific
+        ? 0
+        : Math.floor(count / 3);
+  const reviews = personal.filter(
+    (t) => t.source.kind === "reported" && t.action === "review",
+  );
+  const keepReviews = new Set(reviews.slice(0, maxReviews));
+  const history = personal.filter(
+    (t) =>
+      t.source.kind !== "reported" ||
+      t.action !== "review" ||
+      keepReviews.has(t),
+  );
+  if (keepReviews.size < reviews.length)
+    warnings.push(
+      "بخشی از مرورهای قبلی برای حفظ زمان یادگیری و تمرین جدید به نوبت بعد موکول شد.",
+    );
+  const input: StrategicPlanningInput = {
     ...base,
     plan,
     availability,
-    topics: [...selected, ...personal],
+    topics: history,
+    flexibleStart: true,
   };
+  if (withAnalysis && target) {
+    input.examAnalysisDay = analysisDay;
+    input.topics = [
+      ...history,
+      {
+        id: "post-exam-" + target.id,
+        subject: "تحلیل آزمون",
+        topic: target.label,
+        taskTopic:
+          "تفکیک غلط‌ها و نزده‌ها، حل مجدد و ثبت علت · " + target.label,
+        source: { kind: "estimate", ref: "آزمون هدف " + target.label },
+        action: "diagnostic",
+        sequence: {
+          order: 0,
+          gap: 0,
+          onDay: analysisDay,
+          notBefore: 14 * 60,
+          category: "exam_analysis",
+        },
+        effort: {
+          source: "estimate",
+          minutes: Math.min(
+            cap,
+            slow ? 20 : 45,
+            plan.days?.[analysisDay]?.capacity ?? cap,
+          ),
+          tests: 0,
+        },
+      },
+    ];
+  }
   const first = buildStrategicPlan(input);
-  const extra = manualOnly ? 0 : Math.max(0, count - first.items.length);
-  if (extra) {
-    input.topics.push(...estimated.slice(0, extra));
+  const available = Math.max(
+    0,
+    count -
+      first.items.filter(
+        (x) => Number(x.key.split("_")[0]) !== input.examAnalysisDay,
+      ).length,
+  );
+  const single =
+    intent.onlyReview ||
+    intent.onlyTest ||
+    intent.onlyWritten ||
+    days.length === 1;
+  const width = single
+    ? available
+    : Math.max(1, Math.ceil(available / (days.length >= 4 ? 3 : 2)));
+  // A chosen book, or a specific topic in the brief, takes precedence over
+  // broad suggestions. Use other subjects only when space remains.
+  const seeds = selected.length
+    ? selected
+    : namedUnits.length
+      ? namedUnits
+      : estimated.slice(0, width);
+  const sequenceConfig = {
+    intent,
+    minutes,
+    maxMinutes: Math.max(
+      1,
+      Math.min(
+        windowSize,
+        remaining,
+        Math.max(0, ...room),
+        cap >= 2 * minutes && cap % minutes === 0 && scope.kind !== "part"
+          ? minutes
+          : 60,
+      ),
+    ),
+    days: days.length,
+    slots: available,
+    level: profile.level,
+    weak: isWeak,
+    near,
+    slow: !!slow,
+    competitive: !!profile.competitiveTarget,
+  };
+  const quotas = topicQuotas(seeds, text, intent);
+  const courses = studySequence(seeds, { ...sequenceConfig, quotas });
+  const allowOther = !restricted && !namedUnits.length && !intent.count;
+  if (!manualOnly && (available || selected.length)) {
+    const take = Math.max(available, selected.length);
+    input.topics.push(...courses.slice(0, take));
+    if (allowOther && courses.length < available) {
+      const other = estimated.filter((x) => !seeds.includes(x));
+      input.topics.push(
+        ...studySequence(
+          other.slice(0, available - courses.length),
+          sequenceConfig,
+        ).slice(0, available - courses.length),
+      );
+    }
   }
   let result = buildStrategicPlan(input);
+  if (intent.count && !manualOnly) {
+    const planned = result.evidence.reduce(
+      (n, t) => n + (t.sequence ? (t.effort?.tests ?? 0) : 0),
+      0,
+    );
+    const requested = quotas.size
+      ? [...quotas.values()].reduce((a, b) => a + b, 0)
+      : intent.count * (intent.perUnit ? seeds.length : 1);
+    if (requested > planned)
+      warnings.unshift(
+        "از " +
+          requested.toLocaleString("fa-IR") +
+          " تست درخواستی، " +
+          planned.toLocaleString("fa-IR") +
+          " تست در ظرفیت برنامه جا شد.",
+      );
+  }
   // Respect exact coach volumes. Retry only estimates when reserved or fragmented
   // capacity cannot accommodate a normal block; validate the same final input.
   if (
     !result.items.length &&
+    !intent.count &&
     free.length &&
     remaining > 0 &&
     room.some(Boolean) &&
@@ -484,14 +634,14 @@ export function adaptivePlan(
     warnings.push(
       "زمان و حجم تمرین تخمینی است. مباحث پیشنهادی را با درس جاری تطبیق بده.",
     );
-  if (near && review && !written)
-    warnings.push("آزمون نزدیک است؛ مرور در پیشنهادهای تکمیلی اولویت دارد.");
+  if (near)
+    warnings.push(
+      "در تمرین‌های نزدیک آزمون، زمان حل و بررسی پاسخ‌ها در نظر گرفته شده است.",
+    );
   if (recovery) warnings.push("با انتخاب مشاور تمرین‌ها حداکثر ۲۰ دقیقه‌اند.");
   else if (slow)
     warnings.push(
-      recovery
-        ? "به درخواست مشاور، زمان تمرین‌های پیشنهادی حداکثر ۲۰ دقیقه است."
-        : "به دلیل افت تکمیل و زمان مطالعه، تمرین‌های پیشنهادی کوتاه‌تر شدند.",
+      "به دلیل افت تکمیل و زمان مطالعه، تمرین‌های پیشنهادی کوتاه‌تر شدند.",
     );
   if (!result.items.length)
     warnings.push(

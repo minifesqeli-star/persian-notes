@@ -3,7 +3,7 @@ import { useState } from "react";
 import "../src/style.css";
 import "../src/plannerDrawer.css";
 import { Assistant } from "../src/Assistant";
-import { newWeek, when, tasksFor, type Plan } from "../plan";
+import { newWeek, when, times, tasksFor, type Plan } from "../plan";
 import { fa } from "../src/ui";
 import type { Student, RecordData } from "../src/types";
 import "./saie-draft.css";
@@ -59,7 +59,15 @@ function Preview() {
                   <h3>{when(p.startDate, d).caption}</h3>
                   {day.map((t) => (
                     <p key={t.key}>
+                      <bdi dir="ltr">
+                        {times(p, d)[t.part]?.range.replace(
+                          /\d/g,
+                          (d) => "۰۱۲۳۴۵۶۷۸۹"[+d],
+                        )}
+                      </bdi>
+                      {" · "}
                       <b>{t.subject}</b> · {t.topic} · {fa(t.duration)} دقیقه
+                      {t.tests > 0 ? " · " + fa(t.tests) + " تست" : ""}
                     </p>
                   ))}
                 </article>

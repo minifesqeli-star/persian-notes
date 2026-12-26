@@ -86,3 +86,9 @@
 dialog.planDrawer .drawerContent:has(.planAssistant .assistantReviewFooter){padding-bottom:0}
 .planDrawer .studyRow,.planDrawer .studyEditor{min-width:0}
 .planDrawer .planAssistant .assistantReviewFooter .assistantReviewActions button:focus-visible{outline:2px solid var(--accent)}
+.planDrawer .studyTask h4{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.planDrawer .studyTask h4 small{color:inherit;font-weight:500;font-size:.73rem}
+.planDrawer .studyChoice .studyWhen{display:flex;gap:9px;align-items:center;font-size:.73rem;line-height:1.55;color:var(--muted);margin-block-start:3px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.planDrawer .studyWhen strong{color:var(--accent)}
+.planDrawer .planAssistant .studyTimeFields input{min-width:0;width:100%;direction:ltr}
+.planDrawer .planAssistant .studyClear{background:transparent;color:var(--accent);box-shadow:none;padding-block:4px}

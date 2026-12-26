@@ -91,13 +91,13 @@ export function placeScopedTasks(p:Plan,scope:PlannerScope,fromDay:number,tasks:
  }
  return {items,indices,unplaced,remaining:Math.max(0,tasks.length-items.length-unplaced.length),plan:draft};
 }
-export function validateScopedPlanBatch(p:Plan,scope:PlannerScope,fromDay:number,items:Suggestion[],capacity:number,weeklyHours:number){
+export function validateScopedPlanBatch(p:Plan,scope:PlannerScope,fromDay:number,items:Suggestion[],capacity:number,weeklyHours:number,fixedStarts?:ReadonlyMap<string,string>){
  if(!items.length||items.length>SCOPED_LIMIT||scope.kind==="part"&&items.length!==1)throw Error("تعداد فعالیت با محدوده انتخابی سازگار نیست.");
  let draft=p;
  for(const item of items){
    if(item.op!=="add"||!scopeSlots(draft,scope,fromDay).some(x=>x.key===item.key))throw Error("یکی از پارت‌ها در محدوده انتخابی آزاد نیست.");
    if(!withinCalendarCap(draft,Number(item.key.split("_")[0]),item.duration,weeklyHours))throw Error("ظرفیت هفتهٔ تقویمی کافی نیست.");
-   draft=validateLocalPlanSuggestion(draft,item,capacity,weeklyHours);
+   draft=validateLocalPlanSuggestion(draft,item,capacity,weeklyHours,fixedStarts);
  }
  return draft;
 }
