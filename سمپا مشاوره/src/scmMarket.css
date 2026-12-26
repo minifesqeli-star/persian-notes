@@ -519,3 +519,6 @@
   .finHub:is([data-view="coach"],[data-view="admin"]) .scmPlot { gap: 5px; }
   .finHub:is([data-view="coach"],[data-view="admin"]) .scmYAxis { max-width: 54px; font-size: .66rem; }
 }
+
+/* UX-309 — approved UI refinement. */
+.finHub:is([data-view='coach'],[data-view='admin']) .scmYAxis{font-size:12px;line-height:1.45;max-width:80px}@container finance (max-width:360px){.finHub:is([data-view='coach'],[data-view='admin']) .scmYAxis{max-width:62px;font-size:12px}}
