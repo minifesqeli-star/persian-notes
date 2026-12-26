@@ -1,0 +1,2144 @@
+{
+  "schemaVersion": 1,
+  "version": "saie-konkur-source-list-1406-candidate-v1",
+  "academicYear": "1405-1406",
+  "retrievedAt": "2026-12-26",
+  "releaseStatus": "draft",
+  "cataloguePurpose": "konkur-1406-source-editions-not-complete-current-school-catalogue",
+  "evidenceBoundaryFa": "نسخه چاپ مشخص‌شده برای منابع آزمون ۱۴۰۶ و پایه تدریس است؛ نسخه چاپ ۱۴۰۵ برای پایه دهم و یازدهم احراز نشده و حتی پایه دوازدهم فهرست کامل کتاب‌های مدرسه نیست. فقط داده کتاب‌شناختی عین جدول، بدون متن یا تصویر کتاب. وضعیت partial یعنی نیازمند بازبینی و تطبیق ناشر؛ هیچ رکوردی فعال نیست.",
+  "sources": [
+    {
+      "id": "sanjesh-1406-irib-pdf",
+      "url": "https://www.irib-news.ir/media/9336e2b8ZDo1NjczOTI2NC5wZGZ8Zjo1NjczOTI2NC5wZGZ8ZnVpOjU2NzM4MTEyfGw6ZmF8djox.pdf",
+      "publisher": "نسخه سند منابع آزمون ۱۴۰۶ در دامنه خبرگزاری صداوسیما؛ منتسب به سازمان سنجش",
+      "kind": "secondary",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فایل PDF شش‌صفحه‌ای در دسترس بود؛ صفحات ۱ و ۲ باز و با تصویر جدول مرور شدند. اتصال به PDF سازمان سنجش برقرار نشد؛ تطابق بایت‌به‌بایت با اصل بررسی نشده.",
+      "evidenceKind": "official-document-mirror",
+      "documentTitle": "فهرست دروس و کتاب‌های منبع سؤالات آزمون سراسری سال ۱۴۰۶ براساس نظام جدید ۳–۳–۶",
+      "observedPages": [
+        1,
+        2
+      ],
+      "documentTotalPages": 6
+    },
+    {
+      "id": "sanjesh-1406-original-pdf",
+      "url": "https://www.sanjesh.org/_sanjesh/documents/%D9%81%D9%87%D8%B1%D8%B3%D8%AA%20%D8%AF%D8%B1%D9%88%D8%B3%20%D8%A7%D8%B2%D9%85%D9%88%D9%86%20%D8%B3%D8%B1%D8%A7%D8%B3%D8%B1%DB%8C%20%D8%B3%D8%A7%D9%84%2014061406.pdf",
+      "publisher": "سازمان سنجش آموزش کشور",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "لینک مستقیم اعلام‌شده در خبر، در ابزار باز نشد. محتوای فایل اصل دانلود نشده؛ مرجع قابل بازبینی مالک."
+    },
+    {
+      "id": "sanjesh-1406-announcement-link",
+      "url": "https://iusnews.ir/fa/news-details/565538/%D8%AF%D8%B1%D9%88%D8%B3-%D9%88-%DA%A9%D8%AA%D8%A7%D8%A8%E2%80%8C%D9%87%D8%A7%DB%8C-%D9%85%D9%86%D8%A8%D8%B9-%D8%B3%D8%A4%D8%A7%D9%84%D8%A7%D8%AA-%D8%A2%D8%B2%D9%85%D9%88%D9%86-%D8%B3%D8%B1%D8%A7%D8%B3%D8%B1%DB%8C-%D8%B3%D8%A7%D9%84-%DB%B1%DB%B4%DB%B0%DB%B6-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF/",
+      "publisher": "خبرنامه دانشجویان ایران (نقل از مهر)",
+      "kind": "secondary",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "تاریخ ۱۴۰۵/۰۷/۲۰ و پیوند مستقیم PDF سازمان سنجش دیده شد؛ منبع ردیف داده نیست."
+    },
+    {
+      "id": "irib-1406-mirror-link",
+      "url": "https://sobhesahelnews.ir/news/166110/%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D9%81%D9%87%D8%B1%D8%B3%D8%AA-%D8%AF%D8%B1%D9%88%D8%B3-%DA%A9%D8%AA%D8%A7%D8%A8-%D9%85%D9%86%D8%A8%D8%B9-%D8%B3%D9%88%D8%A7%D9%84%D8%A7%D8%AA-%D8%A2%D8%B2%D9%85%D9%88%D9%86-%D8%B3%D8%B1%D8%A7%D8%B3%D8%B1%DB%8C-%D8%B3%D8%A7%D9%84-1406",
+      "publisher": "صبح ساحل",
+      "kind": "secondary",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "پیوند دریافت PDF به دامنه irib-news.ir دیده شد؛ صرفاً مسیر کشف و نه منبع ردیف."
+    },
+    {
+      "id": "chap-1405-1406",
+      "url": "https://chap.sch.ir/",
+      "publisher": "سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "بازکردن عمومی با ابزار وب و درخواست معمول HTTPS به نتیجه نرسید؛ فهرست ناشر یا فهرست مطالب چاپ ۱۴۰۵ مشاهده نشد."
+    },
+    {
+      "id": "oerp-1405-1406",
+      "url": "https://oerp.ir/",
+      "publisher": "سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "درخواست عمومی بی‌پاسخ ماند؛ داده جدید کتاب استخراج نشد."
+    },
+    {
+      "id": "textbook-sales-1405-1406",
+      "url": "https://irtextbook.ir/",
+      "publisher": "سامانه فروش و توزیع مواد آموزشی",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "درخواست عمومی بی‌پاسخ ماند؛ ورود، حساب خصوصی یا سفارش انجام نشد."
+    }
+  ],
+  "profiles": [
+    {
+      "id": "10-experimental",
+      "grade": 10,
+      "field": "experimental",
+      "bookIds": [
+        "konkur-1406-book-110210",
+        "konkur-1406-book-110211",
+        "konkur-1406-book-110214",
+        "konkur-1406-book-110216"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "10-math",
+      "grade": 10,
+      "field": "math",
+      "bookIds": [
+        "konkur-1406-book-110209",
+        "konkur-1406-book-110210",
+        "konkur-1406-book-110211",
+        "konkur-1406-book-110213"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "10-humanities",
+      "grade": 10,
+      "field": "humanities",
+      "bookIds": [
+        "konkur-1406-book-110203",
+        "konkur-1406-book-110207",
+        "konkur-1406-book-110212",
+        "konkur-1406-book-110218",
+        "konkur-1406-book-110219",
+        "konkur-1406-book-110220",
+        "konkur-1406-book-110221",
+        "konkur-1406-book-110223"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "11-experimental",
+      "grade": 11,
+      "field": "experimental",
+      "bookIds": [
+        "konkur-1406-book-111210",
+        "konkur-1406-book-111211",
+        "konkur-1406-book-111216",
+        "konkur-1406-book-111237",
+        "konkur-1406-book-111244"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "11-math",
+      "grade": 11,
+      "field": "math",
+      "bookIds": [
+        "konkur-1406-book-111209",
+        "konkur-1406-book-111210",
+        "konkur-1406-book-111213",
+        "konkur-1406-book-111214",
+        "konkur-1406-book-111215"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "11-humanities",
+      "grade": 11,
+      "field": "humanities",
+      "bookIds": [
+        "konkur-1406-book-111203",
+        "konkur-1406-book-111207",
+        "konkur-1406-book-111212",
+        "konkur-1406-book-111218",
+        "konkur-1406-book-111219",
+        "konkur-1406-book-111222",
+        "konkur-1406-book-111224",
+        "konkur-1406-book-111226"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "12-experimental",
+      "grade": 12,
+      "field": "experimental",
+      "bookIds": [
+        "konkur-1406-book-112210",
+        "konkur-1406-book-112211",
+        "konkur-1406-book-112216",
+        "konkur-1406-book-112244"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "12-math",
+      "grade": 12,
+      "field": "math",
+      "bookIds": [
+        "konkur-1406-book-112209",
+        "konkur-1406-book-112210",
+        "konkur-1406-book-112213",
+        "konkur-1406-book-112214",
+        "konkur-1406-book-112215"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "12-humanities",
+      "grade": 12,
+      "field": "humanities",
+      "bookIds": [
+        "konkur-1406-book-112203",
+        "konkur-1406-book-112207",
+        "konkur-1406-book-112212",
+        "konkur-1406-book-112218",
+        "konkur-1406-book-112219",
+        "konkur-1406-book-112222",
+        "konkur-1406-book-112226"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "پایه تدریس و چاپ مبنای آزمون ۱۴۰۶؛ نه فهرست کامل کتاب‌های مدرسه در سال ۱۴۰۵–۱۴۰۶."
+    },
+    {
+      "id": "graduate-experimental",
+      "grade": "graduate",
+      "field": "experimental",
+      "bookIds": [
+        "konkur-1406-book-110210",
+        "konkur-1406-book-110211",
+        "konkur-1406-book-110214",
+        "konkur-1406-book-110216",
+        "konkur-1406-book-111210",
+        "konkur-1406-book-111211",
+        "konkur-1406-book-111216",
+        "konkur-1406-book-111237",
+        "konkur-1406-book-111244",
+        "konkur-1406-book-112210",
+        "konkur-1406-book-112211",
+        "konkur-1406-book-112216",
+        "konkur-1406-book-112244"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "فهرست منابع آزمون ۱۴۰۶ در سه پایه؛ وضعیت فارغ‌التحصیل یا شمول شخصی جداگانه بررسی شود."
+    },
+    {
+      "id": "graduate-math",
+      "grade": "graduate",
+      "field": "math",
+      "bookIds": [
+        "konkur-1406-book-110209",
+        "konkur-1406-book-110210",
+        "konkur-1406-book-110211",
+        "konkur-1406-book-110213",
+        "konkur-1406-book-111209",
+        "konkur-1406-book-111210",
+        "konkur-1406-book-111213",
+        "konkur-1406-book-111214",
+        "konkur-1406-book-111215",
+        "konkur-1406-book-112209",
+        "konkur-1406-book-112210",
+        "konkur-1406-book-112213",
+        "konkur-1406-book-112214",
+        "konkur-1406-book-112215"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "فهرست منابع آزمون ۱۴۰۶ در سه پایه؛ وضعیت فارغ‌التحصیل یا شمول شخصی جداگانه بررسی شود."
+    },
+    {
+      "id": "graduate-humanities",
+      "grade": "graduate",
+      "field": "humanities",
+      "bookIds": [
+        "konkur-1406-book-110203",
+        "konkur-1406-book-110207",
+        "konkur-1406-book-110212",
+        "konkur-1406-book-110218",
+        "konkur-1406-book-110219",
+        "konkur-1406-book-110220",
+        "konkur-1406-book-110221",
+        "konkur-1406-book-110223",
+        "konkur-1406-book-111203",
+        "konkur-1406-book-111207",
+        "konkur-1406-book-111212",
+        "konkur-1406-book-111218",
+        "konkur-1406-book-111219",
+        "konkur-1406-book-111222",
+        "konkur-1406-book-111224",
+        "konkur-1406-book-111226",
+        "konkur-1406-book-112203",
+        "konkur-1406-book-112207",
+        "konkur-1406-book-112212",
+        "konkur-1406-book-112218",
+        "konkur-1406-book-112219",
+        "konkur-1406-book-112222",
+        "konkur-1406-book-112226"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "note": "فهرست منابع آزمون ۱۴۰۶ در سه پایه؛ وضعیت فارغ‌التحصیل یا شمول شخصی جداگانه بررسی شود."
+    }
+  ],
+  "books": [
+    {
+      "id": "konkur-1406-book-110203",
+      "title": "علوم و فنون ادبی (۱)",
+      "bookCode": "110203",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110207",
+      "title": "عربی، زبان قرآن (۱)",
+      "bookCode": "110207",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110209",
+      "title": "فیزیک (۱)",
+      "bookCode": "110209",
+      "grade": 10,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110210",
+      "title": "شیمی (۱)",
+      "bookCode": "110210",
+      "grade": 10,
+      "fields": [
+        "math",
+        "experimental"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110211",
+      "title": "ریاضی (۱)",
+      "bookCode": "110211",
+      "grade": 10,
+      "fields": [
+        "math",
+        "experimental"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110212",
+      "title": "ریاضی و آمار (۱)",
+      "bookCode": "110212",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110213",
+      "title": "هندسه (۱)",
+      "bookCode": "110213",
+      "grade": 10,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110214",
+      "title": "فیزیک (۱)",
+      "bookCode": "110214",
+      "grade": 10,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110216",
+      "title": "زیست‌شناسی (۱)",
+      "bookCode": "110216",
+      "grade": 10,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110218",
+      "title": "جغرافیای ایران",
+      "bookCode": "110218",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110219",
+      "title": "تاریخ (۱) – ایران و جهان باستان",
+      "bookCode": "110219",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110220",
+      "title": "جامعه‌شناسی (۱)",
+      "bookCode": "110220",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110221",
+      "title": "اقتصاد",
+      "bookCode": "110221",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-110223",
+      "title": "منطق",
+      "bookCode": "110223",
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1403,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111203",
+      "title": "علوم و فنون ادبی (۲)",
+      "bookCode": "111203",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111207",
+      "title": "عربی، زبان قرآن (۲)",
+      "bookCode": "111207",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111209",
+      "title": "فیزیک (۲)",
+      "bookCode": "111209",
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111210",
+      "title": "شیمی (۲)",
+      "bookCode": "111210",
+      "grade": 11,
+      "fields": [
+        "math",
+        "experimental"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111211",
+      "title": "ریاضی (۲)",
+      "bookCode": "111211",
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111212",
+      "title": "ریاضی و آمار (۲)",
+      "bookCode": "111212",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111213",
+      "title": "هندسه (۲)",
+      "bookCode": "111213",
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111214",
+      "title": "حسابان (۱)",
+      "bookCode": "111214",
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111215",
+      "title": "آمار و احتمال",
+      "bookCode": "111215",
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111216",
+      "title": "زیست‌شناسی (۲)",
+      "bookCode": "111216",
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111218",
+      "title": "جغرافیای (۲) – جغرافیای ناحیه‌ای",
+      "bookCode": "111218",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111219",
+      "title": "تاریخ (۲) – از بعثت پیامبر اسلام تا پایان صفویه",
+      "bookCode": "111219",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111222",
+      "title": "جامعه‌شناسی (۲)",
+      "bookCode": "111222",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111224",
+      "title": "روان‌شناسی",
+      "bookCode": "111224",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111226",
+      "title": "فلسفه (۱)",
+      "bookCode": "111226",
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111237",
+      "title": "زمین‌شناسی",
+      "bookCode": "111237",
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-111244",
+      "title": "فیزیک (۲)",
+      "bookCode": "111244",
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1404,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112203",
+      "title": "علوم و فنون ادبی (۳)",
+      "bookCode": "112203",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112207",
+      "title": "عربی، زبان قرآن (۳)",
+      "bookCode": "112207",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112209",
+      "title": "فیزیک (۳)",
+      "bookCode": "112209",
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112210",
+      "title": "شیمی (۳)",
+      "bookCode": "112210",
+      "grade": 12,
+      "fields": [
+        "math",
+        "experimental"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112211",
+      "title": "ریاضی (۳)",
+      "bookCode": "112211",
+      "grade": 12,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112212",
+      "title": "ریاضی و آمار (۳)",
+      "bookCode": "112212",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112213",
+      "title": "هندسه (۳)",
+      "bookCode": "112213",
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112214",
+      "title": "حسابان (۲)",
+      "bookCode": "112214",
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112215",
+      "title": "ریاضیات گسسته",
+      "bookCode": "112215",
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112216",
+      "title": "زیست‌شناسی (۳)",
+      "bookCode": "112216",
+      "grade": 12,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112218",
+      "title": "جغرافیا (۳) – کاربردی",
+      "bookCode": "112218",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112219",
+      "title": "تاریخ (۳) – ایران و جهان معاصر",
+      "bookCode": "112219",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112222",
+      "title": "جامعه‌شناسی (۳)",
+      "bookCode": "112222",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112226",
+      "title": "فلسفه (۲)",
+      "bookCode": "112226",
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 2,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    },
+    {
+      "id": "konkur-1406-book-112244",
+      "title": "فیزیک (۳)",
+      "bookCode": "112244",
+      "grade": 12,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": 1405,
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "sourcePage": 1,
+      "editionPurpose": "konkur-1406-source",
+      "schoolEdition1405Status": "not-verified"
+    }
+  ],
+  "dependencies": [],
+  "examSourceRows": [
+    {
+      "id": "konkur-1406-math-110211",
+      "bookId": "konkur-1406-book-110211",
+      "grade": 10,
+      "field": "math",
+      "bookCode": "110211",
+      "editionYear": 1403,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-110213",
+      "bookId": "konkur-1406-book-110213",
+      "grade": 10,
+      "field": "math",
+      "bookCode": "110213",
+      "editionYear": 1403,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-111213",
+      "bookId": "konkur-1406-book-111213",
+      "grade": 11,
+      "field": "math",
+      "bookCode": "111213",
+      "editionYear": 1404,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-111215",
+      "bookId": "konkur-1406-book-111215",
+      "grade": 11,
+      "field": "math",
+      "bookCode": "111215",
+      "editionYear": 1404,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-111214",
+      "bookId": "konkur-1406-book-111214",
+      "grade": 11,
+      "field": "math",
+      "bookCode": "111214",
+      "editionYear": 1404,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-112214",
+      "bookId": "konkur-1406-book-112214",
+      "grade": 12,
+      "field": "math",
+      "bookCode": "112214",
+      "editionYear": 1405,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-112213",
+      "bookId": "konkur-1406-book-112213",
+      "grade": 12,
+      "field": "math",
+      "bookCode": "112213",
+      "editionYear": 1405,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-112215",
+      "bookId": "konkur-1406-book-112215",
+      "grade": 12,
+      "field": "math",
+      "bookCode": "112215",
+      "editionYear": 1405,
+      "examSubject": "ریاضیات",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-110209",
+      "bookId": "konkur-1406-book-110209",
+      "grade": 10,
+      "field": "math",
+      "bookCode": "110209",
+      "editionYear": 1403,
+      "examSubject": "فیزیک",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-111209",
+      "bookId": "konkur-1406-book-111209",
+      "grade": 11,
+      "field": "math",
+      "bookCode": "111209",
+      "editionYear": 1404,
+      "examSubject": "فیزیک",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-112209",
+      "bookId": "konkur-1406-book-112209",
+      "grade": 12,
+      "field": "math",
+      "bookCode": "112209",
+      "editionYear": 1405,
+      "examSubject": "فیزیک",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-110210",
+      "bookId": "konkur-1406-book-110210",
+      "grade": 10,
+      "field": "math",
+      "bookCode": "110210",
+      "editionYear": 1403,
+      "examSubject": "شیمی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-111210",
+      "bookId": "konkur-1406-book-111210",
+      "grade": 11,
+      "field": "math",
+      "bookCode": "111210",
+      "editionYear": 1404,
+      "examSubject": "شیمی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-math-112210",
+      "bookId": "konkur-1406-book-112210",
+      "grade": 12,
+      "field": "math",
+      "bookCode": "112210",
+      "editionYear": 1405,
+      "examSubject": "شیمی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-111237",
+      "bookId": "konkur-1406-book-111237",
+      "grade": 11,
+      "field": "experimental",
+      "bookCode": "111237",
+      "editionYear": 1404,
+      "examSubject": "زمین‌شناسی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-110211",
+      "bookId": "konkur-1406-book-110211",
+      "grade": 10,
+      "field": "experimental",
+      "bookCode": "110211",
+      "editionYear": 1403,
+      "examSubject": "ریاضی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-111211",
+      "bookId": "konkur-1406-book-111211",
+      "grade": 11,
+      "field": "experimental",
+      "bookCode": "111211",
+      "editionYear": 1404,
+      "examSubject": "ریاضی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-112211",
+      "bookId": "konkur-1406-book-112211",
+      "grade": 12,
+      "field": "experimental",
+      "bookCode": "112211",
+      "editionYear": 1405,
+      "examSubject": "ریاضی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-110216",
+      "bookId": "konkur-1406-book-110216",
+      "grade": 10,
+      "field": "experimental",
+      "bookCode": "110216",
+      "editionYear": 1403,
+      "examSubject": "زیست‌شناسی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-111216",
+      "bookId": "konkur-1406-book-111216",
+      "grade": 11,
+      "field": "experimental",
+      "bookCode": "111216",
+      "editionYear": 1404,
+      "examSubject": "زیست‌شناسی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-112216",
+      "bookId": "konkur-1406-book-112216",
+      "grade": 12,
+      "field": "experimental",
+      "bookCode": "112216",
+      "editionYear": 1405,
+      "examSubject": "زیست‌شناسی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-110214",
+      "bookId": "konkur-1406-book-110214",
+      "grade": 10,
+      "field": "experimental",
+      "bookCode": "110214",
+      "editionYear": 1403,
+      "examSubject": "فیزیک",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-111244",
+      "bookId": "konkur-1406-book-111244",
+      "grade": 11,
+      "field": "experimental",
+      "bookCode": "111244",
+      "editionYear": 1404,
+      "examSubject": "فیزیک",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-112244",
+      "bookId": "konkur-1406-book-112244",
+      "grade": 12,
+      "field": "experimental",
+      "bookCode": "112244",
+      "editionYear": 1405,
+      "examSubject": "فیزیک",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-110210",
+      "bookId": "konkur-1406-book-110210",
+      "grade": 10,
+      "field": "experimental",
+      "bookCode": "110210",
+      "editionYear": 1403,
+      "examSubject": "شیمی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-111210",
+      "bookId": "konkur-1406-book-111210",
+      "grade": 11,
+      "field": "experimental",
+      "bookCode": "111210",
+      "editionYear": 1404,
+      "examSubject": "شیمی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-experimental-112210",
+      "bookId": "konkur-1406-book-112210",
+      "grade": 12,
+      "field": "experimental",
+      "bookCode": "112210",
+      "editionYear": 1405,
+      "examSubject": "شیمی",
+      "sourcePage": 1,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110212",
+      "bookId": "konkur-1406-book-110212",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110212",
+      "editionYear": 1403,
+      "examSubject": "ریاضی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111212",
+      "bookId": "konkur-1406-book-111212",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111212",
+      "editionYear": 1404,
+      "examSubject": "ریاضی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112212",
+      "bookId": "konkur-1406-book-112212",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112212",
+      "editionYear": 1405,
+      "examSubject": "ریاضی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110221",
+      "bookId": "konkur-1406-book-110221",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110221",
+      "editionYear": 1403,
+      "examSubject": "اقتصاد",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110203",
+      "bookId": "konkur-1406-book-110203",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110203",
+      "editionYear": 1403,
+      "examSubject": "زبان و ادبیات فارسی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111203",
+      "bookId": "konkur-1406-book-111203",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111203",
+      "editionYear": 1404,
+      "examSubject": "زبان و ادبیات فارسی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112203",
+      "bookId": "konkur-1406-book-112203",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112203",
+      "editionYear": 1405,
+      "examSubject": "زبان و ادبیات فارسی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110207",
+      "bookId": "konkur-1406-book-110207",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110207",
+      "editionYear": 1403,
+      "examSubject": "زبان عربی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111207",
+      "bookId": "konkur-1406-book-111207",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111207",
+      "editionYear": 1404,
+      "examSubject": "زبان عربی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112207",
+      "bookId": "konkur-1406-book-112207",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112207",
+      "editionYear": 1405,
+      "examSubject": "زبان عربی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110219",
+      "bookId": "konkur-1406-book-110219",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110219",
+      "editionYear": 1403,
+      "examSubject": "تاریخ",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111219",
+      "bookId": "konkur-1406-book-111219",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111219",
+      "editionYear": 1404,
+      "examSubject": "تاریخ",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112219",
+      "bookId": "konkur-1406-book-112219",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112219",
+      "editionYear": 1405,
+      "examSubject": "تاریخ",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110218",
+      "bookId": "konkur-1406-book-110218",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110218",
+      "editionYear": 1403,
+      "examSubject": "جغرافیا",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111218",
+      "bookId": "konkur-1406-book-111218",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111218",
+      "editionYear": 1404,
+      "examSubject": "جغرافیا",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112218",
+      "bookId": "konkur-1406-book-112218",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112218",
+      "editionYear": 1405,
+      "examSubject": "جغرافیا",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110220",
+      "bookId": "konkur-1406-book-110220",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110220",
+      "editionYear": 1403,
+      "examSubject": "علوم اجتماعی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111222",
+      "bookId": "konkur-1406-book-111222",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111222",
+      "editionYear": 1404,
+      "examSubject": "علوم اجتماعی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112222",
+      "bookId": "konkur-1406-book-112222",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112222",
+      "editionYear": 1405,
+      "examSubject": "علوم اجتماعی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111226",
+      "bookId": "konkur-1406-book-111226",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111226",
+      "editionYear": 1404,
+      "examSubject": "فلسفه",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-112226",
+      "bookId": "konkur-1406-book-112226",
+      "grade": 12,
+      "field": "humanities",
+      "bookCode": "112226",
+      "editionYear": 1405,
+      "examSubject": "فلسفه",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-110223",
+      "bookId": "konkur-1406-book-110223",
+      "grade": 10,
+      "field": "humanities",
+      "bookCode": "110223",
+      "editionYear": 1403,
+      "examSubject": "منطق",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    },
+    {
+      "id": "konkur-1406-humanities-111224",
+      "bookId": "konkur-1406-book-111224",
+      "grade": 11,
+      "field": "humanities",
+      "bookCode": "111224",
+      "editionYear": 1404,
+      "examSubject": "روان‌شناسی",
+      "sourcePage": 2,
+      "status": "partial",
+      "sourceIds": [
+        "sanjesh-1406-irib-pdf",
+        "sanjesh-1406-original-pdf"
+      ],
+      "scope": "konkur-1406-source-edition-only"
+    }
+  ],
+  "coverage": {
+    "examYear": 1406,
+    "targetSchoolAcademicYear": "1405-1406",
+    "targetSchoolGradesFields": 9,
+    "examSourceCombinationsRepresented": 9,
+    "examSourceGroupRows": 50,
+    "uniqueBookCodeEditionPairs": 46,
+    "examSourceRowsEdition1405": 16,
+    "uniqueExamSourceEdition1405": 15,
+    "currentSchoolCatalogueCombinationsFullyVerified": 0,
+    "currentSchoolCatalogueExpectedBookCount": null,
+    "currentSchoolCatalogueVerifiedBookCount": 0,
+    "currentChapterPageRangesVerified": 0,
+    "perProfile": [
+      {
+        "profileId": "10-experimental",
+        "examSourceRows": 4,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "10-math",
+        "examSourceRows": 4,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "10-humanities",
+        "examSourceRows": 8,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "11-experimental",
+        "examSourceRows": 5,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "11-math",
+        "examSourceRows": 5,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "11-humanities",
+        "examSourceRows": 8,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "12-experimental",
+        "examSourceRows": 4,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "12-math",
+        "examSourceRows": 5,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      },
+      {
+        "profileId": "12-humanities",
+        "examSourceRows": 7,
+        "schoolEditionVerified": 0,
+        "chapterPageRangesVerified": 0
+      }
+    ]
+  },
+  "omitted": {
+    "alternativeHumanitiesIslamicStudiesDiplomas": 6,
+    "artAndLanguageGroups": "outside project scope",
+    "generalSchoolBooks": "not listed in these pages",
+    "textbookPagesAndChapters": "not in exam source table"
+  }
+}
