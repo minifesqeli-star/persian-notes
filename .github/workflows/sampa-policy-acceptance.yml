@@ -16,13 +16,13 @@ env:
   JWT_SECRET: local-synthetic-qa-key-not-production
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
-      - run: test "$(git rev-parse HEAD)" = 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
+          ref: e21889e81ac3d01968e3a3fb6b971ac964691019
+      - run: test "$(git rev-parse HEAD)" = e21889e81ac3d01968e3a3fb6b971ac964691019
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -34,15 +34,15 @@ jobs:
       - run: npm test
         working-directory: سمپا مشاوره
   real-local-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
-      - run: test "$(git rev-parse HEAD)" = 1b6707a80f69c73c04bbd0ca458fbbb2c01a8066
+          ref: e21889e81ac3d01968e3a3fb6b971ac964691019
+      - run: test "$(git rev-parse HEAD)" = e21889e81ac3d01968e3a3fb6b971ac964691019
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -60,6 +60,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sampa-policy-browser-1b6707a
+          name: sampa-policy-browser-e21889e
           path: سمپا مشاوره/build/study-policy-qa
           if-no-files-found: warn
