@@ -83,6 +83,11 @@ try{
     for(const [index,label] of ["chat","meeting","pinned","media"].entries()){
       await tabs.nth(index).click();
       assert.equal(await tabs.nth(index).getAttribute("aria-pressed"),"true");
+      if(process.env.STUDENT_POLISH_ASSERT==="1"){
+        assert.equal(await chat.locator('.flowNav button[aria-pressed=true]').count(),1);
+        const selected= tabs.nth(index);const base=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});
+        assert.equal(base.background,"rgba(0, 0, 0, 0)");assert.equal(base.color,base.border);await selected.hover();const hovered=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});assert.deepEqual(hovered,base,"Selected filter must remain readable/identical on hover");
+      }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-"+label+".png"),fullPage:true,animations:"disabled"});
       if(index===1){
@@ -112,6 +117,9 @@ try{
       assert(geometry.available>=geometry.required-1,"Full placeholder must fit "+JSON.stringify(geometry));
       assert(Math.abs(geometry.input.y+geometry.input.height/2-geometry.media.y-geometry.media.height/2)<3&&Math.abs(geometry.input.y+geometry.input.height/2-geometry.send.y-geometry.send.height/2)<3,"Composer tools must share one line: "+JSON.stringify(geometry));
       assert(geometry.placeholder.includes("پیامت رو بنویس"));
+      if(process.env.STUDENT_POLISH_ASSERT==="1"){
+        const field=chat.locator("#composer");const before=await field.boundingBox();await field.fill(Array.from({length:24},(_,i)=>"پیام چندخطی "+i).join("\n"));await field.press("Control+End");const m=await field.evaluate((e:HTMLTextAreaElement)=>({scrollbar:getComputedStyle(e).scrollbarWidth,overflow:getComputedStyle(e).overflowY,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,scrollTop:e.scrollTop}));assert.equal(m.scrollbar,"none");assert.equal(m.overflow,"auto");assert.ok(m.scrollHeight>m.clientHeight&&m.scrollTop>0,"Long messages stay scrollable without visible arrows "+JSON.stringify(m));assert.deepEqual(await field.boundingBox(),before,"Composer frame moved");await field.fill("");
+      }
       const targets=await tabs.evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,cursor:getComputedStyle(e).cursor})));
       assert(targets.every(x=>x.w>=44&&x.h>=44&&x.cursor==="pointer"));
       assert(Math.max(...targets.map(x=>x.w))-Math.min(...targets.map(x=>x.w))<2,"Equal-width tabs");

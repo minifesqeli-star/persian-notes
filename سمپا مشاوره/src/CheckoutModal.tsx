@@ -3,7 +3,6 @@ import {
   ArrowLeftIcon,
   CheckCircleIcon,
   CloseCircleIcon,
-  ShieldCheckIcon,
   BoltIcon,
 } from "@solar-icons/react/bold-duotone";
 import { fa } from "./ui";
@@ -25,7 +24,6 @@ interface CheckoutModalProps {
 // created solely in the authenticated billing flow, never in this dialog.
 export function CheckoutModal({
   initialTier,
-  purchaseFirst = false,
   offers,
   onClose,
   onContinue,
@@ -119,29 +117,19 @@ export function CheckoutModal({
             </ul>
           </div>
 
-          <div className="sp-co-summary" aria-live="polite">
+          <div className="sp-co-summary" id="sp-co-note" aria-live="polite">
             <div>
               <strong>{price?.introductory ? "قیمت معرفی ماه اول" : "تعرفهٔ اعلام‌شده"}</strong>
               {price && (
                 <small>
                   {fa(price.days)} روز
-                  {price.introductory && <> · تمدید {fa(price.renewalAmount)} تومان</>}
+                  {price.introductory && <> · حساب‌های واجد شرایط · تمدید {fa(price.renewalAmount)} تومان</>}
                 </small>
               )}
             </div>
             <b className="sp-co-total">
               {price ? fa(price.advertisedAmount) + " تومان" : "—"}
             </b>
-          </div>
-          {price?.introductory && (
-            <p className="sp-co-note">قیمت معرفی برای حساب‌های واجد شرایط است؛ مبلغ قطعی در پنل بررسی می‌شود.</p>
-          )}
-
-          <div className="sp-co-preview-info" id="sp-co-note">
-            <ShieldCheckIcon aria-hidden="true" />
-            <span>
-              {purchaseFirst?"اینجا سفارش یا پرداختی ثبت نمی‌شود. وارد حساب شو؛ مبلغ کامل دوره را پرداخت کن، سپس پرونده را تکمیل و مشاور دارای ظرفیت را انتخاب کن.":"اینجا هیچ سفارشی ثبت نمی‌شود و وجهی دریافت نمی‌شود. حساب بساز یا وارد شو؛ پس از تکمیل پرونده و تخصیص مشاور، مبلغ کامل دوره را در بخش مالی پنل بررسی و پرداخت کن."}
-            </span>
           </div>
           {!price && <p className="sp-co-error" role="status">برای این طرح تعرفهٔ فعالی در دسترس نیست.</p>}
           <div className="sp-co-actions">

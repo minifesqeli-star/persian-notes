@@ -31,7 +31,9 @@ test("public plan modal builds an informative, no-data account entry screen", ()
   assert.match(html, /aria-labelledby="sp-co-title"/);
   assert.match(html, /aria-describedby="sp-co-note"/);
   assert.match(html, /بررسی طرح پیش از ثبت‌نام/);
-  assert.match(html, /هیچ سفارشی ثبت نمی‌شود و وجهی دریافت نمی‌شود/);
+  assert.match(html, /id="sp-co-note"/);
+  assert.match(html, /حساب‌های واجد شرایط/);
+  assert.doesNotMatch(html, /sp-co-preview-info|اینجا هیچ سفارشی|پس از تکمیل پرونده و تخصیص مشاور/);
   assert.match(html, /ساخت حساب و ادامه/);
   assert.match(html, /حساب دارم؛ وارد شو/);
   assert.match(html, /شرایط استفاده و پرداخت/);

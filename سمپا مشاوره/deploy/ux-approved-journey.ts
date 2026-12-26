@@ -64,7 +64,7 @@ try {
    if([390,1366].includes(w))await page.screenshot({path:resolve(out,"v2-"+path.slice(1,-5)+"-"+w+".png"),animations:"disabled",fullPage:true});
   }
   await page.goto(origin+"/",{waitUntil:"load"});await page.locator("#plans .sp-plan-actions button:not([disabled])").first().waitFor();await page.getByText("مشاورهای سمپا رو بشناس",{exact:true}).waitFor();
-  await page.locator("#plans .sp-plan-actions button:not([disabled])").first().click();await page.locator("dialog.sp-co-backdrop[open]").waitFor();const text=await page.locator(".sp-co-preview-info").innerText();assert.match(text,/پرداخت کن، سپس پرونده/);
+  await page.locator("#plans .sp-plan-actions button:not([disabled])").first().click();await page.locator("dialog.sp-co-backdrop[open]").waitFor();const dialog=page.locator("dialog.sp-co-backdrop[open]");const text=await dialog.locator(".sp-co-summary").innerText();assert.equal(await dialog.locator(".sp-co-preview-info").count(),0);assert.equal(await dialog.locator("form,input,select").count(),0);assert.equal(await dialog.locator(".sp-co-actions button").count(),2);assert.equal(await dialog.locator(".sp-co-actions a").count(),4);assert.match(text,/تومان/);assert.doesNotMatch(await dialog.innerText(),/اینجا هیچ سفارشی|پس از تکمیل پرونده و تخصیص مشاور/);assert.equal((await (await page.request.get(origin+"/api/purchase-v2/public")).json()).available,true);
   publicCoverage.push({viewport,path:"/ checkout V2",status:200,text,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)});
   if([390,1366].includes(w))await page.screenshot({path:resolve(out,"v2-checkout-"+w+".png"),animations:"disabled"});
  }catch(e){publicCoverage.push({viewport,error:String(e)});}finally{await context.close();}

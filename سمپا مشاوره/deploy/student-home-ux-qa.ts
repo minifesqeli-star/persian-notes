@@ -23,7 +23,7 @@ const older:Version={_id:"fixture-old",plan:oldPlan,at:new Date(Date.now()-7*864
 const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
 const active:RecordData={current:version,versions:[version,older],draft:null,events:[{_id:"fixture-msg",kind:"message",author:"fixture-coach",body:"پیام آموزشی نمونه برای بررسی رابط",at:now}],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
-const browser=await chromium.launch(),results:unknown[]=[];
+const browser=await chromium.launch(),results:unknown[]=[];const polish=process.env.STUDENT_POLISH_ASSERT==="1";
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
   for(const [scenario,data] of [["active",active],["waiting",empty]] as const){
@@ -71,6 +71,7 @@ try{
      assert.equal(await page.locator(".studentCover").count(),1,"One contextual cover in every tab");
      assert.match(await page.locator(".studentCover h2").innerText(),[/سلام/,/گزارش‌های مطالعه/,/پیگیری برنامه/,/عملکرد در درس‌ها/,/تاریخچهٔ برنامه/][index]);
      assert.equal(await page.locator(".studentCover button").count(),index===0?1:0);
+     if(polish&&index===0&&width>=1100){const g=await page.locator(".studentCover").evaluate((e:HTMLElement)=>{const a=e.querySelector("h2")!.getBoundingClientRect(),b=e.querySelector("button")!.getBoundingClientRect(),p=e.querySelector("p")!.getBoundingClientRect();return {heading:a.toJSON(),button:b.toJSON(),copy:p.toJSON()};});assert.ok(g.button.top<=g.copy.bottom&&g.button.bottom>=g.heading.top,"Day CTA must share the greeting copy line "+JSON.stringify(g));assert.ok(g.button.right<=Math.min(g.heading.left,g.copy.left)+1,"CTA must not overlap text "+JSON.stringify(g));}
      if(index>0)assert.doesNotMatch(await page.locator(".studentCover").innerText(),/سلام|هدف تحصیلی نمونه/);
      if(index>0)assert.equal(await page.locator("main button").filter({hasText:"آخرین پیام"}).count(),0,"No duplicated day-only notice");
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);

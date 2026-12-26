@@ -61,7 +61,8 @@ try{
    await profile.waitFor();await p.evaluate(()=>document.fonts.ready);
    if(current)assert.equal(await p.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);
    const file=(stage:string)=>resolve(out,v.label+"-"+size+"-"+scenario+"-"+stage+".png");
-   const snap=async(stage:string)=>{await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:file(stage),fullPage:true,animations:"disabled"});if(current)assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),stage+" overflow "+width);};
+   const metrics:unknown[]=[];
+   const snap=async(stage:string)=>{await p.evaluate(()=>window.scrollTo(0,0));const geometry=await p.locator("main#content").evaluate((main:HTMLElement)=>{const panel=main.querySelector(".studentProfileWorkspace>.profileForm:not([hidden]),.studentServicePage:not([hidden])") as HTMLElement|null;const wrap=main.querySelector(".studentProfileWorkspace") as HTMLElement|null;return {main:main.getBoundingClientRect().toJSON(),mainOverflow:getComputedStyle(main).overflowY,wrapper:wrap?.getBoundingClientRect().toJSON(),wrapperOverflow:wrap&&getComputedStyle(wrap).overflowY,panel:panel?.getBoundingClientRect().toJSON(),panelOverflow:panel&&getComputedStyle(panel).overflowY,panelScroll:panel?panel.scrollHeight-panel.clientHeight:null};});metrics.push({stage,...geometry});if(current&&process.env.STUDENT_POLISH_ASSERT==="1"&&width>760&&geometry.panel&&geometry.wrapper){assert.ok(Math.abs(geometry.panel.width-geometry.wrapper.width)<=1,"Profile card fills available width "+JSON.stringify(geometry));assert.equal(geometry.mainOverflow,"visible");assert.equal(geometry.wrapperOverflow,"visible");assert.equal(geometry.panelOverflow,"visible");assert.ok((geometry.panelScroll??0)<=1);}await p.screenshot({path:file(stage),fullPage:true,animations:"disabled"});if(current)assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),stage+" overflow "+width);};
    const fields=async()=>{
      const inputs=await form.locator("input:not([type=checkbox]),textarea").evaluateAll((els:HTMLInputElement[])=>els.map(e=>({name:e.name,placeholder:e.placeholder,align:getComputedStyle(e).textAlign,placeholderAlign:getComputedStyle(e,"::placeholder").textAlign,dir:getComputedStyle(e).direction,placeholderDir:getComputedStyle(e,"::placeholder").direction,declared:e.getAttribute("dir"),height:e.getBoundingClientRect().height,cursor:getComputedStyle(e).cursor})));
      if(current)for(const f of inputs){assert.ok(f.placeholder,f.name+" missing placeholder");assert.equal(f.align,"right",f.name+" alignment");assert.equal(f.placeholderAlign,"right",f.name+" placeholder alignment");assert.equal(f.dir,f.declared);assert.equal(f.placeholderDir,f.declared);assert.ok(f.height>=44);assert.equal(f.cursor,"text");}
@@ -111,7 +112,7 @@ try{
      if(scenario==="active"){assert.equal(writes[0].preferred,basic.preferred);assert.equal(writes[0].subjects.length,1);}
    }else assert.equal(writes.length,0);
    assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
-   report.push({variant:v.label,size,scenario,goalFields,timeFields,resourceFields,writes:writes.length,coachCalls});
+   report.push({variant:v.label,size,scenario,goalFields,timeFields,resourceFields,metrics,writes:writes.length,coachCalls});
    console.log("PROFILE PASS",v.label,size,scenario,writes.length);
   }catch(e){if(p)await p.screenshot({path:resolve(out,v.label+"-"+size+"-"+scenario+"-failure.png"),fullPage:true}).catch(()=>{});report.push({variant:v.label,size,scenario,error:String(e),errors,unknown,writes:writes.length});throw e;}
   finally{await context.close();}
