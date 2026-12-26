@@ -1,0 +1,74 @@
+name: Student finance renewal QA
+on:
+  push:
+    branches: [dot/student-finance-renewal-qa]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3cd5d22e63b79acafc9e6221fe224bbe4736fa27
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run qa
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3cd5d22e63b79acafc9e6221fe224bbe4736fa27
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: سمپا مشاوره
+      - run: npm ci --no-audit --no-fund
+        working-directory: baseline
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: baseline/سمپا مشاوره
+      - run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+        working-directory: سمپا مشاوره
+      - name: Before
+        run: FINANCE_BASELINE=1 STUDENT_FINANCE_QA_OUT=build/student-renewal-before node --import tsx deploy/student-renewal-ux-qa.ts "../baseline/سمپا مشاوره/dist"
+        working-directory: سمپا مشاوره
+      - name: After
+        run: STUDENT_FINANCE_QA_OUT=build/student-renewal-after node --import tsx deploy/student-renewal-ux-qa.ts dist
+        working-directory: سمپا مشاوره
+      - name: Existing UI regression
+        run: STUDENT_FINANCE_ASSERT=1 node --import tsx deploy/student-finance-ux-qa.ts dist
+        working-directory: سمپا مشاوره
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-finance-renewal
+          path: سمپا مشاوره/build/student-*
+          retention-days: 3
