@@ -78,6 +78,20 @@ try {
     { cwd: dest, stdio: "inherit" },
   );
   await cp("dist", join(dest, "dist"), { recursive: true });
+  // Runtime maintenance may preview checked-in research metadata, never
+  // activate it automatically. Fixed allowlist only; no PDFs or checkout data.
+  const saieFiles=["curriculum-v1405.json","calendar-v1405.json","coverage-v1405.json","academic-phases-v1.json","evidence-v1.json","exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json","observed-scopes-v1405.json"];
+  const saieKnowledgeDrafts=[];
+  await mkdir(join(dest,"data","saie"),{recursive:true});
+  for(const file of saieFiles){
+    const bytes=await readFile("data/saie/"+file);
+    if(bytes.length>600*1024)throw Error("SAIE metadata exceeds import bound: "+file);
+    const meta=JSON.parse(bytes.toString("utf8"));
+    const research=file==="evidence-v1.json"||file==="academic-phases-v1.json";
+    if(typeof meta?.version!=="string"||(research?meta.status!=="research-review-required":meta.schemaVersion!==1))throw Error("Invalid SAIE metadata: "+file);
+    await writeFile(join(dest,"data","saie",file),bytes);
+    saieKnowledgeDrafts.push({file,version:meta.version,sha256:createHash("sha256").update(bytes).digest("hex"),state:["exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json","observed-scopes-v1405.json"].includes(file)?"reference-only":"bundled-draft"});
+  }
   // Editorial preview pages are useful for review builds, but pending articles
   // must not be delivered in the production bundle, even if they are noindex.
   for (const guide of researchGuides.filter((page) => page.indexable === false)) {
@@ -118,6 +132,7 @@ try {
     "QA-GATE.fa.md",
     "qa-environment-preflight.mjs",
     "ROADMAP-CANDIDATE.fa.md",
+    "SAIE-ARCHITECTURE.fa.md",
   ]) {
     await cp("deploy/" + file, join(dest, "deploy", file));
   }
@@ -138,7 +153,7 @@ try {
   } catch { /* An archive without verified source identity is not release evidence. */ }
   await writeFile(join(dest, "RELEASE-MANIFEST.json"), JSON.stringify({
     schemaVersion: 1, product: "sampa-consulting", sourceCommit, sourceDirty,
-    assembledAt: new Date().toISOString(), status: "candidate-requires-acceptance",
+    assembledAt: new Date().toISOString(), status: "candidate-requires-acceptance",saieKnowledgeDrafts,
     requiredValidation: ["unit", "database-integration", "synthetic-release-smoke", "owner-release-gates"],
   }, null, 2) + "\n");
   execFileSync(

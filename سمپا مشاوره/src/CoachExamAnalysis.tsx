@@ -1,19 +1,20 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,lazy,Suspense} from "react";
 import { StarsIcon, ClipboardCheckIcon } from "@solar-icons/react/bold-duotone";
 import {api,fa} from "./ui";
 import type {Result} from "../academic";
 import {createExamPlanHandoff,type ExamPlanHandoff} from "../examPlanHandoff";
 import {buildExamReviewWorkspace,localExamDraft,reviewActionLabel,validateExamModelDraft,type ExamModelDraft,type ExamWorkspace} from "../examAnalysisWorkspace";
+const SaieExamInsights=lazy(()=>import("./SaieExamInsights").then(m=>({default:m.SaieExamInsights})));
 import "./coachExamAnalysis.css";
 type Choice={selected:boolean;note:string};
 type Draft={source:"local"|"model";data:ExamModelDraft};
 const reasonText={ "unsupported-rule":"قاعدهٔ نمره‌دهی پشتیبانی نمی‌شود.", "missing-rows":"جزئیات پاسخ‌ها در کارنامه موجود نیست.", "invalid-rows":"ردیف‌های کارنامه ناقص یا تکراری‌اند.", "inconsistent-score":"جمع پاسخ‌ها با درصد ثبت‌شده سازگار نیست." };
-export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason,onPlan}:{result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
+export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason,onPlan,serviceLevel=0}:{result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void}){
  const workspace=buildExamReviewWorkspace(result,history);
  if(workspace.status!=="ready")return <div className="coachAnalysisNotice" role="status">{reasonText[workspace.reason]} برای بازبینی، ابتدا داده کارنامه را اصلاح کن.</div>;
- return <ReviewSurface key={result._id+":"+workspace.signature} workspace={workspace} result={result} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>;
+ return <ReviewSurface key={result._id+":"+workspace.signature} workspace={workspace} result={result} history={history} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>;
 }
-function ReviewSurface({workspace,result,advisor,externalAvailable,disabledReason,onPlan}:{workspace:ExamWorkspace;result:Result;advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
+function ReviewSurface({workspace,result,history,serviceLevel,advisor,externalAvailable,disabledReason,onPlan}:{workspace:ExamWorkspace;result:Result;history:Result[];serviceLevel:number;advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
  const [filter,setFilter]=useState<"غلط"|"نزده"|"همه">("همه"),[draft,setDraft]=useState<Draft>(),[choices,setChoices]=useState<Record<string,Choice>>({}),[working,setWorking]=useState(false),[error,setError]=useState(""),[reviewed,setReviewed]=useState(false);
  const mounted=useRef(true),preview=useRef<HTMLTextAreaElement>(null);
  const [copied,markCopied]=useState(false);
@@ -59,6 +60,7 @@ function ReviewSurface({workspace,result,advisor,externalAvailable,disabledReaso
      {reviewRows.length?<div className="coachAnalysisQuestionList">{reviewRows.map(r=><div key={r.number}><span className="coachAnalysisNumber">{fa(r.number)}</span><span><b>{r.subject} · {r.topic}</b></span><strong data-status={r.status}>{r.status}</strong></div>)}</div>:<p role="status">در این فیلتر موردی ثبت نشده است.</p>}
      <small className="coachAnalysisMeta">علت و زمان پاسخ ثبت نشده است.</small>
    </details>
+   {serviceLevel>=2&&<Suspense fallback={<small role="status" className="coachAnalysisMeta">در حال آماده‌سازی تحلیل پیشرفته…</small>}><SaieExamInsights result={result} history={history} workspace={workspace} advisor={advisor} externalAvailable={modelAllowed} onReview={(data,source)=>{setError("");beginDraft(data,source);}}/></Suspense>}
    <div className="coachAnalysisAction">
      <h4><StarsIcon aria-hidden="true"/> پیش‌نویس بازبینی</h4>
      <small className="coachAnalysisSource">شواهد همین کارنامه · تأیید نهایی با مشاور</small>

@@ -17,6 +17,7 @@ import { live } from "./live";
 import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
+import {createSaieKnowledgeAdminRouter,initSaieKnowledgeIndexes} from "./saie/knowledgeRuntime";
 import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback, level } from "./billing";
 import { study, indexes } from "./study";
@@ -45,6 +46,7 @@ export async function init() {
   await db("events").createIndex({ kind: 1, date: 1 });
   await db("tags").createIndex({ coach: 1, student: 1 }, { unique: true });
   await advisorIndexes();
+  await initSaieKnowledgeIndexes();
   await examIndexes();
   await financeIndexes();
   await initPurchaseFirstIndexes();
@@ -271,6 +273,7 @@ app.post(
 );
 app.use("/api/admin", requireAdmin, audit);
 app.use("/api/admin/purchase-v2",createPurchaseFirstAdminRouter());
+app.use("/api/admin/saie",createSaieKnowledgeAdminRouter());
 app.use("/api/admin/office", office);
 app.use("/api/service", service);
 app.post("/api/admin/template", addTemplate);
