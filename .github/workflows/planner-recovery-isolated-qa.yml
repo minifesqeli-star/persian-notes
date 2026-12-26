@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6a12573ac2482a27607d082bd7ac52780321ba62
+          ref: 1b8488fe2d63fcab27d05261108c65e2ee1e9662
           persist-credentials: false
       - name: Checkout exact previous source
         if: matrix.mode == 'baseline'
