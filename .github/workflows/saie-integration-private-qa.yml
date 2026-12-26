@@ -1,0 +1,54 @@
+name: SAIE integrated local browser and HTTP QA
+on:
+  push:
+    branches: [dot/saie-integration-frozen-qa]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared packages
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact integrated bundle
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run test:asset-budget
+      - name: Focused local and actual HTTP integration tests
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/saie-integration-mongo
+        run: node --import tsx --test test/saieIntegrationProfile.test.ts test/saieRankPresentation.test.ts test/saieKnowledgeContext.test.ts test/saieIntegration.integration.test.ts
+      - name: Install ephemeral Chromium
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual browser and Express replica-set (offline AI)
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/saie-integration-mongo
+        run: node --import tsx deploy/saie-real-browser-qa.ts
+      - name: Upload actual browser screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saie-real-browser
+          path: سمپا مشاوره/build/saie-real-browser-qa/
+          if-no-files-found: warn
