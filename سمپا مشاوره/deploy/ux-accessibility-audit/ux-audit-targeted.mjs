@@ -44,11 +44,26 @@ export async function targetedCapture(page,opts={}){
  const state=String(opts.path||"").split("/").at(-1).replace(/\.png$/,"");
  for(const s of specs.filter(x=>x.role===process.env.AUDIT_ROLE&&x.state===state)){
   if(seen.has(s.id))continue;seen.add(s.id);
-  let style,restore;
+  let style,restore;const opened=[];
   try{
    await page.evaluate(()=>document.fonts.ready);
-   const loc=page.locator(s.selector).first();if(!await loc.count()||!await loc.isVisible())throw Error("selector not visible");
    restore=await page.evaluate(()=>({x:scrollX,y:scrollY}));
+   // The exam evidence state is normally collapsed. Open it using the actual
+   // summary buttons before both captures, then restore it. No data changes.
+   if(s.id.startsWith("UX-403")||s.id.startsWith("UX-404")){
+     const evidence=page.locator(".examEvidencePanel").first();
+     if(await evidence.count()&&!(await evidence.evaluate(e=>e.open))){
+       await evidence.locator(":scope > summary").click();opened.push(evidence);
+     }
+     await evidence.locator(".coachAnalysisWorkspace").waitFor({state:"visible",timeout:8000});
+     if(s.id.startsWith("UX-404")){
+       const details=evidence.locator(".coachAnalysisQuestions").first();
+       if(await details.count()&&!(await details.evaluate(e=>e.open))){
+         await details.locator(":scope > summary").click();opened.push(details);
+       }
+     }
+   }
+   const loc=page.locator(s.selector+":visible").first();if(!await loc.count()||!await loc.isVisible())throw Error("selector not visible");
    await loc.scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>({x:scrollX,y:scrollY}));
    const before=await measure(page,s.textSelector||s.targetSelector||s.selector),beforeAxe=await getAxe(page);
    if(!before.count)throw Error("no measurable targets");
@@ -67,7 +82,7 @@ export async function targetedCapture(page,opts={}){
    const accepted=sameViewport&&sameScroll&&sameContent&&noPageOverflow&&colorOK&&targetOK;
    results.push({...s,before,after,beforeAxe,afterAxe,beforeImage,afterImage,accepted,checks:{sameViewport,sameScroll,sameContent,noPageOverflow,colorOK,targetOK}});
   }catch(e){results.push({...s,error:String(e),accepted:false});}
-  finally{if(style)await style.evaluate(e=>e.remove()).catch(()=>{});if(restore)await page.evaluate(v=>scrollTo(v.x,v.y),restore).catch(()=>{});}
+  finally{if(style)await style.evaluate(e=>e.remove()).catch(()=>{});for(const item of opened.reverse())if(await item.count()&&await item.evaluate(e=>e.open))await item.locator(':scope > summary').click().catch(()=>{});if(restore)await page.evaluate(v=>scrollTo(v.x,v.y),restore).catch(()=>{});}
   await writeFile(resolve(out,"targeted-measurements.json"),JSON.stringify(results,null,2));
  }
 }
