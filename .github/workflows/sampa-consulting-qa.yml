@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1173a15e3cae6392a8a33f5943da238fe5548e97
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -92,11 +92,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1173a15e3cae6392a8a33f5943da238fe5548e97
-          fetch-depth: 3
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
+          fetch-depth: 4
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "1173a15e3cae6392a8a33f5943da238fe5548e97"
+        run: test "$(git rev-parse HEAD)" = "8ca4a10352b0c80e689731bf4dd72b8a4914ed1e"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -120,7 +120,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 1173a15e3cae6392a8a33f5943da238fe5548e97
+          CANDIDATE_SHA: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: AUTH_COMPARE_BASE=debcbaa8bd5adb63909cb8f2ba02115090ae7bdb AUTH_CAPTURE_DIR=build/ux-approved-auth-prior node deploy/auth-ux.browser.cjs
       - uses: actions/upload-artifact@v4
@@ -137,10 +137,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1173a15e3cae6392a8a33f5943da238fe5548e97
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "1173a15e3cae6392a8a33f5943da238fe5548e97"
+        run: test "$(git rev-parse HEAD)" = "8ca4a10352b0c80e689731bf4dd72b8a4914ed1e"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -172,7 +172,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 1173a15e3cae6392a8a33f5943da238fe5548e97
+          CANDIDATE_SHA: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node deploy/ux-approved-accessibility/auth-readable.mjs
       - uses: actions/upload-artifact@v4
@@ -189,10 +189,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1173a15e3cae6392a8a33f5943da238fe5548e97
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "1173a15e3cae6392a8a33f5943da238fe5548e97"
+        run: test "$(git rev-parse HEAD)" = "8ca4a10352b0c80e689731bf4dd72b8a4914ed1e"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

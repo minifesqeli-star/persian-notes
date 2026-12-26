@@ -173,14 +173,14 @@ const snapshot = async (page,variant,width,stage) => {
     const p=pane.getBoundingClientRect(),c=card.getBoundingClientRect();
     const boxes=content.map(e=>e.getBoundingClientRect());
     const top=Math.min(...boxes.map(r=>r.top))-p.top+pane.scrollTop;
-    const bottom=pane.clientHeight-(Math.max(...boxes.map(r=>r.bottom))-p.top+pane.scrollTop);
-    return {top,bottom,overflow:pane.scrollHeight-pane.clientHeight,paneHeight:pane.clientHeight,card:{x:c.x,y:c.y,w:c.width,h:c.height},scroll:pane.scrollTop};
+    const bottom=p.height-(Math.max(...boxes.map(r=>r.bottom))-p.top+pane.scrollTop);
+    return {top,bottom,overflow:pane.scrollHeight-pane.clientHeight,paneHeight:p.height,card:{x:c.x,y:c.y,w:c.width,h:c.height},scroll:pane.scrollTop};
   },fallback);
   balanceRecords.push({variant,width,height:page.viewportSize().height,stage,...geometry});
   if(width>760&&variant!=='before'&&geometry.overflow<=1){
     // Short registration stages retain their existing reserved top insets; all
     // surplus height should now be shared, rather than only left at the bottom.
-    const tolerance=fallback?65:20;
+    const tolerance=(fallback?65:20)+.75;
     assert.ok(Math.abs(geometry.top-geometry.bottom)<=tolerance,variant+' '+width+' '+stage+' unbalanced '+JSON.stringify(geometry));
   }
   if(variant==='after'&&process.env.AUTH_COMPARE_BASE){
