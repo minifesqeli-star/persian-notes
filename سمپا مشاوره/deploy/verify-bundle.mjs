@@ -21,7 +21,7 @@ for(const file of files) {
   if(/^api\/[^/]+\.mjs$/.test(relative)||/^dist\/(?:assets\/)?[^/]+\.js$/.test(relative))
     assertNoPreviewMarkers(execFileSync("tar",["-xOzf",archive,file],{encoding:"utf8",maxBuffer:10*1024*1024}),relative);
 }
-const saieExpected=new Set(["curriculum-v1405.json","calendar-v1405.json","coverage-v1405.json","academic-phases-v1.json","evidence-v1.json","exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json"]);
+const saieExpected=new Set(["curriculum-v1405.json","calendar-v1405.json","coverage-v1405.json","academic-phases-v1.json","evidence-v1.json","exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json","observed-scopes-v1405.json"]);
 for(const name of saieExpected)assert(files.has(prefix+"data/saie/"+name),"Missing SAIE metadata: "+name);
 for(const file of files)if(file.startsWith(prefix+"data/saie/")&&file!==prefix+"data/saie/")assert(saieExpected.has(file.slice((prefix+"data/saie/").length)),"Unexpected SAIE bundle content: "+file);
 assert(files.has(prefix+"deploy/SAIE-ARCHITECTURE.fa.md"));
@@ -29,7 +29,7 @@ const metadata = JSON.parse(execFileSync("tar", ["-xOzf", archive, prefix+"RELEA
 assert.equal(metadata.status,"candidate-requires-acceptance");
 assert.equal(metadata.product,"sampa-consulting");
 assert.equal(metadata.saieKnowledgeDrafts?.length,saieExpected.size);
-for(const row of metadata.saieKnowledgeDrafts){assert(saieExpected.has(row.file));assert.equal(row.state,["exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json"].includes(row.file)?"reference-only":"bundled-draft");const raw=execFileSync("tar",["-xOzf",archive,prefix+"data/saie/"+row.file],{maxBuffer:1024*1024});assert.equal(createHash("sha256").update(raw).digest("hex"),row.sha256);assert.equal(JSON.parse(raw.toString("utf8")).version,row.version);}
+for(const row of metadata.saieKnowledgeDrafts){assert(saieExpected.has(row.file));assert.equal(row.state,["exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json","observed-scopes-v1405.json"].includes(row.file)?"reference-only":"bundled-draft");const raw=execFileSync("tar",["-xOzf",archive,prefix+"data/saie/"+row.file],{maxBuffer:1024*1024});assert.equal(createHash("sha256").update(raw).digest("hex"),row.sha256);assert.equal(JSON.parse(raw.toString("utf8")).version,row.version);}
 assert(Array.isArray(metadata.requiredValidation) && metadata.requiredValidation.includes("database-integration"));
 if (process.argv.includes("--require-clean")) {
   assert(/^[a-f0-9]{40}$/.test(metadata.sourceCommit || ""), "Missing exact source commit");

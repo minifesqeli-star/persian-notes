@@ -11,7 +11,7 @@ import {
   ClipboardCheckIcon,
   DocumentTextIcon,
 } from "@solar-icons/react/bold-duotone";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import {createLatestRequestGate} from "../latestRequestGate";
 import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
@@ -19,6 +19,7 @@ import { Question, Result, sheet } from "../academic";
 import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
 import { examReviewDraft } from "../examReviewDraft";
 import { CoachExamAnalysis } from "./CoachExamAnalysis";
+const ExamMetadataImport=lazy(()=>import("./ExamMetadataImport").then(m=>({default:m.ExamMetadataImport})));
 import type {ExamPlanHandoff} from "../examPlanHandoff";
 import { PLAN_NAMES } from "../planIdentity";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
@@ -304,7 +305,7 @@ function CaseExamResults({results,onReview,coach}: {results:Result[];onReview:(r
       <div className="examResultList">
         {results.map(r=><details className="studentExamResult" key={r._id}>
           <summary>
-            <span className="examResultTitle"><b>{r.title}</b><small>{r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small></span>
+            <span className="examResultTitle"><b>{r.title}</b><small>{r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>وضعیت پاسخ واردشده؛ کلید رسمی تأیید نشده</small>}</span>
             <strong className="examResultPercent">{fa(r.percent)}٪</strong>
           </summary>
           <div className="examResultBody">
@@ -402,6 +403,7 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
       <div className="studentExamTools">
       <h3>ثبت و منابع آزمون</h3>
       <Library start={coach ? undefined : start} />
+      {coach&&data.level>=2&&<Suspense fallback={<small role="status">در حال آماده‌سازی ورود فراداده…</small>}><ExamMetadataImport key={s.student} student={s.student} onCommitted={load}/></Suspense>}
       {!coach &&
         ctx.data.events
           .filter(

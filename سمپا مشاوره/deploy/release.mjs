@@ -80,7 +80,7 @@ try {
   await cp("dist", join(dest, "dist"), { recursive: true });
   // Runtime maintenance may preview checked-in research metadata, never
   // activate it automatically. Fixed allowlist only; no PDFs or checkout data.
-  const saieFiles=["curriculum-v1405.json","calendar-v1405.json","coverage-v1405.json","academic-phases-v1.json","evidence-v1.json","exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json"];
+  const saieFiles=["curriculum-v1405.json","calendar-v1405.json","coverage-v1405.json","academic-phases-v1.json","evidence-v1.json","exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json","observed-scopes-v1405.json"];
   const saieKnowledgeDrafts=[];
   await mkdir(join(dest,"data","saie"),{recursive:true});
   for(const file of saieFiles){
@@ -90,7 +90,7 @@ try {
     const research=file==="evidence-v1.json"||file==="academic-phases-v1.json";
     if(typeof meta?.version!=="string"||(research?meta.status!=="research-review-required":meta.schemaVersion!==1))throw Error("Invalid SAIE metadata: "+file);
     await writeFile(join(dest,"data","saie",file),bytes);
-    saieKnowledgeDrafts.push({file,version:meta.version,sha256:createHash("sha256").update(bytes).digest("hex"),state:["exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json"].includes(file)?"reference-only":"bundled-draft"});
+    saieKnowledgeDrafts.push({file,version:meta.version,sha256:createHash("sha256").update(bytes).digest("hex"),state:["exam-book-reference-v1405.json","current-textbook-catalogue-candidates.json","observed-scopes-v1405.json"].includes(file)?"reference-only":"bundled-draft"});
   }
   // Editorial preview pages are useful for review builds, but pending articles
   // must not be delivered in the production bundle, even if they are noindex.

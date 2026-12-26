@@ -267,7 +267,7 @@ try {
   );
   // Actual standalone SAIE: data is bundled as review-only metadata and
   // cannot be fetched via public static paths or treated as active evidence.
-  assert.equal((await fetch(base+"/data/saie/evidence-v1.json")).status,404);
+  for(const privateReference of ["evidence-v1.json","observed-scopes-v1405.json","current-textbook-catalogue-candidates.json"])assert.equal((await fetch(base+"/data/saie/"+privateReference)).status,404);
   await api("admin/saie/ledger?kind=evidence&academicYear=general",403,undefined,token);
   let bundledEvidence;
   for(const [kind,year] of [["curriculum","1405-1406"],["calendar","1405-1406"],["coverage","1405-1406"],["phases","general"],["evidence","general"]]){

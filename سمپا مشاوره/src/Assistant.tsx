@@ -13,6 +13,7 @@ import { draftContextMatches, planDraftContext } from "../planDraftContext";
 import { StarsIcon, ClockCircleIcon, CloseIcon, CheckCircleIcon, CalendarDateIcon, Book2Icon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
 import {SaieStrategy,type StrategyDraft} from "./SaieStrategy";
 import {buildStrategicPlan,validateStrategicBatch,strategicAdaptationFromHistory,type StrategicPlanningInput} from "../saie/strategicPlanning";
+import {saieFallbackLabel} from "../saieFallbackLabel";
 import {presentationCandidates,validatePresentationRank} from "../saieRankPresentation";
 import "./planAssistant.css";
 export function Assistant({
@@ -125,7 +126,7 @@ export function Assistant({
     setPreviousSaie(lastSaie.current?.context===context?lastSaie.current.plan:undefined);lastSaie.current={context,plan:draft.plan};
     reset();setSource("saie");setSaieInput(input);setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setRemaining(draft.remaining);
     setSaieWarnings(["نسخهٔ موتور: "+draft.version,draft.adaptation.reason,...draft.warnings].filter(Boolean));
-    setPersonalEvidence(draft.indices.map((index,i)=>{const t=input.topics[index],q=draft.priorities.find(x=>x.index===index),item=draft.items[i];const priorEvidence=evidence.candidates.find(x=>x.id===t.id);return {...priorEvidence,id:t.id,subject:t.subject,topic:t.topic,kind:priorEvidence?.kind||("coach" as const),task:{subject:t.subject,topic:t.taskTopic||t.topic,minutes:item.op==="add"?item.duration:0,tests:item.op==="add"?item.tests:0},reason:[...(q?.reasons.map(x=>x.detail)||[]),...(q?.notes||[])].join(" · "),source:t.source.ref,date:priorEvidence?.date||"",priority:q?.score||0};}));
+    setPersonalEvidence(draft.indices.map((index,i)=>{const t=input.topics[index],q=draft.priorities.find(x=>x.index===index),item=draft.items[i];const priorEvidence=evidence.candidates.find(x=>x.id===t.id);return {...priorEvidence,id:t.id,subject:t.subject,topic:t.topic,kind:priorEvidence?.kind||("coach" as const),task:{subject:t.subject,topic:t.taskTopic||t.topic,minutes:item.op==="add"?item.duration:0,tests:item.op==="add"?item.tests:0},reason:[...(q?.reasons.map(x=>x.detail)||[]),...(q?.notes||[])].join(" · ")||"فعالیت دارای حجم مشخص در پارت آزاد قرار گرفت؛ ظرفیت و محدودیت‌های برنامه حفظ شده‌اند.",source:t.source.ref,date:priorEvidence?.date||"",priority:q?.score||0};}));
   }
   function placeDraft(tasks:ManualStudyTask[],nextSource:"local"|"personal"|"ranked",candidates:PersonalEvidence[]=[]){
     adoptDraft(placeScopedTasks(p,scope,prior.fromDay,tasks,capacity,weekly,strategy),nextSource,candidates);
@@ -165,10 +166,11 @@ export function Assistant({
   }
   const rankContext=JSON.stringify([context,items]);const rankCurrent=useRef(rankContext);rankCurrent.current=rankContext;
   useEffect(()=>{setSaieRankOrder([]);setSaieMode("local");setSaieRankNotice("");},[rankContext]);
-  const rankBatch=source==="saie"&&saieInput&&candidate&&!stale?presentationCandidates(saieInput,buildStrategicPlan(saieInput),items):undefined;
+  const rankBatch=source==="saie"&&externalAvailable&&examServiceLevel>=2&&saieInput&&candidate&&!stale?presentationCandidates(saieInput,buildStrategicPlan(saieInput),items):undefined;
   const order=saieRankOrder.length===items.length?saieRankOrder:items.map((_,i)=>i);
+  const proofLabel=(i:number)=>{const ev=personalEvidence[i],topic=source==="saie"&&saieInput?saieInput.topics.find(t=>t.id===ev?.id):undefined;return topic?.source.kind==="verified"&&topic.effort?.source==="verified"?"برآورد نسخهٔ مصوب":ev?.kind==="unfinished"?"ناتمام قطعی":ev?.kind==="review"?"مرور گزارش‌شده":"حجم با تصمیم مشاور";};
   async function enhanceSaieOrder(){if(!rankBatch?.eligible||!externalAvailable||ranking)return;setRanking(true);setSaieRankNotice("");const requested=rankContext,revision=++requestRevision.current;
-    try{const reply=await api("advisor/"+student+"/saie-plan-rank",{candidates:rankBatch.candidates,requestExternal:true});if(revision!==requestRevision.current||requested!==rankCurrent.current)return;if(reply?.status!=="review-required"||!["local","ai-enhanced"].includes(reply?.mode))throw Error("پاسخ معتبر نیست.");const ordered=validatePresentationRank(rankBatch,reply.value,items.length);setSaieRankOrder(ordered);setSaieMode(reply.mode);if(reply.mode==="local")setSaieRankNotice("مدل بیرونی آماده نیست؛ ترتیب محلی حفظ شد.");else setSaieRankNotice("فقط ترتیب نمایش پیشنهادهای هم‌امتیاز تغییر کرده؛ برنامه و زمان‌ها دست‌نخورده‌اند.");}
+    try{const reply=await api("advisor/"+student+"/saie-plan-rank",{candidates:rankBatch.candidates,requestExternal:true});if(revision!==requestRevision.current||requested!==rankCurrent.current)return;if(reply?.status!=="review-required"||!["local","ai-enhanced"].includes(reply?.mode))throw Error("پاسخ معتبر نیست.");const ordered=validatePresentationRank(rankBatch,reply.value,items.length);setSaieRankOrder(ordered);setSaieMode(reply.mode);if(reply.mode==="local")setSaieRankNotice(saieFallbackLabel(reply.fallback)+" ترتیب محلی حفظ شد.");else setSaieRankNotice("فقط ترتیب نمایش پیشنهادهای هم‌امتیاز تغییر کرده؛ برنامه و زمان‌ها دست‌نخورده‌اند.");}
     catch{if(revision===requestRevision.current&&requested===rankCurrent.current)setSaieRankNotice("اولویت‌بندی بیرونی آماده نشد؛ پیشنهادهای محلی حفظ شده‌اند.");}finally{setRanking(false);}
   }
   useEffect(()=>{if(source==="saie"&&candidate&&!stale)lastSaie.current={context,plan:candidate};},[source,candidate,stale,context]);
@@ -266,7 +268,7 @@ export function Assistant({
             <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={source==="saie"&&saieInput?saieInput.dailyCapacityMinutes:capacity} preview={candidate}/>
             {source==="saie"&&saieWarnings.length>0&&<details className="saieGaps"><summary>محدودیت‌های تصمیم‌گیری</summary><ul>{saieWarnings.map((x,i)=><li key={i}>{x}</li>)}</ul></details>}
             {remaining>0&&<small className="assistantHistoryNote">{fa(remaining)} پیشنهاد دیگر در این محدوده بررسی نشد.</small>}
-            {source==="saie"&&externalAvailable&&rankBatch?.eligible&&<button className="saieEnhance" type="button" disabled={ranking} onClick={()=>void enhanceSaieOrder()}><StarsIcon aria-hidden="true"/>{ranking?"در حال بررسی…":"بهبود ترتیب پیشنهادهای هم‌امتیاز"}</button>}
+            {source==="saie"&&externalAvailable&&examServiceLevel>=2&&rankBatch?.eligible&&<button className="saieEnhance" type="button" disabled={ranking} onClick={()=>void enhanceSaieOrder()}><StarsIcon aria-hidden="true"/>{ranking?"در حال بررسی…":"بهبود ترتیب پیشنهادهای هم‌امتیاز"}</button>}
             {saieRankNotice&&source==="saie"&&<small role="status" className="assistantHistoryNote">{saieRankNotice}</small>}
             {items.length>0&&<div className="assistantProposals" role="group" aria-label="پیشنهادهای برنامه">
               {order.map(i=>{const t=items[i];return <div className="assistantProposal" key={i}><label className="assistantProposalChoice">
@@ -275,7 +277,7 @@ export function Assistant({
                   <strong>{t.op==="add" ? t.subject : p.cells[t.key]?.subject || "تغییر پارت"}</strong>{t.op==="add"&&<span className="assistantProposalTopic">{t.topic}</span>}
                   <small className="assistantProposalLocation"><CalendarDateIcon aria-hidden="true"/><span>{label(t.key)}{t.op==="move" ? " ← "+label(t.to) : ""}</span></small>
                   {t.op!=="move"&&<span className="assistantProposalMeta"><ClockCircleIcon aria-hidden="true"/> {fa(t.duration)} دقیقه {t.op==="add"&&<>· {fa(t.tests)} تست</>}</span>}
-                  {source!=="local"&&personalEvidence[i]&&<><small className="assistantEvidenceSource">{personalEvidence[i].source}</small><span className="assistantProofChips"><small>{personalEvidence[i].kind==="unfinished"?"ناتمام قطعی":personalEvidence[i].kind==="review"?"مرور گزارش‌شده":"حجم با تصمیم مشاور"}</small>{personalEvidence[i].examTotal&&<small>شواهد آزمون</small>}</span></>}
+                  {source!=="local"&&personalEvidence[i]&&<><small className="assistantEvidenceSource">{personalEvidence[i].source}</small><span className="assistantProofChips"><small>{proofLabel(i)}</small>{personalEvidence[i].examTotal&&<small>شواهد آزمون</small>}</span></>}
                 </span>
               </label><div className="assistantProposalTools">{source!=="local"&&personalEvidence[i]&&<details className="assistantReason"><summary>دلیل پیشنهاد</summary><small>{personalEvidence[i].reason}</small></details>}{source!=="local"&&t.op==="add"&&<button type="button" className="assistantInlineEdit" aria-label={"ویرایش حجم پیشنهاد "+fa(i+1)} onClick={()=>editProposal(i)}><Tuning2Icon aria-hidden="true"/>ویرایش حجم</button>}</div></div>})}
             </div>}
