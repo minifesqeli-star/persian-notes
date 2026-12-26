@@ -25,11 +25,11 @@ jobs:
         run: npm ci --no-audit --no-fund && npm run build
       - name: Install browser QA tools
         run: |
-          npm install --no-save --package-lock=false playwright@1.57.0
-          npx playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/sampa-pw" --no-audit --no-fund --no-package-lock playwright@1.57.0
+          "$RUNNER_TEMP/sampa-pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Test coach UX on exact compiled application
         working-directory: سمپا مشاوره
-        run: node --import tsx deploy/ux-approved-coach.ts dist
+        run: NODE_PATH="$RUNNER_TEMP/sampa-pw/node_modules" node --import tsx deploy/ux-approved-coach.ts dist
       - name: Upload screenshots and measured evidence
         if: always()
         uses: actions/upload-artifact@v4
