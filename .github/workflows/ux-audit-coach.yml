@@ -1,0 +1,45 @@
+name: Coach UX audit exam-entry stabilized
+on:
+  push:
+    branches: [dot/ux-audit-coach-examfix-qa]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          NODE_ENV: test
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Render and compare 14 widths plus landscape
+        working-directory: سمپا مشاوره
+        run: |
+          node --import tsx deploy/ux-audit-coach-functional.ts
+          node --import tsx deploy/ux-audit-coach.ts dist
+          python3 -m venv "$RUNNER_TEMP/ux-audit"
+          "$RUNNER_TEMP/ux-audit/bin/pip" install --quiet Pillow==11.3.0
+          "$RUNNER_TEMP/ux-audit/bin/python" deploy/ux-audit-coach-crops.py build/ux-audit-coach
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ux-audit-coach-examfix
+          path: سمپا مشاوره/build/ux-audit-coach/
+          if-no-files-found: warn
+          retention-days: 7
