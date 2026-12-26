@@ -25,10 +25,10 @@ test("reject ungrounded verified metadata, wrong profile, duplicate books, range
 test("calendar index is not content; dates correct; unknown scope cannot fabricate intersection",()=>{
  const r=validateCalendarSeed(calendar,curriculum);assert.equal(r.ok,true,JSON.stringify(r.issues));
  assert.equal(r.data!.scheduleDocuments.length,24);
- assert.equal(r.data!.scheduleDocuments.filter(d=>d.contentStatus==="verified").length,15);
+ assert.equal(r.data!.scheduleDocuments.filter(d=>d.contentStatus==="verified").length,24);
  assert.ok(r.data!.scheduleDocuments.every(d=>d.contentSha256?.length===64&&d.pdfPages!>0));
  assert.equal(r.data!.exams.filter(e=>e.provider==="maz"&&e.status==="verified").length,162);
- assert.equal(r.data!.exams.filter(e=>e.provider==="kanoon"&&e.status==="verified").length,179);
+ assert.equal(r.data!.exams.filter(e=>e.provider==="kanoon"&&e.status==="verified").length,203);
  const exams=upcomingExams(r.data!,"12-experimental","2026-12-26",["kanoon","maz"]);
  assert.ok(exams.length>1);assert.equal(exams[0].date,"2027-01-01");
  assert.ok(upcomingExams(r.data!,"12-experimental","2026-12-26",["maz"]).length>0);

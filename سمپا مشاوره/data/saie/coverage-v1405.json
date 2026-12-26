@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1405.0.2",
+  "version": "1405.0.3",
   "academicYear": "1405-1406",
   "retrievedAt": "2026-12-26",
   "sources": [],
@@ -15,7 +15,7 @@
       "partialTopics": 10,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -24,7 +24,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 20,
+      "kanoonDatedEvents": 23,
       "mazDatedEvents": 17
     },
     {
@@ -36,7 +36,7 @@
       "partialTopics": 4,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -45,7 +45,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 21,
+      "kanoonDatedEvents": 23,
       "mazDatedEvents": 17
     },
     {
@@ -57,7 +57,7 @@
       "partialTopics": 2,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -97,7 +97,7 @@
       "partialTopics": 9,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -106,7 +106,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 20,
+      "kanoonDatedEvents": 23,
       "mazDatedEvents": 17
     },
     {
@@ -118,7 +118,7 @@
       "partialTopics": 1,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -127,7 +127,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 20,
+      "kanoonDatedEvents": 23,
       "mazDatedEvents": 17
     },
     {
@@ -139,7 +139,7 @@
       "partialTopics": 6,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -148,7 +148,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 19,
+      "kanoonDatedEvents": 27,
       "mazDatedEvents": 20
     },
     {
@@ -179,7 +179,7 @@
       "partialTopics": 14,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -188,7 +188,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 21,
+      "kanoonDatedEvents": 23,
       "mazDatedEvents": 17
     },
     {
@@ -200,7 +200,7 @@
       "partialTopics": 3,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -209,7 +209,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 21,
+      "kanoonDatedEvents": 23,
       "mazDatedEvents": 17
     },
     {
@@ -221,7 +221,7 @@
       "partialTopics": 2,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "partial",
+      "kanoonContentStatus": "verified",
       "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
@@ -230,7 +230,7 @@
         "provider exact scope",
         "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
       ],
-      "kanoonDatedEvents": 26,
+      "kanoonDatedEvents": 27,
       "mazDatedEvents": 20
     },
     {
