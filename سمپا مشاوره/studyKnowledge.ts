@@ -54,3 +54,11 @@ export function profileContext(record:{grade?:unknown;field?:unknown;level?:unkn
   const field=fieldMatches.size===1?[...fieldMatches][0]:null;
   return {grade,field,level:["ضعیف","weak"].includes(level)?"weak":["متوسط","average","medium"].includes(level)?"medium":["قوی","strong"].includes(level)?"strong":null,goal:["کنکور","konkur"].includes(goal)?"konkur":["نهایی","finals"].includes(goal)?"finals":["کنکور و نهایی","hybrid","balanced"].includes(goal)?"hybrid":null};
 }
+
+export type EventScope={provider:"maz"|"kanoon"|"school"|"manual";kind:"regular"|"special-school-mcq"|"school"|"manual";date:string;source:string;enrollmentConfirmed:true;topicScopeConfirmed:true;end?:string;version:string};
+export function validEventScope(v:EventScope){
+ const date=normalized(v.date).split("/").map(Number).join("/");
+ return v.version===knowledgeVersion&&v.enrollmentConfirmed===true&&v.topicScopeConfirmed===true&&!!v.source.trim()&&/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(date)&&
+  (v.kind==="special-school-mcq"?v.provider==="kanoon"&&sources.kanoonSpecial.days.some(d=>d===date)&&v.source===sources.kanoonSpecial.url:v.kind==="regular"?["maz","kanoon"].includes(v.provider):v.kind===v.provider)&&
+  (!v.end||/^([01]\d|2[0-3]):[0-5]\d$/.test(v.end));
+}
