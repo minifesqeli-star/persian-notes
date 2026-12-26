@@ -501,7 +501,8 @@ app.get("/coach/:uid",handle(async(req,res)=>{
     if(!profile){res.status(404).type("html").send(renderPublicCoachPage());return;}
     const photoPath=profile.profile.photoPath;
     const photoExists=photoPath?await stat(root+photoPath.slice(1)).then(f=>f.isFile()).catch(()=>false):false;
-    res.type("html").send(renderPublicCoachPage(profile,photoExists));
+    const purchaseFirstAvailable=!!await purchaseFirstFor(req).released();
+    res.type("html").send(renderPublicCoachPage(profile,photoExists,false,purchaseFirstAvailable));
   } catch {
     res.status(503).type("html").send(renderPublicCoachPage(undefined,false,true));
   }

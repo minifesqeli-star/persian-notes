@@ -1269,3 +1269,18 @@ html.av-active #root {
   .av-shell .av-pane:has(form[data-form="signup-verify"]),
   .av-shell .av-pane.av-details-pane { padding-block-start:20px; }
 }
+
+/* Approved audit UX-001, UX-002, UX-003, UX-008. Keep fields and their
+   footer anchored; only the inner form may scroll in short viewports. */
+.av-shell:not(.dark .av-shell) .av-control input::placeholder { color: #6c5d76; }
+.av-shell:not(.dark .av-shell) .av-progress-text,
+.av-shell:not(.dark .av-shell) .av-foot { color: #70647a; }
+.av-shell .av-foot a {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px;
+}
+@media (max-width: 380px) {
+  .av-shell form[data-form="signup-contact"] .av-field { padding-bottom: 23px; }
+  .av-shell form[data-form="signup-contact"] .av-field .av-error {
+    font-size: 12px; line-height: 1.55;
+  }
+}

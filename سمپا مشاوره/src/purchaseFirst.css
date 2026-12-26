@@ -40,3 +40,6 @@
 @media(max-width:480px){.purchaseJourneyHeader{gap:10px}.purchaseSteps{gap:2px}.purchaseSteps li{font-size:.73rem}.purchaseStepIcon{width:36px;height:36px;border-radius:11px}.purchaseStepIcon svg{width:20px;height:20px}.purchaseActions{grid-template-columns:1fr}.purchaseCoachList article{gap:8px}.purchaseCoachAvatar{width:42px;height:42px}.purchaseTermsText{max-height:235px}}
 
 .purchaseProfileStatus{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:.86rem;line-height:1.7;margin:0}.purchaseProfileStatus svg{flex:none;width:20px;height:20px}
+
+/* UX-010: the balance card remains dark in both themes. */
+.purchaseFirstFinance .balance p { color: #fff8ff; }
