@@ -1,0 +1,31 @@
+/* Owner-approved localized student refinements; keep shared coach layouts unchanged. */
+/* UX-101 */
+@media(max-width:430px){.studyHome .reportDesk--student .studyTrend .studyTrendBlocks{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.desk .reportDesk--student .studyTrendBlocks button.studyTrendCell{min-height:24px;border-radius:4px}}
+
+/* UX-102 */
+@media(max-width:430px){.desk .reportDesk--student .studyPlot button b{font-size:12px;line-height:1.55;letter-spacing:normal;max-width:100%;min-width:0;white-space:normal;text-align:center}.desk .reportDesk--student .studyPlot button{letter-spacing:normal}} @media(max-width:359px){.desk .reportDesk--student .studyPlot{margin-inline:-12px}.desk .reportDesk--student .studyPlot button b{font-size:11.5px}}
+
+/* UX-104 */
+@media(max-width:430px){.studyHome .reportDesk--student .archiveDayCount small{font-size:12px;line-height:1.6;white-space:normal;text-align:center}.studyHome .reportDesk--student .archiveDayCount{white-space:normal;min-width:54px}}
+
+/* UX-111 */
+@media(max-width:359px){.desk .reportDesk--student .studyStats small{font-size:12px;line-height:1.55;letter-spacing:normal;white-space:normal;overflow-wrap:normal}}
+
+/* UX-114 */
+@media(max-width:600px){.studentProfileWorkspace > .profileForm.panel:not(:has(.purchaseProfileStatus)){width:100%;min-width:0;box-sizing:border-box;}}
+
+/* UX-105 */
+.studentExamTools .studentExamUploadField { display:grid; gap:4px; min-width:0; }
+.studentExamTools .studentExamUploadField > label { display:block; }
+.studentExamTools .studentExamUploadField > small { display:block; color:var(--muted); font-weight:400; }
+.studentExamTools .studentExamUploadField > input { min-width:0; max-width:100%; }
+
+/* UX-108: selected rating has a meaning; no extra copy without selection. */
+.studentServiceViews .serviceRatingScale { flex-wrap:wrap; }
+.studentServiceViews .serviceRatingSelected { color:var(--accent); font-weight:700; }
+
+/* UX-109 */
+.studentServiceForm .serviceSafeHint { color:var(--muted); font-weight:400; }
+
+/* UX-110 */
+.desk .studentConversation .chatReplyChip .studentReplyCancel { font-size:12px; font-weight:700; flex-shrink:0; border-inline-end:1px solid var(--line); padding-inline-end:8px; }
