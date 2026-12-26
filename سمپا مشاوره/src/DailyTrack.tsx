@@ -251,6 +251,24 @@ function TrackBody({
             <h3>
               {fa(current.done)} از {fa(current.count)} فعالیت انجام شده
             </h3>
+            {!standalone && current.count > 1 && current.count <= 30 && (
+              <span className="stepSegments" aria-hidden="true">
+                {current.steps
+                  .filter((step) => !step.rest)
+                  .map((step) => (
+                    <i
+                      key={step.task.key}
+                      data-step={
+                        step.report?.done
+                          ? "done"
+                          : step.task.key === next
+                            ? "now"
+                            : "later"
+                      }
+                    />
+                  ))}
+              </span>
+            )}
             <div>
               <span>
                 <ClockCircleIcon />
@@ -323,7 +341,7 @@ function TrackBody({
                 ? t.topic
                 : t.subject || "فعالیت";
             return (
-              <li key={t.key} data-state={state}>
+              <li key={t.key} data-state={state} data-open={open || undefined}>
                 <button
                   type="button"
                   className="trackStep"

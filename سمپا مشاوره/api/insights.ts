@@ -130,14 +130,13 @@ export const pulse = handle(async (req: Req, res) => {
       const plan = c.plans[0],
         report = c.reports[0];
       const day = plan ? now - serial(plan.plan.startDate) : 0;
-      const due = plan
+      const scheduled = plan
         ? tasksFor(plan.plan).filter(
-            (t) =>
-              t.day <= day &&
-              t.categoryId !== "rest" &&
-              !report?.done.includes(t.key),
+            (t) => t.day <= day && t.categoryId !== "rest",
           )
         : [];
+      const done = new Set(report?.done);
+      const due = scheduled.filter((t) => !done.has(t.key));
       const last = (kind: string) => c[kind]?.[0];
       const scores = c.scores;
       const analysis = last("analysis")?.at;
@@ -153,6 +152,7 @@ export const pulse = handle(async (req: Req, res) => {
         assigned: !!c.coach,
         remaining: plan ? plan.plan.weeksCount * 7 - day : null,
         pending: due.length,
+        scheduled: scheduled.length,
         latest: report?.at,
         published: plan?.at,
         event: c.events[0],

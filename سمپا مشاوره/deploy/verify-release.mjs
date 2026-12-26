@@ -91,7 +91,19 @@ try {
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => new URL(m[1]),
   );
-  assert.ok(urls.length >= 12);
+  // The retired sample page no longer contributes to the sitemap. Require
+  // each supported page so duplicates cannot hide a missing purchase route.
+  const paths = new Set(urls.map((url) => url.pathname));
+  for (const path of [
+    "/", "/plans.html", "/terms.html", "/privacy.html", "/about.html",
+    "/consulting.html", "/guides.html", "/daily-study.html", "/study-plan.html",
+    "/exam-analysis.html", "/math-books.html",
+  ]) assert.ok(paths.has(path), path);
+  for (const asset of ["/auth-v2.js", "/auth-v2.css"]) {
+    assert.ok(html.includes('"' + asset + '"'), asset);
+    assert.equal((await fetch(base + asset)).status, 200, asset);
+  }
+  assert.equal((await fetch(base + "/sample.html")).status, 404);
   const titles = new Set();
   for (const url of urls) {
     assert.equal(url.origin, "https://sampastudy.ir");

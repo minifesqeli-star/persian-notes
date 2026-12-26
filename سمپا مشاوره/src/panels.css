@@ -1,0 +1,731 @@
+/* Shared panel surfaces. Keep content widths tied to the panel, including
+   when a reference drawer is docked or the user's text size is increased. */
+.desk {
+  --panel-tint: color-mix(in srgb, var(--soft) 42%, var(--card));
+  --plum-band: radial-gradient(
+    ellipse at 18% 150%,
+    #723886 0%,
+    #482457 42%,
+    #2c173c 88%
+  );
+}
+.desk :is(.panel, .roster, .reportDesk, .moneyPage, .planStudio, .finHub) {
+  min-width: 0;
+}
+.desk
+  :is(
+    .pageIntro h2,
+    .panel h2,
+    .panel h3,
+    .trackName strong,
+    .pupilName strong,
+    .editorHeader strong,
+    .trackTotals h3,
+    .admin h2
+  ),
+.planDrawer .drawerHead h2 {
+  font-family: Sahel, Vazir, Tahoma, sans-serif;
+  font-weight: 800;
+  text-wrap: pretty;
+}
+.desk .body aside button.active {
+  box-shadow: none;
+}
+.desk .body aside button:not(.active) svg {
+  color: var(--accent);
+}
+.desk .body aside button:not(.active):focus-visible {
+  background: var(--soft);
+}
+.desk
+  :is(.pageIntro, .panel, .finHub, .reportDesk, .planStudio)
+  :is(input, textarea, select) {
+  scroll-margin-block: 96px 130px;
+}
+.desk
+  :is(.panel, .payFields, .flowBody, .profileForm)
+  :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.desk details.panel[open] > summary {
+  color: var(--accent);
+  border-bottom: 1px solid var(--line);
+  padding-block-end: 12px;
+}
+.desk .panel[role="alert"],
+.desk .feedback {
+  overflow-wrap: anywhere;
+}
+.desk :is(.panel, .flowBody, .finTool) > .row.split:has(h2, h3) {
+  gap: 10px;
+}
+.desk :is(.pageIntro, .profileForm, .panel, .finHub, .flowBody) :is(p, small) {
+  text-wrap: pretty;
+}
+.desk :is(.deskMenu, .moreLinks) {
+  box-shadow:
+    0 14px 40px #210c351f,
+    0 1px 5px #210c3509;
+  border: 1px solid var(--line);
+}
+.desk .body aside .navStudent {
+  background: var(--panel-tint);
+}
+@media (max-width: 760px) {
+  .desk .mobile-tabs {
+    box-shadow: 0 -4px 20px #2c173c08;
+  }
+  .desk .mobile-tabs button:not([aria-current]) {
+    color: var(--muted);
+  }
+  .desk .mobile-tabs button[aria-current] svg {
+    color: var(--lime);
+  }
+  .desk .panel :is(summary, button:not(.icon)) {
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) {
+  .desk
+    :is(
+      select,
+      input:not([type="checkbox"], [type="radio"], [type="range"]),
+      textarea
+    ),
+  body .planDrawer :is(select, input[type="text"], textarea) {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* The four overview numbers are shortcuts into the corresponding lists. */
+.desk .admin {
+  gap: 16px;
+  margin-top: 18px;
+}
+.desk .admin .adminHero {
+  padding: 18px clamp(16px, 3vw, 30px);
+  border-radius: 20px;
+}
+.desk .admin .adminHero h1 {
+  font-size: clamp(1.48rem, 2.4vw, 1.8rem);
+}
+.desk .admin .metrics {
+  background: var(--card);
+  border-radius: 18px;
+  gap: 0;
+  overflow: clip;
+  border: 1px solid var(--line);
+}
+.desk .admin .statLink {
+  display: grid;
+  align-content: center;
+  justify-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+  text-align: start;
+  padding: 16px 21px;
+  line-height: 1.55;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  transform: none;
+}
+.desk .admin .statLink + .statLink {
+  border-inline-start: 1px solid var(--line);
+}
+.desk .admin .statLink b {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.desk .admin .statLink small {
+  font-weight: 600;
+  color: var(--muted);
+}
+.desk .admin .statLink:is(:hover, :focus-visible) {
+  background: var(--panel-tint);
+}
+.desk .admin .statLink:focus-visible {
+  outline-offset: -4px;
+}
+.desk .admin .statLink:nth-child(2) .symbol {
+  background: #e8f4ce;
+  color: #526826;
+}
+.desk .admin .statLink:nth-child(3) .symbol {
+  background: #f9e3ed;
+  color: #9c315f;
+}
+.desk .admin .statLink:nth-child(3) b {
+  color: var(--accent);
+}
+.desk .admin .adminPair {
+  --tier1: var(--accent);
+  --tier2: #bd92da;
+  --tier3: #a4bf3a;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  gap: 0;
+  overflow: clip;
+}
+.desk .admin .adminPair .panel {
+  container: summary / inline-size;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 14px;
+}
+.desk .adminPair .panel + .panel {
+  border-inline-start: 1px solid var(--line);
+}
+.desk .adminPair .panel > button:last-child {
+  margin-top: auto;
+}
+.desk .adminPair .panel h2,
+.desk .admin .panel h2 {
+  font-size: 1.18rem;
+  line-height: 1.55;
+}
+.desk .admin .panel h2 span[role="status"] {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-inline-start: 8px;
+}
+.incomeSplit {
+  display: grid;
+  align-items: center;
+  gap: clamp(16px, 5cqw, 35px);
+  grid-template-columns: 30% minmax(0, 1fr);
+}
+.incomeRing {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.incomeRing span {
+  width: 75%;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: var(--card);
+  color: var(--muted);
+  border-radius: inherit;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.incomeRing b {
+  font-size: clamp(1.15rem, 5cqw, 1.6rem);
+  color: var(--ink);
+  font-weight: 900;
+}
+.desk .admin .incomeSplit strong {
+  font-size: clamp(1.1rem, 5cqw, 1.4rem);
+  font-weight: 900;
+}
+.tierLegend,
+.capacitySummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tierLegend {
+  font-size: 0.88rem;
+  margin-top: 5px;
+}
+.tierLegend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 4px;
+  margin-inline-end: 7px;
+}
+.capacitySummary progress {
+  width: 100%;
+  height: 8px;
+}
+.capacitySummary b {
+  font-size: 1.15rem;
+}
+.desk .admin .coachRow {
+  padding-inline: 6px;
+  min-height: 46px;
+  flex-wrap: wrap;
+}
+.admin .adminHistory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.desk .adminHistory .tag {
+  display: grid;
+  gap: 3px;
+  justify-content: start;
+  padding: 10px 12px;
+  color: var(--muted);
+  background: var(--panel-tint);
+  font-size: 0.82rem;
+}
+.adminHistory b {
+  font-size: 1rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+@container summary (width < 380px) {
+  .incomeSplit {
+    grid-template-columns: 1fr;
+    position: relative;
+  }
+  .incomeRing {
+    position: absolute;
+    width: 62px;
+    inset: 0 auto auto 0;
+  }
+  .incomeRing span {
+    font-size: 0.65rem;
+  }
+  .incomeRing b {
+    font-size: 0.95rem;
+  }
+  .desk .admin .incomeSplit strong {
+    margin-inline-end: 64px;
+  }
+  .tierLegend:first-of-type {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .desk .admin .statLink {
+    padding: 12px 14px;
+  }
+  .desk .admin .statLink:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .desk .admin .statLink:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .desk .admin .statLink b {
+    font-size: 1.17rem;
+  }
+  .desk .adminPair .panel + .panel {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .desk .admin .adminTabs {
+    align-items: stretch;
+    gap: 0;
+  }
+  .desk .admin .adminTabs button {
+    gap: 4px;
+    white-space: normal;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    font-size: clamp(0.72rem, 2.95vw, 0.9rem);
+  }
+}
+@media (max-width: 550px) {
+  .desk .admin {
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .desk .admin .statLink {
+    padding: 11px 12px;
+  }
+  .desk .admin .statLink small {
+    font-size: 0.79rem;
+  }
+  .desk .admin .statLink .row {
+    gap: 4px;
+  }
+  .desk .admin .statLink .symbol {
+    min-width: 28px;
+    width: 28px;
+    height: 28px;
+  }
+  .desk .admin .adminTabs button {
+    padding-inline: 2px;
+  }
+  .desk .admin .adminHero button {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}
+
+/* Student timeline and roster */
+.desk .roster .rosterFilters button > svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+.desk .roster .rosterFilters button[aria-pressed="true"] b {
+  color: white;
+  background: var(--action);
+}
+.desk .pupil .pupilIdentity i[data-meter] {
+  padding: 3px;
+}
+.pupilIdentity i > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.pupilIdentity i[data-meter] > span {
+  background: var(--panel-tint);
+  border: 2px solid var(--card);
+}
+.desk .pupil .pupilName strong {
+  font-size: 1.02rem;
+}
+.pupil .pupilStatus strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pupil .pupilStatus strong::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent);
+}
+.pupil .pupilStatus[data-needs] strong::before {
+  background: var(--alert);
+}
+.desk .pupil .pupilStatus[data-needs] strong {
+  color: var(--alert);
+}
+.desk .pupil .pupilStatus[data-needs] ~ .pupilTime {
+  font-weight: 500;
+}
+.desk .pupil:has(.pupilStatus[data-needs]) .pupilPlan {
+  background: var(--action);
+  color: white;
+  border-color: transparent;
+}
+.desk .pupil:has(.pupilStatus[data-needs]) .pupilPlan svg {
+  color: inherit;
+}
+.desk .pupil:focus-within {
+  background: var(--panel-tint);
+}
+@container roster (width<760px) {
+  .desk .roster .rosterFilters button > svg {
+    display: none;
+  }
+}
+@container roster (width<620px) {
+  .desk .roster .rosterFilters button[aria-pressed="true"] b {
+    background: transparent;
+    color: var(--accent);
+  }
+  .desk .roster .rosterFilters button b {
+    font-size: 1.18rem;
+    font-weight: 900;
+  }
+  .desk .roster .pupil .profileLink {
+    padding-block: 15px;
+  }
+}
+.desk .reportDesk .stepSegments {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  margin-block: 8px;
+  grid-column: 1/-1;
+}
+.stepSegments i {
+  height: 5px;
+  flex: 1;
+  background: var(--line);
+  border-radius: 5px;
+}
+.stepSegments [data-step="done"] {
+  background: var(--accent);
+}
+.stepSegments [data-step="now"] {
+  background: color-mix(in srgb, var(--accent) 42%, var(--soft));
+}
+.desk .reportDesk .trackPath li[data-open] {
+  background: linear-gradient(to left, var(--panel-tint), transparent);
+  border-radius: 16px;
+}
+.desk .reportDesk .trackName strong {
+  font-size: 1.015rem;
+  line-height: 1.85;
+}
+.desk .reportDesk .trackStep[aria-current] .trackName strong {
+  color: var(--accent);
+}
+.desk .reportDesk .trackTotals h3 {
+  font-size: 1.02rem;
+}
+.desk .reportDesk .trackStep:focus-visible {
+  outline-offset: 1px;
+}
+.desk .reportDesk .trackPath li[data-open] .trackNode {
+  box-shadow:
+    0 0 0 4px var(--card),
+    0 0 0 6px var(--soft);
+}
+.desk .reportDesk .trackActivities {
+  padding-top: 12px;
+}
+@container study (width >= 735px) {
+  .reportDesk .trackOverview {
+    border: none;
+    row-gap: 12px;
+  }
+  .reportDesk .trackOverview .stepSegments {
+    margin-block: 0;
+  }
+  .desk .reportDesk .trackTotals > div > span {
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .desk .reportDesk .trackTotals svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@container study (width < 520px) {
+  .desk .reportDesk .trackPath .trackStep {
+    grid-template-columns: var(--node) minmax(0, 1fr) auto 18px;
+    gap: 4px 9px;
+  }
+  .desk .reportDesk .trackStep .trackNode {
+    grid-area: 1 / 1;
+    align-self: start;
+    margin-top: 2px;
+  }
+  .desk .reportDesk .trackStep .trackName {
+    display: contents;
+  }
+  .desk .reportDesk .trackStep .trackName :is(strong, span) {
+    grid-column: 2/4;
+  }
+  .desk .reportDesk .trackStep .trackState {
+    grid-column: 3;
+    padding: 0;
+    background: none;
+    font-weight: 700;
+  }
+  .desk .reportDesk .trackStep .trackArrow {
+    grid-area: 1 / 4;
+  }
+  .desk .reportDesk .trackStep .trackName strong {
+    font-size: 0.98rem;
+  }
+  .desk .reportDesk .trackStep .trackName small {
+    grid-column: 2;
+    font-size: 0.8rem;
+  }
+  .desk .reportDesk .trackTotals h3 {
+    font-size: 0.92rem;
+  }
+  .desk .reportDesk .trackPath li[data-open] {
+    margin-inline: -6px;
+    padding-inline: 6px;
+  }
+}
+
+/* Common reading order and indication of the active section */
+.desk .conversation .flowHead,
+.desk .planDelivery .deliveryState {
+  background: var(--panel-tint);
+  gap: 12px;
+}
+.desk .conversation .chatAvatar {
+  background: var(--plum-band);
+  color: var(--lime);
+}
+.desk .conversation .flowHead .row {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.desk .conversation .flowHead h3 {
+  overflow-wrap: anywhere;
+}
+.desk .conversation .flowHead .chatAvatar {
+  flex: none;
+}
+.desk .conversation .chatLookup {
+  min-height: 44px;
+  min-width: 44px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--accent);
+}
+.desk .conversation > input[type="search"] {
+  width: auto;
+  margin: 10px 14px;
+  min-height: 44px;
+}
+.desk .conversation .thread {
+  background: var(--panel-tint);
+  scroll-padding: 12px;
+}
+.desk .conversation .bubbleMsg {
+  border: 1px solid var(--line);
+  line-height: 1.9;
+}
+.desk .conversation .bubbleMsg.own {
+  background: color-mix(in srgb, var(--soft) 85%, var(--accent));
+}
+.desk .conversation :is(.bubbleMsg.own small, .chatTime) {
+  color: var(--ink);
+  font-size: 0.79rem;
+}
+.desk .conversation .flowNav button[aria-pressed="true"],
+.desk .profileForm .profileSteps [aria-current] {
+  background: var(--shade);
+  color: white;
+  font-weight: 800;
+}
+.desk .profileForm .profileSteps [aria-current] span {
+  color: var(--shade);
+  background: var(--lime);
+}
+.desk .profileForm .profileSteps button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.desk .profileForm .profileSteps button:disabled span {
+  border: 1px dashed var(--muted);
+}
+.desk .planDelivery .deliveryState {
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+.desk .examStats {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 18px;
+  overflow: clip;
+  gap: 0;
+}
+.desk .examStats > div {
+  padding: clamp(12px, 2.2vw, 22px);
+  border: 0;
+  border-radius: 0;
+  gap: 4px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.desk .examStats > div:nth-child(2) {
+  background: var(--plum-band);
+}
+.desk .examStats > div > svg {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+}
+.desk .examStats > div:nth-child(2) > svg {
+  color: var(--lime);
+}
+.desk .examStats b {
+  font-weight: 900;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.desk .examStats small {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.paperQuestion label:has(input:checked) {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.paperQuestion label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.desk .reportDesk .reportTotals {
+  background: var(--panel-tint);
+  line-height: 1.75;
+}
+.desk .reportDesk .studyPlot button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 800;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.desk .reportDesk .studyPlot button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+@media (max-width: 800px) {
+  .desk .examStats > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    padding: 14px 4px;
+  }
+  .desk .examStats > div > svg {
+    grid-row: auto;
+    width: 24px;
+    height: 24px;
+  }
+  .desk .examStats small {
+    font-size: clamp(0.72rem, 3.2vw, 0.84rem);
+  }
+  .desk .conversation .chatLookup {
+    padding: 0;
+  }
+  .desk .conversation .chatLookup span {
+    display: none;
+  }
+  .desk .conversation .flowNav button {
+    min-height: 44px;
+  }
+}
+@media (max-height: 560px) {
+  .desk .conversation {
+    max-height: none;
+  }
+  .desk .conversation .thread {
+    flex-basis: min(60vh, 320px);
+  }
+}
+@media (forced-colors: active) {
+  .desk :is(button[aria-pressed="true"], button[aria-current], .active) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .incomeRing,
+  .writerRing,
+  .trackNode {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 561px) {
+  .desk:not(.mentorDesk) .conversation {
+    min-height: calc(100dvh - 156px - env(safe-area-inset-bottom));
+    max-height: max(445px, calc(100dvh - 156px - env(safe-area-inset-bottom)));
+  }
+}
+@container purchase (width < 380px) {
+  .desk .moneyPage .balance h2 {
+    font-size: 1.38rem;
+  }
+  .desk .moneyPage .balance {
+    padding-block: 16px;
+  }
+  .desk .moneyPage .balance > svg {
+    width: 40px;
+  }
+}

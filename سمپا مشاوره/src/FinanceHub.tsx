@@ -47,7 +47,11 @@ import { SCMMarket } from "./SCMMarket";
 import { SCMSettlement } from "./SCMSettlement";
 import { useMarket } from "./useMarket";
 
-type RoleProps = { economy: boolean; students: Student[] };
+type RoleProps = {
+  openProfile?: () => void;
+  economy: boolean;
+  students: Student[];
+};
 type AdminOptions = {
   refresh: () => Promise<void>;
   busy: boolean;
@@ -59,16 +63,19 @@ type AdminOptions = {
 };
 type CoachOptions = { refresh: () => Promise<void>; busy: boolean };
 type HubProps = RoleProps & {
+  owner?: string;
   orders: Order[];
   admin?: AdminOptions;
   coach?: CoachOptions;
 };
 
 export function CoachFinance({
+  owner,
+  openProfile,
   economy,
   students,
   coach,
-}: RoleProps & { coach: boolean }) {
+}: RoleProps & { coach: boolean; owner: string }) {
   const [rows, set] = useState<Order[]>([]),
     [busy, wait] = useState(coach),
     [error, fail] = useState("");
@@ -113,6 +120,8 @@ export function CoachFinance({
     return <p role="status">دریافت سوابق درآمد…</p>;
   return (
     <FinanceHub
+      owner={owner}
+      openProfile={openProfile}
       orders={rows}
       economy={economy}
       students={students}
@@ -176,6 +185,8 @@ function exportOrders(
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
 export function FinanceHub({
+  owner,
+  openProfile,
   economy,
   orders,
   students,
@@ -553,7 +564,12 @@ export function FinanceHub({
                     available,
                     paid,
                     ...(!settlement
-                      ? ["رایگان", ...(admin ? ["در انتظار پرداخت"] : [])]
+                      ? [
+                          "رایگان",
+                          ...(admin
+                            ? ["در انتظار پرداخت", "در حال بررسی", "ناموفق"]
+                            : []),
+                        ]
                       : []),
                   ].map((t) => (
                     <option key={t}>{t}</option>
@@ -619,7 +635,9 @@ export function FinanceHub({
           )}
         </div>
       )}
-      {page === subscription && <Finance />}
+      {page === subscription && owner && (
+        <Finance owner={owner} openProfile={openProfile} />
+      )}
       {!direct || isTool ? (
         <div className="finTool">
           <div className="finTitle">

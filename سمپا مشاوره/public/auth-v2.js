@@ -98,10 +98,10 @@
     return {
       method: "email",
       stage: "contact",
-      phone: "",
+      phone: sessionStorage.getItem("sampa.signupPhone") || "",
       email: "",
       code: "",
-      name: "",
+      name: sessionStorage.getItem("sampa.signupName") || "",
       password: "",
       confirm: "",
       phoneProof: "",

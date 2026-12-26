@@ -12,9 +12,9 @@ def verify(browser, width, height, coach=False):
     q = page.locator
     try:
         page.goto("http://127.0.0.1:" + os.environ["TEST_PORT"] + "/#/login")
-        q('input[type=email]').fill("mentor@example.org" if coach else "economy@example.org")
-        q('input[type=password]').fill(os.environ["TEST_PASSWORD"])
-        q('#auth-form [type=submit]').click()
+        q('#av-login-email').fill("mentor@example.org" if coach else "economy@example.org")
+        q('#av-login-password').fill(os.environ["TEST_PASSWORD"])
+        q('.av-form[data-form=login] [type=submit]').click()
         q('.body main' if coach else '.adminTabs').wait_for()
         if q('.mobile-tabs:visible button').filter(has_text='بیشتر').count():
             q('.mobile-tabs:visible button').filter(has_text='بیشتر').click()

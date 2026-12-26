@@ -7,6 +7,8 @@ import { PlannerDrawer } from "./PlannerDrawer";
 import { Account, PageIntro, Feedback, useTitle } from "./Experience";
 import {
   HomeSmileIcon,
+  MagnifierIcon,
+  CloseIcon,
   WalletIcon,
   UserRoundedIcon,
   ClipboardCheckIcon,
@@ -53,6 +55,7 @@ import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
+import "./panels.css";
 const CoachFinance = lazy(() =>
   import("./FinanceHub").then(({ CoachFinance }) => ({
     default: CoachFinance,
@@ -131,6 +134,12 @@ export default function Desk() {
   const load = async () => {
     const { user } = await api("auth/me");
     login(user);
+    for (const key of [
+      "sampa.signupName",
+      "sampa.signupPhone",
+      "sampa.checkoutDraft",
+    ])
+      sessionStorage.removeItem(key);
     const overview: Overview = await api("desk");
     if (user.role === "admin" && !info) go("مدیریت");
     else if (
@@ -150,7 +159,6 @@ export default function Desk() {
       go("امور مالی");
     } else if (!info && new URLSearchParams(location.search).has("payment")) {
       go("امور مالی");
-      history.replaceState(null, "", "/");
     } else if (
       !info &&
       history.state?.desk === user.id &&
@@ -193,6 +201,9 @@ export default function Desk() {
     } finally {
       sessionStorage.removeItem(token);
       sessionStorage.removeItem("preferred");
+      sessionStorage.removeItem("sampa.selectedOffer");
+      sessionStorage.removeItem("sampa.grade");
+      sessionStorage.removeItem("sampa.paymentDraft");
       location.href = "/";
     }
   }
@@ -352,13 +363,15 @@ export default function Desk() {
                 fallback={<p role="status">در حال دریافت امور مالی…</p>}
               >
                 <CoachFinance
+                  owner={user.id}
+                  openProfile={() => go("پرونده")}
                   coach={coach}
                   students={info.cases}
                   economy={!!info.economy}
                 />
               </Suspense>
             ) : (
-              <Finance />
+              <Finance owner={user.id} openProfile={() => go("پرونده")} />
             )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
@@ -378,7 +391,12 @@ export default function Desk() {
               s={s}
               saved={async () => {
                 await load();
-                go("خانه");
+                sessionStorage.removeItem("sampa.grade");
+                go(
+                  sessionStorage.getItem("sampa.selectedOffer")
+                    ? "امور مالی"
+                    : "خانه",
+                );
               }}
             />
           ) : (
@@ -1106,13 +1124,16 @@ function Events(ctx: Context & { exam: boolean }) {
               </div>
             </div>
             <button
+              className="chatLookup"
+              aria-label={finding ? "بستن جست‌وجو" : "جست‌وجو در پیام‌ها"}
               aria-expanded={finding}
               onClick={() => {
                 find(!finding);
                 search("");
               }}
             >
-              {finding ? "بستن جست‌وجو" : "جست‌وجو"}
+              {finding ? <CloseIcon /> : <MagnifierIcon />}
+              <span>{finding ? "بستن" : "جست‌وجو"}</span>
             </button>
           </div>
           <nav className="flowNav" aria-label="فیلتر پیام‌ها">
@@ -1131,6 +1152,16 @@ function Events(ctx: Context & { exam: boolean }) {
               autoFocus
               type="search"
               aria-label="جست‌وجو در پیام‌ها"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  find(false);
+                  search("");
+                  document
+                    .querySelector<HTMLButtonElement>(".chatLookup")
+                    ?.focus();
+                }
+              }}
               placeholder="جست‌وجو در همین بخش"
               value={query}
               onChange={(e) => search(e.target.value)}

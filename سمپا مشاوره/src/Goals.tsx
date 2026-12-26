@@ -76,6 +76,25 @@ export function Goals({
     [drop, mark] = useState<number>();
   const [displaySingle, toggle] = useState<boolean>();
   const single = displaySingle ?? compact;
+  const [editing, setEditing] = useState<number>();
+  function describe(text: string) {
+    const details = text.trim() ? interpret(text, books) : undefined;
+    return details && (details.duration || details.testCount || details.source)
+      ? [
+          details.subject,
+          details.chapter,
+          details.source,
+          details.testCount && fa(+details.testCount) + " تست",
+          details.duration && fa(details.duration) + " دقیقه",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+  }
+  const editingInfo =
+    !compact && editing !== undefined
+      ? describe(p.goals?.[day]?.[editing]?.text ?? "")
+      : "";
   const [picked, pick] = useState<string[]>([]);
   const [destination, setDestination] = useState("");
   const selected = picked.filter((k) => {
@@ -90,6 +109,9 @@ export function Goals({
   }
   const week = overview(p, day, target);
   const load = week.days[day - base];
+  const maxMinutes = Math.max(1, ...week.days.map((row) => row.minutes));
+  const dayRatio =
+    load.capacity > 0 ? Math.round((100 * load.minutes) / load.capacity) : 0;
   const drag = useRef<{ d: number; id: string }>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -383,6 +405,31 @@ export function Goals({
           <>
             <div className="railTotals dayTotals">
               <strong>جمع روز</strong>
+              {!p.blocked.includes(day) && load.capacity > 0 && (
+                <div className="writerCapacity">
+                  <div
+                    className="writerRing"
+                    style={{
+                      background:
+                        "conic-gradient(" +
+                        (dayRatio > 100 ? "var(--alert)" : "var(--accent)") +
+                        " " +
+                        Math.min(dayRatio, 100) +
+                        "%, var(--line) 0)",
+                    }}
+                  >
+                    <b>{fa(dayRatio)}٪</b>
+                  </div>
+                  <div>
+                    <b>{fa(load.count)} فعالیت</b>
+                    <small>
+                      {load.minutes > load.capacity
+                        ? fa(load.minutes - load.capacity) + " دقیقه بیشتر"
+                        : fa(load.capacity - load.minutes) + " دقیقه آزاد"}
+                    </small>
+                  </div>
+                </div>
+              )}
               {p.blocked.includes(day) ? (
                 <span>تعطیل</span>
               ) : (
@@ -396,13 +443,6 @@ export function Goals({
                     <ListCheckIcon />
                     {fa(load.tests)} تست
                   </span>
-                  {load.capacity > 0 && (
-                    <progress
-                      aria-label="ظرفیت مطالعهٔ روز"
-                      max={load.capacity}
-                      value={Math.min(load.minutes, load.capacity)}
-                    />
-                  )}
                   {load.unknown > 0 && (
                     <small>{fa(load.unknown)} بدون زمان</small>
                   )}
@@ -411,6 +451,36 @@ export function Goals({
             </div>
             <div className="railTotals">
               <strong>جمع هفته</strong>
+              <div
+                className="weekLoad"
+                role="img"
+                aria-label={
+                  "زمان مطالعه به دقیقه، " +
+                  week.days
+                    .map(
+                      (r) =>
+                        date(r.day).caption.split(" ")[0] + " " + fa(r.minutes),
+                    )
+                    .join("، ")
+                }
+              >
+                {week.days.map((r) => (
+                  <div
+                    key={r.day}
+                    title={
+                      date(r.day).caption + " · " + fa(r.minutes) + " دقیقه"
+                    }
+                    data-current={day === r.day || undefined}
+                  >
+                    <i
+                      style={{
+                        height: Math.max(3, (r.minutes * 54) / maxMinutes),
+                      }}
+                    />
+                    <small>{date(r.day).caption[0]}</small>
+                  </div>
+                ))}
+              </div>
               <span>
                 <ClockCircleIcon />
                 {fa(week.minutes)} دقیقه
@@ -423,6 +493,12 @@ export function Goals({
                 <small>{fa(week.unknown)} فعالیت بدون زمان</small>
               )}
             </div>
+            {editingInfo && (
+              <div className="goalData" id="goalDetails">
+                <ClockCircleIcon aria-hidden="true" />
+                {editingInfo}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -497,6 +573,11 @@ export function Goals({
             >
               <strong>{label.split(" ")[0]}</strong>
               <small>{stamp(date(d))}</small>
+              {!compact && !blocked && week.days[d - base].minutes > 0 && (
+                <span className="daySum">
+                  {fa(week.days[d - base].minutes)} دقیقه
+                </span>
+              )}
             </button>
             {!compact &&
               d === day &&
@@ -529,23 +610,7 @@ export function Goals({
               <div className="goalStack">
                 {(list.length ? list : [{ id: "", text: "" }]).map(
                   ({ id, text }, i) => {
-                    const details = text.trim()
-                      ? interpret(text, books)
-                      : undefined;
-                    const metadata =
-                      details &&
-                      (details.duration || details.testCount || details.source)
-                        ? [
-                            details.subject,
-                            details.chapter,
-                            details.source,
-                            details.testCount &&
-                              fa(+details.testCount) + " تست",
-                            details.duration && fa(details.duration) + " دقیقه",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
-                        : "";
+                    const metadata = describe(text);
                     const groupKey = d + ":" + id;
                     const tag = d + "-" + id,
                       expanded = menu === tag;
@@ -584,7 +649,17 @@ export function Goals({
                                 : "افزودن هدف…"
                             }
                             value={text}
+                            aria-describedby={
+                              !compact &&
+                              d === day &&
+                              editing === i &&
+                              editingInfo
+                                ? "goalDetails"
+                                : undefined
+                            }
+                            onBlur={() => setEditing(undefined)}
                             onFocus={() => {
+                              setEditing(i);
                               select(d);
                               show("");
                             }}
@@ -650,7 +725,10 @@ export function Goals({
                           )}
                         </div>
                         {compact && metadata && (
-                          <div className="goalData">{metadata}</div>
+                          <div className="goalData">
+                            <ClockCircleIcon aria-hidden="true" />
+                            {metadata}
+                          </div>
                         )}
                         {expanded && id && (
                           <Sheet
@@ -795,7 +873,10 @@ export function Goals({
           </span>
           <GraphUpIcon aria-hidden="true" />
           {load.capacity > 0 && (
-            <i aria-hidden="true">
+            <i
+              aria-hidden="true"
+              data-excess={load.minutes > load.capacity || undefined}
+            >
               <i
                 style={{
                   width:

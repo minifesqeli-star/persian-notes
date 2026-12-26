@@ -1,0 +1,76 @@
+"""Mobile purchase with an interrupted first payment, run by payment.browser.ts."""
+import os
+from playwright.sync_api import sync_playwright
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True,
+                            is_mobile=True, reduced_motion="reduce", service_workers="block")
+    page.set_default_timeout(10000)
+    root = "http://127.0.0.1:" + os.environ["TEST_PORT"] + "/"
+    bank = "https://payment.zarinpal.com/pg/StartPay/"
+    errors, origins = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def route_request(route):
+        url = route.request.url
+        if url.startswith(root):
+            route.continue_()
+        elif url.startswith(bank):
+            origins.append(route.request.headers.get("referer"))
+            route.fulfill(status=200, body="Local bank", content_type="text/html")
+        else:
+            route.abort()
+
+    page.route("**/*", route_request)
+    page.goto(root)
+    q = page.locator
+    q(".sp-plan-actions button").click()
+    q(".sp-co-submit").last.click()
+
+    def login():
+        q("#av-login-email").fill("checkout@example.org")
+        q("#av-login-password").fill(os.environ["TEST_PASSWORD"])
+        q(".av-form[data-form=login] [type=submit]").click()
+
+    login()
+    total = q(".payTotal strong")
+    assert "۱٬۷۹۰٬۰۰۰" in total.inner_text()
+    pay = q(".payConfirm button")
+    assert pay.is_disabled()
+    q(".payConfirm input").check()
+    assert pay.is_enabled()
+    q(".payFields input").fill("SALE")
+    assert pay.is_disabled()
+    for attempt in range(2):
+        assert "۱٬۴۳۲٬۰۰۰" in total.inner_text()
+        assert q(".payFields input").input_value() == "SALE"
+        assert not q(".payConfirm input").is_checked()
+        q(".payConfirm input").check()
+        pay.click()
+        page.wait_for_url(bank + "**")
+        page.goto(root + "mock-return")
+        if not attempt:
+            q(".payPending").wait_for()
+            assert not q(".payCart").count()
+            q(".payPending button").last.click()
+            q(".payCart").wait_for()
+            assert "ناموفق" in q(".receipt").first.inner_text()
+    q(".receipt button").first.wait_for()
+    assert "873411" in q(".moneyPage").inner_text()
+    assert not page.evaluate('sessionStorage.getItem("sampa.paymentDraft")')
+    assert not q(".payCart").count()
+    with page.expect_download() as downloaded:
+        q(".receipt button").first.click()
+    assert downloaded.value.path().read_bytes().startswith(b"%PDF")
+    # A bank may return the user in a new tab without session storage.
+    page.evaluate("sessionStorage.clear()")
+    page.goto(root + "mock-return")
+    login()
+    q(".receipt button").first.wait_for()
+    assert "873411" in q(".moneyPage").inner_text()
+    assert origins == [root, root]
+    assert not errors, errors
+    browser.close()
+    print("Mobile checkout, cancellation, retry and invoice passed")

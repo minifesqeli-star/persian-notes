@@ -3,6 +3,7 @@ import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
   Book2Icon,
+  ChartSquareIcon,
   StarsIcon,
   ClipboardCheckIcon,
   DocumentTextIcon,
@@ -173,14 +174,17 @@ export function Exams({ ctx }: { ctx: Context }) {
     <>
       <div className="examStats">
         <div>
+          <ClipboardCheckIcon aria-hidden="true" />
           <small>آزمون‌های اخیر</small>
           <b>{fa(data.results.length)}</b>
         </div>
         <div>
+          <ChartSquareIcon aria-hidden="true" />
           <small>آخرین درصد</small>
           <b>{data.results.length ? fa(data.results[0].percent) + "٪" : "—"}</b>
         </div>
         <div>
+          <DocumentTextIcon aria-hidden="true" />
           <small>کارنامه‌ها</small>
           <b>{fa(data.files.length)}</b>
         </div>

@@ -1,11 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftIcon,
-  CheckCircleIcon,
   CloseCircleIcon,
   ShieldCheckIcon,
-  DangerCircleIcon,
-  RefreshIcon,
   UserIcon,
   BoltIcon,
 } from "@solar-icons/react/bold-duotone";
@@ -30,10 +27,12 @@ interface CheckoutModalProps {
   offers: OfferItem[];
   coaches: CoachItem[];
   onClose: () => void;
-  onCompleteSignup: (tier: string, coachUid: string) => void;
+  onCompleteSignup: (
+    tier: string,
+    coachUid: string,
+    mode: "signup" | "login",
+  ) => void;
 }
-
-type Step = "details" | "gateway" | "success" | "failed";
 
 const tiers: Array<"base" | "smart" | "all"> = ["base", "smart", "all"];
 const grades = ["دهم", "یازدهم", "دوازدهم"] as const;
@@ -52,81 +51,48 @@ export function CheckoutModal({
   onClose,
   onCompleteSignup,
 }: CheckoutModalProps) {
-  const [step, setStep] = useState<Step>("details");
+  const dialog = useRef<HTMLDialogElement>(null);
   const [tier, setTier] = useState<"base" | "smart" | "all">(initialTier);
-  const [coachUid, setCoachUid] = useState("");
+  const [coachUid, setCoachUid] = useState(
+    () => sessionStorage.getItem("preferred") || "",
+  );
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [grade, setGrade] = useState<(typeof grades)[number]>("دوازدهم");
   const [field, setField] = useState<(typeof fields)[number]>("تجربی");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [orderCode] = useState(() => {
-    const n = Math.floor(100000 + Math.random() * 899999);
-    return `SM-${n}`;
-  });
-
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
   const tierIndex = tiers.indexOf(tier);
   const plan = plans[tierIndex >= 0 ? tierIndex : 1];
   const offer = offers.find((o) => o.tier === tier);
   const payable = offer ? (offer.firstMonth ?? offer.amount) : null;
-  const selectedCoachName = useMemo(() => {
-    if (!coachUid) return "انتخاب هوشمند مشاور";
-    return coaches.find((c) => c.uid === coachUid)?.name || "انتخاب هوشمند مشاور";
-  }, [coachUid, coaches]);
-
-  const handleToGateway = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = fullName.trim();
+  function proceed(mode: "signup" | "login") {
     const digits = toLatinDigits(phone);
-    if (trimmed.length < 2) {
-      setError("لطفاً نام و نام خانوادگی‌ات را وارد کن.");
-      return;
+    if (mode === "signup" && fullName && fullName.trim().length < 2)
+      return setError("نام را کامل بنویس.");
+    if (mode === "signup" && phone && !/^09\d{9}$/.test(digits))
+      return setError("شماره موبایل را با ۰۹ و ۱۱ رقم وارد کن.");
+    if (!offer) return;
+    if (dialog.current?.querySelector("details[open]"))
+      sessionStorage.setItem("sampa.grade", grade + " " + field);
+    else sessionStorage.removeItem("sampa.grade");
+    sessionStorage.removeItem("sampa.checkoutDraft");
+    if (mode === "signup") {
+      sessionStorage.setItem("sampa.signupName", fullName.trim());
+      sessionStorage.setItem("sampa.signupPhone", digits);
     }
-    if (!/^09\d{9}$/.test(digits)) {
-      setError("شماره موبایل معتبر با ۰۹ وارد کن (۱۱ رقم).");
-      return;
-    }
-    setError("");
-    sessionStorage.setItem("sampa.selectedOffer", tier);
-    if (coachUid) sessionStorage.setItem("preferred", coachUid);
-    else sessionStorage.removeItem("preferred");
-    sessionStorage.setItem(
-      "sampa.checkoutDraft",
-      JSON.stringify({ fullName: trimmed, phone: digits, grade, field, tier, coachUid, orderCode }),
-    );
-    setStep("gateway");
-  };
-
-  const simulatePayment = (ok: boolean) => {
-    setBusy(true);
-    window.setTimeout(() => {
-      setBusy(false);
-      setStep(ok ? "success" : "failed");
-    }, 650);
-  };
-
-  const stepIndex = step === "details" ? 0 : step === "gateway" || step === "failed" ? 1 : 2;
-
+    onCompleteSignup(tier, coachUid, mode);
+  }
   return (
-    <div
+    <dialog
+      ref={dialog}
       className="sp-co-backdrop"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="sp-co-title"
+      onCancel={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -136,17 +102,9 @@ export function CheckoutModal({
           <div>
             <small className="sp-co-kicker">
               <BoltIcon />
-              ثبت سریع طرح
+              سبد خرید
             </small>
-            <h2 id="sp-co-title">
-              {step === "details"
-                ? "بررسی طرح و اطلاعات پایه"
-                : step === "gateway"
-                  ? "پرداخت آنلاین (پیش‌نمایش)"
-                  : step === "success"
-                    ? "سفارش آزمایشی ثبت شد"
-                    : "پرداخت انجام نشد"}
-            </h2>
+            <h2 id="sp-co-title">انتخاب طرح مشاوره</h2>
           </div>
           <button
             type="button"
@@ -158,51 +116,57 @@ export function CheckoutModal({
           </button>
         </div>
 
-        <ol className="sp-co-steps" aria-label="مراحل ثبت طرح">
-          {["اطلاعات", "پرداخت", "تأیید"].map((label, i) => (
+        <ol className="sp-co-steps" aria-label="مراحل خرید">
+          {["طرح", "حساب", "پرداخت"].map((label, i) => (
             <li
               key={label}
-              className={
-                i < stepIndex ? "is-done" : i === stepIndex ? "is-active" : ""
-              }
+              aria-current={i === 0 ? "step" : undefined}
+              className={i === 0 ? "is-active" : ""}
             >
-              <span>{i < stepIndex ? "✓" : fa(i + 1)}</span>
+              <span>{fa(i + 1)}</span>
               {label}
             </li>
           ))}
         </ol>
+        <form
+          className="sp-co-body"
+          onSubmit={(e) => {
+            e.preventDefault();
+            proceed("signup");
+          }}
+          noValidate
+        >
+          <div className="sp-co-tiers" role="group" aria-label="انتخاب طرح">
+            {plans.map((p, i) => {
+              const t = tiers[i];
+              const o = offers.find((x) => x.tier === t);
+              const price = o ? (o.firstMonth ?? o.amount) : null;
+              const active = tier === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  disabled={!o}
+                  aria-pressed={active}
+                  className={"sp-co-tier" + (active ? " is-active" : "")}
+                  onClick={() => setTier(t)}
+                >
+                  <strong>{p.name}</strong>
+                  <small>{price ? `${fa(price)} تومان` : "غیرفعال"}</small>
+                </button>
+              );
+            })}
+          </div>
 
-        {step === "details" && (
-          <form className="sp-co-body" onSubmit={handleToGateway} noValidate>
-            <div className="sp-co-tiers" role="radiogroup" aria-label="انتخاب طرح">
-              {plans.map((p, i) => {
-                const t = tiers[i];
-                const o = offers.find((x) => x.tier === t);
-                const price = o ? (o.firstMonth ?? o.amount) : null;
-                const active = tier === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={"sp-co-tier" + (active ? " is-active" : "")}
-                    onClick={() => setTier(t)}
-                  >
-                    <strong>{p.name}</strong>
-                    <small>{price ? `${fa(price)} تومان` : "نامشخص"}</small>
-                  </button>
-                );
-              })}
-            </div>
-
+          <details className="sp-co-more">
+            <summary>تکمیل سریع مشخصات (اختیاری)</summary>
             <div className="sp-co-row2">
               <label className="sp-co-field">
                 <span>نام و نام خانوادگی</span>
                 <input
                   type="text"
                   autoComplete="name"
-                  placeholder="مثلاً: سارا رضایی"
+                  placeholder="مثلاً سارا رضایی"
                   value={fullName}
                   onChange={(e) => {
                     setFullName(e.target.value);
@@ -215,7 +179,7 @@ export function CheckoutModal({
                 <input
                   type="tel"
                   inputMode="numeric"
-                  dir="ltr"
+                  dir="rtl"
                   placeholder="09123456789"
                   value={phone}
                   onChange={(e) => {
@@ -234,6 +198,7 @@ export function CheckoutModal({
                     <button
                       key={g}
                       type="button"
+                      aria-pressed={grade === g}
                       className={grade === g ? "is-active" : ""}
                       onClick={() => setGrade(g)}
                     >
@@ -249,6 +214,7 @@ export function CheckoutModal({
                     <button
                       key={f}
                       type="button"
+                      aria-pressed={field === f}
                       className={field === f ? "is-active" : ""}
                       onClick={() => setField(f)}
                     >
@@ -258,186 +224,67 @@ export function CheckoutModal({
                 </div>
               </div>
             </div>
-
-            <label className="sp-co-field">
-              <span>مشاور مورد نظر (اختیاری)</span>
-              <div className="sp-co-selectwrap">
-                <UserIcon aria-hidden="true" />
-                <select value={coachUid} onChange={(e) => setCoachUid(e.target.value)}>
-                  <option value="">انتخاب هوشمند مشاور توسط سمپا</option>
-                  {coaches.map((c) => (
-                    <option key={c.uid} value={c.uid}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </label>
-
-            <div className="sp-co-summary">
-              <div>
-                <strong>{plan.name}</strong>
-                <small>
-                  {offer?.firstMonth
-                    ? `ماه اول · تمدید ماهانه ${fa(offer.amount)} تومان`
-                    : "اشتراک ماهانه"}
-                </small>
-              </div>
-              <b className="sp-co-total">
-                {payable ? `${fa(payable)} تومان` : "—"}
-              </b>
-            </div>
-
-            {error && <p className="sp-co-error" role="alert">{error}</p>}
-
-            <button
-              type="submit"
-              className="sp-btn sp-btn-primary sp-co-submit"
-              disabled={!offer}
-            >
-              ادامه به پرداخت
-              <ArrowLeftIcon />
-            </button>
-            <p className="sp-co-note">
-              <ShieldCheckIcon aria-hidden="true" />
-              در این مرحله فعلاً وجهی کسر نمی‌شود؛ درگاه پرداخت در حالت پیش‌نمایش است.
-            </p>
-          </form>
-        )}
-
-        {step === "gateway" && (
-          <div className="sp-co-body">
-            <div className="sp-co-sandbox">
-              <ShieldCheckIcon aria-hidden="true" />
-              <span>
-                حالت شبیه‌سازی درگاه پرداخت — تا زمان اتصال API درگاه بانکی، هیچ
-                تراکنش واقعی انجام نمی‌شود.
-              </span>
-            </div>
-
-            <dl className="sp-co-receipt">
-              <div>
-                <dt>کد سفارش</dt>
-                <dd dir="ltr">{orderCode}</dd>
-              </div>
-              <div>
-                <dt>دانش‌آموز</dt>
-                <dd>
-                  {fullName.trim()} · {grade} {field}
-                </dd>
-              </div>
-              <div>
-                <dt>شماره موبایل</dt>
-                <dd dir="ltr">{toLatinDigits(phone)}</dd>
-              </div>
-              <div>
-                <dt>طرح انتخابی</dt>
-                <dd>{plan.name}</dd>
-              </div>
-              <div>
-                <dt>مشاور</dt>
-                <dd dir="auto">{selectedCoachName}</dd>
-              </div>
-              <div className="is-total">
-                <dt>مبلغ قابل پرداخت</dt>
-                <dd>{payable ? `${fa(payable)} تومان` : "—"}</dd>
-              </div>
-            </dl>
-
-            <div className="sp-co-actions">
-              <button
-                type="button"
-                className="sp-btn sp-btn-primary sp-co-submit"
-                disabled={busy}
-                onClick={() => simulatePayment(true)}
+          </details>
+          <label className="sp-co-field">
+            <span>مشاور مورد نظر (اختیاری)</span>
+            <div className="sp-co-selectwrap">
+              <UserIcon aria-hidden="true" />
+              <select
+                value={coachUid}
+                onChange={(e) => setCoachUid(e.target.value)}
               >
-                {busy ? "در حال بررسی…" : "شبیه‌سازی پرداخت موفق"}
-                {!busy && <ArrowLeftIcon />}
-              </button>
-              <div className="sp-co-subactions">
-                <button
-                  type="button"
-                  className="sp-btn sp-btn-secondary sp-btn-sm"
-                  disabled={busy}
-                  onClick={() => simulatePayment(false)}
-                >
-                  تست پرداخت ناموفق
-                </button>
-                <button
-                  type="button"
-                  className="sp-btn sp-btn-secondary sp-btn-sm"
-                  disabled={busy}
-                  onClick={() => setStep("details")}
-                >
-                  ویرایش اطلاعات
-                </button>
-              </div>
+                <option value="">انتخاب مشاور توسط سمپا</option>
+                {coaches.map((c) => (
+                  <option key={c.uid} value={c.uid}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
-        )}
+          </label>
 
-        {step === "success" && (
-          <div className="sp-co-body sp-co-result">
-            <span className="sp-co-result-ico is-ok">
-              <CheckCircleIcon />
-            </span>
-            <h3>سفارش آزمایشی با موفقیت ثبت شد</h3>
-            <p>
-              طرح <strong>{plan.name}</strong> با کد پیگیری{" "}
-              <code dir="ltr">{orderCode}</code> آمادهٔ فعال‌سازی است. اطلاعاتت
-              ذخیره شد؛ حالا فقط حساب کاربری‌ات را تکمیل کن.
-            </p>
-            <div className="sp-co-result-meta">
-              <span>{fullName.trim()}</span>
-              <span>{grade} {field}</span>
-              <span dir="auto">{selectedCoachName}</span>
+          <div className="sp-co-summary">
+            <div>
+              <strong>{plan.name}</strong>
+              <small>
+                {offer?.firstMonth
+                  ? `ماه اول · تمدید ماهانه ${fa(offer.amount)} تومان`
+                  : "اشتراک ماهانه"}
+              </small>
             </div>
-            <button
-              type="button"
-              className="sp-btn sp-btn-primary sp-co-submit"
-              onClick={() => onCompleteSignup(tier, coachUid)}
-            >
-              تکمیل حساب و ورود به پنل
-              <ArrowLeftIcon />
-            </button>
-            <button
-              type="button"
-              className="sp-btn sp-btn-secondary sp-btn-sm sp-co-submit"
-              onClick={onClose}
-            >
-              بازگشت به صفحهٔ اصلی
-            </button>
+            <b className="sp-co-total">
+              {payable ? `${fa(payable)} تومان` : "—"}
+            </b>
           </div>
-        )}
 
-        {step === "failed" && (
-          <div className="sp-co-body sp-co-result">
-            <span className="sp-co-result-ico is-err">
-              <DangerCircleIcon />
-            </span>
-            <h3>پرداخت شبیه‌سازی‌شده ناموفق بود</h3>
-            <p>
-              این یک تست برای مسیر خطاست؛ هیچ مبلغی کسر نشده و اطلاعاتت سر جایش
-              مانده است.
+          {error && (
+            <p className="sp-co-error" role="alert">
+              {error}
             </p>
-            <button
-              type="button"
-              className="sp-btn sp-btn-primary sp-co-submit"
-              onClick={() => setStep("gateway")}
-            >
-              <RefreshIcon />
-              تلاش دوباره در درگاه
-            </button>
-            <button
-              type="button"
-              className="sp-btn sp-btn-secondary sp-btn-sm sp-co-submit"
-              onClick={() => setStep("details")}
-            >
-              تغییر طرح یا اطلاعات
-            </button>
-          </div>
-        )}
+          )}
+
+          <p className="sp-co-note">
+            <ShieldCheckIcon aria-hidden="true" />
+            بعد از تکمیل پرونده و تخصیص مشاور، مبلغ نهایی را می‌بینی و پرداخت
+            می‌کنی.
+          </p>
+          <button
+            type="submit"
+            className="sp-btn sp-btn-primary sp-co-submit"
+            disabled={!offer}
+          >
+            ثبت‌نام و ادامه <ArrowLeftIcon />
+          </button>
+          <button
+            type="button"
+            className="sp-btn sp-btn-secondary sp-co-submit"
+            disabled={!offer}
+            onClick={() => proceed("login")}
+          >
+            حساب دارم، ورود
+          </button>
+        </form>
       </div>
-    </div>
+    </dialog>
   );
 }

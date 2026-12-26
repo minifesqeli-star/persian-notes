@@ -9,6 +9,8 @@ import {
   MagnifierIcon,
   RefreshIcon,
   Tuning2Icon,
+  UsersGroupRoundedIcon,
+  ListCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { PlannerDrawer, normalizeSearch } from "./PlannerDrawer";
 import { GroupTools } from "./GroupTools";
@@ -83,6 +85,12 @@ export function Roster({
     () => rosterGroups(students, pulse),
     [students, pulse],
   );
+  const marks = [
+    UsersGroupRoundedIcon,
+    CalendarDateIcon,
+    ListCheckIcon,
+    CalendarMarkIcon,
+  ];
   const term = normalizeSearch(query);
   const matches = groups[category].filter(({ s, p }) =>
     normalizeSearch([s.name, s.grade, s.goal, p?.tag].join(" ")).includes(term),
@@ -148,18 +156,25 @@ export function Roster({
         role="group"
         aria-label="وضعیت دانش‌آموزان"
       >
-        {categories.map((name, i) => (
-          <button
-            key={name}
-            onClick={() => choose(i)}
-            aria-pressed={i === category}
-          >
-            <span>{name}</span>
-            <b>{fa(groups[i].length)}</b>
-          </button>
-        ))}
+        {categories.map((name, i) => {
+          const Icon = marks[i];
+          return (
+            <button
+              key={name}
+              onClick={() => choose(i)}
+              aria-pressed={i === category}
+            >
+              <Icon aria-hidden="true" />
+              <span>{name}</span>
+              <b>{fa(groups[i].length)}</b>
+            </button>
+          );
+        })}
       </div>
       <div className="rosterBody">
+        <span className="sr-only" role="status">
+          {fa(visible.length)} دانش‌آموز در فهرست
+        </span>
         <GroupTools
           people={visible}
           {...{ load, limited }}
@@ -272,6 +287,9 @@ export function Roster({
           const remaining = p?.remaining;
           const needs =
             remaining === null || (remaining !== undefined && remaining <= 2);
+          const percent = p?.scheduled
+            ? Math.round((100 * (p.scheduled - p.pending)) / p.scheduled)
+            : undefined;
           const lastActivity = p?.meeting || p?.latest;
           return (
             <article className="pupil" key={s.student}>
@@ -281,7 +299,22 @@ export function Roster({
                 title={"پروندهٔ " + s.name}
               >
                 <span className="pupilIdentity">
-                  <i aria-hidden="true">{s.name[0]}</i>
+                  <i
+                    aria-hidden="true"
+                    data-meter={percent !== undefined || undefined}
+                    style={
+                      percent !== undefined
+                        ? {
+                            background:
+                              "conic-gradient(var(--accent) " +
+                              percent +
+                              "%, var(--line) 0)",
+                          }
+                        : undefined
+                    }
+                  >
+                    <span>{s.name[0]}</span>
+                  </i>
                   <span>
                     <span className="pupilName">
                       <strong>{s.name}</strong>
@@ -304,7 +337,13 @@ export function Roster({
                           ? "برنامه تمام شده"
                           : fa(remaining) + " روز تا پایان"}
                   </strong>
+                  {percent !== undefined && (
+                    <span className="sr-only">
+                      پیشرفت تا امروز {fa(percent)} درصد
+                    </span>
+                  )}
                   {!!p?.pending && <small>{fa(p.pending)} فعالیت باز</small>}
+                  {percent === 100 && <small>تا امروز کامل</small>}
                 </span>
                 <span
                   className="pupilTime"

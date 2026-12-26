@@ -317,9 +317,9 @@ export default function AuthPage({
   const [step, setStep] = useState<SignupStep>("profile");
   const [signupMethod, setSignupMethod] = useState<SignupMethod>("email");
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => sessionStorage.getItem("sampa.signupName") || "");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(() => sessionStorage.getItem("sampa.signupPhone") || "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);

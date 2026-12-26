@@ -21,6 +21,9 @@ document.documentElement.classList.toggle(
 
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (new URLSearchParams(location.search).has("payment") && !sessionStorage.getItem(token) && !location.hash) {
+  history.replaceState(null,"",location.pathname+location.search+"#/login");
+}
 const Desk = lazy(() => import("./Desk"));
 import { finish } from "./Bridge";
 finish()

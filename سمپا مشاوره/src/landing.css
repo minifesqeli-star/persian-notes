@@ -2605,6 +2605,7 @@ body:has(.sp-root) {
 
 /* ── 12. Streamlined Quick Checkout Modal (.sp-co-*) ────────────────── */
 .sp-co-backdrop {
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -2675,56 +2676,39 @@ body:has(.sp-root) {
   width: 22px;
   height: 22px;
 }
-.sp-co-steps {
+.sp-root .sp-co-steps {
   list-style: none;
   padding: 0;
-  margin: 16px 0 18px;
+  margin: 14px 0 18px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .sp-co-steps li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 9px;
-  border-radius: 12px;
-  background: var(--sp-bg);
-  border: 1px solid var(--sp-line);
-  font-size: 0.76rem;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--sp-muted);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:.84rem;
+  font-weight:700;
+  color:var(--sp-muted);
 }
+.sp-co-steps li:not(:last-child)::after {
+  content:"";
+  height:1px;
+  flex:1;
+  background:var(--sp-line);
+}
+.sp-co-steps li:last-child {justify-content:end}
 .sp-co-steps li span {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--sp-card);
-  border: 1px solid var(--sp-line);
-  display: grid;
-  place-items: center;
-  font-size: 0.72rem;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:var(--sp-soft);
+  display:grid;
+  place-items:center;
 }
-.sp-co-steps li.is-active {
-  background: var(--sp-soft);
-  border-color: color-mix(in srgb, var(--sp-accent) 42%, var(--sp-line));
-  color: var(--sp-accent);
-}
-.sp-co-steps li.is-active span {
-  background: var(--sp-accent);
-  border-color: var(--sp-accent);
-  color: #fff;
-}
-.sp-co-steps li.is-done {
-  color: var(--sp-ink);
-}
-.sp-co-steps li.is-done span {
-  background: #2fa786;
-  border-color: #2fa786;
-  color: #fff;
-}
+.sp-co-steps li.is-active {color:var(--sp-accent)}
+.sp-co-steps li.is-active span {background:var(--sp-action); color:white}
 .sp-co-body {
   display: grid;
   gap: 14px;
@@ -2904,156 +2888,26 @@ body:has(.sp-root) {
   color: #2fa786;
   flex-shrink: 0;
 }
-.sp-co-sandbox {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 11px 13px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--sp-lime) 30%, var(--sp-card));
-  border: 1px solid color-mix(in srgb, #6e851d 28%, transparent);
-  color: var(--sp-ink);
-  font-size: 0.79rem;
-  line-height: 1.65;
-  font-weight: 600;
-}
-.dark .sp-co-sandbox {
-  background: rgba(220, 250, 105, 0.12);
-  border-color: rgba(220, 250, 105, 0.28);
-}
-.sp-co-sandbox svg {
-  width: 19px;
-  height: 19px;
-  color: var(--sp-accent);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.sp-co-receipt {
-  margin: 0;
-  display: grid;
-  border-radius: 16px;
-  border: 1px solid var(--sp-line);
-  background: var(--sp-bg);
-  overflow: hidden;
-}
-.sp-co-receipt > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--sp-line);
-  font-size: 0.84rem;
-}
-.sp-co-receipt > div:last-child {
-  border-bottom: 0;
-}
-.sp-co-receipt dt {
-  color: var(--sp-muted);
-  font-weight: 600;
-}
-.sp-co-receipt dd {
-  margin: 0;
-  color: var(--sp-ink);
-  font-weight: 700;
-  text-align: end;
-}
-.sp-co-receipt .is-total {
-  background: var(--sp-soft);
-}
-.sp-co-receipt .is-total dd {
-  color: var(--sp-accent);
-  font-size: 1rem;
-}
-.sp-co-actions {
-  display: grid;
-  gap: 8px;
-}
-.sp-co-subactions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.sp-co-result {
-  text-align: center;
-  justify-items: center;
-  padding-top: 6px;
-}
-.sp-co-result-ico {
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  display: grid;
-  place-items: center;
-}
-.sp-co-result-ico svg {
-  width: 34px;
-  height: 34px;
-}
-.sp-co-result-ico.is-ok {
-  background: #e6f6f0;
-  color: #218569;
-}
-.sp-co-result-ico.is-err {
-  background: #fdecec;
-  color: #a1263d;
-}
-.sp-co-result h3 {
-  font-size: 1.12rem;
-  color: var(--sp-ink);
-}
-.sp-co-result p {
-  max-width: 380px;
-  font-size: 0.86rem;
-  line-height: 1.85;
-  color: var(--sp-muted);
-}
-.sp-co-result code {
-  padding: 2px 7px;
-  border-radius: 8px;
-  background: var(--sp-soft);
-  color: var(--sp-accent);
-  font-weight: 800;
-}
-.sp-co-result-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.sp-co-result-meta span {
-  padding: 4px 10px;
-  border-radius: 10px;
-  background: var(--sp-bg);
-  border: 1px solid var(--sp-line);
-  font-size: 0.77rem;
-  font-weight: 700;
-  color: var(--sp-ink);
-}
-@media (max-width: 640px) {
-  .sp-co-backdrop {
-    align-items: end;
-    padding: 0;
-  }
-  .sp-co-sheet {
-    width: 100%;
-    max-height: 92dvh;
-    border-radius: 24px 24px 0 0;
-    padding: 18px 16px 20px;
-  }
-  .sp-co-row2 {
-    grid-template-columns: 1fr;
-  }
-  .sp-co-tiers {
-    gap: 6px;
-  }
-  .sp-co-tier {
-    padding: 8px 4px;
-  }
-  .sp-co-tier strong {
-    font-size: 0.78rem;
-  }
-  .sp-co-subactions {
-    grid-template-columns: 1fr;
-  }
+
+.sp-co-backdrop:not([open]) { display:none }
+.sp-co-backdrop::backdrop { background:transparent }
+.sp-co-sheet {overscroll-behavior:contain}
+.sp-co-more summary {color:var(--sp-accent);cursor:pointer;font-size:.92rem;font-weight:700;padding-block:6px}
+.sp-co-more .sp-co-row2 {margin-top:12px}
+.sp-co-summary {flex-wrap:wrap}
+.sp-co-body {gap:11px}
+.sp-co-body input[type=tel] {text-align:right}
+.sp-root .sp-co-tier:disabled {opacity:.55;cursor:not-allowed}
+.sp-root .sp-co-tier,.sp-root .sp-co-pills button,.sp-root .sp-co-close {min-height:44px}
+.sp-root .sp-co-close {min-width:44px}
+.sp-co-sheet :is(input,select) {font-size:1rem}
+@media(max-width:640px) {
+  .sp-co-backdrop{align-items:end;padding:0}
+  .sp-co-sheet{width:100%;max-height:94dvh;border-radius:24px 24px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+  .sp-co-row2{grid-template-columns:1fr}
+  .sp-co-tiers{gap:6px}
+  .sp-root .sp-co-steps {grid-template-columns:1fr 1fr auto}
+  .sp-root .sp-co-tier{padding:9px 3px}
+  .sp-co-tier strong{font-size:.82rem}
+  .sp-co-steps li{line-height:1.55;font-size:.8rem}
 }

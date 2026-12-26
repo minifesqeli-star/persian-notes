@@ -205,6 +205,7 @@ export function PlannerTop({
               onClick={() => run("ابزارها")}
             >
               <WidgetIcon />
+              <span className="commandLabel">ابزارها</span>
             </button>
           </div>
         )}
@@ -220,7 +221,10 @@ export function PlannerTop({
                 <span>ویرایش</span>
               </>
             ) : (
-              <EyeIcon />
+              <>
+                <EyeIcon />
+                <span className="commandLabel">پیش‌نمایش</span>
+              </>
             )}
           </button>
         )}
@@ -343,6 +347,9 @@ export function StudentPicker({
         onClick={() => setVisible(true)}
         aria-haspopup="dialog"
       >
+        <span className="writerInitial" aria-hidden="true">
+          {s.name.trim().slice(0, 1)}
+        </span>
         <strong>{s.name}</strong>
         <AltArrowDownIcon />
       </button>

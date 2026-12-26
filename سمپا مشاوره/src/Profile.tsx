@@ -91,7 +91,7 @@ export function Profile({
   const title = useRef<HTMLHeadingElement>(null);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [data, set] = useState({
-    grade: s?.grade || "",
+    grade: s?.grade || (!s && sessionStorage.getItem("sampa.grade")) || "",
     goal: s?.goal || "",
     school: s?.school || "",
     average: s?.average || "",

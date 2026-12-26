@@ -1,7 +1,14 @@
 import { firstMonthPrice } from "./launchPricing";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
-import { direct, begin } from "./zarin";
+import {
+  direct,
+  begin,
+  clearUnsent,
+  paymentLink,
+  reconcile,
+  release,
+} from "./zarin";
 import { code } from "./office";
 import { Router } from "express";
 import { z } from "zod";
@@ -21,6 +28,7 @@ export async function financeIndexes() {
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
+  await db("orders").createIndex({ nextCheck: 1 }, { sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
   await db("orders").createIndex(
     { checkoutStudent: 1 },
@@ -63,12 +71,29 @@ const signature = (s: string) =>
   createHmac("sha256", process.env.CONSULT_PAYMENT_SECRET!)
     .update(s)
     .digest("hex");
-const gateway = () =>
-  !!(
-    process.env.CONSULT_PAYMENT_SECRET &&
-    process.env.CONSULT_PAYMENT_SECRET.length >= 32 &&
-    process.env.CONSULT_CHECKOUT_URL?.startsWith("https://")
-  );
+function gateway() {
+  if (direct() || (process.env.CONSULT_PAYMENT_SECRET?.trim().length || 0) < 32)
+    return false;
+  try {
+    const target = new URL(process.env.CONSULT_CHECKOUT_URL || "");
+    return target.protocol === "https:" && !target.username && !target.password;
+  } catch {
+    return false;
+  }
+}
+
+async function readiness(student: string) {
+  const record = await db("cases").findOne({ student });
+  if (!record) return "profile";
+  if (record.closed) return "closed";
+  if (
+    !record.coach ||
+    !(await db("coaches").findOne({ uid: record.coach, active: true }))
+  )
+    return "coach";
+  return "ready";
+}
+
 export const callback = handle(async (req, res) => {
   if (!gateway() || direct()) throw new ApiError(503, "درگاه فعال نیست.");
   const { number, amount, ref } = z
@@ -82,7 +107,13 @@ export const callback = handle(async (req, res) => {
   const header = Buffer.from(req.get("x-sampa-signature") || "");
   if (header.length !== mac.length || !timingSafeEqual(mac, header))
     throw new ApiError(403, "امضای نامعتبر");
-  const order = await db("orders").findOne({ number, amount });
+  const order = await db("orders").findOne({
+    number,
+    amount,
+    authority: { $exists: false },
+    paymentState: { $ne: "failed" },
+    provider: { $ne: "zarin" },
+  });
   if (!order) throw new ApiError(400, "مغایرت سفارش");
   if (!order.paid)
     await db("orders").updateOne(
@@ -90,11 +121,12 @@ export const callback = handle(async (req, res) => {
       {
         $set: {
           paid: true,
+          paymentState: "paid",
           at: new Date(),
           ref,
           until: new Date(Date.now() + order.days * 86400000),
         },
-        $unset: { checkoutStudent: "" },
+        $unset: { checkoutStudent: "", checkoutUrl: "" },
       },
     );
   if (!(await db("orders").findOne({ number, ref, paid: true })))
@@ -152,22 +184,144 @@ billing.get(
   "/",
   handle(async (req: Req, res) => {
     const uid = req.user!.id;
-    const offers = await db("offers")
-      .find({ enabled: true }, { projection: { share: 0 } })
-      .toArray();
-    const orders = await db("orders")
-      .find({ student: uid }, { projection: { ref: 0, number: 0, pricing: 0 } })
-      .sort({ at: -1 })
-      .limit(100)
-      .toArray();
+    await clearUnsent(uid);
+    const [offers, orders, hasPaid, eligibility, active, pending] =
+      await Promise.all([
+        db("offers")
+          .find(
+            { enabled: true },
+            { projection: { tier: 1, days: 1, amount: 1 } },
+          )
+          .toArray(),
+        db("orders")
+          .find(
+            { student: uid },
+            {
+              projection: {
+                tier: 1,
+                amount: 1,
+                at: 1,
+                days: 1,
+                paid: 1,
+                payout: 1,
+                until: 1,
+                coupon: 1,
+                ref: 1,
+                installments: 1,
+                student: 1,
+                coach: 1,
+                paymentState: 1,
+              },
+            },
+          )
+          .sort({ at: -1 })
+          .limit(100)
+          .toArray(),
+        db("orders").findOne(
+          { student: uid, paid: true },
+          { projection: { _id: 1 } },
+        ),
+        readiness(uid),
+        level(uid),
+        db("orders").findOne({ checkoutStudent: uid, paid: false }),
+      ]);
+    const providerMatches =
+      pending &&
+      (pending.authority
+        ? direct()
+        : gateway() && pending.provider !== "zarin");
     res.json({
-      offers,
+      offers: offers.map((o) => ({
+        ...o,
+        firstMonth: hasPaid
+          ? null
+          : firstMonthPrice({ tier: o.tier, days: o.days, amount: o.amount }),
+      })),
       orders,
+      eligibility,
+      pending: pending && {
+        id: pending._id,
+        tier: pending.tier,
+        amount: pending.amount,
+        days: pending.days,
+        state: pending.paymentState || "ready",
+        canCheck: !!pending.authority && direct(),
+        canResume: !!(
+          providerMatches &&
+          pending.checkoutUrl &&
+          (!pending.paymentState || pending.paymentState === "ready") &&
+          !active &&
+          eligibility === "ready" &&
+          pending.terms?.version === "2026-12-21-v2" &&
+          (await db("cases").findOne({ student: uid, coach: pending.coach }))
+        ),
+      },
       on: gateway() || direct(),
-      level: await level(uid),
+      level: active,
     });
   }),
 );
+billing.post(
+  "/recheck",
+  handle(async (req: Req, res) => {
+    const pending = await db("orders").findOne({
+      _id: oid(req.body.id),
+      student: req.user!.id,
+    });
+    if (!pending) throw new ApiError(404, "سفارش پیدا نشد.");
+    if (pending.paid) return res.json({ status: "verified" });
+    if (pending.paymentState === "failed")
+      return res.json({ status: "failed" });
+    if (
+      pending.authority &&
+      direct() &&
+      (!pending.lastInquiry || +pending.lastInquiry < Date.now() - 10_000)
+    ) {
+      const lock = await db("orders").updateOne(
+        {
+          _id: pending._id,
+          paid: false,
+          $or: [
+            { lastInquiry: { $exists: false } },
+            { lastInquiry: { $lt: new Date(Date.now() - 10_000) } },
+          ],
+        },
+        { $set: { lastInquiry: new Date() } },
+      );
+      if (lock.matchedCount)
+        return res.json({ status: await reconcile(pending.number) });
+    }
+    res.json({ status: "pending" });
+  }),
+);
+billing.post(
+  "/resume",
+  handle(async (req: Req, res) => {
+    const student = req.user!.id;
+    const order = await db("orders").findOne({
+      _id: oid(req.body.id),
+      checkoutStudent: student,
+      paid: false,
+    });
+    if (
+      !order?.checkoutUrl ||
+      (order.paymentState && order.paymentState !== "ready") ||
+      (order.authority
+        ? !direct()
+        : !gateway() || order.provider === "zarin") ||
+      order.terms?.version !== "2026-12-21-v2" ||
+      order.amount !== req.body.expectedAmount ||
+      (await level(student)) ||
+      (await readiness(student)) !== "ready" ||
+      !(await db("cases").findOne({ student, coach: order.coach }))
+    )
+      throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
+    res.json({
+      url: order.authority ? paymentLink(order.authority) : order.checkoutUrl,
+    });
+  }),
+);
+
 async function priceOffer(body: any, student: string) {
   const offer = await db("offers").findOne({
     tier: tier.parse(body.tier),
@@ -180,6 +334,11 @@ async function priceOffer(body: any, student: string) {
     .parse(body.installments);
   if (offer.days % installments !== 0 || offer.amount < installments)
     throw new ApiError(400, "تعداد اقساط با طرح سازگار نیست.");
+  if (body.code && !code.safeParse(body.code).success)
+    throw new ApiError(
+      400,
+      "کد تخفیف باید ۳ تا ۳۰ حرف یا رقم انگلیسی، خط تیره یا زیرخط باشد.",
+    );
   const discount = body.code
     ? await db("coupons").findOne({
         code: code.parse(body.code),
@@ -235,7 +394,9 @@ billing.post(
     )
       throw new ApiError(400, "پذیرش شرایط خرید لازم است.");
     const student = req.user!.id,
-      { coach } = await access(student, student, "student");
+      { coach, closed } = await access(student, student, "student");
+    if (closed) throw new ApiError(409, "پرونده بایگانی شده است.");
+    await clearUnsent(student);
     const { offer, installments, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
@@ -244,7 +405,11 @@ billing.post(
         409,
         "تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.",
       );
-    if (req.body.expectedAmount !== amount)
+    if (
+      req.body.expectedAmount !== amount ||
+      (req.body.expectedDays !== undefined &&
+        req.body.expectedDays !== offer.days / installments)
+    )
       throw new ApiError(409, "مبلغ تغییر کرده است. دوباره مبلغ را بررسی کن.");
     const owner = await db("coaches").findOne({ uid: coach, active: true });
     if (!owner) throw new ApiError(409, "مشاور غیرفعال است.");
@@ -257,6 +422,8 @@ billing.post(
         student,
         coach,
         checkoutStudent: student,
+        paymentState: "starting",
+        provider: direct() ? "zarin" : "signed",
         ...(intro ? { introStudent: student } : {}),
         terms: { version: "2026-12-21-v2", acceptedAt: new Date() },
         at: new Date(),
@@ -291,38 +458,64 @@ billing.post(
           existing.installments === installments &&
           existing.coach === coach &&
           existing.days === days &&
-          existing.checkoutUrl
+          existing.checkoutUrl &&
+          (existing.paymentState === undefined ||
+            existing.paymentState === "ready") &&
+          (existing.authority
+            ? direct()
+            : gateway() && existing.provider !== "zarin") &&
+          (existing.coupon || "") === (discount?.code || "") &&
+          existing.terms?.version === "2026-12-21-v2"
         )
-          return res.json({ url: existing.checkoutUrl });
+          return res.json({
+            url: existing.authority
+              ? paymentLink(existing.authority)
+              : existing.checkoutUrl,
+          });
         throw new ApiError(
           409,
-          "سفارش قبلی در حال بررسی است. برای پیگیری با پشتیبانی تماس بگیر.",
+          "سفارش دیگری باز است. وضعیت آن را در همین صفحه بررسی کن.",
         );
       }
       throw e;
     }
-    if (direct()) {
-      const url = await begin(number, amount);
-      await db("orders").updateOne(
-        { number, paid: false },
-        { $set: { checkoutUrl: url } },
-      );
-      return res.json({ url });
+    const reservation = { number, paid: false, paymentState: "starting" };
+    try {
+      // A previous callback may have settled between pricing and reservation.
+      if (
+        (await level(student)) ||
+        (intro && (await db("orders").findOne({ student, paid: true })))
+      )
+        throw new ApiError(409, "اشتراک تغییر کرد. وضعیت حسابت را بررسی کن.");
+      const link = direct()
+        ? {
+            ...(await begin(number, amount)),
+            nextCheck: new Date(Date.now() + 120_000),
+          }
+        : { checkoutUrl: signedUrl(number, amount) };
+      const ready = await db("orders").updateOne(reservation, {
+        $set: { ...link, paymentState: "ready" },
+      });
+      if (!ready.matchedCount)
+        throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
+      res.json({ url: link.checkoutUrl });
+    } catch (error) {
+      // No payment URL has left the server in the starting state.
+      await db("orders").updateOne(reservation, release);
+      throw error;
     }
-    const target = new URL(process.env.CONSULT_CHECKOUT_URL!);
-    target.searchParams.set("number", number);
-    target.searchParams.set("amount", String(amount));
-    target.searchParams.set(
-      "signature",
-      signature("order." + number + "." + amount),
-    );
-    await db("orders").updateOne(
-      { number, paid: false },
-      { $set: { checkoutUrl: target.href } },
-    );
-    res.json({ url: target.href });
   }),
 );
+function signedUrl(number: string, amount: number) {
+  const target = new URL(process.env.CONSULT_CHECKOUT_URL!);
+  target.searchParams.set("number", number);
+  target.searchParams.set("amount", String(amount));
+  target.searchParams.set(
+    "signature",
+    signature("order." + number + "." + amount),
+  );
+  return target.href;
+}
 finance.get(
   "/",
   handle(async (req, res) => {

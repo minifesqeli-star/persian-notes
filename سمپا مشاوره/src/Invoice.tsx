@@ -47,9 +47,12 @@ export function Invoice({ order: o }: { order: Order }) {
         ["وضعیت", o.amount ? "پرداخت‌شده" : "هدیهٔ مجموعه"],
         ["اعتبار تا", o.until ? date(o.until) : "—"],
         ["کد تخفیف", o.coupon || "—"],
+        ...(o.ref?.startsWith("zp_")
+          ? [["شمارهٔ پیگیری بانک", o.ref.slice(3)]]
+          : []),
       ];
       rows.forEach(([label, value], i) => {
-        const y = 245 + i * 64;
+        const y = 245 + i * (rows.length === 6 ? 52 : 64);
         text(label, 555, y, 15, "#70647a");
         text(value, 65, y, 15, "#33203f", true);
       });

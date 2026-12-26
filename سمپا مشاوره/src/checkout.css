@@ -1,0 +1,179 @@
+.desk .moneyPage {
+  container: purchase / inline-size;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: clip;
+  background: var(--card);
+}
+.desk .moneyPage .balance {
+  border-radius: 0;
+  margin: 0;
+  padding: 20px clamp(16px, 4cqw, 32px);
+  background: radial-gradient(
+    ellipse at 10% 110%,
+    #843e9a,
+    #482457 40%,
+    #2c173c 82%
+  );
+  color: white;
+}
+.moneyPage .balance h2 {
+  color: white;
+  margin-block: 3px;
+}
+.moneyPage .balance > svg {
+  color: var(--lime);
+}
+.purchaseBody,
+.payCart,
+.payPending {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.purchaseBody {
+  padding: clamp(14px, 3cqw, 26px);
+}
+.payNotice,
+.payTotal,
+.payConfirm,
+.payConfirm label,
+.payPending h3,
+.payOffers b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.payNotice,
+.payTotal,
+.payConfirm,
+.payOffers b {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.desk .payNotice,
+.payTotal {
+  font-size: 0.92rem;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--soft);
+}
+.desk p.payNotice {
+  justify-content: start;
+}
+.payNotice span {
+  flex: 1 1 190px;
+}
+.payOffers,
+.payFields {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.desk .payOffers button {
+  display: grid;
+  gap: 3px;
+  justify-content: stretch;
+  justify-items: start;
+  text-align: start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  line-height: 1.75;
+  color: var(--ink);
+}
+.payOffers b {
+  width: 100%;
+  color: var(--accent);
+}
+.desk .payOffers button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--soft) 64%, var(--card));
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.payOffers strong,
+.payTotal strong {
+  font-size: clamp(1.05rem, 2.4cqw, 1.34rem);
+  font-weight: 900;
+}
+.payFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desk .payFields label {
+  display: grid;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.desk .payFields :is(select, input) {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+.payConfirm a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.desk .payConfirm input {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  accent-color: var(--action);
+  margin: 0;
+}
+.desk .payConfirm label {
+  min-height: 46px;
+  cursor: pointer;
+  font-size: 0.93rem;
+}
+.desk .payConfirm button {
+  min-height: 48px;
+  min-width: 180px;
+}
+.desk .moneyPage .receipt,
+.payCart,
+.payPending {
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.payCart,
+.payPending {
+  border-bottom: 1px solid var(--line);
+}
+.payPending bdi {
+  overflow-wrap: anywhere;
+}
+@container purchase (width < 660px) {
+  .payOffers,
+  .payFields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .desk .payOffers button {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 6px;
+    padding: 10px 13px;
+  }
+  .payOffers small {
+    grid-column: 1/-1;
+  }
+  .payOffers b {
+    justify-content: start;
+    font-size: 0.9rem;
+  }
+  .desk .payConfirm button {
+    width: 100%;
+  }
+  .payConfirm label {
+    align-items: flex-start;
+  }
+  .payConfirm input {
+    margin-top: 4px;
+  }
+}

@@ -1,3 +1,4 @@
+import { checkDuePayments } from "./zarin";
 import { inspectDaily } from "./economy/reconcile";
 import { collect } from "./economy/work";
 import { publishDue } from "./study";
@@ -35,6 +36,9 @@ const verifyEconomy = () =>
     console.warn("economy reconciliation unavailable"),
   );
 await verifyEconomy();
+setInterval(() => {
+  void checkDuePayments().catch(() => console.warn("Payment checks delayed"));
+}, 30_000).unref();
 setInterval(verifyEconomy, 3600000).unref();
 setInterval(() => {
   void collect().catch(() => console.warn("economy collection pending"));

@@ -784,3 +784,53 @@ body .planDrawer .partMenu button[aria-pressed="true"] {
 :root[data-keyboard] .planDrawer .drawerFoot {
   padding-block: 6px;
 }
+
+body .planDrawer .drawerHead {
+  background: linear-gradient(110deg, #583167, #321b42);
+  color: white;
+  border: 0;
+}
+body .planDrawer .drawerHead h2 {
+  color: white;
+  font-family: Sahel, Vazir, sans-serif;
+  font-weight: 900;
+}
+body .planDrawer .drawerHead small {
+  color: #eddef6;
+}
+body .planDrawer .drawerHead .drawerMark {
+  background: #ffffff17;
+  color: var(--lime);
+}
+body .planDrawer .drawerHead .icon {
+  background: #ffffff14;
+  color: white;
+}
+body .planDrawer .drawerHead .icon:is(:hover, :focus-visible) {
+  background: #ffffff29;
+  color: var(--lime);
+}
+body .planDrawer .drawerHead button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+body .planDrawer [data-tool]:is(:focus-visible, :hover) {
+  background: color-mix(in srgb, var(--soft) 70%, var(--card));
+}
+body .planDrawer [data-tool] strong {
+  font-family: Sahel, Vazir, sans-serif;
+  font-weight: 800;
+}
+body .planDrawer .toolSearch input[type="search"] {
+  border-radius: 14px;
+}
+body .planDrawer .dateDays button {
+  min-height: 50px;
+}
+body
+  .planDrawer
+  .dateDays
+  button:not(:last-child, :hover, [aria-pressed="true"]) {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}

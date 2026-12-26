@@ -210,6 +210,7 @@ export function Landing() {
   const [offers, setOffers] = useState<
     { tier: string; amount: number; days: number; firstMonth?: number | null }[]
   >([]);
+  const [priceState, prices] = useState<"loading" | "ok" | "error">("loading");
   const [attempt, retry] = useState(0);
   const [loading, setLoading] = useState(typeof window !== "undefined");
   const [deskTab, setDeskTab] = useState<DeskTab>("خانه");
@@ -277,10 +278,28 @@ export function Landing() {
   }, [auth, coaches.length, loading]);
 
   useEffect(() => {
-    api("offers")
-      .then(setOffers)
-      .catch(() => setOffers([]));
-  }, []);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      prices("error");
+    }, 15000);
+    prices("loading");
+    api("offers", undefined, controller.signal)
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(rows)) throw Error();
+        setOffers(rows);
+        prices("ok");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) prices("error");
+      })
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [attempt]);
 
   useEffect(() => {
     const sync = () => setAuth(authFromHash());
@@ -773,6 +792,14 @@ export function Landing() {
                 </a>
               </p>
             </div>
+            {priceState === "error" && (
+              <div role="alert" className="sp-co-error">
+                دریافت قیمت‌ها انجام نشد.{" "}
+                <button className="sp-btn sp-btn-secondary" onClick={() => retry(n => n + 1)}>
+                  دریافت دوباره
+                </button>
+              </div>
+            )}
             <div className="sp-plans">
               {plans.map((p, i) => {
                 const tier = ["base", "smart", "all"][i];
@@ -788,12 +815,18 @@ export function Landing() {
                     <div className="sp-plan-price">
                       <small>هزینهٔ طرح</small>
                       <strong>
-                        {offer ? fa(offer.firstMonth ?? offer.amount) + " تومان" : "قیمت اعلام نشده"}
+                        {offer
+                          ? fa(offer.firstMonth ?? offer.amount) + " تومان"
+                          : priceState === "loading"
+                            ? "دریافت قیمت…"
+                            : priceState === "error"
+                              ? "قیمت در دسترس نیست"
+                              : "فعلاً غیرفعال"}
                       </strong>
                       {offer?.firstMonth ? (
                         <small>ماه اول · تمدید {fa(offer.amount)} تومان</small>
                       ) : (
-                        <small>ماهانه</small>
+                        <small>{offer ? fa(offer.days) + " روز" : " "}</small>
                       )}
                     </div>
                     <ul>
@@ -810,7 +843,6 @@ export function Landing() {
                           type="button"
                           className={"sp-btn " + (featured ? "sp-btn-lime" : "sp-btn-primary")}
                           onClick={() => {
-                            sessionStorage.setItem("sampa.selectedOffer", tier);
                             setCheckoutTier(tier as "base" | "smart" | "all");
                           }}
                         >
@@ -1534,11 +1566,12 @@ export function Landing() {
           offers={offers}
           coaches={coaches}
           onClose={() => setCheckoutTier(null)}
-          onCompleteSignup={(t, cUid) => {
+          onCompleteSignup={(t, cUid, mode) => {
             sessionStorage.setItem("sampa.selectedOffer", t);
             if (cUid) sessionStorage.setItem("preferred", cUid);
+            else sessionStorage.removeItem("preferred");
             setCheckoutTier(null);
-            showAuth("signup");
+            showAuth(mode);
           }}
         />
       )}

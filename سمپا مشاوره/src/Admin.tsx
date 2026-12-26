@@ -212,6 +212,9 @@ function Console({
       matches(s.name, s.grade, who(s.coach), s.student) &&
       (!filter ||
         state(s) === filter ||
+        (filter === "همهٔ پیگیری‌ها" &&
+          !s.closed &&
+          state(s) !== "تخصیص‌یافته") ||
         s.coach === filter ||
         (filter === "نزدیک تمدید" && renew.has(s.student))),
   );
@@ -226,10 +229,12 @@ function Console({
             : free(c) > 0)),
   );
   const sum = totals(orders);
-  const max = Math.max(
-    1,
-    ...names.map((t) => totals(orders.filter((o) => o.tier === t)).income),
+  const income = names.map(
+    (t) => totals(orders.filter((o) => o.tier === t)).income,
   );
+  const capacity = enabled.reduce((n, c) => n + c.capacity, 0);
+  const vacant = enabled.reduce((n, c) => n + free(c), 0);
+  const slices = income.map((v) => (sum.income ? (100 * v) / sum.income : 0));
   const subscription = (s: Student) =>
     orders
       .filter(
@@ -311,6 +316,7 @@ function Console({
   const filters =
     tab === 1
       ? [
+          "همهٔ پیگیری‌ها",
           "بدون مشاور",
           "تخصیص‌یافته",
           "نیازمند پیگیری",
@@ -328,7 +334,7 @@ function Console({
     ["سهم تسویه‌نشده", sum.due],
   ] as const;
   return (
-    <div className="admin stack">
+    <div className="admin stack" data-section={tab}>
       {tab === 3 ? (
         <h1 className="sr-only" aria-live="polite">
           مدیریت مجموعه · {tabs[tab]}
@@ -421,7 +427,16 @@ function Console({
           {tab === 0 ? (
             <div className="metrics">
               {metrics.map(([label, value], i) => (
-                <article className="panel" key={label}>
+                <button
+                  className="statLink"
+                  key={label}
+                  onClick={() => {
+                    if (i === 0) nav(1);
+                    else if (i === 1) nav(2, "فعال");
+                    else if (i === 2) nav(1, "همهٔ پیگیری‌ها");
+                    else nav(3, "settlements");
+                  }}
+                >
                   <div className="row split">
                     <small>{label}</small>
                     <span className="symbol">
@@ -439,13 +454,12 @@ function Console({
                   <b>
                     {fa(value)} {i === 3 && <small>تومان</small>}
                   </b>
-                </article>
+                </button>
               ))}
             </div>
           ) : null}
           {tab === 0 ? (
             <>
-              <Office data={data} tab={tab} />
               <div className="adminPair">
                 <article className="panel stack">
                   <div className="row split">
@@ -454,27 +468,47 @@ function Console({
                       امور مالی <ArrowLeftIcon />
                     </button>
                   </div>
-                  <strong>
-                    {money(sum.income)} <small>• کل دوره</small>
-                  </strong>
-                  {names.map((t) => {
-                    const amount = totals(
-                      orders.filter((o) => o.tier === t),
-                    ).income;
-                    return (
-                      <div key={t}>
-                        <div className="row split">
-                          <span>{tiers[t]}</span>
-                          <b>{money(amount)}</b>
+                  <div className="incomeSplit">
+                    <div
+                      className="incomeRing"
+                      style={{
+                        background: sum.income
+                          ? "conic-gradient(var(--tier1) 0 " +
+                            slices[0] +
+                            "%, var(--tier2) 0 " +
+                            (slices[0] + slices[1]) +
+                            "%, var(--tier3) 0)"
+                          : "var(--line)",
+                      }}
+                    >
+                      <span>
+                        <b>
+                          {fa(
+                            orders.filter((o) => o.paid && o.amount > 0).length,
+                          )}
+                        </b>
+                        خرید
+                      </span>
+                    </div>
+                    <div>
+                      <strong>{money(sum.income)}</strong>
+                      <small>درآمد کل دوره</small>
+                      {names.map((t, i) => (
+                        <div className="tierLegend" key={t}>
+                          <span>
+                            <i
+                              aria-hidden="true"
+                              style={{
+                                background: "var(--tier" + (i + 1) + ")",
+                              }}
+                            />
+                            {tiers[t]}
+                          </span>
+                          <b>{money(income[i])}</b>
                         </div>
-                        <progress
-                          aria-label="درآمد طرح"
-                          max={max}
-                          value={amount}
-                        />
-                      </div>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  </div>
                   <button onClick={() => nav(3, "settlements")}>
                     پیگیری تسویه‌ها <ArrowLeftIcon />
                   </button>
@@ -486,10 +520,17 @@ function Console({
                       همه <ArrowLeftIcon />
                     </button>
                   </div>
-                  <small>
-                    {fa(coaches.reduce((a, c) => a + free(c), 0))} جای خالی برای
-                    دانش‌آموز جدید
-                  </small>
+                  <div className="capacitySummary">
+                    <b>{fa(vacant)} جای خالی</b>
+                    <small>از {fa(capacity)} ظرفیت فعال</small>
+                    {capacity > 0 && (
+                      <progress
+                        value={capacity - vacant}
+                        max={capacity}
+                        aria-label="ظرفیت تکمیل‌شدهٔ مشاوران"
+                      />
+                    )}
+                  </div>
                   {enabled.slice(0, 4).map((c) => (
                     <button
                       key={c.uid}
@@ -525,9 +566,10 @@ function Console({
                   <p>همهٔ دانش‌آموزان مشاور فعال دارند.</p>
                 )}
               </section>
+              <Office data={data} tab={tab} />
               <div className="panel">
                 <h2>عملکرد ۳۰ روز گذشته</h2>
-                <div className="row">
+                <div className="adminHistory">
                   {stats.map((v, i) => (
                     <span className="tag" key={i}>
                       {
@@ -540,8 +582,8 @@ function Console({
                           "درخواست دستیار",
                           "توکن",
                         ][i]
-                      }{" "}
-                      • {fa(v)}
+                      }
+                      <b>{fa(v)}</b>
                     </span>
                   ))}
                 </div>
@@ -552,7 +594,7 @@ function Console({
               <section className="panel stack">
                 <div className="row split">
                   <h2>
-                    {tabs[tab]} • {fa(n)}
+                    {tabs[tab]} <span role="status">{fa(n)} مورد</span>
                   </h2>
                   {tab === 2 && (
                     <button

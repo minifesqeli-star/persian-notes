@@ -13,6 +13,7 @@ export type Pulse = {
   student: string;
   assigned: boolean;
   pending: number;
+  scheduled?: number;
   remaining: number | null;
   latest?: string;
   published?: string;

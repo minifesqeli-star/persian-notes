@@ -49,6 +49,7 @@ export function filterOrders(
           o.student,
           coach(o.coach),
           tiers[o.tier],
+          { base: "پایه", smart: "هوشمند", all: "جامع" }[o.tier],
           o.ref,
           o.receipt,
           o.number,

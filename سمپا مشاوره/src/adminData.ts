@@ -1,5 +1,10 @@
 import type { Student, Coach } from "./types";
-export const tiers = { base: "پایه", smart: "هوشمند", all: "جامع" };
+import { plans } from "./publicContent";
+export const tiers = {
+  base: plans[0].name,
+  smart: plans[1].name,
+  all: plans[2].name,
+};
 export type Tier = keyof typeof tiers;
 export type Offer = {
   tier: Tier;
@@ -9,6 +14,7 @@ export type Offer = {
   enabled: boolean;
 };
 export type Order = {
+  paymentState?: string;
   coupon?: string;
   requested?: string;
   installments?: number;
@@ -35,7 +41,11 @@ export type AdminData = {
 };
 export const orderState = (o: Order) =>
   !o.paid
-    ? "در انتظار پرداخت"
+    ? o.paymentState === "failed"
+      ? "ناموفق"
+      : o.paymentState === "verifying" || o.paymentState === "checking"
+        ? "در حال بررسی"
+        : "در انتظار پرداخت"
     : !o.amount
       ? "رایگان"
       : o.settled || !o.payout

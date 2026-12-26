@@ -47,8 +47,8 @@ html.av-active #root {
   --av-bg: #f6f4f9;
   --av-card: #ffffff;
   --av-ink: #2c1b37;
-  --av-muted: #7d7187;
-  --av-soft-muted: #9b8fa5;
+  --av-muted: #695a73;
+  --av-soft-muted: #746580;
   --av-line: #e6ddea;
   --av-line-strong: #d6c8dd;
   --av-accent: #752c86;
@@ -426,12 +426,12 @@ html.av-active #root {
   box-shadow: none;
 }
 .av-control input::placeholder {
-  color: #b5a8be;
+  color: #776781;
   font-weight: 400;
   opacity: 1;
 }
 .dark .av-control input::placeholder {
-  color: #7f6f8c;
+  color: #b5a5bf;
 }
 .av-control input:focus {
   border-color: var(--av-accent-2);
