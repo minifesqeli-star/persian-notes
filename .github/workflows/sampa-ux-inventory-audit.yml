@@ -14,14 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Assert exact baseline and audit-only diff
         run: |
-          test "$(git rev-parse HEAD^)" = "4959c3abb434e8afeb11b29d634e48378cfc8537"
-          test "$(git rev-parse HEAD^\{tree\})" = "6f1e1b8af5b0f421637d18e283d6ba47e160a2e7"
-          git diff --name-only HEAD^ HEAD
-          test -z "$(git diff --name-only HEAD^ HEAD | grep -vE '^(audits/ux-inventory/|\.github/workflows/sampa-ux-inventory-audit\.yml$)' || true)"
+          BASE=4959c3abb434e8afeb11b29d634e48378cfc8537
+          test "$(git rev-parse "$BASE^{tree}")" = "6f1e1b8af5b0f421637d18e283d6ba47e160a2e7"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --name-only "$BASE" HEAD
+          test -z "$(git diff --name-only "$BASE" HEAD | grep -vE '^(audits/ux-inventory/|\.github/workflows/sampa-ux-inventory-audit\.yml$)' || true)"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

@@ -88,6 +88,62 @@ def main():
       else:results.append(data)
      print(theme,name, 'complete',flush=True)
 
+
+    # Distinct candidate: the user preference "larger text" may not scale
+    # fixed-pixel auth form labels and primary input text. Validate against
+    # actual normal and readable computed CSS; inject only temporary CSS.
+    if theme=="readable":
+     css_text="""
+html.readable .av-shell .av-label {font-size:.78125rem}
+html.readable .av-shell .av-control input {font-size:.9375rem}
+@media(max-width:760px){
+html.readable .av-shell .av-label {font-size:.8125rem}
+html.readable .av-shell .av-control input {font-size:1rem}
+}"""
+     cases=[];reason=None
+     geom_js="""() => {
+       const els=[...document.querySelectorAll('.av-shell .av-label,.av-shell .av-control input')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible');
+       return {root:parseFloat(getComputedStyle(document.documentElement).fontSize),docWidth:document.documentElement.scrollWidth,width:innerWidth,
+         items:els.map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);const x={tag:e.tagName,text:(e.textContent||e.placeholder||'').trim(),fontSize:parseFloat(s.fontSize),w:r.width,h:r.height,x:r.x,y:r.y,clientWidth:e.clientWidth,scrollWidth:e.scrollWidth};
+           if(e.tagName==='INPUT'){const p=getComputedStyle(e,'::placeholder'),c=document.createElement('canvas').getContext('2d');c.font=[p.fontWeight,p.fontSize,p.fontFamily].join(' ');x.placeholderWidth=c.measureText(e.placeholder).width;x.available=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);}
+           return x;})};
+     }"""
+     for name,routepath in [('signup','/#/signup'),('login','/#/login'),('reset','/#/reset')]:
+      for width in [320,390,1366]:
+       pp=ctx.new_page();pp.set_viewport_size({'width':width,'height':HEIGHT(width)})
+       try:
+        pp.goto(ORIGIN+routepath,wait_until='load')
+        pp.locator('.av-shell').wait_for(state='visible',timeout=3500)
+        pp.evaluate('document.fonts.ready')
+        if pp.locator('.av-shell .av-control input').count()==0:raise Exception('Auth state does not display the expected form')
+        before=pp.evaluate(geom_js)
+        pp.evaluate("document.documentElement.classList.remove('readable')")
+        normal=pp.evaluate(geom_js)
+        pp.evaluate("document.documentElement.classList.add('readable')")
+        if not before['items'] or len(before['items'])!=len(normal['items']):raise Exception('Auth form not stable')
+        if before['root']<=normal['root'] or any(abs(a['fontSize']-b['fontSize'])>.05 for a,b in zip(before['items'],normal['items'])):raise Exception('Fixed px propagation not demonstrated for all targeted items')
+        beforepath=screens/f'UX-500-{name}-{width}-before.png';afterpath=screens/f'UX-500-{name}-{width}-after.png'
+        pp.screenshot(path=str(beforepath),animations='disabled')
+        pp.add_style_tag(content=css_text)
+        after=pp.evaluate(geom_js)
+        if len(after['items'])!=len(before['items']) or any(a['fontSize']<b['fontSize']*1.13 for a,b in zip(after['items'],before['items'])):raise Exception('Readable ratio not attained')
+        if after['docWidth']>width+1:raise Exception('Horizontal overflow')
+        for a in after['items']:
+         if a['x']<-.5 or a['x']+a['w']>width+.5 or a.get('placeholderWidth',0)>a.get('available',1)+1 or a['scrollWidth']>a['clientWidth']+1:raise Exception('Potential clipping/overlap in candidate')
+        pp.screenshot(path=str(afterpath),animations='disabled')
+        cases.append({'page':name,'width':width,'height':HEIGHT(width),'normal':normal,'before':before,'after':after,'beforeImage':str(beforepath.relative_to(OUT)),'afterImage':str(afterpath.relative_to(OUT))})
+       except Exception as exc:
+        cases.append({'page':name,'width':width,'status':'not-proven','reason':str(exc)[:180]})
+       finally:pp.close()
+     proved=[c for c in cases if 'before' in c]
+     (OUT/'readable-mode-candidate-evidence.json').write_text(json.dumps(cases,ensure_ascii=False,indent=2))
+     # Conservative: all verified signup/login widths must pass; reset may be unavailable.
+     required={(n,w) for n in ('signup','login') for w in (320,390,1366)}
+     if required.issubset({(c['page'],c['width']) for c in proved}):
+      primary=next(c for c in proved if c['page']=='signup' and c['width']==390)
+      registry=[{'id':'UX-500','page':'ثبت‌نام و ورود (حالت نوشته‌های درشت‌تر)','component':'Auth v2 field label and input typography','viewport':{'width':390,'height':844},'beforeImage':primary['beforeImage'],'afterImage':primary['afterImage'],'description':'تنظیم نوشته‌های درشت‌تر اندازه برچسب و ورودی احراز هویت را تغییر نمی‌دهد.','reason':'مقیاس موجود ۱۱۵٪ پنل به‌صورت موضعی با rem به برچسب و ورودی‌های اصلی منتقل شود؛ رنگ، تراکم پایه، فرایند و اندازه پیش‌فرض دست نخورند. این تنظیم اپ است نه آزمون WCAG زوم ۲۰۰٪.','reference':'https://www.w3.org/TR/WCAG22/#resize-text','measurements':{'normal':primary['normal'],'beforeReadable':primary['before'],'afterTemporaryCSS':primary['after'],'testedCases':len(proved),'failedOrUnexercised':len(cases)-len(proved)},'priority':'P2','complexity':'کم','risk':'متوسط؛ خوانایی باید در OTP، خطا، کیبورد واقعی، رشته طولانی و حالت تاریک نیز بازآزمایی شود. این تغییر فقط برچسب/ورودی است، نه اصلاح کامل همه متن‌ها.','files':['سمپا مشاوره/src/experience.css:23','سمپا مشاوره/src/Experience.tsx:258-266','سمپا مشاوره/public/auth-v2.css:399-417,1017-1023'],'dependencies':[],'status':'Pending Owner Approval'}]
+     else:registry=[]
+     (OUT/'proposal-registry.json').write_text(json.dumps(registry,ensure_ascii=False,indent=2))
     ctx.close()
    browser.close()
   (OUT/'render-summary.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
