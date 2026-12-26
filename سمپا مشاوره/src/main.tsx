@@ -9,6 +9,7 @@ import "./navigation.css";
 import "./phone.css";
 import "./landing.css";
 import "./panelDensity.css";
+import "./uxApprovedAccessibility.css";
 import { Recovery, Utilities } from "./Experience";
 for (const key of ["readable", "contrast"])
   document.documentElement.classList.toggle(
