@@ -15,7 +15,7 @@ jobs:
     env:
       NODE_ENV: test
       MONGOMS_DISABLE_POSTINSTALL: '1'
-      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      MONGOMS_DOWNLOAD_DIR: /tmp/sampa-mongo
       CONSULT_EXTERNAL_AI_ENABLED: 'false'
       CONSULT_SAIE_EXTERNAL_ENABLED: 'false'
     steps:
