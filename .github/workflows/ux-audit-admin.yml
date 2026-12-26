@@ -30,6 +30,12 @@ jobs:
       - name: Browser audit
         working-directory: سمپا مشاوره
         run: node --import tsx deploy/ux-audit-${{ matrix.role }}.ts dist
+      - name: Build labeled visual pairs from actual PNGs
+        working-directory: سمپا مشاوره
+        run: |
+          python3 -c "import PIL" || python3 -m pip install pillow
+          python3 deploy/ux-audit-compose.py build/ux-audit-${{ matrix.role }}
+          cp deploy/ux-audit-admin-token-inventory.json build/ux-audit-${{ matrix.role }}/token-inventory.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
