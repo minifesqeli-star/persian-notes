@@ -10,7 +10,7 @@ const midnight=(day:number)=>{const g=jalali.d2g(day);return Date.UTC(g.gy,g.gm-
 type Task=ReturnType<typeof sessions>[number];
 type Candidate={date:number;version:HistoryVersion;task:Task};
 function signature(t:Task,date:number) {
- return JSON.stringify([date,subjectKey(t.subject),norm(t.topic),norm(t.source),t.duration,t.categoryId,t.tests,norm(t.testsRange),norm(t.exercise),norm(t.grade),norm(t.chapter),norm(t.pages),t.scopeSource??null]);
+ return JSON.stringify([date,subjectKey(t.subject),norm(t.topic),norm(t.source),t.duration,t.categoryId,t.tests,norm(t.testsRange),norm(t.exercise),norm(t.grade),norm(t.chapter),norm(t.pages),t.scopeSource??null,t.eventScope??null]);
 }
 function validReport(r:HistoryReport,t:Task,date:number,now:number) {
  return typeof r.subject==="string"&&typeof r.topic==="string"&&subjectKey(r.subject)===subjectKey(t.subject)&&norm(r.topic)===norm(t.topic)&&typeof r.done==="boolean"&&
@@ -61,7 +61,7 @@ export function planningHistory(requests:StudyRequest[],versions:HistoryVersion[
  return requests.map(raw=>{
    const r={...raw,source:raw.scopeSource?scopeLabel(raw.scopeSource):raw.source};
    const found=observations.filter(o=>subjectKey(o.task.subject)===subjectKey(r.subject)&&norm(o.task.topic)===norm(r.topic)&&!!norm(r.source)&&norm(o.task.source)===norm(r.source)&&
-     JSON.stringify(o.task.scopeSource??null)===JSON.stringify(r.scopeSource??null)).sort((a,b)=>b.date-a.date);
+     JSON.stringify(o.task.scopeSource??null)===JSON.stringify(r.scopeSource??null)&&JSON.stringify(o.task.eventScope??null)===JSON.stringify(r.eventScope??null)).sort((a,b)=>b.date-a.date);
    const recent=found[0];
    const base={subject:r.subject,topic:r.topic,matched:found.length};
    if(!norm(r.source))return {...base,status:"unknown",reason:"منبع مشخص نیست؛ برای اولویت‌بندی خودکار استفاده نشده."} as HistoryHint;
