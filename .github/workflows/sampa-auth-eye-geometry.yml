@@ -1,0 +1,52 @@
+name: Auth eye synthetic geometry
+on:
+  push:
+    branches: ['dot/main-auth-eye-hotfix-qa']
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0bfc4a50947c7ae67d6f0a4cd35c6511e16191f7
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b36cef53f3ddcdb4fc1a9287a3ccd70457ea7cc7
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Prepare candidate
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          cd 'سمپا مشاوره'
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Prepare previous version
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          cd baseline
+          npm ci --no-audit --no-fund
+          cd 'سمپا مشاوره'
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Reproduce and verify
+        working-directory: سمپا مشاوره
+        run: |
+          python deploy/auth-eye-geometry.py '../baseline/سمپا مشاوره/dist' --baseline
+          python deploy/auth-eye-geometry.py dist
