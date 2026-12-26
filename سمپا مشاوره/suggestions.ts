@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { Plan, cell, publishable, limit } from "./plan";
-import { loadDay } from "./scheduling";
+import { Plan, cell, limit } from "./plan";
+import { policyError } from "./studyPolicy";
 const at = z.string().regex(/^(?:[0-9]|1[0-3])_(?:[0-9]|1[0-3])$/);
 export const proposals = z
   .array(
@@ -10,14 +10,15 @@ export const proposals = z
         key: at,
         subject: z.string().min(1).max(120),
         topic: z.string().max(300),
-        tests: z.number().int().min(0).max(500),
-        duration: z.number().int().min(1).max(360),
+        tests: z.number().int().min(0).max(500).multipleOf(5),
+        duration: z.number().int().min(5).max(360).multipleOf(5),
+        categoryId: z.enum(["textbook","video","handout","review_book","edu_test","mastery_test","timed_test","review_test","exam_analysis"]).optional(),
       }),
       z.object({ op: z.literal("move"), key: at, to: at }),
       z.object({
         op: z.literal("duration"),
         key: at,
-        duration: z.number().int().min(1).max(360),
+        duration: z.number().int().min(5).max(360).multipleOf(5),
       }),
     ]),
   )
@@ -50,10 +51,11 @@ export function propose(p: Plan, items: Suggestion[], capacity: number) {
         topic: item.topic,
         duration: item.duration,
         testCount: String(item.tests),
-        categoryId: item.tests ? "edu_test" : "textbook",
+        categoryId: item.categoryId ?? (item.tests ? "edu_test" : "textbook"),
       });
     } else {
       if (!c) throw Error("پارت پیدا نشد");
+      if(c.chain || c.reviewOf || c.priority==="ضروری" || ["exam_time","exam_analysis","rest"].includes(c.categoryId))throw Error("پارت محفوظ است");
       if (item.op === "move") {
         check(item.to);
         if (
@@ -68,13 +70,7 @@ export function propose(p: Plan, items: Suggestion[], capacity: number) {
       } else next.cells[key] = { ...c, duration: item.duration };
     }
   }
-  const error = publishable(next);
-  if (error) throw Error(error);
-  for (let d = 0; d < 7 * p.weeksCount; d++)
-    if (
-      loadDay(next, d) >
-      Math.max(loadDay(p, d), p.days?.[d]?.capacity || capacity || 1440)
-    )
-      throw Error("ظرفیت روز کافی نیست");
+  const error = policyError(p,next,capacity);
+  if(error) throw Error(error);
   return next;
 }
