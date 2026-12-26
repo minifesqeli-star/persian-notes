@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newWeek,today,when,saturday,cell,tasksFor} from "../plan";
-import {placeScopedTasks,validateScopedPlanBatch,scopeDays,scopeSnapshot} from "../plannerScope";
+import {placeScopedTasks,validateScopedPlanBatch,scopeDays,scopeSnapshot,preferredPlanningDay,normalizedPlanningFromDay,scopeReadiness} from "../plannerScope";
 import {buildPersonalContext} from "../personalPlanSuggestion";
 import type {Student,Version,Report} from "../src/types";
 const p=newWeek();p.startDate=when(saturday(today()),7);p.parts=[{id:"a",duration:30},{id:"b",duration:30},{id:"c",duration:30}];
@@ -49,4 +49,27 @@ test("whole-week evidence can use all distinct observed activities beyond five, 
  const profile:Student={student:"s",coach:"c",name:"نمونه",grade:"",goal:"",level:"",availability:"",resources:"",preferred:""};
  const short=buildPersonalContext(p,profile,[v],reports),full=buildPersonalContext(p,profile,[v],reports,today(),[],30);
  assert.equal(short.candidates.length,5);assert.equal(full.candidates.length,11);assert.equal(full.unreported,1);assert(!full.candidates.some(x=>x.subject==="درس 11"));
+});
+
+test("legacy offsets, current/future selection, empty prerequisites and expired bounds are explicit",()=>{
+ const legacy=newWeek();legacy.startDate=when(saturday(today()),-1);legacy.weeksCount=1;
+ legacy.parts=[{id:"a",duration:30}];
+ legacy.cells["0_0"]=cell.parse({subject:"فعالیت اصلی",topic:"جمعهٔ قبلی",locked:true});
+ assert.equal(preferredPlanningDay(legacy,1,0),1);
+ assert.deepEqual(scopeDays(legacy,{kind:"week",day:1,part:0}),[1,2,3,4,5,6]);
+ legacy.blocked=[1];assert.equal(preferredPlanningDay(legacy,1,0),2);
+ assert.equal(preferredPlanningDay(legacy,1,4),4);
+ assert.equal(preferredPlanningDay(legacy,99,0),6);
+ assert.equal(normalizedPlanningFromDay(legacy,99),7);
+ const scope={kind:"day" as const,day:4,part:0};
+ assert.equal(scopeReadiness(legacy,scope,1,0).configuredSlots.length,0);
+ assert.deepEqual(scopeReadiness(legacy,scope,1,0).missingCapacity,[4]);
+ assert.match(placeScopedTasks(legacy,scope,1,tasks,0,12).unplaced[0].reason,/ظرفیت مطالعه/);
+ legacy.days={4:{capacity:60,start:"08:00",limit:1,gap:15}};
+ const plan=placeScopedTasks(legacy,scope,1,tasks.slice(0,1),0,12);
+ assert.equal(plan.items.length,1);assert.deepEqual(plan.plan.cells["0_0"],legacy.cells["0_0"]);
+ assert.equal(scopeReadiness(legacy,scope,7,0).expired,true);
+ assert.equal(scopeReadiness(legacy,scope,7,0).configuredSlots.length,0);
+ const fresh=newWeek();assert.match(placeScopedTasks(fresh,{kind:"week",day:0,part:0},0,tasks,90,12).unplaced[0].reason,/پارت/);
+ assert.equal(Object.keys(fresh.cells).length,0);
 });
