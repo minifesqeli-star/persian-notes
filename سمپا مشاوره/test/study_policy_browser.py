@@ -61,6 +61,25 @@ with sync_playwright() as pw:
             assert saved.value.status==200
         else:
             region.get_by_role("button",name="رد پیشنهاد").click()
+        if width==1366:
+            region=open_student(os.environ["TEST_HISTORY_ID"])
+            region.get_by_label("سطح دانش‌آموز").select_option("weak")
+            region.get_by_label("مبحث یا عنوان آزمون").fill("مبحث سابقه")
+            region.get_by_label("تعداد تست موجود در مبحث (تأیید مشاور)").fill("15")
+            region.get_by_text("منبع و مهلت (اختیاری)",exact=True).click()
+            region.get_by_label("منبع یا ویرایش مورد تأیید مشاور").fill("کتاب مشاور")
+            region.get_by_role("button",name="ساخت پیش‌نویس پیشنهادی").click()
+            region.get_by_text("پیش‌نمایش",exact=False).first.wait_for()
+            region.get_by_text("شواهد پرونده و منبع برنامه",exact=True).click()
+            region.get_by_text("گزارش صریح کار ناتمام",exact=False).wait_for()
+            page.screenshot(path=str(out / "history-evidence.png"))
+            region.get_by_role("button",name="رد پیشنهاد").click()
+            region.get_by_label("شناسه کتاب کنکور ۱۴۰۶ (موقت)").select_option("experimental:10:110216")
+            region.get_by_label("تطابق این مبحث و چاپ را تایید می‌کنم",exact=False).check()
+            region.get_by_role("button",name="ساخت پیش‌نویس پیشنهادی").click()
+            region.get_by_text("پیش‌نمایش",exact=False).first.wait_for()
+            page.screenshot(path=str(out / "approved-provisional-scope.png"))
+            region.get_by_role("button",name="رد پیشنهاد").click()
         assert not errors,errors
         page.close()
     browser.close()
