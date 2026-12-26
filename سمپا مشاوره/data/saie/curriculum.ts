@@ -35,11 +35,14 @@ export interface ExamScope {
 export interface CalendarExam {
   id:string; provider:"kanoon"|"maz"|"national"; date:string|null; jalaliDate:string|null;
   profiles:string[]; type:string; scope:ExamScope[]; sourceIds:string[]; status:RecordStatus;
+  documentEvidence?:{documentId:string;pdfPageNumbers:number[]}[]; dateCertainty?:"scheduled"|"tentative";
 }
 export interface ScheduleDocument {
   id:string; provider:"kanoon"|"maz"|"national"; profileId:string; url:string;
   sourceIds:string[]; indexStatus:RecordStatus; contentStatus:RecordStatus|"unavailable";
   versionLabel:string; listedUpdateJalali:string|null;
+  contentSha256?:string; pdfPages?:number; documentRole?:"main"|"general"; profiles?:string[];
+  evidenceMethod?:"pdf-text"|"pdf-visual"|"pdf-text-and-visual";
 }
 export interface CalendarSeed {
   schemaVersion:1; version:string; academicYear:string; retrievedAt:string; releaseStatus:"draft"|"approved";
@@ -158,6 +161,8 @@ export function validateCalendarSeed(value:unknown,curriculum:CurriculumSeed):Kn
   if(ids.has(e.id))issue(q,"Duplicate exam ID");ids.add(e.id);
   if(e.date&&e.jalaliDate&&gregorianToPersianDate(e.date as string)!==e.jalaliDate)issue(q,"Gregorian/Jalali dates conflict");
   if(e.status==="verified"&&(!e.date||!e.jalaliDate))issue(q,"Verified exam requires complete date");
+  if(e.dateCertainty!==undefined&&!enumHas(["scheduled","tentative"],e.dateCertainty))issue(q,"Invalid date certainty");
+  if(e.dateCertainty==="tentative"&&e.status==="verified")issue(q,"Tentative exam must not be verified");
   references(e.sourceIds,q+".sourceIds",e.status==="verified",["official","provider"]);
   if(e.date)for(const p of e.profiles){const key=e.provider+"|"+e.date+"|"+e.type+"|"+p;if(times.has(key))issue(q,"Duplicate calendar event; review conflict");times.add(key);}
   for(const [j,s] of e.scope.entries()){
@@ -172,11 +177,32 @@ export function validateCalendarSeed(value:unknown,curriculum:CurriculumSeed):Kn
   if(!isObject(d)||!nonblank(d.id)||!enumHas(providers,d.provider)||!nonblank(d.profileId)||!profileMap.has(d.profileId)||!httpUrl(d.url)||!enumHas(statuses,d.indexStatus)||!enumHas([...statuses,"unavailable"],d.contentStatus)||!nonblank(d.versionLabel)||!(d.listedUpdateJalali===null||jalaliDate(d.listedUpdateJalali))){issue(q,"Invalid schedule document");continue;}
   if(ids.has(d.id))issue(q,"Duplicate document ID");ids.add(d.id);
   references(d.sourceIds,q+".sourceIds",d.indexStatus==="verified",["official","provider"]);
+  if(d.profiles!==undefined&&(!allStrings(d.profiles)||!d.profiles.includes(d.profileId)||new Set(d.profiles).size!==d.profiles.length||d.profiles.some(x=>!profileMap.has(x))))issue(q,"Invalid document profiles");
+  if(d.documentRole!==undefined&&!enumHas(["main","general"],d.documentRole))issue(q,"Invalid document role");
+  if(d.contentSha256!==undefined&&(typeof d.contentSha256!=="string"||!/^[a-f0-9]{64}$/.test(d.contentSha256)))issue(q,"Invalid PDF SHA-256");
+  if(d.pdfPages!==undefined&&(typeof d.pdfPages!=="number"||!Number.isInteger(d.pdfPages)||d.pdfPages<1))issue(q,"Invalid PDF page count");
+  if(d.evidenceMethod!==undefined&&!enumHas(["pdf-text","pdf-visual","pdf-text-and-visual"],d.evidenceMethod))issue(q,"Invalid evidence method");
   // Link existence is not proof of PDF content. Explicit primary evidence is needed before considering contents verified.
   if(d.contentStatus==="verified"){
    if(d.indexStatus!=="verified")issue(q,"Content requires verified link");
+   if(!d.contentSha256||!d.pdfPages||!d.evidenceMethod)issue(q,"Content requires checksum, page count and evidence method");
    references(d.sourceIds,q+".sourceIds",true,["official","provider"]);
    if(!Array.isArray(d.sourceIds)||!d.sourceIds.some(id=>c.sourceMap.get(String(id))?.url===d.url&&c.sourceMap.get(String(id))?.status==="verified"))issue(q,"Verified PDF content requires verified direct document source");
+  }
+ }
+ // Cross-check document references separately, after document validation.
+ const documents=new Map((v.scheduleDocuments as ScheduleDocument[]).filter(d=>d&&typeof d.id==="string").map(d=>[d.id,d]));
+ for(const [i,e] of (v.exams as CalendarExam[]).entries()){
+  if(!e||!Array.isArray(e.profiles)||!Array.isArray(e.sourceIds))continue;
+  const q="exams["+i+"].documentEvidence";
+  if(e.type==="provider-calendar"&&(!Array.isArray(e.documentEvidence)||!e.documentEvidence.length))issue(q,"Provider calendar needs PDF page evidence");
+  if(e.documentEvidence===undefined)continue;
+  if(!Array.isArray(e.documentEvidence)){issue(q,"Invalid document evidence");continue;}
+  const seen=new Set<string>();
+  for(const ev of e.documentEvidence){
+   const d=ev&&documents.get(ev.documentId);
+   if(!d||seen.has(ev.documentId)||d.provider!==e.provider||!e.profiles.some(p=>(d.profiles||[d.profileId]).includes(p))||!d.sourceIds.some(s=>e.sourceIds.includes(s))||!d.pdfPages||!Array.isArray(ev.pdfPageNumbers)||!ev.pdfPageNumbers.length||new Set(ev.pdfPageNumbers).size!==ev.pdfPageNumbers.length||ev.pdfPageNumbers.some(p=>!Number.isInteger(p)||p<1||p>d.pdfPages!))issue(q,"Document/page/source/profile evidence conflict");
+   if(ev)seen.add(ev.documentId);
   }
  }
  return finish();
@@ -205,7 +231,7 @@ export function curriculumForProfile(seed:CurriculumSeed,grade:unknown,field?:un
 /** Upcoming events; date validity is separate from scope validity. Unknown scope cannot be used as chapter data. */
 export function upcomingExams(seed:CalendarSeed,profileId:string,fromDate:string,selectedProviders:readonly CalendarExam["provider"][]):CalendarExam[]{
  if(!isoDate(fromDate)||!selectedProviders.length)return [];
- return seed.exams.filter(e=>e.status==="verified"&&e.date&&e.date>=fromDate&&e.profiles.includes(profileId)&&selectedProviders.includes(e.provider)).sort((a,b)=>a.date!.localeCompare(b.date!)||a.id.localeCompare(b.id));
+ return seed.exams.filter(e=>e.status==="verified"&&e.dateCertainty!=="tentative"&&e.date&&e.date>=fromDate&&e.profiles.includes(profileId)&&selectedProviders.includes(e.provider)).sort((a,b)=>a.date!.localeCompare(b.date!)||a.id.localeCompare(b.id));
 }
 export function compareExamScopes(a:CalendarExam,b:CalendarExam){
  if(!a.scope.length||!b.scope.length||a.scope.some(s=>s.scopeStatus!=="verified")||b.scope.some(s=>s.scopeStatus!=="verified"))

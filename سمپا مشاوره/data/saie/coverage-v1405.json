@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1405.0.1",
+  "version": "1405.0.2",
   "academicYear": "1405-1406",
   "retrievedAt": "2026-12-26",
   "sources": [],
@@ -15,14 +15,17 @@
       "partialTopics": 10,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 20,
+      "mazDatedEvents": 17
     },
     {
       "profileId": "11-experimental",
@@ -33,14 +36,17 @@
       "partialTopics": 4,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 21,
+      "mazDatedEvents": 17
     },
     {
       "profileId": "12-experimental",
@@ -51,14 +57,17 @@
       "partialTopics": 2,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 27,
+      "mazDatedEvents": 20
     },
     {
       "profileId": "graduate-experimental",
@@ -75,7 +84,8 @@
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
+        "provider exact scope",
+        "separate graduate programme or explicit profile/edition applicability"
       ]
     },
     {
@@ -87,14 +97,17 @@
       "partialTopics": 9,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 20,
+      "mazDatedEvents": 17
     },
     {
       "profileId": "11-math",
@@ -105,14 +118,17 @@
       "partialTopics": 1,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 20,
+      "mazDatedEvents": 17
     },
     {
       "profileId": "12-math",
@@ -123,14 +139,17 @@
       "partialTopics": 6,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 19,
+      "mazDatedEvents": 20
     },
     {
       "profileId": "graduate-math",
@@ -147,7 +166,8 @@
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
+        "provider exact scope",
+        "separate graduate programme or explicit profile/edition applicability"
       ]
     },
     {
@@ -159,14 +179,17 @@
       "partialTopics": 14,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 21,
+      "mazDatedEvents": 17
     },
     {
       "profileId": "11-humanities",
@@ -177,14 +200,17 @@
       "partialTopics": 3,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 21,
+      "mazDatedEvents": 17
     },
     {
       "profileId": "12-humanities",
@@ -195,14 +221,17 @@
       "partialTopics": 2,
       "verifiedPageRanges": 0,
       "kanoonIndexPresent": true,
-      "kanoonContentStatus": "unavailable",
-      "mazContentStatus": "unverified",
+      "kanoonContentStatus": "partial",
+      "mazContentStatus": "verified",
       "missing": [
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
-      ]
+        "provider exact scope",
+        "provider chapter/page mapping, current editions, schedule changes, final dates and rights approval"
+      ],
+      "kanoonDatedEvents": 26,
+      "mazDatedEvents": 20
     },
     {
       "profileId": "graduate-humanities",
@@ -219,7 +248,8 @@
         "official textbook codes",
         "current edition and page ranges",
         "verified final/konkur coefficients",
-        "provider exact scope"
+        "provider exact scope",
+        "separate graduate programme or explicit profile/edition applicability"
       ]
     }
   ],

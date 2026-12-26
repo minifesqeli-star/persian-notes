@@ -24,15 +24,20 @@ test("reject ungrounded verified metadata, wrong profile, duplicate books, range
 });
 test("calendar index is not content; dates correct; unknown scope cannot fabricate intersection",()=>{
  const r=validateCalendarSeed(calendar,curriculum);assert.equal(r.ok,true,JSON.stringify(r.issues));
- assert.equal(r.data!.scheduleDocuments.length,9);
- assert.ok(r.data!.scheduleDocuments.every(d=>d.contentStatus==="unavailable"));
+ assert.equal(r.data!.scheduleDocuments.length,24);
+ assert.equal(r.data!.scheduleDocuments.filter(d=>d.contentStatus==="verified").length,15);
+ assert.ok(r.data!.scheduleDocuments.every(d=>d.contentSha256?.length===64&&d.pdfPages!>0));
+ assert.equal(r.data!.exams.filter(e=>e.provider==="maz"&&e.status==="verified").length,162);
+ assert.equal(r.data!.exams.filter(e=>e.provider==="kanoon"&&e.status==="verified").length,179);
  const exams=upcomingExams(r.data!,"12-experimental","2026-12-26",["kanoon","maz"]);
- assert.equal(exams.length,1);assert.equal(exams[0].date,"2027-01-01");
- assert.equal(upcomingExams(r.data!,"12-experimental","2026-12-26",["maz"]).length,0);
+ assert.ok(exams.length>1);assert.equal(exams[0].date,"2027-01-01");
+ assert.ok(upcomingExams(r.data!,"12-experimental","2026-12-26",["maz"]).length>0);
+ assert.ok(exams.every(e=>e.dateCertainty!=="tentative"));
+ assert.equal(upcomingExams(r.data!,"graduate-experimental","2026-12-26",["maz","kanoon"]).length,0);
  assert.equal(compareExamScopes(r.data!.exams[0],r.data!.exams[1]).status,"unknown");
 });
 test("reject source/date/scope conflicts, unknown topic, duplicate events, incorrect academic year, and PDF content status promotion",()=>{
- for(const mutate of [(x:any)=>x.exams[0].jalaliDate="1405-10-05",(x:any)=>x.exams[0].scope[0].scopeStatus="verified",(x:any)=>x.exams[0].sourceIds=["fake"],(x:any)=>x.exams[0].scope[0].topicIds=["no-topic"],(x:any)=>{const e=structuredClone(x.exams[0]);e.id="duplicate";x.exams.push(e)},(x:any)=>x.academicYear="1406-1407",(x:any)=>x.scheduleDocuments[0].contentStatus="verified"]){const x=structuredClone(calendar);mutate(x);assert.equal(validateCalendarSeed(x,curriculum).ok,false);}
+ for(const mutate of [(x:any)=>x.exams[0].jalaliDate="1405-10-05",(x:any)=>x.exams[0].scope[0].scopeStatus="verified",(x:any)=>x.exams[0].sourceIds=["fake"],(x:any)=>x.exams[0].scope[0].topicIds=["no-topic"],(x:any)=>{const e=structuredClone(x.exams[0]);e.id="duplicate";x.exams.push(e)},(x:any)=>x.academicYear="1406-1407",(x:any)=>{x.scheduleDocuments[0].contentStatus="verified";x.scheduleDocuments[0].contentSha256=null},(x:any)=>x.scheduleDocuments[0].contentSha256="bad",(x:any)=>x.exams.find((e:any)=>e.type==="provider-calendar").documentEvidence[0].pdfPageNumbers=[999],(x:any)=>x.exams.find((e:any)=>e.type==="provider-calendar").documentEvidence[0].documentId="unknown",(x:any)=>x.exams.find((e:any)=>e.type==="provider-calendar").dateCertainty="tentative"]){const x=structuredClone(calendar);mutate(x);assert.equal(validateCalendarSeed(x,curriculum).ok,false);}
 });
 test("verified scope comparison distinguishes shared, disjoint and new vs review",()=>{
  const a={...calendar.exams[0],scope:[{scopeStatus:"verified",kind:"new",topicIds:["a","b"]}]};
