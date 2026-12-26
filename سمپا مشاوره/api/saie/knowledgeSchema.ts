@@ -1,5 +1,6 @@
 /* SAIE Phase 10: public educational metadata only. No student data or scraped raw textbooks. */
 import {z} from "zod";
+import jalali from "jalaali-js";
 export const KNOWLEDGE_KINDS=["curriculum","calendar","phases","evidence","rules","coverage"] as const;
 export type KnowledgeKind=typeof KNOWLEDGE_KINDS[number];
 export const kindSchema=z.enum(KNOWLEDGE_KINDS);
@@ -34,10 +35,10 @@ const dependencySchema=z.object({fromTopicId:key,toTopicId:key,kind:z.enum(["req
 const curriculumSchema=z.object({...common,profiles:z.array(profileSchema).max(12),books:z.array(bookSchema).max(300),dependencies:z.array(dependencySchema).max(5000),coverageStatus:status.optional()}).strict();
 const scopeSchema=z.object({topicIds:z.array(key).max(200),scopeStatus:status,kind:z.enum(["new","review","mixed","unknown"]),description:text.optional()}).strict();
 const examSchema=z.object({id:key,provider:z.enum(["kanoon","maz","national"]),date:date.nullable(),jalaliDate:z.string().max(40).nullable(),profiles:z.array(key).max(12),scope:z.array(scopeSchema).max(100),sourceIds:sourceRefs,status,
- type:z.string().max(120).optional(),timezone:z.literal("Asia/Tehran").optional(),countTowardsAverage:z.boolean().nullable().optional(),note:text.optional()}).strict();
+ type:z.string().max(120).optional(),timezone:z.literal("Asia/Tehran").optional(),countTowardsAverage:z.boolean().nullable().optional(),note:text.optional(),dateCertainty:z.enum(["scheduled","tentative"]).optional(),documentEvidence:z.array(z.object({documentId:key,pdfPageNumbers:z.array(z.number().int().min(1).max(2000)).min(1).max(100)}).strict()).max(20).optional()}).strict();
 const documentSchema=z.object({id:key,provider:z.enum(["kanoon","maz","national"]),profileId:key,url:httpUrl,sourceIds:sourceRefs,
- indexStatus:status,contentStatus:z.enum(["verified","partial","unavailable"]),versionLabel:text.optional(),listedUpdateJalali:z.string().max(80).nullable().optional()}).strict();
-const calendarSchema=z.object({...common,exams:z.array(examSchema).max(500),scheduleDocuments:z.array(documentSchema).max(100).optional(),
+ indexStatus:status,contentStatus:z.enum(["verified","partial","unavailable","unverified"]),versionLabel:text.optional(),listedUpdateJalali:z.string().max(80).nullable().optional(),contentSha256:z.string().regex(/^[0-9a-f]{64}$/).optional(),pdfPages:z.number().int().min(1).max(2000).optional(),documentRole:z.enum(["main","general"]).optional(),profiles:z.array(key).max(12).optional(),evidenceMethod:z.enum(["pdf-text","pdf-visual","pdf-text-and-visual"]).optional()}).strict();
+const calendarSchema=z.object({...common,rightsStatus:z.enum(["pending-review","reviewed","unverified"]).optional(),exams:z.array(examSchema).max(500),scheduleDocuments:z.array(documentSchema).max(100).optional(),
  providers:z.array(z.object({id:z.enum(["kanoon","maz","national"]),scheduleStatus:status.or(z.literal("unavailable"))}).strict()).max(3).optional(),
  nationalRules:z.array(z.object({id:key,status,validYear:academicYearSchema.nullable(),sourceIds:sourceRefs,summary:text}).strict()).max(100).optional()}).strict();
 const researchSource=z.object({id:key,authors:z.union([name,z.array(name).max(30)]),year:z.number().int().min(1900).max(2100),title:name,
@@ -69,7 +70,7 @@ const rulesSchema=z.object({schemaVersion:z.literal(1),version:key,academicYear:
   (v.policy.version!=="saie-strategy-v1"||Object.entries(defaultSettings).every(([k,x])=>JSON.stringify(v.policy[k as keyof typeof defaultSettings])===JSON.stringify(x))));
 const coverageSchema=z.object({...common,profiles:z.array(z.object({profileId:key,state:status,subjectCandidates:z.number().int().min(0).max(10000),
  currentEditionVerified:z.number().int().min(0).max(10000),metadataOnly:z.number().int().min(0).max(10000),partialTopics:z.number().int().min(0).max(10000),
- verifiedPageRanges:z.number().int().min(0).max(10000),kanoonIndexPresent:z.boolean(),kanoonContentStatus:z.enum(["verified","partial","unavailable"]),mazContentStatus:status,missing:list}).strict()).max(12),coverageNotes:list}).strict();
+ verifiedPageRanges:z.number().int().min(0).max(10000),kanoonIndexPresent:z.boolean(),kanoonContentStatus:z.enum(["verified","partial","unavailable"]),mazContentStatus:status,missing:list,kanoonDatedEvents:z.number().int().min(0).max(1000).optional(),mazDatedEvents:z.number().int().min(0).max(1000).optional()}).strict()).max(12),coverageNotes:list}).strict();
 export type CurriculumPayload=z.infer<typeof curriculumSchema>;
 export type CalendarPayload=z.infer<typeof calendarSchema>;
 export type EvidencePayload=z.infer<typeof evidenceSchema>;
@@ -115,12 +116,14 @@ function validateCurriculum(d:CurriculumPayload){
  if(visited!==topics.size)throw Error("required dependency cycle");
 }
 function validateCalendar(d:CalendarPayload){
- const sources=unique(d.sources,s=>s.id);unique(d.exams,e=>e.id);unique(d.scheduleDocuments||[],e=>e.id);unique(d.nationalRules||[],e=>e.id);unique(d.providers||[],e=>e.id);
+ const sources=unique(d.sources,s=>s.id);unique(d.exams,e=>e.id);const documentIds=unique(d.scheduleDocuments||[],e=>e.id);unique(d.nationalRules||[],e=>e.id);unique(d.providers||[],e=>e.id);
  for(const e of d.exams){references(e.sourceIds,sources);unique(e.profiles,x=>x);
   if(e.status==="verified"&&(!e.date||!e.profiles.length||!verifiedSources(e.sourceIds,d.sources,e.provider==="national"?["official"]:["provider","official"])))throw Error("verified exam lacks date or original source");
+  if(e.status==="verified"&&e.date&&e.jalaliDate!==null){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e.jalaliDate);if(!m||!jalali.isValidJalaaliDate(+m[1],+m[2],+m[3]))throw Error("invalid Jalali exam date");const g=jalali.toGregorian(+m[1],+m[2],+m[3]);const iso=[String(g.gy),String(g.gm).padStart(2,"0"),String(g.gd).padStart(2,"0")].join("-");if(iso!==e.date)throw Error("Jalali/Gregorian exam date mismatch");}
+  for(const proof of e.documentEvidence||[]){references([proof.documentId],documentIds);unique(proof.pdfPageNumbers,x=>String(x));const doc=d.scheduleDocuments!.find(x=>x.id===proof.documentId)!,pages=doc.pdfPages;if(!pages||!doc.contentSha256||proof.pdfPageNumbers.some(p=>p>pages)||doc.contentStatus==="unavailable"||doc.contentStatus==="unverified")throw Error("calendar document proof incomplete");}
   for(const s of e.scope){unique(s.topicIds,x=>x);if(s.scopeStatus==="verified"&&(e.status!=="verified"||!s.topicIds.length||s.kind==="unknown"))throw Error("verified scope is incomplete");}
  }
- for(const s of d.scheduleDocuments||[])references(s.sourceIds,sources);
+ for(const s of d.scheduleDocuments||[]){references(s.sourceIds,sources);if(s.profiles){unique(s.profiles,x=>x);if(!s.profiles.includes(s.profileId))throw Error("shared document profile mismatch");}if(s.contentStatus==="verified"&&(!s.contentSha256||!s.pdfPages||!s.evidenceMethod))throw Error("verified PDF requires hash/page evidence");}
  for(const n of d.nationalRules||[]){references(n.sourceIds,sources);if(n.status==="verified"&&(!n.validYear||n.validYear!==d.academicYear||!verifiedSources(n.sourceIds,d.sources,["official"])))throw Error("national rule lacks current valid year and original source");}
 }
 const prohibited=/^(?:student(?:Id|Name|Email|Phone)?|caseId|coachId|email|phone|password|apiKey|token|attachment|rawText|textbookText|questionText|answerKey)$/i;

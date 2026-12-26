@@ -59,6 +59,8 @@ test("metadata import validates references, official edition, no private fields,
  const inferred=curriculum();inferred.dependencies[0].inferred=true;assert.throws(()=>parseKnowledgeInput("curriculum",year,inferred));
  const noEdition=curriculum();(noEdition.books[0] as any).editionYear=null;assert.throws(()=>parseKnowledgeInput("curriculum",year,noEdition));
  const noDate=calendar();(noDate.exams[0] as any).date=null;assert.throws(()=>parseKnowledgeInput("calendar",year,noDate));
+ const wrongDate=calendar();(wrongDate.exams[0] as any).jalaliDate="1405-01-01";assert.throws(()=>parseKnowledgeInput("calendar",year,wrongDate));
+ const pdf=calendar() as any;pdf.scheduleDocuments=[{id:"fixture-pdf",provider:"national",profileId:"10-experimental",url:"https://example.invalid/pdf",sourceIds:[source.id],indexStatus:"verified",contentStatus:"verified",contentSha256:"a".repeat(64),pdfPages:2,evidenceMethod:"pdf-text"}];pdf.exams[0].documentEvidence=[{documentId:"fixture-pdf",pdfPageNumbers:[2]}];assert.equal(parseKnowledgeInput("calendar",year,pdf).kind,"calendar");pdf.exams[0].documentEvidence[0].pdfPageNumbers=[3];assert.throws(()=>parseKnowledgeInput("calendar",year,pdf));
  const gap=curriculum();(gap.sources[0] as any).status="unavailable";(gap.profiles[0] as any).status="partial";(gap.books[0] as any).status="partial";for(const t of gap.books[0].topics)(t as any).status="partial";(gap.dependencies[0] as any).status="partial";
  assert.equal(parseKnowledgeInput("curriculum",year,gap).kind,"curriculum");
 });
@@ -126,10 +128,11 @@ test("ambiguous scopes, partial textbooks and tampered ledger never create actio
  const repo=new FixtureKnowledgeRepository(),s=createKnowledgeService(repo,clock);
  const partial=curriculum();(partial.profiles[0] as any).status="partial";(partial.books[0] as any).status="partial";partial.books[0].topics.forEach(t=>(t as any).status="partial");(partial.dependencies[0] as any).status="partial";
  await approveAndActivate(s,"curriculum",year,partial);
- const c=calendar();c.exams[0].scope[0].topicIds=["unknown-topic"];await approveAndActivate(s,"calendar",year,c);
+ const c=calendar();c.exams[0].scope[0].topicIds=["unknown-topic"];(c.exams as any[]).push({...c.exams[0],id:"tentative-fixture",dateCertainty:"tentative"});await approveAndActivate(s,"calendar",year,c);
  const snap=await loadSaieKnowledge({grade:10,field:"experimental",academicYear:year,asOf:"2026-12-26"},repo);
- assert.equal(snap.topics.length,0);assert.equal(snap.exams[0].scope.length,0);assert.equal(snap.exams[0].scopeIncomplete,true);assert.equal(snap.ready,false);
+ assert.equal(snap.topics.length,0);assert.equal(snap.exams[0].scope.length,0);assert.equal(snap.exams[0].scopeIncomplete,true);assert.equal(snap.exams.length,1);assert.ok(snap.gaps.some(g=>g.includes("موقتی")));assert.equal(snap.ready,false);
  const ledger=repo.ledgers.get("calendar:"+year)!;ledger.versions[0].digest="bad";assert.equal(activeKnowledge(ledger),null);
+ await s.quarantine(reviewer,{...input("calendar",year,3),versionId:ledger.versions[0].id,confirmed:true,reason:"fixture corrupted digest withdrawal"});assert.equal((await s.list(reviewer,"calendar",year)).storedActiveId,null);
  const hidden=await loadSaieKnowledge({grade:10,field:"experimental",academicYear:year,asOf:"2026-12-26"},repo);assert.equal(hidden.exams.length,0);
  const badRules=structuredClone(rules);badRules.policy.weights.competition=1;assert.throws(()=>parseKnowledgeInput("rules",year,badRules));
 });

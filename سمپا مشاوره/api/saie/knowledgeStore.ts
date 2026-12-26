@@ -128,14 +128,15 @@ export function createKnowledgeService(repo:KnowledgeRepository,clock:()=>Date=(
    const v=getVersion(a,input.versionId);
    if(input.confirmed!==true||!refOk(input.reason)||!validReview(v))throw new KnowledgeFault("REVIEW_REQUIRED","نسخه باید بازبینی‌شده باشد و تغییر فعال‌سازی صریحاً تأیید شود.");
    if(input.rollback===true&&!a.history.some(e=>(e.action==="activate"||e.action==="rollback")&&e.after===v.id))throw new KnowledgeFault("REVIEW_REQUIRED","بازگشت فقط به نسخهٔ فعال‌شدهٔ قبلی ممکن است.");
-   if(a.activeId===v.id&&activeKnowledge(a))return {revision:a.revision,activeId:v.id,idempotent:true};
+   if(a.activeId===v.id){if(activeKnowledge(a))return {revision:a.revision,activeId:v.id,idempotent:true};throw new KnowledgeFault("UNAVAILABLE","اشاره‌گر فعال با تاریخچه سازگار نیست؛ نسخه را قرنطینه یا به نسخهٔ معتبر قبلی بازگردان.");}
    const before=a.activeId;a.activeId=v.id;audit(a,input.rollback?"rollback":"activate",actor,time(clock),v.id,before,v.id,input.reason.trim());
    await persist(input.expectedRevision,a);return {revision:a.revision,activeId:v.id,idempotent:false};
   },
   async quarantine(actor:KnowledgeActor,input:{kind:KnowledgeKind;academicYear:string;expectedRevision:number;versionId:string;confirmed:boolean;reason:string}){
-   actorOk(actor);const a=await read(input.kind,input.academicYear);checkRevision(a,input.expectedRevision);const v=getVersion(a,input.versionId);
+   actorOk(actor);const a=await read(input.kind,input.academicYear);checkRevision(a,input.expectedRevision);const v=a.versions.find(v=>v.id===input.versionId);
+   if(!v||!isId(input.versionId))throw new KnowledgeFault("NOT_FOUND","نسخه پیدا نشد.");
    if(input.confirmed!==true||!refOk(input.reason))throw new KnowledgeFault("REVIEW_REQUIRED","دلیل و تأیید لغو استفاده لازم است.");
-   if(v.status==="quarantined")return {revision:a.revision,activeId:a.activeId,idempotent:true};
+   if(v.status==="quarantined"&&a.activeId!==v.id)return {revision:a.revision,activeId:a.activeId,idempotent:true};
    const before=a.activeId;v.status="quarantined";if(a.activeId===v.id)a.activeId=null;
    audit(a,"quarantine",actor,time(clock),v.id,before,a.activeId,input.reason.trim());
    await persist(input.expectedRevision,a);return {revision:a.revision,activeId:a.activeId,idempotent:false};
@@ -148,7 +149,7 @@ export type SaieKnowledgeTopic={
 };
 export type SaieKnowledgeExam={
  id:string;provider:"kanoon"|"maz"|"national";date:string;jalaliDate:string|null;scope:{topicIds:string[];kind:"new"|"review"|"mixed";scopeStatus:"verified"}[];
- sourceIds:string[];scopeIncomplete:boolean;
+ sourceIds:string[];scopeIncomplete:boolean;documentEvidence?:{documentId:string;pdfPageNumbers:number[]}[];dateCertainty?:"scheduled";
 };
 export type SaieKnowledgeSnapshot={
  grade:SaieGrade;field:SaieField;academicYear:string;asOf:string;ready:boolean;gaps:string[];
@@ -172,7 +173,8 @@ export async function readBundledSaieResearch(kind:KnowledgeKind,academicYear:st
  // are DRAFT references and cannot become active without independent approval.
  const name=bundleFiles[kind];
  if(!name||((kind==="evidence"||kind==="phases")?academicYear!=="general":academicYear!=="1405-1406"))return null;
- try{const content=await readFile(new URL("../../data/saie/"+name,import.meta.url),"utf8");return parseKnowledgeInput(kind,academicYear,JSON.parse(content));}
+ const relative=new URL(import.meta.url).pathname.endsWith("/api/start.mjs")?"../data/saie/":"../../data/saie/";
+ try{const content=await readFile(new URL(relative+name,import.meta.url),"utf8");return parseKnowledgeInput(kind,academicYear,JSON.parse(content));}
  catch{return null;}
 }
 export function previewKnowledgeImport(kind:KnowledgeKind,academicYear:string,data:unknown){
@@ -230,11 +232,13 @@ export async function loadSaieKnowledge(input:SaieKnowledgeInput,reader?:Knowled
  if(!calendar)gaps.push("نسخهٔ تأییدشدهٔ تقویم این سال تحصیلی در دسترس نیست.");
  else {
   const upper=new Date(Date.parse(input.asOf)+90*86400000).toISOString().slice(0,10);
-  const events=calendar.exams.filter(e=>e.status==="verified"&&e.date&&e.date>=input.asOf&&e.date<=upper&&e.profiles.includes(profileId)).sort((a,b)=>a.date!.localeCompare(b.date!)).slice(0,40);
+  const upcoming=calendar.exams.filter(e=>e.status==="verified"&&e.date&&e.date>=input.asOf&&e.date<=upper&&e.profiles.includes(profileId));
+  if(upcoming.some(e=>e.dateCertainty==="tentative"))gaps.push("تاریخ بعضی آزمون‌های منتشرشده موقتی است و مهلت قطعی محسوب نمی‌شود.");
+  const events=upcoming.filter(e=>e.dateCertainty!=="tentative").sort((a,b)=>a.date!.localeCompare(b.date!)).slice(0,40);
   for(const e of events){
    const scopes=e.scope.filter(s=>s.scopeStatus==="verified"&&s.kind!=="unknown"&&s.topicIds.length>0&&s.topicIds.every(id=>topicIds.has(id))).map(s=>({topicIds:s.topicIds,kind:s.kind as "new"|"review"|"mixed",scopeStatus:"verified" as const}));
    const scopeIncomplete=scopes.length!==e.scope.length||!scopes.length;
-   exams.push({id:e.id,provider:e.provider,date:e.date!,jalaliDate:e.jalaliDate,scope:scopes,sourceIds:e.sourceIds,scopeIncomplete});
+   exams.push({id:e.id,provider:e.provider,date:e.date!,jalaliDate:e.jalaliDate,scope:scopes,sourceIds:e.sourceIds,scopeIncomplete,documentEvidence:e.documentEvidence,dateCertainty:e.dateCertainty==="scheduled"?"scheduled":undefined});
   }
   if(!events.length)gaps.push("آزمون آیندهٔ تأییدشده برای این پایه و رشته در بازهٔ ۹۰ روزه ثبت نشده است.");
   if(exams.some(e=>e.scopeIncomplete))gaps.push("تاریخ بعضی آزمون‌ها تأیید شده ولی بودجه‌بندی دقیق آن‌ها کامل یا منطبق با مباحث نیست.");
