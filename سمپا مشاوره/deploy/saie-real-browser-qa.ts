@@ -20,7 +20,7 @@ const {app,init}=await import("../api/app"),{db}=await import("../api/db"),{User
 await init();const api=request(app);
 async function actor(name:string){const {body}=await api.post("/api/auth/register").send({name,email:"saie-fixture-"+randomUUID()+"@example.org",password:randomUUID()}).expect(201);return {id:String(body.user.id),token:String(body.token),auth:"Bearer "+body.token};}
 const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listening?r():server.once("listening",()=>r()));const addr=server.address();assert.ok(addr&&typeof addr!=="string");const origin="http://127.0.0.1:"+addr.port;
-const browser=await chromium.launch(),results:unknown[]=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:unknown[]=[];
 try{
  for(const [name,width,height,dark] of [["desktop",1366,900,false],["tablet",820,1180,false],["phone",390,844,true],["compact",320,720,false],["new-student",390,844,false]] as const){
   const initial=name==="new-student";
@@ -34,7 +34,7 @@ try{
   prior.cells["6_0"]=cell.parse({subject:"زیست‌شناسی",topic:"فعالیت آموزشی نمونه",categoryId:"study",testCount:"10"});
   p.parts=[{id:"saie-a",duration:45},{id:"saie-b",duration:35},{id:"saie-c",duration:50}];
   p.cells["0_0"]=cell.parse({subject:"شیمی",topic:"پارت قفل‌شده نمونه",categoryId:"study",testCount:"5",locked:true});
-  if(initial)p.cells={};
+  if(initial){p.cells={};p.parts=[];}
   const version=initial?null:await db("versions").insertOne({...scope,plan:prior,at:new Date(Date.now()-7*86400000),rev:1});
   const initialDraft=await db("drafts").insertOne({...scope,plan:p,rev:2,at:new Date()});
   if(version)await db("reports").insertOne({...scope,version:String(version.insertedId),key:"6_0",subject:"زیست‌شناسی",topic:"فعالیت آموزشی نمونه",done:false,minutes:20,tests:2,note:"",at:new Date(Date.now()-86400000)});
@@ -51,18 +51,20 @@ try{
    const shot=async(step:string)=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:resolve(out,name+"-"+step+".png"),animations:"disabled",fullPage:true});};
    await nav("برنامه‌ساز","برنامه");const planner=page.locator(".planStudio"),drawer=page.locator(".planDrawer[open]");await planner.waitFor();
    await planner.getByRole("button",{name:"ابزارها",exact:true}).click();await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
-   const strategy=drawer.locator(".saieStrategy");await strategy.waitFor();await strategy.locator(":scope > summary").click();
+   const strategy=drawer.locator(".saieStrategy");await strategy.waitFor();await strategy.locator(".studyProfile > summary").click();
    await strategy.getByLabel("هدف راهبرد").selectOption(initial?"finals":"konkur");if(!initial)await strategy.getByRole("checkbox",{name:"هدف رقابتی بالاتر"}).check();
    await strategy.getByLabel("سقف روزانه راهبرد").fill("160");
-   await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).waitFor();await shot("01-strategy");
+   await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).waitFor();await shot("01-strategy");
    const before=await db("versions").countDocuments(scope),draftBefore=await db("drafts").findOne({_id:initialDraft.insertedId});
-   if(initial){await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();await strategy.getByRole("alert").waitFor();assert.match(await strategy.innerText(),/فعالیت دارای شواهد/);await shot("01-empty");await strategy.locator(".saieManual > summary").click();await strategy.getByLabel("درس راهبردی").fill("ریاضی");await strategy.getByLabel("مبحث راهبردی").fill("موضوع انتخاب‌شدهٔ مشاور");await strategy.getByLabel("نوع فعالیت راهبردی").selectOption("written");await strategy.getByLabel("مدت فعالیت راهبردی").fill("25");await strategy.getByLabel("تست فعالیت راهبردی").fill("0");await strategy.getByRole("button",{name:"افزودن فعالیت به پیشنهاد"}).click();await shot("02-coach-input");}
-   await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();
-   await drawer.getByRole("heading",{name:"بازبینی پیشنهادها",exact:true}).waitFor();
-   const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();assert.ok(await apply.isVisible());assert.equal(await db("versions").countDocuments(scope),before);assert.deepEqual((await db("drafts").findOne({_id:initialDraft.insertedId}))?.plan,draftBefore?.plan);assert.equal(posts.filter(x=>x.mode==="publish").length,0);
+   if(initial){await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).click();await drawer.locator(".assistantApply").waitFor();await shot("01-empty");await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();await strategy.locator(".studyExpert > summary").click();await strategy.locator(".saieManual > summary").click();await strategy.getByLabel("درس راهبردی").fill("ریاضی");await strategy.getByLabel("مبحث راهبردی").fill("موضوع انتخاب‌شدهٔ مشاور");await strategy.getByLabel("نوع فعالیت راهبردی").selectOption("written");await strategy.getByLabel("مدت فعالیت راهبردی").fill("25");await strategy.getByLabel("تست فعالیت راهبردی").fill("0");await strategy.getByRole("button",{name:"افزودن فعالیت به پیشنهاد"}).click();await strategy.getByRole("checkbox",{name:"فقط فعالیت‌های دستی"}).check();await shot("02-coach-input");}
+   await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).click();
+   await drawer.getByRole("heading",{name:/بازبینی/}).waitFor();
+   const apply=drawer.getByRole("button",{name:/افزودن .* فعالیت به پیش‌نویس/});await apply.waitFor();assert.ok(await apply.isVisible());assert.equal(await db("versions").countDocuments(scope),before);assert.deepEqual((await db("drafts").findOne({_id:initialDraft.insertedId}))?.plan,draftBefore?.plan);assert.equal(posts.filter(x=>x.mode==="publish").length,0);
    await shot("02-preview");
-   if(name==="desktop"){await drawer.getByRole("button",{name:"ویرایش فعالیت‌ها",exact:true}).click();await strategy.getByLabel("هدف راهبرد").selectOption("balanced");await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();await drawer.getByRole("heading",{name:"بازبینی پیشنهادها",exact:true}).waitFor();await drawer.getByText("مقایسه با پیشنهاد قبلی",{exact:true}).click();await shot("02-compare-version");}
-   const edit=drawer.getByRole("button",{name:/ویرایش حجم پیشنهاد/}).first();await edit.click();const minutes=drawer.getByLabel(/مدت پیشنهاد/).first(),prev=await minutes.inputValue();
+   const footerGap=await drawer.locator(".assistantReviewFooter").evaluate((el:HTMLElement)=>el.closest(".drawerContent")!.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom);
+   if(!initial)assert.ok(footerGap<=2,"Sticky review controls should align with the drawer bottom");
+   if(name==="desktop"){await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();await strategy.getByLabel("هدف راهبرد").selectOption("balanced");await strategy.getByRole("button",{name:"ساخت پیش‌نمایش برنامه"}).click();await drawer.getByRole("heading",{name:/بازبینی/}).waitFor();await drawer.getByText("مقایسه با پیشنهاد قبلی",{exact:true}).click();await shot("02-compare-version");}
+   const edit=drawer.locator(".studyEdit>summary").first();await edit.click();const minutes=drawer.locator(".studyEdit[open] [aria-label^='مدت پیشنهاد']").first(),prev=await minutes.inputValue();
    await minutes.fill("361");await drawer.getByRole("alert").waitFor();assert.equal(await apply.count(),0);await minutes.fill(prev);await apply.waitFor();await shot("03-edit");
    await apply.click();await drawer.waitFor({state:"hidden"});
    for(let i=0;i<50;i++){const d=await db("drafts").findOne(scope);if(d?.plan&&Object.keys(d.plan.cells).length>Object.keys(p.cells).length)break;await new Promise(r=>setTimeout(r,100));}

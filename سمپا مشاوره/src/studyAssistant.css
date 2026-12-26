@@ -1,0 +1,88 @@
+/* One flow in both the coach drawer and the isolated review fixture. */
+.planDrawer .planAssistant{min-width:0;line-height:1.75;container-type:inline-size}
+.planDrawer .planAssistant .studyStep{display:flex;align-items:center;gap:12px;padding:0 0 12px;color:var(--muted);font-size:.87rem;font-weight:600;scroll-margin-top:16px}
+.planDrawer .studyStep i{flex:1;height:1px;background:var(--line)}
+.planDrawer .studyStep span,.planDrawer .studyStep button{display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.planDrawer .studyStep span:first-child,.planDrawer .assistantReview .studyStep span{color:var(--accent);font-weight:800}
+.planDrawer .studyStep button{background:none;color:var(--muted);padding:0}
+.planDrawer .studyStep svg,.planDrawer .studyFold>summary svg,.planDrawer .saieGenerate svg{width:20px;height:20px;flex-shrink:0}
+.planDrawer .planAssistant .assistantScope{padding:0;border:none;gap:9px}
+.planDrawer .planAssistant :is(.assistantScopeOptions,.studyToggle){display:flex;background:var(--bg);border:1px solid var(--line);border-radius:14px;gap:4px;padding:4px}
+.planDrawer .planAssistant :is(.assistantScopeOptions,.studyToggle) button{display:flex;align-items:center;justify-content:center;flex:1;gap:6px;font-size:.82rem;min-height:44px;background:transparent;color:var(--muted);box-shadow:none;padding:4px;border:none;border-radius:10px}
+.planDrawer .planAssistant :is(.assistantScopeOptions,.studyToggle) button[aria-pressed=true]{color:var(--card);background:var(--ink)}
+.planDrawer .planAssistant .assistantScopeOptions svg{width:18px;height:18px}
+.planDrawer .planAssistant .assistantScopeTarget label{color:var(--muted);font-size:.81rem}
+.planDrawer .planAssistant .assistantScopeTarget label:only-child{display:flex;align-items:center;gap:10px}
+.planDrawer .planAssistant .assistantScopeTarget label:only-child select{width:0;flex:1}
+.planDrawer .planAssistant .assistantScopeTarget select{border:0;background-color:transparent;color:var(--accent);font-weight:700;min-height:44px;font-size:.88rem}
+.planDrawer .planAssistant .saieStrategy{border:none;background:none;overflow:visible;margin:0;padding:0}
+.planDrawer .planAssistant .saieStrategyBody{display:block;padding:0}
+.planDrawer .studyRequest,.planDrawer .studyMainFields label,.planDrawer .studyPad>label:not(.saieCheck){font-weight:600;font-size:.85rem;display:grid;gap:5px}
+.planDrawer .studyRequest small{font-weight:400;margin-inline-start:5px}
+.planDrawer .planAssistant .saieStrategyBody textarea{min-height:80px;text-align:right;font-size:1rem;background:var(--bg);border-radius:13px}
+.planDrawer .planAssistant :is(input,textarea)::placeholder{opacity:1;color:var(--muted);font-weight:400}
+.planDrawer .studyMainFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.planDrawer .planAssistant .saieStrategy .studyMainFields :is(select,input){background-color:var(--card);font-weight:600;color:var(--ink);min-height:46px;font-size:1rem;border-radius:11px}
+.planDrawer .studyControls{border-top:1px solid var(--line)}
+.planDrawer .planAssistant details.studyFold{border:none;border-bottom:1px solid var(--line);padding:0;margin:0}
+.planDrawer .planAssistant details.studyFold>summary{display:flex;gap:8px;align-items:center;min-height:51px;line-height:1.6;font-size:.84rem;font-weight:700;cursor:pointer;padding:7px 0;list-style:none;color:var(--ink)}
+.planDrawer .planAssistant details.studyFold>summary:after,.planDrawer .planAssistant .studyEdit>summary:after{display:none}
+.planDrawer .studyFold>summary>span{flex:auto}
+.planDrawer .studyFold>summary>strong{font-size:.78rem;color:var(--muted);font-weight:500;max-width:60%;text-align:left}
+.planDrawer .studyFold>summary svg:first-child{color:var(--accent)}
+.planDrawer .studyFold>summary svg:last-child{width:16px;color:var(--muted)}
+.planDrawer .studyFold[open]>summary svg:last-child{transform:rotate(180deg)}
+.planDrawer .planAssistant .studyPad{display:grid;gap:12px;margin:0;padding:0 0 12px;font-size:.86rem}
+.planDrawer .studyPad a{color:var(--accent);text-decoration:underline}
+.planDrawer .studyShelf{max-height:min(38vh,320px);overflow:auto;scrollbar-width:thin;padding-inline:5px}
+.planDrawer .studyShelf :is(p,summary){padding-block:8px;font-size:.83rem;color:var(--ink)}
+.planDrawer .studyShelf small{display:block}
+.planDrawer .studyShelf input{flex-shrink:0}
+.planDrawer .studyRanges{font-size:.82rem;max-height:200px;overflow:auto;padding-inline-start:22px;margin:0}
+.planDrawer .studyTags{display:flex;flex-wrap:wrap;gap:5px}
+.planDrawer .studyTags button{font-size:.78rem;padding:5px 10px}
+.planDrawer .studyAction{display:grid;gap:6px;padding:12px 0 16px;border-bottom:1px solid var(--line)}
+.planDrawer .studyAction>small{font-size:.78rem;text-align:center}
+.planDrawer .planAssistant .saieGenerate{display:flex;align-items:center;gap:8px;min-height:50px;border-radius:14px;font-size:1rem}
+.planDrawer .studySummary{font-size:.8rem;margin:0 0 10px}
+.planDrawer .studyTask h4{margin:12px 0 0;color:var(--accent);font-size:.86rem;background:var(--soft);border-radius:9px;padding:6px 12px}
+.planDrawer .studyRow{display:grid;grid-template-columns:1fr auto;align-items:start;padding:9px 3px;column-gap:8px;row-gap:2px;border-bottom:1px solid var(--line);font-size:.84rem}
+.planDrawer .studyChoice{grid-row:1;grid-column:1;display:flex;align-items:flex-start;gap:8px;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.planDrawer .studyChoice>span>span{display:block;color:var(--muted);font-size:.78rem}
+.planDrawer .studyChoice input{margin:3px 0 0;min-height:20px;width:20px;height:20px;flex:none}
+.planDrawer .studyRow[data-chosen=false] b{text-decoration:line-through;color:var(--muted)}
+.planDrawer .planAssistant .studyRow details.studyEdit{display:contents}
+.planDrawer .planAssistant .studyRow .studyEdit>summary{display:flex;grid-column:2;grid-row:1;align-items:center;gap:6px;cursor:pointer;list-style:none;margin:0;padding:0;color:var(--accent);font-size:.78rem;line-height:1.5;min-height:44px}
+.planDrawer .studyEdit svg{width:18px;height:18px}
+.planDrawer .studyEditor{display:grid;gap:8px;grid-column:1/-1;padding-inline:4px}
+.planDrawer .planAssistant .assistantReviewFooter{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.planDrawer .planAssistant .assistantReviewActions button{background:none;font-size:.8rem;color:var(--muted)}
+.planDrawer .planAssistant .assistantNotice{overflow-wrap:anywhere}
+.planDrawer .planAssistant :is(button,input,textarea,summary,select){scroll-margin-block:12px 158px}
+@container(max-width:335px){
+.planDrawer .planAssistant .assistantScopeOptions svg{display:none}
+.planDrawer .planAssistant .assistantScopeTarget label:only-child{display:grid;gap:0}
+.planDrawer .planAssistant .assistantScopeTarget label:only-child select{width:100%;font-size:.8rem}
+.planDrawer .planAssistant details.studyFold>summary{font-size:.78rem;gap:5px}
+.planDrawer .studyFold>summary>strong{font-size:.72rem}
+}
+@media(prefers-reduced-motion:no-preference){
+.planDrawer .planAssistant :is(.studyFold[open]>.studyPad,.assistantReview){animation:studyReveal .18s ease-out}
+@keyframes studyReveal{from{opacity:.3;translate:0 4px}to{opacity:1;translate:0 0}}
+}
+.planDrawer .planAssistant .studyStep:focus {outline:0}
+.planDrawer .planAssistant .assistantReviewFooter {box-shadow:0 -6px 16px -12px #29143e55}
+.planDrawer .planAssistant .assistantReviewFooter .assistantReviewActions {display:flex;justify-content:space-evenly}
+.planDrawer .planAssistant .assistantReviewFooter .assistantReviewActions button{min-height:44px;padding-block:4px}
+.planDrawer .planAssistant .studyRequest textarea{resize:vertical;min-height:74px}
+.planDrawer .planAssistant .studyRow .studyEdit>summary{white-space:nowrap}
+.planDrawer .planAssistant .studyEdit .studyEditor{margin-block:5px}
+.planDrawer .planAssistant .studyFold .saieCheck input{flex-shrink:0}
+.planDrawer .planAssistant .studyAction .saieGenerate:disabled{cursor:progress}
+@media(max-height:500px){.planDrawer .planAssistant .assistantReviewFooter{position:static}}
+.planDrawer .studyOnlyWeek{display:block;color:var(--muted);font-size:.8rem;margin-block:0 10px;text-align:center}
+
+/* Keep the last line of the list behind the sticky footer while scrolling. */
+dialog.planDrawer .drawerContent:has(.planAssistant .assistantReviewFooter){padding-bottom:0}
+.planDrawer .studyRow,.planDrawer .studyEditor{min-width:0}
+.planDrawer .planAssistant .assistantReviewFooter .assistantReviewActions button:focus-visible{outline:2px solid var(--accent)}

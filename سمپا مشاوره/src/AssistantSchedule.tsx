@@ -4,7 +4,7 @@ import {calendarScopeWeeks,scopeSnapshot,type PlannerScope} from "../plannerScop
 import {fa} from "./ui";
 import {diff} from "../revisions";
 import {CalendarIcon,CalendarDateIcon,ClockCircleIcon,Book2Icon,LockKeyholeIcon,StarsIcon,AltArrowDownIcon} from "@solar-icons/react/bold-duotone";
-const modes=[{kind:"part" as const,label:"یک پارت",Icon:ClockCircleIcon},{kind:"day" as const,label:"یک روز",Icon:CalendarDateIcon},{kind:"week" as const,label:"یک هفته",Icon:CalendarIcon}];
+const modes=[{kind:"part" as const,label:"یک پارت",Icon:ClockCircleIcon},{kind:"day" as const,label:"یک روز",Icon:CalendarDateIcon},{kind:"week" as const,label:"یک هفته",Icon:CalendarIcon}].reverse();
 export function ScopeChooser({p,scope,fromDay,onChange}:{p:Plan;scope:PlannerScope;fromDay:number;onChange:(v:PlannerScope)=>void}){
  const weeks=calendarScopeWeeks(p),week=weeks.find(x=>x.days.includes(scope.day));
  const dayView=scopeSnapshot(p,{...scope,kind:"day"},fromDay,0)[0];
@@ -22,8 +22,8 @@ export function ScopeChooser({p,scope,fromDay,onChange}:{p:Plan;scope:PlannerSco
  return <div className="assistantScope">
    <div className="assistantScopeOptions" role="group" aria-label="محدودهٔ برنامه">{modes.map(({kind,label,Icon})=><button type="button" key={kind} aria-pressed={scope.kind===kind} onClick={()=>chooseDay(scope.day,kind)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</div>
    <div className="assistantScopeTarget">
-      <label>{scope.kind==="week"?"هفتهٔ هدف":"روز انتخابی"}<select aria-label={scope.kind==="week"?"هفته هدف":"روز هدف"} value={scope.kind==="week"?week?.anchor??scope.day:scope.day} onChange={e=>chooseDay(+e.target.value)}>{scope.kind==="week"?weeks.map((w,i)=><option key={w.start} value={w.anchor}>هفته {fa(i+1)} · {when(p.startDate,w.start).caption} تا {when(p.startDate,w.start+6).caption}</option>):Array.from({length:p.weeksCount*7},(_,i)=><option key={i} value={i} disabled={i<fromDay||p.blocked.includes(i)}>{when(p.startDate,i).caption}{i<fromDay?" · گذشته":p.blocked.includes(i)?" · مسدود":""}</option>)}</select></label>
-      {scope.kind==="part"&&<label>پارت انتخابی<select aria-label="پارت هدف" value={scope.part} onChange={e=>onChange({...scope,part:+e.target.value})}>{!dayView?.slots.length&&<option value={0}>پارت‌بندی نشده</option>}{dayView?.slots.map(slot=><option key={slot.key} value={slot.part} disabled={slot.state!=="open"}>پارت {fa(slot.part+1)} · {slot.range}{slot.state!=="open"?" · در دسترس نیست":""}</option>)}</select></label>}
+      {scope.kind==="week"&&week&&weeks.length===1?<small className="studyOnlyWeek">{when(p.startDate,week.days[0]).caption} تا {when(p.startDate,week.days[week.days.length-1]).caption}</small>:<label>{scope.kind==="week"?"هفتهٔ هدف":"روز انتخابی"}<select aria-label={scope.kind==="week"?"هفته هدف":"روز هدف"} value={scope.kind==="week"?week?.anchor??scope.day:scope.day} onChange={e=>chooseDay(+e.target.value)}>{scope.kind==="week"?weeks.map((w,i)=><option key={w.start} value={w.anchor}>هفته {fa(i+1)} · {when(p.startDate,w.start).caption} تا {when(p.startDate,w.start+6).caption}</option>):Array.from({length:p.weeksCount*7},(_,i)=><option key={i} value={i} disabled={i<fromDay||p.blocked.includes(i)}>{when(p.startDate,i).caption}{i<fromDay?" · گذشته":p.blocked.includes(i)?" · مسدود":""}</option>)}</select></label>}
+      {scope.kind==="part"&&<label>پارت انتخابی<select aria-label="پارت هدف" value={scope.part} onChange={e=>onChange({...scope,part:+e.target.value})}>{!dayView?.slots.length&&<option value={0}>پارت اول پیشنهادی</option>}{dayView?.slots.map(slot=><option key={slot.key} value={slot.part} disabled={slot.state!=="open"}>پارت {fa(slot.part+1)} · {slot.range}{slot.state!=="open"?" · در دسترس نیست":""}</option>)}</select></label>}
    </div>
  </div>;
 }

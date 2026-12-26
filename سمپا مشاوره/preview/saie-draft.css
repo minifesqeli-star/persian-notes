@@ -1,0 +1,16 @@
+.saieDemo{width:min(100%,520px);margin:24px auto;background:var(--card);border-radius:24px;border:1px solid var(--line);box-shadow:0 12px 56px #3214490b;--inset:22px}
+.saieDemo header{background:#33203f;color:white;display:flex;align-items:center;gap:12px;padding:17px 22px;border-radius:23px 23px 0 0}
+.saieDemo header img{filter:brightness(0) invert(1)}
+.saieDemo header b{margin-inline-start:auto;color:var(--lime);font-size:.84rem}
+.saieDemo header p{font-size:.77rem;color:#ede2f3}
+.saieDemo h1{font-size:1.04rem;line-height:1.6}
+.saieDemo .demoResult article{padding:10px 0;border-bottom:1px solid var(--line)}
+.saieDemo .demoResult h3{color:var(--accent);font-size:.93rem}
+.saieDemo .demoResult p{font-size:.85rem;line-height:2}
+.saieDemo .demoResult .primary{margin:12px 0;width:100%}
+@media(max-width:540px){.saieDemo{margin:0 auto;border-radius:0;min-height:100dvh;border:none;--inset:16px}.saieDemo header{border-radius:0;padding:14px 16px}}
+@media(max-width:346px){.saieDemo header b{display:none}}
+.saieDemo header {height:auto;font-family:inherit}
+.saieDemo header h1 {margin:0;font:800 1.05rem/1.6 Sahel,sans-serif}
+.saieDemo header p {line-height:1.75}
+.saieDemo .drawerContent {overflow:visible}

@@ -1,3 +1,15 @@
+import { StudySources } from "./StudySources";
+import { scopeDays } from "../plannerScope";
+import {
+  availableExams,
+  identifyProvider,
+  requestedExam,
+  schoolYear,
+  localVersion,
+  type Provider,
+  type ResourcePick,
+} from "../saie/studyPack";
+import { AltArrowDownIcon, UserIcon } from "@solar-icons/react/bold-duotone";
 import { adaptivePlan, requestMinutes } from "../saie/adaptive";
 import { useEffect, useMemo, useState, useRef, useId } from "react";
 import {
@@ -6,7 +18,7 @@ import {
   Tuning2Icon,
   Book2Icon,
 } from "@solar-icons/react/bold-duotone";
-import { api, fa } from "./ui";
+import { api, fa, digits } from "./ui";
 import { serial, type Plan } from "../plan";
 import type { PlannerScope } from "../plannerScope";
 import type { Student } from "./types";
@@ -76,8 +88,10 @@ export function SaieStrategy({
     [profile.grade, profile.level, profile.goal],
   );
   const [brief, setBrief] = useState("");
-  const [open, setOpen] = useState(true),
-    [goal, setGoal] = useState<SaieGoal | "">(normalized.goal ?? "balanced"),
+  const [manualOnly, setManualOnly] = useState(false);
+  const [goal, setGoal] = useState<SaieGoal | "">(
+      normalized.goal ?? "balanced",
+    ),
     [grade, setGrade] = useState<SaieGrade | "">(normalized.grade ?? ""),
     [field, setField] = useState<SaieField | "">(normalized.field ?? ""),
     [level, setLevel] = useState<SaieLevel>(normalized.level),
@@ -111,7 +125,6 @@ export function SaieStrategy({
     setReviewedPrereqs([]);
   }, [normalized.grade, normalized.field, normalized.level, student]);
   useEffect(() => {
-    if (!open) return;
     const key = JSON.stringify([
       student,
       attempt,
@@ -142,7 +155,63 @@ export function SaieStrategy({
       active = false;
       controller.abort();
     };
-  }, [open, student, attempt, normalized.grade, normalized.field]);
+  }, [student, attempt, normalized.grade, normalized.field]);
+  const [providerChoice, choose] = useState<Provider | undefined | "">();
+  const provider =
+    providerChoice ??
+    (/بدون آزمون/.test(brief)
+      ? ""
+      : identifyProvider(brief) || identifyProvider(profile.exams || ""));
+  const [examId, setExamId] = useState(""),
+    [approval, approve] = useState(""),
+    [bookPicks, setBooks] = useState<ResourcePick[]>([]),
+    [onlyPicks, restrict] = useState(false),
+    [recovery, recover] = useState(false);
+  const scopeStart =
+    scopeDays(p, scope).find((d) => d >= fromDay && !p.blocked.includes(d)) ??
+    scope.day;
+  const targetDay = serial(p.startDate) + Math.max(scopeStart, fromDay);
+  const exams = useMemo(
+    () => availableExams(grade, field, provider, targetDay),
+    [grade, field, provider, targetDay],
+  );
+  const requested = provider ? requestedExam(exams, brief) : undefined;
+  const chosenExam = exams.find((x) => x.id === examId);
+  const missingDate = !chosenExam && requested === null;
+  const exam =
+    chosenExam ??
+    (requested === undefined ? exams[0] : (requested ?? undefined));
+  const confirmKey = exam && [grade, field, exam.id].join("/");
+  const confirmed = !!confirmKey && approval === confirmKey;
+  const picks = [...bookPicks, ...(confirmed && exam ? exam.references : [])];
+  useEffect(() => {
+    setExamId("");
+    approve("");
+  }, [grade, field, provider, targetDay]);
+  useEffect(() => approve(""), [confirmKey]);
+  useEffect(() => {
+    setBooks([]);
+    restrict(false);
+    setManual([]);
+    setManualOnly(false);
+  }, [grade, field, student]);
+  useEffect(() => {
+    if (!picks.length) restrict(false);
+  }, [picks.length]);
+  useEffect(
+    () => setError(""),
+    [
+      grade,
+      field,
+      scope,
+      customLimit,
+      goal,
+      brief,
+      exam?.id,
+      confirmed,
+      bookPicks,
+    ],
+  );
   const suggested = requestMinutes(brief) ?? (capacity || 60);
   const dailyOverride = customLimit.trim() ? Number(customLimit) : suggested;
   const capValid =
@@ -167,17 +236,33 @@ export function SaieStrategy({
           ),
           ...manual,
         ],
-        knowledge: selectedMatches ? remote?.knowledge : null,
-        targetDay: serial(p.startDate) + Math.max(fromDay, scope.day),
+        knowledge:
+          selectedMatches && remote?.knowledge
+            ? {
+                ...remote.knowledge,
+                exams: (remote.knowledge.exams || []).filter((e) =>
+                  exam
+                    ? e.provider === exam.provider && e.date === exam.date
+                    : providerChoice !== "" &&
+                      !provider &&
+                      !/بدون آزمون/.test(brief),
+                ),
+              }
+            : null,
+        targetDay,
       }),
     [
       evidence,
       manual,
       remote,
       selectedMatches,
+      exam?.id,
+      providerChoice,
+      provider,
+      brief,
       p.startDate,
       fromDay,
-      scope.day,
+      targetDay,
     ],
   );
   const topics = scientific.topics;
@@ -303,10 +388,22 @@ export function SaieStrategy({
       tests: "",
     });
   }
+  const notice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) notice.current?.focus();
+  }, [error]);
   function generate() {
     setError("");
     if (!planningReady || !goal || !capValid) {
-      setError("هدف و محدودیت معتبر را مشخص کن.");
+      setError(
+        !planningReady
+          ? "روز یا پارت آزاد دیگری انتخاب کن."
+          : !goal
+            ? "هدف را مشخص کن."
+            : "سقف روزانه باید بین ۱ و " +
+              fa(capacity || 1440) +
+              " دقیقه باشد.",
+      );
       return;
     }
     try {
@@ -323,7 +420,10 @@ export function SaieStrategy({
           goal,
           competitiveTarget: goal !== "finals" && competitive,
         },
-        topics,
+        topics:
+          manualOnly && manual.length
+            ? topics.filter((t) => manual.some((m) => m.id === t.id))
+            : topics,
         phase: selectedPhase,
         config: scientific.config,
         mastery: prerequisiteOptions
@@ -342,6 +442,12 @@ export function SaieStrategy({
       };
       const { input, result } = adaptivePlan(base, {
         text: brief,
+        target: exam,
+        picks: manualOnly && manual.length ? [] : picks,
+        manualOnly: manualOnly && !!manual.length,
+        restricted:
+          !(manualOnly && manual.length) && onlyPicks && picks.length > 0,
+        recovery,
         weak: (profile.subjects || [])
           .filter(
             (s) =>
@@ -349,12 +455,17 @@ export function SaieStrategy({
               ["شروع نکرده‌ام", "نیاز به تمرین"].includes(s.rating),
           )
           .map((s) => s.subject),
-        examDate: selectedMatches ? scientific.nextExam?.date : undefined,
+        examDate:
+          !missingDate && providerChoice !== "" && selectedMatches
+            ? scientific.nextExam?.date
+            : undefined,
       });
       if (!result.items.length) {
         setError(
           [
-            result.warnings[0],
+            result.warnings.find((x) =>
+              /تکمیل شده|ظرفیت روزها|روز آزاد/.test(x),
+            ),
             result.unplaced[0]?.reason,
             result.warnings.find((w) => w.includes("زمان آزاد")),
           ]
@@ -385,515 +496,628 @@ export function SaieStrategy({
     }
   }
   return (
-    <details
-      className="saieStrategy"
-      open={open}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary>
-        <StarsIcon aria-hidden="true" />
-        <span>
-          <b>برنامه‌ریزی هوشمند</b>
-          <small>موتور محلی SAIE</small>
-        </span>
-        <span className="saieMode">SAIE</span>
-      </summary>
+    <section className="saieStrategy">
       <div className="saieStrategyBody">
-        <div className="saieFieldGrid">
-          <label>
-            پایه
-            <select
-              aria-label="پایه راهبرد"
-              value={grade}
-              onChange={(e) =>
-                setGrade(
-                  e.target.value === "graduate"
-                    ? "graduate"
-                    : e.target.value
-                      ? (Number(e.target.value) as SaieGrade)
-                      : "",
-                )
-              }
-            >
-              <option value="">تعیین کن</option>
-              {Object.entries(gradeLabels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            رشته
-            <select
-              aria-label="رشته راهبرد"
-              value={field}
-              onChange={(e) => setField(e.target.value as SaieField | "")}
-            >
-              <option value="">تعیین کن</option>
-              {Object.entries(fieldLabels).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            سطح فعلی
-            <select
-              aria-label="سطح راهبرد"
-              value={level}
-              onChange={(e) => setLevel(e.target.value as SaieLevel)}
-            >
-              <option value="unknown">نامشخص</option>
-              <option value="weak">نیازمند پایه‌سازی</option>
-              <option value="average">متوسط</option>
-              <option value="strong">قوی</option>
-            </select>
-          </label>
-          <label>
-            هدف این پیشنهاد
-            <select
-              aria-label="هدف راهبرد"
-              value={goal}
-              onChange={(e) => setGoal(e.target.value as SaieGoal | "")}
-            >
-              <option value="">تعیین کن</option>
-              <option value="konkur">کنکور</option>
-              <option value="finals">امتحانات نهایی</option>
-              <option value="balanced">هردو</option>
-            </select>
-          </label>
-        </div>
-        {!selectedMatches && grade && field && (
-          <small className="assistantHistoryNote">
-            پایه یا رشته فقط برای این پیشنهاد انتخاب شده؛ پرونده تغییر نمی‌کند.
-          </small>
-        )}
-        <label className="saieCheck">
-          <input
-            type="checkbox"
-            checked={competitive && goal !== "finals"}
-            disabled={!goal || goal === "finals"}
-            onChange={(e) => setCompetitive(e.target.checked)}
-          />
-          <span>هدف رقابتی بالاتر</span>
-        </label>
-        <div className="saieCapacityRow">
-          <label>
-            <span>
-              <Tuning2Icon aria-hidden="true" />
-              سقف روزانهٔ پیشنهاد (دقیقه)
-            </span>
-            <input
-              type="number"
-              inputMode="numeric"
-              aria-label="سقف روزانه راهبرد"
-              min={1}
-              max={capacity || 1440}
-              value={customLimit}
-
-              placeholder={String(suggested)}
-              onChange={(e) => setLimit(e.target.value)}
-            />
-          </label>
-        </div>
-        {!capValid && (
-          <small role="alert">سقف را از ظرفیت ثبت‌شده بالاتر نبر.</small>
-        )}
-        <label>
-          درخواست مشاور
+        <label className="studyRequest">
+          <span>
+            درخواست مشاور <small>اختیاری</small>
+          </span>
           <textarea
             rows={2}
             maxLength={400}
             value={brief}
-            onChange={(e) => setBrief(e.target.value)}
-            placeholder="فقط زیست و شیمی، مرور تا سه‌شنبه، روزی ۶۰ دقیقه"
+            onChange={(e) => {
+              const value = e.target.value;
+              if (requestedExam(exams, value) !== requested) setExamId("");
+              setBrief(value);
+            }}
+            placeholder="مثلاً مرور زیست و شیمی تا سه‌شنبه، روزی ۶۰ دقیقه"
           />
         </label>
-        <small aria-live="polite">
-          سقف روزانه {fa(dailyOverride)} دقیقه
-          {!capacity && !customLimit && !requestMinutes(brief)
-            ? " (تخمینی)"
-            : ""}{" "}
-          ·{" "}
-          {!grade || !field
-            ? "تمرین عمومی تا انتخاب پایه و رشته"
-            : "پیشنهاد از پرونده و بانک تمرین"}
-        </small>
-        {!goal && (
-          <small id={goalHintId} className="saieGoalHint">
-            برای ساخت پیشنهاد، هدف را انتخاب کن.
-          </small>
-        )}
-        {error && (
-          <p role="alert" className="assistantNotice">
-            {error}
-          </p>
-        )}
-        <button
-          type="button"
-
-          className="primary saieGenerate"
-          aria-describedby={!goal ? goalHintId : undefined}
-          disabled={pending || !goal || !capValid || !planningReady}
-          onClick={generate}
-        >
-          ساخت پیش‌نویس هوشمند
-        </button>
-        <small className="assistantHistoryNote">
-          پیش‌نمایش قابل رد و ویرایش؛ بدون انتشار و تغییر پرونده.
-        </small>
-        <div className="saieSourceRow">
-          <Book2Icon aria-hidden="true" />
-          <span>
-            <b>شواهد برنامه</b>
-            <small>
-              {fa(evidence.reported)} گزارش ثبت‌شده · {fa(evidence.unfinished)}{" "}
-              ناتمام قطعی · {fa(topics.length)} موضوع قابل بررسی
-            </small>
-          </span>
-        </div>
-        {phaseOptions.length > 0 && (
-          <label className="saiePhaseSelect">
-            فاز مطالعاتی این پیشنهاد
+        <div className="studyMainFields">
+          <label>
+            هدف
             <select
-              aria-label="فاز راهبردی"
-              value={manualPhase}
-              onChange={(e) => setManualPhase(e.target.value)}
+              aria-label="هدف راهبرد"
+              value={goal}
+              onChange={(e) => setGoal(e.target.value as SaieGoal)}
             >
-              <option value="">
-                {scientific.phaseTitle ? "فاز تأییدشدهٔ جاری" : "بدون فاز قطعی"}
-              </option>
-              {phaseOptions.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.titleFa}
-                </option>
-              ))}
+              <option value="balanced">ترکیبی</option>
+              <option value="konkur">کنکور</option>
+              <option value="finals">امتحان نهایی</option>
             </select>
           </label>
-        )}
-        {relative && selectedMatches && (
-          <small className="assistantHistoryNote">
-            فاز را مشاور برای این پیش‌نویس انتخاب کرده؛ تاریخ قطعی آزمون از آن
-            استنباط نمی‌شود.
-          </small>
-        )}
-        {prerequisiteOptions.length > 0 && (
-          <details className="saiePrereqs">
-            <summary>بازبینی پیش‌نیازها ({fa(requiredIds.length)})</summary>
-            <small>فقط تسلطی را تأیید کن که واقعاً بررسی کرده‌ای.</small>
-            {prerequisiteOptions.map((t) => (
-              <label key={t.id} className="saieCheck">
-                <input
-                  type="checkbox"
-                  checked={reviewedPrereqs.includes(t.id)}
-                  onChange={(e) =>
-                    setReviewedPrereqs((old) =>
-                      e.target.checked
-                        ? [...old, t.id]
-                        : old.filter((id) => id !== t.id),
-                    )
-                  }
-                />
-                <span>
-                  {t.subject} · {t.title}
-                </span>
-              </label>
-            ))}
-            {requiredIds.length > prerequisiteOptions.length && (
-              <small>
-                سایر پیش‌نیازها تأیید نشده‌اند؛ موتور آن‌ها را حدس نمی‌زند.
-              </small>
-            )}
-          </details>
-        )}
-
-        {missingEffort.length > 0 && (
-          <details className="saiePrereqs">
+          <label>
+            دقیقه در روز
+            <input
+              inputMode="numeric"
+              aria-label="سقف روزانه راهبرد"
+              maxLength={4}
+              value={customLimit}
+              placeholder={String(suggested)}
+              onChange={(e) =>
+                setLimit(
+                  digits(e.target.value).replace(/[٠-٩]/g, (d) =>
+                    String("٠١٢٣٤٥٦٧٨٩".indexOf(d)),
+                  ),
+                )
+              }
+            />
+          </label>
+        </div>
+        <div className="studyControls">
+          <details className="studyFold studyProfile">
             <summary>
-              فعالیت‌های نیازمند تعیین حجم ({fa(missingEffort.length)})
-            </summary>
-            {missingEffort.map((t) => (
-              <div className="saieManualItem" key={t.id}>
-                <span>
-                  <b>
-                    {t.subject} · {t.topic}
-                  </b>
-                  <small>حجم معتبر ثبت نشده</small>
-                </span>
-                <button
-                  type="button"
-                  disabled={manual.length >= 5}
-                  onClick={() => enterEffort(t)}
-                >
-                  تعیین حجم
-                </button>
-              </div>
-            ))}
-          </details>
-        )}
-        <details className="saieManual" ref={manualRef}>
-          <summary>
-            فعالیت با تصمیم مشاور{" "}
-            {manual.length > 0 ? "(" + fa(manual.length) + ")" : ""}
-          </summary>
-          {manual.map((t, i) => (
-            <div className="saieManualItem" key={t.id}>
-              <span>
-                <b>
-                  {t.subject} · {t.topic}
-                </b>
-                <small>
-                  {fa(t.effort!.minutes)} دقیقه · {fa(t.effort!.tests)} تست
-                </small>
-              </span>
-              <button
-                type="button"
-                aria-label={"حذف فعالیت راهبردی " + fa(i + 1)}
-                onClick={() =>
-                  setManual((old) => old.filter((v) => v.id !== t.id))
+              <UserIcon />
+              <span>مشخصات</span>
+              <strong>
+                {grade ? gradeLabels[grade] : "پایه؟"}{" "}
+                {field ? fieldLabels[field] : "رشته؟"} ·{" "}
+                {
+                  {
+                    weak: "پایه‌سازی",
+                    average: "متوسط",
+                    strong: "قوی",
+                    unknown: "سطح نامشخص",
+                  }[level]
                 }
-              >
-                حذف
-              </button>
-            </div>
-          ))}
-          {manual.length < 5 && (
-            <div className="saieManualFields">
-              <label>
-                درس
-                <input
-                  aria-label="درس راهبردی"
-                  placeholder="نام درس"
-                  value={entry.subject}
-                  maxLength={120}
-                  onChange={(e) =>
-                    setEntry({ ...entry, subject: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                مبحث
-                <input
-                  aria-label="مبحث راهبردی"
-                  placeholder="مبحث مطالعه"
-                  value={entry.topic}
-                  maxLength={300}
-                  onChange={(e) =>
-                    setEntry({ ...entry, topic: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                نوع فعالیت
-                <select
-                  aria-label="نوع فعالیت راهبردی"
-                  value={entry.action}
-                  onChange={(e) =>
-                    setEntry({
-                      ...entry,
-                      action: e.target.value as StrategicTopic["action"],
-                    })
-                  }
-                >
-                  <option value="learn">یادگیری</option>
-                  <option value="review">مرور</option>
-                  <option value="catchup">جبران</option>
-                  <option value="test">تست</option>
-                  <option value="written">تشریحی</option>
-                  <option value="diagnostic">بررسی اولیه</option>
-                  <option value="timed">تمرین زمان‌دار</option>
-                </select>
-              </label>
+              </strong>
+              <AltArrowDownIcon />
+            </summary>
+            <div className="studyPad">
               <div className="saieFieldGrid">
                 <label>
-                  مدت (دقیقه)
-                  <input
-                    aria-label="مدت فعالیت راهبردی"
-                    type="number"
-                    min={1}
-                    max={360}
-                    placeholder="مدت"
-                    value={entry.minutes}
+                  پایه
+                  <select
+                    aria-label="پایه راهبرد"
+                    value={grade}
                     onChange={(e) =>
-                      setEntry({ ...entry, minutes: e.target.value })
+                      setGrade(
+                        e.target.value === "graduate"
+                          ? "graduate"
+                          : e.target.value
+                            ? (Number(e.target.value) as SaieGrade)
+                            : "",
+                      )
                     }
-                  />
+                  >
+                    <option value="">تعیین کن</option>
+                    {Object.entries(gradeLabels).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label>
-                  تعداد تست
-                  <input
-                    aria-label="تست فعالیت راهبردی"
-                    type="number"
-                    min={0}
-                    max={500}
-                    placeholder="تعیین کن"
-                    value={entry.tests}
-                    onChange={(e) =>
-                      setEntry({ ...entry, tests: e.target.value })
-                    }
-                  />
+                  رشته
+                  <select
+                    aria-label="رشته راهبرد"
+                    value={field}
+                    onChange={(e) => setField(e.target.value as SaieField | "")}
+                  >
+                    <option value="">تعیین کن</option>
+                    {Object.entries(fieldLabels).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  سطح فعلی
+                  <select
+                    aria-label="سطح راهبرد"
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value as SaieLevel)}
+                  >
+                    <option value="unknown">نامشخص</option>
+                    <option value="weak">نیازمند پایه‌سازی</option>
+                    <option value="average">متوسط</option>
+                    <option value="strong">قوی</option>
+                  </select>
                 </label>
               </div>
-              <button type="button" onClick={addManual}>
-                افزودن فعالیت به پیشنهاد
-              </button>
+              {!selectedMatches && grade && field && (
+                <small className="assistantHistoryNote">
+                  پایه یا رشته فقط برای این پیشنهاد انتخاب شده؛ پرونده تغییر
+                  نمی‌کند.
+                </small>
+              )}
+              <label className="saieCheck">
+                <input
+                  type="checkbox"
+                  checked={competitive && goal !== "finals"}
+                  disabled={!goal || goal === "finals"}
+                  onChange={(e) => setCompetitive(e.target.checked)}
+                />
+                <span>هدف رقابتی بالاتر</span>
+              </label>
+              <label className="saieCheck">
+                <input
+                  type="checkbox"
+                  checked={recovery}
+                  onChange={(e) => recover(e.target.checked)}
+                />
+                هفتهٔ سبک‌تر · تمرین‌های پیشنهادی تا ۲۰ دقیقه
+              </label>
             </div>
-          )}
-        </details>
-
-        <div className="saieSourceRow">
-          <CalendarDateIcon aria-hidden="true" />
-          <span>
-            <b>سال و تقویم آموزشی</b>
-            <small>
-              {remote?.calendar?.academicYear
-                ? remote.calendar.academicYear.replace(
-                    /\d/g,
-                    (d) => "۰۱۲۳۴۵۶۷۸۹"[+d],
-                  ) +
-                  (remote.knowledge?.versions.calendar
-                    ? ""
-                    : " · تقویم تأییدشده موجود نیست")
-                : remote === undefined
-                  ? "در حال بررسی"
-                  : "در دسترس نیست"}
-            </small>
-          </span>
+          </details>
+          <StudySources
+            grade={grade}
+            field={field}
+            provider={provider}
+            changeProvider={choose}
+            exams={exams}
+            exam={exam}
+            missingDate={missingDate}
+            select={(id) => {
+              setExamId(id);
+              approve("");
+            }}
+            confirmed={confirmed}
+            confirm={(v) => approve(v && confirmKey ? confirmKey : "")}
+            picks={bookPicks}
+            setPicks={setBooks}
+            restricted={onlyPicks}
+            restrict={restrict}
+          />
         </div>
-        {!relative && scientific.phaseTitle && selectedMatches && (
-          <div className="saieSourceRow">
-            <CalendarDateIcon aria-hidden="true" />
-            <span>
-              <b>فاز جاری</b>
-              <small>{scientific.phaseTitle}</small>
-            </span>
-          </div>
-        )}
-        {scientific.nextExam && selectedMatches && (
-          <small className="assistantHistoryNote">
-            آزمون تأییدشده: {scientific.nextExam.provider} ·{" "}
-            <bdi>
-              {scientific.nextExam.jalaliDate ||
-                new Intl.DateTimeFormat("fa-IR", {
-                  calendar: "persian",
-                  dateStyle: "short",
-                  timeZone: "Asia/Tehran",
-                }).format(new Date(scientific.nextExam.date + "T12:00:00Z"))}
-            </bdi>
+        <div className="studyAction">
+          <small aria-live="polite">
+            {!capValid
+              ? "بین ۱ و " + fa(capacity || 1440) + " دقیقه انتخاب کن."
+              : fa(dailyOverride) +
+                " دقیقه در روز" +
+                (!capacity && !customLimit && !requestMinutes(brief)
+                  ? " (تخمینی)"
+                  : "")}
+            {recovery ? " · تمرین سبک" : ""}
+            {manual.length ? " · " + fa(manual.length) + " فعالیت دستی" : ""}
+            {exam ? " · تا پیش از " + exam.label : ""}
           </small>
-        )}
-        {remote === null && (
-          <div className="saieInlineStatus" role="status">
-            <span>داده تکمیلی سرور در دسترس نیست؛ موتور محلی آماده است.</span>
-            <button type="button" onClick={() => setAttempt((x) => x + 1)}>
-              تلاش دوباره
-            </button>
-          </div>
-        )}
-        {remote && (
-          <details className="saieGaps">
-            <summary>شناخت پرونده و شواهد</summary>
-            <div className="saieProfileFacts">
-              <span>سقف هفتگی ثبت‌شده</span>
-              <b>
-                {remote.profile.capacity.weeklyUpperBoundMinutes === null
-                  ? "نامشخص"
-                  : fa(remote.profile.capacity.weeklyUpperBoundMinutes) +
-                    " دقیقه"}
-              </b>
-              <span>پوشش گزارش</span>
-              <b>
-                {remote.profile.history.totals.reportCoveragePct === null
-                  ? "ناقص"
-                  : fa(remote.profile.history.totals.reportCoveragePct) + "٪"}
-              </b>
-              <span>تکمیل فعالیت‌های گزارش‌شده</span>
-              <b>
-                {remote.profile.history.totals.completionAmongReportedPct ===
-                null
-                  ? "نامشخص"
-                  : fa(
-                      remote.profile.history.totals.completionAmongReportedPct,
-                    ) + "٪"}
-              </b>
+          {missingDate && (
+            <small role="status">
+              تاریخ درخواستی در تقویم این آزمون پیدا نشد. از «آزمون هدف» تاریخ
+              دیگری را انتخاب کن یا بدون مهلت آزمون ادامه بده.
+            </small>
+          )}
+          {!goal && (
+            <small id={goalHintId} className="saieGoalHint">
+              برای ساخت پیشنهاد، هدف را انتخاب کن.
+            </small>
+          )}
+          {error && (
+            <p
+              role="alert"
+              className="assistantNotice"
+              tabIndex={-1}
+              ref={notice}
+            >
+              {error}
+            </p>
+          )}
+          <button
+            type="button"
+            className="primary saieGenerate"
+            aria-describedby={!goal ? goalHintId : undefined}
+            disabled={pending}
+            aria-busy={pending}
+            onClick={generate}
+          >
+            <StarsIcon aria-hidden="true" />
+            {pending ? "بررسی گزارش‌ها…" : "ساخت پیش‌نمایش برنامه"}
+          </button>
+        </div>
+        <details className="studyFold studyExpert">
+          <summary>
+            <Tuning2Icon />
+            <span>فعالیت دستی و تنظیمات پیشرفته</span>
+            <AltArrowDownIcon />
+          </summary>
+          <div className="studyPad">
+            <div className="saieSourceRow">
+              <Book2Icon aria-hidden="true" />
+              <span>
+                <b>شواهد برنامه</b>
+                <small>
+                  {fa(evidence.reported)} گزارش ثبت‌شده ·{" "}
+                  {fa(evidence.unfinished)} ناتمام قطعی · {fa(topics.length)}{" "}
+                  موضوع قابل بررسی
+                </small>
+              </span>
             </div>
-            {remote.profile.subjects.length > 0 && (
-              <div className="saieProfileSubjects">
-                {remote.profile.subjects.map((x, i) => (
-                  <div key={i}>
-                    <b>{x.subject}</b>
-                    <small>
-                      {x.rating || "سطح ثبت نشده"}
-                      {x.weakNotePresent ? " · نقطه ضعف ثبت‌شده" : ""}
-                      {x.strongNotePresent ? " · نقطه قوت ثبت‌شده" : ""}
-                    </small>
-                  </div>
-                ))}
-              </div>
+            {phaseOptions.length > 0 && (
+              <label className="saiePhaseSelect">
+                فاز مطالعاتی این پیشنهاد
+                <select
+                  aria-label="فاز راهبردی"
+                  value={manualPhase}
+                  onChange={(e) => setManualPhase(e.target.value)}
+                >
+                  <option value="">
+                    {scientific.phaseTitle
+                      ? "فاز تأییدشدهٔ جاری"
+                      : "بدون فاز قطعی"}
+                  </option>
+                  {phaseOptions.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.titleFa}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-            {remote.latestExam?.status === "ready" && (
+            {relative && selectedMatches && (
               <small className="assistantHistoryNote">
-                طبق کارنامهٔ اخیر: {fa(remote.latestExam.score.wrong)} غلط ·{" "}
-                {fa(remote.latestExam.score.blank)} نزده ·{" "}
-                {fa(remote.latestExam.actions.length)} اقدام قابل بازبینی
+                فاز را مشاور برای این پیش‌نویس انتخاب کرده؛ تاریخ قطعی آزمون از
+                آن استنباط نمی‌شود.
               </small>
             )}
-          </details>
-        )}
-        {remote && (
-          <details className="saieGaps">
-            <summary>منابع و محدودیت داده</summary>
-            <button
-              className="saieRefresh"
-              type="button"
-              onClick={() => setAttempt((x) => x + 1)}
-            >
-              بازخوانی منابع
-            </button>
-            {selectedMatches && remote.knowledge && (
-              <ul>
-                {Object.entries(remote.knowledge.versions)
-                  .filter(([, v]) => !!v)
-                  .map(([k, v]) => (
-                    <li key={k}>
-                      {(
-                        {
-                          curriculum: "کتاب‌ها",
-                          calendar: "تقویم",
-                          phases: "فازها",
-                          evidence: "شواهد علمی",
-                          rules: "قواعد",
-                          coverage: "پوشش",
-                        } as Record<string, string>
-                      )[k] || k}
-                      : <bdi>{v?.version}</bdi>
-                    </li>
-                  ))}
-                {Array.isArray(remote.knowledge.bundledDrafts) &&
-                  remote.knowledge.bundledDrafts.length > 0 && (
-                    <li>
-                      {fa(remote.knowledge.bundledDrafts.length)} نسخهٔ پژوهشی در
-                      انتظار بازبینی؛ در تصمیم اعمال نشده.
-                    </li>
-                  )}
-              </ul>
+            {prerequisiteOptions.length > 0 && (
+              <details className="saiePrereqs">
+                <summary>بازبینی پیش‌نیازها ({fa(requiredIds.length)})</summary>
+                <small>فقط تسلطی را تأیید کن که واقعاً بررسی کرده‌ای.</small>
+                {prerequisiteOptions.map((t) => (
+                  <label key={t.id} className="saieCheck">
+                    <input
+                      type="checkbox"
+                      checked={reviewedPrereqs.includes(t.id)}
+                      onChange={(e) =>
+                        setReviewedPrereqs((old) =>
+                          e.target.checked
+                            ? [...old, t.id]
+                            : old.filter((id) => id !== t.id),
+                        )
+                      }
+                    />
+                    <span>
+                      {t.subject} · {t.title}
+                    </span>
+                  </label>
+                ))}
+                {requiredIds.length > prerequisiteOptions.length && (
+                  <small>
+                    سایر پیش‌نیازها تأیید نشده‌اند؛ موتور آن‌ها را حدس نمی‌زند.
+                  </small>
+                )}
+              </details>
             )}
-            <ul>
-              {[
-                ...new Set([
-                  ...(remote.limitations || []),
-                  ...(selectedMatches ? remote.knowledge?.gaps || [] : []),
-                  ...scientific.gaps,
-                ]),
-              ].map((x, i) => (
-                <li key={i}>{x}</li>
+
+            {missingEffort.length > 0 && (
+              <details className="saiePrereqs">
+                <summary>
+                  فعالیت‌های نیازمند تعیین حجم ({fa(missingEffort.length)})
+                </summary>
+                {missingEffort.map((t) => (
+                  <div className="saieManualItem" key={t.id}>
+                    <span>
+                      <b>
+                        {t.subject} · {t.topic}
+                      </b>
+                      <small>حجم معتبر ثبت نشده</small>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={manual.length >= 5}
+                      onClick={() => enterEffort(t)}
+                    >
+                      تعیین حجم
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )}
+            <details className="saieManual" ref={manualRef}>
+              <summary>
+                فعالیت با تصمیم مشاور{" "}
+                {manual.length > 0 ? "(" + fa(manual.length) + ")" : ""}
+              </summary>
+              {manual.map((t, i) => (
+                <div className="saieManualItem" key={t.id}>
+                  <span>
+                    <b>
+                      {t.subject} · {t.topic}
+                    </b>
+                    <small>
+                      {fa(t.effort!.minutes)} دقیقه · {fa(t.effort!.tests)} تست
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={"حذف فعالیت راهبردی " + fa(i + 1)}
+                    onClick={() =>
+                      setManual((old) => old.filter((v) => v.id !== t.id))
+                    }
+                  >
+                    حذف
+                  </button>
+                </div>
               ))}
-            </ul>
-          </details>
-        )}
+              {manual.length > 0 && (
+                <label className="saieCheck">
+                  <input
+                    type="checkbox"
+                    checked={manualOnly}
+                    onChange={(e) => setManualOnly(e.target.checked)}
+                  />
+                  فقط فعالیت‌های دستی
+                </label>
+              )}
+              {manual.length < 5 && (
+                <div className="saieManualFields">
+                  <label>
+                    درس
+                    <input
+                      aria-label="درس راهبردی"
+                      placeholder="نام درس"
+                      value={entry.subject}
+                      maxLength={120}
+                      onChange={(e) =>
+                        setEntry({ ...entry, subject: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    مبحث
+                    <input
+                      aria-label="مبحث راهبردی"
+                      placeholder="مبحث مطالعه"
+                      value={entry.topic}
+                      maxLength={300}
+                      onChange={(e) =>
+                        setEntry({ ...entry, topic: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    نوع فعالیت
+                    <select
+                      aria-label="نوع فعالیت راهبردی"
+                      value={entry.action}
+                      onChange={(e) =>
+                        setEntry({
+                          ...entry,
+                          action: e.target.value as StrategicTopic["action"],
+                        })
+                      }
+                    >
+                      <option value="learn">یادگیری</option>
+                      <option value="review">مرور</option>
+                      <option value="catchup">جبران</option>
+                      <option value="test">تست</option>
+                      <option value="written">تشریحی</option>
+                      <option value="diagnostic">بررسی اولیه</option>
+                      <option value="timed">تمرین زمان‌دار</option>
+                    </select>
+                  </label>
+                  <div className="saieFieldGrid">
+                    <label>
+                      مدت (دقیقه)
+                      <input
+                        aria-label="مدت فعالیت راهبردی"
+                        type="number"
+                        min={1}
+                        max={360}
+                        placeholder="مدت"
+                        value={entry.minutes}
+                        onChange={(e) =>
+                          setEntry({ ...entry, minutes: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      تعداد تست
+                      <input
+                        aria-label="تست فعالیت راهبردی"
+                        type="number"
+                        min={0}
+                        max={500}
+                        placeholder="تعیین کن"
+                        value={entry.tests}
+                        onChange={(e) =>
+                          setEntry({ ...entry, tests: e.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <button type="button" onClick={addManual}>
+                    افزودن فعالیت به پیشنهاد
+                  </button>
+                </div>
+              )}
+            </details>
+          </div>
+        </details>
+        <details className="studyFold">
+          <summary>
+            <Book2Icon />
+            <span>پرونده و شواهد</span>
+            <strong>{fa(evidence.reported)} گزارش</strong>
+            <AltArrowDownIcon />
+          </summary>
+          <div className="studyPad">
+            <div className="saieSourceRow">
+              <CalendarDateIcon aria-hidden="true" />
+              <span>
+                <b>بستهٔ داخلی آزمون‌ها</b>
+                <small>
+                  سال تحصیلی{" "}
+                  <bdi>
+                    {schoolYear.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])}
+                  </bdi>{" "}
+                  · نسخهٔ <bdi>{localVersion}</bdi>
+                </small>
+                <small>
+                  {exam
+                    ? "آزمون هدف " +
+                      exam.label +
+                      (confirmed
+                        ? " · محدوده با تأیید مشاور"
+                        : " · فقط مهلت مطالعه")
+                    : "بدون مهلت از تقویم داخلی"}
+                </small>
+              </span>
+            </div>
+            <div className="saieSourceRow">
+              <CalendarDateIcon aria-hidden="true" />
+              <span>
+                <b>تقویم مصوب سرور</b>
+                <small>
+                  {remote?.calendar?.academicYear
+                    ? remote.calendar.academicYear.replace(
+                        /\d/g,
+                        (d) => "۰۱۲۳۴۵۶۷۸۹"[+d],
+                      ) +
+                      (remote.knowledge?.versions.calendar
+                        ? ""
+                        : " · تقویم تأییدشده موجود نیست")
+                    : remote === undefined
+                      ? "در حال بررسی"
+                      : "در دسترس نیست"}
+                </small>
+              </span>
+            </div>
+            {!relative && scientific.phaseTitle && selectedMatches && (
+              <div className="saieSourceRow">
+                <CalendarDateIcon aria-hidden="true" />
+                <span>
+                  <b>فاز جاری</b>
+                  <small>{scientific.phaseTitle}</small>
+                </span>
+              </div>
+            )}
+            {scientific.nextExam && selectedMatches && (
+              <small className="assistantHistoryNote">
+                آزمون تأییدشده: {scientific.nextExam.provider} ·{" "}
+                <bdi>
+                  {scientific.nextExam.jalaliDate ||
+                    new Intl.DateTimeFormat("fa-IR", {
+                      calendar: "persian",
+                      dateStyle: "short",
+                      timeZone: "Asia/Tehran",
+                    }).format(
+                      new Date(scientific.nextExam.date + "T12:00:00Z"),
+                    )}
+                </bdi>
+              </small>
+            )}
+            {remote === null && (
+              <div className="saieInlineStatus" role="status">
+                <span>
+                  داده تکمیلی سرور در دسترس نیست؛ موتور محلی آماده است.
+                </span>
+                <button type="button" onClick={() => setAttempt((x) => x + 1)}>
+                  تلاش دوباره
+                </button>
+              </div>
+            )}
+            {remote && (
+              <details className="saieGaps">
+                <summary>شناخت پرونده و شواهد</summary>
+                <div className="saieProfileFacts">
+                  <span>سقف هفتگی ثبت‌شده</span>
+                  <b>
+                    {remote.profile.capacity.weeklyUpperBoundMinutes === null
+                      ? "نامشخص"
+                      : fa(remote.profile.capacity.weeklyUpperBoundMinutes) +
+                        " دقیقه"}
+                  </b>
+                  <span>پوشش گزارش</span>
+                  <b>
+                    {remote.profile.history.totals.reportCoveragePct === null
+                      ? "ناقص"
+                      : fa(remote.profile.history.totals.reportCoveragePct) +
+                        "٪"}
+                  </b>
+                  <span>تکمیل فعالیت‌های گزارش‌شده</span>
+                  <b>
+                    {remote.profile.history.totals
+                      .completionAmongReportedPct === null
+                      ? "نامشخص"
+                      : fa(
+                          remote.profile.history.totals
+                            .completionAmongReportedPct,
+                        ) + "٪"}
+                  </b>
+                </div>
+                {remote.profile.subjects.length > 0 && (
+                  <div className="saieProfileSubjects">
+                    {remote.profile.subjects.map((x, i) => (
+                      <div key={i}>
+                        <b>{x.subject}</b>
+                        <small>
+                          {x.rating || "سطح ثبت نشده"}
+                          {x.weakNotePresent ? " · نقطه ضعف ثبت‌شده" : ""}
+                          {x.strongNotePresent ? " · نقطه قوت ثبت‌شده" : ""}
+                        </small>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {remote.latestExam?.status === "ready" && (
+                  <small className="assistantHistoryNote">
+                    طبق کارنامهٔ اخیر: {fa(remote.latestExam.score.wrong)} غلط ·{" "}
+                    {fa(remote.latestExam.score.blank)} نزده ·{" "}
+                    {fa(remote.latestExam.actions.length)} اقدام قابل بازبینی
+                  </small>
+                )}
+              </details>
+            )}
+            {remote && (
+              <details className="saieGaps">
+                <summary>منابع و محدودیت داده</summary>
+                <button
+                  className="saieRefresh"
+                  type="button"
+                  onClick={() => setAttempt((x) => x + 1)}
+                >
+                  بازخوانی منابع
+                </button>
+                {selectedMatches && remote.knowledge && (
+                  <ul>
+                    {Object.entries(remote.knowledge.versions)
+                      .filter(([, v]) => !!v)
+                      .map(([k, v]) => (
+                        <li key={k}>
+                          {(
+                            {
+                              curriculum: "کتاب‌ها",
+                              calendar: "تقویم",
+                              phases: "فازها",
+                              evidence: "شواهد علمی",
+                              rules: "قواعد",
+                              coverage: "پوشش",
+                            } as Record<string, string>
+                          )[k] || k}
+                          : <bdi>{v?.version}</bdi>
+                        </li>
+                      ))}
+                    {Array.isArray(remote.knowledge.bundledDrafts) &&
+                      remote.knowledge.bundledDrafts.length > 0 && (
+                        <li>
+                          {fa(remote.knowledge.bundledDrafts.length)} نسخهٔ
+                          پژوهشی در انتظار بازبینی؛ در تصمیم اعمال نشده.
+                        </li>
+                      )}
+                  </ul>
+                )}
+                <ul>
+                  {[
+                    ...new Set([
+                      ...(remote.limitations || []),
+                      ...(selectedMatches ? remote.knowledge?.gaps || [] : []),
+                      ...scientific.gaps,
+                    ]),
+                  ].map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        </details>
       </div>
-    </details>
+    </section>
   );
 }

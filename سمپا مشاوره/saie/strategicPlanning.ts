@@ -113,7 +113,7 @@ function scoreTopic(t:StrategicTopic,index:number,input:StrategicPlanningInput,p
  if(profile.level==="weak"&&["learn","diagnostic","catchup"].includes(t.action)||profile.level==="strong"&&["timed","test","review"].includes(t.action))add("level",w.level,.5,"ترجیح اولیهٔ نوع فعالیت متناسب با سطح ثبت‌شده");
  const missingRecommended=(t.recommended||[]).filter(id=>!knownMastery.has(id));
  if(missingRecommended.length)notes.push("پیش‌نیاز توصیه‌شده نیازمند بررسی: "+missingRecommended.join("، "));
- if(!t.topicId)notes.push("شناسهٔ رسمی مبحث یا گراف پیش‌نیاز مشخص نیست؛ منشأ فعالیت گزارش/مشاور است.");
+ if(t.source.kind==="estimate")notes.push("این تمرین و زمان آن پیشنهادی است. منبع و حجم را پیش از ثبت مرور کن.");else if(!t.topicId)notes.push("شناسهٔ رسمی مبحث یا گراف پیش‌نیاز مشخص نیست؛ منشأ فعالیت گزارش/مشاور است.");
  if(!t.required)notes.push("اطلاعات پیش‌نیاز کامل نیست؛ نامعلوم به معنی تسلط نیست.");
  return {id:t.id,index,subject:t.subject,topic:t.topic,action:t.action,source:t.source,score:Math.round(reasons.reduce((s,r)=>s+r.points,0)*100)/100,reasons,notes};
 }
