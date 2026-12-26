@@ -125,7 +125,7 @@ async function view(p:any,kind:string){
   const form=p.locator(".profileForm > form");
   const submit=form.locator('button[type=submit]');
   if(kind==="profile-invalid"){
-   await form.locator('[name=grade]').fill("");await submit.click();await form.locator('[name=grade][aria-invalid=true]').waitFor();
+   const grade=form.locator('[name=grade]');await grade.waitFor();await grade.fill("");assert.equal(await grade.inputValue(),"","grade must actually be blank before submission");await submit.click();await form.locator('[name=grade][aria-invalid=true]').waitFor({timeout:8000});assert.equal(await grade.getAttribute("aria-describedby"),"profile-form-error");await form.locator(".profileError").waitFor();
   }else{
    await submit.click();await form.locator('[name=hours]').waitFor();
    if(kind==="profile-time-invalid"){await form.locator('[name=hours]').fill("25");await submit.click();await form.locator('[name=hours][aria-invalid=true]').waitFor();}
@@ -220,6 +220,23 @@ try {
  for(const w of widths) {
  const f=await fixture("active",w,height(w),{dark:process.env.UX_THEME==="dark"});try{
  for(const kind of viewNames){
+ // Required-field invalidation is stateful; verify in a fresh route/context
+ // rather than inheriting an edit/scroll/disclosure state from prior survey views.
+ if(kind==="profile-invalid"){
+  const attempts:string[]=[];let passed=false;
+  for(let n=0;n<2&&!passed;n++){
+   const invalidFixture=await fixture("active",w,height(w),{dark:process.env.UX_THEME==="dark"});
+   try{
+    await view(invalidFixture.p,kind);const m=await snapshotMetrics(invalidFixture.p);
+    coverage.push({kind,width:w,height:height(w),scenario:"active",theme:process.env.UX_THEME??"light",state:"rendered",freshContext:true,attempt:n+1,previousAttemptErrors:attempts.slice(),overflow:m.documentWidth>w+1,controls:m.controls.length});
+    if([320,390,820,1366].includes(w))await invalidFixture.p.screenshot({path:resolve(out,"candidate-profile-invalid-"+w+".png"),fullPage:true,animations:"disabled",timeout:6000});
+    passed=true;
+   }catch(e){attempts.push(String(e).slice(0,600));}
+   finally{coverage.push({width:w,scenario:"isolated-profile-validation",unknown:invalidFixture.unknown,errors:invalidFixture.errors,blocked:invalidFixture.blocked});await invalidFixture.context.close();}
+  }
+  if(!passed)coverage.push({kind,width:w,height:height(w),scenario:"active",state:"not-rendered",freshContext:true,attempts,error:attempts.join(" | ")});
+  continue;
+ }
  try {if(await f.p.locator(".deskMenu:visible").count())await f.p.keyboard.press("Escape");await view(f.p,kind);const m=await snapshotMetrics(f.p);
  coverage.push({kind,width:w,height:height(w),scenario:"active",theme:process.env.UX_THEME??"light",state:"rendered",overflow:m.documentWidth>w+1,controls:m.controls.length,controlSizes:m.controls.map((c:any)=>({selector:c.selector,w:c.w,h:c.h,disabled:c.disabled,font:c.font,line:c.line,dir:c.dir})),smallTargets:m.controls.filter((c:any)=>!c.disabled&&(c.h<24||c.w<24)).length,flatContrastUnder45:m.smallTexts.filter((c:any)=>c.contrast!==null&&c.contrast<4.5&&parseFloat(c.font)<18).length});
  if([320,390,820,1366].includes(w))observations.push({kind,m});
@@ -266,4 +283,4 @@ try {
 console.log("FINAL_REGISTRY",JSON.stringify(registry.map(({id,page,component,viewport,measurements})=>({id,page,component,viewport,current:measurements.current,proposed:measurements.proposed}))));
 console.log("FINAL_COVERAGE",JSON.stringify({rendered:coverage.filter(x=>x.state==="rendered").length,failed:coverage.filter(x=>x.state==="not-rendered"),errors:coverage.filter(x=>x.errors?.length||x.unknown?.length||x.blocked?.length),proposalFailures}));
 
-const regressions=coverage.filter(x=>x.errors?.length||x.unknown?.length||x.blocked?.length||x.overflow===true&&!x.extra?.textScale||x.state==="not-rendered"&&!(x.kind==="profile-invalid"&&[360,820,1280,1366].includes(x.width)));if(regressions.length)throw Error("Student candidate regressions: "+JSON.stringify(regressions).slice(0,6000));
+const regressions=coverage.filter(x=>x.errors?.length||x.unknown?.length||x.blocked?.length||x.overflow===true&&!x.extra?.textScale||x.state==="not-rendered");if(regressions.length)throw Error("Student candidate regressions: "+JSON.stringify(regressions).slice(0,6000));
