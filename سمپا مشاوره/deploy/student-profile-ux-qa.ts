@@ -77,10 +77,22 @@ try{
      if(scenario==="incomplete"){await submit.click();await form.locator('[name="grade"][aria-invalid=true]').waitFor();await p.waitForFunction(()=>document.activeElement===document.querySelector(".profileForm > form [name=grade]"));assert.equal(await fill.evaluate((e:HTMLElement)=>e===document.activeElement),true);assert.equal(writes.length,0);await snap("01-invalid");}
    }
    if(scenario==="incomplete"){await form.locator('[name=grade]').fill("یازدهم ریاضی");await form.locator('[name=goal]').fill("هدف نمونه ۱۴۰۷");}
-   await submit.click();await form.locator('[name=hours]').waitFor();await snap("02-time");
+   if(current&&process.env.STUDENT_POLISH_ASSERT==="1"){
+     // Ordinary keyboard/step navigation still announces and focuses its heading.
+     await submit.click();await form.locator('[name=hours]').waitFor();
+     await p.waitForFunction(()=>document.activeElement===document.querySelector(".profileForm > form > h3"));
+     await profile.locator(".profileSteps button").first().click();await form.locator('[name=grade]').waitFor();
+     await p.waitForFunction(()=>document.activeElement===document.querySelector(".profileForm > form > h3"));
+     // Focus immediately on commit, before go()'s queued animation frame.
+     // This models a fast user who starts typing in the newly rendered field.
+     await p.evaluate(()=>{const form=document.querySelector(".profileForm > form")!;const watch=new MutationObserver(()=>{const hours=form.querySelector<HTMLInputElement>('[name=hours]');if(hours){hours.focus();watch.disconnect();}});watch.observe(form,{childList:true,subtree:true});form.querySelector<HTMLButtonElement>('button[type=submit]')!.click();});
+     await form.locator('[name=hours]').waitFor();await p.waitForTimeout(100);
+     assert.equal(await form.locator('[name=hours]').evaluate((e:HTMLElement)=>e===document.activeElement),true,"Queued heading focus cannot steal the learner's input focus");
+   }else {await submit.click();await form.locator('[name=hours]').waitFor();}
+   await snap("02-time");
    const timeFields=await fields();
    if(current){
-     await form.locator('[name=hours]').fill("۲۵");await submit.click();await form.locator('[name=hours][aria-invalid=true]').waitFor();assert.equal(writes.length,0);
+     await form.locator('[name=hours]').fill("۲۵");assert.equal(await form.locator('[name=hours]').inputValue(),"25");await submit.click();await form.locator('[name=hours][aria-invalid=true]').waitFor();assert.equal(writes.length,0);
      await snap("02-invalid");
      await form.locator(".profileChoices button").nth(1).click();assert.equal(await form.locator('[name=hours]').inputValue(),"4");assert.equal(await form.locator(".profileChoices button").nth(1).getAttribute("aria-pressed"),"true");
    }else{await form.locator('[name=hours]').fill("4");}
