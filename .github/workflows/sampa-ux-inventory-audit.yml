@@ -1,0 +1,55 @@
+name: Sampa UX inventory audit only
+on:
+  push:
+    branches: ['dot/ux-audit-inventory']
+permissions:
+  contents: read
+concurrency:
+  group: sampa-ux-inventory-audit
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Assert exact baseline and audit-only diff
+        run: |
+          test "$(git rev-parse HEAD^)" = "4959c3abb434e8afeb11b29d634e48378cfc8537"
+          test "$(git rev-parse HEAD^\{tree\})" = "6f1e1b8af5b0f421637d18e283d6ba47e160a2e7"
+          git diff --name-only HEAD^ HEAD
+          test -z "$(git diff --name-only HEAD^ HEAD | grep -vE '^(audits/ux-inventory/|\.github/workflows/sampa-ux-inventory-audit\.yml$)' || true)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build exact counseling baseline
+        working-directory: سمپا مشاوره
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node deploy/build-web.mjs
+      - name: Install browser QA tooling
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Run read-only isolated visual audit
+        env:
+          AUDIT_OUT: ${{ runner.temp }}/sampa-ux-inventory
+        run: python audits/ux-inventory/render-public-audit.py
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-ux-inventory-4959c3a
+          path: ${{ runner.temp }}/sampa-ux-inventory/
+          if-no-files-found: warn
+          retention-days: 3
