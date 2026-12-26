@@ -1,0 +1,47 @@
+name: Planner integrated regression strict assertions
+on:
+  push:
+    branches: [dot/planner-integrated-regression-qa-20261226]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [planner-maturity-qa, planner-density-ux-qa]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NODE_ENV: test
+      MONGOMS_DISABLE_POSTINSTALL: '1'
+      CONSULT_EXTERNAL_AI_ENABLED: 'false'
+      CONSULT_SAIE_EXTERNAL_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bd76d55b47a91b79738c9cc4f5dd7f1a05b3d11e
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install build dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          cd "سمپا مشاوره"
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify entire regression suite on fixture-only browser
+        working-directory: سمپا مشاوره
+        run: node --import tsx "deploy/${{ matrix.suite }}.ts"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.suite }}
+          path: |
+            سمپا مشاوره/build/planner-maturity-qa/
+            سمپا مشاوره/build/planner-density-qa/
+          if-no-files-found: warn
+          retention-days: 3
