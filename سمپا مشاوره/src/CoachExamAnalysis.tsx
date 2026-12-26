@@ -1,10 +1,10 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,lazy,Suspense} from "react";
 import { StarsIcon, ClipboardCheckIcon } from "@solar-icons/react/bold-duotone";
 import {api,fa} from "./ui";
 import type {Result} from "../academic";
 import {createExamPlanHandoff,type ExamPlanHandoff} from "../examPlanHandoff";
 import {buildExamReviewWorkspace,localExamDraft,reviewActionLabel,validateExamModelDraft,type ExamModelDraft,type ExamWorkspace} from "../examAnalysisWorkspace";
-import {SaieExamInsights} from "./SaieExamInsights";
+const SaieExamInsights=lazy(()=>import("./SaieExamInsights").then(m=>({default:m.SaieExamInsights})));
 import "./coachExamAnalysis.css";
 type Choice={selected:boolean;note:string};
 type Draft={source:"local"|"model";data:ExamModelDraft};
@@ -60,7 +60,7 @@ function ReviewSurface({workspace,result,history,serviceLevel,advisor,externalAv
      {reviewRows.length?<div className="coachAnalysisQuestionList">{reviewRows.map(r=><div key={r.number}><span className="coachAnalysisNumber">{fa(r.number)}</span><span><b>{r.subject} · {r.topic}</b></span><strong data-status={r.status}>{r.status}</strong></div>)}</div>:<p role="status">در این فیلتر موردی ثبت نشده است.</p>}
      <small className="coachAnalysisMeta">علت و زمان پاسخ ثبت نشده است.</small>
    </details>
-   {serviceLevel>=2&&<SaieExamInsights result={result} history={history} workspace={workspace} advisor={advisor} externalAvailable={modelAllowed} onReview={(data,source)=>{setError("");beginDraft(data,source);}}/>}
+   {serviceLevel>=2&&<Suspense fallback={<small role="status" className="coachAnalysisMeta">در حال آماده‌سازی تحلیل پیشرفته…</small>}><SaieExamInsights result={result} history={history} workspace={workspace} advisor={advisor} externalAvailable={modelAllowed} onReview={(data,source)=>{setError("");beginDraft(data,source);}}/></Suspense>}
    <div className="coachAnalysisAction">
      <h4><StarsIcon aria-hidden="true"/> پیش‌نویس بازبینی</h4>
      <small className="coachAnalysisSource">شواهد همین کارنامه · تأیید نهایی با مشاور</small>

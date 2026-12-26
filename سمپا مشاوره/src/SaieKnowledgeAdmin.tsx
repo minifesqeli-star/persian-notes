@@ -6,7 +6,7 @@ import "./saieAdmin.css";
 const kinds={curriculum:"ساختار کتاب‌ها",calendar:"تقویم آزمون‌ها",phases:"فازهای تحصیلی",evidence:"شواهد علمی",rules:"قواعد تصمیم‌گیری",coverage:"پوشش داده"} as const;
 type Kind=keyof typeof kinds;
 type Entry={id:string;version:string;digest:string;status:string;importedAt?:string;review?:unknown};
-type Ledger={revision:number;activeId:string|null;storedActiveId?:string|null;versions:Entry[];history?:unknown[]};
+type Ledger={revision:number;activeId:string|null;storedActiveId?:string|null;versions:Entry[];history?:{action:string;after:string|null}[]};
 const stateLabel:Record<string,string>={draft:"پیش‌نویس",approved:"بازبینی‌شده",quarantined:"قرنطینه"};
 const validDigest=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const labelYear=(x:string)=>x==="general"?"عمومی":x.replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[+d]);
@@ -33,7 +33,7 @@ export function SaieKnowledgeAdmin(){
  return <details className="panel saieAdmin" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
   <summary><Book2Icon aria-hidden="true"/><b>پایگاه دانش SAIE</b><small>نسخه‌بندی و بازبینی</small></summary>
   <div className="saieAdminBody">
-   <div className="saieAdminFilters"><label>نوع داده<select aria-label="نوع داده SAIE" value={kind} disabled={busy} onChange={e=>setKind(e.target.value as Kind)}>{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>دوره اعتبار<select aria-label="دوره پایگاه دانش" value={year} disabled={busy} onChange={e=>setYear(e.target.value)}>{years.map(v=><option key={v} value={v}>{labelYear(v)}</option>)}</select></label><button type="button" disabled={busy} onClick={()=>void load()} aria-label="بازخوانی نسخه‌ها"><RefreshIcon aria-hidden="true"/> بازخوانی</button></div>
+   <div className="saieAdminFilters"><label>نوع داده<select aria-label="نوع داده SAIE" value={kind} disabled={busy} onChange={e=>{const k=e.target.value as Kind;setKind(k);setYear(k==="evidence"||k==="phases"?"general":saieTehranDay(new Date()).academicYear);}}>{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>دوره اعتبار<select aria-label="دوره پایگاه دانش" value={year} disabled={busy} onChange={e=>setYear(e.target.value)}>{years.map(v=><option key={v} value={v}>{labelYear(v)}</option>)}</select></label><button type="button" disabled={busy} onClick={()=>void load()} aria-label="بازخوانی نسخه‌ها"><RefreshIcon aria-hidden="true"/> بازخوانی</button></div>
    {ledger===undefined?<small role="status">در حال دریافت نسخه‌ها…</small>:ledger===null?<small role="status">فهرست نسخه‌ها در دسترس نیست.</small>:<>
     <div className="saieAdminActive"><ShieldCheckIcon aria-hidden="true"/><span><small>نسخهٔ مورد استفادهٔ موتور</small><b>{ledger.activeId?ledger.versions.find(v=>v.id===ledger.activeId)?.version||"نسخهٔ فعال ثبت شده":"نسخهٔ تأیید و فعال‌شده در دسترس نیست"}</b>{ledger.storedActiveId&&!ledger.activeId&&<small>نسخهٔ ذخیره‌شده برای استفاده معتبر نیست.</small>}</span></div>
     <div className="saieAdminVersions" aria-label="نسخه‌های داده">{ledger.versions.map(v=><button type="button" disabled={busy} key={v.id} aria-pressed={selected?.id===v.id} onClick={()=>void inspect(v)}><span><b>{v.version}</b><small>{stateLabel[v.status]||v.status} · <bdi>{v.digest.slice(0,12)}</bdi></small></span>{v.id===ledger.activeId&&<small>فعال</small>}</button>)}</div>

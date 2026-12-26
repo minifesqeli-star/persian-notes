@@ -47,7 +47,7 @@ import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters"
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
 import { AdminPurchaseReview } from "./AdminPurchaseReview";
-import {SaieKnowledgeAdmin} from "./SaieKnowledgeAdmin";
+const SaieKnowledgeAdmin=lazy(()=>import("./SaieKnowledgeAdmin").then(m=>({default:m.SaieKnowledgeAdmin})));
 const tabs = [
   "نمای کلی",
   "دانش‌آموزان",
@@ -474,7 +474,7 @@ function Console({
         </Suspense>
       ) : tab === 4 ? (
         <>
-          <SaieKnowledgeAdmin/>
+          <Suspense fallback={<small role="status">در حال آماده‌سازی پایگاه دانش…</small>}><SaieKnowledgeAdmin/></Suspense>
           <Library admin />
           <details className="panel">
             <summary>افزودن قالب سازمانی</summary>

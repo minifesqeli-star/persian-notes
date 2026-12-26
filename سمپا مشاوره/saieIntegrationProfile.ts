@@ -19,7 +19,7 @@ export function saieProfileSelection(p:{grade?:unknown;level?:unknown;goal?:unkn
  const konkurs=/کنکور/.test(goal),finals=/نهایی/.test(goal);
  // Negative or ambiguous free text remains unclassified: the coach can set
  // this recommendation's objective explicitly instead of overwriting profile.
- const explicitGoal:SaieGoal|null=/نه|بدون|نیست|نمی|فعلا|فعلاً|یا/.test(goal)?null:konkurs&&finals?"balanced":konkurs?"konkur":finals?"finals":null;
+ const explicitGoal:SaieGoal|null=/(?:^|\s)(?:نه|بدون|نیست|فعلا|فعلاً|یا)(?:\s|$)|(?:^|\s)نمی/.test(goal)?null:konkurs&&finals?"balanced":konkurs?"konkur":finals?"finals":null;
  return {grade:grades.length===1?grades[0]:null,field:fields.length===1?fields[0]:null,level:l,goal:explicitGoal};
 }
 export function saieTehranDay(at:Date){
