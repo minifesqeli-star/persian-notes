@@ -1,0 +1,40 @@
+name: Sampa approved coach UX regression
+on:
+  push:
+    branches: ['dot/ux-approved-coach-qa']
+permissions:
+  contents: read
+jobs:
+  coach-ux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 790a22180ad90dda12af727bde34f65bb00996be
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared packages
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Compile production bundle
+        working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Install browser QA tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Test coach UX on exact compiled application
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/ux-approved-coach.ts dist
+      - name: Upload screenshots and measured evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-approved-coach-ux
+          path: سمپا مشاوره/build/ux-approved-coach/
+          if-no-files-found: warn
+          retention-days: 3
