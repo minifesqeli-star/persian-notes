@@ -120,4 +120,14 @@ test("coach-approved source and deadline are preserved; never schedule past dead
  const p=setup(180),r=run(p,[{...req("فارسی",0,90),activity:"written"},req("زیست",45)],"day","medium");
  const written=sessions(r.plan).find(t=>t.exercise==="تمرین تشریحی نهایی");assert.equal(written?.tests,0);assert.equal(written?.duration,90);assert.equal(r.days[0].tests,25);
  assert.throws(()=>run(p,[{...req("زیست",15,60),activity:"written"}]));
+});test("mixed legacy text goals are not silently ignored and invalid part is explicit",()=>{
+  const p=setup();p.goals={0:[{id:"fake",text:"مطالعه قبلی"}]};
+  const result=run(p,[req("زیست",45)]);assert.equal(result.added,0);assert.match(result.days[0].reason,/اهداف متنی/);
+  assert.throws(()=>studyDraft(p,[req("زیست",45)],{kind:"part",day:0,part:13},"weak",0,{asOf}));
+});
+test("analysis after registered test is prioritized over optional study",()=>{
+ const p=setup(360);p.cells["0_0"]=cell.parse({subject:"آزمون",categoryId:"exam_time",duration:180,locked:true});
+ const r=run(p,[req("فارسی",0,180),{subject:"تحلیل آزمون",topic:"آزمون ثبت‌شده",maxTests:0,studyMinutes:180,examAnalysis:true}]);
+ const analysis=sessions(r.plan).find(t=>t.categoryId==="exam_analysis");
+ assert.equal(analysis?.duration,180);assert.equal(analysis?.part,1);assert.equal(r.unplaced.find(t=>t.subject==="فارسی")?.minutes,180);
 });
