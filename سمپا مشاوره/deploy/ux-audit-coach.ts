@@ -503,7 +503,7 @@ try{
    const errors:string[]=[],unknown:string[]=[],blockedWrites:string[]=[],external:string[]=[];
    const recorded:any={viewport:{width,height},stages:{},errors,unknown,blockedWrites,external};
    try{
-    await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
+    await context.addInitScript("globalThis.__name = (fn) => fn; sessionStorage.setItem(\"sampa.consult.token\",\"fixture-only\");");
     await context.route("**/*",async (route:any)=>{
      const u=new URL(route.request().url()),method=route.request().method();
      if(u.origin!==origin){external.push(u.origin);return route.abort();}
