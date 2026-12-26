@@ -18,6 +18,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
 import { newWeek, saturday, tasksFor } from "../plan";
+import { stripStalePolicyMetadata } from "../studyPolicy";
 import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
@@ -228,10 +229,11 @@ export function Planner({
     }
     setView(compact ? "daily" : "grid");
   }
-  function change(fn: (x: Plan) => void, unlock = false) {
+  function change(fn: (x: Plan) => void, unlock = false, trustedMetadata = false) {
     const next = structuredClone(p);
     try {
       fn(next);
+      if(!trustedMetadata)stripStalePolicyMetadata(p,next);
       if (!unlock && lockedChange(p, next))
         throw Error("ابتدا قفل پارت را باز کن");
       if (
@@ -267,21 +269,21 @@ export function Planner({
     statusText("ذخیره نشده");
     return true;
   }
-  function replace(v: Plan) {
+  function replace(v: Plan,trustedMetadata=false) {
     if (
       !change((x) => {
         delete x.days;
         delete x.goals;
         Object.assign(x, v);
-      })
+      },false,trustedMetadata)
     )
       return false;
     select(Math.min(day, v.weeksCount * 7 - 1));
     choose([]);
     return true;
   }
-  function applyPlan(v: Plan) {
-    if (replace(v)) open("");
+  function applyPlan(v: Plan,trustedMetadata=false) {
+    if (replace(v,trustedMetadata)) open("");
   }
   const shared = { p, day, capacity: s.dailyMinutes || 0, apply: applyPlan };
   function move(a: Plan[], b: Plan[]) {
@@ -1856,7 +1858,7 @@ export function Planner({
             <Revisions {...shared} data={data} backlog={backlog} base={base} />
           )}
           {modal === "دستیار برنامه‌ساز" && (
-            <Assistant {...shared} student={s.student} grade={s.grade} setup={()=>visit("انتخاب پارت‌بندی")} />
+            <Assistant {...shared} apply={v=>applyPlan(v,true)} student={s.student} grade={s.grade} setup={()=>visit("انتخاب پارت‌بندی")} />
           )}
           {modal === "قالب‌ها" && (
             <Templates
