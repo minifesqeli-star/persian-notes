@@ -30,3 +30,16 @@ test("public detail output escapes reviewed text, omits absent portrait, and nev
  assert.doesNotMatch(minimalHTML,/رتبهٔ اعلام‌شده|سوابق معرفی‌شده|شیوهٔ پیگیری|<img class="pc-photo"/);
  assert.doesNotMatch(renderPublicCoachPage(),/canonical|\?coach=/);
 });
+test("UX-011: released purchase first renders a generic signup CTA and no pre-payment coach preference",()=>{
+ const profile=readPublishedCoach({uid,name:"مشاور نمونه",publicProfile:approved})!;
+ const legacy=renderPublicCoachPage(profile,false,false,false);
+ assert.match(legacy,/ثبت ترجیح در ثبت‌نام/);
+ assert.match(legacy,new RegExp('href="/\\?coach='+uid+'#/signup"'));
+ const current=renderPublicCoachPage(profile,false,false,true);
+ assert.match(current,/مسیر انتخاب مشاور/);
+ assert.match(current,/پس از ساخت حساب، پرداخت تأییدشده و تکمیل پرونده/);
+ assert.match(current,/معرفی این مشاور به معنی رزرو ظرفیت نیست/);
+ assert.match(current,/class="pc-primary" href="\/#\/signup">ساخت حساب و ادامه/);
+ assert.doesNotMatch(current,/\?coach=|ثبت ترجیح در ثبت‌نام/);
+ assert.match(current,/name="robots" content="noindex, follow"/);
+});

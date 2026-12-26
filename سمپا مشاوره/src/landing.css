@@ -3287,3 +3287,16 @@ body dialog.sp-co-backdrop::backdrop { background: transparent; backdrop-filter:
 .sp-root .sp-coach-profile-link {display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;color:var(--sp-accent);font-size:.86rem;font-weight:700;cursor:pointer;text-decoration:none;border-block-start:1px solid var(--sp-line);padding-block:7px;}
 .sp-root .sp-coach-profile-link:hover {text-decoration:underline;text-underline-offset:4px;}
 .sp-root .sp-coach-profile-link svg {width:18px;height:18px;flex:none;}
+
+/* UX-005–007: ergonomic targets without resizing the underlying icons. */
+@media (max-width: 760px) {
+  .sp-root header .sp-menu-btn, .sp-root header button.icon {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  }
+}
+.sp-co-close { width: 44px; height: 44px; min-height: 44px; }
+.sp-co-actions .sp-co-note { column-gap: 8px; row-gap: 4px; }
+.sp-co-actions .sp-co-note a {
+  display: inline-flex; align-items: center; min-height: 36px;
+  padding-inline: 4px; white-space: normal;
+}

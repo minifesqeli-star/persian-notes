@@ -23,6 +23,26 @@ test("public detail route shares eligible roster, rejects drafts and withdrawn p
   await request(app).get("/api/coaches/"+id+"/profile").expect(404);
   const hidden=await request(app).get("/coach/"+id).expect(404);assert.doesNotMatch(hidden.text,/canonical|legacy-private|\?coach=/);assert.match(hidden.headers["x-robots-tag"],/noindex/);
  }
+ // UX-011: verify the route and public purchase availability agree using only
+ // a local test fixture; no purchase, reservation or provider call is made.
+ const runtime=app.locals.purchaseFirst;
+ try {
+  for(const available of [false,true]){
+   app.locals.purchaseFirst={...runtime,released:async()=>available};
+   assert.equal((await request(app).get("/api/purchase-v2/public").expect(200)).body.available,available);
+   const detail=await request(app).get("/coach/"+uid).expect(200);
+   assert.match(detail.headers["cache-control"],/no-store/);
+   assert.match(detail.headers["x-robots-tag"],/noindex/);
+   if(available){assert.match(detail.text,/class="pc-primary" href="\/#\/signup">ساخت حساب و ادامه/);assert.match(detail.text,/معرفی این مشاور به معنی رزرو ظرفیت نیست/);assert.doesNotMatch(detail.text,/\?coach=|ثبت ترجیح در ثبت‌نام/);}
+   else{assert.match(detail.text,/ثبت ترجیح در ثبت‌نام/);assert.ok(detail.text.includes("/?coach="+uid+"#/signup"));}
+  }
+  app.locals.purchaseFirst={...runtime,released:async()=>{throw Error("fixture unavailable")}};
+  const unavailable=await request(app).get("/coach/"+uid).expect(503);
+  assert.match(unavailable.text,/موقتاً در دسترس نیست/);
+  assert.doesNotMatch(unavailable.text,/\?coach=|ساخت حساب و ادامه/);
+  const absent=await request(app).get("/coach/"+"f".repeat(24)).expect(404);
+  assert.doesNotMatch(absent.text,/\?coach=|ساخت حساب و ادامه/);
+ } finally {app.locals.purchaseFirst=runtime;}
  // Use the actual local auth registration and privileged approval endpoint.
  // The role assignment below is fixture setup in the ephemeral database only.
  const agent=request(app);
