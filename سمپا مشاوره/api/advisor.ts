@@ -34,7 +34,7 @@ const localRequest=z.object({
   plan:schema,
   scope:z.object({kind:z.enum(["part","day","week"]),day:z.number().int().min(0).max(13),part:z.number().int().min(0).max(13).optional()}),
   level:z.enum(["weak","medium","strong"]),
-  finalsOnly:z.boolean().default(false),
+  finalsOnly:z.boolean().default(false),mode:z.enum(["konkur","hybrid","finals"]).default("hybrid"),
   requests:z.array(z.object({subject:line,topic:line,maxTests:z.number().int().min(0).max(500).multipleOf(5),studyMinutes:z.number().int().min(0).max(360).multipleOf(5),examAnalysis:z.boolean().optional(),activity:z.enum(["learning","review","written"]).optional(),source:line.optional(),deadlineDay:z.number().int().min(0).max(13).optional()})).min(1).max(12),
 });
 advisor.post("/:sid/local-plan", handle(async(req:Req,res)=>{
@@ -43,7 +43,7 @@ advisor.post("/:sid/local-plan", handle(async(req:Req,res)=>{
   await feature(student,2);
   const v=localRequest.parse(req.body);
   try{
-    res.json(studyDraft(v.plan,v.requests,v.scope,v.level, dailyMinutes ?? 0,{finalsOnly:v.finalsOnly}));
+    res.json(studyDraft(v.plan,v.requests,v.scope,v.level, dailyMinutes ?? 0,{finalsOnly:v.finalsOnly,mode:v.mode}));
   }catch(e){throw new ApiError(422,(e as Error).message);}
 }));
 advisor.post(
