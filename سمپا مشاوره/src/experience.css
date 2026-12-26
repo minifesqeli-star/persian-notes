@@ -2245,3 +2245,25 @@ body select:disabled {
 .lp-plan.featured h3 {
   color: #fff;
 }
+
+/* Match the standalone auth eye; hover/press must not shift the target. */
+.auth-shell .auth-pane .auth-input.has-trailing input { padding-left: 54px; }
+.auth-shell .auth-input > button.auth-eye {
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
+  left: 2px;
+  width: 44px;
+  height: 44px;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
+  animation: none !important;
+  transition: none !important;
+  filter: none;
+}
+.auth-shell .auth-input > button.auth-eye:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

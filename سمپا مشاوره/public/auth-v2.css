@@ -1079,3 +1079,28 @@ html.av-active #root {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The reveal icon is a fixed in-field control, not a moving CTA. Avoid a
+   centering transform that the shared button:hover/:active styles replace. */
+.av-shell .av-control input.has-eye,
+.av-shell .av-control input[dir="rtl"].has-eye {
+  padding-left: 54px;
+}
+.av-shell .av-control > button.av-eye {
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
+  left: 2px;
+  width: 44px;
+  height: 44px;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
+  animation: none !important;
+  transition: none !important;
+  filter: none;
+}
+.av-shell .av-control > button.av-eye:focus-visible {
+  outline-offset: -2px;
+}
