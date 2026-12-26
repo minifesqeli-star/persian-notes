@@ -1,4 +1,4 @@
-import { checkDuePayments } from "./zarin";
+import { checkDuePayments, isTestMerchant } from "./zibal";
 import { inspectDaily } from "./economy/reconcile";
 import { collect } from "./economy/work";
 import { publishDue } from "./study";
@@ -8,7 +8,7 @@ import { app, init } from "./app";
 import { env } from "../../server/src/config/env.js";
 if (env.nodeEnv === "production") {
   if (
-    process.env.CONSULT_ZARIN_SANDBOX === "true" ||
+    isTestMerchant() ||
     process.env.SEED_ON_START === "true" ||
     process.env.ALLOW_DB_FALLBACK === "true"
   )

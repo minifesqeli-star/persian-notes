@@ -31,7 +31,18 @@ export type Order = {
   settled?: string;
   receipt?: string;
   ref?: string;
+  bankRef?: string;
 };
+export function paymentReferences(o: Order): [string, string][] {
+  if (!o.paid) return [];
+  const rows: [string, string][] = [];
+  if (o.ref?.startsWith("zibal_"))
+    rows.push(["کد پیگیری زیبال", o.ref.slice(6)]);
+  const bank =
+    o.bankRef || (o.ref?.startsWith("zp_") ? o.ref.slice(3) : undefined);
+  if (bank) rows.push(["شمارهٔ مرجع بانک", bank]);
+  return rows;
+}
 export type AdminData = {
   cases: Student[];
   coaches: Coach[];

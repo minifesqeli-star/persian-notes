@@ -1,6 +1,6 @@
 import { inform } from "./Prompt";
 import { useState } from "react";
-import { Order, tiers, date } from "./adminData";
+import { Order, tiers, date, paymentReferences } from "./adminData";
 import { fa } from "./ui";
 export function Invoice({ order: o }: { order: Order }) {
   const [pending, set] = useState(false);
@@ -47,12 +47,10 @@ export function Invoice({ order: o }: { order: Order }) {
         ["وضعیت", o.amount ? "پرداخت‌شده" : "هدیهٔ مجموعه"],
         ["اعتبار تا", o.until ? date(o.until) : "—"],
         ["کد تخفیف", o.coupon || "—"],
-        ...(o.ref?.startsWith("zp_")
-          ? [["شمارهٔ پیگیری بانک", o.ref.slice(3)]]
-          : []),
+        ...paymentReferences(o),
       ];
       rows.forEach(([label, value], i) => {
-        const y = 245 + i * (rows.length === 6 ? 52 : 64);
+        const y = 245 + i * Math.floor(258 / (rows.length - 1));
         text(label, 555, y, 15, "#70647a");
         text(value, 65, y, 15, "#33203f", true);
       });

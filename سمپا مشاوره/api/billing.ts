@@ -6,9 +6,10 @@ import {
   begin,
   clearUnsent,
   paymentLink,
+  rialsFor,
   reconcile,
   release,
-} from "./zarin";
+} from "./zibal";
 import { code } from "./office";
 import { Router } from "express";
 import { z } from "zod";
@@ -29,6 +30,16 @@ export async function financeIndexes() {
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ nextCheck: 1 }, { sparse: true });
+  await db("orders").createIndex(
+    { trackId: 1 },
+    {
+      unique: true,
+      partialFilterExpression: {
+        provider: "zibal",
+        trackId: { $type: "string" },
+      },
+    },
+  );
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
   await db("orders").createIndex(
     { checkoutStudent: 1 },
@@ -71,7 +82,10 @@ const signature = (s: string) =>
   createHmac("sha256", process.env.CONSULT_PAYMENT_SECRET!)
     .update(s)
     .digest("hex");
+// Keep the signed adapter opt-in. Missing or unreachable Zibal must
+// never silently select another payment route.
 function gateway() {
+  if (process.env.CONSULT_PAYMENT_PROVIDER !== "signed") return false;
   if (direct() || (process.env.CONSULT_PAYMENT_SECRET?.trim().length || 0) < 32)
     return false;
   try {
@@ -80,6 +94,24 @@ function gateway() {
   } catch {
     return false;
   }
+}
+
+function checkoutFor(order: Record<string, unknown>) {
+  if (typeof order.checkoutUrl !== "string" || !order.checkoutUrl) return null;
+  if (
+    order.provider === "zibal" &&
+    typeof order.trackId === "string" &&
+    direct()
+  )
+    return paymentLink(order.trackId);
+  if (
+    gateway() &&
+    (!order.provider || order.provider === "signed") &&
+    !order.trackId &&
+    !order.authority
+  )
+    return order.checkoutUrl;
+  return null;
 }
 
 async function readiness(student: string) {
@@ -112,7 +144,8 @@ export const callback = handle(async (req, res) => {
     amount,
     authority: { $exists: false },
     paymentState: { $ne: "failed" },
-    provider: { $ne: "zarin" },
+    trackId: { $exists: false },
+    provider: { $in: ["signed", null] },
   });
   if (!order) throw new ApiError(400, "مغایرت سفارش");
   if (!order.paid)
@@ -207,6 +240,7 @@ billing.get(
                 until: 1,
                 coupon: 1,
                 ref: 1,
+                bankRef: 1,
                 installments: 1,
                 student: 1,
                 coach: 1,
@@ -225,11 +259,6 @@ billing.get(
         level(uid),
         db("orders").findOne({ checkoutStudent: uid, paid: false }),
       ]);
-    const providerMatches =
-      pending &&
-      (pending.authority
-        ? direct()
-        : gateway() && pending.provider !== "zarin");
     res.json({
       offers: offers.map((o) => ({
         ...o,
@@ -245,10 +274,9 @@ billing.get(
         amount: pending.amount,
         days: pending.days,
         state: pending.paymentState || "ready",
-        canCheck: !!pending.authority && direct(),
+        canCheck: pending.provider === "zibal" && !!pending.trackId && direct(),
         canResume: !!(
-          providerMatches &&
-          pending.checkoutUrl &&
+          checkoutFor(pending) &&
           (!pending.paymentState || pending.paymentState === "ready") &&
           !active &&
           eligibility === "ready" &&
@@ -257,6 +285,7 @@ billing.get(
         ),
       },
       on: gateway() || direct(),
+      provider: direct() ? "zibal" : gateway() ? "signed" : null,
       level: active,
     });
   }),
@@ -273,7 +302,8 @@ billing.post(
     if (pending.paymentState === "failed")
       return res.json({ status: "failed" });
     if (
-      pending.authority &&
+      pending.provider === "zibal" &&
+      pending.trackId &&
       direct() &&
       (!pending.lastInquiry || +pending.lastInquiry < Date.now() - 10_000)
     ) {
@@ -303,12 +333,11 @@ billing.post(
       checkoutStudent: student,
       paid: false,
     });
+    const url = order && checkoutFor(order);
     if (
-      !order?.checkoutUrl ||
+      !order ||
+      !url ||
       (order.paymentState && order.paymentState !== "ready") ||
-      (order.authority
-        ? !direct()
-        : !gateway() || order.provider === "zarin") ||
       order.terms?.version !== "2026-12-21-v2" ||
       order.amount !== req.body.expectedAmount ||
       (await level(student)) ||
@@ -316,9 +345,7 @@ billing.post(
       !(await db("cases").findOne({ student, coach: order.coach }))
     )
       throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
-    res.json({
-      url: order.authority ? paymentLink(order.authority) : order.checkoutUrl,
-    });
+    res.json({ url });
   }),
 );
 
@@ -356,15 +383,17 @@ async function priceOffer(body: any, student: string) {
     firstPrice !== null &&
     !(await db("orders").findOne({ student, paid: true }));
   const base = intro ? firstPrice! : offer.amount;
+  const amount = Math.ceil(
+    (base * (100 - (discount?.percent || 0))) / (100 * installments),
+  );
+  if (direct()) rialsFor(amount);
   return {
     offer,
     installments,
     discount,
     intro: !!intro,
     base,
-    amount: Math.ceil(
-      (base * (100 - (discount?.percent || 0))) / (100 * installments),
-    ),
+    amount,
   };
 }
 billing.post(
@@ -423,7 +452,7 @@ billing.post(
         coach,
         checkoutStudent: student,
         paymentState: "starting",
-        provider: direct() ? "zarin" : "signed",
+        provider: direct() ? "zibal" : "signed",
         ...(intro ? { introStudent: student } : {}),
         terms: { version: "2026-12-21-v2", acceptedAt: new Date() },
         at: new Date(),
@@ -451,27 +480,21 @@ billing.post(
           checkoutStudent: student,
           paid: false,
         });
+        const url = existing && checkoutFor(existing);
         if (
           existing &&
+          url &&
           existing.tier === plan &&
           existing.amount === amount &&
           existing.installments === installments &&
           existing.coach === coach &&
           existing.days === days &&
-          existing.checkoutUrl &&
           (existing.paymentState === undefined ||
             existing.paymentState === "ready") &&
-          (existing.authority
-            ? direct()
-            : gateway() && existing.provider !== "zarin") &&
           (existing.coupon || "") === (discount?.code || "") &&
           existing.terms?.version === "2026-12-21-v2"
         )
-          return res.json({
-            url: existing.authority
-              ? paymentLink(existing.authority)
-              : existing.checkoutUrl,
-          });
+          return res.json({ url });
         throw new ApiError(
           409,
           "سفارش دیگری باز است. وضعیت آن را در همین صفحه بررسی کن.",

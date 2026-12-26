@@ -53,7 +53,8 @@ try {
   await writeFile(join(cwd, ".env"), "MAIL_DEBUG=true\n");
   for (const [override, expected] of [
     [{ CONSULT_MONGO_URI: "" }, /CONSULT_MONGO_URI/],
-    [{ CONSULT_ZARIN_SANDBOX: "true" }, /sandbox/],
+    [{ CONSULT_ZIBAL_MERCHANT: "zibal" }, /sandbox/],
+    [{ ZIBAL_MERCHANT: "zibal" }, /sandbox/],
     [{ EMAIL_VERIFICATION: "true" }, /RESEND_API_KEY/],
   ]) {
     const res = spawnSync(process.execPath, entry, {

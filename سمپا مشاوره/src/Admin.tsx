@@ -27,6 +27,7 @@ import {
   totals,
   date,
   orderState,
+  paymentReferences,
   normalize,
 } from "./adminData";
 import "./admin.css";
@@ -894,7 +895,14 @@ function Console({
             <small>تاریخ درخواست تسویه {date(action.o.requested)}</small>
           )}
           {action.o.paid && <Invoice order={action.o} />}
-          {action.o.ref && <small>کد پیگیری {action.o.ref}</small>}
+          {paymentReferences(action.o).map(([label, value]) => (
+            <small key={label}>
+              {label} <bdi>{value}</bdi>
+            </small>
+          ))}
+          {action.o.ref && !paymentReferences(action.o).length && (
+            <small>کد پیگیری {action.o.ref}</small>
+          )}
           {action.o.paid && action.o.payout > 0 && !action.o.settled ? (
             <Form
               label="ثبت تسویه"

@@ -6,6 +6,9 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 test("registration, counselor assignment and isolation", async (t) => {
   process.env.ADMIN_EMAILS = "manager@example.org";
+  delete process.env.CONSULT_ZIBAL_MERCHANT;
+  delete process.env.ZIBAL_MERCHANT;
+  delete process.env.CONSULT_PAYMENT_PROVIDER;
   const { app, init } = await import("../api/app");
   const mongo = await MongoMemoryServer.create();
   t.after(async () => {
@@ -147,6 +150,7 @@ test("registration, counselor assignment and isolation", async (t) => {
     })
     .expect(200);
   await student.post("billing/order", { tier: "all" }).expect(503);
+  process.env.CONSULT_PAYMENT_PROVIDER = "signed";
   process.env.CONSULT_CHECKOUT_URL = "https://example.invalid/pay";
   process.env.CONSULT_PAYMENT_SECRET = randomUUID();
   await manager
@@ -254,39 +258,40 @@ test("registration, counselor assignment and isolation", async (t) => {
   const number = link.searchParams.get("number");
   // Simulate the direct gateway against an isolated database and mocked provider.
   const simulated = randomUUID();
-  const authority = "A".repeat(36);
+  const trackId = "15966442233311";
   await mongoose.connection.collection("consult_orders").insertOne({
     number: simulated,
-    authority,
+    trackId,provider:"zibal",
     amount: 100,
     days: 30,
     paid: false,
   });
-  process.env.CONSULT_ZARIN_MERCHANT = "test-merchant";
+  process.env.CONSULT_ZIBAL_MERCHANT = "test-merchant";
   const originalFetch = globalThis.fetch;
   let verifications = 0;
   try {
-    globalThis.fetch = async () => {
+    globalThis.fetch = async (url) => {
+      if(String(url).endsWith("/inquiry")) return Response.json({result:100,status:-1,orderId:simulated,amount:1000});
       verifications++;
       return new Response(
-        JSON.stringify({ data: { code: 100, ref_id: 12345 } }),
+        JSON.stringify({ result:100, status:1, refNumber:12345, orderId:simulated, amount:1000 }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     };
     await api
-      .get("/api/payments/zarin")
-      .query({ Status: "NOK", order: simulated, Authority: authority })
+      .get("/api/payments/zibal")
+      .query({ success:"0", status:"3",orderId:simulated,trackId })
       .expect(302)
-      .expect("Location", "/?payment=cancelled");
+      .expect("Location", "/?payment=pending");
     assert.equal(verifications, 0);
     await api
-      .get("/api/payments/zarin")
-      .query({ Status: "OK", order: simulated, Authority: authority })
+      .get("/api/payments/zibal")
+      .query({ success:"1", status:"2",orderId:simulated,trackId })
       .expect(302)
       .expect("Location", "/?payment=verified");
     await api
-      .get("/api/payments/zarin")
-      .query({ Status: "OK", order: simulated, Authority: authority })
+      .get("/api/payments/zibal")
+      .query({ success:"1", status:"2",orderId:simulated,trackId })
       .expect(302);
     assert.equal(verifications, 1);
     const completed = await mongoose.connection
@@ -295,7 +300,7 @@ test("registration, counselor assignment and isolation", async (t) => {
     assert.equal(completed?.paid, true);
   } finally {
     globalThis.fetch = originalFetch;
-    delete process.env.CONSULT_ZARIN_MERCHANT;
+    delete process.env.CONSULT_ZIBAL_MERCHANT;
     await mongoose.connection
       .collection("consult_orders")
       .deleteOne({ number: simulated });

@@ -11,7 +11,15 @@ import {
 import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import { api, fa } from "./ui";
-import { Offer, Order, date, Tier, orderState, tiers } from "./adminData";
+import {
+  Offer,
+  Order,
+  date,
+  Tier,
+  orderState,
+  tiers,
+  paymentReferences,
+} from "./adminData";
 
 import "./checkout.css";
 
@@ -29,6 +37,7 @@ type Account = {
   orders: Order[];
   level: number;
   on: boolean;
+  provider: "zibal" | "signed" | null;
   eligibility: "ready" | "profile" | "coach" | "closed";
   pending?: Pending | null;
 };
@@ -265,10 +274,14 @@ export function Finance({
       // external links retain the site's default no-referrer policy.
       const link = document.createElement("a");
       link.href = result.url;
-      if (
-        ["payment.zarinpal.com", "sandbox.zarinpal.com"].includes(link.hostname)
-      )
+      if (account?.provider === "zibal") {
+        if (
+          link.origin !== "https://gateway.zibal.ir" ||
+          !/^\/start\/[1-9]\d*$/.test(link.pathname)
+        )
+          throw Error("لینک پرداخت زیبال معتبر نیست. وضعیت سفارش را بررسی کن.");
         link.referrerPolicy = "strict-origin";
+      }
       link.click();
       leaving = true;
     } catch (e) {
@@ -359,9 +372,11 @@ export function Finance({
             <small>
               شناسهٔ پیگیری <bdi>{pending.id}</bdi>
             </small>
-            {returned === "cancelled" && (
-              <p>از درگاه برگشتی. نتیجه را از بانک استعلام کن.</p>
-            )}
+            {!pending.canCheck &&
+              !pending.canResume &&
+              pending.state !== "starting" && (
+                <p>برای بررسی سفارش قبلی، شناسهٔ پیگیری را به پشتیبانی بده.</p>
+              )}
             {returned === "pending" && (
               <p>هنوز پاسخ قطعی دریافت نشده است. همین صفحه به‌روز می‌شود.</p>
             )}
@@ -397,8 +412,9 @@ export function Finance({
           <>
             {returned && (
               <p className="payNotice" role="status">
-                پرداخت تأییدشده‌ای برای اشتراک فعال پیدا نشد. اگر وجه کسر شده،
-                پیش از تلاش دوباره سوابق مالی را بررسی کن.
+                {returned === "cancelled"
+                  ? "پرداخت لغو شد. برای تلاش دوباره، مبلغ نهایی را بررسی کن."
+                  : "پرداخت تأییدشده‌ای برای اشتراک فعال پیدا نشد. اگر وجه کسر شده، پیش از تلاش دوباره سوابق مالی را بررسی کن."}
               </p>
             )}
             {blocker && (
@@ -552,7 +568,11 @@ export function Finance({
                     onClick={() => submit("order")}
                   >
                     <ShieldCheckIcon />
-                    {busy ? "در حال انتقال…" : "تأیید و پرداخت"}
+                    {busy
+                      ? "در حال انتقال…"
+                      : account.provider === "zibal"
+                        ? "پرداخت با زیبال"
+                        : "تأیید و پرداخت"}
                   </button>
                 </div>
               </section>
@@ -573,11 +593,11 @@ export function Finance({
                   ? "اعتبار تا " + date(o.until)
                   : orderState(o)}
               </p>
-              {o.paid && o.ref?.startsWith("zp_") && (
-                <small>
-                  شمارهٔ پیگیری بانک <bdi>{o.ref.slice(3)}</bdi>
+              {paymentReferences(o).map(([label, value]) => (
+                <small key={label}>
+                  {label} <bdi>{value}</bdi>
                 </small>
-              )}
+              ))}
             </div>
             {o.paid && <Invoice order={o} />}
           </article>

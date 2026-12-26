@@ -10,8 +10,8 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 
 if (process.env.NODE_ENV !== "test") throw Error("Requires NODE_ENV=test");
-process.env.CONSULT_ZARIN_MERCHANT = randomUUID();
-process.env.CONSULT_ZARIN_SANDBOX = "false";
+process.env.CONSULT_ZIBAL_MERCHANT = randomUUID();
+
 const { app, init } = await import("../api/app");
 const { db } = await import("../api/db");
 const mongo = await MongoMemoryServer.create();
@@ -62,21 +62,37 @@ try {
     callback: URL | undefined;
   globalThis.fetch = async (url, options) => {
     const data = JSON.parse(String(options?.body));
-    const base = "https://payment.zarinpal.com/pg/v4/payment/";
-    if (url === base + "request.json") {
+    const base = "https://gateway.zibal.ir/v1/";
+    assert.equal(data.merchant, process.env.CONSULT_ZIBAL_MERCHANT);
+    if (url === base + "request") {
       assert.equal(data.amount, 14320000);
-      callback = new URL(data.callback_url);
-      assert.equal(callback.origin, "https://sampastudy.ir");
-      const authority = String(++calls).padStart(36, "A");
-      callback.searchParams.set("Authority", authority);
-      callback.searchParams.set("Status", calls === 1 ? "NOK" : "OK");
-      return Response.json({ data: { code: 100, authority } });
+      callback = new URL(data.callbackUrl);
+      assert.equal(callback.href, "https://sampastudy.ir/api/payments/zibal");
+      const trackId = 15966442233310 + ++calls;
+      callback.searchParams.set("trackId", String(trackId));
+      callback.searchParams.set("orderId", data.orderId);
+      callback.searchParams.set("success", calls === 1 ? "0" : "1");
+      callback.searchParams.set("status", calls === 1 ? "3" : "2");
+      return Response.json({ result: 100, trackId });
     }
-    if (url === base + "inquiry.json")
-      return Response.json({ data: { code: 100, status: "FAILED" } });
-    assert.equal(url, base + "verify.json");
-    assert.equal(data.amount, 14320000);
-    return Response.json({ data: { code: 100, ref_id: 873411 } });
+    const orderId = callback?.searchParams.get("orderId");
+    assert.equal(String(data.trackId), callback?.searchParams.get("trackId"));
+    if (url === base + "inquiry")
+      return Response.json({
+        result: 100,
+        orderId,
+        status: 3,
+        amount: 14320000,
+        refNumber: null,
+      });
+    assert.equal(url, base + "verify");
+    return Response.json({
+      result: 100,
+      orderId,
+      status: 1,
+      amount: 14320000,
+      refNumber: 873411,
+    });
   };
   const server = createServer((req, res) => {
     if (req.url === "/mock-return" && callback) {

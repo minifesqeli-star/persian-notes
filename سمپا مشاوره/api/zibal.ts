@@ -1,0 +1,284 @@
+import { z } from "zod";
+import { handle, ApiError, db } from "./db";
+
+// https://help.zibal.ir/ipg/ (standard, non-lazy IPG)
+const origin = "https://gateway.zibal.ir";
+const merchant = () =>
+  process.env.CONSULT_ZIBAL_MERCHANT?.trim() ||
+  process.env.ZIBAL_MERCHANT?.trim();
+export const isTestMerchant = () => merchant()?.toLowerCase() === "zibal";
+export const direct = () =>
+  !!merchant() && !(process.env.NODE_ENV === "production" && isTestMerchant());
+export const callbackUrl = "https://sampastudy.ir/api/payments/zibal";
+
+const positiveId = z
+  .union([
+    z.number().int().positive().safe(),
+    z.string().regex(/^[1-9]\d{0,18}$/),
+  ])
+  .transform(String);
+
+type Action = "request" | "verify" | "inquiry";
+const reply = z.object({
+  result: z.number().int(),
+  status: z.number().int().nullish(),
+  trackId: positiveId.nullish(),
+  amount: z.number().int().safe().nullish(),
+  orderId: z.string().nullish(),
+  refNumber: positiveId.nullish(),
+});
+type Reply = z.infer<typeof reply>;
+
+async function post(action: Action, data: object): Promise<Reply> {
+  if (!direct()) throw Error("Zibal is not configured");
+  const response = await fetch(origin + "/v1/" + action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ merchant: merchant(), ...data }),
+    signal: AbortSignal.timeout(10_000),
+    redirect: "error",
+  });
+  const result = reply.safeParse(await response.json().catch(() => null));
+  if (
+    !response.ok ||
+    !result.success ||
+    (result.data.result !== 100 &&
+      !(action === "verify" && [201, 202].includes(result.data.result)))
+  ) {
+    console.warn(
+      "Zibal",
+      action,
+      response.status,
+      result.data?.result ?? "invalid response",
+    );
+    throw Error("Zibal request not confirmed");
+  }
+  return result.data;
+}
+
+export function paymentLink(trackId: string) {
+  return origin + "/start/" + positiveId.parse(trackId);
+}
+
+export function rialsFor(amount: number) {
+  const rials = amount * 10;
+  if (!Number.isSafeInteger(rials) || rials < 1000 || rials > 4_000_000_000)
+    throw new ApiError(400, "مبلغ سفارش خارج از محدودهٔ مجاز زیبال است.");
+  return rials;
+}
+
+export async function begin(number: string, amount: number) {
+  const rials = rialsFor(amount);
+  try {
+    const result = await post("request", {
+      amount: rials,
+      orderId: number,
+      callbackUrl,
+      description: "اشتراک سمپا مشاوره",
+    });
+    if (!result.trackId) throw Error("Missing trackId");
+    return {
+      trackId: result.trackId,
+      checkoutUrl: paymentLink(result.trackId),
+    };
+  } catch {
+    throw new ApiError(
+      502,
+      "ارتباط با زیبال برقرار نشد. سبد خریدت محفوظ است. دوباره تلاش کن.",
+    );
+  }
+}
+
+export const release = {
+  $set: { paymentState: "failed" },
+  $unset: {
+    checkoutStudent: "",
+    introStudent: "",
+    checkoutUrl: "",
+    nextCheck: "",
+    checkingUntil: "",
+  },
+} as const;
+
+// Reclaim only a reservation for which no URL or provider ID was issued.
+// Keep legacy reservations with an authority until individually reconciled.
+export async function clearUnsent(student: string) {
+  await db("orders").updateOne(
+    {
+      checkoutStudent: student,
+      paid: false,
+      trackId: { $exists: false },
+      authority: { $exists: false },
+      checkoutUrl: { $exists: false },
+      at: { $lt: new Date(Date.now() - 60_000) },
+    },
+    release,
+  );
+}
+
+type Status = "verified" | "pending" | "failed" | "cancelled" | "unknown";
+const terminal = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 21]);
+
+export async function reconcile(
+  number: string,
+  fromBank = false,
+): Promise<Status> {
+  if (!direct()) return "pending";
+  const now = new Date();
+  const order = await db("orders").findOneAndUpdate(
+    {
+      number,
+      provider: "zibal",
+      paid: false,
+      trackId: { $type: "string" },
+      paymentState: { $ne: "failed" },
+      $or: [
+        { checkingUntil: { $exists: false } },
+        { checkingUntil: { $lte: now } },
+      ],
+    },
+    {
+      $set: {
+        checkingUntil: new Date(+now + 45_000),
+        nextCheck: new Date(+now + 60_000),
+        ...(fromBank ? { paymentState: "verifying" } : {}),
+      },
+      $inc: { checks: 1 },
+    },
+    { returnDocument: "after", includeResultMetadata: false },
+  );
+  if (!order) {
+    const row = await db("orders").findOne({ number, provider: "zibal" });
+    return row?.paid
+      ? "verified"
+      : row?.paymentState === "failed"
+        ? "failed"
+        : "pending";
+  }
+  const match = {
+    number,
+    provider: "zibal",
+    paid: false,
+    trackId: order.trackId,
+    checkingUntil: order.checkingUntil,
+  };
+  try {
+    const trackId = positiveId.parse(order.trackId);
+    const payload = {
+      trackId: Number.isSafeInteger(+trackId) ? +trackId : trackId,
+    };
+    const expectedAmount = rialsFor(order.amount);
+    function matches(r: Reply) {
+      return (
+        r.result === 100 &&
+        r.orderId === number &&
+        r.amount === expectedAmount &&
+        (r.trackId == null || r.trackId === trackId)
+      );
+    }
+    // A redirect only tells us where to start. 201 (already verified) and
+    // 202 (unpaid or failed) both need a matching server-side inquiry.
+    let result = fromBank ? await post("verify", payload) : undefined;
+    if (!result || result.result !== 100) {
+      result = await post("inquiry", payload);
+      if (!matches(result)) return "pending";
+      if (result.status != null && terminal.has(result.status)) {
+        const closed = await db("orders").updateOne(match, release);
+        return closed.matchedCount
+          ? result.status === 3
+            ? "cancelled"
+            : "failed"
+          : "pending";
+      }
+      if (result.status === 2) {
+        const lock = await db("orders").updateOne(match, {
+          $set: { paymentState: "verifying" },
+        });
+        if (!lock.matchedCount) return "pending";
+        result = await post("verify", payload);
+        if (result.result === 201) result = await post("inquiry", payload);
+      }
+    }
+    // Only status 1 means paid AND confirmed. Do not book a transaction
+    // from a callback, an unconfirmed status 2 or a bare result code.
+    if (!matches(result) || result.status !== 1) return "pending";
+    // Zibal returns refNumber: null for successful sandbox payments.
+    // The session trackId is the stable unique reference across retries.
+    const paid = await db("orders").updateOne(match, {
+      $set: {
+        paid: true,
+        paymentState: "paid",
+        ref: "zibal_" + trackId,
+        ...(result.refNumber ? { bankRef: result.refNumber } : {}),
+        at: new Date(),
+        until: new Date(Date.now() + order.days * 86400000),
+      },
+      $unset: {
+        checkoutStudent: "",
+        checkoutUrl: "",
+        checkingUntil: "",
+        nextCheck: "",
+      },
+    });
+    return paid.matchedCount ? "verified" : "pending";
+  } catch {
+    console.warn("Zibal confirmation pending");
+    return "pending";
+  } finally {
+    const delay = Math.min(60, 2 ** Math.min(6, order.checks - 1));
+    await db("orders").updateOne(
+      match,
+      order.checks < 12
+        ? {
+            $unset: { checkingUntil: "" },
+            $set: { nextCheck: new Date(Date.now() + delay * 60_000) },
+          }
+        : { $unset: { checkingUntil: "", nextCheck: "" } },
+    );
+  }
+}
+
+export async function checkDuePayments() {
+  if (!direct()) return;
+  const rows = await db("orders")
+    .find(
+      {
+        provider: "zibal",
+        paid: false,
+        nextCheck: { $lte: new Date() },
+        trackId: { $type: "string" },
+      },
+      { projection: { number: 1 } },
+    )
+    .sort({ nextCheck: 1 })
+    .limit(12)
+    .toArray();
+  for (let i = 0; i < rows.length; i += 3)
+    await Promise.all(rows.slice(i, i + 3).map((row) => reconcile(row.number)));
+}
+
+export const verify = handle(async (req, res) => {
+  const query = z
+    .object({
+      orderId: z.string().uuid(),
+      trackId: positiveId,
+      success: z.enum(["0", "1"]),
+    })
+    .safeParse(req.query);
+  let status: Status = "unknown";
+  if (query.success && direct()) {
+    const { orderId: number, trackId, success } = query.data;
+    try {
+      const row = await db("orders").findOne({
+        number,
+        trackId,
+        provider: "zibal",
+      });
+      if (row?.paid) status = "verified";
+      else if (row) status = await reconcile(number, success === "1");
+    } catch {
+      status = "pending";
+    }
+  }
+  res.redirect("/?payment=" + status);
+});

@@ -51,6 +51,7 @@ export function filterOrders(
           tiers[o.tier],
           { base: "پایه", smart: "هوشمند", all: "جامع" }[o.tier],
           o.ref,
+          o.bankRef,
           o.receipt,
           o.number,
           o._id,

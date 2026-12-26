@@ -9,7 +9,7 @@ with sync_playwright() as pw:
                             is_mobile=True, reduced_motion="reduce", service_workers="block")
     page.set_default_timeout(10000)
     root = "http://127.0.0.1:" + os.environ["TEST_PORT"] + "/"
-    bank = "https://payment.zarinpal.com/pg/StartPay/"
+    bank = "https://gateway.zibal.ir/start/"
     errors, origins = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
 
@@ -52,13 +52,12 @@ with sync_playwright() as pw:
         page.wait_for_url(bank + "**")
         page.goto(root + "mock-return")
         if not attempt:
-            q(".payPending").wait_for()
-            assert not q(".payCart").count()
-            q(".payPending button").last.click()
             q(".payCart").wait_for()
+            assert "پرداخت لغو شد" in q(".moneyPage").inner_text()
             assert "ناموفق" in q(".receipt").first.inner_text()
     q(".receipt button").first.wait_for()
     assert "873411" in q(".moneyPage").inner_text()
+    assert "15966442233312" in q(".moneyPage").inner_text()
     assert not page.evaluate('sessionStorage.getItem("sampa.paymentDraft")')
     assert not q(".payCart").count()
     with page.expect_download() as downloaded:
@@ -70,6 +69,7 @@ with sync_playwright() as pw:
     login()
     q(".receipt button").first.wait_for()
     assert "873411" in q(".moneyPage").inner_text()
+    assert "15966442233312" in q(".moneyPage").inner_text()
     assert origins == [root, root]
     assert not errors, errors
     browser.close()

@@ -15,7 +15,7 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   });
   const { app, init } = await import("../api/app");
   const { db } = await import("../api/db");
-  const { checkDuePayments } = await import("../api/zarin");
+  const { checkDuePayments } = await import("../api/zibal");
   await mongoose.connect(mongo.getUri());
   await init();
   const http = request(app);
@@ -48,8 +48,13 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   const orders = db("orders");
   process.env.CONSULT_CHECKOUT_URL = "https://example.invalid/pay";
   process.env.CONSULT_PAYMENT_SECRET = randomUUID();
-  process.env.CONSULT_ZARIN_MERCHANT = randomUUID();
-  process.env.CONSULT_ZARIN_SANDBOX = "false";
+  delete process.env.CONSULT_PAYMENT_PROVIDER;
+  delete process.env.CONSULT_ZIBAL_MERCHANT;
+  delete process.env.ZIBAL_MERCHANT;
+  assert.equal((await billing()).on, false);
+  await post("order", input).expect(503);
+  process.env.CONSULT_ZIBAL_MERCHANT = randomUUID();
+  assert.equal((await billing()).provider, "zibal");
   await db("offers").insertOne({
     tier: "smart",
     enabled: true,
@@ -82,26 +87,46 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   );
   assert.equal((await billing()).pending, null);
   assert.equal(await orders.countDocuments({ introStudent: student }), 0);
+  let expectedRials = 17900000;
   let mode = "offline",
-    authority = "A".repeat(36),
-    inquiry = "IN_BANK";
+    trackId = 15966442233311,
+    inquiry = -1,
+    orderId = "";
   const amounts: number[] = [];
+  const mismatches: string[] = [];
   globalThis.fetch = async (url, options) => {
     const action = String(url).split("/").at(-1)!;
     calls.push(action);
     const data = JSON.parse(String(options?.body));
-    if (data.amount) amounts.push(data.amount);
+    if (
+      String(url) !== "https://gateway.zibal.ir/v1/" + action ||
+      data.merchant !== process.env.CONSULT_ZIBAL_MERCHANT
+    )
+      mismatches.push("gateway");
+    if (action === "request") {
+      amounts.push(data.amount);
+      if (data.callbackUrl !== "https://sampastudy.ir/api/payments/zibal")
+        mismatches.push("callback");
+      orderId = data.orderId;
+    } else if (data.trackId !== trackId) mismatches.push("trackId");
     if (mode === "offline") throw Error();
     if (mode === "html") return new Response("<html>", { status: 502 });
-    if (mode === "bad")
-      return Response.json({ data: { code: 100, authority: "" } });
-    if (action === "request.json")
-      return Response.json({ data: { code: 100, authority } });
-    if (action === "inquiry.json")
-      return Response.json({ data: { code: 100, status: inquiry } });
-    return Response.json({ data: { code: 101, ref_id: 873411 } });
+    if (mode === "bad") return Response.json({ result: 100, trackId: "" });
+    if (mode === "domain") return Response.json({ result: 106 });
+    if (action === "request") return Response.json({ result: 100, trackId });
+    if (action === "verify" && mode === "already")
+      return Response.json({ result: 201 });
+    if (action === "verify" && mode === "unpaid")
+      return Response.json({ result: 202 });
+    return Response.json({
+      result: 100,
+      status: action === "inquiry" ? inquiry : 1,
+      orderId: mode === "wrong-order" ? randomUUID() : orderId,
+      amount: mode === "wrong-amount" ? 123 : expectedRials,
+      refNumber: mode === "sandbox" ? null : 873411,
+    });
   };
-  for (mode of ["offline", "html", "bad"]) {
+  for (mode of ["offline", "html", "bad", "domain"]) {
     await post("order", input).expect(502);
     assert.equal((await billing()).pending, null);
     assert.equal(await orders.countDocuments({ introStudent: student }), 0);
@@ -110,67 +135,96 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   const {
     body: { url },
   } = await post("order", input).expect(200);
-  assert.equal(url, "https://payment.zarinpal.com/pg/StartPay/" + authority);
+  assert.equal(url, "https://gateway.zibal.ir/start/" + trackId);
   assert.equal((await post("order", input).expect(200)).body.url, url);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
   const account = await billing();
   assert.ok(account.pending.canResume && account.pending.canCheck);
-  assert.ok(!JSON.stringify(account).includes(authority));
+  assert.ok(!JSON.stringify(account).includes(String(trackId)));
   await post("resume", { id: account.pending.id, expectedAmount: 123 }).expect(
     409,
-  );
-  await orders.updateOne(
-    { authority },
-    { $set: { checkoutUrl: url.replace("payment.", "www.") } },
   );
   const resumed = await post("resume", {
     id: account.pending.id,
     expectedAmount: input.expectedAmount,
   }).expect(200);
   assert.equal(resumed.body.url, url);
-  const callback = async (status: string) => {
-    const current = await orders.findOne({ authority });
+  const callback = async (success = "1", id = trackId, number = orderId) => {
     return http
-      .get("/api/payments/zarin")
-      .query({ Status: status, Authority: authority, order: current!.number })
+      .get("/api/payments/zibal")
+      .query({
+        success,
+        trackId: id,
+        orderId: number,
+        status: success === "1" ? "2" : "3",
+      })
       .expect(302);
   };
-  await callback("NOK");
-  assert.equal((await billing()).pending.canResume, false);
+  assert.equal(
+    (await callback("1", trackId + 1)).headers.location,
+    "/?payment=unknown",
+  );
+  assert.equal(
+    (await callback("1", trackId, randomUUID())).headers.location,
+    "/?payment=unknown",
+  );
+  assert.equal(calls.length, 5);
+  assert.equal((await callback("0")).headers.location, "/?payment=pending");
   const check = await post("recheck", { id: account.pending.id }).expect(200);
   assert.equal(check.body.status, "pending");
   assert.equal((await billing()).level, 0);
   const due = async () => {
-    await orders.updateOne({ authority }, { $set: { nextCheck: new Date(0) } });
+    await orders.updateOne(
+      { number: orderId },
+      { $set: { nextCheck: new Date(0) } },
+    );
     await checkDuePayments();
   };
-  inquiry = "FAILED";
+  inquiry = 3;
   await due();
   assert.equal((await billing()).pending, null);
-  assert.equal((await callback("OK")).headers.location, "/?payment=failed");
-  authority = "B".repeat(36);
+  assert.equal((await callback()).headers.location, "/?payment=failed");
+  trackId++;
   await post("order", input).expect(200);
-  mode = "offline";
-  assert.equal((await callback("OK")).headers.location, "/?payment=pending");
-  assert.equal((await billing()).pending.state, "verifying");
-  assert.equal(await orders.countDocuments({ introStudent: student }), 1);
-  await post("order", input).expect(409);
-  mode = "ok";
-  inquiry = "PAID";
-  await due();
-  assert.equal((await billing()).level, 2);
-  assert.equal(
-    (await billing()).orders.find((o: { paid: boolean }) => o.paid)?.ref,
-    "zp_873411",
-  );
-  assert.equal((await billing()).pending, null);
-  assert.equal((await callback("OK")).headers.location, "/?payment=verified");
-  assert.equal(calls.filter((n) => n === "verify.json").length, 2);
-  assert.ok(amounts.every((amount) => amount === 17900000));
+  for (mode of ["offline", "unpaid", "wrong-amount", "wrong-order"]) {
+    inquiry = -1;
+    assert.equal((await callback()).headers.location, "/?payment=pending");
+    assert.equal((await billing()).level, 0);
+    assert.equal((await billing()).pending.canResume, false);
+    assert.equal(await orders.countDocuments({ introStudent: student }), 1);
+    await post("order", input).expect(409);
+  }
+  mode = "already";
+  assert.equal((await callback()).headers.location, "/?payment=pending");
+  assert.equal((await billing()).level, 0);
+  inquiry = 1;
+  assert.equal((await callback()).headers.location, "/?payment=verified");
+  const count = calls.length;
+  assert.equal((await callback()).headers.location, "/?payment=verified");
+  assert.equal(calls.length, count);
+  const paid = await billing();
+  assert.equal(paid.level, 2);
+  assert.equal(paid.pending, null);
+  const receipt = paid.orders.find((o: { paid: boolean }) => o.paid);
+  assert.equal(receipt.ref, "zibal_" + trackId);
+  assert.equal(receipt.bankRef, "873411");
   assert.equal(await orders.countDocuments({ student, paid: true }), 1);
   assert.equal(await orders.countDocuments({ introStudent: student }), 1);
-  assert.equal(
-    (await orders.findOne({ student, paid: true }))?.ref,
-    "zp_873411",
-  );
+
+  // Lost callback: status 2 requires verify. The Zibal sandbox returns a
+  // null bank reference even on success. Never synthesize one.
+  await orders.updateOne({ number: orderId }, { $set: { until: new Date(0) } });
+  trackId++;
+  const renewal = { ...input, expectedAmount: 2490000 };
+  mode = "sandbox";
+  expectedRials = 24900000;
+  await post("order", renewal).expect(200);
+  inquiry = 2;
+  await due();
+  assert.equal((await billing()).level, 2);
+  assert.equal((await orders.findOne({ number: orderId }))?.bankRef, undefined);
+  assert.deepEqual(calls.slice(-2), ["inquiry", "verify"]);
+  assert.ok(amounts.slice(0, -1).every((amount) => amount === 17900000));
+  assert.equal(amounts.at(-1), 24900000);
+  assert.deepEqual(mismatches, []);
 });
