@@ -1,5 +1,6 @@
 import { analyzeExamEvidence, netPercent, SCORE_RULE, type EvidenceTopic } from "../../examEvidence";
 import { EXAM_SOURCES } from "../../externalExamInput";
+import { importedQuestionAnnotations, STRUCTURED_EXAM_ORIGIN } from "./examMetadata";
 
 /**
  * Local, deterministic and intentionally non-psychometric. All evidence must
@@ -12,6 +13,7 @@ export type SaieExamRecord={
  _id:string; at:string|Date; title?:string; paper?:string; source?:string;
  examDate?:string; scoringRule?:string; rows?:unknown; correct?:unknown;
  wrong?:unknown; blank?:unknown; percent?:unknown; rank?:unknown; scaled?:unknown;
+ metadataOrigin?:unknown;stateBasis?:unknown;officialVerification?:unknown;metadataSourceRef?:unknown;metadataAnnotations?:unknown;rowSignature?:unknown;
 };
 export type VerifiedExamMetadata={
  resultId:string; verification:"reviewed"; reference:string;
@@ -28,7 +30,11 @@ export type QuestionAnnotation={
  /** Only approved curriculum mappings, never fuzzy name matches. */
  mapping?:{topicId:string;reference:string;verified:true;skill?:string;prerequisiteTopicIds?:string[]};
  /** A reported timing observation, not automatically a time management diagnosis. */
- timing?:{seconds:number;reference:string;source:"recorded"|"student-reported"};
+ timing?:{seconds:number;reference:string;source:"recorded"|"student-reported"|"coach-reported"|"timer-log-reported"};
+ /** Reported classifications are distinct from verified curriculum mappings. */
+ classification?:{source:"coach-classified"|"report-label";reference:string};
+ reportedDifficulty?:{source:"coach-provided"|"report-label";reference:string};
+ reportedSkill?:{label:string;source:"coach-provided"|"report-label";reference:string};
  /** Hypothesis explicitly recorded by student or reviewed by counselor. */
  cause?:{code:CauseCode;source:"student-reported"|"coach-reviewed";reference:string};
 };
@@ -49,7 +55,7 @@ const finiteDate=(x:unknown)=>x instanceof Date?x.getTime():typeof x==="string"?
 const percent=(n:number,d:number)=>d>0?round(100*n/d):null;
 const int=(x:unknown,lo:number,hi:number):x is number=>validNum(x,lo,hi)&&Number.isInteger(x);
 const sample=(n:number)=>n<5?"sparse" as const:n<20?"limited" as const:"larger" as const;
-const sourceLabel=(result:SaieExamRecord)=>result.paper?"local-paper":result.scoringRule===SCORE_RULE?"submitted-key":"legacy-rule-unconfirmed";
+const sourceLabel=(result:SaieExamRecord)=>result.metadataOrigin===STRUCTURED_EXAM_ORIGIN&&result.officialVerification==="unverified-coach-import"&&result.stateBasis==="provided-key"?"coach-structured-provided-key":result.metadataOrigin===STRUCTURED_EXAM_ORIGIN&&result.officialVerification==="unverified-coach-import"&&result.stateBasis==="score-sheet"?"coach-structured-score-sheet":result.paper?"local-paper":result.scoringRule===SCORE_RULE?"submitted-key":"legacy-rule-unconfirmed";
 /** Wilson 95% score interval under binomial approximation; not a mastery
  * confidence interval or a representative item sample. Only a descriptive
  * variability aid for observed correct counts. https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm */
@@ -109,11 +115,15 @@ function questionDetails(row:ScoredRow,annotation:QuestionAnnotation|undefined){
    prerequisiteTopicIds:Array.isArray(m.prerequisiteTopicIds)?[...new Set(m.prerequisiteTopicIds.filter(validId))].slice(0,20):[]
  }:null;
  const t=annotation?.timing;
- const timing=t&&validNum(t.seconds,0,14400)&&validId(t.reference)&&["recorded","student-reported"].includes(t.source)?{seconds:t.seconds,reference:t.reference,source:t.source}:null;
+ const timing=t&&validNum(t.seconds,0,14400)&&validId(t.reference)&&["recorded","student-reported","coach-reported","timer-log-reported"].includes(t.source)?{seconds:t.seconds,reference:t.reference,source:t.source}:null;
  const c=annotation?.cause;
  const cause=row.status!=="درست"&&c&&CAUSES.includes(c.code)&&validId(c.reference)&&["student-reported","coach-reviewed"].includes(c.source)?{code:c.code,reference:c.reference,source:c.source,certainty:"hypothesis" as const}:null;
  const difficulty=row.difficulty==="آسان"||row.difficulty==="متوسط"||row.difficulty==="سخت"?{label:row.difficulty,source:"stored-label" as const}:null;
- return {number:row.number,subject:row.subject.trim(),topic:row.topic.trim(),status:row.status,difficulty,mapping,timing,cause};
+ const c1=annotation?.classification,rd=annotation?.reportedDifficulty,rs=annotation?.reportedSkill;
+ const classification=c1&&["coach-classified","report-label"].includes(c1.source)&&validId(c1.reference)?{source:c1.source,reference:c1.reference}:null;
+ const difficultyEvidence=difficulty&&rd&&["coach-provided","report-label"].includes(rd.source)&&validId(rd.reference)?{source:rd.source,reference:rd.reference}:null;
+ const reportedSkill=rs&&["coach-provided","report-label"].includes(rs.source)&&validId(rs.label)&&validId(rs.reference)?{label:rs.label,source:rs.source,reference:rs.reference}:null;
+ return {number:row.number,subject:row.subject.trim(),topic:row.topic.trim(),status:row.status,difficulty,classification,difficultyEvidence,reportedSkill,mapping,timing,cause};
 }
 type QuestionDetail=ReturnType<typeof questionDetails>;
 function topicDetail(t:EvidenceTopic,rows:QuestionDetail[]){
@@ -232,14 +242,14 @@ function cohortComparison(meta:ReturnType<typeof metadataFor>,score:number){
  return {reference:c.reference,cohortId:c.cohortId,participation:c.participation,meanNetPercent:c.meanNetPercent,netPercentDelta:round(score-c.meanNetPercent),basis:"reviewed-exact-administration" as const};
 }
 
-function sourceInfo(result:SaieExamRecord,meta:ReturnType<typeof metadataFor>){return {rule:SCORE_RULE,origin:sourceLabel(result),keyStatus:meta?"reviewed-key-reference" as const:result.paper?"local-paper-scoring" as const:"submitted-or-legacy-key-unverified" as const,reportedProvider:EXAM_SOURCES.find(s=>s===result.source)||null,reviewedMetadata:meta?{providerId:meta.providerId,providerVersion:meta.providerVersion,reference:meta.reference,scopeId:meta.scopeId,keyVersion:meta.keyVersion,keyVerificationReference:meta.keyVerificationReference}:null,
+function sourceInfo(result:SaieExamRecord,meta:ReturnType<typeof metadataFor>){return {rule:SCORE_RULE,origin:sourceLabel(result),reportedMetadataReference:result.metadataOrigin===STRUCTURED_EXAM_ORIGIN&&result.officialVerification==="unverified-coach-import"&&validId(result.metadataSourceRef)?result.metadataSourceRef:null,keyStatus:meta?"reviewed-key-reference" as const:result.metadataOrigin===STRUCTURED_EXAM_ORIGIN?"coach-answer-state-unverified" as const:result.paper?"local-paper-scoring" as const:"submitted-or-legacy-key-unverified" as const,reportedProvider:EXAM_SOURCES.find(s=>s===result.source)||null,reviewedMetadata:meta?{providerId:meta.providerId,providerVersion:meta.providerVersion,reference:meta.reference,scopeId:meta.scopeId,keyVersion:meta.keyVersion,keyVerificationReference:meta.keyVerificationReference}:null,
    examDate:examDay(result)===null?null:result.examDate!,recordedAt:Number.isFinite(finiteDate(result.at))?new Date(finiteDate(result.at)).toISOString():null};}
 /** Lightweight history summary. Avoid building question actions/time/causes
  * for every older result if only study planning evidence counts are needed. */
 export function summarizeSaieExamRecord(result:SaieExamRecord){
  const evidence=validate(result);
  if(evidence.status!=="ready")return {status:"unavailable" as const,resultId:result._id,reason:evidence.reason};
- return {status:"ready" as const,resultId:result._id,score:summarize(evidence.totals),source:sourceInfo(result,null),topicCount:evidence.topics.length,topicSummaryTruncated:evidence.topics.length>50,topics:evidence.topics.slice(0,50).map(t=>({subject:t.subject,topic:t.topic,correct:t.correct,wrong:t.wrong,blank:t.blank,total:t.total,sample:sample(t.total)}))};
+ return {status:"ready" as const,resultId:result._id,score:summarize(evidence.totals),source:{...sourceInfo(result,null),reportedMetadataReference:null},topicCount:evidence.topics.length,topicSummaryTruncated:evidence.topics.length>50,topics:evidence.topics.slice(0,50).map(t=>({subject:t.subject,topic:t.topic,correct:t.correct,wrong:t.wrong,blank:t.blank,total:t.total,sample:sample(t.total)}))};
 }
 
 export function analyzeSaieExam(input:AnalyzeSaieExamInput){
@@ -250,7 +260,10 @@ export function analyzeSaieExam(input:AnalyzeSaieExamInput){
  const meta=metadataFor(result,input.metadata);
  const suppliedAnnotations=input.annotations||[];
  const annotations=questionAnnotations(result._id,rows,suppliedAnnotations.length<=1000?suppliedAnnotations:[]);
- const questions=rows.map(q=>questionDetails(q,annotations.valid.get(q.number)));
+ const importedRows=importedQuestionAnnotations(result);
+ const importedMetadataStatus=result.metadataOrigin!==STRUCTURED_EXAM_ORIGIN?"not-applicable" as const:result.metadataAnnotations===undefined?"not-loaded" as const:importedRows.length===rows.length?"ready" as const:"invalid" as const;
+ const imported=new Map((importedMetadataStatus==="ready"?importedRows:[]).map(q=>[q.number,q]));
+ const questions=rows.map(q=>questionDetails(q,annotations.duplicate.has(q.number)?undefined:{...imported.get(q.number),...annotations.valid.get(q.number),number:q.number,resultId:result._id}));
  const groupedQuestions=new Map<string,QuestionDetail[]>();
  for(const q of questions){const key=topicKey(q.subject,q.topic);if(!groupedQuestions.has(key))groupedQuestions.set(key,[]);groupedQuestions.get(key)!.push(q)}
  const topics=evidence.topics.map(t=>topicDetail(t,groupedQuestions.get(topicKey(t.subject,t.topic))||[]));
@@ -263,7 +276,7 @@ export function analyzeSaieExam(input:AnalyzeSaieExamInput){
  const attemptedTimed=recordedTimes.filter(q=>q.status!=="نزده");
  const timeBudget=input.timeBudget;
  const validBudget=timeBudget?.resultId===result._id&&validNum(timeBudget.seconds,1,86400)&&validId(timeBudget.reference)&&["reviewed-official","coach-set"].includes(timeBudget.source)?timeBudget:null;
- const timeSummary={recordedCount:recordedTimes.length,reportedCount:questions.filter(q=>q.timing?.source==="student-reported").length,totalQuestions:rows.length,
+ const timeSummary={recordedCount:recordedTimes.length,reportedCount:questions.filter(q=>q.timing&&q.timing.source!=="recorded").length,totalQuestions:rows.length,
    recordedSeconds,recordedCoveragePct:percent(recordedTimes.length,rows.length),recordedAttemptCount:attemptedTimed.length,
    meanRecordedAttemptSeconds:attemptedTimed.length?round(attemptedTimed.reduce((n,q)=>n+q.timing!.seconds,0)/attemptedTimed.length):null,
    budget:validBudget?{seconds:validBudget.seconds,reference:validBudget.reference,source:validBudget.source,observedMinusBudgetSeconds:recordedTimes.length===rows.length&&recordedSeconds!==null?round(recordedSeconds-validBudget.seconds):null}:null};
@@ -277,16 +290,19 @@ export function analyzeSaieExam(input:AnalyzeSaieExamInput){
   goal.formId===meta.formId&&goal.formVersion===meta.formVersion&&goal.providerId===meta.providerId&&goal.providerVersion===meta.providerVersion&&goal.scopeId===meta.scopeId?
    {targetPercent:goal.percent,netPercentDelta:round(goal.percent-score.netPercent!),reference:goal.reference}:null;
  return {version:SAIE_EXAM_VERSION,status:"ready" as const,resultId:result._id,score,
-  source:sourceInfo(result,meta),
+  source:{...sourceInfo(result,meta),importedMetadataStatus,reportedMetadataReference:importedMetadataStatus==="ready"?sourceInfo(result,meta).reportedMetadataReference:null},
   sourceMetrics:{rank:int(result.rank,1,9999999)?result.rank:null,scaled:int(result.scaled,0,99999)?result.scaled:null,interpretation:"reported-not-equated" as const},
   subjects:evidence.subjects.map(s=>({subject:s.subject,...summarize(s)})),topics,verifiedTopicGroups,mappedQuestionCount:questions.filter(q=>!!q.mapping).length,questions,difficulty,timeSummary,actions:buildActions(topics,groupedQuestions),
   history:compareHistory(input,rows,meta,score.netPercent!),cohort,goalGap,
   limitations:[
    "descriptive-only","no-mastery-inference","no-cross-provider-scale-comparison","sample-thresholds-are-engineering-rules",
    ...(!meta?["provider-form-not-independently-verified"]:[]),
+   ...(result.metadataOrigin===STRUCTURED_EXAM_ORIGIN?["coach-imported-answer-states-not-independently-key-verified"]:[]),
+   ...(importedMetadataStatus==="not-loaded"?["coach-imported-metadata-not-loaded"]:[]),
+   ...(importedMetadataStatus==="invalid"?["coach-imported-metadata-invalid-or-stale"]:[]),
    ...(!cohort?["no-verified-cohort"]:[]),
    ...(!timeSummary.recordedCount?["no-recorded-timing"]:[]),
-   ...(!questions.some(q=>q.cause)?["no-supported-error-cause"]:[]),
+   ...(!questions.some(q=>q.cause)&&(importedMetadataStatus==="not-applicable"||importedMetadataStatus==="ready")?["no-supported-error-cause"]:[]),
    ...(timeSummary.recordedCount>0&&timeSummary.recordedCount<timeSummary.totalQuestions?["partial-recorded-timing"]:[]),
    ...(suppliedAnnotations.length>1000?["annotation-limit-exceeded"]:[]),
    ...((input.history?.length||0)>100?["history-input-truncated"]:[]),
