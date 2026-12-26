@@ -44,7 +44,7 @@ test("part mode only fills selected empty part and week consumes bounded invento
   assert.equal(week.days.length,7);assert.equal(when(p.startDate,0).caption.split(" ")[0],"شنبه");
 });
 test("finals-only and exam day never invent new tests; written prep wins scarce capacity",()=>{
-  const p=setup(180),r=run(p,[req("زیست",45),req("فارسی",0,120)],"day","medium");
+  const p=setup(180),r=run(p,[req("زیست",45),{...req("فارسی",0,120),activity:"written"}],"day","medium",{mode:"hybrid"});
   assert.equal(sessions(r.plan).filter(t=>t.subject==="فارسی")[0].duration,120);
   assert.ok(r.days[0].tests<=15);
   const finals=run(p,[req("زیست",45,90)],"day","medium",{finalsOnly:true});
@@ -145,4 +145,14 @@ test("bounded multi-day inventory search stays feasible (12 rows; no artificial 
 });test("duplicate source topic inventory is rejected rather than doubled",()=>{
  const p=setup();
  assert.throws(()=>run(p,[req("زیست",45),req("زیست‌شناسی",45)]),/تکراری/);
+});test("capacity-reserving alternatives preserve multiple required study rows",()=>{
+ const p=setup(180);
+ const r=run(p,[req("زیست",45,30),req("فارسی",0,90)],"day","medium");
+ assert.ok(sessions(r.plan).some(t=>t.subject==="فارسی"&&t.duration===90));
+ assert.ok(sessions(r.plan).some(t=>t.subject==="زیست"&&t.tests===0&&t.duration===30));
+ assert.ok(r.days[0].minutes<=180);
+});
+test("global template overflow never appears as an applicable suggestion",()=>{
+ const p=setup(180);p.parts[7].duration=360;p.eveningStart="22:00";
+ const r=run(p,[req("زیست",45)]);assert.equal(r.added,0);assert.ok(r.blocking);
 });
