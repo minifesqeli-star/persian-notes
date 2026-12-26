@@ -1856,7 +1856,7 @@ export function Planner({
             <Revisions {...shared} data={data} backlog={backlog} base={base} />
           )}
           {modal === "دستیار برنامه‌ساز" && (
-            <Assistant {...shared} student={s.student} setup={()=>visit("انتخاب پارت‌بندی")} />
+            <Assistant {...shared} student={s.student} grade={s.grade} setup={()=>visit("انتخاب پارت‌بندی")} />
           )}
           {modal === "قالب‌ها" && (
             <Templates
