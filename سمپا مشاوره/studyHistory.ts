@@ -1,6 +1,7 @@
 import jalali from "jalaali-js";
 import { Plan,serial,sessions,times,today } from "./plan";
 import { subjectKey, StudyRequest } from "./studyPolicy";
+import { scopeLabel } from "./studyKnowledge";
 type HistoryVersion={_id:string;at:Date|string;plan:Plan;inherited?:Record<string,string>};
 type HistoryReport={version:string;key:string;at:Date|string;recorded?:Date|string;subject:string;topic:string;done:boolean;minutes:number;tests:number;correct?:number|null;wrong?:number|null};
 const ms=(s:Date|string)=>s instanceof Date?s.getTime():typeof s==="string"?Date.parse(s):NaN;
@@ -57,7 +58,8 @@ export function planningHistory(requests:StudyRequest[],versions:HistoryVersion[
    const r=qualified[0];
    return {...c,status:r.done?"completed" as const:"unfinished" as const,minutes:r.minutes,tests:r.tests,remainingMinutes:Math.max(0,t.duration-r.minutes),remainingTests:Math.max(0,t.tests-r.tests)};
  });
- return requests.map(r=>{
+ return requests.map(raw=>{
+   const r={...raw,source:raw.scopeSource?scopeLabel(raw.scopeSource):raw.source};
    const found=observations.filter(o=>subjectKey(o.task.subject)===subjectKey(r.subject)&&norm(o.task.topic)===norm(r.topic)&&!!norm(r.source)&&norm(o.task.source)===norm(r.source)&&
      JSON.stringify(o.task.scopeSource??null)===JSON.stringify(r.scopeSource??null)).sort((a,b)=>b.date-a.date);
    const recent=found[0];
