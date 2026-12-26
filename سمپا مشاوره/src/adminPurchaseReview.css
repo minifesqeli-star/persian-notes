@@ -17,3 +17,6 @@
 .adminPurchaseReview .apr-orders button{display:grid;gap:4px;text-align:start;padding:9px;min-height:64px}.adminPurchaseReview .apr-orders button[aria-pressed=true]{border:2px solid #8e2c72;background:color-mix(in srgb,#8e2c72 12%,transparent)}.adminPurchaseReview .apr-orders span{font-size:.78rem}
 .adminPurchaseReview .apr-orderMeta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.84rem}.adminPurchaseReview .apr-muted{font-size:.82rem;color:var(--muted,#756581)}.adminPurchaseReview .apr-error{padding:9px;border-inline-start:3px solid #b96830}
 @media(max-width:600px){.adminPurchaseReview{padding:10px}.adminPurchaseReview .apr-orders{grid-template-columns:repeat(2,minmax(0,1fr))}.adminPurchaseReview .apr-item .apr-head{align-items:flex-start}.adminPurchaseReview .apr-head label{width:100%}}
+
+/* UX-305 — approved UI refinement. */
+.adminPurchaseReview .apr-orders button{border:2px solid transparent;box-sizing:border-box}.adminPurchaseReview .apr-orders button[aria-pressed=true]{border-color:#8e2c72}

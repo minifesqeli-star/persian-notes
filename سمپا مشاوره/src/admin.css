@@ -320,3 +320,21 @@ dialog small {
  .admin .adminCoachRecord .adminCoachCapacity {grid-area:capacity;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;justify-self:stretch;text-align:right;}
  .admin .adminCoachPerformanceRow{grid-template-columns:1fr;gap:8px;}
 }
+
+/* UX-300 — approved UI refinement. */
+@media(max-width:760px){.desk .admin .adminTabs[aria-label] button{font-size:12px;line-height:1.5;white-space:normal;min-height:58px;overflow-wrap:normal;padding:5px 2px}}
+
+/* UX-301 — approved UI refinement. */
+@media(max-width:760px){.admin .adminOverviewMetrics .panel b small{font-size:12px;line-height:1.55;white-space:nowrap}}
+
+/* UX-302 — approved UI refinement. */
+@media(max-width:760px){.admin .adminQuickRoster button{white-space:normal;font-size:12px;line-height:1.5;min-height:56px;align-content:center}}
+
+/* UX-303 — approved UI refinement. */
+@media(max-width:760px){.admin .adminStudentRecord .adminStudentStatus{font-size:12.8px;white-space:normal;line-height:1.5}}
+
+/* UX-304 — approved UI refinement. */
+.admin .adminCoachPerformanceRow dt,.admin .adminCoachPerformanceRow small{font-size:12.8px;line-height:1.7}
+
+/* UX-312 — approved UI refinement. */
+.admin:has(.adminStudents) > details.panel > summary{min-height:44px;align-items:center}

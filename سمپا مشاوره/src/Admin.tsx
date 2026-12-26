@@ -659,7 +659,7 @@ function Console({
                     </button>
                   )}
                 </div>
-                {tab===1&&<><AdminPurchaseReview/><small className="adminDensityNote">فهرست زیر نمای حساب و اشتراک‌های مسیر قبلی است؛ وضعیت سفارش مسیر جدید را در بخش خرید و شروع خدمت بررسی کن.</small></>}
+                {tab===1&&<><AdminPurchaseReview/><small className="adminDensityNote">حساب‌ها و اشتراک‌های مسیر قبلی؛ سفارش‌های مسیر جدید در «خرید و شروع خدمت».</small></>}
                 {tab === 1 && data.registeredAccounts === undefined && (
                   <p role="status">فهرست حساب‌های بدون پرونده فعلاً در دسترس نیست.</p>
                 )}
