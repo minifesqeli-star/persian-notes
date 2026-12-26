@@ -1,0 +1,41 @@
+name: Sampa student read-only audit
+on:
+  push:
+    branches:
+      - dot/ux-audit-student
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Read-only browser survey
+        working-directory: سمپا مشاوره
+        run: node --experimental-transform-types deploy/ux-audit-student.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-ui-audit
+          path: سمپا مشاوره/build/student-ux-audit/
+          if-no-files-found: warn
+          retention-days: 7
