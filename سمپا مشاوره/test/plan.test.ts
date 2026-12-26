@@ -41,6 +41,7 @@ test("legacy import ignores hidden cells in computed totals", () => {
 test("AI proposal is data, never overwrites a planned part or holiday", async () => {
   const { applyProposal } = await import("../api/advisor");
   const p = blank();
+  p.days = {0:{start:"08:00",limit:8,capacity:240,gap:15}};
   const item = { day: 0, part: 0, subject: "زیست", topic: "مرور", tests: 15 };
   const src = JSON.stringify([item]);
   const q = applyProposal(p, src);
