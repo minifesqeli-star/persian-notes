@@ -20,13 +20,13 @@ export const readSaieContext=handle(async(req:Req,res)=>{
  const current=await access(req.user!.id,req.params.sid,"coach");
  if(current.closed===true)throw new ApiError(403,"پرونده بسته است.");
  const scope={student:current.student,coach:current.coach};
- const at=new Date(),calendar=saieTehranDay(at),selection=saieProfileSelection(current);
+ const at=new Date(),calendar=saieTehranDay(at),selection=saieProfileSelection({grade:current.grade,level:current.level,goal:current.goal});
  const profile=Object.fromEntries(["grade","goal","level","dailyMinutes","weekly","subjects","availability","school","average","resources","books","courses","exams","examResult"].filter(k=>current[k]!==undefined).map(k=>[k,current[k]])) as Partial<Student>;
  const service=await level(scope.student);
  const [versionDocs,reportDocs,resultDocs,knowledge]=await Promise.all([
    db("versions").find(scope,{projection:{plan:1,at:1,inherited:1}}).sort({at:-1}).limit(30).toArray(),
    db("reports").find(scope,{projection:{version:1,key:1,done:1,minutes:1,tests:1,correct:1,wrong:1,mastery:1,at:1,subject:1,topic:1,recorded:1}}).sort({at:-1}).limit(1000).toArray(),
-   service>=2?db("results").find(scope,{projection:{title:1,at:1,paper:1,source:1,examDate:1,scoringRule:1,rows:1,correct:1,wrong:1,blank:1,percent:1,rank:1,scaled:1}}).sort({at:-1}).limit(12).toArray():Promise.resolve([]),
+   service>=2?db("results").find(scope,{projection:{title:1,at:1,paper:1,source:1,examDate:1,scoringRule:1,rows:1,correct:1,wrong:1,blank:1,percent:1,rank:1,scaled:1,metadataOrigin:1,stateBasis:1,officialVerification:1,metadataSourceRef:1,metadataAnnotations:1}}).sort({at:-1}).limit(12).toArray():Promise.resolve([]),
    selection.grade!==null&&selection.field!==null?loadSaieKnowledge({grade:selection.grade,field:selection.field,...calendar}).catch(()=>null):Promise.resolve(null),
  ]);
  const versions:Version[]=versionDocs.flatMap(v=>{const p=schema.safeParse(v.plan),date=safeDate(v.at);return p.success&&date?[{_id:String(v._id),plan:p.data,at:date,inherited:v.inherited}]:[];});

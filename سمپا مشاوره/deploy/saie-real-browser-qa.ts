@@ -10,11 +10,13 @@ import request from "supertest";
 import {randomUUID} from "node:crypto";
 import {newWeek,saturday,today,when,cell} from "../plan";
 import {score} from "../academic";
+import {STRATEGIC_POLICY} from "../saie/strategicPlanning";
+import {saieTehranDay} from "../saieIntegrationProfile";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const out=resolve("build/saie-real-browser-qa");await mkdir(out,{recursive:true});
 process.env.CONSULT_EXTERNAL_AI_ENABLED="false";process.env.CONSULT_SAIE_EXTERNAL_ENABLED="false";delete process.env.OPENAI_API_KEY;
 const replica=await MongoMemoryReplSet.create({replSet:{count:1}});await mongoose.connect(replica.getUri());
-const {app,init}=await import("../api/app"),{db}=await import("../api/db");
+const {app,init}=await import("../api/app"),{db}=await import("../api/db"),{User}=await import("../../server/src/models/User.js");
 await init();const api=request(app);
 async function actor(name:string){const {body}=await api.post("/api/auth/register").send({name,email:"saie-fixture-"+randomUUID()+"@example.org",password:randomUUID()}).expect(201);return {id:String(body.user.id),token:String(body.token),auth:"Bearer "+body.token};}
 const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listening?r():server.once("listening",()=>r()));const addr=server.address();assert.ok(addr&&typeof addr!=="string");const origin="http://127.0.0.1:"+addr.port;
@@ -78,6 +80,19 @@ try{
    assert.match(await review.innerText(),/برای دانش‌آموز ارسال نشده/);await shot("06-exam-review");
    assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);results.push({name,width,height,dark,draftSaved:true,explicitPublish:name==="desktop",examReview:true,external:false});console.log("SAIE REAL BROWSER PASS "+name);
   }finally{await context.close();}
+ }
+ const importer=await actor("مدیر ورود آزمایشی"),reviewer=await actor("مدیر بازبین آزمایشی");await User.updateMany({_id:{$in:[importer.id,reviewer.id]}},{$set:{role:"admin"}});
+ const calendar=saieTehranDay(new Date()),version="fixture-browser-policy",policy={schemaVersion:1,version,academicYear:calendar.academicYear,retrievedAt:calendar.asOf,sources:[{id:"fixture-policy-source",url:"https://example.invalid/fixture",publisher:"Synthetic test only",kind:"official",checkedAt:calendar.asOf,status:"verified"}],policy:{...STRATEGIC_POLICY,version,weights:{...STRATEGIC_POLICY.weights,competition:0}},enabledRules:Object.keys(STRATEGIC_POLICY.weights).filter(k=>k!=="competition"),disabledRules:["competition"]};
+ for(const [role,actorInfo,width,height] of [["importer",importer,1366,900],["reviewer",reviewer,390,844]] as const){
+   const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[];
+   try{await ctx.addInitScript((x:{origin:string;token:string})=>{if(location.origin===x.origin){sessionStorage.setItem("sampa.consult.token",x.token);localStorage.setItem("consult.theme","light");}},{origin,token:actorInfo.token});await ctx.route("**/*",async(r:any)=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    const page=await ctx.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));await page.goto(origin+"/#/panel",{waitUntil:"load"});const admin=page.locator(".adminDesk .admin");await admin.waitFor();await admin.locator(".adminTabs button").nth(4).click();
+    const panel=admin.locator(".saieAdmin");await panel.locator(":scope > summary").click();await panel.getByLabel("نوع داده SAIE").selectOption("rules");await panel.locator(".saieAdminActive").waitFor();
+    const shot=async(step:string)=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:resolve(out,"admin-"+role+"-"+step+".png"),animations:"disabled",fullPage:true});};
+    if(role==="importer"){await panel.locator(".saieAdminImport > summary").click();await panel.locator("input[type=file]").setInputFiles({name:"fixture-synthetic-policy.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(policy))});await shot("01-preview");await panel.getByRole("button",{name:"ثبت به‌عنوان پیش‌نویس"}).click();await panel.locator(".saieAdminVersions button").filter({hasText:version}).waitFor();assert.match(await panel.locator(".saieAdminActive").innerText(),/نسخهٔ تأیید و فعال‌شده در دسترس نیست/);await shot("02-draft");}
+    else {await panel.locator(".saieAdminVersions button").filter({hasText:version}).click();const review=panel.locator(".saieAdminReview");await review.getByLabel("مرجع بررسی منشأ").fill("synthetic-source-reviewed");await review.getByLabel("مرجع بررسی آموزشی").fill("synthetic-education-reviewed");await review.getByRole("checkbox").nth(0).check();await review.getByRole("checkbox").nth(1).check();await shot("01-review");await review.getByRole("button",{name:"ثبت بازبینی مستقل"}).click();await panel.locator(".saieAdminVersions button").filter({hasText:"بازبینی‌شده"}).click();await review.getByLabel("دلیل تصمیم").fill("synthetic-activation-after-independent-review");await review.getByRole("checkbox").check();await review.getByRole("button",{name:"فعال‌سازی",exact:true}).click();await panel.locator(".saieAdminActive").getByText(version,{exact:true}).waitFor();await shot("02-active");}
+    assert.deepEqual(errors,[]);results.push({name:"admin-"+role,width,height,syntheticKnowledgeOnly:true});console.log("SAIE REAL BROWSER PASS admin-"+role);
+   }finally{await ctx.close();}
  }
  await writeFile(resolve(out,"results.json"),JSON.stringify(results,null,2));
 }finally{await browser.close();await new Promise<void>(r=>server.close(()=>r()));await mongoose.disconnect();await replica.stop();}

@@ -124,7 +124,7 @@ export function Assistant({
   function adoptSaie(draft:StrategyDraft,input:StrategicPlanningInput){
     setPreviousSaie(lastSaie.current?.context===context?lastSaie.current.plan:undefined);lastSaie.current={context,plan:draft.plan};
     reset();setSource("saie");setSaieInput(input);setDraftContext(context);set(draft.items);pick(draft.items.map((_,i)=>i));setUnplaced(draft.unplaced);setRemaining(draft.remaining);
-    setSaieWarnings([draft.adaptation.reason,...draft.warnings].filter(Boolean));
+    setSaieWarnings(["نسخهٔ موتور: "+draft.version,draft.adaptation.reason,...draft.warnings].filter(Boolean));
     setPersonalEvidence(draft.indices.map((index,i)=>{const t=input.topics[index],q=draft.priorities.find(x=>x.index===index),item=draft.items[i];const priorEvidence=evidence.candidates.find(x=>x.id===t.id);return {...priorEvidence,id:t.id,subject:t.subject,topic:t.topic,kind:priorEvidence?.kind||("coach" as const),task:{subject:t.subject,topic:t.taskTopic||t.topic,minutes:item.op==="add"?item.duration:0,tests:item.op==="add"?item.tests:0},reason:[...(q?.reasons.map(x=>x.detail)||[]),...(q?.notes||[])].join(" · "),source:t.source.ref,date:priorEvidence?.date||"",priority:q?.score||0};}));
   }
   function placeDraft(tasks:ManualStudyTask[],nextSource:"local"|"personal"|"ranked",candidates:PersonalEvidence[]=[]){

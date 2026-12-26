@@ -8,7 +8,7 @@ import type {PersonalContext} from "../personalPlanSuggestion";
 import {saieProfileSelection,type SaieGrade,type SaieField,type SaieGoal,type SaieLevel} from "../saieIntegrationProfile";
 import {buildStrategicPlan,strategicTopicsFromPersonalContext,type StrategicPlanningInput,type StrategicTopic} from "../saie/strategicPlanning";
 import {enrichSaieTopics} from "../saieKnowledgeContext";
-import type {SaieContextView} from "../saieIntegrationView";
+import {isSaieContextView,type SaieContextView} from "../saieIntegrationView";
 import "./saieStrategy.css";
 export type StrategyDraft=ReturnType<typeof buildStrategicPlan>;
 const gradeLabels:Record<SaieGrade,string>={10:"دهم",11:"یازدهم",12:"دوازدهم",graduate:"فارغ‌التحصیل"};
@@ -22,10 +22,10 @@ export function SaieStrategy({p,scope,fromDay,capacity,weekly,profile,student,ev
   if(!open)return;
   const controller=new AbortController();let active=true;setRemote(undefined);
   api("advisor/"+student+"/saie-context",undefined,controller.signal).then(v=>{
-    if(active)setRemote(v?.version==="saie-context-v1"&&v?.mode==="local"?v:null);
+    if(active)setRemote(isSaieContextView(v)?v:null);
   }).catch(()=>{if(active)setRemote(null);});
   return()=>{active=false;controller.abort();};
- },[open,student,attempt]);
+ },[open,student,attempt,normalized.grade,normalized.field]);
  const dailyOverride=customLimit.trim()===""?capacity:Number(customLimit);
  const capValid=Number.isInteger(dailyOverride)&&dailyOverride>=0&&dailyOverride<=1440&&(capacity>0?dailyOverride>0&&dailyOverride<=capacity:customLimit.trim()==="");
  const selectedMatches=grade===normalized.grade&&field===normalized.field;
@@ -47,7 +47,7 @@ export function SaieStrategy({p,scope,fromDay,capacity,weekly,profile,student,ev
     adaptation};
    const result=buildStrategicPlan(input);
    if(!result.items.length&&!result.unplaced.length){setError("فعالیت دارای شواهد و حجم معتبر برای این محدوده پیدا نشد؛ موارد تکمیلی یا ورود دستی را بررسی کن.");return;}
-   onGenerate(result,input);
+   onGenerate({...result,warnings:[...new Set([...result.warnings,...scientific.gaps,...(remote===undefined?["دادهٔ تکمیلی در زمان تولید هنوز دریافت نشده بود؛ پیشنهاد از شواهد محلی ساخته شد."]:[])])]},input);
   }catch(e){setError(e instanceof Error?e.message:"پیشنهاد راهبردی آماده نشد.");}
  }
  return <details className="saieStrategy" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>

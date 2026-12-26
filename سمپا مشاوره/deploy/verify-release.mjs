@@ -165,7 +165,7 @@ try {
   assert.equal(user.user.role, "user");
   await api("admin/overview", 403, undefined, user.token);
   const profile = {
-    grade: "دوازدهم",
+    grade: "دوازدهم تجربی",
     goal: "پزشکی",
     availability: "",
     resources: "",
@@ -265,6 +265,20 @@ try {
     { student: user.user.id, coach: coach.user.id },
     managerToken,
   );
+  // Actual standalone SAIE: data is bundled as review-only metadata and
+  // cannot be fetched via public static paths or treated as active evidence.
+  assert.equal((await fetch(base+"/data/saie/evidence-v1.json")).status,404);
+  await api("admin/saie/ledger?kind=evidence&academicYear=general",403,undefined,token);
+  let bundledEvidence;
+  for(const [kind,year] of [["curriculum","1405-1406"],["calendar","1405-1406"],["coverage","1405-1406"],["phases","general"],["evidence","general"]]){
+    const preview=await api("admin/saie/bundled?kind="+kind+"&academicYear="+year,200,undefined,managerToken);
+    assert.equal(preview.state,"bundled-draft");assert.match(preview.digest,/^[a-f0-9]{64}$/);if(kind==="evidence")bundledEvidence=preview;
+  }
+  const priorLedger=await api("admin/saie/ledger?kind=evidence&academicYear=general",200,undefined,managerToken);assert.equal(priorLedger.activeId,null);
+  await api("admin/saie/import-bundled",200,{kind:"evidence",academicYear:"general",expectedRevision:priorLedger.revision,digest:bundledEvidence.digest},managerToken);
+  const draftLedger=await api("admin/saie/ledger?kind=evidence&academicYear=general",200,undefined,managerToken);assert.equal(draftLedger.activeId,null);assert.equal(draftLedger.versions[0].status,"draft");
+  const saiePath="advisor/"+user.user.id+"/saie-context";await api(saiePath,403,undefined,token);
+  const saie=await api(saiePath,200,undefined,coach.token);assert.equal(saie.mode,"local");assert.equal(saie.latestExam,null);assert.equal(saie.knowledge.versions.evidence,null);assert.ok(saie.knowledge.bundledDrafts.some(x=>x.kind==="evidence"));
   const study = "study/" + user.user.id;
   const plan = blank();
   plan.cells["0_0"] = {

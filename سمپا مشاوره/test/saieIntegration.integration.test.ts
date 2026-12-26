@@ -8,15 +8,17 @@ import {randomUUID} from "node:crypto";
 import {score,type Result} from "../academic";
 import {buildExamReviewWorkspace} from "../examAnalysisWorkspace";
 import {blank,when,today} from "../plan";
+import {STRATEGIC_POLICY} from "../saie/strategicPlanning";
+import {saieTehranDay} from "../saieIntegrationProfile";
 test("SAIE context is case-scoped, read-only, local without API, advanced exam obeys entitlement",async t=>{
- process.env.ADMIN_EMAILS="saie-manager@example.org";process.env.CONSULT_EXTERNAL_AI_ENABLED="false";process.env.CONSULT_SAIE_EXTERNAL_ENABLED="false";delete process.env.OPENAI_API_KEY;
+ process.env.ADMIN_EMAILS="saie-manager@example.org,saie-reviewer@example.org";process.env.CONSULT_EXTERNAL_AI_ENABLED="false";process.env.CONSULT_SAIE_EXTERNAL_ENABLED="false";delete process.env.OPENAI_API_KEY;
  const {aiGateway}=await import("../../server/src/services/ai/gateway.js");
  let external=0;t.mock.method(aiGateway,"chat",async()=>{external++;throw Error("Forbidden network in fixture");});
  const {app,init}=await import("../api/app"),{db}=await import("../api/db");
  const mongo=await MongoMemoryServer.create();await mongoose.connect(mongo.getUri());t.after(async()=>{await mongoose.disconnect();await mongo.stop();});await init();
  const api=request(app);
  async function register(name:string){const {body}=await api.post("/api/auth/register").send({name,email:name+"@example.org",password:randomUUID()}).expect(201);const auth="Bearer "+body.token;return {id:String(body.user.id),get:(p:string)=>api.get("/api/"+p).set("Authorization",auth),post:(p:string,b:object)=>api.post("/api/"+p).set("Authorization",auth).send(b)};}
- const manager=await register("saie-manager"),coach=await register("saie-coach"),other=await register("saie-other"),student=await register("saie-student");
+ const manager=await register("saie-manager"),reviewer=await register("saie-reviewer"),coach=await register("saie-coach"),other=await register("saie-other"),student=await register("saie-student");
  await manager.post("admin/coach",{email:"saie-coach@example.org",active:true,bio:"نمونه",capacity:5}).expect(200);
  await manager.post("admin/coach",{email:"saie-other@example.org",active:true,bio:"نمونه",capacity:5}).expect(200);
  await student.post("profile",{grade:"دوازدهم تجربی",goal:"کنکور",availability:"عصر",resources:"PRIVATE-SAE-RESOURCE",level:"متوسط",consent:true,preferred:coach.id,dailyMinutes:120}).expect(200);
@@ -49,4 +51,20 @@ test("SAIE context is case-scoped, read-only, local without API, advanced exam o
  await db("results").updateOne({_id:inserted.insertedId},{$set:{rows:[]}});const malformed=(await coach.get(path).expect(200)).body;assert.equal(malformed.latestExam.status,"unavailable");
  await db("orders").deleteOne({_id:order.insertedId});assert.equal((await coach.get(path).expect(200)).body.latestExam,null);
  assert.equal(await db("versions").countDocuments({_id:version.insertedId}),1);
+ // Real Mongo knowledge lifecycle, synthetic policy metadata only (not bundled research).
+ const cal=saieTehranDay(new Date()),target={kind:"rules",academicYear:cal.academicYear},ledgerPath="admin/saie/ledger?kind=rules&academicYear="+cal.academicYear;
+ const source={id:"fixture-policy-source",url:"https://example.invalid/fixture",publisher:"Synthetic test only",kind:"official",checkedAt:cal.asOf,status:"verified"};
+ const policy=(v:string)=>({schemaVersion:1,version:v,academicYear:cal.academicYear,retrievedAt:cal.asOf,sources:[source],policy:{...STRATEGIC_POLICY,version:v,weights:{...STRATEGIC_POLICY.weights,competition:0}},enabledRules:Object.keys(STRATEGIC_POLICY.weights).filter(k=>k!=="competition"),disabledRules:["competition"]});
+ await student.get(ledgerPath).expect(403);const initLedger=(await manager.get(ledgerPath).expect(200)).body;assert.equal(initLedger.activeId,null);
+ async function importApproveActivate(v:string,revision:number){const activeBefore=(await manager.get(ledgerPath).expect(200)).body.activeId;const imported=(await manager.post("admin/saie/import",{...target,expectedRevision:revision,data:policy(v)}).expect(200)).body;assert.equal(imported.version.status,"draft");
+  const approval={...target,expectedRevision:imported.revision,versionId:imported.version.id,digest:imported.version.digest,confirmed:true,rightsConfirmed:true,sourceReviewRef:"synthetic independent source review",educationalReviewRef:"synthetic independent educational review"};
+  await manager.post("admin/saie/approve",approval).expect(409);const approved=(await reviewer.post("admin/saie/approve",approval).expect(200)).body;
+  assert.equal((await manager.get(ledgerPath).expect(200)).body.activeId,activeBefore);
+  const activated=(await reviewer.post("admin/saie/activate",{...target,expectedRevision:approved.revision,versionId:imported.version.id,confirmed:true,reason:"synthetic approved version activation"}).expect(200)).body;return {id:imported.version.id,revision:activated.revision};}
+ const v1=await importApproveActivate("fixture-local-policy-one",initLedger.revision);assert.equal((await coach.get(path).expect(200)).body.knowledge.planningPolicy.version,"fixture-local-policy-one");
+ const v2=await importApproveActivate("fixture-local-policy-two",v1.revision);assert.equal((await coach.get(path).expect(200)).body.knowledge.planningPolicy.version,"fixture-local-policy-two");
+ const rolled=(await reviewer.post("admin/saie/rollback",{...target,expectedRevision:v2.revision,versionId:v1.id,confirmed:true,reason:"synthetic previous active version"}).expect(200)).body;
+ await reviewer.post("admin/saie/quarantine",{...target,expectedRevision:rolled.revision,versionId:v2.id,confirmed:true,reason:"synthetic quarantine review"}).expect(200);
+ const finalLedger=(await manager.get(ledgerPath).expect(200)).body;assert.equal(finalLedger.activeId,v1.id);assert.equal(finalLedger.versions.find((x:any)=>x.id===v2.id).status,"quarantined");assert.equal((await coach.get(path).expect(200)).body.knowledge.planningPolicy.version,"fixture-local-policy-one");
+ assert.equal(external,0);
 });
