@@ -66,6 +66,10 @@ test("real account endpoint and authorized desk projection respect full release 
   assert.equal((await other.get("desk").expect(200)).body.cases.length,0);
   await coach.post("account-avatar",{preference:"boy"}).expect(200);
   assert.equal((await student.get("desk").expect(200)).body.cases[0].coachAvatarPath,clayAvatarPath(coach.id,"boy"));
+  const photoPath="/coaches/avatar-fixture.webp";
+  await db("coaches").updateOne({uid:coach.id},{$set:{publicProfile:{fields:["تجربی"],photoPath,approvedAt:new Date().toISOString()}}});
+  assert.equal((await student.get("desk").expect(200)).body.cases[0].coachAvatarPath,photoPath,"Approved custom coach portrait must win");
+  assert.equal((await coach.get("desk").expect(200)).body.coach.publicProfile.photoPath,photoPath);
   await student.post("account-avatar",{preference:"none"}).expect(200);
   assert.equal((await student.get("desk").expect(200)).body.avatar.path,undefined);
   assert.equal((await coach.get("desk").expect(200)).body.cases[0].avatarPath,undefined);
