@@ -1039,3 +1039,7 @@
 .desk.mentorDesk .coachCaseDetails {box-shadow:none;padding:14px 18px;border-radius:16px;}
 .desk.mentorDesk .coachCaseDetails > summary {min-height:44px;}
 .desk.mentorDesk .coachCaseDetails > p {line-height:1.9;}
+
+/* UX-202/203: case labels retain the existing hierarchy while scaling with text size. */
+.desk.mentorDesk .studyHome .subjectFacts dt {font-size:.8125rem;line-height:1.65;}
+.desk.mentorDesk .studyHome .archiveDayCount small {font-size:.78125rem;line-height:1.5;}

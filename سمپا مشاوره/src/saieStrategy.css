@@ -49,3 +49,7 @@
 .planDrawer .saieProfileSubjects b {font-size:.82rem;color:var(--text);}
 .planDrawer .saieProfileSubjects small {font-size:.75rem;color:var(--muted);}
 .planDrawer .saieEnhance{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--accent);}.planDrawer .saieEnhance svg{width:18px;height:18px;flex:none;}.planDrawer .saiePhaseSelect{display:grid;gap:5px;min-width:0;font-size:.78rem;}.planDrawer .saieRefresh{min-height:44px;color:var(--accent);background:transparent;border:0;box-shadow:none;}.planDrawer .saieCapacityRow label>span{display:flex;align-items:center;gap:6px;}.planDrawer .saieCapacityRow label>span svg{width:17px;height:17px;color:var(--accent);flex:none;}.planDrawer .saieStrategyBody{gap:9px;}.planDrawer .saieCheck{min-height:40px;}.planDrawer .saiePrereqs{border-block-start:1px solid var(--line);font-size:.78rem;color:var(--muted);padding-top:6px;min-width:0;}.planDrawer .saiePrereqs summary{min-height:40px;cursor:pointer;}.planDrawer .saiePrereqs .saieCheck{font-size:.79rem;overflow-wrap:anywhere;}
+/* UX-208/209/210: scope spacing, explanation and touch-target size to SAIE. */
+.planDrawer .drawerContent .saieStrategy>summary {padding-block:9px;padding-inline-start:12px;padding-inline-end:28px;}
+.planDrawer .saieGoalHint {margin:0;color:var(--muted);font-size:.8125rem;line-height:1.55;}
+.planDrawer .saieStrategyBody>.saieCheck {min-height:44px;}

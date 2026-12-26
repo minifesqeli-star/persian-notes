@@ -387,7 +387,7 @@
 }
 
 .chooseStudent .studentPickLabel { display: grid; min-width: 0; text-align: start; gap: 1px; }
-.chooseStudent .studentPickLabel small { display: block; font-size: .68rem; line-height: 1.45; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chooseStudent .studentPickLabel small { display: block; font-size: .75rem; line-height: 1.5; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* Keep the original one-row editor toolbar; align touch targets without adding a row. */
 .desk .planStudio .editorCommands .publishPlan {min-height:44px;background-image:none;}
