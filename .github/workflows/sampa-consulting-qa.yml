@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/saie-final-full-qa]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -22,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -42,9 +45,12 @@ jobs:
         env:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
-        run: npm run qa
+        run: |
+          npm run qa
+          node data/saie/validate.mjs
+          node --import tsx deploy/saie-strategy-scenarios.ts
+          node --import tsx deploy/saie-exam-profile-benchmark.ts
       - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -52,30 +58,33 @@ jobs:
         run: |
           npm run release
           npm run test:release
+          npm run test:bundle -- --require-clean
 
-  visual:
-    if: ${{ inputs.visual_comparison }}
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: sampa-verified-release
+          path: |
+            سمپا مشاوره/build/sampa-consulting.tar.gz
+            سمپا مشاوره/build/sampa-consulting.tar.gz.sha256
+          retention-days: 7
+
+  student-core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Candidate shared dependencies
+      - name: Shared dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: npm ci --no-audit --no-fund
-      - name: Candidate web build
+      - name: Build actual consulting app
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -83,32 +92,690 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
+      - name: Run synthetic browser verification
         working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+        run: |
+          node --import tsx deploy/student-home-ux-qa.ts dist
+          STUDENT_PLAN_ASSERT=1 node --import tsx deploy/student-plan-ux-qa.ts dist
+          node --import tsx deploy/student-profile-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
+          name: student-core-evidence
+          path: سمپا مشاوره/build/**/evidence.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  coach-case:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify entire coach case with integrated finance
+        working-directory: سمپا مشاوره
+        run: COACH_CASE_ASSERT=1 COACH_CHAT_ASSERT=1 COACH_PLANNER_ASSERT=1 COACH_EXAM_ASSERT=1 node --import tsx deploy/coach-case-ux-qa.ts dist
+      - name: Personalized planning fixture
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/personal-plan-qa.ts dist
+      - name: Active local and mocked planner Copilot
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-copilot-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-copilot-integrated
+          path: سمپا مشاوره/build/planner-copilot-qa/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Scoped graphical planner assistant with day details
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-scope-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-scopes-final
+          path: سمپا مشاوره/build/planner-scope-qa/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Checked exam handoff fixture
+        if: always()
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/exam-handoff-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exam-handoff-qa
+          path: سمپا مشاوره/build/exam-handoff-qa/
           if-no-files-found: warn
           retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-plan-qa
+          path: سمپا مشاوره/build/personal-plan-qa/
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-case-final
+          path: سمپا مشاوره/build/coach-case-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+
+  study-trend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify actual study-trend fixture
+        working-directory: سمپا مشاوره
+        run: STUDY_TREND_ASSERT=1 node --import tsx deploy/study-trend-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: study-trend-evidence
+          path: سمپا مشاوره/build/study-trend-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  planner-density:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify actual settled planner and tool drawer
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-density-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-density-integrated
+          path: سمپا مشاوره/build/planner-density-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  panel-density:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify admin, exam and finance
+        working-directory: سمپا مشاوره
+        run: |
+          PANEL_DENSITY_ASSERT=1 node --import tsx deploy/admin-ux-qa.ts dist
+          PANEL_DENSITY_ASSERT=1 COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 node --import tsx deploy/coach-exam-analysis-ux-qa.ts dist
+          PANEL_DENSITY_ASSERT=1 COACH_FIN_QA_ASSERT=1 node --import tsx deploy/coach-finance-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secondary-panel-density
+          path: |
+            سمپا مشاوره/build/admin-ux-qa/
+            سمپا مشاوره/build/coach-case-qa/
+            سمپا مشاوره/build/coach-finance-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  calendar-day-interiors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify Tehran week and day details, inline tools
+        working-directory: سمپا مشاوره
+        run: |
+          node --import tsx deploy/calendar-week-ux-qa.ts dist
+          node --import tsx deploy/planner-inline-interiors-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calendar-and-inline-interiors
+          path: |
+            سمپا مشاوره/build/calendar-week-qa/
+            سمپا مشاوره/build/planner-interiors-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  evidence-interiors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify quality, history, exports, evidence and resource bank
+        working-directory: سمپا مشاوره
+        run: PLANNER_INTERIORS_ASSERT=1 COACH_CASE_QA_OUT=build/evidence-interiors-qa node --import tsx deploy/planner-interiors-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-tools-final
+          path: سمپا مشاوره/build/evidence-interiors-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  other-tool-interiors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify templates, distribution, reviews, batch, day writer, coach tools
+        working-directory: سمپا مشاوره
+        run: TOOL_INTERIOR_ASSERT=1 node --import tsx deploy/planner-tool-interiors-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-other-tools-final
+          path: سمپا مشاوره/build/tool-interior-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  core-maturity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify protected part editing, stable drawer and pending publish
+        working-directory: سمپا مشاوره
+        run: PLANNER_MATURITY_QA_OUT=build/planner-core-maturity-qa node --import tsx deploy/planner-core-maturity-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-core-maturity-final
+          path: سمپا مشاوره/build/planner-core-maturity-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  assistant-maturity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify local ready preview, refine and explicit apply
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-maturity-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-assistant-maturity-final
+          path: سمپا مشاوره/build/planner-maturity-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  core-alignment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify actual RTL visual placement and responsive geometry
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/planner-core-alignment-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-core-alignment-final
+          path: سمپا مشاوره/build/planner-core-alignment-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  public-copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify actual public landing rendering and truthful copy
+        working-directory: سمپا مشاوره
+        run: node deploy/home-page-ux-qa.mjs dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-copy-final
+          path: |
+            سمپا مشاوره/build/home-page-ux-qa/
+            سمپا مشاوره/dist/*.html
+          if-no-files-found: warn
+          retention-days: 7
+  public-coach-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify public profile real local HTTP and privacy/consent lifecycle
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/public-coach-profile-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-coach-profile-final
+          path: سمپا مشاوره/build/public-coach-profile-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  purchase-first-student:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify V2 student path, paid waiting, exact quote, legacy fallback
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/purchase-first-ui-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: purchase-first-student-final
+          path: سمپا مشاوره/build/purchase-first-ui-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  purchase-first-admin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify independent admin buyer review and lifecycle
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/admin-purchase-review-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: purchase-first-admin-final
+          path: سمپا مشاوره/build/admin-purchase-review-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  saie-real-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify SAIE actual local Mongo and browser role journeys
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/saie-real-browser-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-actual-browser-final
+          path: سمپا مشاوره/build/saie-real-browser-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  saie-metadata-ux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify metadata entry review and role privacy
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: COACH_CASE_QA_OUT=build/saie-metadata-qa node --import tsx deploy/saie-exam-metadata-ux-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-metadata-final
+          path: سمپا مشاوره/build/saie-metadata-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+  purchase-first-real-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build actual consulting app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify real local full purchase journey without external payment
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/purchase-first-real-browser-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: purchase-first-real-final
+          path: سمپا مشاوره/build/purchase-first-real-browser-qa/
+          if-no-files-found: warn
+          retention-days: 7
