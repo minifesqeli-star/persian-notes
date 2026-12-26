@@ -61,3 +61,13 @@ test("overlapping orders retain highest active tier without losing latest expiry
   assert.equal(info.current?.tier, "all");
   assert.equal(info.lastExpiry, Date.parse(activeTime));
 });
+
+test("Astra terminal payment failure stays historical rather than inflating pending",()=>{
+  const failed:LifecycleOrder={...paid,paid:false,paymentState:"failed"};
+  assert.equal(stage(undefined,[failed]),"registered");
+  assert.equal(stage(profile,[failed]),"profile-awaiting-counselor");
+  assert.equal(summarizeSubscription([failed],now).pending,false);
+  assert.equal(stage(profile,[{...failed,paymentState:"verifying"}]),"payment-pending");
+  assert.equal(stage(profile,[failed,{...paid,paid:false}]),"payment-pending");
+  assert.equal(stage(profile,[failed,{...paid,until:inactiveTime}]),"expired");
+});

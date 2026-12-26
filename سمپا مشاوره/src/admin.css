@@ -325,7 +325,7 @@ dialog small {
 @media(max-width:760px){.desk .admin .adminTabs[aria-label] button{font-size:12px;line-height:1.5;white-space:normal;min-height:58px;overflow-wrap:normal;padding:5px 2px}}
 
 /* UX-301 — approved UI refinement. */
-@media(max-width:760px){.admin .adminOverviewMetrics .panel b small{font-size:12px;line-height:1.55;white-space:nowrap}}
+@media(max-width:760px){.desk .admin .adminOverviewMetrics :is(.panel,.statLink) b small{font-size:12px;line-height:1.55;white-space:nowrap}}
 
 /* UX-302 — approved UI refinement. */
 @media(max-width:760px){.admin .adminQuickRoster button{white-space:normal;font-size:12px;line-height:1.5;min-height:56px;align-content:center}}

@@ -33,7 +33,7 @@
 @media(max-width:600px){.saieAdminFilters {grid-template-columns:1fr 1fr}.saieAdminFilters button {grid-column:1/-1}.saieAdmin>summary{flex-wrap:wrap}.saieAdmin>summary small{margin-inline-start:0;}}
 
 /* UX-306 — approved UI refinement. */
-.saieAdmin .saieAdminImport>summary,.saieAdmin .saieAdminReview details>summary{min-height:48px;align-items:center}
+.desk .saieAdmin .saieAdminImport>summary,.desk .saieAdmin .saieAdminReview details>summary,.saieAdmin .saieAdminImport>summary,.saieAdmin .saieAdminReview details>summary{min-height:48px;align-items:center}
 
 /* UX-307 — approved UI refinement. */
 .saieAdminBody pre{font-size:12.8px;line-height:1.65}

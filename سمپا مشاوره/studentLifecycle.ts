@@ -3,6 +3,7 @@ export type LifecycleOrder = {
   student: string;
   tier: LifecycleTier;
   paid: boolean;
+  paymentState?: string;
   amount: number;
   until?: string | Date;
 };
@@ -35,6 +36,10 @@ export const lifecycleLabels = {
   archived: "بایگانی",
 } as const;
 export type LifecycleStatus = keyof typeof lifecycleLabels;
+export const followUpLifecycleStatuses = new Set<LifecycleStatus>([
+  "review", "paid-profile-pending", "subscribed-awaiting-counselor",
+  "profile-awaiting-counselor", "profile-incomplete",
+]);
 
 export function hasCompleteProfile(data: { grade?: unknown; goal?: unknown; consent?: unknown }) {
   return typeof data.grade === "string" && data.grade.trim().length > 0 &&
@@ -55,7 +60,9 @@ export function summarizeSubscription<T extends LifecycleOrder>(orders: T[], now
   const active: T[] = [];
   for (const order of orders) {
     if (order.paid === false) {
-      pending = true;
+      // Astra records explicit terminal failures without deleting history.
+      // An unknown or not-yet-terminal unpaid record remains pending.
+      if(order.paymentState!=="failed") pending = true;
       continue;
     }
     if (order.paid !== true || !Object.hasOwn(rank, order.tier) ||
