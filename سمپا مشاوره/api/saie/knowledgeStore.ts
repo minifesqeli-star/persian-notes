@@ -2,7 +2,7 @@
  * Each kind/year ledger is atomically compare-and-set; active pointers refer only to immutable reviewed data. */
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
-import {parseKnowledgeInput,kindSchema,academicYearSchema,fieldSchema,gradeSchema,KNOWLEDGE_KINDS,type KnowledgeKind,type KnowledgePayload,type SaieField,type SaieGrade,type CurriculumPayload,type CalendarPayload,type PhasesPayload,type EvidencePayload,type RulesPayload} from "./knowledgeSchema";
+import {parseKnowledgeInput,kindSchema,academicYearSchema,fieldSchema,gradeSchema,KNOWLEDGE_KINDS,type KnowledgeKind,type KnowledgePayload,type SaieField,type SaieGrade,type CurriculumPayload,type CalendarPayload,type PhasesPayload,type EvidencePayload,type RulesPayload,type CoveragePayload} from "./knowledgeSchema";
 export type KnowledgeActor={id:string;role:"admin"|"other"};
 export type KnowledgeReview={reviewedBy:string;reviewedAt:string;rightsConfirmed:true;sourceReviewRef:string;educationalReviewRef:string};
 export type KnowledgeVersion={
@@ -15,7 +15,7 @@ export interface KnowledgeReader {get(kind:KnowledgeKind,academicYear:string):Pr
 export interface KnowledgeRepository extends KnowledgeReader {compareAndSet(expectedRevision:number,next:KnowledgeLedger):Promise<boolean>}
 export type KnowledgeFaultCode="FORBIDDEN"|"INVALID_DOCUMENT"|"STALE_REVISION"|"VERSION_CONFLICT"|"NOT_FOUND"|"REVIEW_REQUIRED"|"REVIEW_CONFLICT"|"LIMIT"|"UNAVAILABLE";
 export class KnowledgeFault extends Error {constructor(readonly code:KnowledgeFaultCode,message:string){super(message);this.name="KnowledgeFault";}}
-const MAX_VERSIONS=12,MAX_EVENTS=160;
+const MAX_VERSIONS=12,MAX_EVENTS=180,NORMAL_EVENT_LIMIT=160;
 const canonical=(value:unknown):string=>{
  if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
  if(value&&typeof value==="object")return "{"+Object.keys(value).sort().filter(k=>(value as Record<string,unknown>)[k]!==undefined).map(k=>JSON.stringify(k)+":"+canonical((value as Record<string,unknown>)[k])).join(",")+"}";
@@ -74,7 +74,7 @@ function metadata(v:KnowledgeVersion,kind:KnowledgeKind,academicYear:string):Kno
 }
 function adminVersion(v:KnowledgeVersion){return {id:v.id,version:v.version,digest:v.digest,status:v.status,importedAt:v.importedAt,importedBy:v.importedBy,review:v.review,kind:v.payload.kind};}
 function audit(ledger:KnowledgeLedger,action:KnowledgeEvent["action"],actor:KnowledgeActor,at:string,versionId:string,before:string|null,after:string|null,reason?:string){
- if(ledger.history.length>=MAX_EVENTS)throw new KnowledgeFault("LIMIT","ظرفیت تاریخچهٔ این مجموعه پر شده است؛ بایگانی کنترل‌شده لازم است.");
+ if(ledger.history.length>=MAX_EVENTS||ledger.history.length>=NORMAL_EVENT_LIMIT&&!["rollback","quarantine"].includes(action))throw new KnowledgeFault("LIMIT","ظرفیت تاریخچهٔ این مجموعه پر شده است؛ بایگانی کنترل‌شده لازم است.");
  ledger.revision++;ledger.history.push({revision:ledger.revision,action,actor:actor.id,at,versionId,before,after,...(reason?{reason}:{})});
 }
 export function createKnowledgeService(repo:KnowledgeRepository,clock:()=>Date=()=>new Date()){
@@ -184,8 +184,10 @@ export async function previewBundledSaieResearch(kind:KnowledgeKind,academicYear
  return {kind,academicYear,digest:digestFor(p),version:p.data.version,data:p.data,state:"bundled-draft" as const};
 }
 function dateValid(value:string){const n=Date.parse(value);return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value;}
-function selectPayload<K extends KnowledgeKind>(v:KnowledgeVersion|null,kind:K):Extract<KnowledgePayload,{kind:K}>["data"]|null{
- return v?.payload.kind===kind?(v.payload.data as Extract<KnowledgePayload,{kind:K}>["data"]):null;
+type PayloadMap={curriculum:CurriculumPayload;calendar:CalendarPayload;phases:PhasesPayload;evidence:EvidencePayload;rules:RulesPayload;coverage:CoveragePayload};
+function selectPayload<K extends KnowledgeKind>(v:KnowledgeVersion|null,kind:K):PayloadMap[K]|null{
+ if(!v||v.payload.kind!==kind)return null;
+ return v.payload.data as PayloadMap[K];
 }
 export async function loadSaieKnowledge(input:SaieKnowledgeInput,reader?:KnowledgeReader,bundleReader?:BundleReader):Promise<SaieKnowledgeSnapshot>{
  const grade=gradeSchema.parse(input.grade),field=fieldSchema.parse(input.field),year=academicYearSchema.parse(input.academicYear);
