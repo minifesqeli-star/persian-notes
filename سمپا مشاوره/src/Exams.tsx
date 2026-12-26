@@ -522,7 +522,7 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
             </select>
           </label>
           <label>گزینه‌های انتخابی (صفر برای نزده)<input name="answers" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۰۴…" maxLength={400} required value={externalAnswers} onChange={e=>setExternalAnswers(e.target.value)} /></label>
-          <label>کلید صحیح (۱ تا ۴)<input name="key" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴…" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
+          <label>{coach ? "کلید صحیح (۱ تا ۴)" : "کلید پاسخ‌نامه (۱ تا ۴)"}<input name="key" inputMode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴…" maxLength={400} required value={externalKey} onChange={e=>setExternalKey(e.target.value)} /></label>
           {externalPreview ? <div className="panel stack examExternalPreview" role="status">
             <b>{fa(externalPreview.total)} سؤال · {fa(externalPreview.correct)} درست · {fa(externalPreview.wrong)} غلط · {fa(externalPreview.blank)} نزده</b>
             <small>درصد خام با نمره منفی یک‌سوم: {fa(externalPreview.percent)}٪ (در کارنامه تا یک رقم اعشار گرد می‌شود)</small>
@@ -561,12 +561,18 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
               await load();
             }}
           >
-            <input
-              type="file"
-              name="file"
-              required
-              accept="image/jpeg,image/png,application/pdf"
-            />
+            <div className="studentExamUploadField">
+              <label htmlFor="student-exam-report-file">انتخاب فایل کارنامه</label>
+              <small id="student-exam-report-file-hint">PDF، JPEG یا PNG؛ حداکثر ۵ مگابایت</small>
+              <input
+                id="student-exam-report-file"
+                type="file"
+                name="file"
+                required
+                aria-describedby="student-exam-report-file-hint"
+                accept="image/jpeg,image/png,application/pdf"
+              />
+            </div>
           </Form>
         )}
         {data.files.map((f) => (

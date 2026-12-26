@@ -34,6 +34,8 @@ import { useLive, Attachment, Media } from "./Chat";
 import { useChatScroll } from "./useChatScroll";
 import { DailyTrack } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
+import { reportCountsText } from "./studentReportCounts";
+import "./studentApprovedUx.css";
 import { saveReportAndRefresh } from "./reportSaveState";
 import { Roster } from "./Roster";
 import "./workspace.css";
@@ -728,7 +730,7 @@ function PlanDelivery({ data }: { data: RecordData }) {
           <div className="deliveryFiles">
             <PdfButton plan={p} />
             <details className="deliveryFormats">
-              <summary>فرمت‌های دیگر</summary>
+              <summary>دانلود با فرمت‌های دیگر</summary>
               <Exports p={p} downloadsOnly />
             </details>
           </div>
@@ -828,14 +830,7 @@ function Timeline({
           <p>
             {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
             {fa(r.tests)} تست{" "}
-            {r.correct != null || r.wrong != null
-              ? " • درست " +
-                fa(r.correct || 0) +
-                "، غلط " +
-                fa(r.wrong || 0) +
-                "، نزده " +
-                fa(r.tests - (r.correct || 0) - (r.wrong || 0))
-              : ""}{" "}
+            {reportCountsText(r, fa) && " • " + reportCountsText(r, fa)}{" "}
             {r.mastery ? " • تسلط " + fa(r.mastery) + "/۵" : ""}{" "}
             {r.focus ? " • تمرکز " + fa(r.focus) + "/۵" : ""} {r.reason}{" "}
             {r.note}
@@ -1385,8 +1380,8 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 />
               )}
               {kind === "message" && reply && (
-                <button type="button" className="chatReplyChip" onClick={() => respond("")}>
-                  <span aria-hidden="true">×</span> <span>پاسخ به {excerpt(reply)}</span>
+                <button type="button" className="chatReplyChip" aria-label={!coach ? "لغو پاسخ به " + excerpt(reply) : undefined} onClick={() => { respond(""); if(!coach) focusComposer(); }}>
+                  <span aria-hidden="true" className={!coach ? "studentReplyCancel" : undefined}>{coach ? "×" : "لغو"}</span> <span>پاسخ به {excerpt(reply)}</span>
                 </button>
               )}
               {coach && kind === "message" && (

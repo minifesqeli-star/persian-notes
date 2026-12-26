@@ -2,6 +2,7 @@ import { reportFor } from "../revisions";
 import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
+import { subjectResponseAccuracy } from "./studentReportCounts";
 import { useRef, useState, type RefObject, type KeyboardEvent } from "react";
 import { BookBookmarkIcon, ChartSquareIcon, ShareIcon } from "@solar-icons/react/bold-duotone";
 export function metrics(rows: Report[], now = Date.now()) {
@@ -196,13 +197,12 @@ export function Progress({
       const tasks = active.filter(t => t.subject === subject);
       const reports = tasks.map(t => match(t.key)).filter((v): v is Report => !!v);
       const done = reports.filter(r => r.done).length;
-      const right = reports.reduce((n,r) => n + (r.correct || 0), 0);
-      const answered = right + reports.reduce((n,r) => n + (r.wrong || 0), 0);
+      const accuracy = subjectResponseAccuracy(reports);
       return {
         label:subject || "سایر", total:tasks.length, done,
         planned:tasks.reduce((n,t) => n + t.duration,0),
         actual:reports.reduce((n,r) => n + r.minutes,0),
-        tests:reports.reduce((n,r) => n + r.tests,0), right, answered
+        tests:reports.reduce((n,r) => n + r.tests,0), accuracy
       };
     });
     return (
@@ -213,7 +213,7 @@ export function Progress({
         </div>
         {subjects.length === 0 && <div className="homeQuietEmpty" role="status"><BookBookmarkIcon aria-hidden="true"/><p>هنوز برنامه‌ای منتشر نشده.</p></div>}
         <div className="subjectList">
-          {subjects.map(({label,total,done,planned,actual,tests,right,answered}) => (
+          {subjects.map(({label,total,done,planned,actual,tests,accuracy}) => (
             <article key={label} className="subjectProgressRow">
               <div className="subjectRowHead">
                 <span className="subjectBookIcon"><BookBookmarkIcon aria-hidden="true"/></span>
@@ -225,7 +225,10 @@ export function Progress({
                 <div><dt>فعالیت</dt><dd>{fa(done)} از {fa(total)}</dd></div>
                 <div><dt>مطالعه (دقیقه)</dt><dd>{fa(actual)}{planned ? " از " + fa(planned) : ""}</dd></div>
                 <div><dt>تست</dt><dd>{fa(tests)}</dd></div>
-                {!!answered&&<div className="subjectAccuracyMetric"><dt>دقت پاسخ‌های ثبت‌شده</dt><dd>{fa(Math.round(100*right/answered))}٪</dd></div>}
+                {(accuracy.incomplete || accuracy.percent !== undefined) && <div className="subjectAccuracyMetric">
+                  <dt>{accuracy.incomplete ? "دقت پاسخ‌ها" : "دقت پاسخ‌های ثبت‌شده"}</dt>
+                  <dd>{accuracy.incomplete ? "اطلاعات ناقص" : fa(accuracy.percent!) + "٪"}</dd>
+                </div>}
               </dl>
             </article>
           ))}
