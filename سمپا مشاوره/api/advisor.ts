@@ -35,7 +35,7 @@ const localRequest=z.object({
   scope:z.object({kind:z.enum(["part","day","week"]),day:z.number().int().min(0).max(13),part:z.number().int().min(0).max(13).optional()}),
   level:z.enum(["weak","medium","strong"]),
   finalsOnly:z.boolean().default(false),
-  requests:z.array(z.object({subject:line,topic:line,maxTests:z.number().int().min(0).max(500).multipleOf(5),studyMinutes:z.number().int().min(0).max(360).multipleOf(5),examAnalysis:z.boolean().optional()})).min(1).max(12),
+  requests:z.array(z.object({subject:line,topic:line,maxTests:z.number().int().min(0).max(500).multipleOf(5),studyMinutes:z.number().int().min(0).max(360).multipleOf(5),examAnalysis:z.boolean().optional(),activity:z.enum(["learning","review","written"]).optional(),source:line.optional(),deadlineDay:z.number().int().min(0).max(13).optional()})).min(1).max(12),
 });
 advisor.post("/:sid/local-plan", handle(async(req:Req,res)=>{
   const {student,coach,dailyMinutes}=await access(req.user!.id,req.params.sid,"coach");
