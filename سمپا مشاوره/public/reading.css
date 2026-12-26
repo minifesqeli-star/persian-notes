@@ -213,7 +213,7 @@ body.reading {
     grid-column:1/-1; background:var(--soft); padding:9px 10px; font-size:.86rem;
   }
   .reading[data-page="plans"] .planCompare tbody td {
-    min-width:0; padding:10px 6px; font-size:.8rem; text-align:start; line-height:1.8;
+    min-width:0; padding:10px 6px; font-size:14px; text-align:start; line-height:1.8; /* UX-009 */
     overflow-wrap:anywhere; background:var(--card); border-bottom:1px solid var(--line);
   }
   .reading[data-page="plans"] .planCompare tbody td + td { border-inline-start:1px solid var(--line); }

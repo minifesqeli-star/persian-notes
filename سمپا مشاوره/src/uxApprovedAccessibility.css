@@ -1,0 +1,44 @@
+/* Owner-approved UI/UX audit 2026-12-26: UX-400,401,402,403,404,405,407,500.
+ * Preserve existing theme tokens and content; keep these local to their measured
+ * controls so other actions and unrelated panel geometry stay unchanged. */
+.dark .desk .finHub[data-view="admin"] .finBreak > button,
+.dark .desk .finHub[data-view="admin"] button[aria-label="دریافت CSV"],
+.dark .desk .finHub[data-view="admin"] .finTop nav button[aria-current] {
+  color: var(--accent) !important;
+}
+.dark .finHub[data-view="admin"] .finState:not([data-kind="done"]):not([data-kind="waiting"]) {
+  color: var(--accent) !important;
+}
+
+.dark .coachAnalysisCounts > div:nth-child(2) dd {
+  color: var(--accent) !important;
+}
+.coachAnalysisQuestionList [data-status="غلط"] {
+  color: var(--alert) !important;
+}
+
+/* The input itself is the target (26 CSS px), not its 18 px visual marker.
+ * Existing checked/focus/forced-colors treatment and behavior remain intact. */
+.desk .planner .studioGrid.daily .sheet td input[type="checkbox"] {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+}
+.desk .planner .studioGrid.daily .sheet td input[type="checkbox"]::before {
+  width: 18px;
+  height: 18px;
+}
+
+/* Respect the existing application preference, not the default typography. */
+html.readable .av-shell .av-label {
+  font-size: .78125rem;
+}
+html.readable .av-shell .av-control input {
+  font-size: 1rem;
+}
+@media (max-width: 760px) {
+  html.readable .av-shell .av-label {
+    font-size: .8125rem;
+  }
+}

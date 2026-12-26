@@ -292,10 +292,10 @@ export function Profile({
         {step === 0 && (
           <>
             <div className="pair">
-              {purchaseField ? <label>پایه و رشته<select name="grade" required disabled={busy || saveConfirmed} value={data.grade} {...errorAttrs("grade")} onChange={e=>{set({...data,grade:e.target.value});clearValidation("grade");}}><option value="">پایه را انتخاب کن</option>{["دهم","یازدهم","دوازدهم","فارغ‌التحصیل"].map(g=><option key={g} value={g+" "+fieldNames[purchaseField]}>{g+" "+fieldNames[purchaseField]}</option>)}</select></label> : field("grade", "پایه و رشته", "مثلاً دوازدهم تجربی", 140, true)}
+              {purchaseField ? <label>پایه و رشته (الزامی)<select name="grade" required disabled={busy || saveConfirmed} value={data.grade} {...errorAttrs("grade")} onChange={e=>{set({...data,grade:e.target.value});clearValidation("grade");}}><option value="">پایه را انتخاب کن</option>{["دهم","یازدهم","دوازدهم","فارغ‌التحصیل"].map(g=><option key={g} value={g+" "+fieldNames[purchaseField]}>{g+" "+fieldNames[purchaseField]}</option>)}</select></label> : field("grade", "پایه و رشته (الزامی)", "مثلاً دوازدهم تجربی", 140, true)}
               {field(
                 "goal",
-                "هدف و سال کنکور",
+                "هدف و سال کنکور (الزامی)",
                 "مثلاً پزشکی شیراز، ۱۴۰۶",
                 140,
                 true,

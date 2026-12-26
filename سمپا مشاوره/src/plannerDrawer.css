@@ -801,3 +801,6 @@ body .planDrawer .partMenu button[aria-pressed="true"] {
 :root[data-keyboard] .planDrawer .drawerFoot {
   padding-block: 6px;
 }
+
+/* UX-311 — approved UI refinement. */
+dialog.planDrawer:has(.finCoachReceipt) .drawerHead small{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.55}

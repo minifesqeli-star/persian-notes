@@ -16,7 +16,7 @@
 .coachAnalysisWorkspace .saieExamAction {display:grid;gap:6px;border-block-end:1px solid var(--line);padding:0 0 11px;min-width:0;overflow-wrap:anywhere;}
 .coachAnalysisWorkspace .saieExamAction>div {display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;}
 .coachAnalysisWorkspace .saieExamAction>div strong {font-size:.86rem;}
-.coachAnalysisWorkspace .saieExamPriority {font-size:.72rem;color:var(--muted);white-space:nowrap;}
+.coachAnalysisWorkspace .saieExamPriority {font-size:.78125rem;color:var(--muted);white-space:nowrap;}
 .coachAnalysisWorkspace .saieExamPriority[data-priority=first] {color:var(--accent);font-weight:700;}
 .coachAnalysisWorkspace .saieExamAction>b {font-size:.82rem;color:var(--accent);}
 .coachAnalysisWorkspace .saieExamAction>small,.coachAnalysisWorkspace .saieExamLimits {font-size:.77rem;line-height:1.75;color:var(--muted);}
@@ -31,7 +31,7 @@
 .coachAnalysisWorkspace .saieExamTrend{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;justify-content:flex-start;}
 .coachAnalysisWorkspace .saieExamActionList{display:grid;gap:10px;min-width:0;}
 .coachAnalysisWorkspace .saieExamAction>div{justify-content:flex-start;gap:5px 8px;}
-.coachAnalysisWorkspace .saieExamPriority{background:var(--soft);border-radius:6px;padding:2px 7px;line-height:1.6;}
+.coachAnalysisWorkspace .saieExamPriority{background:var(--soft);border-radius:6px;padding:3px 8px;line-height:1.55;}
 @media(min-width:1100px){.coachAnalysisWorkspace .saieExamActionList{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;}.coachAnalysisWorkspace .saieExamAction{align-content:start;}}
 
 .coachAnalysisWorkspace .saieExamQuestionEvidence{min-width:0;font-size:.81rem;color:var(--muted);}
@@ -44,3 +44,5 @@
 .coachAnalysisWorkspace .saieExamQuestionRows small{font-size:.75rem;line-height:1.6;}
 .coachAnalysisWorkspace .saieExamQuestionEvidence button{min-height:44px;}
 .coachAnalysisWorkspace .saieExamInlineStatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.77rem;color:var(--muted);}.coachAnalysisWorkspace .saieExamInlineStatus button{min-height:44px;}
+/* UX-214: distinguish the actual evaluation criterion from its reason. */
+.coachAnalysisWorkspace .saieExamAction>small:last-child {padding-block-start:5px;border-block-start:1px dashed var(--line);font-size:.8125rem;line-height:1.65;color:var(--ink);}

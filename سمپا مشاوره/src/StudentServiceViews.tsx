@@ -65,7 +65,7 @@ export function StudentServiceViews({view,hasCase,hasCoach,showRequests}:{view:S
              onChange={()=>{setRating(n);setRatingSaved(false);setRatingError("");}} />
             <span>{fa(n)}</span><span className="sr-only">{ratingLabels[n-1]}</span>
           </label>)}</div>
-          <div className="serviceRatingScale"><small>کاملاً ناراضی</small><small>کاملاً راضی</small></div>
+          <div className="serviceRatingScale"><small>کاملاً ناراضی</small>{rating > 0 && <small className="serviceRatingSelected" role="status">انتخاب: {ratingLabels[rating - 1]}</small>}<small>کاملاً راضی</small></div>
         </fieldset>
         {ratingError&&<p role="alert" className="serviceError">{ratingError}</p>}
         {ratingSaved&&<div role="status" className="serviceReceipt"><CheckCircleIcon aria-hidden="true"/>امتیاز ثبت شد.</div>}
@@ -93,7 +93,7 @@ export function StudentServiceViews({view,hasCase,hasCoach,showRequests}:{view:S
         <label>نوع درخواست<select name="kind" value={kind} onChange={e=>{setKind(e.target.value as RequestKind|"");setRequestError("");}} required disabled={!!requestBusy}>
           <option value="" disabled>انتخاب نوع درخواست</option>{choices.map(k=><option key={k}>{k}</option>)}
         </select></label>
-        <label>توضیحات<textarea dir="rtl" name="reason" required rows={4} maxLength={2000} value={reason} placeholder="درخواستت را توضیح بده…" onChange={e=>{setReason(e.target.value);setRequestError("");}} disabled={!!requestBusy}/></label>
+        <label>توضیحات<small className="serviceSafeHint" id="student-request-safe-hint">رمز عبور، کد ورود و مدارک حساس را در این قسمت نفرست.</small><textarea dir="rtl" name="reason" aria-describedby="student-request-safe-hint" required rows={4} maxLength={2000} value={reason} placeholder="درخواستت را توضیح بده…" onChange={e=>{setReason(e.target.value);setRequestError("");}} disabled={!!requestBusy}/></label>
         {requestError&&<p role="alert" className="serviceError">{requestError}</p>}
         <button type="submit" className="primary" disabled={!kind||!reason.trim()||!!requestBusy}>{requestBusy&&requestBusy!=="تغییر مشاور"?"در حال ارسال…":"ثبت درخواست"}</button>
       </form>
