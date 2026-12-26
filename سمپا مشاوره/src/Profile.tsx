@@ -156,6 +156,9 @@ export function Profile({
     requestAnimationFrame(() => {
       const field = focusField && formRef.current?.querySelector<HTMLElement>(`[name="${focusField}"]`);
       if (field) { field.focus(); return; }
+      // A learner may already have focused the next step's editable control.
+      // The queued heading focus must never interrupt that typing.
+      if (formRef.current?.querySelector("input:focus,textarea:focus,select:focus")) return;
       title.current?.focus({ preventScroll: true });
       title.current?.scrollIntoView({ block: "start" });
     });
