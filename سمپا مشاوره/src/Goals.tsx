@@ -519,7 +519,8 @@ export function Goals({
         if(!slot.inPlan)return <div key={d} className="calendarOutsideDay" data-calendar-day={d}><strong>{slot.date.caption}</strong><small>خارج از بازهٔ برنامه</small></div>;
         const list = p.goals?.[d] || [],
           blocked = p.blocked.includes(d),
-          label = date(d).caption;
+          label = date(d).caption,
+          dayMinutes = week.days.find(row => row.day === d)?.minutes ?? 0;
         return (
           <div
             key={d}
@@ -557,9 +558,9 @@ export function Goals({
             >
               <strong>{label.split(" ")[0]}</strong>
               <small>{stamp(date(d))}</small>
-              {!compact && !blocked && week.days[d - base].minutes > 0 && (
+              {!compact && !blocked && dayMinutes > 0 && (
                 <span className="daySum">
-                  {fa(week.days[d - base].minutes)} دقیقه
+                  {fa(dayMinutes)} دقیقه
                 </span>
               )}
             </button>

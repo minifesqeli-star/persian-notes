@@ -17,3 +17,13 @@ test("unknown dates are not treated as recent and can be filtered distinctly",()
   assert.equal(matchesRosterFilters({...row,registeredAt:undefined},{...emptyRosterFilters,registered:"unknown"},now),true);
   assert.equal(matchesRosterFilters(row,{...emptyRosterFilters,status:"نزدیک تمدید"},now),false);
 });
+
+test("overview follow-ups shortcut matches the same lifecycle states and combines other filters",()=>{
+ const filters={...emptyRosterFilters,status:"همهٔ پیگیری‌ها"};
+ assert.equal(matchesRosterFilters(row,filters,now),true);
+ assert.equal(matchesRosterFilters({...row,status:"review"},filters,now),true);
+ assert.equal(matchesRosterFilters({...row,status:"paid-profile-pending"},filters,now),true);
+ assert.equal(matchesRosterFilters({...row,status:"active"},filters,now),false);
+ assert.equal(matchesRosterFilters({...row,status:"registered"},filters,now),false);
+ assert.equal(matchesRosterFilters(row,{...filters,billing:"expired"},now),false);
+});

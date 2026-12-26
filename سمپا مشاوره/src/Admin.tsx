@@ -35,6 +35,7 @@ import {
   deriveLifecycle,
   lifecycleLabels,
   type LifecycleStatus,
+  followUpLifecycleStatuses,
 } from "../studentLifecycle";
 import { summarizeRegisteredCapacity } from "../registeredCapacity";
 import { enrollmentSnapshot } from "../enrollmentSnapshot";
@@ -254,11 +255,7 @@ function Console({
   ];
   const student = new Map(lifecycleRows.map((row) => [row.student, row]));
   const enrollment = enrollmentSnapshot(lifecycleRows, orders);
-  const followUp = new Set<LifecycleStatus>([
-    "review", "paid-profile-pending", "subscribed-awaiting-counselor",
-    "profile-awaiting-counselor", "profile-incomplete",
-  ]);
-  const intake = lifecycleRows.filter((row) => followUp.has(row.lifecycle.status));
+  const intake = lifecycleRows.filter((row) => followUpLifecycleStatuses.has(row.lifecycle.status));
   const price = offers.find((p) => p.tier === tier);
   const savedPrice = savedOfferPricing(price);
   const matches = (...parts: string[]) =>
@@ -398,7 +395,7 @@ function Console({
   }
   const filters =
     tab === 1
-      ? [...Object.values(lifecycleLabels), "نزدیک تمدید"]
+      ? ["همهٔ پیگیری‌ها", ...Object.values(lifecycleLabels), "نزدیک تمدید"]
       : tab === 2
         ? ["فعال", "غیرفعال", "دارای ظرفیت اسمی"]
         : [];
