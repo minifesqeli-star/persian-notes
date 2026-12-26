@@ -5,6 +5,7 @@ import { publishDue } from "./study";
 import { reminders } from "./live";
 import mongoose from "mongoose";
 import { app, init } from "./app";
+import { collectRenewalDues } from "./billing";
 import { zibalConfig } from "./zibal";
 import { env } from "../../server/src/config/env.js";
 zibalConfig(); // Reject invalid or mixed payment config before database connect.
@@ -38,6 +39,9 @@ const verifyEconomy = () =>
     console.warn("economy reconciliation unavailable"),
   );
 await verifyEconomy();
+const collectRenewals=()=>collectRenewalDues(app.locals.purchaseFirst).catch(()=>console.warn("Renewal notice sweep delayed"));
+void collectRenewals();
+setInterval(collectRenewals,15*60_000).unref();
 setInterval(() => {
   void checkDuePayments().catch(() => console.warn("Payment checks delayed"));
 }, 30_000).unref();
