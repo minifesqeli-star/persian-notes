@@ -233,11 +233,13 @@ app.get(
     res.json({
       coach,
       avatar:avatarInfo(uid,avatarPreferences),
-      cases: serviceCases.map(record=>({
-        ...record,
-        avatarPath:clayAvatarPath(String(record.student),avatarPreferences?.get(String(record.student))),
-        ...(!coach&&!record.closed?{coachAvatarPath:clayAvatarPath(String(record.coach),avatarPreferences?.get(String(record.coach)))}:{})
-      })),
+      cases: serviceCases.map(record=>{
+        const scoped=record as {student?:unknown;coach?:unknown;closed?:boolean};
+        return {...record,
+          avatarPath:clayAvatarPath(String(scoped.student),avatarPreferences?.get(String(scoped.student))),
+          ...(!coach&&!scoped.closed?{coachAvatarPath:clayAvatarPath(String(scoped.coach),avatarPreferences?.get(String(scoped.coach)))}:{})
+        };
+      }),
       ...(purchaseV2?.mode==="v2"?{purchaseV2}:{}),
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });
