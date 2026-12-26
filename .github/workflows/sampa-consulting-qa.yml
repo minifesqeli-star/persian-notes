@@ -1,114 +1,63 @@
-name: Sampa consulting QA
+name: SAIE targeted accessibility visual evidence
 on:
-  workflow_dispatch:
-    inputs:
-      release_smoke:
-        description: "Also build and smoke-test the standalone release bundle (synthetic data only)"
-        type: boolean
-        default: false
-      visual_comparison:
-        description: "Also render local baseline/candidate builds with Chromium (no live site)"
-        type: boolean
-        default: false
-permissions:
-  contents: read
-concurrency:
-  group: sampa-consulting-qa-${{ github.ref }}
-  cancel-in-progress: true
+  push:
+    branches: [dot/ux-audit-accessibility-targeted-run]
 jobs:
-  quality:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [student, coach, admin]
+    env:
+      AUDIT_ROLE: ${{ matrix.role }}
+      NODE_ENV: test
+      MONGOMS_DISABLE_POSTINSTALL: "1"
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 4959c3abb434e8afeb11b29d634e48378cfc8537
           persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ffbff67d79110ea0da5e1e0ad0cb5cb10cd115d9
+          persist-credentials: false
+          path: audit
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            سمپا مشاوره/package-lock.json
-      - name: Install shared dependencies
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Install consulting dependencies
-        working-directory: سمپا مشاوره
-        run: npm ci --no-audit --no-fund
-      - name: Compile and test
-        working-directory: سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
-        run: npm run qa
-      - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
-        working-directory: سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+          node-version: 24
+      - name: Validate audit-only harness syntax
+        run: for f in audit/"سمپا مشاوره"/deploy/ux-accessibility-audit/*.mjs; do node --check "$f"; done
+      - run: npm ci --no-audit --no-fund
+        working-directory: candidate
+      - run: npm ci --no-audit --no-fund
+        working-directory: candidate/سمپا مشاوره
+      - run: npm run build
+        working-directory: candidate/سمپا مشاوره
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 axe-core@4.11.1
+        working-directory: candidate/سمپا مشاوره
+      - run: npx --no-install playwright install --with-deps chromium
+        working-directory: candidate/سمپا مشاوره
+      - name: Copy audit-only harness into temporary exact candidate checkout
         run: |
-          npm run release
-          npm run test:release
-
-  visual:
-    if: ${{ inputs.visual_comparison }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Candidate shared dependencies
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Candidate web build
-        working-directory: سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
+          cp audit/"سمپا مشاوره"/deploy/ux-accessibility-audit/*.mjs candidate/"سمپا مشاوره"/deploy/
+          git -C candidate rev-parse HEAD HEAD^{tree}
+      - name: Measure exact candidate with synthetic data only
+        working-directory: candidate/سمپا مشاوره
         run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
-          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
-          npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
-        working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
+          node deploy/ux-audit-targeted-instrument.mjs "$AUDIT_ROLE"
+          node --import tsx "deploy/ux-audit-targeted-fixture-$AUDIT_ROLE.ts"
+      - name: Export audit measurements, isolated previews and research
         if: always()
-        uses: actions/upload-artifact@v4
+        run: |
+          mkdir -p candidate/"سمپا مشاوره"/build/ux-accessibility-targeted
+          cp audit/"سمپا مشاوره"/deploy/ux-accessibility-audit/research.fa.md candidate/"سمپا مشاوره"/build/ux-accessibility-targeted/
+          printf '4959c3abb434e8afeb11b29d634e48378cfc8537\n' > candidate/"سمپا مشاوره"/build/ux-accessibility-targeted/candidate-source.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
-          if-no-files-found: warn
-          retention-days: 3
+          name: ux-accessibility-targeted-${{ matrix.role }}
+          path: candidate/سمپا مشاوره/build/ux-accessibility-targeted/
+          retention-days: 6
