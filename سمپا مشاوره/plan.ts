@@ -1,6 +1,5 @@
 import { z } from "zod";
 import jalali from "jalaali-js";
-import { knowledgeVersion, policyVersion } from "./studyKnowledge";
 export const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const label = z.string().max(160);
 const date = z
@@ -87,8 +86,8 @@ export const cell = z.object({
     .or(z.literal(""))
     .optional(),
   source: label.optional(),
-  scopeSource: z.object({targetYear:z.literal(1406),field:z.enum(["math","experimental","humanities"]),grade:z.union([z.literal(10),z.literal(11),z.literal(12)]),bookCode:z.number().int().positive(),edition:z.number().int(),confirmed:z.literal(true),version:z.literal(knowledgeVersion),status:z.literal("owner-approved-provisional")}).optional(),
-  coachRate:z.object({minutesPer5:z.number().int().min(5).max(180).multipleOf(5),source:z.string().min(1).max(160),confirmed:z.literal(true),version:z.literal(policyVersion)}).optional(),
+  scopeSource: z.object({targetYear:z.literal(1406),field:z.enum(["math","experimental","humanities"]),grade:z.union([z.literal(10),z.literal(11),z.literal(12)]),bookCode:z.number().int().positive(),edition:z.number().int(),confirmed:z.literal(true),version:z.string().min(1).max(160),status:z.literal("owner-approved-provisional")}).optional(),
+  coachRate:z.object({minutesPer5:z.number().int().min(5).max(180).multipleOf(5),source:z.string().min(1).max(160),confirmed:z.literal(true),version:z.string().min(1).max(160)}).optional(),
   grade: label.optional(),
   chapter: label.optional(),
   pages: label.optional(),
