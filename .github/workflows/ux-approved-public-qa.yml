@@ -1,0 +1,74 @@
+name: Approved public UX acceptance
+on:
+  push:
+    branches: ['dot/ux-approved-public-final-qa']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1666afffe66cc0346cd9d86404de82d75a77ff76
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund && npm run qa
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [public, journey, auth-prior]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1666afffe66cc0346cd9d86404de82d75a77ff76
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - name: Run actual built checks
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+          AUTH_CAPTURE_DIR: build/auth-prior
+          LANE: ${{ matrix.lane }}
+        run: |
+          case "$LANE" in
+            public) node deploy/ux-approved-public.mjs ;;
+            journey) node --import tsx deploy/ux-approved-journey.ts ;;
+            auth-prior) node deploy/auth-ux.browser.cjs ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-public-${{ matrix.lane }}
+          path: |
+            سمپا مشاوره/build/ux-approved-*
+            سمپا مشاوره/build/auth-prior
