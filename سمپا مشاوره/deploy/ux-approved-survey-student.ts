@@ -127,9 +127,9 @@ async function view(p:any,kind:string){
   if(kind==="profile-invalid"){
    const grade=form.locator('[name=grade]');await grade.waitFor();await grade.fill("");assert.equal(await grade.inputValue(),"","grade must actually be blank before submission");await submit.click();await form.locator('[name=grade][aria-invalid=true]').waitFor({timeout:8000});assert.equal(await grade.getAttribute("aria-describedby"),"profile-form-error");await form.locator(".profileError").waitFor();
   }else{
-   await submit.click();await form.locator('[name=hours]').waitFor();
-   if(kind==="profile-time-invalid"){await form.locator('[name=hours]').fill("25");await submit.click();await form.locator('[name=hours][aria-invalid=true]').waitFor();}
-   if(kind==="profile-resources"||kind==="profile-review"){await submit.click();await form.locator('[name=courses]').waitFor();if(kind==="profile-review"){await submit.click();await form.locator('[name=preferred]').waitFor();}}
+   await submit.click();await form.locator('[name=hours]').waitFor({timeout:8000});
+   if(kind==="profile-time-invalid"){const hours=form.locator('[name=hours]');await hours.waitFor({timeout:8000});await hours.fill("25");assert.equal(await hours.inputValue(),"25","hours must really contain the invalid 25 before submission");await submit.click();await form.locator('[name=hours][aria-invalid=true]').waitFor({timeout:8000});assert.equal(await hours.getAttribute("aria-describedby"),"profile-form-error");await form.locator(".profileError").waitFor();}
+   if(kind==="profile-resources"||kind==="profile-review"){await submit.click();await form.locator('[name=courses]').waitFor({timeout:8000});if(kind==="profile-review"){await submit.click();await form.locator('[name=preferred]').waitFor({timeout:8000});}}
   }
  }else if(kind!=="profile"){
  const k=kind.split("-")[1],label=({rating:"رضایت",change:"تغییر مشاور",requests:"درخواست‌های من"} as any)[k];
@@ -220,19 +220,19 @@ try {
  for(const w of widths) {
  const f=await fixture("active",w,height(w),{dark:process.env.UX_THEME==="dark"});try{
  for(const kind of viewNames){
- // Required-field invalidation is stateful; verify in a fresh route/context
- // rather than inheriting an edit/scroll/disclosure state from prior survey views.
- if(kind==="profile-invalid"){
+ // Profile progression, validation and service forms are stateful: each view
+ // uses an independent exact-viewport context; one retry is recorded, never hidden.
+ if(kind.startsWith("profile")||kind.startsWith("service-")){
   const attempts:string[]=[];let passed=false;
   for(let n=0;n<2&&!passed;n++){
    const invalidFixture=await fixture("active",w,height(w),{dark:process.env.UX_THEME==="dark"});
    try{
     await view(invalidFixture.p,kind);const m=await snapshotMetrics(invalidFixture.p);
+    if([320,390,820,1366].includes(w))await invalidFixture.p.screenshot({path:resolve(out,"candidate-"+kind+"-"+w+".png"),fullPage:true,animations:"disabled",timeout:6000});
     coverage.push({kind,width:w,height:height(w),scenario:"active",theme:process.env.UX_THEME??"light",state:"rendered",freshContext:true,attempt:n+1,previousAttemptErrors:attempts.slice(),overflow:m.documentWidth>w+1,controls:m.controls.length});
-    if([320,390,820,1366].includes(w))await invalidFixture.p.screenshot({path:resolve(out,"candidate-profile-invalid-"+w+".png"),fullPage:true,animations:"disabled",timeout:6000});
     passed=true;
    }catch(e){attempts.push(String(e).slice(0,600));}
-   finally{coverage.push({width:w,scenario:"isolated-profile-validation",unknown:invalidFixture.unknown,errors:invalidFixture.errors,blocked:invalidFixture.blocked});await invalidFixture.context.close();}
+   finally{coverage.push({width:w,scenario:"isolated-profile-or-service-state",unknown:invalidFixture.unknown,errors:invalidFixture.errors,blocked:invalidFixture.blocked});await invalidFixture.context.close();}
   }
   if(!passed)coverage.push({kind,width:w,height:height(w),scenario:"active",state:"not-rendered",freshContext:true,attempts,error:attempts.join(" | ")});
   continue;

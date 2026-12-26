@@ -1,0 +1,110 @@
+name: Sampa UX exact student survey rerun
+on:
+  push:
+    branches: [dot/ux-approved-survey-rerun]
+permissions:
+  contents: read
+jobs:
+  candidate-survey-student-light:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
+          persist-credentials: false
+      - name: Verify exact candidate checkout
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/sampa-browser"
+          npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/sampa-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ux-qa-harness
+          persist-credentials: false
+      - name: Copy QA-only harness into candidate fixture location
+        working-directory: سمپا مشاوره
+        run: cp -r "../.ux-qa-harness/سمپا مشاوره/deploy/ux-approved-survey-student.ts" "deploy/ux-approved-survey-student.ts"
+      - name: Actual compiled candidate assertions (synthetic fixtures)
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: UX_THEME=light STUDENT_AUDIT_OUT=build/ux-approved-survey-student-light node --import tsx deploy/ux-approved-survey-student.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-survey-student-light-evidence
+          path: سمپا مشاوره/build/ux-approved-survey-student-light/
+          if-no-files-found: warn
+          retention-days: 7
+
+  candidate-survey-student-dark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
+          persist-credentials: false
+      - name: Verify exact candidate checkout
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/sampa-browser"
+          npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/sampa-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ux-qa-harness
+          persist-credentials: false
+      - name: Copy QA-only harness into candidate fixture location
+        working-directory: سمپا مشاوره
+        run: cp -r "../.ux-qa-harness/سمپا مشاوره/deploy/ux-approved-survey-student.ts" "deploy/ux-approved-survey-student.ts"
+      - name: Actual compiled candidate assertions (synthetic fixtures)
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: UX_THEME=dark STUDENT_AUDIT_OUT=build/ux-approved-survey-student-dark node --import tsx deploy/ux-approved-survey-student.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-survey-student-dark-evidence
+          path: سمپا مشاوره/build/ux-approved-survey-student-dark/
+          if-no-files-found: warn
+          retention-days: 7
