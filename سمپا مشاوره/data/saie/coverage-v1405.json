@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "version": "1405.0.1",
+  "academicYear": "1405-1406",
+  "retrievedAt": "2026-12-26",
+  "sources": [],
+  "releaseStatus": "draft",
+  "profiles": [
+    {
+      "profileId": "10-experimental",
+      "state": "partial",
+      "subjectCandidates": 13,
+      "currentEditionVerified": 0,
+      "metadataOnly": 4,
+      "partialTopics": 10,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "11-experimental",
+      "state": "partial",
+      "subjectCandidates": 14,
+      "currentEditionVerified": 0,
+      "metadataOnly": 3,
+      "partialTopics": 4,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "12-experimental",
+      "state": "partial",
+      "subjectCandidates": 12,
+      "currentEditionVerified": 0,
+      "metadataOnly": 2,
+      "partialTopics": 2,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "graduate-experimental",
+      "state": "partial",
+      "subjectCandidates": 39,
+      "currentEditionVerified": 0,
+      "metadataOnly": 9,
+      "partialTopics": 16,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": false,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "10-math",
+      "state": "partial",
+      "subjectCandidates": 13,
+      "currentEditionVerified": 0,
+      "metadataOnly": 4,
+      "partialTopics": 9,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "11-math",
+      "state": "partial",
+      "subjectCandidates": 15,
+      "currentEditionVerified": 0,
+      "metadataOnly": 4,
+      "partialTopics": 1,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "12-math",
+      "state": "partial",
+      "subjectCandidates": 14,
+      "currentEditionVerified": 0,
+      "metadataOnly": 2,
+      "partialTopics": 6,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "graduate-math",
+      "state": "partial",
+      "subjectCandidates": 42,
+      "currentEditionVerified": 0,
+      "metadataOnly": 10,
+      "partialTopics": 16,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": false,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "10-humanities",
+      "state": "partial",
+      "subjectCandidates": 14,
+      "currentEditionVerified": 0,
+      "metadataOnly": 6,
+      "partialTopics": 14,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "11-humanities",
+      "state": "partial",
+      "subjectCandidates": 14,
+      "currentEditionVerified": 0,
+      "metadataOnly": 3,
+      "partialTopics": 3,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "12-humanities",
+      "state": "partial",
+      "subjectCandidates": 14,
+      "currentEditionVerified": 0,
+      "metadataOnly": 3,
+      "partialTopics": 2,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": true,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    },
+    {
+      "profileId": "graduate-humanities",
+      "state": "partial",
+      "subjectCandidates": 42,
+      "currentEditionVerified": 0,
+      "metadataOnly": 12,
+      "partialTopics": 19,
+      "verifiedPageRanges": 0,
+      "kanoonIndexPresent": false,
+      "kanoonContentStatus": "unavailable",
+      "mazContentStatus": "unverified",
+      "missing": [
+        "official textbook codes",
+        "current edition and page ranges",
+        "verified final/konkur coefficients",
+        "provider exact scope"
+      ]
+    }
+  ],
+  "coverageNotes": [
+    "عنوان‌های درسی مبتنی بر جدول تاریخی و صفحات مستقیم رشد هستند؛ کتاب رسمی جاری محسوب نشوند.",
+    "گزارش پوشش عدد 100% اعلام نمی‌کند، تعداد کل کتاب نسخه جاری قابل اثبات نبود.",
+    "گرایش مدرسه‌ای یا فارغ‌التحصیل نیازمند سوابق و انتخاب درس است.",
+    "الزام موضوعی رسمی تأیید نشده؛ روابط پیشنهادی در گراف استنباطی جدا ثبت شده‌اند."
+  ]
+}

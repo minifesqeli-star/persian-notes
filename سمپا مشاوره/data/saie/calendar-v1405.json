@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "version": "1405.0.1",
+  "academicYear": "1405-1406",
+  "retrievedAt": "2026-12-26",
+  "sources": [
+    {
+      "id": "kanoon-index",
+      "url": "https://www.kanoon.ir/Barname/63",
+      "publisher": "کانون فرهنگی آموزش",
+      "kind": "provider",
+      "status": "verified",
+      "checkedAt": "2026-12-26",
+      "note": "فهرست نسخه مهر 1405 و پیوندهای 9 پایه-رشته مشاهده شد. تاریخ نسخه برچسب پیوند است نه زمان قطعی آزمون."
+    },
+    {
+      "id": "kanoon-special",
+      "url": "https://www.kanoon.ir/Article/489316",
+      "publisher": "کانون فرهنگی آموزش",
+      "kind": "provider",
+      "status": "verified",
+      "checkedAt": "2026-12-26",
+      "note": "اعلام برگزاری دو آزمون آنلاین آمادگی امتحان برای همه پایه‌ها به جز هنرستان؛ دامنه عمومی نیم‌سال اول، صفحات دقیق منتشرشده در این صفحه نیست."
+    },
+    {
+      "id": "kanoon-schedule-pdf",
+      "url": "https://www.kanoon.ir/Downloads/File/3b160f93-a8ac-4275-ba10-488d8083c6eb",
+      "publisher": "کانون فرهنگی آموزش",
+      "kind": "provider",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "پیوند مستقیم رسمی در index؛ تلاش بازکردن PDF در جستجو ناموفق و پاسخ عمومی HTML انتظار به جای PDF."
+    },
+    {
+      "id": "maz-official",
+      "url": "https://mazgroup.ir/",
+      "publisher": "ماز",
+      "kind": "provider",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "جستجو و درخواست عمومی 503؛ منبع اولیه بودجه‌بندی منتشرشده را به‌طور مستقل نتوانستیم تأیید کنیم."
+    },
+    {
+      "id": "maz-representative-lead",
+      "url": "https://t.me/s/maze_mashhad?before=3774",
+      "publisher": "نمایندگی منطقه‌ای منتسب به ماز",
+      "kind": "secondary",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "صرفاً سرنخ نمایه برنامه 1405-1406؛ اصالت، فایل کامل و نسخه فعلی تأیید نشد."
+    },
+    {
+      "id": "national-school-year",
+      "url": "https://www.roshdmag.ir/Roshdmag_content/media/Magazine2/fa/2016/8/1303.pdf#page=28",
+      "publisher": "ماهنامه رشد / مصوبه 926",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "قاعده تاریخی شروع مهر و پایان سال شهریور، دوره تدریس تا اردیبهشت؛ سال جاری و استثناهای مدرسه تایید نشد."
+    },
+    {
+      "id": "national-sanjesh-books",
+      "url": "https://www.sanjesh.org/_sanjesh/documents/%D9%81%D9%87%D8%B1%D8%B3%D8%AA%20%D8%AF%D8%B1%D9%88%D8%B3%20%D8%A7%D8%B2%D9%85%D9%88%D9%86%20%D8%B3%D8%B1%D8%A7%D8%B3%D8%B1%DB%8C%20%D8%B3%D8%A7%D9%84%2014061406.pdf",
+      "publisher": "سازمان سنجش",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "فایل منابع 1406 به صورت پیوند مشاهده شد؛ دسترسی مستقیم ناموفق است."
+    },
+    {
+      "id": "national-rule-gilan",
+      "url": "https://t.me/s/guilan_medu?before=2639",
+      "publisher": "کانال اطلاع‌رسانی منتسب به آموزش و پرورش گیلان",
+      "kind": "secondary",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "متن مصوبه قدیمی 915؛ وضعیت جاری مصوبه 927 سال 1405 باید با متن ابلاغی رسمی بررسی شود."
+    },
+    {
+      "id": "national-final-1405",
+      "url": "https://medu.gov.ir/",
+      "publisher": "وزارت آموزش و پرورش",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "برنامه دقیق نوبت اول/دوم و امتحانات نهایی 1405-1406 و تعطیلات و ضرایب فعلی از منبع اولیه تایید نشد."
+    }
+  ],
+  "releaseStatus": "draft",
+  "providers": [
+    {
+      "id": "kanoon",
+      "scheduleStatus": "partial"
+    },
+    {
+      "id": "maz",
+      "scheduleStatus": "unverified"
+    },
+    {
+      "id": "national",
+      "scheduleStatus": "unverified"
+    }
+  ],
+  "scheduleDocuments": [
+    {
+      "id": "kanoon-strategic-12-experimental",
+      "provider": "kanoon",
+      "profileId": "12-experimental",
+      "url": "https://www.kanoon.ir/Downloads/File/3b160f93-a8ac-4275-ba10-488d8083c6eb",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-01"
+    },
+    {
+      "id": "kanoon-strategic-12-math",
+      "provider": "kanoon",
+      "profileId": "12-math",
+      "url": "https://www.kanoon.ir/Downloads/File/dce7fc25-4e78-40e0-9a8f-c84f903e9e33",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-17"
+    },
+    {
+      "id": "kanoon-strategic-12-humanities",
+      "provider": "kanoon",
+      "profileId": "12-humanities",
+      "url": "https://www.kanoon.ir/Downloads/File/3a5a0967-2738-4eb5-9ce7-7460e23863d2",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-06"
+    },
+    {
+      "id": "kanoon-strategic-11-experimental",
+      "provider": "kanoon",
+      "profileId": "11-experimental",
+      "url": "https://www.kanoon.ir/Downloads/File/1342dbd3-acc0-4f4f-a034-996aff850ad1",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-01"
+    },
+    {
+      "id": "kanoon-strategic-11-math",
+      "provider": "kanoon",
+      "profileId": "11-math",
+      "url": "https://www.kanoon.ir/Downloads/File/b52374a9-dba6-4846-9ffe-7840909bd957",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-01"
+    },
+    {
+      "id": "kanoon-strategic-11-humanities",
+      "provider": "kanoon",
+      "profileId": "11-humanities",
+      "url": "https://www.kanoon.ir/Downloads/File/a086be61-60f1-422b-bae5-19f60023ce81",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-17"
+    },
+    {
+      "id": "kanoon-strategic-10-experimental",
+      "provider": "kanoon",
+      "profileId": "10-experimental",
+      "url": "https://www.kanoon.ir/Downloads/File/f54a89fe-5628-42df-a595-ebbef9a33b10",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-01"
+    },
+    {
+      "id": "kanoon-strategic-10-math",
+      "provider": "kanoon",
+      "profileId": "10-math",
+      "url": "https://www.kanoon.ir/Downloads/File/5dbf0064-3ca1-4057-9444-623f243557aa",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-01"
+    },
+    {
+      "id": "kanoon-strategic-10-humanities",
+      "provider": "kanoon",
+      "profileId": "10-humanities",
+      "url": "https://www.kanoon.ir/Downloads/File/ff081f75-5225-4acc-8138-42d5a34689b1",
+      "sourceIds": [
+        "kanoon-index"
+      ],
+      "indexStatus": "verified",
+      "contentStatus": "unavailable",
+      "versionLabel": "مهر 1405",
+      "listedUpdateJalali": "1405-08-06"
+    }
+  ],
+  "exams": [
+    {
+      "id": "kanoon-special-1405-10-04",
+      "provider": "kanoon",
+      "date": "2026-12-25",
+      "jalaliDate": "1405-10-04",
+      "timezone": "Asia/Tehran",
+      "profiles": [
+        "10-experimental",
+        "11-experimental",
+        "12-experimental",
+        "10-math",
+        "11-math",
+        "12-math",
+        "10-humanities",
+        "11-humanities",
+        "12-humanities"
+      ],
+      "type": "school-exam-preparation",
+      "scope": [
+        {
+          "topicIds": [],
+          "scopeStatus": "partial",
+          "kind": "review",
+          "description": "آمادگی امتحان نیم‌سال نخست؛ محدوده جزئی هر پایه تایید نشده."
+        }
+      ],
+      "sourceIds": [
+        "kanoon-special"
+      ],
+      "status": "verified",
+      "countTowardsAverage": false,
+      "note": "اطلاعیه تاریخ و دامنه عمومی تایید؛ صفحات/تطبیق موضوعی در دسترس نیست. برگزاری واقعی یا شرکت کاربر اثبات نشده."
+    },
+    {
+      "id": "kanoon-special-1405-10-11",
+      "provider": "kanoon",
+      "date": "2027-01-01",
+      "jalaliDate": "1405-10-11",
+      "timezone": "Asia/Tehran",
+      "profiles": [
+        "10-experimental",
+        "11-experimental",
+        "12-experimental",
+        "10-math",
+        "11-math",
+        "12-math",
+        "10-humanities",
+        "11-humanities",
+        "12-humanities"
+      ],
+      "type": "school-exam-preparation",
+      "scope": [
+        {
+          "topicIds": [],
+          "scopeStatus": "partial",
+          "kind": "review",
+          "description": "آمادگی امتحان نیم‌سال نخست؛ محدوده جزئی هر پایه تایید نشده."
+        }
+      ],
+      "sourceIds": [
+        "kanoon-special"
+      ],
+      "status": "verified",
+      "countTowardsAverage": false,
+      "note": "اطلاعیه تاریخ و دامنه عمومی تایید؛ صفحات/تطبیق موضوعی در دسترس نیست. برگزاری واقعی یا شرکت کاربر اثبات نشده."
+    }
+  ],
+  "nationalRules": [
+    {
+      "id": "historical-school-year",
+      "status": "partial",
+      "validYear": null,
+      "sourceIds": [
+        "national-school-year"
+      ],
+      "summary": "قاعده تاریخی سال تحصیلی مهر تا شهریور؛ به عنوان تاریخ قطعی جاری استفاده نشود."
+    }
+  ],
+  "unknowns": [
+    "زمان قطعی کنکور 1406",
+    "حذفیات، منابع و ضرایب رسمی 1406",
+    "تقویم امتحانات نهایی 1405-1406",
+    "تعطیلات رسمی و تغییرات مدرسه",
+    "بازه امتحانات مدرسه",
+    "برنامه سراسری ماز و محدوده دقیق هر آزمون",
+    "دامنه صفحه‌ای آزمون‌های کانون و برنامه‌های راهبردی فایل PDF"
+  ]
+}
