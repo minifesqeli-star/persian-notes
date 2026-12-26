@@ -1,0 +1,81 @@
+name: Planner recovery isolated QA
+on:
+  push:
+    branches: [dot/planner-recovery-qa-20261226]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, baseline]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NODE_ENV: test
+      MONGOMS_DISABLE_POSTINSTALL: '1'
+      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      CONSULT_EXTERNAL_AI_ENABLED: 'false'
+      CONSULT_SAIE_EXTERNAL_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0fda765ae9e676e665c9b8dba79db906678e07e3
+          persist-credentials: false
+      - name: Checkout exact previous source
+        if: matrix.mode == 'baseline'
+        uses: actions/checkout@v4
+        with:
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select exact source
+        shell: bash
+        run: |
+          if [ "${{ matrix.mode }}" = baseline ]; then
+            cp "سمپا مشاوره/deploy/planner-recovery-qa.ts" "baseline/سمپا مشاوره/deploy/"
+            echo "QA_ROOT=baseline" >> "$GITHUB_ENV"
+          else
+            echo "QA_ROOT=." >> "$GITHUB_ENV"
+          fi
+      - name: Install dependencies and build
+        run: |
+          cd "$QA_ROOT"
+          npm ci --no-audit --no-fund
+          cd "سمپا مشاوره"
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Unit and integration QA
+        if: matrix.mode == 'candidate'
+        run: |
+          cd "$QA_ROOT/سمپا مشاوره"
+          npm run test:asset-budget
+          npm run test
+      - name: Real browser, Express and synthetic Mongo
+        run: |
+          cd "$QA_ROOT/سمپا مشاوره"
+          if [ "${{ matrix.mode }}" = baseline ]; then
+            PLANNER_BASELINE_PROBE=1 node --import tsx deploy/planner-recovery-qa.ts
+          else
+            node --import tsx deploy/planner-recovery-qa.ts
+            node --import tsx deploy/saie-real-browser-qa.ts
+            node --import tsx deploy/planner-scope-qa.ts
+            node --import tsx deploy/ux-approved-coach.ts
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-recovery-${{ matrix.mode }}
+          path: |
+            ${{ env.QA_ROOT }}/سمپا مشاوره/build/planner-recovery-qa/
+            ${{ env.QA_ROOT }}/سمپا مشاوره/build/saie-real-browser-qa/
+            ${{ env.QA_ROOT }}/سمپا مشاوره/build/planner-scope-qa/
+            ${{ env.QA_ROOT }}/سمپا مشاوره/build/ux-approved-coach/
+          if-no-files-found: warn
+          retention-days: 3
