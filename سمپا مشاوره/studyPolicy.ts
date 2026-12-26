@@ -1,0 +1,201 @@
+import { Plan, Cell, count, limit, sessions, serial, today, times, conflicts } from "./plan";
+import { loadDay } from "./scheduling";
+
+export type StudyLevel = "weak" | "medium" | "strong";
+export const targets = { weak: [40,75], medium: [75,120], strong: [120,200] } as const;
+export const rates = {
+  biology: { batch:45, solving:45, min:120,max:150 },
+  physics: { batch:30, solving:40, min:90,max:120 },
+  chemistry: { batch:35, solving:undefined, min:120,max:150 },
+  math: { batch:30, solving:undefined, min:120,max:150 },
+} as const;
+export const roundFive = (n: number) => 5*Math.ceil(n/5);
+const normalize = (s: string) => s.replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c_-]/g,"").toLowerCase();
+export function subjectKey(s: string) {
+  const n=normalize(s);
+  if (/^(زیست|biology)/.test(n)) return "biology";
+  if (/^(فیزیک|physics)/.test(n)) return "physics";
+  if (/^(شیمی|chemistry)/.test(n)) return "chemistry";
+  if (/^(ریاضی|حسابان|هندسه|گسسته|آمار|math)/.test(n)) return "math";
+  return n;
+}
+export function rateFor(subject:string) {
+  const key=subjectKey(subject);
+  return Object.prototype.hasOwnProperty.call(rates,key) ? rates[key as keyof typeof rates] : undefined;
+}
+export function testMinutes(subject:string, n:number, conservative=true) {
+  const rate=rateFor(subject);
+  return rate ? roundFive(n*(conservative ? rate.max : rate.min)/rate.batch) : undefined;
+}
+export function testPart(c:Cell) {
+  return count(c)>0 || ["edu_test","mastery_test","timed_test","review_test"].includes(c.categoryId);
+}
+export function capacityFor(p:Plan,d:number,capacity:number) {
+  const n=p.days?.[d]?.capacity ?? capacity;
+  return Number.isFinite(n) && n>0 && n<=1440 ? n : 0;
+}
+export function isPast(p:Plan,d:number,asOf=today()) {
+  return serial(p.startDate)+d<serial(asOf);
+}
+export function examDay(p:Plan,d:number) {
+  return sessions(p).some(c=>c.day===d&&c.categoryId==="exam_time") ||
+    p.busy.some(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||""));
+}
+const isStudy=(c:Cell)=> !["rest","exam_time","exam_analysis"].includes(c.categoryId) && !!c.subject.trim();
+export function dayTests(p:Plan,d:number) {
+  return sessions(p).filter(t=>t.day===d && isStudy(t)&&t.categoryId!=="review_test").reduce((n,t)=>n+t.tests,0);
+}
+export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf?:ReturnType<typeof today>; finalsOnly?:boolean; preserveExisting?:boolean}={}) {
+  const touched=new Set<number>(), subjects=new Map<number,Set<string>>();
+  const keys=new Set([...Object.keys(before.cells),...Object.keys(after.cells)]);
+  for(const key of keys){
+    const a=before.cells[key],b=after.cells[key];
+    if(JSON.stringify(a)===JSON.stringify(b)) continue;
+    const [day,part]=key.split("_").map(Number);
+    if(day<0||day>=after.weeksCount*7||part>=limit(after,day)||after.blocked.includes(day)||isPast(after,day,options.asOf??today()))
+      return "روز یا پارت برای پیشنهاد قابل استفاده نیست.";
+    if(a&&(a.locked||a.chain||a.reviewOf||a.priority==="ضروری"||["rest","exam_time","exam_analysis"].includes(a.categoryId)||options.preserveExisting)) return "پارت محفوظ است.";
+    touched.add(day);
+    const set=subjects.get(day)??new Set<string>();
+    for(const c of [a,b]) if(c&&isStudy(c)) set.add(subjectKey(c.subject));
+    subjects.set(day,set);
+    if(!b)continue;
+    const duration=b.duration??after.parts[part].duration;
+    const n=count(b);
+    if(duration%5!==0 || n%5!==0 || (!Number.isInteger(n))) return "زمان و تعداد تست باید مضرب ۵ باشند.";
+    if(n>0 && ["textbook","video","handout","review_book","exam_analysis","rest","exam_time"].includes(b.categoryId)) return "فعالیت غیرتستی نباید تعداد تست داشته باشد.";
+    if(b.categoryId==="exam_analysis" && duration<180) return "تحلیل کامل آزمون حداقل ۱۸۰ دقیقه است.";
+    if(isStudy(b)&&testPart(b)){
+      if(n<=0) return "تعداد تست معتبر لازم است.";
+      if(options.finalsOnly||examDay(after,day)) return "در روز آزمون یا نهایی فقط مرور، آموزش یا تحلیل برنامه‌ریزی شود.";
+      const min=testMinutes(b.subject,n,false);
+      if(min===undefined) return "برای این درس نرخ تست تأییدشده نداریم.";
+      if(duration<min) return "زمان حل و تحلیل تست کافی نیست.";
+    }
+  }
+  for(const d of touched){
+    const cap=capacityFor(after,d,capacity);
+    if(!cap) return "ابتدا ظرفیت مطالعه روز را مشخص کن.";
+    if(loadDay(after,d)>cap) return "ظرفیت مطالعه روز کافی نیست.";
+    for(const subject of subjects.get(d)??[]){
+      const all=sessions(after).filter(c=>c.day===d&&isStudy(c)&&subjectKey(c.subject)===subject);
+      if(all.length>2||all.filter(testPart).length>1||all.filter(c=>!testPart(c)).length>1)
+        return "در هر روز حداکثر دو پارت هر درس؛ یک آموزشی/مرور و یک تست.";
+      if(all.length===2 && (all[1].part!==all[0].part+1||testPart(all[0])))
+        return "پارت‌های یک درس باید پشت‌سرهم و ابتدا آموزش یا مرور باشند.";
+    }
+    const aTimes=times(before,d), bTimes=times(after,d);
+    for(const t of sessions(before).filter(t=>t.day===d)){
+      const retained=after.cells[t.key];
+      if(!retained||t.floating)continue;
+      if(options.preserveExisting||t.locked||t.chain||t.reviewOf||t.priority==="ضروری"||["rest","exam_time","exam_analysis"].includes(t.categoryId)){
+        if(aTimes[t.part].start!==bTimes[t.part].start||aTimes[t.part].end!==bTimes[t.part].end)
+          return "زمان پارت محفوظ نباید جابه‌جا شود.";
+      }
+    }
+  }
+  // Do not block unrelated historical days. Only newly touched days must be feasible.
+  for(const d of touched){
+    const slots=times(after,d);
+    const entries=sessions(after).filter(t=>t.day===d);
+    for(const t of entries)
+      if(slots[t.part].end>1440||conflicts(after,d,t.part))return "پارت با زمان‌بندی یا کلاس تداخل دارد.";
+    const gap=after.days?.[d]?.gap??after.breakMinutes;
+    for(const t of entries){
+      if(JSON.stringify(before.cells[t.key])===JSON.stringify(after.cells[t.key])||slots[t.part].start<0)continue;
+      for(const other of entries){
+        if(t.key===other.key||slots[other.part].start<0)continue;
+        const a=slots[t.part],b=slots[other.part];
+        if((a.end<=b.start&&b.start-a.end<gap)||(b.end<=a.start&&a.start-b.end<gap))return "فاصله استراحت پارت‌ها کافی نیست.";
+      }
+    }
+    if(slots.slice(0,limit(after,d)).some(t=>t.end>1440))return "پارت‌های روز از نیمه‌شب می‌گذرند.";
+  }
+  return "";
+}
+
+export type StudyRequest = {subject:string;topic:string;maxTests:number;studyMinutes:number;examAnalysis?:boolean};
+export type StudyScope={kind:"part"|"day"|"week";day:number;part?:number};
+export function weekRange(p:Plan,day:number){
+  const start=day-((serial(p.startDate)+day+2)%7);
+  return {first:Math.max(0,start),end:Math.min(start+7,p.weeksCount*7)};
+}
+export type StudyDraft = {plan:Plan; days:{day:number;tests:number;target:[number,number];capacity:number;minutes:number;reason:string}[];unplaced:{subject:string;topic:string;tests:number;minutes:number;reason:string}[];added:number};
+// Conservative, coach-supplied inventory. No guessed chapters, question counts or capacity.
+export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level:StudyLevel,capacity:number,options:{asOf?:ReturnType<typeof today>;finalsOnly?:boolean}={}):StudyDraft {
+  if(!requests.length||requests.length>12||!targets[level])throw Error("۱ تا ۱۲ مبحث معتبر انتخاب کن.");
+  const inventory=requests.map(r=>{
+    if(!r.subject.trim()||!r.topic.trim()||!Number.isInteger(r.studyMinutes)||r.studyMinutes<0||r.studyMinutes>360||r.studyMinutes%5||
+      !Number.isInteger(r.maxTests)||r.maxTests<0||r.maxTests>500||r.maxTests%5||(!r.examAnalysis&&!r.studyMinutes&&!r.maxTests)||
+      (r.examAnalysis&&(r.studyMinutes<180||r.maxTests))||(!r.examAnalysis&&r.maxTests&&!rateFor(r.subject)))throw Error("مبحث، دقیقه یا تعداد تست با قواعد مطالعه سازگار نیست.");
+    return {...r};
+  });
+  const result={plan:structuredClone(p),days:[],unplaced:[],added:0} as StudyDraft;
+  const {first,end}=scope.kind==="week"?weekRange(p,scope.day):{first:scope.day,end:scope.day+1};
+  if(first<0||scope.day<0||scope.day>=p.weeksCount*7||end>p.weeksCount*7||!Number.isInteger(scope.day))throw Error("روز معتبر انتخاب کن.");
+  for(let d=first;d<end;d++){
+    const cap=capacityFor(result.plan,d,capacity);
+    const inherited=loadDay(p,d)>cap&&cap>0?"ظرفیت از قبل پر یا بیش از حد است؛ پارت‌های موجود حفظ شدند":"";
+    const reason=p.blocked.includes(d)?"روز بسته است":isPast(p,d,options.asOf??today())?"روز گذشته است":!cap?"ظرفیت روز تعیین نشده":!limit(p,d)?"پارت‌بندی تعیین نشده": inherited;
+    const target=[...targets[level]] as [number,number];
+    if(reason){result.days.push({day:d,tests:dayTests(result.plan,d),target,capacity:cap,minutes:loadDay(result.plan,d),reason});continue;}
+    const noTests=options.finalsOnly||examDay(result.plan,d);
+    // Bounded per-day search. Preserve mandatory non-test work before maximizing feasible volume.
+    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; added:number};
+    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,added:0};
+    let beam=[initial];
+    for(let i=0;i<inventory.length;i++){
+      const candidates:State[]=[];
+      for(const state of beam){
+        const r=state.left[i];
+        candidates.push(state);
+        if(!r.studyMinutes&&!r.maxTests)continue;
+        const maxTests=noTests?0:Math.min(r.maxTests,Math.max(0, target[1]-dayTests(state.plan,d)));
+        const slots=scope.kind==="part"?[scope.part??-1]:Array.from({length:limit(p,d)},(_,n)=>n);
+        for(const part of slots){
+          if(part<0||part>=limit(p,d)||state.plan.cells[d+"_"+part])continue;
+          // Keep the study-only alternative, plus feasible test count alternatives.
+          const studyOptions=r.studyMinutes?[r.studyMinutes]:[0];
+          for(const study of studyOptions){
+            if(r.examAnalysis&&!study)continue;
+            const canPair=scope.kind!=="part"&&part+1<limit(p,d)&&!state.plan.cells[d+"_"+(part+1)];
+            const testSlot=study?part+1:part;
+            const room=cap-loadDay(state.plan,d)-study;
+            if(room<0)continue;
+            const nMax=study&&!canPair?0:Math.floor(maxTests/5)*5;
+            const numOptions=[0];
+            if(!r.examAnalysis&&nMax>0){
+              for(let n=nMax;n>=5;n-=5){
+                const time=testMinutes(r.subject,n);
+                if(time!==undefined&&time<=room&&time<=360){numOptions.push(n);}
+              }
+            }
+            for(const n of numOptions){
+              if(!study&&!n)continue;
+              const next={...state.plan,cells:{...state.plan.cells}};
+              if(study)next.cells[d+"_"+part]={subject:r.subject,topic:r.topic,categoryId:r.examAnalysis?"exam_analysis":"textbook",testCount:"0",duration:study};
+              if(n)next.cells[d+"_"+testSlot]={subject:r.subject,topic:r.topic,categoryId:"edu_test",testCount:String(n),duration:testMinutes(r.subject,n)!};
+              if(policyError(p,next,capacity,{...options,preserveExisting:true}))continue;
+              const left=state.left.map((l,j)=>j===i?({...l,studyMinutes:l.studyMinutes-study,maxTests:l.maxTests-n}):l);
+              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,added:state.added+Number(!!study)+Number(!!n)});
+            }
+          }
+        }
+      }
+      const score=(a:State)=>[a.studyPlaced,Math.min(dayTests(a.plan,d),target[1]),a.added,-loadDay(a.plan,d)];
+      candidates.sort((a,b)=>{const x=score(a),y=score(b);for(let n=0;n<x.length;n++)if(x[n]!==y[n])return y[n]-x[n];return 0;});
+      // Remove duplicate placements and retain a bounded set of distinct layouts.
+      const seen=new Set<string>();
+      beam=candidates.filter(c=>{const key=JSON.stringify(c.plan.cells);if(seen.has(key))return false;seen.add(key);return true;}).slice(0,10);
+    }
+    const best=beam[0];result.plan=best.plan;result.added+=best.added;
+    inventory.splice(0,inventory.length,...best.left);
+    const tests=dayTests(result.plan,d);
+    const existing=sessions(p).filter(t=>t.day===d&&isStudy(t));
+    const fragmented=[...new Set(existing.map(t=>subjectKey(t.subject)))].some(k=>{const parts=existing.filter(t=>subjectKey(t.subject)===k);return parts.length>2||(parts.length===2&&(parts[1].part!==parts[0].part+1||testPart(parts[0])||!testPart(parts[1])));});
+    result.days.push({day:d,tests,target,capacity:cap,minutes:loadDay(result.plan,d),
+      reason:fragmented?"پارت‌های قبلی پراکنده یا تکراری‌اند؛ بدون اصلاح دستی حفظ شدند.":noTests?"روز آزمون/نهایی؛ هدف تست اجباری نیست":tests<target[0]?"هدف حجمی فقط پیشنهاد است؛ ظرفیت، فعالیت غیرتستی، خانه‌های آزاد یا موجودی مبحث محدود است":""});
+  }
+  result.unplaced=inventory.filter(r=>r.maxTests||r.studyMinutes).map(r=>({subject:r.subject,topic:r.topic,tests:r.maxTests,minutes:r.studyMinutes,reason:r.examAnalysis?"برای تحلیل کامل ۱۸۰ دقیقه یا بیشتر در پارت آزاد لازم است؛ کمبود نسبت به بهترین ظرفیت آزاد: "+Math.max(0,r.studyMinutes-Math.max(0,...result.days.filter(d=>!p.blocked.includes(d.day)&&!isPast(p,d.day,options.asOf??today())).map(d=>d.capacity-d.minutes)))+" دقیقه.":"ظرفیت، توالی پارت‌ها یا موجودیِ قابل جاگذاری کافی نبود."}));
+  return result;
+}
