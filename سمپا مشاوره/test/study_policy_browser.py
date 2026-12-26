@@ -80,6 +80,23 @@ with sync_playwright() as pw:
             region.get_by_text("پیش‌نمایش",exact=False).first.wait_for()
             page.screenshot(path=str(out / "approved-provisional-scope.png"))
             region.get_by_role("button",name="رد پیشنهاد").click()
+            region=open_student(os.environ["TEST_HISTORY_ID"])
+            region.get_by_label("سطح دانش‌آموز").select_option("weak")
+            region.get_by_label("مبحث یا عنوان آزمون").fill("مبحث آزمون")
+            region.get_by_label("دقیقه آموزش/مرور").fill("60")
+            region.get_by_label("تعداد تست موجود در مبحث (تأیید مشاور)").fill("15")
+            region.get_by_text("آزمون هدف و تاریخ (اختیاری)",exact=True).click()
+            region.get_by_label("نوع آزمون هدف").select_option("school")
+            region.get_by_label("تاریخ شمسی آزمون").fill(os.environ["TEST_EVENT_DATE"])
+            region.get_by_label("منبع تایید رویداد").fill("برنامه مدرسه نمونه")
+            region.get_by_label("شرکت این دانش‌آموز در آزمون را تایید می‌کنم").check()
+            region.get_by_label("دامنه همین مبحث/آزمون را تایید می‌کنم").check()
+            with page.expect_response(lambda r:r.url.endswith("/local-event-plan")) as event_preview:
+                region.get_by_role("button",name="ساخت پیش‌نویس پیشنهادی").click()
+            assert event_preview.value.status==200
+            region.get_by_text("پیش‌نمایش",exact=False).first.wait_for()
+            page.screenshot(path=str(out / "confirmed-event-preview.png"))
+            region.get_by_role("button",name="رد پیشنهاد").click()
         assert not errors,errors
         page.close()
     browser.close()
