@@ -142,7 +142,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
   if(options.testCap!==undefined&&(!Number.isInteger(options.testCap)||options.testCap<0||options.testCap>200||options.testCap%5))throw Error("سقف تست اختصاصی بین صفر تا ۲۰۰ و مضرب ۵ است.");
   if(!requests.length||requests.length>12||!targets[level])throw Error("۱ تا ۱۲ مبحث معتبر انتخاب کن.");
   const identities=new Set<string>();
-  const inventory=requests.map(r=>{
+  const inventory:StudyRequest[]=requests.map(r=>{
     const id=[subjectKey(r.subject),normalize(r.topic),normalize(r.source??""),r.scopeSource?JSON.stringify(r.scopeSource):""].join("|");
     if(identities.has(id))throw Error("مبحث و منبع تکراری است؛ موجودی تست را فقط یک بار وارد کن.");
     identities.add(id);
