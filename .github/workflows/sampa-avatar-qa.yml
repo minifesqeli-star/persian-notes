@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 584a6272cc0394b3120dc60fc9d55300e2963957
+          ref: 310ad52b642631216a83009cdee2182aa85ae7a5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 584a6272cc0394b3120dc60fc9d55300e2963957
+          ref: 310ad52b642631216a83009cdee2182aa85ae7a5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -47,6 +47,7 @@ jobs:
           MONGOMS_DISABLE_POSTINSTALL: '1'
       - working-directory: سمپا مشاوره
         run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false playwright@1.66.1
       - run: npx playwright install --with-deps chromium
       - working-directory: سمپا مشاوره
         env:
