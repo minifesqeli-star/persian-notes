@@ -132,9 +132,9 @@ export function Assistant({
   );
 }
 
-const emptyRequest=():StudyRequest=>({subject:"زیست‌شناسی",topic:"",studyMinutes:0,maxTests:45});
+const emptyRequest=():StudyRequest=>({subject:"زیست‌شناسی",topic:"",studyMinutes:0,maxTests:0,activity:"learning"});
 function LocalAssistant({p,student,capacity,day,setup,apply}:{p:Plan;student:string;capacity:number;day:number;setup:()=>void;apply:(v:Plan)=>void}){
-  const [kind,scope]=useState<StudyScope["kind"]>("day"),[part,setPart]=useState(0),[level,setLevel]=useState<StudyLevel>("medium"),
+  const [kind,scope]=useState<StudyScope["kind"]>("day"),[part,setPart]=useState(0),[level,setLevel]=useState<StudyLevel|"">(""),
     [rows,setRows]=useState<StudyRequest[]>([emptyRequest()]),[mode,setMode]=useState<"hybrid"|"konkur"|"finals">("hybrid"),[preview,setPreview]=useState<StudyDraft>(),[snapshot,setSnapshot]=useState(""),[pending,setPending]=useState(false),[err,setErr]=useState("");
   const finals=mode==="finals";
   const stale=!!preview&&JSON.stringify(p)!==snapshot;
@@ -152,27 +152,28 @@ function LocalAssistant({p,student,capacity,day,setup,apply}:{p:Plan;student:str
         e.preventDefault();setErr("");setPreview(undefined);setPending(true);
         const before=JSON.stringify(p);
         try{
-          const r=await api("advisor/"+student+"/local-plan",{plan:p,scope:{kind,day,part:kind==="part"?selected:undefined},level,requests:rows.map(r=>finals?{...r,maxTests:0}:r),finalsOnly:finals});
+          const r=await api("advisor/"+student+"/local-plan",{plan:p,scope:{kind,day,part:kind==="part"?selected:undefined},level,requests:rows.map(r=>({...r,source:r.source?.trim()||undefined,maxTests:finals?0:r.maxTests})),finalsOnly:finals});
           setPreview({...r,plan:schema.parse(r.plan)} as StudyDraft);setSnapshot(before);
         }catch(e){setErr((e as Error).message);}finally{setPending(false);}
       }}>
         <label>محدوده<select aria-label="محدوده پیشنهاد" value={kind} onChange={e=>{scope(e.target.value as StudyScope["kind"]);setPreview(undefined);}}><option value="part">یک پارت</option><option value="day">روز انتخاب‌شده</option><option value="week">هفته انتخاب‌شده</option></select></label>
         <span>{when(p.startDate,day).caption}</span>
         {kind==="part"&&<label>پارت آزاد<select aria-label="پارت آزاد" value={selected??""} onChange={e=>{setPart(+e.target.value);setPreview(undefined);}}>{!slots.length&&<option value="">پارت آزاد نیست</option>}{slots.map(n=><option key={n} value={n}>پارت {fa(n+1)}</option>)}</select></label>}
-        <label>سطح دانش‌آموز<select aria-label="سطح دانش‌آموز" value={level} onChange={e=>{setLevel(e.target.value as StudyLevel);setPreview(undefined);}}><option value="weak">ضعیف · ۴۰–۷۵ تست</option><option value="medium">متوسط · ۷۵–۱۲۰ تست</option><option value="strong">قوی · ۱۲۰–۲۰۰ تست</option></select></label>
-        <label>هدف برنامه<select value={mode} onChange={e=>{setMode(e.target.value as typeof mode);setPreview(undefined);}}><option value="hybrid">کنکور و نهایی</option><option value="konkur">کنکور</option><option value="finals">نهایی و تشریحی (بدون تست جدید)</option></select></label>
+        <label>سطح دانش‌آموز<select aria-label="سطح دانش‌آموز" value={level} onChange={e=>{setLevel(e.target.value as StudyLevel|"");setPreview(undefined);}}><option value="" disabled>انتخاب سطح</option><option value="weak">ضعیف · ۴۰–۷۵ تست</option><option value="medium">متوسط · ۷۵–۱۲۰ تست</option><option value="strong">قوی · ۱۲۰–۲۰۰ تست</option></select></label>
+        <label>هدف برنامه<select value={mode} onChange={e=>{setMode(e.target.value as typeof mode);if(e.target.value==="konkur")setRows(v=>v.map(r=>r.activity==="written"?{...r,activity:"learning",maxTests:0}:r));setPreview(undefined);}}><option value="hybrid">کنکور و نهایی</option><option value="konkur">کنکور</option><option value="finals">نهایی و تشریحی (بدون تست جدید)</option></select></label>
         {rows.map((r,i)=><fieldset key={i}>
           <legend>مبحث {fa(i+1)}</legend>
-          <label>نوع فعالیت<select value={r.examAnalysis?"exam":"study"} onChange={e=>edit(i,e.target.value==="exam"?{examAnalysis:true,subject:"تحلیل آزمون",studyMinutes:180,maxTests:0}:{...emptyRequest(),examAnalysis:false})}><option value="study">آموزش، مرور و تست</option><option value="exam">تحلیل آزمون</option></select></label>
-          {!r.examAnalysis&&<label>درس<select value={r.subject} onChange={e=>edit(i,{subject:e.target.value,maxTests:rateFor(e.target.value)?.batch??0})}>{subjects.map(subject=><option key={subject}>{subject}</option>)}</select></label>}
+          <label>نوع فعالیت<select value={r.examAnalysis?"exam":r.activity??"learning"} onChange={e=>edit(i,e.target.value==="exam"?{examAnalysis:true,subject:"تحلیل آزمون",studyMinutes:180,maxTests:0}:{examAnalysis:false,subject:r.examAnalysis?"زیست‌شناسی":r.subject,activity:e.target.value as StudyRequest["activity"],maxTests:0,studyMinutes:r.examAnalysis?0:r.studyMinutes})}><option value="learning">آموزش و تست</option><option value="review">مرور و تست</option>{mode!=="konkur"&&<option value="written">آمادگی تشریحی نهایی</option>}<option value="exam">تحلیل آزمون</option></select></label>
+          {!r.examAnalysis&&<label>درس<select value={r.subject} onChange={e=>edit(i,{subject:e.target.value,maxTests:0})}>{subjects.map(subject=><option key={subject}>{subject}</option>)}</select></label>}
           <label>مبحث یا عنوان آزمون<input required maxLength={160} value={r.topic} onChange={e=>edit(i,{topic:e.target.value})}/></label>
           <label>{r.examAnalysis?"دقیقه تحلیل کامل":"دقیقه آموزش/مرور"}<input type="number" step={5} min={r.examAnalysis?180:0} max={360} required value={r.studyMinutes} onChange={e=>edit(i,{studyMinutes:+e.target.value})}/></label>
-          {!r.examAnalysis&&<label>موجودی تست مبحث<input type="number" step={5} min={0} max={500} required disabled={!rateFor(r.subject)||finals} value={finals||!rateFor(r.subject)?0:r.maxTests} onChange={e=>edit(i,{maxTests:+e.target.value})}/></label>}
+          {!r.examAnalysis&&<label>تعداد تست موجود در مبحث (تأیید مشاور)<input type="number" step={5} min={0} max={500} required disabled={!rateFor(r.subject)||finals||r.activity==="written"} value={finals||!rateFor(r.subject)||r.activity==="written"?0:r.maxTests} onChange={e=>edit(i,{maxTests:+e.target.value})}/></label>}
+          <details><summary>منبع و مهلت (اختیاری)</summary><label>منبع یا ویرایش مورد تأیید مشاور<input maxLength={160} value={r.source??""} onChange={e=>edit(i,{source:e.target.value})}/></label><label>مهلت مطالعه<select value={r.deadlineDay??""} onChange={e=>edit(i,{deadlineDay:e.target.value===""?undefined:+e.target.value})}><option value="">بدون مهلت مشخص</option>{Array.from({length:p.weeksCount*7},(_,d)=><option key={d} value={d}>{when(p.startDate,d).caption}</option>)}</select></label></details>
           {rows.length>1&&<button type="button" onClick={()=>{setRows(v=>v.filter((_,j)=>i!==j));setPreview(undefined);}}>حذف مبحث</button>}
         </fieldset>)}
         <button type="button" disabled={rows.length>=12} onClick={()=>{setRows(v=>[...v,emptyRequest()]);setPreview(undefined);}}>افزودن مبحث</button>
         {!hasCapacity&&<p role="status">ظرفیت مطالعه مشخص نیست. در تنظیم روز یا پرونده دانش‌آموز تعیین کن.</p>}
-        <button type="submit" disabled={pending||!hasCapacity||(kind==="part"&&selected===undefined)}>{pending?"در حال بررسی ظرفیت…":"ساخت پیش‌نویس پیشنهادی"}</button>
+        <button type="submit" disabled={pending||!level||!hasCapacity||(kind==="part"&&selected===undefined)}>{pending?"در حال بررسی ظرفیت…":"ساخت پیش‌نویس پیشنهادی"}</button>
       </form>
       {err&&<p role="alert">{err}</p>}
       {preview&&<>
