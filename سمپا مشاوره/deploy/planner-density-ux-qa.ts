@@ -125,6 +125,8 @@ try{
        assert.equal(await count.inputValue(),"");assert.equal(await duration.inputValue(),"");
        await drawer.getByRole("button",{name:"ساخت پارت‌ها",exact:true}).waitFor();
        await snap("03b-parts-config");
+       await page.keyboard.press("Escape");
+       await readiness.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).waitFor();
      }
      await close();
     if(scenario==="active"){
