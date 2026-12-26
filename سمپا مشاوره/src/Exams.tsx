@@ -19,6 +19,7 @@ import { Question, Result, sheet } from "../academic";
 import { analyzeExamEvidence, netPercent, type EvidenceTopic } from "../examEvidence";
 import { examReviewDraft } from "../examReviewDraft";
 import { CoachExamAnalysis } from "./CoachExamAnalysis";
+import { ExamMetadataImport } from "./ExamMetadataImport";
 import type {ExamPlanHandoff} from "../examPlanHandoff";
 import { PLAN_NAMES } from "../planIdentity";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, previewExternalAnswers } from "../externalExamInput";
@@ -402,6 +403,7 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
       <div className="studentExamTools">
       <h3>ثبت و منابع آزمون</h3>
       <Library start={coach ? undefined : start} />
+      {coach&&data.level>=2&&<ExamMetadataImport key={s.student} student={s.student} onCommitted={load}/> }
       {!coach &&
         ctx.data.events
           .filter(
