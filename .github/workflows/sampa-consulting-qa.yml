@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -133,7 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -213,7 +213,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -251,7 +251,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -288,7 +288,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -332,7 +332,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -373,7 +373,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -410,7 +410,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -448,7 +448,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -485,7 +485,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -523,7 +523,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -561,7 +561,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -600,7 +600,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -641,7 +641,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -678,7 +678,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -716,7 +716,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -757,7 +757,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -798,7 +798,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -839,10 +839,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -866,7 +866,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node deploy/ux-approved-public.mjs
       - uses: actions/upload-artifact@v4
@@ -883,10 +883,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -910,7 +910,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node --import tsx deploy/ux-approved-journey.ts
       - uses: actions/upload-artifact@v4
@@ -927,10 +927,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -954,7 +954,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: AUTH_CAPTURE_DIR=build/ux-approved-auth-prior node deploy/auth-ux.browser.cjs
       - uses: actions/upload-artifact@v4
@@ -971,10 +971,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -998,7 +998,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node --import tsx deploy/ux-approved-student.ts dist
       - uses: actions/upload-artifact@v4
@@ -1015,10 +1015,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1042,7 +1042,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node --import tsx deploy/ux-approved-coach.ts dist
       - uses: actions/upload-artifact@v4
@@ -1059,10 +1059,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1094,7 +1094,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node --import tsx deploy/ux-approved-admin.ts dist
       - uses: actions/upload-artifact@v4
@@ -1111,10 +1111,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1146,7 +1146,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node --import tsx deploy/ux-approved-coach-finance.ts dist
       - uses: actions/upload-artifact@v4
@@ -1163,10 +1163,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1198,7 +1198,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node deploy/ux-approved-accessibility/run-role.mjs coach
       - uses: actions/upload-artifact@v4
@@ -1215,10 +1215,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1250,7 +1250,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node deploy/ux-approved-accessibility/run-role.mjs admin
       - uses: actions/upload-artifact@v4
@@ -1267,10 +1267,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1302,7 +1302,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: node deploy/ux-approved-accessibility/auth-readable.mjs
       - uses: actions/upload-artifact@v4
@@ -1319,10 +1319,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1354,7 +1354,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: UX_THEME=light STUDENT_AUDIT_OUT=build/ux-approved-survey-student-light node --import tsx deploy/ux-approved-survey-student.ts dist
       - uses: actions/upload-artifact@v4
@@ -1371,10 +1371,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1406,7 +1406,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: UX_THEME=dark STUDENT_AUDIT_OUT=build/ux-approved-survey-student-dark node --import tsx deploy/ux-approved-survey-student.ts dist
       - uses: actions/upload-artifact@v4
@@ -1423,10 +1423,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1458,7 +1458,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: UX_THEME=light COACH_CASE_QA_OUT=build/ux-approved-survey-coach-light node --import tsx deploy/ux-approved-survey-coach.ts dist
       - uses: actions/upload-artifact@v4
@@ -1475,10 +1475,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -1510,7 +1510,7 @@ jobs:
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
-          CANDIDATE_SHA: 897548d988053719ab67034324d96e7ff143ae8d
+          CANDIDATE_SHA: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: UX_THEME=dark COACH_CASE_QA_OUT=build/ux-approved-survey-coach-dark node --import tsx deploy/ux-approved-survey-coach.ts dist
       - uses: actions/upload-artifact@v4
@@ -1527,10 +1527,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 897548d988053719ab67034324d96e7ff143ae8d
+          ref: 4c94d35806ef75e067acbb08397b30bafc1f05ce
           persist-credentials: false
       - name: Verify exact candidate checkout
-        run: test "$(git rev-parse HEAD)" = "897548d988053719ab67034324d96e7ff143ae8d"
+        run: test "$(git rev-parse HEAD)" = "4c94d35806ef75e067acbb08397b30bafc1f05ce"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

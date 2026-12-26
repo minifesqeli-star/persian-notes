@@ -20,7 +20,7 @@ plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تمرین نمونه",c
 const now=Date.now(),at=new Date(now).toISOString(),version:Version={_id:"fixture-v",plan,at};
 const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest");
 function row(day:number, minutes:number, i=0): Report {
-  return {version:version._id,key:day===0?tasks[i].key:"fixture-day-"+day,done:minutes>0,minutes,tests:0,...(minutes>0?{correct:3,wrong:1}:{}),subject:tasks[0].subject,topic:"گزارش مصنوعی",note:"",at,recorded:new Date(now-day*86400000).toISOString()};
+  return {version:version._id,key:day===0?tasks[i].key:"fixture-day-"+day,done:minutes>0,minutes,tests:minutes>0?4:0,...(minutes>0?{correct:3,wrong:1}:{}),subject:tasks[0].subject,topic:"گزارش مصنوعی",note:"",at,recorded:new Date(now-day*86400000).toISOString()};
 }
 const mixed=[
   row(0,40),row(0,20,1),row(1,20),row(2,0),row(4,120),
@@ -116,10 +116,19 @@ try{
        const r=e.getBoundingClientRect(),grid=e.querySelector(".studyTrendBlocks")!,chart=grid.getBoundingClientRect(),cells=[...grid.querySelectorAll<HTMLButtonElement>("button[data-day]")];
        const b=cells[0].getBoundingClientRect();
        const columns=getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-       return {inside:chart.left>=r.left-1&&chart.right<=r.right+1&&chart.width>100,columns,square:Math.abs(b.width-b.height)<=1.5,cellWidth:b.width};
+       return {inside:chart.left>=r.left-1&&chart.right<=r.right+1&&chart.width>100,columns,square:Math.abs(b.width-b.height)<=1.5,cellWidth:b.width,cellHeight:b.height};
       });
       assert.ok(bounds.inside,"Chart must remain inside the visible section");
-      assert.ok([10,12,15].includes(bounds.columns));assert.ok(bounds.square,"All blocks must be square");assert.ok(bounds.cellWidth>=20,"Mobile blocks must remain selectable");
+      // Owner-approved UX-101: eight columns only in the narrow student grid.
+      const approvedStudentGrid=role==="student"&&width<=430;
+      if(approvedStudentGrid){
+       assert.equal(bounds.columns,8,"UX-101 narrow student grid must use 8 columns");
+       assert.ok(bounds.cellWidth>=24&&bounds.cellHeight>=24,"UX-101 touch target must be at least 24×24 CSS px");
+      }else{
+       assert.ok([10,12,15].includes(bounds.columns),"Legacy coach and wider student column counts unchanged");
+       assert.ok(bounds.cellWidth>=20,"Mobile blocks must remain selectable");
+      }
+      assert.ok(bounds.square,"All blocks must be square");
      }else{
       assert.equal(await fold.locator(".heat i").count(),60);
      }
