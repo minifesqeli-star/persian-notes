@@ -15,6 +15,8 @@ import { useDisclosure } from "./Navigation";
 import { watchPhoneKeyboard } from "./phoneViewport";
 import { api, Field, Form } from "./ui";
 import { ticketReference } from "./ticketStatus";
+import type {AvatarInfo} from "../avatarKit";
+import {ClayAvatar} from "./ClayAvatar";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -154,16 +156,22 @@ export function Account({
   logout,
   switchPanel,
   publicName,
+  avatar,onAvatarChange,customPhoto,
 }: {
   name: string;
   role: string;
   page: string;
   publicName?: string;
+  avatar?:AvatarInfo;
+  onAvatarChange?:(avatar:AvatarInfo)=>void;
+  customPhoto?:string;
   logout: () => void;
   switchPanel?: () => void;
 }) {
   const displayName = publicName?.trim() || name;
   const [view, set] = useState("");
+  const [avatarSaving,setAvatarSaving]=useState(false),[avatarError,setAvatarError]=useState("");
+  const picture=customPhoto||avatar?.path;
   const [dataRequestNotice, setDataRequestNotice] = useState("");
   const menu = useDisclosure(!!view, () => set(""));
   const [large, zoom] = useState(
@@ -185,7 +193,7 @@ export function Account({
         onClick={() => set(view ? "" : "حساب و تنظیمات")}
       >
         <span aria-hidden="true" className="avatar">
-          {displayName.trim().slice(0, 1) || <UserRoundedIcon />}
+          <ClayAvatar path={picture} name={displayName} fallback={<UserRoundedIcon/>}/>
         </span>
         <span className="identity">
           {displayName}
@@ -235,7 +243,7 @@ export function Account({
             <>
               <div className="accountInfo">
                 <span className="avatar" aria-hidden="true">
-                  {name.trim().slice(0, 1) || <UserRoundedIcon />}
+                  <ClayAvatar path={picture} name={name} fallback={<UserRoundedIcon/>}/>
                 </span>
                 <div>
                   <b>{displayName}</b>
@@ -255,6 +263,23 @@ export function Account({
                   پنل شخصی
                 </button>
               )}
+              {avatar?.enabled&&!customPhoto&&onAvatarChange&&<>
+                <label className="aSwitch" title="اختیاری؛ تصویر پیش‌فرض در پنل و گفت‌وگو نمایش داده می‌شود.">
+                  ظاهر آواتار
+                  <select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async event=>{
+                    if(avatarSaving)return;
+                    setAvatarSaving(true);setAvatarError("");
+                    try {onAvatarChange(await api("account-avatar",{preference:event.target.value}));}
+                    catch(error){setAvatarError(error instanceof Error?error.message:"ذخیره نشد.");}
+                    finally{setAvatarSaving(false);}
+                  }}>
+                    <option value="none">بدون انتخاب</option>
+                    <option value="girl">دخترانه</option>
+                    <option value="boy">پسرانه</option>
+                  </select>
+                </label>
+                {avatarError&&<small role="alert">{avatarError}</small>}
+              </>}
               <label className="aSwitch">
                 نوشته‌های درشت‌تر
                 <input

@@ -1,4 +1,6 @@
 import { firstMonthPrice } from "./launchPricing";
+import {avatarInfo,initAvatarIndexes,readAvatarPreferences,saveAvatarPreference} from "./avatar";
+import {clayAvatarPath} from "../avatarKit";
 import {createPurchaseV2PublicDocuments} from "./purchaseV2PublicDocuments";
 import {initPurchaseFirstIndexes,productionPurchaseFirst,purchaseFirstFor,createPurchaseFirstRouter,createPurchaseFirstAdminRouter,purchaseFirstCallback,purchaseProfileError} from "./purchaseFirst";
 import { appContract } from "../appContract";
@@ -36,6 +38,7 @@ app.locals.purchaseFirst=productionPurchaseFirst();
 app.enable("consulting password admin");
 export async function init() {
   await indexes();
+  await initAvatarIndexes();
   await bridgeIndexes();
   await db("coupons").createIndex({ code: 1 }, { unique: true });
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
@@ -156,6 +159,7 @@ app.get("/api/payments/zibal", handle(async(req,res,next)=>{
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.post("/api/account-avatar",handle(async(req:Req,res)=>res.json(await saveAvatarPreference(req.user!.id,req.body))));
 app.use("/api/purchase-v2",createPurchaseFirstRouter());
 app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
   const uid = req.user!.id;
@@ -222,10 +226,18 @@ app.get(
         }) };
       });
     })().catch(() => cases.map((record) => ({ ...record, serviceState: "review" as const }))) : cases;
+    // Only the current account and its existing authorized cases; never return
+    // raw style choices for another account or advertise them in public listings.
+    const avatarPreferences=await readAvatarPreferences([uid,...cases.map(record=>String(record.student)),...(!coach?cases.filter(record=>!record.closed).map(record=>String(record.coach)):[])]);
     const purchaseV2=!coach&&req.user?.role!=="admin"?await purchaseFirstFor(req).state(uid):undefined;
     res.json({
       coach,
-      cases: serviceCases,
+      avatar:avatarInfo(uid,avatarPreferences),
+      cases: serviceCases.map(record=>({
+        ...record,
+        avatarPath:clayAvatarPath(String(record.student),avatarPreferences?.get(String(record.student))),
+        ...(!coach&&!record.closed?{coachAvatarPath:clayAvatarPath(String(record.coach),avatarPreferences?.get(String(record.coach)))}:{})
+      })),
       ...(purchaseV2?.mode==="v2"?{purchaseV2}:{}),
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });

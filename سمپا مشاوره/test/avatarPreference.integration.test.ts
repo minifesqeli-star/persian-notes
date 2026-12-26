@@ -1,0 +1,30 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import {MongoMemoryServer} from "mongodb-memory-server";
+import {avatarInfo,initAvatarIndexes,readAvatarPreferences,saveAvatarPreference} from "../api/avatar";
+import {db} from "../api/db";
+import {clayAvatarPath} from "../avatarKit";
+
+test("opt-in is private, stable, idempotent and can be cleared; unavailable assets never mutate",async t=>{
+  const mongo=await MongoMemoryServer.create();
+  t.after(async()=>{await mongoose.disconnect();await mongo.stop()});
+  await mongoose.connect(mongo.getUri());await initAvatarIndexes();
+  const a="aaaaaaaaaaaaaaaaaaaaaaaa",b="bbbbbbbbbbbbbbbbbbbbbbbb",yes=async()=>true,no=async()=>false;
+  await assert.rejects(saveAvatarPreference(a,{preference:"girl"},no));
+  assert.equal(await db("avatar_preferences").countDocuments(),0);
+  await assert.rejects(saveAvatarPreference(a,{preference:"boy",uid:b},yes));
+  await assert.rejects(saveAvatarPreference(a,{preference:"unknown"},yes));
+  const result=await saveAvatarPreference(a,{preference:"girl"},yes);
+  assert.deepEqual(result,{enabled:true,preference:"girl",path:clayAvatarPath(a,"girl")});
+  await Promise.all([saveAvatarPreference(a,{preference:"girl"},yes),saveAvatarPreference(a,{preference:"girl"},yes)]);
+  assert.equal(await db("avatar_preferences").countDocuments({uid:a}),1);
+  await saveAvatarPreference(b,{preference:"boy"},yes);
+  const own=await readAvatarPreferences([a],yes);
+  assert.equal(own?.size,1);assert.equal(own?.has(b),false);
+  assert.deepEqual(avatarInfo(a,own),result);
+  assert.equal(await readAvatarPreferences([a,b],no),undefined);
+  await saveAvatarPreference(a,{preference:"none"},yes);
+  assert.equal(await db("avatar_preferences").countDocuments({uid:a}),0);
+  assert.equal((await readAvatarPreferences([a,b],yes))?.get(b),"boy");
+});
