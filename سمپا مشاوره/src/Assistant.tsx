@@ -184,7 +184,8 @@ function LocalAssistant({p,student,capacity,day,setup,apply}:{p:Plan;student:str
           {preview.days.map(d=><div key={d.day}><strong>{when(p.startDate,d.day).caption}</strong> · {fa(d.minutes)} / {fa(d.capacity)} دقیقه · {fa(d.tests)} تست جدید
             {d.reason&&<small> · {d.reason}</small>}</div>)}
           {!!preview.unplaced.length&&<div role="status"><strong>کارهای جا‌نگرفته</strong>{preview.unplaced.map((u,i)=><p key={i}>{u.subject} · {u.topic} · {fa(u.tests)} تست / {fa(u.minutes)} دقیقه · {u.reason}</p>)}</div>}
-          {!!preview.added&&<><Changes before={p} after={preview.plan}/><button type="button" onClick={()=>{apply(preview.plan);setPreview(undefined);}}>اعمال به پیش‌نویس برنامه</button></>}
+          {preview.blocking&&<p role="alert">{preview.blocking} ابتدا زمان‌بندی را اصلاح کن.</p>}
+          {!!preview.added&&!preview.blocking&&<><Changes before={p} after={preview.plan}/><button type="button" onClick={()=>{apply(preview.plan);setPreview(undefined);}}>اعمال به پیش‌نویس برنامه</button></>}
         </>}
         <button type="button" onClick={()=>setPreview(undefined)}>رد پیشنهاد</button>
       </>}
