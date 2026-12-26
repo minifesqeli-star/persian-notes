@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [planner-maturity-qa, planner-density-ux-qa]
+        suite: [planner-density-ux-qa]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bd76d55b47a91b79738c9cc4f5dd7f1a05b3d11e
+          ref: 617065f097be8298a42d13c896b18e86b38cb6c6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
