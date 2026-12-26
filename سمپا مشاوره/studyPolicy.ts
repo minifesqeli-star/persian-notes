@@ -5,6 +5,21 @@ import { validCoachRate, validScope, validEventScope, scopeLabel, bookMembership
 const eventIdentity=(e:EventScope)=>{try{return JSON.stringify([e.provider,e.kind,serial(parseDate(e.date)),e.source,e.version]);}catch{return "";}};
 const eventEndClock=(end?:string)=>end?Number(end.slice(0,2))*60+Number(end.slice(-2)):0;
 function ownEventEnd(p:Plan,d:number,e:EventScope){const slots=times(p,d);return Math.max(eventEndClock(e.end),0,...sessions(p).filter(t=>t.day===d&&t.categoryId==="exam_time"&&t.eventScope&&eventIdentity(t.eventScope)===eventIdentity(e)).map(t=>slots[t.part].end));}
+// Current-version confirmed events persist across future local requests.
+function activeEvents(p:Plan,extra:EventScope[]=[]){
+ const stored=Object.values(p.cells).some(c=>c.eventScope)?sessions(p).flatMap(t=>t.eventScope?[t.eventScope]:[]):[];
+ const groups=new Map<string,EventScope[]>();
+ for(const e of [...stored,...extra]){
+   try{if(!validEventScope(e))continue;}catch{continue;}
+   const key=eventIdentity(e);if(!key)continue;
+   groups.set(key,[...(groups.get(key)??[]),e]);
+ }
+ return [...groups.values()].map(group=>{
+   const ends=[...new Set(group.map(e=>e.end).filter((v):v is string=>!!v))];
+   const scope={...group[0],end:ends.length===1?ends[0]:undefined};
+   return {day:serial(parseDate(scope.date))-serial(p.startDate),scope};
+ });
+}
 export type StudyLevel = "weak" | "medium" | "strong";
 export const targets = { weak: [40,75], medium: [75,120], strong: [120,200] } as const;
 export const rates = {
@@ -49,7 +64,7 @@ export function isPast(p:Plan,d:number,asOf=today()) {
 const hasGoals=(p:Plan,d:number)=>!!p.goals?.[d]?.some(g=>g.text.trim());
 export function examDay(p:Plan,d:number) {
   return sessions(p).some(c=>c.day===d&&c.categoryId==="exam_time") ||
-    p.busy.some(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||""));
+    p.busy.some(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||""))||activeEvents(p).some(e=>e.day===d);
 }
 const adjacent=(p:Plan,d:number,a:number,b:number)=>b>a&&Array.from({length:b-a-1},(_,i)=>a+i+1).every(i=>p.cells[d+"_"+i]?.categoryId==="rest");
 const isStudy=(c:Cell)=> !["rest","exam_time","exam_analysis"].includes(c.categoryId) && !!c.subject.trim();
@@ -116,11 +131,15 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
   for(const d of touched){
     const slots=times(after,d);
     const entries=sessions(after).filter(t=>t.day===d);
+    const confirmed=activeEvents(after).filter(e=>e.day===d);
+    const confirmedEnds=confirmed.map(e=>ownEventEnd(after,d,e.scope));
     for(const t of entries)
       if(slots[t.part].end>1440||conflicts(after,d,t.part))return "پارت با زمان‌بندی یا کلاس تداخل دارد.";
     const gap=after.days?.[d]?.gap??after.breakMinutes;
     for(const t of entries){
-      if(JSON.stringify(before.cells[t.key])===JSON.stringify(after.cells[t.key])||slots[t.part].start<0)continue;
+      if(JSON.stringify(before.cells[t.key])===JSON.stringify(after.cells[t.key]))continue;
+      if(confirmed.length&&(confirmedEnds.some(e=>!e)||slots[t.part].start<Math.max(0,...confirmedEnds)))return "فعالیت جدید باید بعد از پایان همه آزمون‌های تاییدشده باشد.";
+      if(slots[t.part].start<0)continue;
       if(t.categoryId==="exam_analysis"){
         const examEnd=Math.max(0,...entries.filter(c=>c.categoryId==="exam_time").map(c=>slots[c.part].end),...after.busy.filter(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||"")).map(b=>Number(b.end.slice(0,2))*60+Number(b.end.slice(-2))));
         let confirmedEnd=examEnd;
@@ -173,7 +192,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
   const {first,end}=scope.kind==="week"?weekRange(p,scope.day):{first:scope.day,end:scope.day+1};
   if(scope.kind==="part"&&(!Number.isInteger(scope.part)||scope.part!<0||scope.part!>=limit(p,scope.day)||p.cells[scope.day+"_"+scope.part]))throw Error("پارت آزاد و معتبر انتخاب کن.");
   if(first<0||scope.day<0||scope.day>=p.weeksCount*7||end>p.weeksCount*7||!Number.isInteger(scope.day))throw Error("روز معتبر انتخاب کن.");
-  const confirmedEvents=requests.flatMap(r=>r.eventScope?[{day:serial(parseDate(r.eventScope.date))-serial(p.startDate),scope:r.eventScope}]:[]);
+  const confirmedEvents=activeEvents(p,requests.flatMap(r=>r.eventScope?[r.eventScope]:[]));
   for(let d=first;d<end;d++){
     const events=confirmedEvents.filter(e=>e.day===d);
     const registeredSlots=times(result.plan,d);
