@@ -1,5 +1,6 @@
 import { Plan, Cell, count, limit, sessions, serial, today, times, conflicts, scheduleError } from "./plan";
 import { loadDay } from "./scheduling";
+import { validCoachRate, validScope, bookMemberships, type CoachRate, type SourceScope } from "./studyKnowledge";
 
 export type StudyLevel = "weak" | "medium" | "strong";
 export const targets = { weak: [40,75], medium: [75,120], strong: [120,200] } as const;
@@ -28,9 +29,9 @@ export function rateFor(subject:string) {
   const key=subjectKey(subject);
   return Object.prototype.hasOwnProperty.call(rates,key) ? rates[key as keyof typeof rates] : undefined;
 }
-export function testMinutes(subject:string, n:number, conservative=true) {
+export function testMinutes(subject:string, n:number, conservative=true,custom?:CoachRate) {
   const rate=rateFor(subject);
-  return rate ? roundFive(n*(conservative ? rate.max : rate.min)/rate.batch) : undefined;
+  return rate ? roundFive(n*(conservative ? rate.max : rate.min)/rate.batch) : custom&&validCoachRate(custom)?roundFive(n*custom.minutesPer5/5):undefined;
 }
 export function testPart(c:Cell) {
   return count(c)>0 || ["edu_test","mastery_test","timed_test"].includes(c.categoryId);
@@ -67,6 +68,8 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
     for(const c of [a,b]) if(c&&isStudy(c)) set.add(subjectKey(c.subject));
     subjects.set(day,set);
     if(!b)continue;
+    if(b.scopeSource&&(!validScope(b.scopeSource)||!bookMemberships.some(x=>x.bookCode===b.scopeSource!.bookCode&&subjectKey(x.subject)===subjectKey(b.subject))))return "منبع و چاپ منتخب در فهرست موقت تأییدشده نیست.";
+    if(b.coachRate&&(!validCoachRate(b.coachRate)||!!rateFor(b.subject)))return "نرخ اختصاصی فقط برای درس فاقد نرخ مرجع و با تایید مشاور مجاز است.";
     const duration=b.duration??after.parts[part].duration;
     const n=count(b);
     if(duration%5!==0 || n%5!==0 || (!Number.isInteger(n))) return "زمان و تعداد تست باید مضرب ۵ باشند.";
@@ -75,7 +78,7 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
     if(isStudy(b)&&testPart(b)){
       if(n<=0) return "تعداد تست معتبر لازم است.";
       if(options.finalsOnly||examDay(after,day)) return "در روز آزمون یا نهایی فقط مرور، آموزش یا تحلیل برنامه‌ریزی شود.";
-      const min=testMinutes(b.subject,n,false);
+      const min=testMinutes(b.subject,n,false,b.coachRate);
       if(min===undefined) return "برای این درس نرخ تست تأییدشده نداریم.";
       if(duration<min) return "زمان حل و تحلیل تست کافی نیست.";
     }
@@ -127,7 +130,7 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
   return "";
 }
 
-export type StudyRequest = {subject:string;topic:string;maxTests:number;studyMinutes:number;examAnalysis?:boolean;activity?:"learning"|"review"|"written";source?:string;deadlineDay?:number};
+export type StudyRequest = {subject:string;topic:string;maxTests:number;studyMinutes:number;examAnalysis?:boolean;activity?:"learning"|"review"|"written";source?:string;deadlineDay?:number;scopeSource?:SourceScope;coachRate?:CoachRate;historyPriority?:number};
 export type StudyScope={kind:"part"|"day"|"week";day:number;part?:number};
 export function weekRange(p:Plan,day:number){
   const start=day-((serial(p.startDate)+day+2)%7);
@@ -135,19 +138,22 @@ export function weekRange(p:Plan,day:number){
 }
 export type StudyDraft = {plan:Plan; blocking?:string; days:{day:number;tests:number;target:[number,number];capacity:number;minutes:number;reason:string}[];unplaced:{subject:string;topic:string;tests:number;minutes:number;reason:string}[];added:number};
 // Conservative, coach-supplied inventory. No guessed chapters, question counts or capacity.
-export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level:StudyLevel,capacity:number,options:{asOf?:ReturnType<typeof today>;finalsOnly?:boolean;mode?:"konkur"|"hybrid"|"finals"}={}):StudyDraft {
+export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level:StudyLevel,capacity:number,options:{asOf?:ReturnType<typeof today>;finalsOnly?:boolean;mode?:"konkur"|"hybrid"|"finals";testCap?:number}={}):StudyDraft {
+  if(options.testCap!==undefined&&(!Number.isInteger(options.testCap)||options.testCap<0||options.testCap>200||options.testCap%5))throw Error("سقف تست اختصاصی بین صفر تا ۲۰۰ و مضرب ۵ است.");
   if(!requests.length||requests.length>12||!targets[level])throw Error("۱ تا ۱۲ مبحث معتبر انتخاب کن.");
   const identities=new Set<string>();
   const inventory=requests.map(r=>{
-    const id=[subjectKey(r.subject),normalize(r.topic),normalize(r.source??"")].join("|");
+    const id=[subjectKey(r.subject),normalize(r.topic),normalize(r.source??""),r.scopeSource?JSON.stringify(r.scopeSource):""].join("|");
     if(identities.has(id))throw Error("مبحث و منبع تکراری است؛ موجودی تست را فقط یک بار وارد کن.");
     identities.add(id);
     if(!r.subject.trim()||!r.topic.trim()||!Number.isInteger(r.studyMinutes)||r.studyMinutes<0||r.studyMinutes>360||r.studyMinutes%5||
       !Number.isInteger(r.maxTests)||r.maxTests<0||r.maxTests>500||r.maxTests%5||(!r.examAnalysis&&!r.studyMinutes&&!r.maxTests)||
-      (r.examAnalysis&&(r.studyMinutes<180||r.maxTests))||(r.activity==="written"&&(r.maxTests>0||options.mode==="konkur"))||(!r.examAnalysis&&r.maxTests&&!rateFor(r.subject)))throw Error("مبحث، دقیقه یا تعداد تست با قواعد مطالعه سازگار نیست.");
+      (r.examAnalysis&&(r.studyMinutes<180||r.maxTests))||(r.activity==="written"&&(r.maxTests>0||options.mode==="konkur"))||(!r.examAnalysis&&r.maxTests&&!rateFor(r.subject)&&!(r.coachRate&&validCoachRate(r.coachRate))))throw Error("مبحث، دقیقه یا تعداد تست با قواعد مطالعه سازگار نیست.");
+    if(r.scopeSource&&(!validScope(r.scopeSource)||!bookMemberships.some(x=>x.bookCode===r.scopeSource!.bookCode&&subjectKey(x.subject)===subjectKey(r.subject))))throw Error("چاپ یا شناسه کتاب با فهرست موقت ۱۴۰۶ همخوان نیست.");
+    if(r.coachRate&&(!validCoachRate(r.coachRate)||rateFor(r.subject)))throw Error("نرخ اختصاصی معتبر نیست یا درس نرخ مرجع دارد.");
     if(r.deadlineDay!==undefined&&(!Number.isInteger(r.deadlineDay)||r.deadlineDay<0||r.deadlineDay>=p.weeksCount*7))throw Error("مهلت معتبر در بازه برنامه تعیین کن.");
     return {...r};
-  }).sort((a,b)=>Number(!!b.examAnalysis)-Number(!!a.examAnalysis)||(a.deadlineDay??99)-(b.deadlineDay??99)||Number(!!b.studyMinutes)-Number(!!a.studyMinutes));
+  }).sort((a,b)=>Number(!!b.examAnalysis)-Number(!!a.examAnalysis)||(a.deadlineDay??99)-(b.deadlineDay??99)||Number(!!b.studyMinutes)-Number(!!a.studyMinutes)||(b.historyPriority??0)-(a.historyPriority??0));
   const result={plan:structuredClone(p),days:[],unplaced:[],added:0} as StudyDraft;
   const {first,end}=scope.kind==="week"?weekRange(p,scope.day):{first:scope.day,end:scope.day+1};
   if(scope.kind==="part"&&(!Number.isInteger(scope.part)||scope.part!<0||scope.part!>=limit(p,scope.day)||p.cells[scope.day+"_"+scope.part]))throw Error("پارت آزاد و معتبر انتخاب کن.");
@@ -156,12 +162,12 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
     const cap=capacityFor(result.plan,d,capacity);
     const inherited=loadDay(p,d)>cap&&cap>0?"ظرفیت از قبل پر یا بیش از حد است؛ پارت‌های موجود حفظ شدند":"";
     const reason=p.blocked.includes(d)?"روز بسته است":isPast(p,d,options.asOf??today())?"روز گذشته است":!cap?"ظرفیت روز تعیین نشده":!limit(p,d)?"پارت‌بندی تعیین نشده":hasGoals(p,d)?"اهداف متنی روز زمان مشخص ندارند؛ ابتدا آنها را به پارت تبدیل کن": inherited;
-    const target=[...targets[level]] as [number,number];
+    const target=[targets[level][0],options.testCap??targets[level][1]] as [number,number];
     if(reason){result.days.push({day:d,tests:dayTests(result.plan,d),target,capacity:cap,minutes:loadDay(result.plan,d),reason});continue;}
     const noTests=options.finalsOnly||options.mode==="finals"||examDay(result.plan,d);
     // Bounded per-day search. Preserve mandatory non-test work before maximizing feasible volume.
-    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; analysisPlaced:number; urgentComplete:number; urgentPlaced:number; added:number};
-    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,analysisPlaced:0,urgentComplete:0,urgentPlaced:0,added:0};
+    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; analysisPlaced:number; urgentComplete:number; urgentPlaced:number; historyPlaced:number; added:number};
+    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,analysisPlaced:0,urgentComplete:0,urgentPlaced:0,historyPlaced:0,added:0};
     let beam=[initial];
     for(let i=0;i<inventory.length;i++){
       const candidates:State[]=[];
@@ -187,15 +193,15 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
             const numOptions=[0];
             if(!r.examAnalysis&&nMax>0){
               for(let n=nMax;n>=5;n-=5){
-                const time=testMinutes(r.subject,n);
+                const time=testMinutes(r.subject,n,true,r.coachRate);
                 if(time!==undefined&&time<=room&&time<=360){numOptions.push(n);}
               }
             }
             for(const n of numOptions){
               if(!study&&!n)continue;
               const next={...state.plan,cells:{...state.plan.cells}};
-              if(study)next.cells[d+"_"+part]={subject:r.subject,topic:r.topic,categoryId:r.examAnalysis?"exam_analysis":r.activity==="review"?"review_book":"textbook",testCount:"0",duration:study,source:r.source,exercise:r.activity==="written"?"تمرین تشریحی نهایی":undefined};
-              if(n)next.cells[d+"_"+testSlot]={subject:r.subject,topic:r.topic,categoryId:"edu_test",testCount:String(n),duration:testMinutes(r.subject,n)!,source:r.source};
+              if(study)next.cells[d+"_"+part]={subject:r.subject,topic:r.topic,categoryId:r.examAnalysis?"exam_analysis":r.activity==="review"?"review_book":"textbook",testCount:"0",duration:study,source:r.source,scopeSource:r.scopeSource,exercise:r.activity==="written"?"تمرین تشریحی نهایی":undefined};
+              if(n)next.cells[d+"_"+testSlot]={subject:r.subject,topic:r.topic,categoryId:"edu_test",testCount:String(n),duration:testMinutes(r.subject,n,true,r.coachRate)!,source:r.source,scopeSource:r.scopeSource,coachRate:r.coachRate};
               if(r.examAnalysis){
                 const slots=times(next,d);const start=slots[part].start;
                 const examEnd=Math.max(0,...sessions(next).filter(c=>c.day===d&&c.categoryId==="exam_time").map(c=>slots[c.part].end),...next.busy.filter(b=>b.day===d&&/آزمون|امتحان/.test(b.kind||"")).map(b=>Number(b.end.slice(0,2))*60+Number(b.end.slice(-2))));
@@ -203,12 +209,12 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
               }
               if(policyError(p,next,capacity,{...options,preserveExisting:true}))continue;
               const left=state.left.map((l,j)=>j===i?({...l,studyMinutes:l.studyMinutes-study,maxTests:l.maxTests-n}):l);
-              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,analysisPlaced:state.analysisPlaced+(r.examAnalysis?study:0),urgentComplete:state.urgentComplete+Number(r.deadlineDay===d&&study===r.studyMinutes&&n===r.maxTests),urgentPlaced:state.urgentPlaced+(r.deadlineDay===d?study+(testMinutes(r.subject,n)??0):0),added:state.added+Number(!!study)+Number(!!n)});
+              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,analysisPlaced:state.analysisPlaced+(r.examAnalysis?study:0),urgentComplete:state.urgentComplete+Number(r.deadlineDay===d&&study===r.studyMinutes&&n===r.maxTests),urgentPlaced:state.urgentPlaced+(r.deadlineDay===d?study+(testMinutes(r.subject,n,true,r.coachRate)??0):0),historyPlaced:state.historyPlaced+(r.historyPriority??0)*(study+(testMinutes(r.subject,n,true,r.coachRate)??0)),added:state.added+Number(!!study)+Number(!!n)});
             }
           }
         }
       }
-      const score=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyPlaced,Math.min(dayTests(a.plan,d),target[1]),a.added,-loadDay(a.plan,d)];
+      const score=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyPlaced,a.historyPlaced,Math.min(dayTests(a.plan,d),target[1]),a.added,-loadDay(a.plan,d)];
       candidates.sort((a,b)=>{const x=score(a),y=score(b);for(let n=0;n<x.length;n++)if(x[n]!==y[n])return y[n]-x[n];return 0;});
       // Remove duplicate placements and retain a bounded set of distinct layouts.
       // Keep high-scoring states AND low-load alternatives so optional tests cannot
@@ -217,7 +223,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       const unique=candidates.filter(c=>{const key=JSON.stringify(c.plan.cells);if(seen.has(key))return false;seen.add(key);return true;});
       const primary=unique.slice(0,6);
       const reserve=unique.filter(c=>!primary.includes(c)).sort((a,b)=>
-        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyPlaced-a.studyPlaced||loadDay(a.plan,d)-loadDay(b.plan,d)).slice(0,4);
+        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyPlaced-a.studyPlaced||b.historyPlaced-a.historyPlaced||loadDay(a.plan,d)-loadDay(b.plan,d)).slice(0,4);
       beam=[...primary,...reserve];
     }
     const best=beam[0];result.plan=best.plan;result.added+=best.added;
