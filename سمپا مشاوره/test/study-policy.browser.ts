@@ -59,6 +59,21 @@ try{
  await request(app).post(hp).set("Authorization",as(coach)).send({...payload,requests:[{subject:"زیست",topic:"مبحث",maxTests:15,studyMinutes:0,scopeSource:{...ss,edition:1404}}]}).expect(422);
  const {body:custom}=await request(app).post(hp).set("Authorization",as(coach)).send({...payload,testCap:10,requests:[{subject:"زمین‌شناسی",topic:"مبحث",maxTests:20,studyMinutes:0,coachRate:{minutesPer5:25,source:"زمان مشاهده‌شده",confirmed:true,version:policyVersion}}]}).expect(200);
  assert.equal(custom.days[0].tests,10);assert.equal(custom.days[0].minutes,50);
+ const ep="/api/study/"+historyStudent.user.id+"/local-event-plan";
+ const tomorrow=when(today(),1),eventDate=[tomorrow.year,tomorrow.month,tomorrow.day].join("/");
+ const eventScope={provider:"school",kind:"school",date:eventDate,source:"برنامه مدرسه مصنوعی",enrollmentConfirmed:true,topicScopeConfirmed:true,version:knowledgeVersion};
+ const eventPayload={...payload,requests:[{subject:"زیست",topic:"مبحث آزمون",maxTests:15,studyMinutes:60,eventScope}]};
+ await request(app).post(ep).set("Authorization",as(historyStudent)).send(eventPayload).expect(403);
+ await request(app).post(ep).set("Authorization",as(other)).send(eventPayload).expect(403);
+ await request(app).post(ep).set("Authorization",as(coach)).send(payload).expect(400);
+ const {body:eventPrep}=await request(app).post(ep).set("Authorization",as(coach)).send(eventPayload).expect(200);
+ assert.ok(eventPrep.added>0);assert.ok(sessions(eventPrep.plan).every(x=>x.day===0&&x.eventScope?.date===eventDate));
+ const analysisPayload={...payload,scope:{kind:"day",day:1},requests:[{subject:"تحلیل آزمون",topic:"آزمون امروز",maxTests:0,studyMinutes:180,examAnalysis:true,eventScope}]};
+ const {body:unknownEnd}=await request(app).post(ep).set("Authorization",as(coach)).send(analysisPayload).expect(200);assert.equal(unknownEnd.added,0);
+ const {body:knownEnd}=await request(app).post(ep).set("Authorization",as(coach)).send({...analysisPayload,requests:[{...analysisPayload.requests[0],eventScope:{...eventScope,end:"09:00"}}]}).expect(200);assert.equal(knownEnd.added,1);
+ assert.equal(sessions(knownEnd.plan)[0].duration,180);assert.equal(sessions(knownEnd.plan)[0].categoryId,"exam_analysis");
+ await request(app).post(ep).set("Authorization",as(coach)).send({...eventPayload,requests:[{...eventPayload.requests[0],eventScope:{...eventScope,topicScopeConfirmed:false}}]}).expect(400);
+
 
  // Existing external provider path is still gated, even with no key.
  await request(app).post("/api/advisor/"+legacy.user.id).set("Authorization",as(coach)).send({operation:"revise",prompt:"نمونه",plan:p}).expect(403);
@@ -68,7 +83,7 @@ try{
  const server=createServer(app).listen(0,"127.0.0.1");
  try{
    await once(server,"listening");const addr=server.address();if(!addr||typeof addr==="string")throw Error("No port");
-   const browser=spawn("python3",["test/study_policy_browser.py"],{env:{...process.env,TEST_PORT:String(addr.port),TEST_COACH_TOKEN:coach.token,TEST_COACH_ID:coach.user.id,TEST_FRESH_ID:fresh.user.id,TEST_FRESH_MOBILE_ID:freshMobile.user.id,TEST_LEGACY_ID:legacy.user.id,TEST_HISTORY_ID:historyStudent.user.id},stdio:"inherit"});
+   const browser=spawn("python3",["test/study_policy_browser.py"],{env:{...process.env,TEST_PORT:String(addr.port),TEST_COACH_TOKEN:coach.token,TEST_COACH_ID:coach.user.id,TEST_FRESH_ID:fresh.user.id,TEST_FRESH_MOBILE_ID:freshMobile.user.id,TEST_LEGACY_ID:legacy.user.id,TEST_HISTORY_ID:historyStudent.user.id,TEST_EVENT_DATE:eventDate},stdio:"inherit"});
    const [exit]=await once(browser,"exit");assert.equal(exit,0);
    const saved=await db("drafts").findOne({student:legacy.user.id});assert.ok(saved);
    assert.equal(sessions(saved.plan).reduce((n,t)=>n+t.tests,0),35);
