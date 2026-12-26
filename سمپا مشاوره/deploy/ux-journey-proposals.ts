@@ -51,6 +51,25 @@ try {
  fullAfter.push({id:"UX-011",image:"full-after-public-advisor-v2-390.png"});
  }finally{await publicCtx.close();}
 
+ const publicCoverage:any[]=[];
+ for(const w of [320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560]){
+ const viewport={width:w,height:w<480?844:w<900?1180:w<1600?900:1080};
+ const context=await browser.newContext({viewport,reducedMotion:"reduce",serviceWorkers:"block"});
+ try{
+  await context.route("**/*",async(r:any)=>new URL(r.request().url()).origin===origin?r.continue():r.abort());const page=await context.newPage();
+  for(const path of ["/terms.html","/plans.html","/consulting.html"]){
+   const response=await page.goto(origin+path,{waitUntil:"load"});await page.evaluate(()=>document.fonts.ready);
+   const snapshot=await page.evaluate(()=>({h1:document.querySelector("h1")?.textContent,overflow:document.documentElement.scrollWidth>innerWidth+1,body:document.body.innerText.slice(0,850),dir:document.documentElement.dir}));publicCoverage.push({viewport,path,status:response?.status(),...snapshot});
+   if([390,1366].includes(w))await page.screenshot({path:resolve(out,"v2-"+path.slice(1,-5)+"-"+w+".png"),animations:"disabled",fullPage:true});
+  }
+  await page.goto(origin+"/",{waitUntil:"load"});await page.locator("#plans .sp-plan-actions button:not([disabled])").first().waitFor();await page.getByText("مشاورهای سمپا رو بشناس",{exact:true}).waitFor();
+  await page.locator("#plans .sp-plan-actions button:not([disabled])").first().click();await page.locator("dialog.sp-co-backdrop[open]").waitFor();const text=await page.locator(".sp-co-preview-info").innerText();assert.match(text,/پرداخت کن، سپس پرونده/);
+  publicCoverage.push({viewport,path:"/ checkout V2",status:200,text,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)});
+  if([390,1366].includes(w))await page.screenshot({path:resolve(out,"v2-checkout-"+w+".png"),animations:"disabled"});
+ }catch(e){publicCoverage.push({viewport,error:String(e)});}finally{await context.close();}
+ }
+ await writeFile(resolve(out,"v2-public-coverage.json"),JSON.stringify(publicCoverage,null,2));
+
  for(const [name,width,height] of [["desktop",1366,900],["phone",390,844]] as const){
   const student=await actor("دانش‌آموز نمونه "+name),startRequests=requests,startChecks=checks,context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[],apiFailures:string[]=[];let page:any;
   try{
