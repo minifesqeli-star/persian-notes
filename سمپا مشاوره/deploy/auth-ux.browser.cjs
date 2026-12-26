@@ -180,13 +180,14 @@ const snapshot = async (page,variant,width,stage) => {
   if(width>760&&variant!=='before'&&geometry.overflow<=1){
     // Short registration stages retain their existing reserved top insets; all
     // surplus height should now be shared, rather than only left at the bottom.
-    const tolerance=fallback?65:stage.includes('signup')||stage.includes('otp')||stage.includes('details')||stage.includes('phone')||stage.includes('feature-off')?58:20;
+    const tolerance=fallback?65:20;
     assert.ok(Math.abs(geometry.top-geometry.bottom)<=tolerance,variant+' '+width+' '+stage+' unbalanced '+JSON.stringify(geometry));
   }
   if(variant==='after'&&process.env.AUTH_COMPARE_BASE){
     const before=balanceRecords.find(r=>r.variant==='before'&&r.width===width&&r.height===page.viewportSize().height&&r.stage===stage);
     if(before){for(const k of Object.keys(geometry.card))assert.ok(Math.abs(before.card[k]-geometry.card[k])<=.75,stage+' outer card '+k+' moved');}
-    if(before&&stage==='05-login'&&width===1352){
+    if(stage==='05-login'&&width===1352){
+      assert.ok(before,'Exact previous 1352×770 login screenshot/geometry is required');
       assert.ok(Math.abs(geometry.top-geometry.bottom)<Math.abs(before.top-before.bottom)-50,'Login whitespace did not improve substantially');
       console.log('AUTH_BALANCE_SCREENSHOT',JSON.stringify({before,after:geometry}));
     }
