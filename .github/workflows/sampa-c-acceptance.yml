@@ -21,8 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a9546a219b934efe20f0eb0122fc7ecdb1fa9ee1
-      - run: test "$(git rev-parse HEAD)" = a9546a219b934efe20f0eb0122fc7ecdb1fa9ee1
+          ref: 857c368a97368ed8ba312344e0b33880fb36fa33
+      - run: test "$(git rev-parse HEAD)" = 857c368a97368ed8ba312344e0b33880fb36fa33
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -41,8 +41,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a9546a219b934efe20f0eb0122fc7ecdb1fa9ee1
-      - run: test "$(git rev-parse HEAD)" = a9546a219b934efe20f0eb0122fc7ecdb1fa9ee1
+          ref: 857c368a97368ed8ba312344e0b33880fb36fa33
+      - run: test "$(git rev-parse HEAD)" = 857c368a97368ed8ba312344e0b33880fb36fa33
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -60,6 +60,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sampa-policy-browser-a9546a2
+          name: sampa-policy-browser-857c368
           path: سمپا مشاوره/build/study-policy-qa
           if-no-files-found: warn
