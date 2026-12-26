@@ -1,0 +1,43 @@
+name: Sampa approved student UI verification
+on:
+  push:
+    branches:
+      - dot/ux-approved-student-qa
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '8fb1e33727b95e60fba678e052d22f44ca8d2b9e'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --import tsx --test test/studentReportCounts.test.ts
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual approved student browser assertions
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/ux-approved-student.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-ui-approved
+          path: سمپا مشاوره/build/student-ux-approved/
+          if-no-files-found: warn
+          retention-days: 7
