@@ -1293,3 +1293,12 @@ html.av-active #root {
 }
 
 .av-shell button.av-eye:focus-visible { outline-offset:-2px; }
+
+/* Balance the complete form within the stationary desktop/tablet pane.
+   Auto margins absorb only spare height: they resolve to zero when the
+   content overflows, keeping the top and the internal scrollbar reachable.
+   Input errors and banners already have reserved slots; focus/reveal never
+   change the form's measured height. Mobile remains form-first. */
+@media (min-width: 761px) {
+  .av-shell .av-wrap { margin-block: auto; }
+}

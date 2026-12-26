@@ -23,7 +23,7 @@ if (process.env.AUTH_COMPARE_BASE) {
   const read = f => execFileSync('git', ['show', sha + ':سمپا مشاوره/public/' + f], {encoding:'utf8'});
   variants.unshift({label:'before', js:read('auth-v2.js'), css:read('auth-v2.css')});
 }
-const dimensions = [[320,640],[390,844],[820,900],[1366,768]];
+const dimensions = [[320,640],[390,844],[820,900],[1352,770],[1366,768]];
 async function verifyFields(page, selector, expected=true) {
   const result=await page.locator(selector).evaluateAll(inputs=>inputs.map(input=>{
     const style=getComputedStyle(input),placeholder=getComputedStyle(input,'::placeholder');
@@ -163,8 +163,36 @@ async function verifySignupTopInset(page,stage,fallback=false) {
   }
   console.log("PASS signup top inset",stage,size.width,JSON.stringify(inset));
 }
+const balanceRecords=[];
 const snapshot = async (page,variant,width,stage) => {
+  const fallback=variant.startsWith('fallback');
+  const geometry=await page.evaluate(f=>{
+    const pane=document.querySelector(f?'.auth-pane':'.av-pane');
+    const card=pane.closest(f?'.auth-box':'.av-card');
+    const content=f?[...pane.children].filter(e=>e.getBoundingClientRect().height>0):[pane.querySelector('.av-wrap')];
+    const p=pane.getBoundingClientRect(),c=card.getBoundingClientRect();
+    const boxes=content.map(e=>e.getBoundingClientRect());
+    const top=Math.min(...boxes.map(r=>r.top))-p.top+pane.scrollTop;
+    const bottom=pane.clientHeight-(Math.max(...boxes.map(r=>r.bottom))-p.top+pane.scrollTop);
+    return {top,bottom,overflow:pane.scrollHeight-pane.clientHeight,paneHeight:pane.clientHeight,card:{x:c.x,y:c.y,w:c.width,h:c.height},scroll:pane.scrollTop};
+  },fallback);
+  balanceRecords.push({variant,width,height:page.viewportSize().height,stage,...geometry});
+  if(width>760&&variant!=='before'&&geometry.overflow<=1){
+    // Short registration stages retain their existing reserved top insets; all
+    // surplus height should now be shared, rather than only left at the bottom.
+    const tolerance=fallback?65:stage.includes('signup')||stage.includes('otp')||stage.includes('details')||stage.includes('phone')||stage.includes('feature-off')?58:20;
+    assert.ok(Math.abs(geometry.top-geometry.bottom)<=tolerance,variant+' '+width+' '+stage+' unbalanced '+JSON.stringify(geometry));
+  }
+  if(variant==='after'&&process.env.AUTH_COMPARE_BASE){
+    const before=balanceRecords.find(r=>r.variant==='before'&&r.width===width&&r.height===page.viewportSize().height&&r.stage===stage);
+    if(before){for(const k of Object.keys(geometry.card))assert.ok(Math.abs(before.card[k]-geometry.card[k])<=.75,stage+' outer card '+k+' moved');}
+    if(before&&stage==='05-login'&&width===1352){
+      assert.ok(Math.abs(geometry.top-geometry.bottom)<Math.abs(before.top-before.bottom)-50,'Login whitespace did not improve substantially');
+      console.log('AUTH_BALANCE_SCREENSHOT',JSON.stringify({before,after:geometry}));
+    }
+  }
   if (dir) await page.screenshot({path:path.join(dir,variant+'-'+width+'-'+stage+'.png'),fullPage:true});
+  if (dir) fs.writeFileSync(path.join(dir,'balance-geometry.json'),JSON.stringify(balanceRecords,null,2));
 };
 (async () => {
   const browser = await chromium.launch({

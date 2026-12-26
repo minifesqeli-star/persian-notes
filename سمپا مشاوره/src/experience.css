@@ -2311,3 +2311,9 @@ body select:disabled {
 }
 
 .auth-shell button.auth-eye:focus-visible { outline-offset:-2px; }
+
+/* Keep the fallback panel stationary as well. Safe alignment centers only
+   content that fits; short viewports keep a reachable start edge. */
+@media (min-width: 761px) {
+  .auth-shell .auth-pane { justify-content: safe center; }
+}
