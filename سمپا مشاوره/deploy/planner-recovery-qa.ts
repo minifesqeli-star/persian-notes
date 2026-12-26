@@ -71,8 +71,10 @@ try{
     if(kind==="day"){
      await scopeOptions.getByRole("button",{name:"یک روز",exact:true}).click();
      const dayPicker=drawer.getByRole("combobox",{name:"روز هدف"});
-     const target=fromDay+2;assert.equal(await dayPicker.locator("option[value='"+(fromDay+1)+"']").isDisabled(),true);
-     assert.equal(await dayPicker.locator("option[value='"+target+"']").isDisabled(),false);await dayPicker.selectOption(String(target));
+     const target=fromDay+2;
+     const nativeOptions=await dayPicker.locator("option").evaluateAll((options:HTMLOptionElement[])=>options.map(o=>({value:o.value,disabled:o.disabled,text:o.textContent})));
+     assert.equal(nativeOptions.find(o=>o.value===String(fromDay+1))?.disabled,true,JSON.stringify(nativeOptions));
+     assert.equal(nativeOptions.find(o=>o.value===String(target))?.disabled,false,JSON.stringify(nativeOptions));await dayPicker.selectOption(String(target));
     }else{
      // The first complete calendar week following the partial Friday has future editable dates.
      if(fromDay>=6){await week.selectOption("8");}
