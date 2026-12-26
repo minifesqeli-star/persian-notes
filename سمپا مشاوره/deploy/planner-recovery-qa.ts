@@ -89,7 +89,7 @@ try{
    await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();
    await drawer.getByRole("heading",{name:"بازبینی پیشنهادها",exact:true}).waitFor();
    const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();
-   const generated=await drawer.locator(".assistantReview .assistantSchedule [data-state=suggested]").count();
+   const generated=await drawer.locator(".assistantReview .assistantScheduleSlots [data-state=suggested]").count();
    assert.equal(generated,kind==="week"?3:1);assert.equal(await db("versions").countDocuments(scope),0);assert.equal(posts.filter(x=>x.mode==="publish").length,0);
    await shot("03-preview");await apply.click();await drawer.waitFor({state:"hidden"});
    let saved:any;for(let i=0;i<60;i++){saved=await db("drafts").findOne(scope);if(saved?.plan&&Object.keys(saved.plan.cells).length>Object.keys(p.cells).length)break;await new Promise(r=>setTimeout(r,100));}
