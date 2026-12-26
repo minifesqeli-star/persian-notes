@@ -195,6 +195,7 @@ export function Goals({
       <span>
         <strong>{dayTitle}</strong>
         {!compact && <small>{weekName(calendarGroups.indexOf(activeWeek))}</small>}
+        {days.length<7&&calendarGroups.some(w=>w.startOffset!==activeWeek.startOffset&&w.days.some(x=>x.inPlan))&&<small>روزهای دیگر · انتخاب هفته</small>}
       </span>
       <AltArrowDownIcon aria-hidden="true" />
     </button>
@@ -313,7 +314,7 @@ export function Goals({
                  onClick={()=>chooseDay(slot.offset)}>
                  <strong>{slot.date.caption.split(" ")[0]}</strong>
                  <span>{stamp(slot.date)}</span>
-                 <small>{slot.inPlan?status(slot.offset):slot.selectable?"افزودن به برنامه":"خارج از بازه"}</small>
+                 <small>{slot.inPlan?status(slot.offset):slot.selectable?"افزودن به برنامه":slot.offset<0?"پیش از شروع":"پس از پایان"}</small>
                  {day===slot.offset&&<CheckCircleIcon aria-hidden="true"/>}
               </button>)}
             </div>
