@@ -1,0 +1,55 @@
+name: Sampa approved accessibility regression
+on:
+  push:
+    branches: [dot/ux-approved-accessibility-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [admin, coach, auth]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: candidate
+      - run: npm ci --no-audit --no-fund
+        working-directory: candidate/سمپا مشاوره
+      - run: npm run build
+        working-directory: candidate/سمپا مشاوره
+      - run: npm run test:asset-budget
+        working-directory: candidate/سمپا مشاوره
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 axe-core@4.11.1
+        working-directory: candidate/سمپا مشاوره
+      - run: npx --no-install playwright install --with-deps chromium
+        working-directory: candidate/سمپا مشاوره
+      - name: Copy persistent QA scripts into exact built checkout
+        run: cp -r qa/"سمپا مشاوره"/deploy/ux-approved-accessibility candidate/"سمپا مشاوره"/deploy/
+      - name: Measure actual product (no style injection)
+        working-directory: candidate/سمپا مشاوره
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          for f in deploy/ux-approved-accessibility/*.mjs; do node --check "$f"; done
+          if [ "$LANE" = auth ]; then
+            node deploy/ux-approved-accessibility/auth-readable.mjs
+          else
+            node deploy/ux-approved-accessibility/run-role.mjs "$LANE"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-accessibility-${{ matrix.lane }}
+          path: candidate/سمپا مشاوره/build/ux-approved-accessibility
