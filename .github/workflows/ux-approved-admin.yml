@@ -1,0 +1,39 @@
+name: Approved Admin and Coach Finance UI regression
+on:
+  push:
+    branches: [dot/ux-approved-admin-qa]
+permissions:
+  contents: read
+jobs:
+  actual-render:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [admin, coach-finance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: MONGOMS_DISABLE_POSTINSTALL=1 npm ci --no-audit --no-fund
+      - name: Build isolated app
+        working-directory: سمپا مشاوره
+        run: |
+          NODE_ENV=test npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Actual approved UI assertions
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/ux-approved-${{ matrix.lane }}.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ux-approved-${{ matrix.lane }}
+          path: سمپا مشاوره/build/ux-approved-${{ matrix.lane }}/
+          retention-days: 7
+          compression-level: 6
