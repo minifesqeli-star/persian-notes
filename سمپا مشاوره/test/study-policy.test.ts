@@ -15,8 +15,9 @@ const run=(p:ReturnType<typeof setup>,rs:StudyRequest[],kind:"part"|"day"|"week"
 test("canonical owner policy and aliases use minute/test multiples",()=>{
   assert.equal(subjectKey("زیست‌شناسی ۲"),"biology");
   assert.equal(subjectKey("زیست دهم"),"biology");
-  assert.equal(subjectKey("ریاضی و آمار"),"math");
-  assert.equal(subjectKey("حسابان"),"math");
+  assert.equal(subjectKey("ریاضی و آمار"),"math-statistics");
+  assert.equal(subjectKey("حسابان"),"calculus");
+  assert.equal(testMinutes("هندسه",30),undefined);
   assert.deepEqual([testMinutes("زیست",45),testMinutes("فیزیک",30),testMinutes("شیمی",35),testMinutes("ریاضی",30)],[150,120,150,150]);
   assert.deepEqual([testMinutes("زیست",45,false),testMinutes("فیزیک",30,false),testMinutes("شیمی",35,false),testMinutes("ریاضی",30,false)],[120,90,120,120]);
   assert.equal(testMinutes("تاریخ",30),undefined);
@@ -108,4 +109,15 @@ test("absolute clock and fixed locked session reject plan that shifts it even wh
   p.cells["0_1"].fixed="10:00";const ok=run(p,[req("زیست",45)],"part");
   // 07:00–09:30 respects fixed 10:00.
   assert.equal(ok.added,1);
+});
+test("coach-approved source and deadline are preserved; never schedule past deadline",()=>{
+  const p=setup(150);p.blocked=[0];
+  const r=run(p,[{...req("زیست",45),source:"جزوه مورد تایید مشاور",deadlineDay:0}],"week");
+  assert.equal(r.added,0);assert.match(r.unplaced[0].reason,/مهلت/);
+  const ok=run(p,[{...req("زیست",45),source:"جزوه مورد تایید مشاور",deadlineDay:1}],"week");
+  assert.equal(sessions(ok.plan)[0].day,1);assert.equal(sessions(ok.plan)[0].source,"جزوه مورد تایید مشاور");
+});test("written finals is explicit non-test activity and separate from review/test",()=>{
+ const p=setup(180),r=run(p,[{...req("فارسی",0,90),activity:"written"},req("زیست",45)],"day","medium");
+ const written=sessions(r.plan).find(t=>t.exercise==="تمرین تشریحی نهایی");assert.equal(written?.tests,0);assert.equal(written?.duration,90);assert.equal(r.days[0].tests,25);
+ assert.throws(()=>run(p,[{...req("زیست",15,60),activity:"written"}]));
 });
