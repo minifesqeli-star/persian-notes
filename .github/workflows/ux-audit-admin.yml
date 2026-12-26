@@ -1,0 +1,39 @@
+name: SamPa Phase15 Admin audit (isolated)
+on:
+  push:
+    branches: [dot/ux-audit-admin]
+permissions:
+  contents: read
+jobs:
+  actual-render:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [admin, coach-finance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: MONGOMS_DISABLE_POSTINSTALL=1 npm ci --no-audit --no-fund
+      - name: Build isolated app
+        working-directory: سمپا مشاوره
+        run: |
+          NODE_ENV=test npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Browser audit
+        working-directory: سمپا مشاوره
+        run: node --import tsx deploy/ux-audit-${{ matrix.role }}.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ux-audit-${{ matrix.role }}
+          path: سمپا مشاوره/build/ux-audit-${{ matrix.role }}/
+          retention-days: 7
+          compression-level: 6

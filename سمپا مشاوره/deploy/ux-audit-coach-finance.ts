@@ -1,0 +1,258 @@
+/* Actual coach panel bundle + synthetic, read-only service fixtures only. */
+import assert from "node:assert/strict";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { resolve, relative, extname, sep } from "node:path";
+import { createRequire } from "node:module";
+import type { Order } from "../src/adminData";
+import type { Student } from "../src/types";
+import { describeDistribution } from "../economy/distribution";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const root = resolve(process.argv[2] || "dist"),
+  out = resolve(process.env.COACH_FIN_QA_OUT || "build/ux-audit-coach-finance");
+await mkdir(out, { recursive: true });
+const origin = "https://coach-finance-fixture.invalid",
+  check = process.env.COACH_FIN_QA_ASSERT === "1";
+const types: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+};
+const now = new Date().toISOString(),
+  coach = "fixture-coach";
+const students: Student[] = [
+  "دانش‌آموز نمونه اول با نام خانوادگی بلند",
+  "دانش‌آموز نمونه دوم",
+  "دانش‌آموز نمونه سوم",
+].map((name, i) => ({
+  student: "fixture-student-" + i,
+  coach,
+  name,
+  grade: "دوازدهم تجربی",
+  goal: "هدف نمونه",
+  level: "متوسط",
+  availability: "عصر",
+  resources: "",
+  preferred: "",
+  weekly: 20,
+  dailyMinutes: 180,
+  serviceState: "active",
+}));
+const orders: Order[] = students.map((st, i) => ({
+  _id: "fixture-order-" + i,
+  student: st.student,
+  coach,
+  number: "QA-" + i,
+  tier: "base",
+  amount: 1230000,
+  payout: 410000,
+  at: now,
+  paid: true,
+  ...(i === 1
+    ? { requested: now }
+    : i === 2
+      ? { settled: now, receipt: "QA-RECEIPT" }
+      : {}),
+}));
+const economy = {
+  uid: coach,
+  period: "fixture-period",
+  status: "open",
+  perms: [],
+  flags: {
+    v1: true,
+    contribution: true,
+    payroll: true,
+    redemption: false,
+    conversion: false,
+  },
+  people: [],
+  periods: [{ _id: "fixture-period", title: "دوره آزمایشی", status: "open" }],
+  statements: [],
+  estimates: [],
+  tasks: [],
+  rates: [{ code: "QA01", title: "فعالیت نمونه", cp: "100", unit: "item" }],
+  sales: [],
+  notices: [],
+  costs: [],
+  payments: [],
+  disputes: [],
+  books: [],
+  scm: {
+    v: { cash: "0", frozen: "10000000000" },
+    wallet: { active: "2500000", locked: "0", transactions: [] },
+    prices: [],
+    requests: [],
+    total: "10000000000",
+    configured: false,
+  },
+  marketRevision: 1,
+  marketAsOf: now,
+};
+// Synthetic verified rate snapshots and role-aware distribution projection.
+// No private rows are supplied to coach: derive the same safe projection as the API.
+const quote = (value: number) => ({ numerator: String(value), denominator: "1" });
+const ago = (days: number) => new Date(Date.parse(now) - days * 86400000).toISOString();
+const history = [
+  { at: ago(1), price: quote(200) },
+  { at: ago(15), price: quote(160) },
+  { at: ago(28), price: quote(100) },
+];
+const aggregate = describeDistribution(new Map([
+  [coach, 2500000n], ["fixture-other-a", 5000000n], ["fixture-other-b", 2500000n],
+]), coach, false);
+const anonymized = describeDistribution(new Map([
+  [coach, 2500000n], ["fixture-other-a", 5000000n],
+]), coach, false);
+const zero = describeDistribution(new Map([
+  [coach, 0n], ["fixture-other-a", 0n],
+]), coach, false);
+assert.equal(anonymized.total, null);
+assert.equal(aggregate.rows, undefined);
+function snapshot(mode: string) {
+  const share = mode === "priced" ? aggregate : mode === "rank" ? anonymized : mode === "zero" ? zero : undefined;
+  return {
+    ...economy,
+    // Names may be available to other parts of the application; the chart must not reveal them.
+    people: [{ _id: "fixture-other-a", name: "نام خصوصی نمونه الف" }, { _id: "fixture-other-b", name: "نام خصوصی نمونه ب" }],
+    scm: {
+      ...economy.scm,
+      wallet: mode === "zero" ? { ...economy.scm.wallet, active: "0" } : economy.scm.wallet,
+      price: ["priced", "rank", "nohistory"].includes(mode) ? quote(200) : undefined,
+      prices: ["priced", "rank"].includes(mode) ? history : [],
+      distribution: share ? { all: share, period: share } : undefined,
+    },
+  };
+}
+
+const widths=[320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560];
+const viewport=(w:number)=>({width:w,height:w<768?844:w<=1024?1024:900});
+const sampled=(w:number,dark:boolean)=>[320,390,820,1366].includes(w)&&(!dark||[390,1366].includes(w));
+const inspect=async(page:any,scope:string)=>page.locator(scope).first().evaluate((root:HTMLElement)=>{
+ const round=(n:number)=>Math.round(n*10)/10;
+ const get=(e:HTMLElement)=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {tag:e.tagName,cls:typeof e.className==="string"?e.className:"",text:(e.innerText||e.getAttribute("aria-label")||e.getAttribute("placeholder")||"").replace(/\s+/g," ").trim().slice(0,150),name:e.getAttribute("aria-label"),x:round(r.x),y:round(r.y),w:round(r.width),h:round(r.height),font:s.fontSize,line:s.lineHeight,weight:s.fontWeight,fg:s.color,bg:s.backgroundColor,pad:s.padding,gap:s.gap,radius:s.borderRadius,scroll:e.scrollWidth,client:e.clientWidth,transition:s.transitionDuration,outline:s.outlineStyle};};
+ const elems=[...root.querySelectorAll<HTMLElement>("button,a,input,select,textarea,summary,small,label,h1,h2,h3,h4,[role=img],[role=status],.record,.chip,.scmEntry,.saieAdminReviewHead")].filter(e=>{let r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&(!e.closest("details:not([open])")||e.matches("summary")||e.closest("summary"));});
+ const data=elems.map(get);return {viewport:{width:innerWidth,height:innerHeight},root:get(root),docWidth:document.documentElement.scrollWidth,docHeight:document.documentElement.scrollHeight,visibleCount:data.length,targets:data.filter(x=>["BUTTON","A","INPUT","SELECT","TEXTAREA","SUMMARY"].includes(x.tag)&&x.w<44||["BUTTON","A","INPUT","SELECT","TEXTAREA","SUMMARY"].includes(x.tag)&&x.h<44),small:data.filter(x=>parseFloat(x.font)<12),overflow:data.filter(x=>x.scroll>x.client+2&&x.client>0),elements:data.slice(0,170)};
+});
+async function capture(page:any,scope:string,state:string,w:number,dark:boolean,results:any[]){await page.waitForTimeout(70);await page.evaluate(()=>window.scrollTo(0,0));let m=await inspect(page,scope);results.push({state,width:w,dark,...m});if(sampled(w,dark)){let file=resolve(out,state+"-"+w+(dark?"-dark":"")+"-before.png");await page.screenshot({path:file,fullPage:true,animations:"disabled"});}}
+
+const browser=await chromium.launch(),results:any[]=[],checks:any[]=[];
+try{for(const width of widths)for(const dark of [false,true])for(const mode of (sampled(width,dark)?["priced","wallet","empty","nohistory","zero","readiness","rank"]:["priced"])){
+ const {height}=viewport(width),name=String(width),chartOnly=["priced","rank","nohistory","zero"].includes(mode);const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});const errors:string[]=[],unknown:string[]=[];let mutations=0,page:any;
+       try {
+        await context.addInitScript({content:`sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",${JSON.stringify(dark?"dark":"light")});`});
+        await context.route("**/*", async (route: any) => {
+          const u = new URL(route.request().url()),
+            method = route.request().method();
+          if (u.origin !== origin) return route.abort();
+          const json = (value: unknown, status = 200) =>
+            route.fulfill({
+              status,
+              contentType: "application/json",
+              body: JSON.stringify(value),
+            });
+          if (u.pathname.startsWith("/api/")) {
+            if (method !== "GET") {
+              mutations++;
+              return json({ error: "Read-only synthetic fixture" }, 409);
+            }
+            if (u.pathname === "/api/auth/me")
+              return json({
+                user: { id: coach, name: "مشاور نمونه", role: "coach" },
+              });
+            if (u.pathname === "/api/desk")
+              return json({
+                coach: {
+                  uid: coach,
+                  name: "مشاور نمونه",
+                  bio: "نمونه",
+                  capacity: 10,
+                  active: true,
+                  email: "fixture@example.invalid",
+                },
+                economy: mode === "wallet" || mode === "readiness" || chartOnly,
+                cases: students,
+              });
+            if (u.pathname === "/api/billing/earnings")
+              return json({ orders: mode === "empty" ? [] : orders });
+            if (u.pathname === "/api/economy") return json(mode==="readiness"?{...economy,scm:{...economy.scm,v:0}}:chartOnly ? snapshot(mode) : economy);
+            if (u.pathname === "/api/economy/market/watch")
+              return json({ revision: 1, asOf: now });
+            if (u.pathname.includes("pulse")) return json([]);
+            if (u.pathname.startsWith("/api/study/"))
+              return json({
+                current: null,
+                versions: [],
+                draft: null,
+                events: [],
+                reports: [],
+                templates: [],
+              });
+            if (u.pathname.startsWith("/api/live/"))
+              return route.fulfill({
+                status: 200,
+                contentType: "text/event-stream",
+                body: "",
+              });
+            if (u.pathname.startsWith("/api/exams/"))
+              return json({ results: [] });
+            unknown.push(u.pathname);
+            return json([], 200);
+          }
+          if (method !== "GET") return route.abort();
+          const f = resolve(
+            root,
+            u.pathname === "/"
+              ? "index.html"
+              : "." + decodeURIComponent(u.pathname),
+          );
+          if (f === root || relative(root, f).startsWith(".." + sep))
+            return route.abort();
+          const bytes = await readFile(f).catch(() => null);
+          return bytes
+            ? route.fulfill({
+                status: 200,
+                contentType: types[extname(f)] || "application/octet-stream",
+                body: bytes,
+              })
+            : route.fulfill({ status: 404, body: "not found" });
+        });
+        page = await context.newPage();page.setDefaultTimeout(3500);
+        page.on("pageerror", (e: Error) => errors.push(e.message));
+        await page.goto(origin + "/#/panel", { waitUntil: "load" });
+        if (width <= 760) {
+          const more = page
+            .locator(".mobile-tabs")
+            .getByRole("button", { name: "بیشتر", exact: true });
+          await more.waitFor();
+          await more.click();
+        }
+        await page
+          .getByRole("button", { name: "امور مالی", exact: true })
+          .first()
+          .click();
+        const hub = page.getByRole("region", { name: "امور مالی مشاور" });
+        await hub.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+
+ const state=async(label:string,fn:()=>Promise<void>)=>{try{await fn();await capture(page,await page.getByRole("dialog").isVisible()?"dialog":".finHub",mode+"-coach-"+label,width,dark,results);}catch(e){checks.push({width,dark,mode,state:label,error:String(e)})}};
+ await state("overview",async()=>{if(mode==="wallet"||chartOnly)await hub.locator(".scmMarket").waitFor();if(mode==="readiness")await hub.locator(".scmNone").waitFor()});
+ if(mode==="priced"||mode==="rank")await state("chart",async()=>{await hub.getByRole("combobox",{name:"بازهٔ نمودار قیمت"}).selectOption("30");let s=hub.getByRole("slider",{name:"مرور قیمت‌های ثبت‌شده"});await s.focus();await s.press("Home");await s.blur()});
+ if(["priced","wallet","empty"].includes(mode)){
+ await state("ledger",async()=>{await hub.getByRole("button",{name:"تراکنش‌ها",exact:true}).click()});
+ if(mode!=="empty")await state("receipt",async()=>{await hub.locator(".finOrder").first().click();await page.getByRole("dialog").waitFor()});if(await page.getByRole("dialog").isVisible()){await page.keyboard.press("Escape");await page.getByRole("dialog").waitFor({state:"hidden"})}
+ await state("settlement",async()=>{await hub.getByRole("button",{name:"تسویه‌ها",exact:true}).click()});
+ if(mode==="wallet"){
+ await state("tools",async()=>{await hub.getByRole("button",{name:"ابزارها"}).click();await page.getByRole("dialog").waitFor()});
+ await page.keyboard.press("Escape");
+ for(const [tool,label] of [["گزارش دوره","report"],["فعالیت‌ها","activity"],["نرخ‌نامه","rates"],["صورت‌حساب","statement"],["هزینه‌ها","costs"],["کیف پول","wallet"],["خزانه","vault"]])await state(label,async()=>{await hub.getByRole("button",{name:"ابزارها"}).click();await page.getByRole("dialog").getByRole("button",{name:tool,exact:true}).click();await hub.getByRole("heading",{name:tool,exact:true}).waitFor()})
+ }}
+ checks.push({width,dark,mode,errors,unknown,mutations});console.log("FIN",width,dark,mode,JSON.stringify(results.filter(x=>x.width===width&&x.dark===dark&&x.state.startsWith(mode)).map(x=>({state:x.state,target:x.targets.slice(0,4),overflow:x.overflow.slice(0,3),small:x.small.slice(0,3)}))));
+ }catch(e){checks.push({width,dark,mode,error:String(e),errors,unknown,mutations});}finally{await context.close()}
+}}finally{await browser.close();await writeFile(resolve(out,"coverage-coach.json"),JSON.stringify({results,checks},null,2))}
