@@ -1,4 +1,4 @@
-import { Plan, Cell, count, limit, sessions, serial, today, times, conflicts } from "./plan";
+import { Plan, Cell, count, limit, sessions, serial, today, times, conflicts, scheduleError } from "./plan";
 import { loadDay } from "./scheduling";
 
 export type StudyLevel = "weak" | "medium" | "strong";
@@ -123,6 +123,7 @@ export function policyError(before:Plan,after:Plan,capacity:number,options:{asOf
     }
     if(slots.slice(0,limit(after,d)).some(t=>t.end>1440))return "پارت‌های روز از نیمه‌شب می‌گذرند.";
   }
+  if(touched.size&&times(after).some(t=>t.end>1440))return "زمان‌بندی عمومی تا بعد از نیمه‌شب ادامه دارد؛ ابتدا تنظیم برنامه را اصلاح کن.";
   return "";
 }
 
@@ -132,7 +133,7 @@ export function weekRange(p:Plan,day:number){
   const start=day-((serial(p.startDate)+day+2)%7);
   return {first:Math.max(0,start),end:Math.min(start+7,p.weeksCount*7)};
 }
-export type StudyDraft = {plan:Plan; days:{day:number;tests:number;target:[number,number];capacity:number;minutes:number;reason:string}[];unplaced:{subject:string;topic:string;tests:number;minutes:number;reason:string}[];added:number};
+export type StudyDraft = {plan:Plan; blocking?:string; days:{day:number;tests:number;target:[number,number];capacity:number;minutes:number;reason:string}[];unplaced:{subject:string;topic:string;tests:number;minutes:number;reason:string}[];added:number};
 // Conservative, coach-supplied inventory. No guessed chapters, question counts or capacity.
 export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level:StudyLevel,capacity:number,options:{asOf?:ReturnType<typeof today>;finalsOnly?:boolean;mode?:"konkur"|"hybrid"|"finals"}={}):StudyDraft {
   if(!requests.length||requests.length>12||!targets[level])throw Error("۱ تا ۱۲ مبحث معتبر انتخاب کن.");
@@ -146,7 +147,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       (r.examAnalysis&&(r.studyMinutes<180||r.maxTests))||(r.activity==="written"&&(r.maxTests>0||options.mode==="konkur"))||(!r.examAnalysis&&r.maxTests&&!rateFor(r.subject)))throw Error("مبحث، دقیقه یا تعداد تست با قواعد مطالعه سازگار نیست.");
     if(r.deadlineDay!==undefined&&(!Number.isInteger(r.deadlineDay)||r.deadlineDay<0||r.deadlineDay>=p.weeksCount*7))throw Error("مهلت معتبر در بازه برنامه تعیین کن.");
     return {...r};
-  }).sort((a,b)=>Number(!!b.examAnalysis)-Number(!!a.examAnalysis)||(a.deadlineDay??99)-(b.deadlineDay??99));
+  }).sort((a,b)=>Number(!!b.examAnalysis)-Number(!!a.examAnalysis)||(a.deadlineDay??99)-(b.deadlineDay??99)||Number(!!b.studyMinutes)-Number(!!a.studyMinutes));
   const result={plan:structuredClone(p),days:[],unplaced:[],added:0} as StudyDraft;
   const {first,end}=scope.kind==="week"?weekRange(p,scope.day):{first:scope.day,end:scope.day+1};
   if(scope.kind==="part"&&(!Number.isInteger(scope.part)||scope.part!<0||scope.part!>=limit(p,scope.day)||p.cells[scope.day+"_"+scope.part]))throw Error("پارت آزاد و معتبر انتخاب کن.");
@@ -210,8 +211,14 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       const score=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyPlaced,Math.min(dayTests(a.plan,d),target[1]),a.added,-loadDay(a.plan,d)];
       candidates.sort((a,b)=>{const x=score(a),y=score(b);for(let n=0;n<x.length;n++)if(x[n]!==y[n])return y[n]-x[n];return 0;});
       // Remove duplicate placements and retain a bounded set of distinct layouts.
+      // Keep high-scoring states AND low-load alternatives so optional tests cannot
+      // prune the feasible path for later mandatory teaching / written work.
       const seen=new Set<string>();
-      beam=candidates.filter(c=>{const key=JSON.stringify(c.plan.cells);if(seen.has(key))return false;seen.add(key);return true;}).slice(0,10);
+      const unique=candidates.filter(c=>{const key=JSON.stringify(c.plan.cells);if(seen.has(key))return false;seen.add(key);return true;});
+      const primary=unique.slice(0,6);
+      const reserve=unique.filter(c=>!primary.includes(c)).sort((a,b)=>
+        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyPlaced-a.studyPlaced||loadDay(a.plan,d)-loadDay(b.plan,d)).slice(0,4);
+      beam=[...primary,...reserve];
     }
     const best=beam[0];result.plan=best.plan;result.added+=best.added;
     inventory.splice(0,inventory.length,...best.left);
@@ -222,5 +229,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       reason:sessions(result.plan).some(t=>t.day===d&&t.categoryId==="exam_analysis"&&!p.cells[t.key])&&!examDay(p,d)?"تحلیل آزمون بر مبنای انتخاب مشاور؛ زمان آزمون در برنامه ثبت نشده است.":tests>target[1]?"حجم قبلی از محدوده پیشنهادی بیشتر است؛ بدون تغییر حفظ شد.":fragmented?"پارت‌های قبلی پراکنده یا تکراری‌اند؛ بدون اصلاح دستی حفظ شدند.":noTests?"روز آزمون/نهایی؛ هدف تست اجباری نیست":tests<target[0]?"هدف حجمی فقط پیشنهاد است؛ ظرفیت، فعالیت غیرتستی، خانه‌های آزاد یا موجودی مبحث محدود است":""});
   }
   result.unplaced=inventory.filter(r=>r.maxTests||r.studyMinutes).map(r=>({subject:r.subject,topic:r.topic,tests:r.maxTests,minutes:r.studyMinutes,reason:r.examAnalysis?"برای تحلیل کامل ۱۸۰ دقیقه یا بیشتر در پارت پیوسته آزاد پس از آزمون لازم است؛ کمبود نسبت به بهترین ظرفیت آزاد: "+Math.max(0,r.studyMinutes-Math.max(0,...result.days.filter(d=>!p.blocked.includes(d.day)&&!isPast(p,d.day,options.asOf??today())).map(d=>d.capacity-d.minutes)))+" دقیقه.":r.deadlineDay!==undefined?"تا مهلت تعیین‌شده ظرفیت یا پارت آزاد کافی نبود.":"ظرفیت، توالی پارت‌ها یا موجودیِ قابل جاگذاری کافی نبود."}));
+  const clockError=scheduleError(result.plan);
+  if(clockError)result.blocking=clockError;
   return result;
 }
