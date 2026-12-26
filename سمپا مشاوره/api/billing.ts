@@ -1,5 +1,7 @@
 import { firstMonthPrice } from "./launchPricing";
-import { purchaseFirstFor } from "./purchaseFirst";
+import { purchaseFirstFor, type PurchaseFirstRuntime } from "./purchaseFirst";
+import { renewalFor, renewalIndexes } from "./renewalDue";
+import { DAY_MS, RENEWAL_LEAD_DAYS } from "../subscriptionRenewal";
 import { simulate } from "./economy/simulation";
 import { enabled } from "./bridge";
 import {
@@ -28,6 +30,7 @@ const format = z.object({
 export const billing = Router(),
   finance = Router();
 export async function financeIndexes() {
+  await renewalIndexes();
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
@@ -60,9 +63,9 @@ export async function financeIndexes() {
   );
   await db("orders").createIndex({ coach: 1, paid: 1, _id: -1 });
 }
-export async function level(student: string) {
+export async function level(student: string, now=Date.now()) {
   const live = await db("orders")
-    .find({ student, paid: true, until: { $gt: new Date() } })
+    .find({ student, paid: true, until: { $gt: new Date(now) } })
     .toArray();
   return live.some((d) => d.tier === "all")
     ? 3
@@ -70,7 +73,7 @@ export async function level(student: string) {
         (enabled() &&
           (await db("links").findOne({
             uid: student,
-            until: { $gt: new Date() },
+            until: { $gt: new Date(now) },
           })))
       ? 2
       : live.length
@@ -131,6 +134,24 @@ async function readiness(student: string) {
   return "ready";
 }
 
+let renewalSweepRunning=false;
+export async function collectRenewalDues(runtime:PurchaseFirstRuntime, now=Date.now()){
+  if(renewalSweepRunning)return;
+  renewalSweepRunning=true;
+  try{
+    const students=db("orders").aggregate([
+      {$match:{paid:true,until:{$gt:new Date(now),$lte:new Date(now+RENEWAL_LEAD_DAYS*DAY_MS)}}},
+      {$group:{_id:"$student"}},
+    ]);
+    for await(const row of students){
+      const student=String(row._id);
+      try{
+        const [active,eligibility,pending]=await Promise.all([level(student,now),readiness(student),db("orders").findOne({checkoutStudent:student,paid:false})]);
+        await renewalFor(student,active,eligibility==="ready",!!pending,runtime,now);
+      }catch{console.warn("Renewal notice temporarily unavailable");}
+    }
+  }finally{renewalSweepRunning=false;}
+}
 export const callback = handle(async (req, res) => {
   if (!gateway() || direct()) throw new ApiError(503, "درگاه فعال نیست.");
   const { number, amount, ref } = z
@@ -270,7 +291,10 @@ billing.get(
         level(uid),
         db("orders").findOne({ checkoutStudent: uid, paid: false }),
       ]);
+    // A notice failure must not make an otherwise valid billing page unavailable.
+    const cycle=await renewalFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>undefined);
     res.json({
+      ...(cycle||{}),
       offers: offers.map((o) => ({
         ...o,
         firstMonth: hasPaid

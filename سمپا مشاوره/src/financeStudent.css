@@ -84,3 +84,52 @@
   .desk .moneyPage.purchaseFirstFinance .financeOffer button {padding-inline:10px;}
   .financeReceiptActions button {font-size:.82rem;}
 }
+
+/* Subscription balance, renewal notice and receipts share the same rhythm in both payment paths. */
+.desk .moneyPage.legacyFinance .balance{background:#281137;border-radius:20px;padding:clamp(18px,3vw,30px);margin:0;gap:14px;}
+.desk .moneyPage.legacyFinance{display:grid;gap:14px;border:0;background:transparent;overflow:visible;}
+.desk .moneyPage.legacyFinance .purchaseBody{padding:0;gap:14px;}
+.moneyPage .balance .subscriptionTime{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-top:8px;}
+.moneyPage .balance .subscriptionTime p{margin:0;min-width:0;flex-wrap:wrap;}
+.moneyPage .balance .remainingDays{font-size:.92rem;color:#ddfa77;display:flex;align-items:baseline;gap:5px;line-height:1.55;}
+.moneyPage .balance .remainingDays strong{font-size:1.65rem;font-variant-numeric:tabular-nums;}
+.desk .moneyPage.legacyFinance :is(.payPending,.payHistory,.payCart){border:1px solid var(--line);border-radius:18px;background:var(--card);padding:clamp(16px,2.4vw,25px);}
+.desk .moneyPage.legacyFinance .payPending{gap:9px;grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+.legacyFinance .payPending h3{margin:0;grid-column:1/-1;color:var(--ink);}
+.pendingSummary{display:grid;gap:5px;min-width:0;}
+.pendingSummary strong{font-size:1.25rem;font-variant-numeric:tabular-nums;}
+.legacyFinance .payPending>small,.legacyFinance .payPending>p{grid-column:1/-1;min-width:0;margin:0;}
+.legacyFinance .payPending .pendingActions{grid-column:2;grid-row:2;justify-content:flex-end;flex-wrap:wrap;}
+.legacyFinance .payPending .pendingActions button{min-height:44px;}
+.legacyFinance .payHistory h3{margin:0 0 12px;}
+.desk .legacyFinance .payHistory .receipt{padding:14px 0;align-items:center;gap:14px;}
+.desk .legacyFinance .receiptMain{display:grid;gap:4px;min-width:0;}
+.legacyFinance .receiptMain strong{font-variant-numeric:tabular-nums;}
+.legacyFinance .receiptMain p:empty{display:none;}
+.legacyFinance .receiptMain small bdi{overflow-wrap:anywhere;}
+.legacyFinance .receiptActions{display:grid;justify-items:end;gap:6px;min-width:0;}
+.studentPaymentStatus{font-size:.79rem;background:var(--soft);border-radius:999px;padding:4px 10px;color:var(--ink);}
+.studentPaymentStatus[data-paid=true]{color:#267443;background:#e4f2e7;}
+.dark .studentPaymentStatus[data-paid=true]{color:#b4edbf;background:#17452a;}
+.renewalNotice{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);align-items:center;gap:12px;padding:clamp(16px,2.4vw,24px);background:var(--card);border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:16px;min-width:0;}
+.renewalNotice h3{font-size:1.02rem;margin:0 0 5px;}
+.renewalNotice div{display:grid;gap:5px;min-width:0;}
+.renewalNotice small{color:var(--muted);line-height:1.6;}
+.renewalIcon{width:44px;height:44px;display:grid;place-items:center;background:var(--soft);color:var(--accent);border-radius:12px;}
+.renewalIcon svg{width:24px;height:24px;}
+.renewalAmount{text-align:end;justify-items:end;max-width:260px;}
+.renewalAmount strong{font-size:1.15rem;font-variant-numeric:tabular-nums;}
+.renewalState{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:.83rem;}
+.renewalState svg{width:17px;height:17px;flex:none;}
+.renewalAmount button{min-height:44px;}
+.moneyPage.purchaseFirstFinance:has(.financeCart)>.renewalNotice{grid-column:1/-1;}
+@container purchase (width < 660px){
+ .desk .moneyPage.legacyFinance .payPending{grid-template-columns:1fr;}
+ .legacyFinance .payPending .pendingActions{grid-column:1;grid-row:auto;justify-content:start;}
+}
+@media(max-width:600px){
+ .renewalNotice{grid-template-columns:auto minmax(0,1fr);}
+ .renewalAmount{grid-column:1/-1;text-align:start;justify-items:start;max-width:none;padding-top:8px;border-top:1px solid var(--line);}
+ .renewalAmount button{width:100%;}
+ .moneyPage .balance .subscriptionTime{gap:6px;}
+}

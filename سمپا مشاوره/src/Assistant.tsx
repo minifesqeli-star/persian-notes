@@ -5,7 +5,7 @@ import { Plan, when, sessions, today, serial } from "../plan";
 import type { Student, RecordData, Version } from "./types";
 import type { Result } from "../academic";
 import { buildPersonalContext, historyIds, historyWindow, type PersonalEvidence } from "../personalPlanSuggestion";
-import {placeScopedTasks,validateScopedPlanBatch,scopeSlots,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
+import {placeScopedTasks,validateScopedPlanBatch,scopeReadiness,preferredPlanningDay,normalizedPlanningFromDay,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
 import {ScopeChooser,AssistantSchedule,AssistantChanges} from "./AssistantSchedule";
 import { Form, api, fa } from "./ui";
 import type {ManualStudyTask} from "../localPlanSuggestion";
@@ -25,6 +25,7 @@ export function Assistant({
   data,
   base,
   day=0,
+  configureParts,configureDay,configurePlan,extendWeek,
 }: {
   p: Plan;
   student: string;
@@ -33,9 +34,13 @@ export function Assistant({
   base: string;
   day?:number;
   capacity: number;
-  apply: (v: Plan) => void;
+  apply: (v: Plan) => boolean|void;
+  configureParts?:()=>void;
+  configureDay?:(d:number)=>void;
+  configurePlan?:()=>void;
+  extendWeek?:()=>boolean|void;
 }) {
-  const [scope,setScope]=useState<PlannerScope>({kind:"week",day:Math.max(0,Math.min(p.weeksCount*7-1,day)),part:0});
+  const [scope,setScope]=useState<PlannerScope>({kind:"week",day:preferredPlanningDay(p,Math.max(0,serial(today())-serial(p.startDate)),day),part:0});
   const [remaining,setRemaining]=useState(0);
   const missingRef=useRef<HTMLDetailsElement>(null),adjustRef=useRef<HTMLDetailsElement>(null),manualRef=useRef<HTMLDetailsElement>(null);
   const [items, set] = useState<Suggestion[]>([]),
@@ -57,26 +62,29 @@ export function Assistant({
     [draftContext,setDraftContext] = useState<string>(),[lateNotice,setLateNotice]=useState(false);
   const weekly=profile.weekly||0;
   const now=today();
-  const prior=historyWindow(p,now);
+  const dateWindow=historyWindow(p,now);
+  const prior={...dateWindow,fromDay:normalizedPlanningFromDay(p,dateWindow.fromDay)};
   const versions = data.current && !data.versions.some(v=>v._id===data.current?._id) ? [data.current,...data.versions] : data.versions;
   const ids = historyIds(p,versions,now);
   const idsKey = ids.join("|");
   useEffect(()=>{
     let active=true;setHistory(undefined);
-    Promise.all(ids.map(id=>data.current?._id===id?Promise.resolve(data.current):api(base+"/history/"+id)))
+    const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),8000);
+    Promise.all(ids.map(id=>data.current?._id===id?Promise.resolve(data.current):api(base+"/history/"+id,undefined,controller.signal)))
       .then(items=>{if(active)setHistory(items);})
-      .catch(()=>{if(active)setHistory(null);});
-    return()=>{active=false;};
+      .catch(()=>{if(active)setHistory(null);}).finally(()=>window.clearTimeout(timeout));
+    return()=>{active=false;window.clearTimeout(timeout);controller.abort();};
   },[idsKey,base,student,data.current,historyAttempt]);
   useEffect(()=>{
     let active=true;setExams(undefined);setExamServiceLevel(0);
-    api("exams/"+student).then(v=>{if(active){setExams(Array.isArray(v.results)?v.results:[]);setExamServiceLevel(Number(v.level)||0);}}).catch(()=>{if(active)setExams(null);});
-    return()=>{active=false;};
+    const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),8000);
+    api("exams/"+student,undefined,controller.signal).then(v=>{if(active){setExams(Array.isArray(v.results)?v.results:[]);setExamServiceLevel(Number(v.level)||0);}}).catch(()=>{if(active)setExams(null);}).finally(()=>window.clearTimeout(timeout));
+    return()=>{active=false;window.clearTimeout(timeout);controller.abort();};
   },[student,historyAttempt]);
   const evidence=buildPersonalContext(p,profile,history||[],data.reports,now,exams||[],SCOPED_LIMIT);
   const strategicEvidence=examServiceLevel>=2?evidence:buildPersonalContext(p,profile,history||[],data.reports,now,[],SCOPED_LIMIT);
   const adaptation=strategicAdaptationFromHistory(p,history||[],data.reports,now);
-  useEffect(()=>{setScope(old=>old.day<p.weeksCount*7?old:{...old,day:Math.max(0,p.weeksCount*7-1),part:0})},[p.weeksCount]);
+  useEffect(()=>{setScope(old=>({...old,day:preferredPlanningDay(p,prior.fromDay,day),part:0}))},[p.weeksCount,serial(p.startDate),day]);
   const context=JSON.stringify([planDraftContext(student,p,capacity),profile.subjects,profile.goal,profile.level,profile.availability,profile.dailyMinutes,weekly,strategy,priorityMode,scope,idsKey,history,exams,examServiceLevel,data.reports,serial(now)]);
   const currentContext=useRef(context),requestRevision=useRef(0),lastSaie=useRef<{context:string;plan:Plan}>();
   const [previousSaie,setPreviousSaie]=useState<Plan>();
@@ -132,7 +140,8 @@ export function Assistant({
     adoptDraft(placeScopedTasks(p,scope,prior.fromDay,tasks,capacity,weekly,strategy),nextSource,candidates);
   }
   function makeDraft(candidates:PersonalEvidence[],nextSource:"personal"|"ranked"){placeDraft(candidates.map(x=>x.task),nextSource,candidates);}
-  const freeSlots=scopeSlots(p,scope,prior.fromDay).length;
+  const readiness=scopeReadiness(p,scope,prior.fromDay,capacity);
+  const freeSlots=readiness.configuredSlots.length;
   const pending=history===undefined||exams===undefined;
   const catchupCount=known.filter(x=>x.kind==="unfinished").length,examCount=known.filter(x=>!!x.examTotal).length;
   const actionableCount=evidence.missing.filter(x=>x.actionable).length;
@@ -183,7 +192,11 @@ export function Assistant({
           <div><h3>دستیار برنامهٔ شخصی</h3><span>پیشنهاد محلی · بدون ارسال داده به سرویس بیرونی</span></div>
         </div>
         <ScopeChooser p={p} scope={scope} fromDay={prior.fromDay} onChange={setScope}/>
-        <SaieStrategy p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} weekly={weekly} profile={profile} student={student} evidence={strategicEvidence} adaptation={adaptation} pending={pending} onGenerate={adoptSaie}/>
+        {(!readiness.eligible.length||!p.parts.length||!freeSlots||readiness.missingCapacity.length>0)&&<div className="assistantNotice" role="status" aria-label="آمادگی برنامه‌ساز">
+          {!readiness.eligible.length?<><p>{readiness.expired?"بازهٔ این برنامه تمام شده است.":"روز قابل برنامه‌ریزی در محدودهٔ انتخابی وجود ندارد."}</p>{configurePlan&&<button type="button" onClick={configurePlan}>تنظیم بازهٔ برنامه</button>}</>:!p.parts.length?<><p>برای ساخت برنامه، تعداد و مدت پارت‌ها را مشخص کن.</p>{configureParts&&<button type="button" onClick={configureParts}>تنظیم پارت‌بندی</button>}</>:readiness.missingCapacity.length>0?<><p>{freeSlots?"فقط روزهای دارای ظرفیت مشخص برنامه‌ریزی می‌شوند.":"ظرفیت مطالعهٔ روزهای انتخابی ثبت نشده است."}</p>{configureDay&&<select aria-label="روز برای تنظیم ظرفیت" value="" onChange={e=>{if(e.target.value!=="")configureDay(Number(e.target.value));}}><option value="">تنظیم ظرفیت روز</option>{readiness.missingCapacity.map(d=><option key={d} value={d}>{when(p.startDate,d).caption}</option>)}</select>}</>:<p>پارت‌های محدوده انتخابی پر یا قفل شده‌اند؛ روز یا پارت دیگری را انتخاب کن.</p>}
+        </div>}
+        {extendWeek&&<button type="button" className="assistantCompleteEvidence" onClick={extendWeek}>افزودن هفتهٔ بعد به پیش‌نویس</button>}
+        <SaieStrategy planningReady={freeSlots>0} p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} weekly={weekly} profile={profile} student={student} evidence={strategicEvidence} adaptation={adaptation} pending={pending} onGenerate={adoptSaie}/>
         <section className="assistantReady" aria-label="پیشنهاد آمادهٔ دستیار">
           <div className="assistantReadyHead"><span className="assistantReadyMark"><StarsIcon aria-hidden="true"/></span><div><h4>{pending?"در حال آماده‌سازی":readyDraft?.items.length?"پیشنهاد آمادهٔ بازبینی":"پیشنهاد نیازمند تکمیل"}</h4><small>{pending?"پرونده و گزارش‌ها بررسی می‌شوند":readyDraft?.items.length?"پیشنهاد آماده است · هنوز ذخیره نشده":"زمان و تعداد تمرین را مشخص کن"}</small></div></div>
           {pending?<div role="status" className="assistantReadyPending"><i/><span>بررسی گزارش‌ها و کارنامه‌ها…</span></div>:known.length>0?<><div className="assistantReadyMetrics" aria-label="نتیجهٔ پیشنهادها"><div><strong>{fa(readyDraft?.items.length||0)}</strong><small>پارت قابل افزودن</small></div><div><strong>{fa(readyMinutes)}</strong><small>دقیقه برنامه</small></div><div><strong>{fa(readyDays)}</strong><small>روز دارای پیشنهاد</small></div></div>
@@ -202,7 +215,7 @@ export function Assistant({
           <button type="button" disabled={ranking||known.length<2||history===undefined||exams===undefined||!freeSlots} onClick={()=>void rankKnown()}>{ranking?"در حال بررسی اولویت‌ها…":"اولویت‌بندی همین پیشنهادها"}</button>
         </details>}
         <AssistantSchedule p={p} scope={scope} fromDay={prior.fromDay} capacity={capacity} preview={readyDraft?.items.length?readyDraft.plan:undefined} ready={!!readyDraft?.items.length}/>
-        {!freeSlots&&<p role="status" className="assistantNotice">در محدوده انتخابی پارت خالی وجود ندارد؛ روز یا پارت دیگری را انتخاب کن.</p>}
+
         <div className="assistantPersonal">
           {history===undefined?<p role="status">در حال بررسی تاریخچه و گزارش‌ها…</p>:<>{history===null&&<div className="assistantNotice"><p>تاریخچه در دسترس نیست؛ فقط داده‌های موجود استفاده می‌شوند.</p><button type="button" onClick={()=>retryHistory(n=>n+1)}>تلاش دوباره</button></div>}
             <div className="assistantEvidenceMetrics" aria-label="شواهد هفته اخیر"><div><strong>{fa(evidence.reported)}</strong><small>گزارش معتبر</small></div><div><strong>{fa(evidence.unfinished)}</strong><small>ناتمام قطعی</small></div><div><strong>{fa(evidence.unreported)}</strong><small>بدون گزارش</small></div></div>
@@ -293,7 +306,7 @@ export function Assistant({
             {comparison&&<details className="assistantLoadCompare"><summary>حجم قبل و بعد</summary>{comparison.weeks.map(x=><p key={x.week}>هفته {fa(x.week+1)} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}{comparison.days.map(x=><p key={x.day}>{when(p.startDate,x.day).caption} · {fa(x.before)} ← {fa(x.after)} دقیقه{x.capacity!==null?" از "+fa(x.capacity):""}</p>)}</details>}
           </>}
           <div className="assistantReviewFooter">
-            {!stale&&candidate&&<button className="primary assistantApply" type="button" onClick={()=>{if(candidate&&draftContextMatches(draftContext,currentContext.current)){apply(candidate);reset();}}}>اعمال {fa(chosen.length)} پیشنهاد در پیش‌نویس</button>}
+            {!stale&&candidate&&<button className="primary assistantApply" type="button" onClick={()=>{if(candidate&&draftContextMatches(draftContext,currentContext.current)){if(apply(candidate)!==false)reset();}}}>اعمال {fa(chosen.length)} پیشنهاد در پیش‌نویس</button>}
             {!stale&&candidate&&<small>فقط پیش‌نویس ذخیره می‌شود؛ انتشار جداگانه با مشاور است.</small>}
             <div className="assistantReviewActions"><button type="button" onClick={reset}>{stale?"ساخت پیشنهاد تازه":"ویرایش فعالیت‌ها"}</button>{!stale&&<button type="button" onClick={reset}>رد همه</button>}</div>
           </div>

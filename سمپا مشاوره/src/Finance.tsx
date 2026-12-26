@@ -24,6 +24,9 @@ import {
 } from "./adminData";
 
 import "./checkout.css";
+import { remainingDays, type RenewalDue, type SubscriptionSummary } from "../subscriptionRenewal";
+import { RenewalNotice } from "./StudentRenewal";
+import "./financeStudent.css";
 
 type Pending = {
   id: string;
@@ -42,6 +45,8 @@ type Account = {
   provider: "zibal" | "signed" | null;
   eligibility: "ready" | "profile" | "coach" | "closed";
   pending?: Pending | null;
+  subscription?: SubscriptionSummary|null;
+  renewalDue?: RenewalDue|null;
 };
 type Quote = CheckoutQuote & { key:string };
 const key = "sampa.selectedOffer";
@@ -105,6 +110,7 @@ export function Finance({
     [returned, setReturn] = useState(() =>
       new URLSearchParams(location.search).get("payment"),
     );
+  const [now,setNow]=useState(Date.now());
   const requestId = useRef(0),
     locked = useRef(false);
   const pending = account?.pending;
@@ -159,6 +165,11 @@ export function Finance({
       window.removeEventListener("pageshow", back);
     };
   }, []);
+  useEffect(()=>{
+    if(!account?.level)return;
+    const tick=window.setInterval(()=>{setNow(Date.now());if(!document.hidden&&!locked.current)void refresh();},60_000);
+    return ()=>window.clearInterval(tick);
+  },[account?.level]);
   useEffect(() => {
     if (!pending) return;
     let count = 0;
@@ -292,24 +303,24 @@ export function Finance({
     ) : (
       <p role="status">دریافت اطلاعات…</p>
     );
-  const active = orderMatchingLevel(account.orders, account.level, Date.now());
+  const active = orderMatchingLevel(account.orders, account.level, now);
+  const endsAt = account.subscription===undefined?(active?.until?Date.parse(active.until):undefined):account.subscription?.endsAt;
+  const daysLeft=endsAt===undefined?null:remainingDays(endsAt,now);
   const blocker =
     blockers[account.eligibility] ||
     (!account.on
       ? "پرداخت آنلاین فعلاً در دسترس نیست. سبد خریدت محفوظ است."
       : "");
   return (
-    <section className="moneyPage" aria-label="اشتراک من" aria-busy={busy}>
+    <section className="moneyPage legacyFinance" aria-label="اشتراک من" aria-busy={busy}>
       <div className="balance">
         <div>
           <small>اشتراک من</small>
           <h2>
             {planNameForLevel(account.level)}
           </h2>
-          {active ? (
-            <p>
-              <CalendarIcon /> اعتبار تا {date(active.until!)}
-            </p>
+          {endsAt!==undefined&&daysLeft!==null ? (
+            <div className="subscriptionTime"><span className="remainingDays"><strong>{fa(daysLeft)}</strong> روز باقی‌مانده</span><p><CalendarIcon /> اعتبار تا {date(new Date(endsAt).toISOString())}</p></div>
           ) : (
             account.level ? <p>سطح دسترسی فعال است؛ اعتبار سفارش متناظر مشخص نیست.</p> : (
               <p>
@@ -320,7 +331,7 @@ export function Finance({
             )
           )}
         </div>
-        <WalletIcon aria-hidden="true" />
+        <span className="financeBalanceIcon"><WalletIcon aria-hidden="true" /></span>
       </div>
       <div className="purchaseBody">
         {error && (
@@ -341,10 +352,8 @@ export function Finance({
                   ? "در انتظار تأیید بانک"
                   : "سفارش باز"}
             </h3>
-            <div className="row split">
-              <b>
-                {name(pending.tier)} · {fa(pending.days)} روز
-              </b>
+            <div className="pendingSummary">
+              <b>{name(pending.tier)} · {fa(pending.days)} روز</b>
               <strong>{price(pending.amount)}</strong>
             </div>
             <small>
@@ -358,7 +367,7 @@ export function Finance({
             {returned === "pending" && (
               <p>هنوز پاسخ قطعی دریافت نشده است. همین صفحه به‌روز می‌شود.</p>
             )}
-            <div className="row">
+            <div className="row pendingActions">
               {pending.canResume && (
                 <button
                   className="primary"
@@ -382,12 +391,13 @@ export function Finance({
             </div>
           </section>
         ) : account.level ? (
-          <p className="payNotice" role="status">
+          account.renewalDue?<RenewalNotice due={account.renewalDue}/>:<p className="payNotice" role="status">
             <CheckCircleIcon />
-            <span>اشتراک فعال است. پس از پایان اعتبار می‌توانی تمدید کنی.</span>
+            <span>اشتراک فعال است.</span>
           </p>
         ) : (
           <>
+            {account.renewalDue&&<RenewalNotice due={account.renewalDue} onChoose={()=>choose(account.renewalDue!.tier)}/>}
             {returned && (
               <p className="payNotice" role="status">
                 {returned === "cancelled"
@@ -536,23 +546,18 @@ export function Finance({
         {!account.orders.length && <p>هنوز تراکنشی ثبت نشده است.</p>}
         {account.orders.map((o) => (
           <article key={o._id} className="receipt">
-            <div>
+            <div className="receiptMain">
               <small>{date(o.at)}</small>
-              <b>
-                {name(o.tier)} · {price(o.amount)}
-              </b>
-              <p>
-                {o.paid && o.until
-                  ? "اعتبار تا " + date(o.until)
-                  : orderState(o)}
-              </p>
+              <b>{name(o.tier)}</b>
+              <strong>{price(o.amount)}</strong>
+              {o.paid&&o.until&&<p>اعتبار تا {date(o.until)}</p>}
               {paymentReferences(o).map(([label, value]) => (
                 <small key={label}>
                   {label} <bdi>{value}</bdi>
                 </small>
               ))}
             </div>
-            {o.paid && <Invoice order={o} />}
+            <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid}>{o.paid?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
           </article>
         ))}</section>
       </div>

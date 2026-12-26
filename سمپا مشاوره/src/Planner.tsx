@@ -26,7 +26,8 @@ import {
   TrashBinTrashIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
-import { newWeek, calendarWeeks, editedPlanStart, correctedPlanDay, hasDatedPlanContent, tasksFor } from "../plan";
+import { newWeek, calendarWeeks, editedPlanStart, correctedPlanDay, hasDatedPlanContent, tasksFor, saturday } from "../plan";
+import {preferredPlanningDay} from "../plannerScope";
 import "./plannerCalendar.css";
 import "./plannerInlineInteriors.css";
 import "./plannerMaturity.css";
@@ -104,10 +105,14 @@ export function Planner({
 }: Context & Picker & { studentView: (p: Plan) => React.ReactNode;examHandoff?:ExamPlanHandoff;discardExamHandoff?:()=>void }) {
   const compact = useCompactPlanner();
   const phone = usePhonePlanner();
-  const [p, set] = useState<Plan>(() =>
-    data.draft ? schema.parse(data.draft.plan) : newWeek(s.name, s.grade, name),
-  );
-  const [day, select] = useState(0),
+  const [p, set] = useState<Plan>(() => {
+    const draft=data.draft?schema.parse(data.draft.plan):newWeek(s.name,s.grade,name);
+    // Only content-free legacy drafts can align to the current Saturday.
+    // Recorded cells, goals, availability and locks retain exact date offsets.
+    if(!hasDatedPlanContent(draft)&&(serial(draft.startDate)<serial(saturday(today()))||serial(draft.startDate)!==serial(saturday(draft.startDate))))return {...draft,startDate:saturday(serial(draft.startDate)<serial(saturday(today()))?today():draft.startDate)};
+    return draft;
+  });
+  const [day, select] = useState(()=>preferredPlanningDay(p,Math.max(0,serial(today())-serial(p.startDate)))),
     [key, setKey] = useState(""),
     [modal, showPanel] = useState(examHandoff?"پیشنهاد آزمون":""),
     [panelStack, navigate] = useState<string[]>([]),
@@ -300,7 +305,9 @@ export function Planner({
     return true;
   }
   function applyPlan(v: Plan) {
-    if (replace(v)) open("");
+    if (!replace(v)) return false;
+    open("");
+    return true;
   }
   const shared = { p, day, capacity: s.dailyMinutes || 0, apply: applyPlan };
   function move(a: Plan[], b: Plan[]) {
@@ -1609,7 +1616,7 @@ export function Planner({
                 )
                   return;
                 setView(compact ? "daily" : "grid");
-                open("");
+                if(panelStack.at(-1)==="دستیار برنامه‌ساز")back();else open("");
               }}
             >
               <small className="plannerInlineNote">هدف‌ها حفظ می‌شوند؛ مدت هر پارت قابل تغییر است.</small>
@@ -1716,7 +1723,7 @@ export function Planner({
                     })
                   )
                     return;
-                  open("");
+                  if(panelStack.at(-1)==="دستیار برنامه‌ساز")back();else open("");
                 }}
               >
                 <div className="plannerInlinePair">
@@ -1917,7 +1924,15 @@ export function Planner({
           )}
           {modal === "پیشنهاد آزمون" && examHandoff && <ExamPlanTransfer handoff={examHandoff} p={p} student={s.student} capacity={s.dailyMinutes||0} apply={v=>{if(replace(v)){open("");}}} reject={()=>open("")}/>}
           {modal === "دستیار برنامه‌ساز" && (
-            <Assistant key={s.student} {...shared} student={s.student} profile={s} data={data} base={base} />
+            <Assistant key={s.student} {...shared} student={s.student} profile={s} data={data} base={base}
+              configureParts={()=>visit("انتخاب پارت‌بندی")}
+              configureDay={d=>{select(d);visit("زمان و ظرفیت روز");}}
+              configurePlan={()=>visit("تنظیم برنامه")}
+              extendWeek={p.weeksCount===1?()=>{
+                if(!change(x=>{x.weeksCount=2;}))return;
+                select(7);return true;
+              }:undefined}
+            />
           )}
           {modal === "قالب‌ها" && (
             <Templates

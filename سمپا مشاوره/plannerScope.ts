@@ -15,6 +15,16 @@ export function calendarScopeWeeks(p:Plan){
  return groups;
 }
 const calendarWeek=(p:Plan,day:number)=>calendarScopeWeeks(p).find(x=>x.days.includes(day));
+/** Choose the current/next eligible date without moving recorded offsets.
+ * Expired plans stay expired; selecting their final day is display-only. */
+export function preferredPlanningDay(p:Plan,fromDay:number,requested=fromDay){
+ const end=p.weeksCount*7;
+ const start=Math.max(0,Math.min(end-1,Number.isFinite(fromDay)?Math.trunc(fromDay):0));
+ if(Number.isInteger(requested)&&requested>=Math.max(0,fromDay)&&requested<end&&!p.blocked.includes(requested))return requested;
+ for(let d=Math.max(0,Math.trunc(fromDay));d<end;d++)if(!p.blocked.includes(d))return d;
+ return start;
+}
+export function normalizedPlanningFromDay(p:Plan,fromDay:number){return Math.max(0,Math.min(p.weeksCount*7,Math.trunc(fromDay)));}
 export function scopeDays(p:Plan,s:PlannerScope){
  if(!Number.isInteger(s.day)||s.day<0||s.day>=p.weeksCount*7)return [];
  return s.kind==="week"?calendarWeek(p,s.day)?.days||[]:[s.day];
@@ -30,10 +40,18 @@ export function scopeSlots(p:Plan,s:PlannerScope,fromDay:number){
    return Array.from({length:limit(p,day)},(_,part)=>({day,part,key:day+"_"+part})).filter(x=>(s.kind!=="part"||x.part===s.part)&&!p.cells[x.key]);
  });
 }
-const dayCap=(p:Plan,d:number,fallback:number)=>{
+export const dayCap=(p:Plan,d:number,fallback:number)=>{
  const valid=[p.days?.[d]?.capacity,fallback].filter((v):v is number=>typeof v==="number"&&Number.isInteger(v)&&v>0&&v<=1440);
  return valid.length?Math.min(...valid):null;
 };
+/** Readiness distinguishes absent inputs from legitimately closed days. */
+export function scopeReadiness(p:Plan,s:PlannerScope,fromDay:number,capacity:number){
+ const days=scopeDays(p,s),eligible=days.filter(d=>d>=fromDay&&!p.blocked.includes(d));
+ const slots=scopeSlots(p,s,fromDay);
+ return {eligible,slots,missingCapacity:eligible.filter(d=>dayCap(p,d,capacity)===null),
+  configuredSlots:slots.filter(x=>dayCap(p,x.day,capacity)!==null),
+  expired:fromDay>=p.weeksCount*7};
+}
 export function scopeSnapshot(p:Plan,s:PlannerScope,fromDay:number,capacity:number,preview?:Plan){
  const available=scopeSlots(p,s,fromDay);
  const week=s.kind==="week"?calendarWeek(p,s.day):undefined;
@@ -58,17 +76,18 @@ export function placeScopedTasks(p:Plan,scope:PlannerScope,fromDay:number,tasks:
  const pool=tasks.slice(0,SCOPED_LIMIT);
  for(const [index,task] of pool.entries()){
    if(scope.kind==="part"&&items.length)break;
-   const slots=scopeSlots(draft,scope,fromDay).filter(({day})=>{
+   const readiness=scopeReadiness(draft,scope,fromDay,capacity);
+   const slots=readiness.configuredSlots.filter(({day})=>{
     const cap=dayCap(draft,day,capacity);return cap!==null&&loadDay(draft,day)+task.minutes<=cap&&withinCalendarCap(draft,day,task.minutes,weeklyHours);
    });
    const usedDays=new Set(items.map(x=>Number(x.key.split("_")[0])));
    slots.sort((a,b)=>strategy==="early"?a.day-b.day||a.part-b.part:(scope.kind==="week"?Number(usedDays.has(a.day))-Number(usedDays.has(b.day)):0)||loadDay(draft,a.day)/(dayCap(draft,a.day,capacity)||1)-loadDay(draft,b.day)/(dayCap(draft,b.day,capacity)||1)||a.day-b.day||a.part-b.part);
-   let placed=false;
+   let placed=false;let rejection="";
    for(const slot of slots){
     const suggestion:Suggestion={op:"add",key:slot.key,subject:task.subject.trim(),topic:task.topic.trim(),tests:task.tests,duration:task.minutes};
-    try{draft=validateLocalPlanSuggestion(draft,suggestion,capacity,weeklyHours);items.push(suggestion);indices.push(index);placed=true;break;}catch{/* never relax constraints */}
+    try{draft=validateLocalPlanSuggestion(draft,suggestion,capacity,weeklyHours);items.push(suggestion);indices.push(index);placed=true;break;}catch(e){if(!rejection&&e instanceof Error)rejection=e.message;/* never relax constraints */}
    }
-   if(!placed)unplaced.push({index,subject:task.subject,topic:task.topic,reason:"پارت آزاد، زمان بدون تداخل یا ظرفیت کافی در محدوده انتخابی پیدا نشد."});
+   if(!placed)unplaced.push({index,subject:task.subject,topic:task.topic,reason:!readiness.eligible.length?"در محدودهٔ انتخابی روز قابل برنامه‌ریزی وجود ندارد.":!p.parts.length?"ابتدا تعداد و مدت پارت‌ها را مشخص کن.":!readiness.slots.length?"پارت خالی وجود ندارد.":!readiness.configuredSlots.length?"ظرفیت مطالعهٔ روزهای انتخابی ثبت نشده است.":rejection||"ظرفیت کافی برای مدت فعالیت در محدودهٔ انتخابی وجود ندارد."});
  }
  return {items,indices,unplaced,remaining:Math.max(0,tasks.length-items.length-unplaced.length),plan:draft};
 }

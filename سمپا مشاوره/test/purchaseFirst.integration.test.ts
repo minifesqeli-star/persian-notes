@@ -10,7 +10,7 @@ import {reviewedCoachProfile} from "../coachPublicProfile";
 import {db} from "../api/db";
 test("actual purchase-first HTTP journey with independent mock provider, replica transactions and legacy coexistence",async t=>{
  const replica=await MongoMemoryReplSet.create({replSet:{count:1}});t.after(async()=>{await mongoose.disconnect();await replica.stop();});await mongoose.connect(replica.getUri());
- const {app,init}=await import("../api/app");const {User}=await import("../../server/src/models/User.js");const {level}=await import("../api/billing");
+ const {app,init}=await import("../api/app");const {User}=await import("../../server/src/models/User.js");const {level,collectRenewalDues}=await import("../api/billing");const {renewalFor}=await import("../api/renewalDue");
  await init();const api=request(app);
  assert.equal((await api.get("/api/purchase-v2/public").expect(200)).body.available,false);
  let now=Date.now(),gate=true,requestCount=0,verifyCount=0,nextTrack=100;
@@ -86,4 +86,28 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  // Existing legacy active entitlement remains exactly unchanged.
  const until=new Date(Date.now()+DAY);await db("orders").insertOne({number:randomUUID(),student:legacy.id,coach:mc.id,paid:true,tier:"base",until,amount:1190000,payout:0,days:30,at:new Date()});await db("cases").insertOne({student:legacy.id,coach:mc.id,slot:5,grade:"دوازدهم تجربی",goal:"نمونه",consent:true});
  gate=true;assert.equal((await get(legacy,"state").expect(200)).body.mode,"legacy");assert.equal(await level(legacy.id),1);assert.equal((await db("orders").findOne({student:legacy.id}))?.until.getTime(),until.getTime());assert.equal((await api.get("/api/desk").set("Authorization",legacy.auth).expect(200)).body.purchaseV2,undefined);
+
+ // Renewal notice uses the verified activation and server clock; no new
+ // checkout or provider request is made while the current term is active.
+ const renewalAt=assigned.view.order.endsAt-5*DAY;
+ now=renewalAt-1;
+ evidence.expiresAt=renewalAt+DAY;
+ await db("purchase_v2_buyers").updateOne({studentId:student.id},{$set:{validUntil:renewalAt+DAY}});
+ const requestsBefore=requestCount;
+ await collectRenewalDues(app.locals.purchaseFirst,now);
+ assert.equal(await db("renewal_due").countDocuments({student:student.id}),0);
+ now=renewalAt;
+ await collectRenewalDues(app.locals.purchaseFirst,now);
+ const renewal=await renewalFor(student.id,1,true,false,app.locals.purchaseFirst,now);
+ assert.equal(renewal.subscription?.remainingDays,5);
+ assert.equal(renewal.renewalDue?.amountToman,1990000);
+ assert.equal(renewal.renewalDue?.dueAt,assigned.view.order.endsAt);
+ assert.equal(renewal.renewalDue?.status,"upcoming");
+ await collectRenewalDues(app.locals.purchaseFirst,now+1);
+ assert.equal(await db("renewal_due").countDocuments({student:student.id}),1);
+ assert.equal(await db("purchase_v2_orders").countDocuments({studentId:student.id}),1);
+ assert.equal(await db("orders").countDocuments({student:student.id}),1);
+ assert.equal(requestCount,requestsBefore);
+ await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);
+ assert.equal((await db("orders").findOne({student:student.id}))?.until.getTime(),assigned.view.order.endsAt);
 });
