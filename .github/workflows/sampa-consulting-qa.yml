@@ -1,5 +1,7 @@
 name: Sampa consulting QA
 on:
+  push:
+    branches: [dot/sampa-student-public-polish-qa]
   workflow_dispatch:
     inputs:
       release_smoke:
@@ -22,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: da147b38d65cc843075bdb775e15b7e232ee08d7
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -42,9 +45,29 @@ jobs:
         env:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
-        run: npm run qa
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const audit=JSON.parse(readFileSync("deploy/ux-audit/registry.json","utf8"));
+          const approval=JSON.parse(readFileSync("deploy/ux-audit/approved-implementation.json","utf8"));
+          const expected=audit.proposals.map(x=>x.id).sort();
+          assert.equal(expected.length,61);
+          assert.equal(new Set(expected).size,61);
+          assert.deepEqual(approval.approval.approvedIDs.slice().sort(),expected);
+          assert.deepEqual(approval.proposals.map(x=>x.id).sort(),expected);
+          assert.ok(approval.proposals.every(x=>x.approval==="owner-approved"&&x.implementationCommit===approval.lanes[x.lane].commit));
+          assert.ok(approval.exclusions.reserved.every(id=>!expected.includes(id)));
+          assert.equal(approval.exclusions.functionalObservationSeparate,"COACH-FUNCTIONAL-P1-EXAM-PRIORITY");
+          assert.equal(approval.exclusions.mainOrProductionWrite,false);
+          assert.equal(audit.productChangesApplied,false);
+          console.log("APPROVAL_CROSSWALK 61/61 unique; historical audit immutable; reserved IDs excluded");
+          JS
+          npm run qa
+          node data/saie/validate.mjs
+          node --import tsx deploy/saie-strategy-scenarios.ts
+          node --import tsx deploy/saie-exam-profile-benchmark.ts
       - name: Build standalone release artifact and run synthetic smoke
-        if: ${{ inputs.release_smoke }}
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -52,30 +75,33 @@ jobs:
         run: |
           npm run release
           npm run test:release
+          npm run test:bundle -- --require-clean
 
-  visual:
-    if: ${{ inputs.visual_comparison }}
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: sampa-verified-release
+          path: |
+            سمپا مشاوره/build/sampa-consulting.tar.gz
+            سمپا مشاوره/build/sampa-consulting.tar.gz.sha256
+          retention-days: 7
+
+  student-core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - name: Checkout candidate
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - name: Checkout approved baseline separately
-        uses: actions/checkout@v4
-        with:
-          ref: c58ca3fd02e06085d3a18a74605e8b345cd89969
-          path: baseline
+          ref: da147b38d65cc843075bdb775e15b7e232ee08d7
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Candidate shared dependencies
+      - name: Shared dependencies
         env:
           MONGOMS_DISABLE_POSTINSTALL: '1'
         run: npm ci --no-audit --no-fund
-      - name: Candidate web build
+      - name: Build actual consulting app
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -83,32 +109,170 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-      - name: Baseline shared dependencies
-        working-directory: baseline
-        env:
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: npm ci --no-audit --no-fund
-      - name: Baseline web build
-        working-directory: baseline/سمپا مشاوره
-        env:
-          NODE_ENV: test
-          MONGOMS_DISABLE_POSTINSTALL: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Install browser in ephemeral QA runner
-        working-directory: سمپا مشاوره
-        run: |
-          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
-          npx --no-install playwright install --with-deps chromium
-      - name: Run local-only visual comparison
-        working-directory: سمپا مشاوره
-        run: node deploy/visual-qa.mjs dist "../baseline/سمپا مشاوره/dist"
-      - name: Save review artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
+          mkdir -p "$RUNNER_TEMP/sampa-browser"
+          npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/sampa-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - uses: actions/checkout@v4
         with:
-          name: sampa-visual-qa
-          path: سمپا مشاوره/build/visual-qa/
+          ref: 8ca4a10352b0c80e689731bf4dd72b8a4914ed1e
+          path: .student-polish-baseline
+          persist-credentials: false
+      - name: Build exact before snapshot
+        working-directory: .student-polish-baseline
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          cd 'سمپا مشاوره'
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Run synthetic browser verification
+        working-directory: سمپا مشاوره
+        run: |
+          STUDENT_QA_OUT=build/student-home-before node --import tsx deploy/student-home-ux-qa.ts '../.student-polish-baseline/سمپا مشاوره/dist'
+          STUDENT_CHAT_QA_OUT=build/student-chat-before node --import tsx deploy/student-chat-ux-qa.ts '../.student-polish-baseline/سمپا مشاوره/dist'
+          STUDENT_POLISH_ASSERT=1 node --import tsx deploy/student-home-ux-qa.ts dist
+          STUDENT_POLISH_ASSERT=1 STUDENT_CHAT_ASSERT=1 node --import tsx deploy/student-chat-ux-qa.ts dist
+          STUDENT_PLAN_ASSERT=1 node --import tsx deploy/student-plan-ux-qa.ts dist
+          STUDENT_POLISH_ASSERT=1 node --import tsx deploy/student-profile-ux-qa.ts dist '../.student-polish-baseline/سمپا مشاوره/dist'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-core-evidence
+          path: سمپا مشاوره/build/student-*/
           if-no-files-found: warn
-          retention-days: 3
+          retention-days: 7
+
+  approved-public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da147b38d65cc843075bdb775e15b7e232ee08d7
+          persist-credentials: false
+      - name: Verify exact candidate checkout
+        run: test "$(git rev-parse HEAD)" = "da147b38d65cc843075bdb775e15b7e232ee08d7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/sampa-browser"
+          npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/sampa-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Actual compiled candidate assertions (synthetic fixtures)
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          CANDIDATE_SHA: da147b38d65cc843075bdb775e15b7e232ee08d7
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node deploy/ux-approved-public.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-public-evidence
+          path: سمپا مشاوره/build/ux-approved-public/
+          if-no-files-found: warn
+          retention-days: 7
+
+  approved-journey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da147b38d65cc843075bdb775e15b7e232ee08d7
+          persist-credentials: false
+      - name: Verify exact candidate checkout
+        run: test "$(git rev-parse HEAD)" = "da147b38d65cc843075bdb775e15b7e232ee08d7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/sampa-browser"
+          npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/sampa-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Actual compiled candidate assertions (synthetic fixtures)
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          CANDIDATE_SHA: da147b38d65cc843075bdb775e15b7e232ee08d7
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/ux-approved-journey.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-journey-evidence
+          path: سمپا مشاوره/build/ux-approved-journey/
+          if-no-files-found: warn
+          retention-days: 7
+
+  approved-student:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da147b38d65cc843075bdb775e15b7e232ee08d7
+          persist-credentials: false
+      - name: Verify exact candidate checkout
+        run: test "$(git rev-parse HEAD)" = "da147b38d65cc843075bdb775e15b7e232ee08d7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install shared dependencies
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: npm ci --no-audit --no-fund
+      - name: Build exact app
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/sampa-browser"
+          npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/sampa-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Actual compiled candidate assertions (synthetic fixtures)
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          CANDIDATE_SHA: da147b38d65cc843075bdb775e15b7e232ee08d7
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/ux-approved-student.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-student-evidence
+          path: سمپا مشاوره/build/ux-approved-student/
+          if-no-files-found: warn
+          retention-days: 7
+
