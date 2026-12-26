@@ -68,6 +68,8 @@ export type StrategicPlanningResult={
  priorities:StrategicPriority[];unplaced:StrategicUnplaced[];remaining:number;warnings:string[];
  adaptation:{status:"insufficient"|"maintain"|"reserve";sample:number;reserveRatio:number;reason:string};
  capacity:{day:number;before:number;after:number;cap:number|null;reserved:number}[];
+ outcomes:{key:string;id:string;action:StrategicTopic["action"];minutes:number;tests:number;criterion:string}[];
+ search:{attempts:number;limit:number};
 };
 const validInt=(n:unknown,min:number,max:number):n is number=>typeof n==="number"&&Number.isInteger(n)&&n>=min&&n<=max;
 const normalize=(x:string)=>x.trim().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c]+/g," ");
@@ -164,6 +166,8 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
  priorities.sort((a,b)=>b.score-a.score||a.index-b.index);
  const topicByIndex=new Map(eligible.map(x=>[x.index,x.topic]));
  const usedDays=new Set<number>(),assignedTopics=new Map<string,number[]>(),capacity:StrategicPlanningResult["capacity"]=[];
+ let attempts=0;
+ const ATTEMPT_LIMIT=1600;
  let draft=p;
  const calendarWeeks=calendarScopeWeeks(p);
  const weekFor=(d:number)=>calendarWeeks.find(w=>w.days.includes(d));
@@ -191,6 +195,7 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
  }
  for(const rank of priorities){
    const t=topicByIndex.get(rank.index)!;
+   if(attempts>=ATTEMPT_LIMIT){reject(rank.index,t,"limit","سقف جست‌وجوی ایمن تکمیل شد؛ فعالیت در مرحلهٔ بعد بازبینی شود.");continue;}
    if(items.length>=SCOPED_LIMIT||scope.kind==="part"&&items.length>=1){reject(rank.index,t,"limit","سقف فعالیت قابل پیشنهاد در محدوده تکمیل شده است.");continue;}
    if(!t.effort||t.effort.source!==t.source.kind&&!t.effort.ref||t.action==="written"&&t.effort.tests!==0||["test","timed"].includes(t.action)&&t.effort.tests===0){
      reject(rank.index,t,"missing-effort","مدت یا حجم فعالیت مستند نیست یا با نوع فعالیت سازگار نیست؛ مشاور باید تعیین کند.");continue;
@@ -209,30 +214,30 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    const allowed=afterReview.filter(s=>room(s.day,t.effort!.minutes));
    // Balance coverage and subject alternation; urgency limits eligible days
    // first. No randomization, no fake time estimates.
-   const sameSubject=(d:number)=>tasksFor(draft).filter(x=>x.day===d&&normalize(x.subject)===normalize(t.subject)).length;
-   allowed.sort((a,b)=>Number(usedDays.has(a.day))-Number(usedDays.has(b.day))||sameSubject(a.day)-sameSubject(b.day)||loadDay(draft,a.day)/(capFor(draft,a.day,input.dailyCapacityMinutes)||1)-loadDay(draft,b.day)/(capFor(draft,b.day,input.dailyCapacityMinutes)||1)||a.day-b.day||a.part-b.part);
+   const dayLoads=new Map<number,{same:number;ratio:number}>();
+   const currentTasks=tasksFor(draft),subject=normalize(t.subject);
+   for(const day of new Set(allowed.map(x=>x.day)))dayLoads.set(day,{same:currentTasks.filter(x=>x.day===day&&normalize(x.subject)===subject).length,ratio:loadDay(draft,day)/(capFor(draft,day,input.dailyCapacityMinutes)||1)});
+   allowed.sort((a,b)=>Number(usedDays.has(a.day))-Number(usedDays.has(b.day))||dayLoads.get(a.day)!.same-dayLoads.get(b.day)!.same||dayLoads.get(a.day)!.ratio-dayLoads.get(b.day)!.ratio||a.day-b.day||a.part-b.part);
    let selected=false;
    for(const slot of allowed){
+     if(attempts>=ATTEMPT_LIMIT)break;attempts++;
      const item:Suggestion={op:"add",key:slot.key,subject:t.subject,topic:t.taskTopic||t.topic,tests:t.effort.tests,duration:t.effort.minutes};
      try{
-       const next=validateScopedPlanBatch(p,scope,input.fromDay,[...items,item],input.dailyCapacityMinutes,input.weeklyCapacityHours);
-       // Check availability for every proposed activity after duration-induced
-       // shifts. Existing cells' real times are preserved by the shared validator.
-       if([...items,item].some(x=>{
-         if(x.op!=="add")return true;
-         const [d,i]=x.key.split("_").map(Number),windows=dayWindows.get(d);
-         if(!windows)return false;
-         const time=times(next,d)[i];
-         return !time||!windows.some(w=>time.start>=w.start&&time.end<=w.end);
-       }))continue;
+       // Each prefix is already valid. Validate one incremental item against
+       // that prefix (the shared guard preserves all existing cell times,
+       // including earlier proposals), then check its exact clock window.
+       const next=validateScopedPlanBatch(draft,scope,input.fromDay,[item],input.dailyCapacityMinutes,input.weeklyCapacityHours);
+       const windows=dayWindows.get(slot.day),time=times(next,slot.day)[slot.part];
+       if(windows&&(!time||!windows.some(w=>time.start>=w.start&&time.end<=w.end)))continue;
        draft=next;items.push(item);indices.push(rank.index);evidence.push(t);usedDays.add(slot.day);
        assignedTopics.set(key,[...scheduled,startDay+slot.day]);selected=true;break;
      }catch{/* try next feasible slot; never relax the validator */}
    }
-   if(!selected)reject(rank.index,t,"capacity","ظرفیت واقعی، پارت آزاد، پنجرهٔ مطالعه یا زمان بدون تداخل برای این فعالیت کافی نیست.");
+   if(!selected)reject(rank.index,t,attempts>=ATTEMPT_LIMIT?"limit":"capacity",attempts>=ATTEMPT_LIMIT?"سقف جست‌وجوی ایمن تکمیل شد؛ بازبینی در مرحلهٔ بعد.":"ظرفیت واقعی، پارت آزاد، پنجرهٔ مطالعه یا زمان بدون تداخل برای این فعالیت کافی نیست.");
  }
  for(const day of days){const cap=capFor(p,day,input.dailyCapacityMinutes);capacity.push({day,before:loadDay(p,day),after:loadDay(draft,day),cap,reserved:cap===null?0:Math.floor(cap*adaptation.reserveRatio)})}
- return {mode:"local",version:policy.version,items,indices,evidence,plan:draft,priorities,unplaced,remaining:Math.max(0,topicList.length-240),warnings,adaptation,capacity};
+ const outcomes=items.flatMap((item,i)=>item.op==="add"?[{key:item.key,id:evidence[i].id,action:evidence[i].action,minutes:item.duration,tests:item.tests,criterion:"ثبت مدت واقعی و وضعیت انجام فعالیت"+(item.tests>0?" و تعداد تست انجام‌شده":"")}]:[]);
+ return {mode:"local",version:policy.version,items,indices,evidence,plan:draft,priorities,unplaced,remaining:Math.max(0,topicList.length-240),warnings,adaptation,capacity,outcomes,search:{attempts,limit:ATTEMPT_LIMIT}};
 }
 
 /** Preserve existing real report-derived quantities; no curriculum IDs are

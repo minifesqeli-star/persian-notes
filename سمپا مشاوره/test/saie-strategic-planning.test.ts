@@ -31,7 +31,7 @@ function input(p=plan(),topics:StrategicTopic[]=[topic("one")]):StrategicPlannin
 function verify(i:StrategicPlanningInput,r=buildStrategicPlan(i)){
  assert.equal(r.mode,"local");
  assert.equal(r.version,STRATEGIC_POLICY.version);
- assert.equal(r.items.length,r.evidence.length);assert.equal(r.items.length,r.indices.length);
+ assert.equal(r.items.length,r.evidence.length);assert.equal(r.items.length,r.indices.length);assert.equal(r.items.length,r.outcomes.length);assert(r.search.attempts<=r.search.limit);
  assert.equal(new Set(r.items.map(t=>t.key)).size,r.items.length);
  for(const [k,v] of Object.entries(i.plan.cells))assert.deepEqual(r.plan.cells[k],v);
  const slots=scopeSlots(i.plan,i.scope,i.fromDay);
@@ -210,4 +210,11 @@ test("SAIE modified policy cannot reuse the default policy version",()=>{
 test("SAIE busy classroom overlap cannot be proposed even when daily capacity permits",()=>{
  const p=plan();p.busy=[{day:0,start:"08:35",end:"09:15",kind:"کلاس مصنوعی"}];const i=input(p,[topic("busy")]);i.scope={kind:"day",day:0,part:0};
  const r=verify(i);assert.deepEqual(r.items.map(x=>x.key),["0_2"]);
+});
+
+test("SAIE output exposes bounded search, deferred work, and measurable activity goals",()=>{
+ const list=Array.from({length:250},(_,i)=>topic("bounded-"+i));
+ const i=input(plan(),list);
+ const r=verify(i);assert.equal(r.remaining,10);assert(r.items.length<=30);assert(r.unplaced.length>0);
+ for(const x of r.outcomes){const item=r.items.find(y=>y.key===x.key);assert(item?.op==="add");assert.equal(x.minutes,item.duration);assert.equal(x.tests,item.tests);assert(x.criterion.includes("ثبت مدت واقعی"))}
 });
