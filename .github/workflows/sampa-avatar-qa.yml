@@ -60,7 +60,8 @@ jobs:
       - working-directory: سمپا مشاوره
         run: npm ci --no-audit --no-fund
       - run: npm install --prefix "$RUNNER_TEMP/avatar-pw" --no-audit --no-fund playwright@1.66.1
-      - run: "$RUNNER_TEMP/avatar-pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: |
+          "$RUNNER_TEMP/avatar-pw/node_modules/.bin/playwright" install --with-deps chromium
       - working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
@@ -168,6 +169,23 @@ jobs:
             }finally{await coachContext.close();await studentContext.close();}
           }finally{await browser.close();await new Promise(r=>server.close(r));await mongoose.disconnect();await mongo.stop();}
           JS
+      - working-directory: سمپا مشاوره
+        if: always()
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+          STUDENT_POLISH_ASSERT: '1'
+          STUDENT_CHAT_ASSERT: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/avatar-pw/node_modules"
+          test -d dist/assets
+          fail=0
+          node deploy/home-page-ux-qa.mjs dist || fail=1
+          for script in planner-density-ux-qa planner-maturity-qa planner-recovery-qa student-chat-ux-qa student-home-ux-qa student-profile-ux-qa student-renewal-ux-qa ux-approved-journey; do
+            echo "Running regression $script"
+            node --import tsx "deploy/$script.ts" dist || fail=1
+          done
+          exit "$fail"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
