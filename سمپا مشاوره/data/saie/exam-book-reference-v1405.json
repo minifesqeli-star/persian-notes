@@ -1,0 +1,1027 @@
+{
+  "schemaVersion": 1,
+  "version": "1405.0.1",
+  "academicYear": "1405-1406",
+  "retrievedAt": "2026-12-26",
+  "releaseStatus": "draft",
+  "purpose": "reference-only; not current school curriculum or planner input",
+  "sources": [
+    {
+      "id": "pik-1457-p6",
+      "url": "https://aghigh.ac.ir/files/60433-1.pdf#page=6",
+      "publisher": "پیک سنجش شماره 1457، 8 دی 1404، آرشیو مؤسسه آموزش عالی عقیق",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "صفحه 6 رسمی منتشرشده در آرشیو عمومی مؤسسه؛ جدول از نمایه جستجو خوانده شد. دانلود مستقیم HTML برگشت."
+    },
+    {
+      "id": "pik-1457-p7",
+      "url": "https://aghigh.ac.ir/files/60433-1.pdf#page=7",
+      "publisher": "پیک سنجش شماره 1457، 8 دی 1404، آرشیو مؤسسه آموزش عالی عقیق",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "صفحه 7 رسمی، جدول منابع انسانی از نمایه مشاهده شد. سپس با نمایه‌های قبلی برای رفع خطای OCR و جداسازی دیپلم معارف بررسی شد."
+    },
+    {
+      "id": "sanjesh-1406-syndication",
+      "url": "https://khabarfarsi.com/u/261601158",
+      "publisher": "خبر فارسی / بازنشر منتسب به سازمان سنجش",
+      "kind": "secondary",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "صرفاً نمایه هشت ردیف ریاضی 1406 دیده شد؛ دسترسی مستقیم فایل رسمی و خود صفحه بازنشر ناموفق. برای اعتبارسنجی کافی نیست."
+    }
+  ],
+  "historicalExamBookReferences": [
+    {
+      "id": "konkur1405-math-10-math",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "10-math",
+      "title": "ریاضی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-211",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-math-10-geometry",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "10-geometry",
+      "title": "هندسه 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-213",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-math-11-geometry",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "11-geometry",
+      "title": "هندسه 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111213",
+      "rawObservedCode": "111213",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-11-statistics",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "11-statistics",
+      "title": "آمار و احتمال",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111215",
+      "rawObservedCode": "111215",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-11-calculus",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "11-calculus",
+      "title": "حسابان 1",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111214",
+      "rawObservedCode": "111214",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-12-calculus",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "12-calculus",
+      "title": "حسابان 2",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112214",
+      "rawObservedCode": "112214",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-12-geometry",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "12-geometry",
+      "title": "هندسه 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112213",
+      "rawObservedCode": "112213",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-12-discrete-math",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "12-discrete-math",
+      "title": "ریاضیات گسسته",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112215",
+      "rawObservedCode": "112215",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-10-physics-math",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "10-physics-math",
+      "title": "فیزیک 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-209",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-math-11-physics-math",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "11-physics-math",
+      "title": "فیزیک 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111209",
+      "rawObservedCode": "111209",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-12-physics-math",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "12-physics-math",
+      "title": "فیزیک 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112209",
+      "rawObservedCode": "112209",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-10-chemistry",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "10-chemistry",
+      "title": "شیمی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-210",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-math-11-chemistry",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "11-chemistry",
+      "title": "شیمی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111210",
+      "rawObservedCode": "111210",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-math-12-chemistry",
+      "examYear": 1405,
+      "field": "math",
+      "bookId": "12-chemistry",
+      "title": "شیمی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112210",
+      "rawObservedCode": "112210",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-11-geology",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "11-geology",
+      "title": "زمین‌شناسی",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111237",
+      "rawObservedCode": "111237",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-10-math",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "10-math",
+      "title": "ریاضی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-211",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-experimental-11-math",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "11-math",
+      "title": "ریاضی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111211",
+      "rawObservedCode": "111211",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-12-math",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "12-math",
+      "title": "ریاضی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112211",
+      "rawObservedCode": "112211",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-10-biology",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "10-biology",
+      "title": "زیست‌شناسی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-216",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-experimental-11-biology",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "11-biology",
+      "title": "زیست‌شناسی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111216",
+      "rawObservedCode": "111216",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-12-biology",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "12-biology",
+      "title": "زیست‌شناسی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112216",
+      "rawObservedCode": "112216",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-10-physics-experimental",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "10-physics-experimental",
+      "title": "فیزیک 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-214",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-experimental-11-physics-experimental",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "11-physics-experimental",
+      "title": "فیزیک 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111244",
+      "rawObservedCode": "111244",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-12-physics-experimental",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "12-physics-experimental",
+      "title": "فیزیک 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112244",
+      "rawObservedCode": "112244",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-10-chemistry",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "10-chemistry",
+      "title": "شیمی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": null,
+      "rawObservedCode": "11-210",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "کد ناقص OCR؛ نیازمند بازخوانی تصویر اصلی"
+    },
+    {
+      "id": "konkur1405-experimental-11-chemistry",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "11-chemistry",
+      "title": "شیمی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111210",
+      "rawObservedCode": "111210",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-experimental-12-chemistry",
+      "examYear": 1405,
+      "field": "experimental",
+      "bookId": "12-chemistry",
+      "title": "شیمی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112210",
+      "rawObservedCode": "112210",
+      "sourceIds": [
+        "pik-1457-p6"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-human-math",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-human-math",
+      "title": "ریاضی و آمار 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110212",
+      "rawObservedCode": "110212",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-human-math",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-human-math",
+      "title": "ریاضی و آمار 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111212",
+      "rawObservedCode": "111212",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-human-math",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-human-math",
+      "title": "ریاضی و آمار 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112212",
+      "rawObservedCode": "112212",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-literary-arts",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-literary-arts",
+      "title": "علوم و فنون ادبی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110203",
+      "rawObservedCode": "110203",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-literary-arts",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-literary-arts",
+      "title": "علوم و فنون ادبی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111203",
+      "rawObservedCode": "111203",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-literary-arts",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-literary-arts",
+      "title": "علوم و فنون ادبی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112203",
+      "rawObservedCode": "112203",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-arabic-human",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-arabic-human",
+      "title": "عربی تخصصی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110207",
+      "rawObservedCode": "110207",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-arabic-human",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-arabic-human",
+      "title": "عربی تخصصی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111207",
+      "rawObservedCode": "111207",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-arabic-human",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-arabic-human",
+      "title": "عربی تخصصی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112207",
+      "rawObservedCode": "112207",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-history",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-history",
+      "title": "تاریخ 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110219",
+      "rawObservedCode": "110219",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-history",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-history",
+      "title": "تاریخ 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111219",
+      "rawObservedCode": "111219",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-history",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-history",
+      "title": "تاریخ 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112219",
+      "rawObservedCode": "112219",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-sociology",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-sociology",
+      "title": "جامعه‌شناسی 1",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110220",
+      "rawObservedCode": "110220",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-sociology",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-sociology",
+      "title": "جامعه‌شناسی 2",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111222",
+      "rawObservedCode": "111222",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-sociology",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-sociology",
+      "title": "جامعه‌شناسی 3",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112222",
+      "rawObservedCode": "112222",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-economics",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-economics",
+      "title": "اقتصاد",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110221",
+      "rawObservedCode": "110221",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-geography-iran",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-geography-iran",
+      "title": "جغرافیای ایران و استان‌شناسی",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110218",
+      "rawObservedCode": "110218",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-geography",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-geography",
+      "title": "جغرافیا",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111218",
+      "rawObservedCode": "111218",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-geography",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-geography",
+      "title": "جغرافیا",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112218",
+      "rawObservedCode": "112218",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-philosophy",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-philosophy",
+      "title": "فلسفه 1",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111226",
+      "rawObservedCode": "111226",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-12-philosophy",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "12-philosophy",
+      "title": "فلسفه 2",
+      "grade": 12,
+      "editionYear": 1404,
+      "bookCode": "112226",
+      "rawObservedCode": "112226",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-10-logic",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "10-logic",
+      "title": "منطق",
+      "grade": 10,
+      "editionYear": 1402,
+      "bookCode": "110223",
+      "rawObservedCode": "110223",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    },
+    {
+      "id": "konkur1405-humanities-11-psychology",
+      "examYear": 1405,
+      "field": "humanities",
+      "bookId": "11-psychology",
+      "title": "روان‌شناسی",
+      "grade": 11,
+      "editionYear": 1403,
+      "bookCode": "111224",
+      "rawObservedCode": "111224",
+      "sourceIds": [
+        "pik-1457-p7"
+      ],
+      "status": "partial",
+      "scope": "prior-entrance-exam-only",
+      "note": "رکورد نسخهٔ خاص منابع آزمون 1405؛ چاپ مدرسه 1405 یا منابع 1406 محسوب نشود."
+    }
+  ],
+  "currentExamBookLeads": [
+    {
+      "id": "konkur1406-math-10-math",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "10-math",
+      "title": "ریاضی 1",
+      "grade": 10,
+      "editionYear": 1403,
+      "bookCode": "110211",
+      "rawObservedCode": "110211",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-10-geometry",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "10-geometry",
+      "title": "هندسه 1",
+      "grade": 10,
+      "editionYear": 1403,
+      "bookCode": "110213",
+      "rawObservedCode": "110213",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-11-geometry",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "11-geometry",
+      "title": "هندسه 2",
+      "grade": 11,
+      "editionYear": 1404,
+      "bookCode": "111213",
+      "rawObservedCode": "111213",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-11-statistics",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "11-statistics",
+      "title": "آمار و احتمال",
+      "grade": 11,
+      "editionYear": 1404,
+      "bookCode": "111215",
+      "rawObservedCode": "111215",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-11-calculus",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "11-calculus",
+      "title": "حسابان 1",
+      "grade": 11,
+      "editionYear": 1404,
+      "bookCode": "111214",
+      "rawObservedCode": "111214",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-12-calculus",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "12-calculus",
+      "title": "حسابان 2",
+      "grade": 12,
+      "editionYear": 1405,
+      "bookCode": "112214",
+      "rawObservedCode": "112214",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-12-geometry",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "12-geometry",
+      "title": "هندسه 3",
+      "grade": 12,
+      "editionYear": 1405,
+      "bookCode": "112213",
+      "rawObservedCode": "112213",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    },
+    {
+      "id": "konkur1406-math-12-discrete-math",
+      "examYear": 1406,
+      "field": "math",
+      "bookId": "12-discrete-math",
+      "title": "ریاضیات گسسته",
+      "grade": 12,
+      "editionYear": 1405,
+      "bookCode": "112215",
+      "rawObservedCode": "112215",
+      "sourceIds": [
+        "sanjesh-1406-syndication"
+      ],
+      "status": "unverified",
+      "scope": "unverified-secondary-lead-only",
+      "note": "نمایه خبر بازنشر شده به نام سازمان سنجش؛ فایل اصلی مستقلاً خوانده نشده. صرفاً راهنمای تطبیق برای بازبین."
+    }
+  ]
+}

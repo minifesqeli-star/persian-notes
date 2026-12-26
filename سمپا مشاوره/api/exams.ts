@@ -5,9 +5,11 @@ import { feature, level } from "./billing";
 import { score, sheet } from "../academic";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, isExamDate } from "../externalExamInput";
 import { approvedResourceFields, draftResourceFields, visibleResourceFilter } from "../resourcePublication";
+import { examMetadataIndexes, registerExamMetadataRoutes } from "./examMetadataRoutes";
 export const exams = Router(),
   library = Router();
 export async function examIndexes() {
+  await examMetadataIndexes();
   await db("results").createIndex({ student: 1, coach: 1, at: -1 });
   await db("results").createIndex(
     { student: 1, paper: 1 },
@@ -102,8 +104,9 @@ exams.get(
   handle(async (req: Req, res) => {
     const { student, coach } = await access(req.user!.id, req.params.sid);
     const query = { student, coach };
+    const tier=await level(student);
     const results = await db("results")
-      .find(query, { projection: { answers: 0 } })
+      .find(query, { projection: { answers:0,metadataSourceRef:0,metadataAnnotations:0,metadataImportDigest:0,metadataReviewedAt:0,metadataDeclaredCounts:0,metadataDeclaredPercent:0 } })
       .sort({ at: -1 })
       .limit(30)
       .toArray();
@@ -112,7 +115,7 @@ exams.get(
       .sort({ at: -1 })
       .limit(20)
       .toArray();
-    res.json({ results, files, level: await level(student) });
+    res.json({ results, files, level:tier });
   }),
 );
 exams.get(
@@ -280,3 +283,5 @@ exams.post(
     res.json({ ok: true });
   }),
 );
+
+registerExamMetadataRoutes(exams);

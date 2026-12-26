@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "version": "saie-strategy-review-template-v1",
+  "academicYear": "general",
+  "retrievedAt": "2026-12-26",
+  "sources": [
+    {
+      "id": "sampa-engineering-policy",
+      "url": "https://github.com/minifesqeli-star/persian-notes",
+      "publisher": "سمپا — الگوی مهندسی، نه نتیجه پژوهش بالینی",
+      "kind": "inference",
+      "checkedAt": "2026-12-26",
+      "status": "partial",
+      "note": "مقادیر نمونه بر اساس سیاست نسخه اول موتور؛ بررسی آموزشی مستقل و ثبت نسخه جدید قبل از فعال‌سازی لازم است."
+    }
+  ],
+  "policy": {
+    "version": "saie-strategy-review-template-v1",
+    "weights": {
+      "goal": 11,
+      "deadline": 16,
+      "exam": 15,
+      "weakness": 12,
+      "catchup": 12,
+      "spacing": 9,
+      "prerequisite": 9,
+      "importance": 7,
+      "phase": 6,
+      "competition": 4,
+      "level": 4
+    },
+    "minimumReviewGapDays": 2,
+    "examMinSample": 5,
+    "adaptationMinReports": 4,
+    "lowCompletion": 0.6,
+    "lowTimeRatio": 0.75,
+    "reserveRatio": 0.1
+  },
+  "enabledRules": [
+    "goal",
+    "deadline",
+    "exam",
+    "weakness",
+    "catchup",
+    "spacing",
+    "prerequisite",
+    "importance",
+    "phase",
+    "competition",
+    "level"
+  ],
+  "disabledRules": [],
+  "notes": "فقط نمونه پیش‌نویس. برای اصلاح هر معیار version در هر دو محل را تغییر دهید؛ معیار غیرفعال وزن صفر داشته و از enabledRules به disabledRules منتقل شود. هیچ درصد قطعی یادگیری یا نتیجه تضمین‌شده از این وزن‌ها استنباط نمی‌شود."
+}
