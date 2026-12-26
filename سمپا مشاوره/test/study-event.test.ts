@@ -34,3 +34,11 @@ test("confirmed exam day conservative no new tests, missing end never fabricates
  assert.equal(r.days[0].tests,0);assert.ok(sessions(r.plan).some(t=>t.categoryId==="exam_analysis"));
  const next=structuredClone(r.plan),key=Object.keys(next.cells)[0];next.cells[key].topic="آزمون دیگر";stripStalePolicyMetadata(r.plan,next);assert.equal(next.cells[key].eventScope,undefined);
 });
+test("unknown own exam end cannot borrow unrelated registered slot or another event end",()=>{
+ const p=setup();p.cells["1_0"]=cell.parse({subject:"آزمون دیگر",categoryId:"exam_time",duration:180,locked:true});
+ const unknown=studyDraft(p,[analysis(event())],{kind:"day",day:1},"weak",0,{asOf});assert.equal(unknown.added,0);
+ const multiple=studyDraft(p,[analysis(event("1405/10/6","10:00")),{...analysis({...event(),source:"رویداد دیگر"}),topic:"آزمون دیگر"}],{kind:"day",day:1},"weak",0,{asOf});assert.equal(multiple.added,0);
+ const q=setup();q.cells["1_0"]=cell.parse({subject:"آزمون",categoryId:"exam_time",duration:180,eventScope:event(),locked:true});
+ const linked=studyDraft(q,[analysis(event())],{kind:"day",day:1},"weak",0,{asOf});assert.equal(linked.added,1);
+ assert.ok(times(linked.plan,1)[sessions(linked.plan).find(t=>t.categoryId==="exam_analysis")!.part].start>=times(linked.plan,1)[0].end);
+});
