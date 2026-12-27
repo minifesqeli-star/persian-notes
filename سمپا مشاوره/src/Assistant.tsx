@@ -216,7 +216,7 @@ export function Assistant({
     catch{if(revision===requestRevision.current&&requested===rankCurrent.current)setSaieRankNotice("اولویت‌بندی بیرونی آماده نشد؛ پیشنهادهای محلی حفظ شده‌اند.");}finally{setRanking(false);}
   }
   useEffect(()=>{if(source==="saie"&&candidate&&!stale)lastSaie.current={context,plan:candidate};},[source,candidate,stale,context]);
-  const comparison=candidate?compareScopedPlan(p,candidate,source==="saie"&&saieInput?saieInput.dailyCapacityMinutes:capacity,weekly):undefined;
+  const comparison=candidate?compareScopedPlan(p,candidate,source==="saie"&&saieInput?saieInput.dailyCapacityMinutes:capacity,source==="saie"&&saieInput?saieInput.weeklyCapacityHours:weekly):undefined;
   return (
     <section className="planAssistant" aria-label="دستیار برنامه‌ساز">
       <div className="assistantInput" hidden={reviewing}>

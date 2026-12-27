@@ -21,3 +21,6 @@ export function questionRate(subject:string,timed:boolean,weak:boolean) {
 export const minimumTestMinutes=(subject:string,tests:number)=>{const r=referenceRate(subject);return r?ceilFive(tests*r.min/r.batch):0};
 export const durationFor=(tests:number,rate:number)=>ceilFive(tests*rate);
 export function quantityFor(minutes:number, rate:number) { return floorFive(Math.floor(minutes/rate)); }
+
+// Normal book, review, written or instructional blocks need meaningful time.
+export const studyBlockMinimum=(dailyTarget:number)=>dailyTarget<=20?15:20;

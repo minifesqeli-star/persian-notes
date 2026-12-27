@@ -18,10 +18,10 @@ import {
   type StudyWindow,
 } from "./studyClock";
 import { library, normalize } from "./library";
-import { questionRate, quantityFor, durationFor, floorFive, studyVolumeBands } from "./volumePolicy";
+import { questionRate, quantityFor, durationFor, floorFive, studyVolumeBands, studyBlockMinimum } from "./volumePolicy";
 import type { LocalExam, ResourcePick } from "./studyPack";
 import { scopeDays, scopeSlots, calendarScopeWeeks } from "../plannerScope";
-import { serial, today, tasksFor } from "../plan";
+import { serial, today, tasksFor, scheduleError } from "../plan";
 import { loadDay } from "../scheduling";
 import {
   buildStrategicPlan,
@@ -56,6 +56,7 @@ type Options = {
   picks?: ResourcePick[];
   restricted?: boolean;
   recovery?: boolean;
+  expandTemplate?: boolean;
   manualOnly?: boolean;
   examAnalysis?: boolean;
   examAnalysisStart?: number;
@@ -113,6 +114,7 @@ export function adaptivePlan(
     picks = [],
     restricted = false,
     recovery = false,
+    expandTemplate = false,
     manualOnly = false,
     examAnalysis = false,
     examAnalysisStart,
@@ -197,8 +199,23 @@ export function adaptivePlan(
     !manualOnly && scope.kind !== "part"
       ? konkurRequest(profile, text, cap)
       : undefined;
-  const plan = draftSlots(base.plan, cap);
-  if (request && plan !== base.plan) {
+  let plan = draftSlots(base.plan, cap);
+  // An explicit weekly draft target can require more real slots than an
+  // empty/sparse default template provides. Append only; a coach's existing
+  // part identities, cells, day-specific limits, fixed times and busy periods
+  // remain untouched. Validate the whole calendar before adopting expansion.
+  if(request&&expandTemplate&&scope.kind==="week"&&plan===base.plan&&plan.parts.length&&calendar.some(d=>!plan.blocked.includes(d)&&plan.days?.[d]?.limit===undefined)){
+    const count=Math.min(8,Math.max(2,Math.ceil(cap/75)));
+    while(plan.parts.length<count){
+      const ids=new Set(plan.parts.map(p=>p.id));
+      let n=plan.parts.length+1;while(ids.has("saie-"+n))n++;
+      const next={...plan,parts:[...plan.parts,{id:"saie-"+n,duration:30}]};
+      if(scheduleError(next))break;
+      plan=next;
+    }
+    if(plan!==base.plan)warnings.push("برای هدف انتخابی، پارت آزاد به انتهای الگو اضافه شد؛ پارت‌های موجود و محدودیت اختصاصی روز تغییر نکردند.");
+  }
+  if (request && !base.plan.parts.length && plan !== base.plan) {
     const slots = Math.min(8, Math.max(2, Math.ceil(cap / 60) + 1));
     plan.parts = Array.from({ length: slots }, (_, i) => ({
       id: "p" + (i + 1),
@@ -207,7 +224,7 @@ export function adaptivePlan(
   }
   // Only a new, empty template may adopt an earlier requested start.
   if (
-    plan !== base.plan &&
+    !base.plan.parts.length && plan !== base.plan &&
     studyWindow &&
     studyWindow.start <
       Number(plan.morningStart.slice(0, 2)) * 60 +
@@ -215,7 +232,7 @@ export function adaptivePlan(
   ) {
     plan.morningStart = clockText(studyWindow.start);
   }
-  if (plan !== base.plan)
+  if (!base.plan.parts.length && plan !== base.plan)
     warnings.push(
       "برای هفتهٔ بدون پارت، پارت‌های پیشنهادی فقط در پیش‌نویس ایجاد می‌شوند.",
     );
@@ -769,7 +786,7 @@ export function adaptivePlan(
   ) {
     const smaller = floorFive(minutes / 2);
     input.topics = input.topics.map((t) =>
-      t.effort?.source !== "estimate" || t.sequence?.category === "exam_analysis" || smaller<5
+      t.effort?.source !== "estimate" || t.sequence?.category === "exam_analysis" || smaller<(t.effort.tests?5:studyBlockMinimum(cap))
         ? t
         : {
             ...t,
