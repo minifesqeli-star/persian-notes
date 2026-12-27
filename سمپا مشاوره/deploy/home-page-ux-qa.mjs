@@ -20,6 +20,9 @@ try{
     await context.route("**/*",async route=>{
      const u=new URL(route.request().url());if(u.origin!==origin||route.request().method()!=="GET")return route.abort();
      const json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+     if(label==="after" && u.pathname==="/api/purchase-v2/public" && name!=="compact"){
+      return json({available:name==="phone"});
+     }
      if(u.pathname==="/api/offers"){offerQueries++;return json(offers);}
      if(u.pathname==="/api/coaches"){ coachQueries++;return json(coaches); }
      if(u.pathname.startsWith("/api/"))return json({},503);
@@ -70,6 +73,24 @@ try{
      await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
      assert.equal(await plan.evaluate(el=>document.activeElement===el),true);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+     const guide=page.locator(".sp-start-guide ol");
+     assert.match(await guide.innerText(),name==="compact"?/مراحل پنل/:name==="phone"?/پس از تأیید پرداخت/:/بعد از تعیین مشاور/);
+     assert.equal(await page.locator(".sp-week-guide li").count(),3);
+     await page.locator(".sp-team-invite").scrollIntoViewIfNeeded();
+     await page.locator(".sp-team-invite img").evaluate(img=>img.decode());
+     const questions=page.locator(".sp-answers summary");
+     assert.equal(await questions.count(),3);
+     for(const question of await questions.all()){
+      await question.press("Enter");
+      assert(await question.evaluate(el=>el.parentElement.open));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      await question.press("Enter");
+     }
+     await page.locator('.sp-home-end a[href="#plans"]').click();
+     await page.waitForFunction(()=> {
+      const box = document.getElementById("plans").getBoundingClientRect();
+      return box.top>=document.getElementById("site-header").getBoundingClientRect().bottom && box.top<innerHeight/3;
+     });
      await page.goto(origin+"/features.html");
      await page.locator("#services .sp-bento-card").first().waitFor();
      await page.evaluate(()=>document.fonts.ready);

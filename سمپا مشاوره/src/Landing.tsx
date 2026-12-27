@@ -15,6 +15,7 @@ import {
   type PublicPage,
 } from "./publicRoutes";
 import type { DetailsProps } from "./PublicDetails";
+import { HomeOverview } from "./HomeOverview";
 import { LandingPlans } from "./LandingPlans";
 
 const PublicDetails = lazy(() => import("./PublicDetails"));
@@ -37,7 +38,7 @@ export function Landing({
 }) {
   const [menu, toggle] = useState(false);
   const [auth, setAuth] = useState<AuthMode>(authFromHash);
-  const [purchaseFirst, setPurchaseFirst] = useState(false);
+  const [purchaseFirst, setPurchaseFirst] = useState<boolean>();
   const disclosure = useDisclosure(menu, () => toggle(false));
   const home = page === "home";
   const plansLink = home ? "#plans" : "/#plans";
@@ -89,8 +90,11 @@ export function Landing({
     const controller = new AbortController();
     api("purchase-v2/public", undefined, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted)
-          setPurchaseFirst(result?.available === true);
+        if (
+          !controller.signal.aborted &&
+          typeof result?.available === "boolean"
+        )
+          setPurchaseFirst(result.available);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -224,7 +228,13 @@ export function Landing({
       )}
       <main id="content" tabIndex={-1}>
         {page === "home" ? (
-          <LandingPlans purchaseFirst={purchaseFirst} showAuth={showAuth} />
+          <>
+            <LandingPlans
+              purchaseFirst={purchaseFirst === true}
+              showAuth={showAuth}
+            />
+            <HomeOverview purchaseFirst={purchaseFirst} />
+          </>
         ) : (
           <>
             <Suspense
@@ -234,7 +244,7 @@ export function Landing({
                 </p>
               }
             >
-              <Details page={page} purchaseFirst={purchaseFirst} />
+              <Details page={page} purchaseFirst={purchaseFirst === true} />
             </Suspense>
             <div className="sp-more">
               <a className="sp-btn sp-btn-primary" href="/#plans">

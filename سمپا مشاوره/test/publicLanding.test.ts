@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { HomeOverview } from "../src/HomeOverview";
 import { Landing } from "../src/Landing";
 import PublicDetails from "../src/PublicDetails";
 import {
@@ -45,6 +46,56 @@ test("home presents the service and three plans. The tools and directory have th
     html,
     /sp-desk-stage|sp-bento-card|sp-showcase-frame|sp-faq-item|sp-coach-grid|همراه تا روز کنکور/,
   );
+});
+
+test("home explains a week, getting started and common concerns after the plans", () => {
+  const html = render();
+  const start = html.indexOf('class="sp-week-guide"');
+  assert.ok(start > html.indexOf('class="sp-compare"'));
+  const overview = html.slice(start, html.indexOf("</main>"));
+  for (const phrase of [
+    "تماس و برنامهٔ هفتگی",
+    "مسیر روز",
+    "بررسی نتیجهٔ آزمون",
+    "دهم تا دوازدهم",
+    "تمدید خودکار نیست",
+  ]) {
+    assert.ok(overview.includes(phrase), phrase);
+  }
+  for (const path of [
+    "features.html",
+    "coaches.html",
+    "faq.html",
+    "study-plan.html",
+    "terms.html",
+    "about.html#direct-support",
+  ]) {
+    assert.ok(overview.includes('href="/' + path + '"'), path);
+  }
+  assert.equal((overview.match(/<details>/g) ?? []).length, 3);
+  assert.match(overview, /href="#plans"/);
+  assert.doesNotMatch(overview, /<iframe|<video|role="tablist"|<form/);
+  for (const section of sectionKeys)
+    assert.doesNotMatch(render(section), /class="sp-week-guide"/);
+});
+
+test("home only prescribes the checkout order confirmed by the service", () => {
+  function steps(purchaseFirst?: boolean) {
+    const html = renderToStaticMarkup(
+      React.createElement(HomeOverview, { purchaseFirst }),
+    );
+    return html.match(/<ol>(.*?)<\/ol>/)?.[1] ?? "";
+  }
+  assert.match(
+    steps(true),
+    /انتخاب کن.*پس از تأیید پرداخت.*مشاورت را انتخاب کن/,
+  );
+  assert.match(
+    steps(false),
+    /پرونده‌ات را تکمیل کن.*درخواست مشاوره بده.*بعد از تعیین مشاور.*پرداخت کن/,
+  );
+  assert.match(steps(), /مراحل پنل را دنبال کن/);
+  assert.doesNotMatch(steps(), /پس از تأیید پرداخت|بعد از تعیین مشاور، مبلغ/);
 });
 
 test("sample panel distinguishes example data from live student records and dates", () => {
