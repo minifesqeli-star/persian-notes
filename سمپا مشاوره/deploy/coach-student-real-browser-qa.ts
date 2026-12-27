@@ -41,7 +41,7 @@ const mic=resolve(out,"fixture-mic.wav"),rate=48000,samples=rate*10,wav=Buffer.a
 wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
 for(let i=0;i<samples;i++){const t=i/rate;wav.writeInt16LE(Math.round(6000*(1+.2*Math.sin(2*Math.PI*4*t))*Math.sin(2*Math.PI*230*t)),44+i*2);}
 await writeFile(mic,wav);
-const browser=await chromium.launch({args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+mic]});
+const browser=await chromium.launch({args:["--autoplay-policy=no-user-gesture-required","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+mic]});
 const results:any[]=[];
 const profile={grade:"دوازدهم تجربی",goal:"کنکور",dailyMinutes:180,resources:"منبع نمونه",availability:"عصر",level:"متوسط",preferred:"",consent:true};
 async function approved(student:Actor){await post(student,"purchase-v2/buyer/request",{buyerType:"guardian"}).expect(200);await post(admin,"admin/purchase-v2/buyer-decision",{studentId:student.id,decision:"approved",reviewRef:"fixture-review-pair",confirmed:true,validUntil:clock+90*DAY}).expect(200);}
@@ -175,7 +175,8 @@ try{
    const voice=await waitFor(()=>db("media").findOne({...scope,author:coach.id,mime:{$regex:"^audio/"}}),"uploaded voice");
    await sp.bringToFront();const voiceRow=sp.getByRole("log",{name:"پیام‌ها"}).locator(".bubbleMsg").filter({hasText:"پیام صوتی"});
    const receive=voiceRow.getByRole("button",{name:"دریافت پیوست"});await receive.click();const audio=voiceRow.locator("audio");await audio.waitFor();
-   const duration=await audio.evaluate(async(e:HTMLAudioElement)=>{const bytes=await fetch(e.src).then(r=>r.arrayBuffer());const c=new AudioContext();const a=await c.decodeAudioData(bytes);const wave=a.getChannelData(0);let peak=0;for(const x of wave)peak=Math.max(peak,Math.abs(x));await c.close();return {duration:a.duration,peak,bytes:bytes.byteLength};});assert.ok(duration.duration>1&&duration.peak>0&&duration.bytes>512);
+   await audio.evaluate(async(e:HTMLAudioElement)=>{await e.play()});await sp.waitForFunction(()=>{const a=document.querySelector<HTMLAudioElement>(".bubbleMsg audio");return !!a&&a.currentTime>0.1;});
+   const duration=await sp.evaluate(async(path:string)=>{const r=await fetch(path,{headers:{Authorization:"Bearer "+sessionStorage.getItem("sampa.consult.token")}});if(!r.ok)throw Error("Voice retrieval "+r.status);const bytes=await r.arrayBuffer();const c=new AudioContext();const a=await c.decodeAudioData(bytes);const wave=a.getChannelData(0);let peak=0;for(const x of wave)peak=Math.max(peak,Math.abs(x));await c.close();return {duration:a.duration,peak,bytes:bytes.byteLength};},"/api/"+live+"/media/"+voice!._id);assert.ok(duration.duration>1&&duration.peak>0&&duration.bytes>512);
    await get(other,live+"/media/"+voice!._id).expect(403);await shot(sp,label+"-student-audio");
    // Coach schedules an actual session using Persian controls; student only reads.
    await cp.locator(".flowNav").getByRole("button",{name:"جلسه‌ها",exact:true}).click();const sessions=cp.locator(".chatSessions");await sessions.waitFor();
