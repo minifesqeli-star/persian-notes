@@ -32,6 +32,7 @@ try{
        assert.equal(body.kind,"meeting");assert.equal(body.date,"2027-01-11T12:00:00.000Z");assert.equal(body.body,"جلسه بررسی عملکرد");
        await new Promise(r=>setTimeout(r,300));
        events.push({_id:"synthetic-"+(++seq),kind:"meeting",author:coach.uid,at:new Date().toISOString(),date:body.date,body:body.body});
+       if(mode==="stale")mode="reload-fail";
        return json({ok:true});
       }
       // Reading a thread can acknowledge seen state, not create any real event.
@@ -40,6 +41,7 @@ try{
      }
      if(u.pathname==="/api/auth/me")return json({user:{id:actor,name:role==="coach"?coach.name:student.name,role:"user"}});
      if(u.pathname==="/api/desk")return json({coach:role==="coach"?coach:null,cases:[student],economy:false});
+     if(u.pathname==="/api/study/"+student.student&&mode==="reload-fail")return json({error:"دریافت آزمایشی رد شد."},503);
      if(u.pathname==="/api/study/"+student.student)return json({current:null,versions:[],draft:null,events,reports:[],templates:[],planStatus:"waiting"});
      if(u.pathname==="/api/live/"+student.student+"/watch")return route.fulfill({status:200,contentType:"text/event-stream",body:""});
      if(u.pathname==="/api/pulse"||u.pathname==="/api/catalog")return json([]);
@@ -51,7 +53,7 @@ try{
     const b=await readFile(file).catch(()=>null);return b?route.fulfill({status:200,contentType:mime[extname(file)]||"application/octet-stream",body:b}):route.fulfill({status:404,body:"not found"});
    });
    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
-   const open=async()=>{await page.goto(origin+"/#/panel",{waitUntil:"load"});await page.locator("main#content").waitFor();await page.getByRole("button",{name:"گفت‌وگو",exact:true}).first().click();await page.locator(".conversation").getByRole("button",{name:"جلسه‌ها",exact:true}).click();if(current)await page.locator(".chatSessions").waitFor();await page.evaluate(()=>document.fonts.ready);};
+   const open=async()=>{await page.goto("about:blank");await page.goto(origin+"/#/panel",{waitUntil:"load"});await page.locator("main#content").waitFor();await page.getByRole("button",{name:"گفت‌وگو",exact:true}).first().click();await page.locator(".conversation").getByRole("button",{name:"جلسه‌ها",exact:true}).click();if(current)await page.locator(".chatSessions").waitFor();await page.evaluate(()=>document.fonts.ready);};
    const snap=async(stage:string)=>page.screenshot({path:resolve(out,v.label+"-"+size+"-"+role+"-"+stage+".png"),animations:"disabled"});
    const assertGeometry=async()=>{
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -75,10 +77,16 @@ try{
       await chat.getByRole("button",{name:"ثبت جلسه",exact:true}).click();
       await chat.getByRole("alert").waitFor();
       assert.equal(await chat.getByLabel("موضوع یا توضیح جلسه").inputValue(),"جلسه بررسی عملکرد");
-      await snap("error");mode="normal";
+      await snap("error");mode=v.dark?"stale":"normal";
       await chat.getByRole("button",{name:"ثبت جلسه",exact:true}).click();
       await chat.getByRole("button",{name:"در حال ثبت…"}).waitFor();
       assert.equal(await chat.getByRole("button",{name:"در حال ثبت…"}).isDisabled(),true);
+      if(v.dark){
+        await chat.getByText("جلسه ثبت شد؛ فهرست هنوز به‌روز نیست.",{exact:true}).waitFor();
+        assert.equal(await chat.getByRole("button",{name:"ثبت جلسه",exact:true}).isDisabled(),true);
+        await snap("stale");mode="normal";
+        await chat.getByRole("button",{name:"به‌روزرسانی فهرست"}).click();
+      }
       await chat.getByText("جلسه ثبت شد.",{exact:true}).waitFor();
       await chat.locator(".sessionRow").waitFor();
       assert.equal(mutations.length,2);
@@ -95,11 +103,13 @@ try{
    await open();
    if(current){
     const chat=page.locator(".chatSessions");
+    await chat.locator('.sessionRow[data-session-id="next1"]').waitFor();
     assert.deepEqual(await chat.locator(".sessionRow.upcoming").evaluateAll((els:HTMLElement[])=>els.map(e=>e.dataset.sessionId)),["next1","next2"]);
     assert.equal(await chat.locator(".sessionRow.past").count(),1);assert.equal(await chat.locator(".sessionRow.unknown").count(),1);
     assert.match(await chat.locator(".sessionRow.unknown").innerText(),/زمان ثبت نشده/);
     await page.locator(".conversation").getByRole("button",{name:"جست‌وجو",exact:true}).click();
     await page.getByRole("searchbox",{name:"جست‌وجو در جلسه‌ها"}).fill("جلسه بعدی اول");
+    await page.waitForFunction(()=>document.querySelectorAll(".chatSessions .sessionRow").length===1);
     assert.equal(await chat.locator(".sessionRow").count(),1);
     await page.locator(".conversation").getByRole("button",{name:"بستن جست‌وجو"}).click();
     await page.locator(".flowNav").getByRole("button",{name:"گفت‌وگو",exact:true}).click();
