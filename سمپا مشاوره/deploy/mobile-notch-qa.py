@@ -81,8 +81,9 @@ with sync_playwright() as pw:
     assert more.get_attribute("aria-current")=="page",(label,"more selection not active")
     assert not nav.locator(".moreLinks").is_visible()
     nav.get_by_role("button",name="گفت‌وگو",exact=True).click();p.locator(".conversation").wait_for()
-    p.evaluate("document.documentElement.setAttribute('data-keyboard','')");assert not nav.is_visible()
-    p.evaluate("document.documentElement.removeAttribute('data-keyboard')");assert nav.is_visible()
+    # Check the CSS state in one synchronous task: a preceding route remount
+    # can otherwise legitimately reset data-keyboard before Playwright's next call.
+    assert p.evaluate("""() => {const root=document.documentElement,n=document.querySelector('.mobile-tabs');root.setAttribute('data-keyboard','');const hidden=getComputedStyle(n).display==='none';root.removeAttribute('data-keyboard');return hidden&&getComputedStyle(n).display!=='none';}"""),(label,"keyboard CSS state")
    p.screenshot(path=str(OUT/(label+"-chat.png")),animations="disabled")
    if role=="coach":
     menu.get_by_role("button",name="برنامه" if compact else "برنامه‌ساز",exact=True).click();p.locator(".planStudio").wait_for()
