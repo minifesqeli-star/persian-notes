@@ -29,8 +29,8 @@ export function StudyHero() {
         <div className="sp-intro-art" aria-hidden="true">
           <span className="sp-intro-accents" />
           <img
-            src="/study-hero-books-980.webp"
-            srcSet="/study-hero-books-560.webp 560w, /study-hero-books-980.webp 980w"
+            src="/study-hero-titles-980.webp"
+            srcSet="/study-hero-titles-560.webp 560w, /study-hero-titles-980.webp 980w, /study-hero-titles-1484.webp 1484w"
             sizes="(max-width: 760px) min(69vw, 310px), (max-width: 1140px) 39vw, 430px"
             width="980"
             height="700"

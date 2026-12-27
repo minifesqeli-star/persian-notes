@@ -49,7 +49,7 @@ try{
      const image=hero.locator(".sp-intro-art img");
      await image.evaluate(img=>img.decode());
      const source=await image.evaluate(img=>img.currentSrc);
-     assert(source.endsWith("/study-hero-books-560.webp"),"1x viewport should only request the compact hero");
+     assert(source.endsWith("/study-hero-titles-560.webp"),"1x viewport should only request the compact hero");
      const graphic=await image.boundingBox(), copy=await hero.locator(".sp-intro-copy").boundingBox();
      if(width<=760) assert(graphic.y+graphic.height<=copy.y,"Art overlaps mobile copy");
      else assert(graphic.x+graphic.width<=copy.x,"Art overlaps RTL copy");

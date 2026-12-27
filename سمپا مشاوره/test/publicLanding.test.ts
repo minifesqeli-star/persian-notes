@@ -32,7 +32,9 @@ test("the public introduction has responsive artwork and a direct path to coachi
   const intro =
     home.match(/<section class="sp-intro"[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.match(intro, /<h1 id="study-title">/);
-  assert.match(intro, /study-hero-books-560.webp 560w, \/study-hero-books-980.webp 980w/);
+  for (const width of [560, 980, 1484]) {
+    assert.ok(intro.includes(`/study-hero-titles-${width}.webp ${width}w`));
+  }
   assert.match(intro, /width="980" height="700"/);
   assert.doesNotMatch(intro, /loading="lazy"|<video|<iframe/);
   for (const id of ["week-heading", "plans"]) {
