@@ -32,7 +32,7 @@ study.get(
           : null,
         owner
           ? db("orders").findOne(
-              { student, paid: true, until: { $gt: new Date() } },
+              { student, kind:{$ne:"upgrade"}, paid: true, until: { $gt: new Date() } },
               { sort: { until: -1 }, projection: { until: 1 } },
             )
           : null,

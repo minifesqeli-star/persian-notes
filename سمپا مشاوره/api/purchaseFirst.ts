@@ -1,3 +1,4 @@
+import {legacyUpgradeProvider} from "./zibal";
 import mongoose, {type ClientSession} from "mongoose";
 import {randomUUID} from "node:crypto";
 import {Router,type Request,type Response} from "express";
@@ -29,7 +30,7 @@ type BuyerRow={studentId:string;buyerType:z.infer<typeof buyerType>;status:"pend
 type QuoteRow={quote:ServerQuote;terms:{version:string;content:string;contentDigest:string};offerShare:number;buyerDecisionId:string};
 type Attempt={id:string;orderId:string;phase:"requesting"|"tracked"|"verifying"|"verified"|"review";createdAt:number;updatedAt:number;trackId?:string;url?:string;evidence?:VerifiedPaymentEvidence};
 type VerifiedProvider={request:(id:string,amount:number)=>Promise<{trackId:string;url:string}>;verify:(id:string,trackId:string,amount:number)=>Promise<string|undefined>};
-type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>};
+type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;legacyUpgradeProvider?:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>};
 const ids=()=>randomUUID();
 function need(v:unknown,code:string):asserts v{if(!v)throw Error(code);}
 const c=(name:string)=>db("purchase_v2_"+name);
@@ -133,14 +134,15 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const gate=!!await released();
     const mode=orders.length||gate&&!legacy?"v2":"legacy";
     const view=mode==="v2"?studentView(orders,studentId,now):null;
+    const upgradePending=!!await db("orders").findOne({student:studentId,kind:"upgrade",checkoutStudent:studentId},{projection:{_id:1},...options(session)});
     const attempt=view?.order?await c("attempts").findOne({orderId:view.order.id},{projection:{_id:0,phase:1},...options(session)}):null;
     const b=await buyer(studentId,session),buyerApproved=approvedBuyer(b,now);
     const buyerStatus=buyerApproved?"approved":b?.status==="approved"?"expired":b?.status||"not-requested";
-    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none"}:null}:null};
+    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,newPurchaseAllowed:view.newPurchaseAllowed&&!upgradePending,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none"}:null}:null};
   }
   async function requireNew(studentId:string,s:ClientSession){
     const terms=await released();need(terms,"V2_CLOSED");
-    const now=d.now(),orders=await ownOrders(studentId,s);need(!await legacyConflict(studentId,orders,s),"LEGACY_EXISTING");need(!openOrder(orders,now),"STUDENT_PURCHASE_UNRESOLVED");
+    const now=d.now(),orders=await ownOrders(studentId,s);need(!await legacyConflict(studentId,orders,s),"LEGACY_EXISTING");need(!openOrder(orders,now),"STUDENT_PURCHASE_UNRESOLVED");need(!await db("orders").findOne({student:studentId,kind:"upgrade",checkoutStudent:studentId},{session:s}),"STUDENT_PURCHASE_UNRESOLVED");
     const b=await buyer(studentId,s);need(approvedBuyer(b,now),"BUYER_NOT_CONFIRMED");
     return {terms,b,orders,now};
   }
@@ -188,6 +190,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const order=await ownOrder(studentId,orderId);
       const issued=await provider.request(orderId,order.quote.amountToman);
       need(/^[1-9][0-9]{0,15}$/.test(issued.trackId)&&issued.url==="https://gateway.zibal.ir/start/"+issued.trackId,"PAYMENT_REVIEW_REQUIRED");
+      need(!await db("orders").findOne({upgradeTrackId:issued.trackId}),"PAYMENT_REVIEW_REQUIRED");
       const changed=await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"tracked",trackId:issued.trackId,url:issued.url,updatedAt:d.now()}});
       need(changed.matchedCount===1,"PAYMENT_REVIEW_REQUIRED");return {state:await state(studentId),url:issued.url};
     }catch{await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"review",updatedAt:d.now()}}).catch(()=>{});throw Error("PAYMENT_REVIEW_REQUIRED");}
@@ -195,7 +198,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   async function applyVerified(studentId:string,orderId:string,evidence:VerifiedPaymentEvidence){
     await transaction(async s=>{
       const order=await ownOrder(studentId,orderId,s);
-      const prior=await db("orders").findOne({ref:evidence.verificationId,purchaseVersion:{$ne:2}},{session:s});
+      const prior=await db("orders").findOne({ref:evidence.verificationId,$or:[{purchaseVersion:{$ne:2}},{kind:"upgrade"}]},{session:s});
       need(!prior,"PAYMENT_REFERENCE_ALREADY_RECORDED");
       const before=await aggregate(d,studentId,s,d.now());
       const next=confirmPurchase(before,evidence);await persist(before,next,s);
@@ -337,7 +340,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     if(!await released()&&!await c("holds").findOne({status:{$in:["held","paid","paid-waiting"]}},{projection:{_id:1}}))return run();
     return transaction(run);
   }
-  return {state,released,quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
+  return {state,released,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
 }
 export type PurchaseFirstRuntime=ReturnType<typeof createPurchaseFirstRuntime>;
 export function purchaseFirstFor(req:Request):PurchaseFirstRuntime{return req.app.locals.purchaseFirst as PurchaseFirstRuntime;}
@@ -388,6 +391,7 @@ export function productionPurchaseFirst(){
     tariffApproval:()=>process.env.CONSULT_PURCHASE_V2_TARIFF_APPROVAL_REF?.trim()||undefined,
     humanitiesCoach:()=>process.env.CONSULT_PURCHASE_V2_HUMANITIES_COACH_UID?.trim(),
     transactionReady:replicaReady,
+    legacyUpgradeProvider,
     provider:()=>{
       // V2's strict provider order/amount binding needs independently
       // verified operational evidence; legacy verification is unchanged.

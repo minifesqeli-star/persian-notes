@@ -14,7 +14,8 @@ test("contents anchors preserve original heading and body text; legal notice nev
   const result=readingContents(source);
   assert.equal(result.body.replace(' id="reading-section-1"',''),source);
   assert.match(result.contents,/href="#reading-section-1"/);
-  assert.match(legalVersionNotice("terms"),/تأیید نشده/);
+  assert.match(legalVersionNotice("terms"),/مبلغ و شرایط دقیق هر سفارش قبل از پرداخت در پنل نمایش داده می‌شود/);
+  assert.doesNotMatch(legalVersionNotice("terms"),/تأیید نشده|تأیید شده است|متن پیشنهادی|تصویب حقوقی|منتشر نشده/);
   assert.equal(legalVersionNotice("about"),"");
 });
 
@@ -31,5 +32,6 @@ test("public compact metadata shows publisher and honest source status; draft me
   assert.match(collapsed.contents,/<summary>فهرست مطالب<\/summary>/);
   assert.match(legalVersionNotice("privacy"),/نحوهٔ فعلی استفاده از اطلاعات/);
   assert.doesNotMatch(legalVersionNotice("privacy"),/پیش‌نویس|تأیید نشده|تصویب حقوقی/);
-  assert.match(legalVersionNotice("terms"),/تأیید نشده/);
+  assert.match(legalVersionNotice("terms"),/مبلغ و شرایط دقیق هر سفارش قبل از پرداخت در پنل نمایش داده می‌شود/);
+  assert.doesNotMatch(legalVersionNotice("terms"),/تأیید نشده|تأیید شده است|متن پیشنهادی|تصویب حقوقی|منتشر نشده/);
 });

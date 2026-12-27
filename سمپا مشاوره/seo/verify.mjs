@@ -117,7 +117,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     assert(jsonLdCount >= 1, `Missing JSON-LD: ${name}`);
   }
   // The public privacy notice describes current processing, not a draft launch
-  // gate. The separate terms notice and backend release policy remain intact.
+  // gate. Public terms explain order acceptance, without claiming legal approval.
   if (requirePrivacyNotice) {
   const privacy = pageHtml.get("privacy.html");
   assert(privacy, "Missing public privacy notice");
@@ -126,6 +126,10 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
   for (const label of ["نگهداری اطلاعات", "اصلاح و حذف اطلاعات", "دانش‌آموزان زیر سن قانونی", "مدل بیرونی به‌صورت پیش‌فرض فعال نیست"])
     assert(privacy.includes(label), "Missing privacy notice section: " + label);
   assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
+  const terms=pageHtml.get("terms.html");
+  assert(terms&&terms.includes("مبلغ و شرایط دقیق هر سفارش قبل از پرداخت در پنل نمایش داده می‌شود"),"Public terms notice missing");
+  assert.doesNotMatch(terms,/نسخهٔ حقوقی نهایی تأیید نشده|متن پیشنهادی مسیر جدید|تاریخ تصویب حقوقی نهایی|مسیر جدید هنوز منتشر نشده|نسخهٔ حقوقی نهایی تأیید شده است/,"Public terms exposes workflow or unsupported legal assurance");
+
   assert(pageHtml.get("faq.html")?.includes("شروع مشاوره و هزینه‌ها"), "Current signup and payment FAQ missing");
   // Production-facing copy must never turn example metrics into student data,
   // or expose internal editorial placeholders in public articles.

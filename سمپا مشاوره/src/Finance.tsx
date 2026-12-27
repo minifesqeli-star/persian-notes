@@ -1,3 +1,5 @@
+import {StudentUpgrade} from "./StudentUpgrade";
+import type {UpgradeProjection} from "../planUpgrade";
 import {selectedPlanChange,type PlanChangeProjection} from "../planChange";
 import {StudentPlanChange} from "./StudentPlanChange";
 import { planNameForLevel, orderMatchingLevel } from "../planIdentity";
@@ -52,6 +54,7 @@ type Account = {
   subscription?: SubscriptionSummary|null;
   renewalDue?: RenewalDue|null;
   planChange?: PlanChangeProjection|null;
+  upgrade?: UpgradeProjection|null;
 };
 type Quote = CheckoutQuote & { key:string };
 const key = "sampa.selectedOffer";
@@ -131,9 +134,9 @@ export function Finance({
   const consent = current
     ? JSON.stringify([quoteKey, current.amount, current.days])
     : "";
-  const cart = !!(offer && !account?.level && !pending);
+  const cart = !!(offer && !account?.level && !pending&&!account?.upgrade?.pending);
   const allowed =
-    account?.eligibility === "ready" && account.on && !account.level;
+    account?.eligibility === "ready" && account.on && !account.level&&!account.upgrade?.pending;
   async function refresh() {
     const id = ++requestId.current;
     try {
@@ -368,6 +371,7 @@ export function Finance({
             </button>
           </div>
         )}
+        {account.upgrade&&<StudentUpgrade projection={account.upgrade} refresh={refresh}/>}
         {!pending&&account.planChange&&<StudentPlanChange key={account.planChange.cycleId} plan={account.planChange} busy={busy} onSave={saveChange} onChoose={!account.level&&account.eligibility==="ready"&&account.on?choose:undefined}/>}
         {pending ? (
           <section className="payPending" aria-live="polite">
@@ -418,7 +422,7 @@ export function Finance({
               </button>
             </div>
           </section>
-        ) : account.level ? (
+        ) : account.upgrade?.pending ? null : account.level ? (
           account.renewalDue?<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>:<p className="payNotice" role="status">
             <CheckCircleIcon />
             <span>اشتراک فعال است.</span>
@@ -578,7 +582,7 @@ export function Finance({
           <article key={o._id} className="receipt">
             <div className="receiptMain">
               <small>{date(o.at)}</small>
-              <b>{name(o.tier)}</b>
+              <b>{o.kind==="upgrade"?"ارتقا به ":""}{name(o.tier)}</b>
               <strong>{price(o.amount)}</strong>
               {o.paid&&o.until&&<p>اعتبار تا {date(o.until)}</p>}
               {paymentReferences(o).map(([label, value]) => (
@@ -587,7 +591,7 @@ export function Finance({
                 </small>
               ))}
             </div>
-            <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid}>{o.paid?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
+            <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid}>{o.paid&&o.upgradeState!=="review"?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
           </article>
         ))}</section>
       </div>

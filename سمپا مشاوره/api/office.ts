@@ -112,7 +112,7 @@ office.get(
         .toArray(),
       db("orders")
         .aggregate([
-          { $match: { paid: true } },
+          { $match: { paid: true,upgradeState:{$ne:"review"} } },
           {
             $group: {
               _id: {

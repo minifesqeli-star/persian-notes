@@ -133,4 +133,29 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  assert.equal(requestCount,requestsBefore);
  await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);
  assert.equal((await db("orders").findOne({student:student.id}))?.until.getTime(),assigned.view.order.endsAt);
+ // Immediate upgrade uses exact difference and retained cycle with independently bound confirmation.
+ const originalReceipt=await db("orders").findOne({student:student.id});
+ const upgradeEndpoint=(path:string,body:object)=>api.post("/api/billing/upgrade/"+path).set("Authorization",student.auth).send(body);
+ const upgradeQ=(await upgradeEndpoint("quote",{cycleId:String(originalReceipt!._id),tier:"smart"}).expect(200)).body;
+ assert.equal(upgradeQ.amount,500000);const beforeUpgrade=requestCount;
+ const upgradeOrder=(await upgradeEndpoint("start",{quoteId:upgradeQ.id,amount:upgradeQ.amount,termsVersion:upgradeQ.termsVersion,termsDigest:upgradeQ.termsDigest,confirmed:true}).expect(200)).body;
+ assert.equal(requestCount,beforeUpgrade+1);assert.equal(await level(student.id),1);
+ providerRecords.get(upgradeOrder.id)!.paid=true;
+ await api.get("/api/payments/zibal-v2").query({trackId:providerRecords.get(upgradeOrder.id)!.trackId,success:"0"}).expect(302);
+ assert.equal(await level(student.id,now),2);
+ assert.deepEqual(await db("orders").findOne({_id:originalReceipt!._id}),originalReceipt);
+ const supplement=await db("orders").findOne({number:upgradeOrder.id});assert.equal(supplement?.purchaseVersion,2);assert.equal(+supplement!.until,assigned.view.order.endsAt);
+ assert.equal((await get(student,"state").expect(200)).body.mode,"v2");
+ const upgraded=await renewalFor(student.id,2,true,false,app.locals.purchaseFirst,now);assert.equal(upgraded.renewalDue?.tier,"smart");
+ assert.equal(upgraded.renewalDue?.amountToman,2490000);
+ assert.equal(await db("purchase_v2_orders").countDocuments({studentId:student.id}),1);
+ // Second upgrade held open across expiry must fence a fresh renewal.
+ await db("offers").insertOne({tier:"all",amount:3490000,days:30,enabled:true,share:50});
+ const secondUpgrade=(await upgradeEndpoint("quote",{cycleId:String(originalReceipt!._id),tier:"all"}).expect(200)).body;
+ const secondOrder=(await upgradeEndpoint("start",{quoteId:secondUpgrade.id,amount:secondUpgrade.amount,termsVersion:secondUpgrade.termsVersion,termsDigest:secondUpgrade.termsDigest,confirmed:true}).expect(200)).body;
+ now=assigned.view.order.endsAt+1;evidence.expiresAt=now+DAY;await db("purchase_v2_buyers").updateOne({studentId:student.id},{$set:{validUntil:now+DAY}});
+ await post(student,"quote",{tier:"all",field:"experimental"}).expect(409);
+ providerRecords.get(secondOrder.id)!.paid=true;const lateReview=(await upgradeEndpoint("check",{id:secondOrder.id}).expect(200)).body;
+ assert.equal(lateReview.state,"review");assert.equal(await level(student.id,now),0);
+ await post(student,"quote",{tier:"all",field:"experimental"}).expect(409);
 });

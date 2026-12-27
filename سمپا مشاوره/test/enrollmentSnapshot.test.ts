@@ -11,7 +11,7 @@ test("enrollment snapshot counts unique people, paid vs free and pending steps s
   ],[
     {student:"a",paid:true,amount:100},{student:"a",paid:true,amount:100},{student:"b",paid:true,amount:0},
     {student:"c",paid:true,amount:100},{student:"d",paid:true,amount:100},{student:"e",paid:false,amount:100},
-    {student:"unrelated",paid:true,amount:999}
+    {student:"unrelated",paid:true,amount:999},{student:"e",paid:true,amount:20,kind:"upgrade"}
   ]);
   assert.deepEqual(counts,{accountsAndCases:5,everPaid:3,completeProfiles:3,activePaidService:1,activeGrantedService:1,waitingProfile:1,waitingCoach:1});
 });

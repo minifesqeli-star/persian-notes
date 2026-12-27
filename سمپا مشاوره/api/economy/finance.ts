@@ -219,8 +219,11 @@ async function orders(t: Tx, p: Row) {
       ? (BigInt(o.pricing.list) + BigInt(count) - 1n) / BigInt(count)
       : amount;
     check(gross >= amount, "مبلغ ناخالص از وجه وصول‌شده کمتر است.");
-    const before = elapsedRevenue(amount, o.days, o.at, p.start);
-    const earned = elapsedRevenue(amount, o.days, o.at, until);
+    const earn=(end:Date)=>o.kind==="upgrade"
+      ?amount*BigInt(Math.min(+o.until-+o.at,Math.max(0,+end-+o.at)))/BigInt(+o.until-+o.at)
+      :elapsedRevenue(amount,o.days,o.at,end);
+    const before = earn(p.start);
+    const earned = earn(until);
     rows.push({
       order: o.number,
       price: amount,

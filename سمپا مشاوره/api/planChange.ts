@@ -1,3 +1,4 @@
+import {latestBaseCycle} from "./upgradeCycle";
 import {z} from "zod";
 import {ApiError,db} from "./db";
 import {knownRenewalOffer} from "../subscriptionRenewal";
@@ -19,17 +20,11 @@ export async function planChangeFor(student:string,active:number,eligible:boolea
   const state=active?"active":"expired";
   const currentV2=mode.view?.order;
   if(mode.mode==="v2"&&(mode.view?.result!=="ready"||mode.view?.journey?.state!==state||!currentV2))return null;
-  const records=await db("orders").find({student,paid:true,
-    until:active?{$gt:new Date(now)}:{$lte:new Date(now)},
-    $or:[{startsAt:{$exists:false}},{startsAt:{$lte:new Date(now)}}],
-    ...(mode.mode==="v2"?{purchaseVersion:2,v2OrderId:currentV2!.id}:{purchaseVersion:{$ne:2}})
-  }).sort({until:-1,_id:-1}).limit(2).toArray();
-  const record=records[0];
-  // Never infer a unique current subscription from overlapping/ambiguous paid cycles.
-  if(!record||active&&records.length!==1||!active&&records[1]&&+records[1].until===+record.until||
-    !isPlanKey(record.tier)||!(record.until instanceof Date)||!Number.isSafeInteger(+record.until)||
-    typeof record.ref!=="string"||!record.ref.trim()||!Number.isSafeInteger(record.amount)||record.amount<=0||
-    active&&planRanks[record.tier]!==active)return null;
+  const cycle=await latestBaseCycle(student,!!active,now);
+  const record=cycle?.base,effective=cycle?.tier;
+  if(!record||!effective||typeof record.ref!=="string"||!record.ref.trim()||!Number.isSafeInteger(record.amount)||record.amount<=0||
+    active&&planRanks[effective]!==active)return null;
+  if((mode.mode==="v2")!==(record.purchaseVersion===2))return null;
   if(mode.mode==="v2"){
     if(currentV2!.tier!==record.tier||currentV2!.endsAt!==+record.until)return null;
     const verified=await db("purchase_v2_orders").findOne({studentId:student,id:record.v2OrderId,"payment.state":"verified","activation.endsAt":+record.until},{projection:{_id:1}});
@@ -38,13 +33,13 @@ export async function planChangeFor(student:string,active:number,eligible:boolea
   const cycleId=String(record._id);
   if(!orderId.safeParse(cycleId).success)return null;
   const offers=await db("offers").find({enabled:true}).toArray();
-  const options=offers.flatMap(o=>isPlanKey(o.tier)&&o.tier!==record.tier&&knownRenewalOffer(o,o.tier,mode.mode==="v2")
+  const options=offers.flatMap(o=>isPlanKey(o.tier)&&o.tier!==effective&&knownRenewalOffer(o,o.tier,mode.mode==="v2")
     ?[{tier:o.tier as PlanKey,amountToman:o.amount as number,periodDays:o.days as number}]:[])
     .sort((a,b)=>planRanks[a.tier]-planRanks[b.tier]);
   const saved=await db("plan_change_preferences").findOne({student,cycleId});
-  const selectedTier=isPlanKey(saved?.targetTier)&&saved.targetTier!==record.tier?saved.targetTier:null;
+  const selectedTier=isPlanKey(saved?.targetTier)&&saved.targetTier!==effective?saved.targetTier:null;
   if(!options.length&&!selectedTier)return null;
-  return {cycleId,currentTier:record.tier,endsAt:+record.until,state,options,selectedTier};
+  return {cycleId,currentTier:effective,endsAt:+record.until,state,options,selectedTier};
 }
 
 export async function savePlanChange(student:string,input:z.infer<typeof planChangeInput>,active:number,eligible:boolean,pending:boolean,runtime:PurchaseFirstRuntime,now=Date.now()){

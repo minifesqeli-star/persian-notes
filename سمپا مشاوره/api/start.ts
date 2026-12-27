@@ -1,3 +1,4 @@
+import {checkUpgradeDues} from "./planUpgrade";
 import { checkDuePayments, isTestMerchant } from "./zibal";
 import { inspectDaily } from "./economy/reconcile";
 import { collect } from "./economy/work";
@@ -44,6 +45,7 @@ void collectRenewals();
 setInterval(collectRenewals,15*60_000).unref();
 setInterval(() => {
   void checkDuePayments().catch(() => console.warn("Payment checks delayed"));
+  void checkUpgradeDues(app.locals.purchaseFirst).catch(()=>console.warn("Upgrade checks delayed"));
 }, 30_000).unref();
 setInterval(verifyEconomy, 3600000).unref();
 setInterval(() => {

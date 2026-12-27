@@ -171,7 +171,7 @@ export const insights = handle(async (_, res) => {
   );
   const income = await db("orders")
     .aggregate([
-      { $match: { paid: true, at: { $gte: since } } },
+      { $match: { paid: true,upgradeState:{$ne:"review"}, at: { $gte: since } } },
       {
         $group: {
           _id: null,

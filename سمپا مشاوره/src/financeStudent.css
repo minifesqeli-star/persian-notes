@@ -155,3 +155,6 @@
  .planChangeHead,.planChangeSaved{flex-wrap:wrap;}
  .planChangeHead>button,.planChangeSaved>button{flex-basis:100%;}
 }
+
+.moneyPage.purchaseFirstFinance:has(.financeCart)>.studentPlanChange{grid-column:1/-1;}
+.studentPlanChange>h3,.studentPlanChange>p{margin:0;}

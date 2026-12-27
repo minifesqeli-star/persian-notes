@@ -579,7 +579,7 @@ function Console({
                       <span>
                         <b>
                           {fa(
-                            orders.filter((o) => o.paid && o.amount > 0).length,
+                            orders.filter((o) => o.paid && o.amount > 0 && o.kind!=="upgrade").length,
                           )}
                         </b>
                         خرید
@@ -994,7 +994,7 @@ function Console({
       {action?.kind === "order" && (
         <TaskPage title="جزئیات تراکنش" close={close}>
           <b>
-            {student.get(action.o.student)?.name} • {tiers[action.o.tier]}
+            {student.get(action.o.student)?.name} • {action.o.kind==="upgrade"?"ارتقا به ":""}{tiers[action.o.tier]}
           </b>
           <span>
             {date(action.o.at)} • {money(action.o.amount)}

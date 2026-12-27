@@ -17,6 +17,10 @@ export type Offer = {
   enabled: boolean;
 };
 export type Order = {
+  kind?:string;
+  upgradeState?:string;
+  upgradeCycleId?:string;
+  upgradeFrom?:Tier;
   paymentState?: string;
   coupon?: string;
   requested?: string;
@@ -56,7 +60,7 @@ export type AdminData = {
   stats: number[];
 };
 export const orderState = (o: Order) =>
-  !o.paid
+  o.kind==="upgrade"&&o.upgradeState==="review"?"ارتقا نیازمند بررسی":!o.paid
     ? o.paymentState === "failed"
       ? "ناموفق"
       : o.paymentState === "verifying" || o.paymentState === "checking"
@@ -74,7 +78,7 @@ export function totals(orders: Order[]) {
     payout = 0,
     due = 0;
   for (const o of orders)
-    if (o.paid) {
+    if (o.paid&&o.upgradeState!=="review") {
       income += o.amount;
       payout += o.payout;
       if (!o.settled) due += o.payout;
