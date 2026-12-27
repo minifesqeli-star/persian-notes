@@ -48,7 +48,7 @@ for(const [name,width,height,theme,touch,mode] of variants){
   await nav.click();const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
   const part=planner.getByRole("tab",{name:"پارت‌بندی",exact:true}), partText=planner.getByText("پارت‌بندی",{exact:true}).first();
   if(await part.count())await part.click();else if(await partText.isVisible())await partText.click();
-  if(!mobile){await planner.getByRole("button",{name:"عملیات بیشتر",exact:true}).click();await page.locator("dialog.planDrawer[open]").waitFor();}
+  const more=planner.getByRole("button",{name:"عملیات بیشتر",exact:true});const drawerOpened=await more.isVisible();if(drawerOpened){await more.click();await page.locator("dialog.planDrawer[open]").waitFor();}
   const select=page.locator('select[aria-label="روز"]:visible').first();await select.waitFor();await page.waitForTimeout(360);
   if(mode==="fallback"&&!legacy)await page.addStyleTag({content:"select,select::picker(select){appearance:auto!important}"});
   const supports=await select.evaluate((el:HTMLSelectElement)=>({base:CSS.supports("appearance","base-select"),appearance:getComputedStyle(el).appearance,optionCount:el.options.length,groups:el.querySelectorAll("optgroup").length}));
@@ -72,10 +72,11 @@ for(const [name,width,height,theme,touch,mode] of variants){
   assert.equal(await select.getAttribute("aria-expanded"),"true");assert.equal(await select.getAttribute("aria-controls"),await popup.getAttribute("id"));
   await shot("02-themed-popup");await page.keyboard.press("Escape");await popup.waitFor({state:"detached"});
   assert.equal(await select.inputValue(),previous);assert.equal(await select.getAttribute("aria-expanded"),null);
-  if(!mobile)assert.equal(await page.locator("dialog.planDrawer[open]").count(),1,"Escape from picker must not close parent drawer");
+  if(drawerOpened)assert.equal(await page.locator("dialog.planDrawer[open]").count(),1,"Escape from picker must not close parent drawer");
   await select.focus();await page.keyboard.press("Space");await popup.waitFor();await page.keyboard.press("End");assert(await select.getAttribute("aria-activedescendant"));
   const selectedLabel=await popup.locator("[data-active=true]").innerText();await page.keyboard.press("Enter");await popup.waitFor({state:"detached"});assert.notEqual(await select.inputValue(),previous);
   const opt=await select.evaluate((el:HTMLSelectElement)=>Array.from(el.options).find(o=>!o.disabled)!.value);
+  if(touch)await select.tap();else await select.click();await popup.waitFor();const firstChoice=popup.locator("[data-choice]:not([aria-disabled=true])").first();if(touch)await firstChoice.tap();else await firstChoice.click();await popup.waitFor({state:"detached"});assert.equal(await select.inputValue(),opt);
   await select.selectOption(opt);assert.equal(await select.inputValue(),opt);assert.equal(await popup.count(),0);await shot("03-selected");
   // Exercise native validity, event count, optgroup disabling, tab, reset and
   // a detached anchor in a separate synthetic modal on the same generated app.
