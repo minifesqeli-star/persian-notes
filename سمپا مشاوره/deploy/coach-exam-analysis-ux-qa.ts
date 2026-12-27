@@ -139,15 +139,16 @@ try{
       await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
-    // The full audit also exercises the separate planning assistant.
-    if(scenario==="active" && process.env.COACH_COMMUNICATIONS_ONLY!=="1"){
+    if(scenario==="active"){
       await planner.getByRole("button",{name:"ابزارها",exact:true}).click();
       const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
       await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
       const targetWeek=drawer.getByRole("combobox",{name:"هفته هدف"});await targetWeek.waitFor();if(await targetWeek.locator("option").count()>1)await targetWeek.selectOption({index:1});
+      const tools=drawer.locator(".studyLegacy");
+      if (!(await tools.evaluate((e:HTMLDetailsElement)=>e.open))) await tools.locator(":scope > summary").click();
       const manual=drawer.locator(".assistantManual");if(await manual.count()&&!(await manual.evaluate((e:HTMLDetailsElement)=>e.open)))await manual.locator(":scope > summary").click();
       await drawer.locator('input[name="subject0"]').waitFor();
-      assert.match(await drawer.locator(".assistantHeader").innerText(),/محلی/);
+      assert.match(await manual.locator(":scope > summary").innerText(),/به‌صورت دستی/);
       
       const min=await drawer.locator('input[name="minutes0"]').boundingBox(),tests=await drawer.locator('input[name="tests0"]').boundingBox();assert.ok(min&&tests&&Math.abs(min.y-tests.y)<2&&min.height>=44&&tests.height>=44);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-initial.png"),animations:"disabled"});
@@ -160,8 +161,8 @@ try{
       await drawer.locator('input[name="topic1"]').fill("تمرین نمونه");
       await drawer.locator('input[name="minutes1"]').fill("30");
       await drawer.locator('input[name="tests1"]').fill("5");
-      await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
-      const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();
+      await drawer.getByRole("button",{name:"بازبینی فعالیت‌های دستی",exact:true}).click();
+      const apply=drawer.getByRole("button",{name:/افزودن .* فعالیت به پیش‌نویس/});await apply.waitFor();
       assert.equal(await drawer.locator(".assistantInput").isVisible(),false);
       assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),2);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-preview.png"),animations:"disabled"});
@@ -173,11 +174,11 @@ try{
       assert.equal(await drawer.locator('input[name="subject0"]').inputValue(),"ریاضی");
       await drawer.getByRole("button",{name:"حذف فعالیت آخر"}).click();
       await drawer.locator('input[name="minutes0"]').fill("360");
-      await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
+      await drawer.getByRole("button",{name:"بازبینی فعالیت‌های دستی",exact:true}).click();
       await drawer.getByText(/در ظرفیت موجود جا نشد/).waitFor();
       assert.equal(await apply.isVisible(),false);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-unplaced.png"),animations:"disabled"});
-      await drawer.getByRole("button",{name:"ویرایش فعالیت‌ها",exact:true}).click();
+      await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();
       
       await drawer.locator('input[name="subject0"]').waitFor();
       assert.equal(await drawer.locator('textarea[name="prompt"]').count(),0);
