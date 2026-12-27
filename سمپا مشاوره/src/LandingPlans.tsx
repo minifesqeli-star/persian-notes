@@ -39,13 +39,6 @@ export function LandingPlans({
     : (offerState.offers[0]?.tier ?? "smart");
   const expanded = choice === undefined ? defaultTier : choice;
   useEffect(() => {
-    // React replaces the prerendered anchor on a fresh /#plans visit.
-    if (location.hash === "#plans") {
-      document.getElementById("plans")?.scrollIntoView();
-    }
-  }, []);
-
-  useEffect(() => {
     const controller = new AbortController();
     let active = true;
     const timeout = window.setTimeout(() => {
@@ -84,20 +77,19 @@ export function LandingPlans({
 
   return (
     <>
-      <section className="sp-intro sp-container">
-        <h1>
-          مشاوره و برنامه‌ریزی <span className="sp-hero-mark">کنکور</span>
-        </h1>
-        <p>
-          با مشاور اختصاصی، برنامهٔ هفتگی متناسب با وقتت بگیر و با پیگیری روزانه
-          و تحلیل آزمون پیشرفت کن.
-        </p>
-      </section>
       <section
         className="sp-container sp-catalog"
         id="plans"
-        aria-label="طرح‌های مشاوره"
+        aria-labelledby="plans-heading"
       >
+        <div className="sp-catalog-head">
+          <h2 id="plans-heading" className="sp-home-heading">
+            طرح‌های مشاوره
+          </h2>
+          <a className="sp-home-link" href="/plans.html">
+            مقایسهٔ کامل طرح‌ها <ArrowLeftIcon aria-hidden="true" />
+          </a>
+        </div>
         {offerState.status === "error" ||
         (offerState.status === "ready" && !offerState.offers.length) ? (
           <div className="sp-catalog-alert" role="status">
@@ -140,7 +132,7 @@ export function LandingPlans({
                 <div className="sp-plan-head">
                   <div className="sp-plan-title">
                     <Icon aria-hidden="true" />
-                    <h2 id={"name-" + tier}>{plan.name}</h2>
+                    <h3 id={"name-" + tier}>{plan.name}</h3>
                     {featured &&
                       (canSelect || offerState.status === "loading") && (
                         <span className="sp-plan-badge">پیشنهاد سمپا</span>
@@ -234,9 +226,6 @@ export function LandingPlans({
           })}
         </div>
         <div className="sp-compare">
-          <a href="/plans.html">
-            مقایسهٔ کامل طرح‌ها <ArrowLeftIcon aria-hidden="true" />
-          </a>
           <a href="/student-panel.html">
             مشاهدهٔ نمونه پنل <ArrowLeftIcon aria-hidden="true" />
           </a>

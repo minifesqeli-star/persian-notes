@@ -15,6 +15,7 @@ import {
   type PublicPage,
 } from "./publicRoutes";
 import type { DetailsProps } from "./PublicDetails";
+import { StudyHero } from "./StudyHero";
 import { HomeOverview } from "./HomeOverview";
 import { LandingPlans } from "./LandingPlans";
 
@@ -84,6 +85,13 @@ export function Landing({
       window.removeEventListener("popstate", sync);
     };
   }, [home]);
+
+  useEffect(() => {
+    // Restore in-page destinations when React replaces the prerendered home.
+    if (home && !auth && ["#plans", "#week-heading"].includes(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [home, auth]);
 
   useEffect(() => {
     if (page === "student-panel") return;
@@ -229,6 +237,7 @@ export function Landing({
       <main id="content" tabIndex={-1}>
         {page === "home" ? (
           <>
+            <StudyHero />
             <LandingPlans
               purchaseFirst={purchaseFirst === true}
               showAuth={showAuth}
