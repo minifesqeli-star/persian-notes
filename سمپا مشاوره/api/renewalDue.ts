@@ -1,3 +1,4 @@
+import {latestBaseCycle} from "./upgradeCycle";
 
 import {db} from "./db";
 import {knownRenewalOffer,remainingDays,renewalWindow,type RenewalDue,type SubscriptionSummary} from "../subscriptionRenewal";
@@ -18,11 +19,9 @@ export async function renewalFor(student:string,active:number,eligible:boolean,p
   const t=levelTier[active];
   if(active&&!t)return empty;
   // Match the exact server entitlement tier. Linked-only access is not a paid expiry.
-  const order=await db("orders").findOne({
-    student,paid:true,until:active?{$gt:new Date(now)}:{$lte:new Date(now)},
-    ...(t?{tier:t}:{}),$or:[{startsAt:{$exists:false}},{startsAt:{$lte:new Date(now)}}],
-  },{sort:{until:-1,_id:-1}});
-  if(!order||!validTier(order.tier)||!(order.until instanceof Date)||!Number.isSafeInteger(+order.until))return empty;
+  const currentCycle=await latestBaseCycle(student,!!active,now);
+  const order=currentCycle?.base,effective=currentCycle?.tier;
+  if(!order||!effective||t&&effective!==t)return empty;
   const endsAt=+order.until,days=remainingDays(endsAt,now);
   if(days===null||active&&days===0)return empty;
   const mode=await runtime.state(student);
@@ -42,20 +41,20 @@ export async function renewalFor(student:string,active:number,eligible:boolean,p
   const account=await User.findOne({_id:student,blocked:{$ne:true},$or:[{role:"user"},{role:{$exists:false}}]}).select("_id").lean();
   if(!account)return noDue;
   if(isV2&&(!mode.newOrdersEnabled||!mode.buyerApproved||!await db("purchase_v2_orders").findOne({studentId:student,id:order.v2OrderId,"payment.state":"verified","activation.endsAt":endsAt},{projection:{_id:1}})))return noDue;
-  const offer=await db("offers").findOne({tier:order.tier,enabled:true});
-  if(!knownRenewalOffer(offer,order.tier,isV2))return noDue;
+  const offer=await db("offers").findOne({tier:effective,enabled:true});
+  if(!knownRenewalOffer(offer,effective,isV2))return noDue;
   const cycleId=String(order._id);
   const key={student,cycleId};
   if(active&&renewalWindow(endsAt,now)){
     // Concurrent first reads/sweeps share a unique compound key. Snapshot the initial
     // regular tariff, never use an introductory discount for the renewal notice.
-    await db("renewal_due").updateOne(key,{$setOnInsert:{...key,tier:order.tier,issuedAt:now,dueAt:endsAt,amountToman:offer!.amount,periodDays:offer!.days}},{upsert:true}).catch(async e=>{
+    await db("renewal_due").updateOne(key,{$setOnInsert:{...key,tier:effective,issuedAt:now,dueAt:endsAt,amountToman:offer!.amount,periodDays:offer!.days}},{upsert:true}).catch(async e=>{
       if((e as {code?:number}).code!==11000||!await db("renewal_due").findOne(key))throw e;
     });
   }
   if(active&&!renewalWindow(endsAt,now))return noDue;
   const due=await db("renewal_due").findOne(key);
-  if(!due||due.dueAt!==endsAt||due.tier!==order.tier||!Number.isSafeInteger(due.amountToman)||due.amountToman<=0||
+  if(!due||due.dueAt!==endsAt||!validTier(due.tier)||!Number.isSafeInteger(due.amountToman)||due.amountToman<=0||
     !Number.isSafeInteger(due.periodDays)||!Number.isSafeInteger(due.issuedAt))return noDue;
-  return {subscription,renewalDue:{cycleId,tier:order.tier,issuedAt:due.issuedAt,dueAt:endsAt,amountToman:due.amountToman,periodDays:due.periodDays,status:active?"upcoming":"available",priceChanged:offer!.amount!==due.amountToman||offer!.days!==due.periodDays}};
+  return {subscription,renewalDue:{cycleId,tier:effective,issuedAt:due.issuedAt,dueAt:endsAt,amountToman:due.tier===effective?due.amountToman:offer!.amount,periodDays:due.tier===effective?due.periodDays:offer!.days,status:active?"upcoming":"available",priceChanged:due.tier!==effective||offer!.amount!==due.amountToman||offer!.days!==due.periodDays}};
 }

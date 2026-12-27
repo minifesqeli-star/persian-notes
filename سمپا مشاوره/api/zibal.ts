@@ -89,6 +89,35 @@ export async function begin(number: string, amount: number) {
   }
 }
 
+
+// Same existing direct merchant and strict reconciliation contract, but no
+// ordinary subscription callback/period mutation. Only a confirmed matching
+// inquiry or verify can grant a supplemental upgrade.
+export async function verifyLegacyUpgrade(number:string,trackId:string,amount:number,call:(action:"inquiry"|"verify",payload:object)=>Promise<Reply>){
+  const track=positiveId.parse(trackId),payload={trackId:Number.isSafeInteger(+track)?+track:track};
+  const expected=rialsFor(amount);
+  const matches=(r:Reply)=>r.result===100&&r.orderId===number&&r.amount===expected&&(r.trackId==null||r.trackId===track);
+  let result=await call("inquiry",payload);
+  if(!matches(result))throw new ApiError(409,"تطابق سفارش ارتقا تأیید نشد.");
+  if(result.status===2){
+    result=await call("verify",payload);
+    if(result.result!==100)result=await call("inquiry",payload);
+  }
+  if(!matches(result))throw new ApiError(409,"تطابق سفارش ارتقا تأیید نشد.");
+  return result.status===1?"zibal_"+track:undefined;
+}
+export function legacyUpgradeProvider(){
+  if(process.env.NODE_ENV!=="production"||!direct()||isTestMerchant())return;
+  return {
+    async request(number:string,amount:number){
+      const result=await post("request",{amount:rialsFor(amount),orderId:number,callbackUrl:"https://sampastudy.ir/api/payments/zibal-v2",description:"ارتقای طرح سمپا مشاوره"});
+      if(!result.trackId)throw new ApiError(502,"شناسهٔ درگاه صادر نشد.");
+      return {trackId:result.trackId,url:paymentLink(result.trackId)};
+    },
+    verify:(number:string,trackId:string,amount:number)=>verifyLegacyUpgrade(number,trackId,amount,post),
+  };
+}
+
 export const release = {
   $set: { paymentState: "failed" },
   $unset: {
@@ -106,6 +135,7 @@ export async function clearUnsent(student: string) {
   await db("orders").updateOne(
     {
       checkoutStudent: student,
+      kind: {$ne:"upgrade"},
       paid: false,
       trackId: { $exists: false },
       zibalTrackId: { $exists: false },

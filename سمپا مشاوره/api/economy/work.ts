@@ -291,6 +291,7 @@ export async function sync(t: Tx, p: Row) {
     const order = await db("orders").findOne(
       {
         student: a.student,
+        kind:{$ne:"upgrade"},
         paid: true,
         amount: { $gt: 0 },
         ref: { $exists: true },

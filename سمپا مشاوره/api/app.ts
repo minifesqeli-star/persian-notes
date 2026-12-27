@@ -1,3 +1,5 @@
+import {upgradeCallback} from "./planUpgrade";
+import {effectiveCycleTier} from "./upgradeCycle";
 import { firstMonthPrice } from "./launchPricing";
 import {createPurchaseV2PublicDocuments} from "./purchaseV2PublicDocuments";
 import {initPurchaseFirstIndexes,productionPurchaseFirst,purchaseFirstFor,createPurchaseFirstRouter,createPurchaseFirstAdminRouter,purchaseFirstCallback,purchaseProfileError} from "./purchaseFirst";
@@ -136,7 +138,11 @@ app.get(
   }),
 );
 app.get("/api/purchase-v2/public",handle(async(req,res)=>{res.json({available:!!await purchaseFirstFor(req).released()});}));
-app.get("/api/payments/zibal-v2",purchaseFirstCallback);
+app.get("/api/payments/zibal-v2",handle(async(req,res)=>{
+  try{if(await upgradeCallback(req.query.trackId,purchaseFirstFor(req)))return res.redirect("/?purchase-v2=return#/panel");}
+  catch{return res.redirect("/?purchase-v2=review#/panel");}
+  return purchaseFirstCallback(req,res);
+}));
 app.post("/api/payments/callback", callback);
 // Dispatch historical legacy-format callbacks by the stored provider contract,
 // never by a browser's claimed payment state. Ambiguous IDs require review.
@@ -199,17 +205,17 @@ app.get(
       const now = new Date();
       const [orders, linked, accounts] = await Promise.all([
         db("orders").find({ student: { $in: students }, paid: true, until: { $gt: now } },
-          { projection: { _id: 0, student: 1, tier: 1 } }).toArray(),
+          { projection: { student:1,tier:1,kind:1,upgradeState:1,upgradeCycleId:1,upgradeFrom:1,paid:1,paymentState:1,coach:1,until:1,at:1,ref:1,amount:1 } }).toArray(),
         enabled() ? db("links").find({ uid: { $in: students }, until: { $gt: now } },
           { projection: { _id: 0, uid: 1 } }).toArray() : Promise.resolve([]),
         User.find({ _id: { $in: students } }).select("_id blocked").lean(),
       ]);
       const byAccount = new Map(accounts.map((account) => [String(account._id), account]));
       const tiersByStudent = new Map<string, unknown[]>();
-      for (const order of orders) {
+      for (const order of orders.filter(o=>o.kind!=="upgrade")) {
         const student = String(order.student);
         if (!tiersByStudent.has(student)) tiersByStudent.set(student, []);
-        tiersByStudent.get(student)!.push(order.tier);
+        tiersByStudent.get(student)!.push(effectiveCycleTier(order,orders)||order.tier);
       }
       const linkedStudents = new Set(linked.map((row) => String(row.uid)));
       return cases.map((record) => {

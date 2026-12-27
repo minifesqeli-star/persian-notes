@@ -1,3 +1,5 @@
+import {upgradeIndexes,upgradeFor,quoteUpgrade,startUpgrade,checkUpgrade,upgradeQuoteInput,upgradeStartInput,upgradeCheckInput} from "./planUpgrade";
+import {effectiveCycleTier} from "./upgradeCycle";
 import {planChangeFor,planChangeIndexes,planChangeInput,savePlanChange} from "./planChange";
 import { firstMonthPrice } from "./launchPricing";
 import { purchaseFirstFor, type PurchaseFirstRuntime } from "./purchaseFirst";
@@ -33,6 +35,7 @@ export const billing = Router(),
 export async function financeIndexes() {
   await renewalIndexes();
   await planChangeIndexes();
+  await upgradeIndexes();
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
@@ -69,16 +72,17 @@ export async function level(student: string, now=Date.now()) {
   const live = await db("orders")
     .find({ student, paid: true, until: { $gt: new Date(now) } })
     .toArray();
-  return live.some((d) => d.tier === "all")
+  const paidTiers=live.filter(o=>o.kind!=="upgrade").map(o=>effectiveCycleTier(o,live));
+  return paidTiers.includes("all")
     ? 3
-    : live.some((d) => d.tier === "smart") ||
+    : paidTiers.includes("smart") ||
         (enabled() &&
           (await db("links").findOne({
             uid: student,
             until: { $gt: new Date(now) },
           })))
       ? 2
-      : live.length
+      : paidTiers.length
         ? 1
         : 0;
 }
@@ -148,7 +152,7 @@ export async function collectRenewalDues(runtime:PurchaseFirstRuntime, now=Date.
     for await(const row of students){
       const student=String(row._id);
       try{
-        const [active,eligibility,pending]=await Promise.all([level(student,now),readiness(student),db("orders").findOne({checkoutStudent:student,paid:false})]);
+        const [active,eligibility,pending]=await Promise.all([level(student,now),readiness(student),db("orders").findOne({checkoutStudent:student})]);
         await renewalFor(student,active,eligibility==="ready",!!pending,runtime,now);
       }catch{console.warn("Renewal notice temporarily unavailable");}
     }
@@ -224,6 +228,7 @@ billing.get(
             requested: 1,
             settled: 1,
             receipt: 1,
+            kind:1,upgradeState:1,
           },
         },
       )
@@ -279,6 +284,9 @@ billing.get(
                 v2OrderId:1,
                 purchaseVersion:1,
                 startsAt:1,
+                kind:1,
+                upgradeState:1,
+                upgradeCycleId:1,
               },
             },
           )
@@ -291,13 +299,15 @@ billing.get(
         ),
         readiness(uid),
         level(uid),
-        db("orders").findOne({ checkoutStudent: uid, paid: false }),
+        db("orders").findOne({ checkoutStudent: uid }),
       ]);
     // A notice failure must not make an otherwise valid billing page unavailable.
     const cycle=await renewalFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>undefined);
     const planChange=req.user?.role==="user"?await planChangeFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>null):null;
+    const upgrade=req.user?.role==="user"?await upgradeFor(uid,purchaseFirstFor(req)).catch(()=>null):null;
     res.json({
       ...(cycle||{}),
+      upgrade,
       planChange,
       offers: offers.map((o) => ({
         ...o,
@@ -307,7 +317,7 @@ billing.get(
       })),
       orders,
       eligibility,
-      pending: pending && {
+      pending: pending && pending.kind!=="upgrade" ? {
         id: pending._id,
         tier: pending.tier,
         amount: pending.amount,
@@ -322,17 +332,24 @@ billing.get(
           pending.terms?.version === "2026-12-21-v2" &&
           (await db("cases").findOne({ student: uid, coach: pending.coach }))
         ),
-      },
+      } : null,
       on: gateway() || direct(),
       provider: direct() ? "zibal" : gateway() ? "signed" : null,
       level: active,
     });
   }),
 );
+const studentUpgrade=(run:(req:Req)=>Promise<unknown>)=>handle(async(req:Req,res)=>{
+  if(req.user!.role!=="user")throw new ApiError(403,"این گزینه برای حساب دانش‌آموز است.");
+  res.json(await run(req));
+});
+billing.post("/upgrade/quote",studentUpgrade(req=>quoteUpgrade(req.user!.id,upgradeQuoteInput.parse(req.body),purchaseFirstFor(req))));
+billing.post("/upgrade/start",studentUpgrade(req=>startUpgrade(req.user!.id,upgradeStartInput.parse(req.body),purchaseFirstFor(req))));
+billing.post("/upgrade/check",studentUpgrade(req=>checkUpgrade(req.user!.id,upgradeCheckInput.parse(req.body).id,purchaseFirstFor(req))));
 billing.post("/plan-change",handle(async(req:Req,res)=>{
   if(req.user!.role!=="user")throw new ApiError(403,"این گزینه برای حساب دانش‌آموز است.");
   const student=req.user!.id,input=planChangeInput.parse(req.body);
-  const [active,eligibility,pending]=await Promise.all([level(student),readiness(student),db("orders").findOne({checkoutStudent:student,paid:false})]);
+  const [active,eligibility,pending]=await Promise.all([level(student),readiness(student),db("orders").findOne({checkoutStudent:student})]);
   res.json({planChange:await savePlanChange(student,input,active,eligibility==="ready",!!pending,purchaseFirstFor(req))});
 }));
 billing.post(
@@ -341,6 +358,7 @@ billing.post(
     const pending = await db("orders").findOne({
       _id: oid(req.body.id),
       student: req.user!.id,
+      kind:{$ne:"upgrade"},
     });
     if (!pending) throw new ApiError(404, "سفارش پیدا نشد.");
     if (pending.paid) return res.json({ status: "verified" });
@@ -376,6 +394,7 @@ billing.post(
     const order = await db("orders").findOne({
       _id: oid(req.body.id),
       checkoutStudent: student,
+      kind:{$ne:"upgrade"},
       paid: false,
     });
     const url = order && checkoutFor(order);
@@ -444,6 +463,7 @@ async function priceOffer(body: any, student: string) {
 billing.post(
   "/quote",
   handle(async (req: Req, res) => {
+    if(await db("orders").findOne({student:req.user!.id,kind:"upgrade",checkoutStudent:req.user!.id}))throw new ApiError(409,"ابتدا وضعیت سفارش ارتقا را بررسی کن.");
     if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
     const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
@@ -463,6 +483,7 @@ billing.post(
   "/order",
   handle(async (req: Req, res) => {
     requireFullPayment(req.body?.installments);
+    if(await db("orders").findOne({student:req.user!.id,kind:"upgrade",checkoutStudent:req.user!.id}))throw new ApiError(409,"ابتدا وضعیت سفارش ارتقا را بررسی کن.");
     if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
     if (!gateway() && !direct()) throw new ApiError(503, "درگاه فعال نیست.");
     if (

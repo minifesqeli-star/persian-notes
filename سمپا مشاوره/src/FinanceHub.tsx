@@ -169,7 +169,7 @@ function exportOrders(
       o.number,
       student(o.student),
       coach(o.coach),
-      tiers[o.tier],
+      (o.kind==="upgrade"?"ارتقا به ":"")+tiers[o.tier],
       o.amount,
       o.paid ? o.payout : 0,
       settlementState(o),
@@ -314,7 +314,7 @@ export function FinanceHub({
         <span className="finWho">
           <b>{student(o.student)}</b>
           <small>
-            {date(o.at)} · {tiers[o.tier]}
+            {date(o.at)} · {o.kind==="upgrade"?"ارتقا به ":""}{tiers[o.tier]}
           </small>
         </span>
         {admin && <span className="finCoach">{counselor(o.coach)}</span>}

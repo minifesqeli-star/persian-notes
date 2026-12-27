@@ -43,8 +43,8 @@ export function Invoice({ order: o }: { order: Order }) {
       rect(200, 340, "white");
       const rows = [
         ["شناسهٔ رسید", o._id],
-        ["طرح", tiers[o.tier]],
-        ["وضعیت", o.amount ? "پرداخت‌شده" : "هدیهٔ مجموعه"],
+        ["طرح", (o.kind==="upgrade"?"ارتقا به ":"")+tiers[o.tier]],
+        ["وضعیت", o.upgradeState==="review"?"پرداخت در انتظار بررسی":o.amount ? "پرداخت‌شده" : "هدیهٔ مجموعه"],
         ["اعتبار تا", o.until ? date(o.until) : "—"],
         ["کد تخفیف", o.coupon || "—"],
         ...paymentReferences(o),
