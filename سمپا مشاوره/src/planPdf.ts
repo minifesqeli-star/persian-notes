@@ -1,7 +1,6 @@
-import { PDFDocument, PageSizes } from "pdf-lib";
-import qr from "qrcode-generator";
+import { PageSizes } from "pdf-lib";
 import { Plan, tasksFor, when, times } from "../plan";
-const fa = (s: string) => s.replace(/\d/g, (c) => "۰۱۲۳۴۵۶۷۸۹"[+c]);
+import { pdfSurface, faPdf as fa } from "./pdfCanvas";
 export function printDays(p: Plan) {
   const list = tasksFor(p);
   return Array.from({ length: p.weeksCount * 7 }, (_, d) => {
@@ -42,255 +41,130 @@ export function printDays(p: Plan) {
     };
   });
 }
-export async function planPdf(
-  p: Plan,
-  onProgress: (i: number) => void,
-  mode = -1,
-) {
-  onProgress(1);
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(p.meta.title + " | سمپا مشاوره");
-  const days = printDays(p),
-    mono = mode === 2,
-    portrait = mode === 0 || mode === 1 || p.weeksCount === 1,
-    cols = p.weeksCount === 2 && !portrait ? 2 : 1;
-  const width = portrait ? 1684 : 2380,
-    height = portrait ? 2380 : 1684;
-  const canvas = document.createElement("canvas");
-  canvas.width = width * 1.5;
-  canvas.height = height * 1.5;
-  const g = canvas.getContext("2d", { alpha: false })!;
-  g.scale(1.5, 1.5);
-  g.textAlign = "right";
-  g.textBaseline = "middle";
-  g.direction = "rtl";
-  const mascot = new Image();
-  mascot.src = "/mentor.webp";
-  await Promise.all([
-    document.fonts.load("700 24px Vazir"),
-    document.fonts.load("400 24px Vazir"),
-    mascot.decode().catch(() => null),
-  ]);
-  const ink = mono ? "#111" : "#32203f",
-    purple = mono ? "#222" : "#77329e",
-    pale = mono ? "#f5f5f5" : "#f5effa",
-    white = "#fff";
-  function box(x: number, y: number, w: number, h: number, bg: string, r = 0) {
-    g.fillStyle = bg;
-    g.beginPath();
-    g.roundRect(x, y, w, h, r);
-    g.fill();
+
+// Print data stays independent of browser, viewport, or theme. Never infer
+// a missing test count from a range; show the original range in the task.
+export function documentDays(p:Plan){
+  const tasks=tasksFor(p);
+  return Array.from({length:p.weeksCount*7},(_,offset)=>{
+    const day=when(p.startDate,offset),schedule=times(p,offset);
+    const assigned=tasks.filter(t=>t.day===offset);
+    const entries=assigned.map(t=>{
+      if(t.part<0)return {key:t.key,kind:"goal",title:"هدف روزانه",meta:"",detail:[t.topic],check:true};
+      const activity=p.categories.find(c=>c.id===t.categoryId)?.label;
+      return {key:t.key,kind:t.categoryId==="rest"?"rest":"study",
+        title:[t.subject,activity].filter(Boolean).join("  ·  ")||"فعالیت مطالعاتی",
+        meta:fa("پارت "+(t.part+1)+"  ·  "+(schedule[t.part]?.range||"زمان تعیین نشده")+"  ·  "+t.duration+" دقیقه"),
+        detail:[t.topic,[t.grade,t.chapter].filter(Boolean).join(" · "),t.source&&"منبع: "+t.source,t.pages&&"صفحه: "+t.pages,
+          t.testsRange&&"بازهٔ تست: "+t.testsRange,t.testCount&&"تعداد تست: "+t.testCount,t.priority&&"اولویت: "+t.priority,
+          t.difficulty&&"سطح: "+t.difficulty,t.instruction&&"راهنما: "+t.instruction,t.exercise&&"تمرین: "+t.exercise].filter((s):s is string=>!!s),check:true};
+    });
+    p.busy.forEach((b,i)=>{if(b.day===offset)entries.push({key:"busy-"+i,kind:"busy",title:b.kind||"کلاس",meta:fa(b.start+" – "+b.end),detail:[],check:false});});
+    const study=assigned.filter(t=>t.part>=0&&t.categoryId!=="rest");
+    const recorded=study.map(t=>t.testCount.replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))).filter(c=>/^\d+$/.test(c));
+    return {offset,day,entries,blocked:p.blocked.includes(offset),minutes:study.reduce((s,t)=>s+t.duration,0),parts:study.length,
+      tests:recorded.reduce((s,t)=>s+Number(t),0),hasCounts:recorded.length>0};
+  });
+}
+type Surface=Awaited<ReturnType<typeof pdfSurface>>;
+type Row=ReturnType<typeof documentDays>[number]["entries"][number];
+type Line={text:string,size:number,bold:boolean,color:string};
+const qrRows=[
+"11111110001000111000101111111","10000010101011100100101000001","10111010101001001001101011101","10111010110010011101101011101","10111010001010001001001011101","10000010011100001010001000001","11111110101010101010101111111","00000000101000100011000000000","10000010111110000100111001110","01101100011111010111000110110","10100011000101111000110010000","01100101101101011010010011000","00011011110001011000101000001","10001101010110011011111110011","10000110111110011010010111100","11100101101010010001010100101","11001011100110000101000001100","11000000101111111111011110111","11101010100110011001001011001","10011000110011001010000010000","10111010011110100111111110111","00000000110100110101100011000","11111110000110011001101011100","10000010011000111001100010000","10111010001111101011111111001","10111010001000110000010001101","10111010000000011011001111110","10000010010001111000011101101","11111110110111110111000011100"];
+// Fixed public login URL (same as Exports.programLink), never a student or token.
+function qrCode(s:Surface,x:number,y:number){const step=1.2;s.box(x,y,37*step,37*step,"#fff");qrRows.forEach((r,i)=>Array.from(r).forEach((v,j)=>{if(v==="1")s.box(x+(j+4)*step,y+(i+4)*step,step,step,"#111");}));}
+export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
+  const [a4w,a4h]=PageSizes.A4;
+  const mobile=mode===1,landscape=mode===-1;
+  const w=mobile?360:landscape?a4h:a4w,h=mobile?700:landscape?a4w:a4h;
+  const s=await pdfSurface(w,h,mode===2);
+  s.pdf.setTitle((p.meta.title||"برنامهٔ مطالعاتی")+" | سمپا مشاوره");
+  const m=mobile?16:26,gap=12,cols=landscape?2:1,cw=(w-2*m-(cols-1)*gap)/cols,
+    limit=h-64,dayH=42,bodySize=mobile?12:11,leading=mobile?17:15;
+  let page=0,col=0,y=0,top=0,week=0,open=false;
+  const days=documentDays(p);
+  function multiline(text:string,right:number,start:number,width:number,size:number,color=s.ink,bold=false,step=size*1.45){
+    for(const l of s.wrap(text,width,size,bold)){s.text(l,right,start,size,color,bold);start+=step;}return start;
   }
-  function font(size: number, bold = false) {
-    g.font = (bold ? "700 " : "400 ") + size + "px Vazir,sans-serif";
-  }
-  function text(
-    s: string,
-    x: number,
-    y: number,
-    size: number,
-    color = ink,
-    bold = false,
-    max = width - 96,
-  ) {
-    font(size, bold);
-    g.fillStyle = color;
-    g.fillText(fa(s), x, y, max);
-  }
-  const colW = (width - 96 - (cols - 1) * 32) / cols,
-    dates = cols === 2 ? 156 : 195,
-    available = colW - dates - 54;
-  function wrap(s: string, w: number, size: number) {
-    font(size);
-    const lines: string[] = [];
-    for (const paragraph of fa(s).split("\n")) {
-      let row = "";
-      for (const word of paragraph.split(/\s+/)) {
-        if (row && g.measureText(row + " " + word).width > w) {
-          lines.push(row);
-          row = "";
-        }
-        if (g.measureText(word).width > w) {
-          for (const ch of word) {
-            if (g.measureText(row + ch).width > w) {
-              lines.push(row);
-              row = "";
-            }
-            row += ch;
-          }
-        } else row += (row ? " " : "") + word;
+  function header(first:boolean){
+    s.start();page++;onProgress(page);open=true;col=0;
+    s.brand(m,m,0.31);
+    s.text("برنامه‌ریزی اختصاصی",w-m,m,11,s.accent,true);
+    const range=days.slice(week*7,week*7+7),start=range[0]?.day,end=range.at(-1)?.day;
+    const heading=week===p.weeksCount?"یادداشت مشاور":"هفتهٔ "+fa(week+1);
+    let at=m+39;
+    at=multiline(first?(p.meta.title||"برنامهٔ مطالعاتی"):"برنامهٔ مطالعاتی · ادامه",w-m,at,w-2*m,mobile?17:19,s.ink,true)+3;
+    const detail=[heading,start&&end?start.caption+" تا "+end.caption+" "+fa(end.year):""].filter(Boolean).join("  |  ");
+    at=multiline(detail,w-m,at,w-2*m,10,s.accent,true)+4;
+    if(first){
+      const identity=[p.meta.student&&"دانش‌آموز: "+p.meta.student,p.meta.grade&&"پایه: "+p.meta.grade,p.meta.counselor&&"مشاور: "+p.meta.counselor].filter(Boolean).join("  ·  ");
+      if(identity)at=multiline(identity,w-m,at,w-2*m,10,s.muted)+4;
+      if(range.length){
+        const mins=range.reduce((a,d)=>a+d.minutes,0),parts=range.reduce((a,d)=>a+d.parts,0),tests=range.reduce((a,d)=>a+d.tests,0);
+        const metrics=[fa(mins)+" دقیقه مطالعه",fa(parts)+" پارت مطالعه",range.some(d=>d.hasCounts)?fa(tests)+" تست ثبت‌شده":"تعداد تست ثبت نشده"];
+        const mw=(w-2*m-12)/3;
+        metrics.forEach((v,i)=>{const x=w-m-(i+1)*mw-i*6;s.box(x,at,mw,31,s.pale,6);s.wrap(v,mw-10,9,true).forEach((l,j)=>s.text(l,x+mw-5,at+5+j*11,9,s.accent,true));});at+=39;
       }
-      if (row) lines.push(row);
     }
+    top=y=at+6;
+  }
+  function footer(){s.box(m,h-56,w-2*m,.8,s.line);qrCode(s,m,h-51);s.text("ورود به برنامه",m+51,h-43,9,s.accent,true,"left");s.text("sampastudy.ir",m+51,h-28,8,s.muted,false,"left","ltr");s.text("صفحه "+fa(page),w-m,h-36,10,s.muted); }
+  async function close(){if(open){footer();await s.finish();open=false;}}
+  async function advance(){if(col+1<cols){col++;y=top;}else{await close();header(false);}}
+  const x=()=>w-m-(col+1)*cw-col*gap;
+  function dayHeader(d:typeof days[number],continued:boolean){
+    const l=x();s.box(l,y,cw,dayH-5,s.mono?s.pale:s.ink,7);
+    const fg=s.mono?s.ink:"#fff";
+    s.text(d.day.caption+(continued?" · ادامه":""),l+cw-10,y+5,13,fg,true);
+    const stats=d.blocked?"تعطیل / بدون مطالعه":fa(d.minutes)+" دقیقه  ·  "+fa(d.parts)+" پارت"+(d.hasCounts?"  ·  "+fa(d.tests)+" تست":"");
+    s.text(stats,l+cw-10,y+22,9,s.mono?s.muted:s.green);
+    y+=dayH;
+  }
+  function rowLines(r:Row):Line[]{
+    const lines:Line[]=[];
+    const add=(v:string,size:number,bold:boolean,color:string)=>{for(const t of s.wrap(fa(v),cw-40,size,bold))lines.push({text:t,size,bold,color});};
+    add(r.title,bodySize,true,s.ink);if(r.meta)add(r.meta,9,true,s.accent);
+    for(const v of r.detail)add(v,bodySize,false,s.muted);
     return lines;
   }
-  function layout(size: number) {
-    const line = Math.ceil(size * (size < 20 ? 1.32 : 1.5));
-    const notes = wrap(p.meta.notes, width - 130, size);
-    const space = height - 324 - (notes.length ? notes.length * line + 42 : 0);
-    const columns = Array.from({ length: cols }, (_, i) =>
-      days
-        .slice((i * days.length) / cols, ((i + 1) * days.length) / cols)
-        .map((d) => {
-          const choices = [1, 2, 3, 4]
-            .filter(
-              (n) =>
-                n === 1 ||
-                (n <= d.entries.length && available / n >= size * 12),
-            )
-            .map((n) => {
-              const w = (available - (n - 1) * 18) / n;
-              const blocks = d.entries.map((e) => wrap(e, w, size));
-              const chunks = Array.from({ length: n }, () => [] as string[]);
-              let col = 0,
-                remaining = blocks.reduce((a, b) => a + b.length, 0);
-              for (const block of blocks) {
-                if (
-                  col < n - 1 &&
-                  chunks[col].length &&
-                  chunks[col].length + block.length >
-                    Math.ceil(remaining / (n - col))
-                ) {
-                  remaining -= chunks[col].length;
-                  col++;
-                }
-                chunks[col].push(...block);
-              }
-              return {
-                chunks,
-                w,
-                rows: Math.max(...chunks.map((c) => c.length)),
-              };
-            });
-          const { chunks, w, rows } = choices.sort(
-            (a, b) => a.rows - b.rows,
-          )[0];
-          return {
-            ...d,
-            chunks,
-            w,
-            rows,
-            h: Math.max(
-              cols === 1 && p.weeksCount === 2 ? 95 : 125,
-              rows * line + 18,
-            ),
-          };
-        }),
-    );
-    const heights = columns.map((col) => col.reduce((a, r) => a + r.h, 0));
-    return {
-      size,
-      columns,
-      line,
-      space,
-      notes,
-      heights,
-      ok: heights.every((h) => h <= space),
-    };
+  function drawRow(lines:Line[],r:Row,first:boolean){
+    const l=x(),height=lines.length*leading+12;
+    s.box(l,y,cw,height-4,r.kind==="busy"||r.kind==="rest"?s.pale:"#fff",6,s.line);
+    s.box(l+cw-4,y+2,2,height-8,r.kind==="study"?s.accent:s.line,1);
+    if(first&&r.check)s.box(l+cw-19,y+8,10,10,"#fff",2,s.muted);
+    lines.forEach((v,i)=>s.text(v.text,l+cw-28,y+5+i*leading,v.size,v.color,v.bold));
+    y+=height;
   }
-  let sheet = layout(mode === 1 ? 38 : cols === 2 ? 27 : 33);
-  while (!sheet.ok && sheet.size > 15) sheet = layout(sheet.size - 1);
-  if (!sheet.ok)
-    throw Error(
-      "متن برای یک برگ A3 بیش از حد طولانی است. توضیحات را کوتاه کن یا هر هفته را جداگانه بگیر.",
-    );
-  const { columns, line, space, notes, heights, size } = sheet;
-  box(0, 0, width, height, white);
-  box(48, 38, width - 96, 164, mono ? pale : ink, 26);
-  const fg = mono ? ink : white;
-  text(p.meta.title, width - 86, 91, 43, fg, true, width - 645);
-  text(
-    [
-      p.meta.student,
-      p.meta.grade,
-      p.meta.counselor && "مشاور " + p.meta.counselor,
-    ]
-      .filter(Boolean)
-      .join("   ·   "),
-    width - 86,
-    151,
-    27,
-    fg,
-    false,
-    width - 645,
-  );
-  if (!mono && mascot.naturalWidth) g.drawImage(mascot, 68, 46, 148, 148);
-  text("سمپا مشاوره", 480, 96, 39, mono ? ink : "#dcfa69", true);
-  text(
-    days[0].day.caption + " تا " + days.at(-1)!.day.caption,
-    480,
-    151,
-    23,
-    fg,
-  );
-  columns.forEach((col, i) => {
-    const x = width - 48 - (i + 1) * colW - i * 32;
-    let y = 226;
-    const pad = (space - heights[i]) / col.length;
-    col.forEach((r, j) => {
-      const h = r.h + pad;
-      box(x, y, colW, h - 6, j % 2 ? white : mono ? "#fafafa" : "#fbf8fd", 15);
-      box(x + colW - dates, y, dates, h - 6, pale, 14);
-      const mid = y + (h - 6) / 2,
-        right = x + colW - 20;
-      text(
-        r.day.caption.split(" ")[0],
-        right,
-        mid - (r.minutes ? 30 : 17),
-        26,
-        purple,
-        true,
-        dates - 32,
-      );
-      text(
-        "⁦" + r.day.month + "/" + r.day.day + "⁩",
-        right,
-        mid + (r.minutes ? 3 : 18),
-        23,
-      );
-      if (r.minutes) text(r.minutes + " دقیقه", right, mid + 34, 19, purple);
-      r.chunks.forEach((lines, column) => {
-        const rightEdge = right - dates - column * (r.w + 18);
-        if (column) box(rightEdge + 9, y + 8, 1, h - 22, "#ded5e4");
-        lines.forEach((s, n) =>
-          text(
-            s,
-            rightEdge,
-            mid + (n - (r.rows - 1) / 2) * line,
-            size,
-            ink,
-            false,
-            r.w,
-          ),
-        );
-      });
-      if (!r.rows) box(x + 30, mid + 10, available, 1, "#e3dfe6");
-      y += h;
-    });
-  });
-  if (notes.length) {
-    box(48, 226 + space, width - 96, notes.length * line + 24, pale, 14);
-    notes.forEach((s, i) =>
-      text(s, width - 68, 238 + space + line * (i + 0.5), size),
-    );
+  for(week=0;week<p.weeksCount;week++){
+    await close();header(true);
+    for(const d of days.slice(week*7,week*7+7)){
+      const rows=d.entries.length?d.entries:[{key:"empty",kind:"empty",title:d.blocked?"روز تعطیل":"فعالیتی ثبت نشده",meta:"",detail:[],check:false}];
+      const initialHeight=rowLines(rows[0]).length*leading+12;
+      if(y+dayH+Math.min(initialHeight,Math.max(leading+12,limit-top-dayH))>limit)await advance();
+      dayHeader(d,false);
+      for(const r of rows){
+        let lines=rowLines(r),first=true;
+        while(lines.length){
+          let fit=Math.floor((limit-y-12)/leading);
+          // Keep the entire row together whenever it fits in a fresh column.
+          if(fit<1||(first&&lines.length>fit&&lines.length*leading+12+dayH<=limit-top)){
+            await advance();dayHeader(d,true);fit=Math.floor((limit-y-12)/leading);
+          }
+          if(fit<1)throw Error("فضای نمایش PDF کافی نیست.");
+          drawRow(lines.slice(0,fit),r,first);lines=lines.slice(fit);first=false;
+          if(lines.length){await advance();dayHeader(d,true);}
+        }
+      }
+      y+=7;
+    }
   }
-  const code = qr(0, "M");
-  code.addData("https://sampastudy.ir/?plan=1#/login");
-  code.make();
-  const n = code.getModuleCount();
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < n; j++)
-      if (code.isDark(i, j)) box(55 + 2 * j, height - 83 + 2 * i, 2, 2, "#111");
-  text("برنامهٔ آنلاین  ·  sampastudy.ir", 495, height - 50, 22, purple, true);
-  text("یادداشت", width - 58, height - 50, 22, purple, true);
-  box(535, height - 39, width - 730, 2, "#ded5e4");
-  const large = size < 23 || p.weeksCount === 2;
-  const [w, h] = large ? PageSizes.A3 : PageSizes.A4;
-  const page = pdf.addPage(portrait ? [w, h] : [h, w]);
-  const img = await pdf.embedPng(canvas.toDataURL());
-  page.drawImage(img, { ...page.getSize(), x: 0, y: 0 });
-  canvas.width = 0;
-  return new Blob([new Uint8Array(await pdf.save())], {
-    type: "application/pdf",
-  });
+  await close();
+  if(p.meta.notes.trim()){
+    header(true);
+    const r:Row={key:"notes",kind:"notes",title:"یادداشت مشاور",meta:"",detail:[p.meta.notes],check:false};
+    let lines=rowLines(r);
+    while(lines.length){let fit=Math.floor((limit-y-12)/leading);if(fit<1){await advance();continue;}drawRow(lines.slice(0,fit),r,false);lines=lines.slice(fit);if(lines.length)await advance();}
+    await close();
+  }
+  return s.blob();
 }

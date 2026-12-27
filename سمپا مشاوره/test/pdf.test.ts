@@ -23,3 +23,29 @@ test("single-sheet model includes goals and 196 distinct tasks in day order with
   assert.equal(days.flatMap((d) => d.entries).length, 198);
   assert.equal(new Set(days.flatMap((d) => d.entries)).size, 198);
 });
+
+import {documentDays} from "../src/planPdf";
+import {receiptDetails} from "../src/receiptPdf";
+import type {Order} from "../src/adminData";
+test("document rows preserve distinct parts, goals, busy periods, all task details and exact counts",()=>{
+  const p=newWeek("نمونه","دوازدهم","مشاور");
+  p.parts=[{id:"one",duration:90},{id:"two",duration:15}];
+  p.cells["0_0"]=cell.parse({subject:"زیست",topic:"موضوع",source:"کتاب",grade:"دوازدهم",chapter:"فصل",pages:"۱۰–۲۰",testsRange:"۱–۳۰",testCount:"۳۰",priority:"زیاد",difficulty:"متوسط",instruction:"دستور",exercise:"تمرین"});
+  p.cells["0_1"]=cell.parse({categoryId:"rest",topic:"استراحت"});
+  setGoals(p,0,"هدف");
+  p.busy=[{day:0,start:"12:00",end:"13:00",kind:"مدرسه"},{day:1,start:"10:00",end:"11:00",kind:"کلاس"}];p.blocked=[1];
+  const d=documentDays(p);
+  assert.equal(d.length,7);assert.equal(d[0].entries.length,4);assert.equal(d[0].minutes,90);assert.equal(d[0].parts,1);assert.equal(d[0].tests,30);
+  const study=d[0].entries.find(e=>e.kind==="study")!;
+  for(const field of ["موضوع","دوازدهم","فصل","کتاب","۱۰–۲۰","۱–۳۰","۳۰","زیاد","متوسط","دستور","تمرین"]) assert.ok(study.detail.join(" ").includes(field));
+  assert.equal(d[1].blocked,true); assert.equal(d[1].entries[0].kind,"busy");assert.equal(d[1].minutes,0);
+  assert.equal(d[2].entries.length,0);
+});
+test("PDF receipt does not mark unconfirmed or upgrade-review payment as paid",()=>{
+ const base:Order={_id:"abc123",student:"s",coach:"c",number:"1",tier:"base",amount:1790000,payout:0,at:"2026-12-27T00:00:00Z",paid:false,ref:"zibal_123",bankRef:"456"};
+ assert.equal(receiptDetails(base).paid,false);
+ assert.equal(receiptDetails(base).rows.some(([k])=>k.includes("بانک")),false);
+ assert.equal(receiptDetails({...base,paid:true,upgradeState:"review"}).status,"پرداخت در انتظار بررسی");
+ assert.equal(receiptDetails({...base,paid:true}).status,"پرداخت‌شده");
+ assert.equal(receiptDetails({...base,paid:true,amount:0}).status,"هدیهٔ مجموعه");
+});

@@ -1,6 +1,6 @@
 import "./plannerEvidenceInteriors.css";
 import { useState } from "react";
-import { Plan, scheduleError } from "../plan";
+import { Plan, scheduleError, dayString } from "../plan";
 import { calendar } from "../calendar";
 import { inform } from "./Prompt";
 export const programLink = "https://sampastudy.ir/?plan=1#/login";
@@ -68,7 +68,7 @@ export function Exports({
               set(true);
               try {
                 const { dailyPdf } = await import("./dailyPdf");
-                download(await dailyPdf(p, i), "sampa-" + i + ".pdf");
+                download(await dailyPdf(p, i), ("سمپا-" + (p.meta.student || "برنامه") + "-" + dayString(p.startDate) + "-" + t + ".pdf").replace(/[/\\:*?"<>|]/g, "-"));
               } catch (e) {
                 inform(e instanceof Error ? e.message : "ساخت فایل ممکن نشد");
               } finally {
@@ -76,7 +76,7 @@ export function Exports({
               }
             }}
           >
-            <span className={"ptei-format ptei-paper ptei-paper-"+i} aria-hidden="true"><i/><i/><i/></span><span><b>PDF {t}</b><small>{["مناسب مشاهده و چاپ","مناسب نمایش در گوشی","طرح کم‌مصرف چاپ"][i]}</small></span>
+            <span className={"ptei-format ptei-paper ptei-paper-"+i} aria-hidden="true"><i/><i/><i/></span><span><b>PDF {t}</b><small>{["A4 خوانا · صفحه‌بندی خودکار","صفحه باریک و متن درشت","سیاه‌وسفید · A4 چاپ"][i]}</small></span>
           </button>
         ))}
       </div>
