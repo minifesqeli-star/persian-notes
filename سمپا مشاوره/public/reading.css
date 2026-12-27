@@ -1,12 +1,12 @@
 body.reading {
-  width: min(94%, 900px);
   margin: auto;
   color: var(--ink);
   background: var(--bg);
   line-height: 2.1;
 }
-.reading header,
-.reading footer {
+.reading header {
+  width: min(94%, 900px);
+  margin-inline: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,7 +16,7 @@ body.reading {
   height: auto;
 }
 .reading main {
-  width: min(94%, 730px);
+  width: min(88.36%, 730px);
   margin: 28px auto 50px;
 }
 .reading nav {
@@ -51,23 +51,13 @@ body.reading {
   border-bottom: 1px solid var(--line);
   color: var(--accent);
 }
-.reading a:hover {
-  text-decoration: underline;
-}
-.reading footer {
-  font-size: 0.9rem;
-  border-top: 1px solid var(--line);
-  padding-bottom: 32px;
-}
+.reading main a:hover { color:var(--ink); }
 @media (max-width: 480px) {
   .reading .brand svg {
     width: 80px;
   }
   .reading .btn {
     font-size: 0.85rem;
-  }
-  .reading footer {
-    justify-content: flex-start;
   }
 }
 
@@ -86,14 +76,10 @@ body.reading {
   .reading main {
     margin-top: 12px;
   }
-  .reading nav a,
-  .reading footer a {
+  .reading main nav a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-  .reading footer {
-    row-gap: 4px;
   }
 }
 
@@ -119,7 +105,40 @@ body.reading {
 .reading .planCompare :is(th,td) { padding: 10px 12px; border-block-end: 1px solid var(--line); vertical-align: top; }
 .reading .planCompare th { background: var(--soft); }
 .reading .planCompare td { background: var(--card); }
-.reading .planCompare a { text-decoration: underline; }
+@media screen {
+  .reading article a:not(.btn) {
+    font-weight:700;
+    color:var(--accent);
+    text-decoration:none;
+    border-radius:5px;
+  }
+  .reading article a:not(.btn):is(:hover,:focus-visible) {
+    background:var(--soft);
+    color:var(--ink);
+  }
+  .reading article a:not(.btn)::after, .reading-related > a::after {
+    content:"";
+    display:inline-block;
+    width:1.04em;
+    height:1.04em;
+    vertical-align:middle;
+    margin-inline-start:.3em;
+    mask:var(--sp-arrow-mask);
+    background:currentColor;
+    flex-shrink:0;
+  }
+  .reading article a[href^="https:"]::after {rotate:45deg;}
+  .reading .reading-contents a::after {rotate:-90deg;}
+  .reading-related > a {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    min-height:44px;
+    text-decoration:none;
+  }
+  .reading-related > a:is(:hover,:focus-visible) {color:var(--ink);}
+}
 
 .reading .reading-editorial {
   margin-block: 16px;

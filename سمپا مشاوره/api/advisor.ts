@@ -3,7 +3,7 @@ import { readExternalAiPolicy, externalAiSubjectEligible } from "../consultExter
 import { limit } from "../plan";
 import { Router } from "express";
 import { z } from "zod";
-import { db, access, ApiError, handle, Req, text, line, oid } from "./db";
+import { db, access, activeAccess, ApiError, handle, Req, text, line, oid } from "./db";
 import { feature } from "./billing";
 import { aiGateway } from "../../server/src/services/ai/gateway.js";
 import { appConfig, type AIResolution } from "../../server/src/services/ai/providerConfig.js";
@@ -115,7 +115,7 @@ advisor.post(
   "/:sid/exam-analysis",
   handle(async (req: Req, res) => {
     const uid=req.user!.id;
-    const {student,coach,ai}=await access(uid,req.params.sid,"coach");
+    const {student,coach,ai}=await activeAccess(uid,req.params.sid,"coach");
     if(!coach||!ai)throw new ApiError(403,"اجازهٔ دانش‌آموز برای تحلیل بیرونی لازم است.");
     await feature(student,2);
     if(!await externalEligibility(student).catch(()=>false))throw new ApiError(503,"مدل بیرونی برای این پرونده فعال نیست؛ تحلیل محلی را ادامه بده.");
@@ -148,7 +148,7 @@ advisor.post(
 // prompt text, report notes, dates or account identifiers enter model messages.
 advisor.post("/:sid/plan-priority",handle(async(req:Req,res)=>{
   const uid=req.user!.id;
-  const {student,coach,ai,aiContextVersion}=await access(uid,req.params.sid,"coach");
+  const {student,coach,ai,aiContextVersion}=await activeAccess(uid,req.params.sid,"coach");
   if(!coach||!ai||aiContextVersion!==PLANNING_AI_CONTEXT_VERSION)
     throw new ApiError(403,"رضایت معتبر دانش‌آموز برای دستیار برنامه لازم است.");
   await feature(student,2);
@@ -185,7 +185,7 @@ advisor.post(
         plan: schema.optional(),
       })
       .parse(req.body);
-    const { student, coach, ai, weekly, grade, dailyMinutes, aiContextVersion } = await access(
+    const { student, coach, ai, weekly, grade, dailyMinutes, aiContextVersion } = await activeAccess(
       uid,
       req.params.sid,
       operation === "help" ? "student" : "coach",

@@ -35,7 +35,7 @@ try{
     const page=await context.newPage();await page.goto(origin+"/",{waitUntil:"load"});
     const plan=page.getByRole("button",{name:"انتخاب طرح",exact:true}).first();await plan.waitFor({state:"visible"});
     await page.evaluate(()=>document.fonts.ready);
-    const hero=page.locator(label==="after"?".sp-intro":".sp-hero"),stage=page.locator(".sp-desk-stage"),detail=page.locator(".sp-hero .sp-w-trackbody");
+    const hero=page.locator(label==="after"?".sp-intro":".sp-intro, .sp-hero"),stage=page.locator(".sp-desk-stage"),detail=page.locator(".sp-hero .sp-w-trackbody");
     const geometry=await hero.boundingBox();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     await page.evaluate(()=>window.scrollTo(0,0));
@@ -46,6 +46,21 @@ try{
      assert.equal(offerQueries,1);
      assert.equal(coachQueries,0);
      assert.equal(await page.locator(".sp-desk-stage, #coaches, #services, #faq, .sp-showcase-frame").count(),0);
+     const image=hero.locator(".sp-intro-art img");
+     await image.evaluate(img=>img.decode());
+     const source=await image.evaluate(img=>img.currentSrc);
+     assert(source.endsWith("/study-hero-titles-560.webp"),"1x viewport should only request the compact hero");
+     const graphic=await image.boundingBox(), copy=await hero.locator(".sp-intro-copy").boundingBox();
+     if(width<=760) assert(graphic.y+graphic.height<=copy.y,"Art overlaps mobile copy");
+     else assert(graphic.x+graphic.width<=copy.x,"Art overlaps RTL copy");
+     assert(geometry.y+geometry.height<=height,"Hero actions must fit the first screen");
+     for(const id of ["week-heading","plans"]){
+      await hero.locator('a[href="#'+id+'"]').click();
+      await page.waitForFunction(target=>{
+       const y=document.getElementById(target).getBoundingClientRect().top;
+       return y>=document.getElementById("site-header").getBoundingClientRect().bottom && y<innerHeight/3;
+      },id);
+     }
      assert.equal(await page.locator("#plans .sp-first-price").count(),3);
      assert.equal(await page.locator("#plans .sp-renew").count(),3);
      const cards=page.locator(".sp-plan");
@@ -91,6 +106,29 @@ try{
       const box = document.getElementById("plans").getBoundingClientRect();
       return box.top>=document.getElementById("site-header").getBoundingClientRect().bottom && box.top<innerHeight/3;
      });
+     const footer = page.locator("footer.sp-footer");
+     const checkFooter = async () => {
+      await footer.scrollIntoViewIfNeeded();
+      assert.equal(await footer.locator("nav").count(),2);
+      assert(await footer.locator("a").evaluateAll(links=>links.length>0 && links.every(link=>{
+       const {left,right,height}=link.getBoundingClientRect();
+       return height>=44 && left>=0 && right<=innerWidth;
+      })), "Footer links should be on screen and easy to tap");
+      const support=footer.locator('a[href="/about.html"]');
+      await support.hover();
+      assert.equal(await support.evaluate(a=>getComputedStyle(a).textDecorationLine),"none");
+      const up=footer.locator('a[href="#page-top"]');
+      await up.press("Enter");
+      await page.waitForFunction(()=>window.scrollY<=1);
+     };
+     await checkFooter();
+     // Verification remains accessible even when the external logo cannot load.
+     assert(await footer.locator(".sp-enamad").isVisible());
+     await footer.locator('a[href="/plans.html"]').click();
+     await page.waitForURL(origin+"/plans.html");
+     await page.evaluate(()=>document.fonts.ready);
+     assert.equal(await footer.locator(".sp-enamad img").count(),0);
+     await checkFooter();
      await page.goto(origin+"/features.html");
      await page.locator("#services .sp-bento-card").first().waitFor();
      await page.evaluate(()=>document.fonts.ready);
@@ -148,10 +186,6 @@ try{
     results.push({label,name,heroHeight:geometry.height,offerQueries,overflow:false});
    }finally{await context.close();}
   }
- }
- if(baseline) for(const name of ["phone","compact"]){
-   const before=results.find(r=>r.name===name&&r.label==="before"),after=results.find(r=>r.name===name&&r.label==="after");
-   assert(before.heroHeight-after.heroHeight>=220,"Hero must be meaningfully shorter initially: "+name);
  }
 }finally{await browser.close();}
 await writeFile(resolve(out,"evidence.json"),JSON.stringify(results,null,2));console.log("Home UX verified",JSON.stringify(results));

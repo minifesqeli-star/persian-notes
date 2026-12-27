@@ -1,6 +1,8 @@
 import {upgradeCallback} from "./planUpgrade";
 import {effectiveCycleTier} from "./upgradeCycle";
 import { firstMonthPrice } from "./launchPricing";
+import {avatarInfo,initAvatarIndexes,readAvatarPreferences,saveAvatarPreference} from "./avatar";
+import {clayAvatarPath} from "../avatarKit";
 import {createPurchaseV2PublicDocuments} from "./purchaseV2PublicDocuments";
 import {initPurchaseFirstIndexes,productionPurchaseFirst,purchaseFirstFor,createPurchaseFirstRouter,createPurchaseFirstAdminRouter,purchaseFirstCallback,purchaseProfileError} from "./purchaseFirst";
 import { appContract } from "../appContract";
@@ -8,7 +10,7 @@ import { hasCompleteProfile } from "../studentLifecycle";
 import { describeCoachService } from "../coachServiceState";
 import { readPublicCoaches, readPublishedCoach } from "../publicCoach";
 import { renderPublicCoachPage } from "../publicCoachPage";
-import { coachProfileDraft, reviewedCoachProfile } from "../coachPublicProfile";
+import { coachProfileDraft, reviewedCoachProfile, readApprovedCoachProfile } from "../coachPublicProfile";
 import { accessEconomy, economy } from "./economy/routes";
 import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
@@ -38,6 +40,7 @@ app.locals.purchaseFirst=productionPurchaseFirst();
 app.enable("consulting password admin");
 export async function init() {
   await indexes();
+  await initAvatarIndexes();
   await bridgeIndexes();
   await db("coupons").createIndex({ code: 1 }, { unique: true });
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
@@ -162,6 +165,7 @@ app.get("/api/payments/zibal", handle(async(req,res,next)=>{
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.post("/api/account-avatar",handle(async(req:Req,res)=>res.json(await saveAvatarPreference(req.user!.id,req.body))));
 app.use("/api/purchase-v2",createPurchaseFirstRouter());
 app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
   const uid = req.user!.id;
@@ -228,10 +232,25 @@ app.get(
         }) };
       });
     })().catch(() => cases.map((record) => ({ ...record, serviceState: "review" as const }))) : cases;
+    // Only the current account and its existing authorized cases; never return
+    // raw style choices for another account or advertise them in public listings.
+    const assignedCoaches=coach?[]:[...new Set(cases.filter(record=>!record.closed).map(record=>String(record.coach)).filter(coach=>/^[a-f0-9]{24}$/i.test(coach)))];
+    const [avatarPreferences,reviewedCoaches]=await Promise.all([
+      readAvatarPreferences([uid,...cases.map(record=>String(record.student)),...assignedCoaches]),
+      assignedCoaches.length?db("coaches").find({uid:{$in:assignedCoaches},active:true},{projection:{_id:0,uid:1,publicProfile:1}}).toArray().catch(()=>[]):Promise.resolve([]),
+    ]);
+    const coachPhotos=new Map(reviewedCoaches.map(record=>[String(record.uid),readApprovedCoachProfile(record.publicProfile)?.photoPath]));
     const purchaseV2=!coach&&req.user?.role!=="admin"?await purchaseFirstFor(req).state(uid):undefined;
     res.json({
       coach,
-      cases: serviceCases,
+      avatar:avatarInfo(uid,avatarPreferences),
+      cases: serviceCases.map(record=>{
+        const scoped=record as {student?:unknown;coach?:unknown;closed?:boolean};
+        return {...record,
+          avatarPath:clayAvatarPath(String(scoped.student),avatarPreferences?.get(String(scoped.student))),
+          ...(!coach&&!scoped.closed?{coachAvatarPath:coachPhotos.get(String(scoped.coach))??clayAvatarPath(String(scoped.coach),avatarPreferences?.get(String(scoped.coach)))}:{})
+        };
+      }),
       ...(purchaseV2?.mode==="v2"?{purchaseV2}:{}),
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });

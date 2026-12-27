@@ -1,5 +1,7 @@
 import "./accountSettings.css";
 import {createLatestRequestGate} from "../latestRequestGate";
+import type {AvatarInfo} from "../avatarKit";
+import {ClayAvatar} from "./ClayAvatar";
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
@@ -33,7 +35,7 @@ import { metrics } from "./Progress";
 import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Profile, StudyDetails, dailyLabel } from "./Profile";
-import { useLive, Attachment, Media } from "./Chat";
+import { useCaseLive, useSeen, Attachment, Media } from "./Chat";
 import { useChatScroll } from "./useChatScroll";
 import { DailyTrack } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
@@ -78,7 +80,7 @@ const CoachFinance = lazy(() =>
   })),
 );
 type Identity = { id: string; name: string; role: string };
-type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown };
+type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown; avatar?:AvatarInfo };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -220,6 +222,7 @@ export default function Desk() {
     );
   const coach = !!info.coach,
     s = selectDeskCase(info.cases,coach,sid);
+  const updateAvatar=(avatar:AvatarInfo)=>desk(current=>current?{...current,avatar,cases:current.cases.map(record=>record.student===user.id?{...record,avatarPath:avatar.path}:record)}:current);
   const purchaseMode=(!coach&&user.role!=="admin")?readPurchaseMode(info.purchaseV2):undefined;
   const declaredV2=!coach&&user.role!=="admin"&&info.purchaseV2!==undefined;
   const v2= purchaseMode?.mode==="v2"?purchaseMode:undefined;
@@ -235,6 +238,7 @@ export default function Desk() {
             <Theme />
             <Account
               name={user.name}
+              avatar={info.avatar} onAvatarChange={updateAvatar} customPhoto={info.coach?.publicProfile?.photoPath}
               role="مدیر مجموعه"
               page={page}
               logout={logout}
@@ -302,6 +306,7 @@ export default function Desk() {
           <Theme />
           <Account
             name={user.name}
+            avatar={info.avatar} onAvatarChange={updateAvatar} customPhoto={info.coach?.publicProfile?.photoPath}
             publicName={info.coach?.name}
             role={
               coach ? "مشاور" : user.role === "admin" ? "مدیر" : "دانش‌آموز"
@@ -322,7 +327,7 @@ export default function Desk() {
             page !== "امور مالی" && (
               <label className="navStudent">
                 <span className="navStudentAvatar" aria-hidden="true">
-                  {s.name.trim().slice(0, 1) || <UserRoundedIcon />}
+                  <ClayAvatar path={s.avatarPath} name={s.name} fallback={<UserRoundedIcon/>}/>
                 </span>
                 <span className="navStudentInfo" aria-hidden="true">
                   <strong>{s.name}</strong>
@@ -460,6 +465,7 @@ function Case(props: Props) {
     return ()=>{requests.current.invalidate();historyRequests.current.invalidate();};
   }, [page, revision]);
   useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
+  useCaseLive(s.student,s.coach,s.closed,reload);
   if (error)
     return (
       <Feedback
@@ -1068,7 +1074,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
   const [messageRefreshing, setMessageRefreshing] = useState(false);
   const messageRefreshingRef = useRef(false);
   const list = data.events.filter(
-    (e) => ["analysis", "exam"].includes(e.kind) === exam,
+    (e) => exam ? ["analysis", "exam"].includes(e.kind) : e.kind !== "analysisDraft",
   );
   const [channel, switchTo] = useState("all"),
     [finding, find] = useState(false);
@@ -1078,13 +1084,13 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
   const cannedReplies = useRef<HTMLDetailsElement>(null);
   const excerpt = (id: string) =>
     data.events
-      .find((e) => e._id === id && e.kind === "message")
+      .find((e) => e._id === id && ["message", "analysis", "exam"].includes(e.kind))
       ?.body.slice(0, 90) || "پیام قبلی";
   const filtered = list
     .filter(
       (e) =>
         exam ||
-        (channel === "all" && ["message", "meeting"].includes(e.kind)) ||
+        (channel === "all" && ["message", "meeting", "exam", "analysis"].includes(e.kind)) ||
         (channel === "pinned" && e.pinned && e.kind === "message") ||
         (channel === "media" && e.media && e.kind === "message") ||
         channel === e.kind,
@@ -1095,7 +1101,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         ? Number(!!b.pinned) - Number(!!a.pinned)
         : Date.parse(a.at) - Date.parse(b.at),
     );
-  useLive(ctx, filtered);
+  useSeen(ctx, filtered);
   const scroll = useChatScroll(!exam && channel !== "meeting", channel + (query.trim() ? ":search" : ""), list.map(e=>e._id), filtered.map(e=>e._id));
   const focusComposer = () => requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
   useEffect(() => {
@@ -1200,7 +1206,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
               {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
               <p>{e.body}</p>
               {e.media && <Attachment e={e} ctx={ctx} />}
-              {e.kind === "message" && (
+              {!exam && ["message", "exam", "analysis"].includes(e.kind) && (
                 <div className="row">
                   <button
                     onClick={() => {
@@ -1211,7 +1217,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                   >
                     پاسخ
                   </button>
-                  {coach ? (
+                  {coach && e.kind === "message" ? (
                     <button
                       onClick={() =>
                         api("live/" + ctx.s.student + "/pin", {
@@ -1280,7 +1286,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();scroll.remember();search("");find(false);requestAnimationFrame(()=>searchToggle.current?.focus({preventScroll:true}));}}}/>
             ) : <div className="row">
               <span className="chatAvatar">
-                {(coach ? ctx.s.name : "مشاور").slice(0, 1)}
+                <ClayAvatar path={coach?ctx.s.avatarPath:ctx.s.coachAvatarPath} name={coach?ctx.s.name:"مشاور"}/>
               </span>
               <div>
                 <h3 title={coach?ctx.s.name:undefined}>{coach ? ctx.s.name : "مشاور من"}</h3>

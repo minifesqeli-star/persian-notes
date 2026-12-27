@@ -1,5 +1,5 @@
+import { LinkArrow } from "./LinkArrow";
 import {
-  ArrowLeftIcon,
   HomeSmileIcon,
   CalendarIcon,
   CalendarDateIcon,
@@ -635,7 +635,7 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
               </div>
               <a className="sp-btn sp-btn-secondary" href="/#plans">
                 مقایسهٔ طرح‌ها
-                <ArrowLeftIcon />
+                <LinkArrow />
               </a>
             </article>
           </div>
@@ -849,7 +849,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                     href={publicCoachProfileHref(c)}
                     aria-label={"معرفی کامل " + c.name}
                   >
-                    معرفی کامل مشاور <ArrowLeftIcon aria-hidden="true" />
+                    معرفی کامل مشاور <LinkArrow />
                   </a>
                 )}
                 <button
@@ -864,7 +864,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                   }}
                 >
                   {purchaseFirst ? "ساخت حساب و ادامه" : "ثبت ترجیح مشاور"}
-                  <ArrowLeftIcon />
+                  <LinkArrow />
                 </button>
               </article>
             ))}
@@ -889,7 +889,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                 onClick={go}
               >
                 ثبت درخواست
-                <ArrowLeftIcon />
+                <LinkArrow />
               </button>
             </div>
           </div>
@@ -915,7 +915,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
               onClick={go}
             >
               ثبت درخواست
-              <ArrowLeftIcon />
+              <LinkArrow />
             </button>
           </div>
         )}
@@ -972,7 +972,7 @@ function PanelSample() {
               <div className="sp-hero-ctas">
                 <a className="sp-btn sp-btn-primary" href="/#plans">
                   مقایسه طرح‌های مشاوره
-                  <ArrowLeftIcon />
+                  <LinkArrow />
                 </a>
               </div>
             </div>

@@ -28,6 +28,8 @@ export type SubjectReview = {
   weak: string;
 };
 export type Student = {
+  avatarPath?:string;
+  coachAvatarPath?:string;
   serviceState?: CoachServiceState;
   dailyMinutes?: number;
   subjects?: SubjectReview[];

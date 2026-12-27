@@ -1,6 +1,6 @@
 import { Router, raw } from "express";
 import { z } from "zod";
-import { access, ApiError, db, handle, line, oid, Req, text } from "./db";
+import { access, activeAccess, ApiError, db, handle, line, oid, Req, text } from "./db";
 import { feature, level } from "./billing";
 import { score, sheet } from "../academic";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, isExamDate } from "../externalExamInput";
@@ -134,7 +134,7 @@ exams.get(
 exams.post(
   "/:sid/submit",
   handle(async (req: Req, res) => {
-    const { student, coach } = await access(
+    const { student, coach } = await activeAccess(
       req.user!.id,
       req.params.sid,
       "student",
@@ -182,7 +182,7 @@ exams.get(
 exams.post(
   "/:sid/external",
   handle(async (req: Req, res) => {
-    const { student, coach } = await access(req.user!.id, req.params.sid);
+    const { student, coach } = await activeAccess(req.user!.id, req.params.sid);
     const { title, subject, topic, difficulty, answers, key, rank, scaled, source, examDate, scoringRule } = z
       .object({
         title: line,
@@ -228,7 +228,7 @@ exams.post(
   "/:sid/file",
   raw({ limit: "5mb", type: ["application/pdf", "image/jpeg", "image/png"] }),
   handle(async (req: Req, res) => {
-    const { student, coach } = await access(
+    const { student, coach } = await activeAccess(
       req.user!.id,
       req.params.sid,
       "student",
