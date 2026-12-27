@@ -18,8 +18,8 @@ for rows,folder in [(D,"dense"),(S,"smoke")]:
     m=load(find(folder,"fixture-manifest.json"))["fixtures"]
     assert len(m)==600 and len({x["id"] for x in rows})==600
     assert all(x["id"]==y["id"] and x["inputHash"]==y["inputHash"] for x,y in zip(rows,m))
-event=load(find("extensions","event-summary.json"));school=load(find("extensions","school-summary.json"))
-assert event["productCommit"]==school["productCommit"]==final
+event=load(find("extensions","event-summary.json"));school=load(find("extensions","school-summary.json"));deadline=load(find("extensions","deadline-summary.json"))
+assert event["productCommit"]==school["productCommit"]==deadline["productCommit"]==final
 copy_tree("dense","01-برنامه‌های-متراکم")
 copy_tree("smoke","02-آزمون‌های-مرزی")
 copy_tree("extensions","03-آزمون-و-مدرسه")
@@ -65,7 +65,7 @@ f"کنترل‌های مستقل قواعد سخت: {rules(D)}؛ زمان اجر
 "### هدف تست روزانه برآوردشده", "", "| سطح | روزهای دارای هدف | روزهای رسیده به حداقل | میانگین تست جدید | حداکثر |","|---|---:|---:|---:|---:|"]
 for l,v in q["targetDailyByLevel"].items():
     lines.append(f"| { {'weak':'ضعیف','medium':'متوسط','strong':'قوی'}[l] } | {v['eligible']} | {v['reached']} | {v['averageTests']:.1f} | {v['maxTests']} |")
-lines += ["","هدف حجمی نرم است. همه روزهای واجد هدف الزاماً ظرفیت یا موجودی لازم برای تحقق آن ندارند. موارد دارای شاهد مستقل محاسبه‌شده جداگانه بررسی شده‌اند.","","## پیوست آزمون مرزی ۶۰۰ برنامه","",status(ss),f"کنترل‌های مستقل: {rules(S)}.", "", "## آزمون‌های تکمیلی", "",f"رویداد و آزمون: {event['passed']}/{event['total']}. تداخل مدرسه و ساعت: {school['passed']}/{school['total']}.", "", "## مقایسه نسخه‌ها",""]
+lines += ["","هدف حجمی نرم است. همه روزهای واجد هدف الزاماً ظرفیت یا موجودی لازم برای تحقق آن ندارند. موارد دارای شاهد مستقل محاسبه‌شده جداگانه بررسی شده‌اند.","","## پیوست آزمون مرزی ۶۰۰ برنامه","",status(ss),f"کنترل‌های مستقل: {rules(S)}.", "", "## آزمون‌های تکمیلی", "",f"رویداد و آزمون: {event['passed']}/{event['total']}. تداخل مدرسه و ساعت: {school['passed']}/{school['total']}. موعد موجودی تست: {deadline['passed']}/{deadline['total']}.", "", "## مقایسه نسخه‌ها",""]
 for k,v in comparison.items():
     lines.append(f"- {k}: تطابق شناسه {v['sameIds']}/600، ورودی {v['sameInputHash']}/600، خروجی {v['sameOutputHash']}/600.")
 lines += ["","## راهنمای استفاده","","- در پوشه 01 فایل index.html را باز کنید؛ جستجو و فیلتر وضعیت برای هر ۶۰۰ برنامه فعال است.","- cases.json همه ورودی‌ها، برنامه خروجی، دلایل و کنترل‌ها را دارد؛ cases.csv خلاصه هر پرونده است.","- fixture-manifest.json هش ورودی‌های ازپیش‌ثبت‌شده پیش از اجرای موتور را دارد.","- فایل‌های حجم روزانه و مرور هفتگی، محاسبات مستقل از خروجی خام هستند.","- پوشه 02 پیوست ۶۰۰ آزمون مرزی؛ پوشه 03 آزمون‌های اختصاصی رویداد و مدرسه.","","مدت‌های تست طبق سیاست آموزشی سمپا و منابع مصنوعی تأییدشده در آزمایش در نظر گرفته شده‌اند؛ استاندارد علمی قطعی برای همه دانش‌آموزان نیستند. منابع کتاب‌شناختی بررسی‌شده موقت‌اند و تأیید کامل و مستقل موضوعات چاپ جاری نیستند. تغییر ظرفیت براساس ویژگی‌های شخصیتی یا تشخیص پزشکی انجام نشده است.","","نتیجه کامل معتبر بیانگر تخصیص همه موجودی صریح همان پرونده است؛ نتیجه جزئی معتبر یعنی محدودیت‌ها رعایت شده‌اند اما بخشی از درخواست باقی مانده است. این دو یکی نیستند."]
