@@ -53,7 +53,7 @@ test("every Saturday through Friday slot is available individually and across an
       assert.ok(run(b).r.items.every((x) => x.key.startsWith(d + "_")));
     }
 });
-test("Friday exam gets only post-exam analysis; prior days rotate study, testing and recall", () => {
+test("Friday exam with insufficient capacity defers analysis; prior days rotate study, testing and recall", () => {
   const b = fixture(),
     target = availableExams(
       12,
@@ -61,11 +61,10 @@ test("Friday exam gets only post-exam analysis; prior days rotate study, testing
       "maz",
       serial(b.plan.startDate),
     )[0];
-  const { r, input } = run(b, "", { target, examAnalysis: true });
+  const { r, input } = run(b, "", { target, examAnalysis: true, examAnalysisStart: 840 });
   const fri = r.items.filter((t) => t.key.startsWith("6_"));
-  assert.equal(fri.length, 1);
-  assert.equal(r.plan.cells[fri[0].key].categoryId, "exam_analysis");
-  assert.ok(times(r.plan, 6)[0].start >= 14 * 60);
+  assert.equal(fri.length, 0);
+  assert.ok(r.warnings.some(w => w.includes("۱۸۰ دقیقه")));
   assert.ok(r.evidence.some((t) => t.action === "learn"));
   assert.ok(r.evidence.some((t) => t.effort!.tests > 0));
   const index = r.evidence.findIndex((t) => t.action === "review");
@@ -82,7 +81,7 @@ test("Friday exam gets only post-exam analysis; prior days rotate study, testing
   assert.throws(() => validateStrategicBatch(input, [r.items[index]]), /مرحله/);
   b.plan.blocked = [6];
   assert.ok(
-    run(b, "", { target, examAnalysis: true }).r.items.every(
+    run(b, "", { target, examAnalysis: true, examAnalysisStart: 840 }).r.items.every(
       (t) => !t.key.startsWith("6_"),
     ),
   );

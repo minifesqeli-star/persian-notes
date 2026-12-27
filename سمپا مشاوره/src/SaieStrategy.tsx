@@ -1,5 +1,6 @@
 import { konkurRequest, KONKUR_DEFAULT_MINUTES } from "../saie/konkurPlan";
 import { requestWindow } from "../saie/studyClock";
+import { confirmedTarget, resolveDraftCapacity } from "../saie/draftSettings";
 import { StudySources } from "./StudySources";
 import { scopeDays } from "../plannerScope";
 import {
@@ -125,6 +126,14 @@ export function SaieStrategy({
     setRemote(undefined);
     setManualPhase("");
     setReviewedPrereqs([]);
+    setCompetitive(false);
+    recover(false);
+    choose(undefined);
+    setStartTime("");
+    setEndTime("");
+    setAnalysis(false);
+    setAnalysisStart("");
+    setAttendance("");
   }, [normalized.grade, normalized.field, normalized.level, student]);
   useEffect(() => {
     const key = JSON.stringify([
@@ -166,12 +175,14 @@ export function SaieStrategy({
       : identifyProvider(brief) || identifyProvider(profile.exams || ""));
   const [examId, setExamId] = useState(""),
     [approval, approve] = useState(""),
+    [attendance, setAttendance] = useState(""),
     [bookPicks, setBooks] = useState<ResourcePick[]>([]),
     [onlyPicks, restrict] = useState(false),
     [recovery, recover] = useState(false);
   const [startTime, setStartTime] = useState(""),
     [endTime, setEndTime] = useState("");
-  const [examAnalysis, setAnalysis] = useState(true);
+  const [examAnalysis, setAnalysis] = useState(false);
+  const [analysisStart, setAnalysisStart] = useState("");
   const scopeStart =
     scopeDays(p, scope).find((d) => d >= fromDay && !p.blocked.includes(d)) ??
     scope.day;
@@ -192,12 +203,16 @@ export function SaieStrategy({
     !p.blocked.includes(exam.day - serial(p.startDate));
   const confirmKey = exam && [grade, field, exam.id].join("/");
   const confirmed = !!confirmKey && approval === confirmKey;
+  const targetExam = confirmedTarget(exam, attendance, confirmKey || undefined);
   const picks = [...bookPicks, ...(confirmed && exam ? exam.references : [])];
   useEffect(() => {
     setExamId("");
     approve("");
+    setAttendance("");
+    setAnalysis(false);
+    setAnalysisStart("");
   }, [grade, field, provider, targetDay]);
-  useEffect(() => approve(""), [confirmKey]);
+  useEffect(() => { approve(""); setAttendance(""); setAnalysis(false); setAnalysisStart(""); }, [confirmKey]);
   useEffect(() => {
     setBooks([]);
     restrict(false);
@@ -221,31 +236,25 @@ export function SaieStrategy({
       brief,
       exam?.id,
       confirmed,
+      attendance,
+      analysisStart,
       bookPicks,
     ],
   );
   const requestedMinutes = requestMinutes(brief);
-  const knownMinutes = customLimit.trim()
-    ? Number(customLimit)
-    : (requestedMinutes ?? (capacity || KONKUR_DEFAULT_MINUTES));
+  const fallback = scope.kind === "part" || level !== "average" || goal === "finals" ? 60 : KONKUR_DEFAULT_MINUTES;
+  const resolvedCap = resolveDraftCapacity(p, scope, capacity, requestedMinutes ?? 0, customLimit, fallback);
+  const dailyOverride = resolvedCap.limit;
+  const capValid = resolvedCap.valid;
+  const suggested = resolveDraftCapacity(p, scope, capacity, requestedMinutes ?? 0, "", fallback).limit;
   const practicePlan = useMemo(() => {
-    if (!goal || scope.kind === "part" || (manualOnly && manual.length)) return;
+    if (!goal || !capValid || scope.kind === "part" || (manualOnly && manual.length)) return;
     try {
-      return konkurRequest({ goal, level }, brief, knownMinutes);
+      return konkurRequest({ goal, level }, brief, dailyOverride);
     } catch {
-      // Generation reports invalid volumes in the form.
       return undefined;
     }
-  }, [brief, goal, level, scope.kind, manualOnly, manual.length, knownMinutes]);
-  const suggested =
-    requestedMinutes ??
-    (capacity || (practicePlan ? KONKUR_DEFAULT_MINUTES : 60));
-  const dailyOverride = customLimit.trim() ? Number(customLimit) : suggested;
-  const capValid =
-    Number.isInteger(dailyOverride) &&
-    dailyOverride > 0 &&
-    dailyOverride <= 1440 &&
-    (!capacity || dailyOverride <= capacity);
+  }, [brief, goal, level, scope.kind, manualOnly, manual.length, dailyOverride, capValid]);
   const selectedMatches =
     grade === normalized.grade && field === normalized.field;
   // The pure motor can still use locally recorded history when the optional
@@ -268,11 +277,8 @@ export function SaieStrategy({
             ? {
                 ...remote.knowledge,
                 exams: (remote.knowledge.exams || []).filter((e) =>
-                  exam
-                    ? e.provider === exam.provider && e.date === exam.date
-                    : providerChoice !== "" &&
-                      !provider &&
-                      !/بدون آزمون/.test(brief),
+                  !!targetExam &&
+                  e.provider === targetExam.provider && e.date === targetExam.date,
                 ),
               }
             : null,
@@ -283,7 +289,7 @@ export function SaieStrategy({
       manual,
       remote,
       selectedMatches,
-      exam?.id,
+      targetExam?.id,
       providerChoice,
       provider,
       brief,
@@ -428,7 +434,7 @@ export function SaieStrategy({
           : !goal
             ? "هدف را مشخص کن."
             : "سقف روزانه باید بین ۱ و " +
-              fa(capacity || 1440) +
+              fa(1440) +
               " دقیقه باشد.",
       );
       return;
@@ -467,18 +473,21 @@ export function SaieStrategy({
           })),
         adaptation,
       };
+      if (targetExam && examAnalysis && !manualOnly && !analysisStart)
+        throw Error("ساعت پایان قطعی آزمون را مشخص کن تا تحلیل بعد از آن قرار بگیرد.");
       if (!!startTime !== !!endTime)
         throw Error(
           "برای محدود کردن ساعت مطالعه، شروع و پایان را با هم مشخص کن.",
         );
       const { input, result } = adaptivePlan(base, {
-        examAnalysis: onCalendar && examAnalysis,
+        examAnalysis: !!targetExam && onCalendar && examAnalysis,
+        examAnalysisStart: analysisStart ? Number(analysisStart.slice(0, 2)) * 60 + Number(analysisStart.slice(3)) : undefined,
         window:
           startTime && endTime
             ? requestWindow("از " + startTime + " تا " + endTime)
             : undefined,
         text: brief,
-        target: exam,
+        target: manualOnly && manual.length ? undefined : targetExam,
         picks: manualOnly && manual.length ? [] : picks,
         manualOnly: manualOnly && !!manual.length,
         restricted:
@@ -491,13 +500,6 @@ export function SaieStrategy({
               ["شروع نکرده‌ام", "نیاز به تمرین"].includes(s.rating),
           )
           .map((s) => s.subject),
-        examDate:
-          !missingDate &&
-          providerChoice !== "" &&
-          !/بدون آزمون/.test(brief) &&
-          selectedMatches
-            ? scientific.nextExam?.date
-            : undefined,
       });
       if (!result.items.length) {
         setError(
@@ -507,9 +509,10 @@ export function SaieStrategy({
             ),
             result.unplaced[0]?.reason,
             result.warnings.find((w) => w.includes("زمان آزاد")),
+            result.warnings.find((w) => w.includes("تحلیل آزمون")),
           ]
             .filter(Boolean)
-            .join(" · "),
+            .join(" · ") || "در این محدوده پیشنهاد قابل جایگذاری پیدا نشد. روز، ظرفیت یا محدودیت‌ها را بررسی کن.",
         );
         return;
       }
@@ -519,6 +522,7 @@ export function SaieStrategy({
           warnings: [
             ...new Set([
               ...result.warnings,
+              ...(resolvedCap.clamped ? ["سقف درخواستی بیشتر از ظرفیت ثبت‌شده بود؛ سقف معتبر " + fa(dailyOverride) + " دقیقه اعمال شد."] : []),
               ...scientific.gaps,
               ...(remote === undefined
                 ? [
@@ -584,7 +588,73 @@ export function SaieStrategy({
             />
           </label>
         </div>
+        <div className="studyAction">
+          <small aria-live="polite">
+            {!capValid
+              ? "بین ۱ و ۱۴۴۰ دقیقه انتخاب کن."
+              : fa(dailyOverride) +
+                " دقیقه در روز" +
+                (!capacity && !customLimit && !requestedMinutes
+                  ? " (تخمینی)"
+                  : "")}
+            {recovery ? " · تمرین سبک" : ""}
+            {manual.length ? " · " + fa(manual.length) + " فعالیت دستی" : ""}
+            {startTime && endTime && (
+              <>
+                {" "}
+                ·{" "}
+                <bdi>
+                  {startTime} – {endTime}
+                </bdi>
+              </>
+            )}
+            {targetExam ? " · آزمون " + targetExam.label : ""}
+          </small>
+          {resolvedCap.clamped && <small role="status">زمان درخواستی از ظرفیت ثبت‌شده بیشتر است؛ پیش‌نویس تا {fa(dailyOverride)} دقیقه در روز ساخته می‌شود.</small>}
+          {practicePlan && !recovery && (
+            <small>
+              هدف روزانه · میانگین {fa(practicePlan.low)}
+              {practicePlan.high !== practicePlan.low
+                ? " تا " + fa(practicePlan.high)
+                : ""}{" "}
+              تست · متناسب با ظرفیت آزاد
+            </small>
+          )}
+          {missingDate && (
+            <small role="status">
+              تاریخ درخواستی در تقویم این آزمون پیدا نشد. از «آزمون هدف» تاریخ
+              دیگری را انتخاب کن یا بدون مهلت آزمون ادامه بده.
+            </small>
+          )}
+          {!goal && (
+            <small id={goalHintId} className="saieGoalHint">
+              برای ساخت پیشنهاد، هدف را انتخاب کن.
+            </small>
+          )}
+          {error && (
+            <p
+              role="alert"
+              className="assistantNotice"
+              tabIndex={-1}
+              ref={notice}
+            >
+              {error}
+            </p>
+          )}
+          <button
+            type="button"
+            className="primary saieGenerate"
+            aria-describedby={!goal ? goalHintId : undefined}
+            disabled={pending}
+            aria-busy={pending}
+            onClick={generate}
+          >
+            <StarsIcon aria-hidden="true" />
+            {pending ? "بررسی گزارش‌ها…" : "ساخت پیش‌نمایش برنامه"}
+          </button>
+        </div>
         <div className="studyControls">
+          <small className="studyOptionalLabel">تنظیمات اختیاری</small>
           <details className="studyFold studyProfile">
             <summary>
               <UserIcon />
@@ -729,79 +799,15 @@ export function SaieStrategy({
             }}
             confirmed={confirmed}
             confirm={(v) => approve(v && confirmKey ? confirmKey : "")}
+            attendance={!!targetExam}
+            confirmAttendance={(value) => { setAttendance(value && confirmKey ? confirmKey : ""); if(!value) { setAnalysis(false); setAnalysisStart(""); } }}
+            analysisStart={analysisStart}
+            changeAnalysisStart={setAnalysisStart}
             picks={bookPicks}
             setPicks={setBooks}
             restricted={onlyPicks}
             restrict={restrict}
           />
-        </div>
-        <div className="studyAction">
-          <small aria-live="polite">
-            {!capValid
-              ? "بین ۱ و " + fa(capacity || 1440) + " دقیقه انتخاب کن."
-              : fa(dailyOverride) +
-                " دقیقه در روز" +
-                (!capacity && !customLimit && !requestedMinutes
-                  ? " (تخمینی)"
-                  : "")}
-            {recovery ? " · تمرین سبک" : ""}
-            {manual.length ? " · " + fa(manual.length) + " فعالیت دستی" : ""}
-            {startTime && endTime && (
-              <>
-                {" "}
-                ·{" "}
-                <bdi>
-                  {startTime} – {endTime}
-                </bdi>
-              </>
-            )}
-            {exam
-              ? " · آزمون " +
-                exam.label +
-                (onCalendar && examAnalysis && !manualOnly ? " و تحلیل" : "")
-              : ""}
-          </small>
-          {practicePlan && !recovery && (
-            <small>
-              هدف روزانه · میانگین {fa(practicePlan.low)}
-              {practicePlan.high !== practicePlan.low
-                ? " تا " + fa(practicePlan.high)
-                : ""}{" "}
-              تست و ۱ تا ۲ ساعت نهایی
-            </small>
-          )}
-          {missingDate && (
-            <small role="status">
-              تاریخ درخواستی در تقویم این آزمون پیدا نشد. از «آزمون هدف» تاریخ
-              دیگری را انتخاب کن یا بدون مهلت آزمون ادامه بده.
-            </small>
-          )}
-          {!goal && (
-            <small id={goalHintId} className="saieGoalHint">
-              برای ساخت پیشنهاد، هدف را انتخاب کن.
-            </small>
-          )}
-          {error && (
-            <p
-              role="alert"
-              className="assistantNotice"
-              tabIndex={-1}
-              ref={notice}
-            >
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            className="primary saieGenerate"
-            aria-describedby={!goal ? goalHintId : undefined}
-            disabled={pending}
-            aria-busy={pending}
-            onClick={generate}
-          >
-            <StarsIcon aria-hidden="true" />
-            {pending ? "بررسی گزارش‌ها…" : "ساخت پیش‌نمایش برنامه"}
-          </button>
         </div>
         <details className="studyFold studyExpert">
           <summary>

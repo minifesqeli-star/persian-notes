@@ -49,6 +49,7 @@ type Options = {
   recovery?: boolean;
   manualOnly?: boolean;
   examAnalysis?: boolean;
+  examAnalysisStart?: number;
   window?: StudyWindow;
 };
 export function draftSlots(plan: StrategicPlanningInput["plan"], cap: number) {
@@ -105,6 +106,7 @@ export function adaptivePlan(
     recovery = false,
     manualOnly = false,
     examAnalysis = false,
+    examAnalysisStart,
     window,
   }: Options,
 ) {
@@ -159,12 +161,16 @@ export function adaptivePlan(
     : undefined;
   const withAnalysis =
     examAnalysis &&
+    Number.isInteger(examAnalysisStart) && examAnalysisStart! >= 0 && examAnalysisStart! + 180 <= 1440 &&
+    cap >= 180 &&
     !manualOnly &&
     analysisDay !== undefined &&
     calendar.includes(analysisDay) &&
     analysisDay >= fromDay &&
     !base.plan.blocked.includes(analysisDay) &&
     (untilIndex === undefined || analysisDay <= untilIndex);
+  if (examAnalysis && !withAnalysis && analysisDay !== undefined && calendar.includes(analysisDay))
+    warnings.push("تحلیل آزمون نیازمند پایان قطعی آزمون و دست‌کم ۱۸۰ دقیقه زمان آزاد است؛ به بازبینی دستی موکول شد.");
   const studyWindow = window ?? requestWindow(text);
   const rawWindows = intersectWindows(calendar, base.availability, studyWindow);
   const availability =
@@ -526,16 +532,12 @@ export function adaptivePlan(
           order: 0,
           gap: 0,
           onDay: analysisDay,
-          notBefore: 14 * 60,
+          notBefore: examAnalysisStart!,
           category: "exam_analysis",
         },
         effort: {
           source: "estimate",
-          minutes: Math.min(
-            cap,
-            slow ? 20 : 45,
-            plan.days?.[analysisDay]?.capacity ?? cap,
-          ),
+          minutes: 180,
           tests: 0,
         },
       },
@@ -724,7 +726,7 @@ export function adaptivePlan(
   ) {
     const smaller = Math.max(1, Math.floor(minutes / 2));
     input.topics = input.topics.map((t) =>
-      t.effort?.source !== "estimate"
+      t.effort?.source !== "estimate" || t.sequence?.category === "exam_analysis"
         ? t
         : {
             ...t,
@@ -739,6 +741,8 @@ export function adaptivePlan(
     if (result.items.length)
       warnings.push("زمان تمرین برای جا شدن در ظرفیت آزاد کوتاه‌تر شد.");
   }
+  if (withAnalysis && !result.evidence.some(t => t.id === "post-exam-" + target?.id))
+    warnings.unshift("تحلیل آزمون در سه ساعت پیوسته بعد از پایان آزمون جا نشد؛ زمان یا روز تحلیل را بازبینی کن.");
   if (
     a &&
     a.source &&

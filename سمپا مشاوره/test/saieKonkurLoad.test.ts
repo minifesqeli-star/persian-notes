@@ -57,6 +57,7 @@ test("a full entrance week funds practice, corrections and finals in all three f
     const { rows, totals, result } = run(b, {
       target: exams(b)[0],
       examAnalysis: true,
+      examAnalysisStart: 840,
     });
     assert.ok(totals && totals.days.length === 6);
     assert.ok(
@@ -94,6 +95,7 @@ test("a full entrance week funds practice, corrections and finals in all three f
     const friday = rows.filter((t) => t.day === 6);
     assert.equal(friday.length, 1);
     assert.equal(friday[0].categoryId, "exam_analysis");
+    assert.equal(friday[0].duration, 180);
     assert.ok(times(result.plan, 6)[friday[0].part].start >= 840);
   }
 });

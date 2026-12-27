@@ -92,3 +92,6 @@ dialog.planDrawer .drawerContent:has(.planAssistant .assistantReviewFooter){padd
 .planDrawer .studyWhen strong{color:var(--accent)}
 .planDrawer .planAssistant .studyTimeFields input{min-width:0;width:100%;direction:ltr}
 .planDrawer .planAssistant .studyClear{background:transparent;color:var(--accent);box-shadow:none;padding-block:4px}
+.planDrawer .studyOptionalLabel{display:block;color:var(--muted);font-size:.77rem;padding-block:12px 3px}
+.planDrawer .studyControls{border-top:0}
+.planDrawer .studyAction{padding-top:2px}

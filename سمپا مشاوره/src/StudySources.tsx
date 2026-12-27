@@ -32,6 +32,10 @@ export function StudySources({
   select,
   confirmed,
   confirm,
+  attendance,
+  confirmAttendance,
+  analysisStart,
+  changeAnalysisStart,
   picks,
   setPicks,
   restricted,
@@ -50,6 +54,10 @@ export function StudySources({
   select: (id: string) => void;
   confirmed: boolean;
   confirm: (value: boolean) => void;
+  attendance: boolean;
+  confirmAttendance: (value: boolean) => void;
+  analysisStart: string;
+  changeAnalysisStart: (value: string) => void;
   picks: ResourcePick[];
   setPicks: (value: ResourcePick[]) => void;
   restricted: boolean;
@@ -82,7 +90,7 @@ export function StudySources({
           <span>آزمون هدف</span>
           <strong>
             {provider
-              ? providers[provider] + (exam ? " · " + exam.label : "")
+              ? attendance && exam ? providers[provider] + " · " + exam.label : "اختیاری · " + providers[provider]
               : "بدون آزمون"}
           </strong>
           <AltArrowDownIcon />
@@ -119,15 +127,20 @@ export function StudySources({
                     ))}
                   </select>
                 </label>
-                {onCalendar && (
-                  <label className="saieCheck">
-                    <input
-                      type="checkbox"
-                      checked={analysis}
-                      onChange={(e) => changeAnalysis(e.target.checked)}
-                    />
-                    تحلیل در روز آزمون، از ساعت ۱۴ به بعد
-                  </label>
+                {exam && <label className="saieCheck">
+                  <input type="checkbox" checked={attendance} onChange={(e) => confirmAttendance(e.target.checked)} />
+                  دانش‌آموز در این آزمون شرکت می‌کند؛ تاریخ در برنامه اعمال شود
+                </label>}
+                {attendance && onCalendar && (
+                  <>
+                    <label className="saieCheck">
+                      <input type="checkbox" checked={analysis} onChange={(e) => changeAnalysis(e.target.checked)} />
+                      تحلیل آزمون (حداقل ۳ ساعت)
+                    </label>
+                    {analysis && <label>پایان قطعی آزمون
+                      <input aria-label="پایان قطعی آزمون" type="time" value={analysisStart} onChange={(e) => changeAnalysisStart(e.target.value)} />
+                    </label>}
+                  </>
                 )}
                 {!exam ? (
                   <small>برای درخواستت تاریخ منطبقی پیدا نشد.</small>
