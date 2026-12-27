@@ -1,0 +1,27 @@
+name: Package current adaptive 600 benchmark
+on:
+  push:
+    branches: [dot/qa-current-adaptive600-package]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-current-adaptive600-v3
+          path: downloaded
+          run-id: 52107788352
+          github-token: ${{ github.token }}
+      - run: python3 "سمپا مشاوره/deploy/package-current-adaptive600.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sampa-Current-Adaptive-600-Report
+          path: bundle/
+          if-no-files-found: error
