@@ -22,6 +22,14 @@ export function saieProfileSelection(p:{grade?:unknown;level?:unknown;goal?:unkn
  const explicitGoal:SaieGoal|null=/(?:^|\s)(?:نه|بدون|نیست|فعلا|فعلاً|یا)(?:\s|$)|(?:^|\s)نمی/.test(goal)?null:konkurs&&finals?"balanced":konkurs?"konkur":finals?"finals":null;
  return {grade:grades.length===1?grades[0]:null,field:fields.length===1?fields[0]:null,level:l,goal:explicitGoal};
 }
+/** Interpret only an explicit learner-level phrase in the coach's brief,
+ * not a weak/strong subject or a guessed ability from a report. */
+export function requestedLevel(text:string):Exclude<SaieLevel,"unknown">|undefined {
+ const v=normalize(text);
+ const levels=new Set([...v.matchAll(/(?:دانش[ ‌-]*[اآ]موز(?:ی)?|سطح(?: فعلی)?)\s*(?:با\s*)?(?:سطح\s*)?(ضعیف|متوسط|قوی)(?![\p{L}])/gu)].map(m=>m[1]));
+ if(levels.size!==1 || /(?:نه|بدون|نیست)\s*(?:ضعیف|متوسط|قوی)|(?:ضعیف|متوسط|قوی)\s*(?:نیست|یا)/.test(v))return;
+ return ({ضعیف:"weak",متوسط:"average",قوی:"strong"} as const)[[...levels][0] as "ضعیف"|"متوسط"|"قوی"];
+}
 export function saieTehranDay(at:Date){
  if(!Number.isFinite(at.valueOf()))throw Error("تاریخ معتبر نیست.");
  const parts=(calendar:string)=>Object.fromEntries(new Intl.DateTimeFormat("en-US",{calendar,numberingSystem:"latn",timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(at).map(p=>[p.type,p.value]));

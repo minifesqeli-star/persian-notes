@@ -28,6 +28,7 @@ import type { Student } from "./types";
 import type { PersonalContext } from "../personalPlanSuggestion";
 import {
   saieProfileSelection,
+  requestedLevel,
   type SaieGrade,
   type SaieField,
   type SaieGoal,
@@ -97,7 +98,7 @@ export function SaieStrategy({
     ),
     [grade, setGrade] = useState<SaieGrade | "">(normalized.grade ?? ""),
     [field, setField] = useState<SaieField | "">(normalized.field ?? ""),
-    [level, setLevel] = useState<SaieLevel>(normalized.level),
+    [levelChoice, setLevel] = useState<SaieLevel>(),
     [competitive, setCompetitive] = useState(false),
     [customLimit, setLimit] = useState(""),
     [remote, setRemote] = useState<SaieContextView | null>(),
@@ -113,6 +114,7 @@ export function SaieStrategy({
       minutes: "",
       tests: "",
     });
+  const level = levelChoice ?? requestedLevel(brief) ?? normalized.level;
   const retained = useRef<{ key: string; at: number }>(),
     manualRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -122,7 +124,7 @@ export function SaieStrategy({
     setGoal(normalized.goal ?? "balanced");
     setGrade(normalized.grade ?? "");
     setField(normalized.field ?? "");
-    setLevel(normalized.level);
+    setLevel(undefined);
     setRemote(undefined);
     setManualPhase("");
     setReviewedPrereqs([]);
@@ -242,7 +244,7 @@ export function SaieStrategy({
     ],
   );
   const requestedMinutes = requestMinutes(brief);
-  const fallback = scope.kind === "part" || level !== "average" || goal === "finals" ? 60 : KONKUR_DEFAULT_MINUTES;
+  const fallback = scope.kind === "part" ? 60 : weekly > 0 ? Math.max(1, Math.round(weekly * 60 / 7)) : KONKUR_DEFAULT_MINUTES;
   const resolvedCap = resolveDraftCapacity(p, scope, capacity, requestedMinutes ?? 0, customLimit, fallback);
   const dailyOverride = resolvedCap.limit;
   const capValid = resolvedCap.valid;
@@ -587,6 +589,21 @@ export function SaieStrategy({
               }
             />
           </label>
+          <div style={{gridColumn:"1/-1"}}>
+                <label>
+                  سطح فعلی
+                  <select
+                    aria-label="سطح راهبرد"
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value as SaieLevel)}
+                  >
+                    <option value="unknown">نامشخص</option>
+                    <option value="weak">نیازمند پایه‌سازی</option>
+                    <option value="average">متوسط</option>
+                    <option value="strong">قوی</option>
+                  </select>
+                </label>
+          </div>
         </div>
         <div className="studyAction">
           <small aria-live="polite">
@@ -713,19 +730,7 @@ export function SaieStrategy({
                     ))}
                   </select>
                 </label>
-                <label>
-                  سطح فعلی
-                  <select
-                    aria-label="سطح راهبرد"
-                    value={level}
-                    onChange={(e) => setLevel(e.target.value as SaieLevel)}
-                  >
-                    <option value="unknown">نامشخص</option>
-                    <option value="weak">نیازمند پایه‌سازی</option>
-                    <option value="average">متوسط</option>
-                    <option value="strong">قوی</option>
-                  </select>
-                </label>
+
               </div>
               <div className="studyMainFields studyTimeFields">
                 <label>

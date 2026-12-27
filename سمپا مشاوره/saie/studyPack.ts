@@ -1,15 +1,15 @@
 import { serial } from "../plan";
 import type { SaieGrade, SaieField } from "../saieIntegrationProfile";
 import { library, normalize } from "./library";
-import calendar from "../data/saie/calendar-v1405.json";
-import observed from "../data/saie/observed-scopes-v1405.json";
-import candidates from "../data/saie/current-textbook-catalogue-candidates.json";
-import curriculum from "../data/saie/curriculum-v1405.json";
+import { academicYear, version as calendarVersion, scheduleDocuments, exams } from "../data/saie/calendar-v1405.json";
+import { calVersion, curriculumVersion, academicYear as observedYear, observations } from "../data/saie/observed-scopes-v1405.json";
+import { books as examBookCandidates } from "../data/saie/current-textbook-catalogue-candidates.json";
+import { version as libraryVersion } from "../data/saie/curriculum-v1405.json";
 
 export const providers = { maz: "ماز", kanoon: "قلم‌چی" };
 export type Provider = keyof typeof providers;
-export const schoolYear = calendar.academicYear;
-export const localVersion = calendar.version;
+export const schoolYear = academicYear;
+export const localVersion = calendarVersion;
 export const asciiDigits = (s: string) =>
   s.replace(/[۰-۹٠-٩]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(d) % 10));
 const digits = (s: string) => s.replace(/\d/g, (c) => "۰۱۲۳۴۵۶۷۸۹"[+c]);
@@ -51,11 +51,11 @@ export type ResourcePick = {
   bookId: string;
 };
 const compatible =
-  observed.calVersion === calendar.version &&
-  observed.curriculumVersion === curriculum.version &&
-  observed.academicYear === schoolYear;
+  calVersion === calendarVersion &&
+  curriculumVersion === libraryVersion &&
+  observedYear === schoolYear;
 const documents = new Map(
-  calendar.scheduleDocuments
+  scheduleDocuments
     .filter((d) => d.contentStatus === "verified")
     .map((d) => [d.id, d]),
 );
@@ -65,7 +65,7 @@ function ranges(
   date: string,
 ): ResourcePick[] {
   if (!compatible) return [];
-  return observed.observations
+  return observations
     .filter(
       (r) =>
         r.provider === provider &&
@@ -110,7 +110,7 @@ export function availableExams(
 ) {
   const profile = grade + "-" + field;
   if (!provider || !field || !grade || grade === "graduate") return [];
-  return calendar.exams
+  return exams
     .flatMap((e) => {
       if (
         e.status !== "verified" ||
@@ -183,7 +183,7 @@ export function schoolBooks(grade: SaieGrade | "", field: SaieField | "") {
     .sort((a, b) => b.grade - a.grade);
 }
 export function examBooks(grade: SaieGrade | "", field: SaieField | "") {
-  return candidates.books
+  return examBookCandidates
     .filter(
       (b) =>
         field &&
