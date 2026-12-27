@@ -6,8 +6,7 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     env:
-      MONGOMS_DISABLE_POSTINSTALL: 1
-      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      MONGOMS_DISABLE_POSTINSTALL: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,13 +16,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
         working-directory: سمپا مشاوره
       - run: npm run qa
+        env:
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         working-directory: سمپا مشاوره
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
-      MONGOMS_DISABLE_POSTINSTALL: 1
-      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      MONGOMS_DISABLE_POSTINSTALL: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +37,8 @@ jobs:
       - run: npm run build
         working-directory: سمپا مشاوره
       - run: NODE_ENV=test node --import tsx deploy/coach-student-real-browser-qa.ts
+        env:
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         working-directory: سمپا مشاوره
       - uses: actions/upload-artifact@v4
         if: always()
