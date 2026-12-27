@@ -1,0 +1,64 @@
+name: Sampa PDF redesign QA
+on:
+  push:
+    branches: ['dot/qa-pdf-approved-matrix-20261228']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Restore baseline renderer for fixture only
+        run: git show 'bc7957fc889a1823d3efc2f3eee819cc4fa612f9:سمپا مشاوره/src/planPdf.ts' > 'سمپا مشاوره/src/baselinePlanPdf.ts'
+      - name: Download PDF via actual React controls
+        working-directory: سمپا مشاوره
+        run: node deploy/pdf-browser-qa.mjs
+      - name: Render output pages
+        if: always()
+        working-directory: سمپا مشاوره
+        run: |
+          if ! command -v pdftoppm >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+          for p in build/pdf-qa/*.pdf; do pdftoppm -f 1 -l 1 -r 120 -png "$p" "${p%.pdf}"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sampa-pdf-visual-evidence
+          path: سمپا مشاوره/build/pdf-qa/
+          if-no-files-found: warn
+          retention-days: 7
