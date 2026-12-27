@@ -121,7 +121,7 @@ try{
    await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();
    await cp.getByRole("button",{name:"تأیید انتشار",exact:true}).click();
    const published=await waitFor(()=>db("versions").findOne(scope),"published plan");assert.deepEqual(published!.plan.cells[task],plan.cells[task]);assert.ok(published!.rev>=2);await shot(cp,label+"-coach-published");
-   await sp.bringToFront();await sp.locator(".reportDesk--student").waitFor();
+   assert.equal(await sp.evaluate(()=>document.hidden),false);await sp.locator(".reportDesk--student").waitFor();
    await sp.getByText(topic,{exact:true}).first().waitFor();
    const current=await get(student,base).expect(200);assert.equal(current.body.current._id,String(published!._id));
    await sp.getByRole("button",{name:"ثبت گزارش",exact:true}).click();
@@ -154,8 +154,9 @@ try{
    await post(coach,base+"/event",{kind:"analysis",body:analysisText}).expect(200);
    await db("events").insertOne({...scope,author:coach.id,kind:"analysisDraft",body:"پیش‌نویس خصوصی "+label,at:new Date()});
    for(const p of [cp,sp]){await p.getByRole("log",{name:"پیام‌ها"}).getByText(examText,{exact:true}).waitFor();await p.getByRole("log",{name:"پیام‌ها"}).getByText(analysisText,{exact:true}).waitFor();assert.equal(await p.getByText("پیش‌نویس خصوصی "+label,{exact:true}).count(),0);}
-   await cp.getByRole("log",{name:"پیام‌ها"}).locator(".bubbleMsg").filter({hasText:coachText}).getByRole("button",{name:"سنجاق",exact:true}).click();
+   await cp.locator(`[data-chat-id="${String(coachEvent!._id)}"]`).getByRole("button",{name:"سنجاق",exact:true}).click();
    await sp.locator(".flowNav").getByRole("button",{name:"سنجاق‌ها",exact:true}).click();await sp.getByText(coachText,{exact:true}).first().waitFor();await sp.locator(".flowNav").getByRole("button",{name:"گفت‌وگو",exact:true}).click();
+   await sc.setOffline(true);const reconnectText="پیام پس از اتصال مجدد "+label;await post(coach,base+"/event",{kind:"message",body:reconnectText}).expect(200);await sc.setOffline(false);await sp.getByRole("log",{name:"پیام‌ها"}).getByText(reconnectText,{exact:true}).waitFor();
    // Actual coach private notes never appear for the learner or another coach.
    const secret="یادداشت خصوصی فقط مشاور "+label;await cp.locator(".flowNav button").filter({hasText:"خصوصی"}).click();await send(cp,secret);
    assert.ok(await waitFor(()=>db("events").findOne({...scope,body:secret,kind:"private"}),"private note"));
@@ -224,7 +225,7 @@ try{
     assert.ok(await db("events").findOne({...scope,body:secret,kind:"private"}));assert.ok(await db("versions").findOne({_id:published!._id,...scope}));
    }
    assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
-   results.push({label,width,assignment:true,publication:true,report:true,publishedPdf:true,chatBothDirections:true,privateIsolation:true,attachmentBytes:png.length,voice:duration,session:true,upgradePreserved:true,renewalPreserved:mode==="v2",archiveAndReassign:mode==="legacy",provider:"synthetic-only"});
+   results.push({label,width,assignment:true,publication:true,report:true,publishedPdf:true,chatBothDirections:true,reconnect:true,privateIsolation:true,attachmentBytes:png.length,voice:duration,session:true,upgradePreserved:true,renewalPreserved:mode==="v2",archiveAndReassign:mode==="legacy",provider:"synthetic-only"});
    console.log("PAIR REAL BROWSER PASS",label);
   }catch(e){if(cp)await cp.screenshot({path:resolve(out,label+"-coach-failure.png"),fullPage:true}).catch(()=>{});if(sp)await sp.screenshot({path:resolve(out,label+"-student-failure.png"),fullPage:true}).catch(()=>{});throw e;}
   finally{await cc.close();await sc.close();}
