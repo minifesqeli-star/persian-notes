@@ -39,7 +39,7 @@ export function installThemedSelectFallback(): void {
   if (installed || typeof document === "undefined") return;
   installed = true;
   let current: Picker | null = null;
-  let suppress: { select: HTMLSelectElement; at: number } | null = null;
+  let suppress: { select: HTMLSelectElement; at: number; touch?: boolean } | null = null;
   let touch: { select: HTMLSelectElement; id: number; x: number; y: number; moved: boolean } | null = null;
   function close() {
     const p = current; if (!p) return;
@@ -71,9 +71,9 @@ export function installThemedSelectFallback(): void {
     popup.style.width = width+"px";
     const x = Math.max(left,Math.min(right-width,rtl?rect.right-width:rect.left));
     const spaceBelow=bottom-rect.bottom-6,spaceAbove=rect.top-top-6;
-    const desired=Math.min(360,(bottom-top)*.58,popup.scrollHeight);
+    const desired=Math.min(408,(bottom-top)*.62,popup.scrollHeight);
     const above=spaceBelow<Math.min(desired,180)&&spaceAbove>spaceBelow;
-    const height=Math.min(360,(bottom-top)*.58,above?spaceAbove:spaceBelow);
+    const height=Math.min(408,(bottom-top)*.62,above?spaceAbove:spaceBelow);
     if(height<44)return false;
     popup.style.maxHeight=height+"px"; const actual=Math.min(height,popup.getBoundingClientRect().height);
     popup.style.left=(x-originX)+"px";
@@ -183,10 +183,10 @@ export function installThemedSelectFallback(): void {
   },true);
   document.addEventListener("pointermove",e=>{if(touch?.id===e.pointerId&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10)touch.moved=true;},true);
   document.addEventListener("pointercancel",()=>{touch=null;},true);
-  document.addEventListener("pointerup",e=>{if(touch?.id!==e.pointerId)return;const t=touch;touch=null;if(!t.moved&&eligible(t.select)&&open(t.select)){suppress={select:t.select,at:performance.now()};e.preventDefault();}},true);
+  document.addEventListener("pointerup",e=>{if(touch?.id!==e.pointerId)return;const t=touch;touch=null;if(!t.moved&&eligible(t.select)&&open(t.select)){suppress={select:t.select,at:performance.now(),touch:true};e.preventDefault();}},true);
   document.addEventListener("mousedown",e=>{const s=closestSelect(e.target);if(typeof PointerEvent!=="undefined"||e.button!==0||!s||!eligible(s))return;if(open(s)){suppress={select:s,at:performance.now()};e.preventDefault();}},true);
   document.addEventListener("click",e=>{const s=closestSelect(e.target);if(!s||!eligible(s))return;
-    if(suppress?.select===s&&performance.now()-suppress.at<800&&e.detail!==0){suppress=null;e.preventDefault();e.stopPropagation();return;}
+    if(suppress?.select===s&&performance.now()-suppress.at<800&&(suppress.touch||e.detail!==0)){suppress=null;e.preventDefault();e.stopPropagation();return;}
     if(open(s)){e.preventDefault();e.stopPropagation();}
   },true);
   document.addEventListener("focusin",e=>{if(current&&e.target!==current.select&&e.target instanceof Node&&!current.popup.contains(e.target))close();},true);
