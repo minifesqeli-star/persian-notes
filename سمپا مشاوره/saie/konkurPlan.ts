@@ -143,12 +143,15 @@ function dayTotals(p: Plan, day: number) {
 export function loadSummary(p: Plan, policy: KonkurPolicy) {
   const days = policy.days.map((d) => ({ ...d, ...dayTotals(p, d.day) }));
   const total = days.reduce((s, d) => s + d.tests, 0);
-  const target = policy.low * days.filter(d=>d.kind==="regular"||d.kind==="recap").length;
+  const targetDays=days.filter(d=>d.kind==="regular"||d.kind==="recap");
+  const targetFor=(d:StudyDay)=>d.kind==="recap"&&!policy.explicit?floorFive(policy.low*.9):policy.low;
   return {
     days,
     total,
     average: days.length ? Math.round((total / days.length) * 10) / 10 : 0,
-    missing: Math.max(0, target - total),
+    missing: targetDays.reduce((n,d)=>n+Math.max(0,targetFor(d)-d.tests),0),
+    targetDays:targetDays.length,
+    reached:targetDays.filter(d=>d.tests>=targetFor(d)).length,
     shortFinals: days.filter((d) => d.finals < 60).length,
   };
 }
@@ -182,10 +185,15 @@ export function buildKonkurTopics(config: DayConfig): StrategicTopic[] {
   // Try the real mix of subjects at their own solving and feedback rates.
   // If needed, use the lower end of the finals range on regular days, but
   // only when this actually buys more feasible practice.
-  const remaining = loadSummary(first.plan, policy).missing;
-  if (tests(preferred) >= remaining) return preferred;
+  const deficit=(tasks:StrategicTopic[])=>policy.days.reduce((n,d)=>{
+    if(d.kind==="reading"||d.kind==="finals")return n;
+    const target=d.kind==="recap"&&!policy.explicit?floorFive(policy.low*.9):policy.low;
+    const count=dayTotals(first.plan,d.day).tests+tasks.filter(t=>t.sequence?.onDay===d.day).reduce((a,t)=>a+(t.effort?.tests??0),0);
+    return n+Math.max(0,target-count);
+  },0);
+  if(!deficit(preferred))return preferred;
   const compact = allocate(config, true);
-  return tests(compact) > tests(preferred) ? compact : preferred;
+  return deficit(compact)<deficit(preferred)||deficit(compact)===deficit(preferred)&&tests(compact)>tests(preferred)?compact:preferred;
 }
 function allocate(
   { input, first, policy, seeds, finals, weak, slow }: DayConfig,
@@ -359,7 +367,7 @@ function allocate(
     );
     const finalTasks = Math.min(
       slots - (wanted > 0 && slots > 1 ? 1 : 0),
-      Math.ceil(finalsTime / (slow ? 20 : slots <= 5 ? 90 : 75)),
+      Math.ceil(finalsTime / (slow ? 20 : 150)),
     );
     if (
       finalTasks > 0 &&
@@ -417,14 +425,16 @@ function allocate(
       if(!seed)break;
       const timed = !!(recap || retrain || j % 3 !== 0);
       const rate = questionRate(seed.subject, timed, weak(seed.subject));
-      selected.push({ seed, rate, timed, retrain, tests: 0 });
+      selected.push({ seed, rate, timed, retrain:!!(preferred&&seed===preferred), tests: 0 });
     }
     // Round-robin allocation keeps a slow quantitative subject in the mix.
     let room = budget,
       left = policy.explicit ? wanted : floorFive(wanted);
     for (let round = 0; round < 40 && left; round++) {
       let changed = false;
-      for (const g of selected) {
+      // Compact alternative favours a cheaper incremental packet only after every available course has a first packet.
+      const allocationOrder=needsCatchUp&&round>0?[...selected].sort((a,b)=>a.rate-b.rate||a.tests-b.tests):selected;
+      for (const g of allocationOrder) {
         const step=policy.explicit?Math.min(5,left):5;
         const dur = durationFor(g.tests + step,g.rate);
         const delta = dur - durationFor(g.tests,g.rate);

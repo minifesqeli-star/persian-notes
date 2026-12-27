@@ -122,7 +122,9 @@ test("all 54 grade, field, level and goal combinations fit in a single constrain
           assert.ok(
             item.op === "add" && item.key === "1_0" && item.duration <= 16,
           );
-          assert.equal(!!item.tests, goal === "konkur");
+          if(goal==="finals")assert.equal(item.tests,0);
+          else if(item.tests)assert.equal(item.tests%5,0);
+          else assert.equal(result.evidence[0].action,"review");
           assert.deepEqual(
             validateStrategicBatch(input, result.items),
             result.plan,

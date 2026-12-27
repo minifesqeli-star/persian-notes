@@ -174,8 +174,8 @@ export function studySequence(seeds: StrategicTopic[], c: Config) {
           : Math.ceil(remaining / (widths - index))
         : 0;
     if (!i.perUnit) remaining -= quota;
-    for (const form of forms) {
-      const testing = ["practice", "timed", "retry"].includes(form);
+    for (let form of forms) {
+      let testing = ["practice", "timed", "retry"].includes(form);
       if (testing && i.count && !quota) continue;
       if (form === "recall" && parent && c.days < 3) continue;
       const perQuestion=questionRate(seed.subject,form==="timed",weak);
@@ -190,10 +190,13 @@ export function studySequence(seeds: StrategicTopic[], c: Config) {
               : form === "paper" || form === "written"
                 ? Math.min(60, base + 5)
                 : Math.min(55, base + (calculation ? 5 : 0));
-      const minutes = floorFive(Math.min(c.maxMinutes,c.slow?20:testing?150:60,Math.max(1,testing?c.maxMinutes:target)));
+      const generic=normalize(seed.subject)==="مطالعه";
+      const testWindow=generic?Math.min(c.minutes,c.maxMinutes):c.maxMinutes;
+      let minutes = floorFive(Math.min(c.maxMinutes,c.slow?20:testing?150:60,Math.max(1,testing?testWindow:target)));
       if(minutes<5)continue;
-      const batchSize=testing?(i.count?Math.floor(minutes/perQuestion):quantityFor(minutes,perQuestion)):0;
-      if(testing&&batchSize<1)continue;
+      let batchSize=testing?(i.count?Math.floor(minutes/perQuestion):quantityFor(minutes,perQuestion)):0;
+      if(testing&&batchSize<1){if(i.count)continue;form="recall";testing=false;batchSize=0;}
+      if(generic&&testing&&!i.count){form="recall";testing=false;batchSize=0;minutes=floorFive(Math.min(c.minutes,minutes));}
       let left = testing && quota ? quota : 0;
       let batch = 0;
       do {

@@ -503,6 +503,7 @@ export function adaptivePlan(
     topics: history,
     flexibleStart: true,
     enforceStudyPolicy: true,
+    ...(!intent.count&&!request?.explicit&&profile.level!=="unknown"?{automaticTestCeiling:studyVolumeBands[profile.level][1]}:{}),
     ...(request
       ? {
           konkur: makePolicy(

@@ -65,6 +65,7 @@ export type StrategicPlanningInput={
  flexibleStart?:boolean;
  /** Owner-approved volume/group constraints in the adaptive local planner. */
  enforceStudyPolicy?:boolean;
+ automaticTestCeiling?:number;
  availability?:{day:number;windows:{start:number;end:number}[]}[];
  mastery?:{topicId:string;source:string;reviewed:true}[];
  /** A phase is optional and must be from a reviewed version, never inferred
@@ -286,6 +287,7 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
        const next=validateScopedPlanBatch(draft,scope,input.fromDay,[item],input.dailyCapacityMinutes,input.weeklyCapacityHours,fixed?new Map([[item.key,fixed]]):undefined);
        if(seq&&next.categories.some(c=>c.id===seq.category))next.cells[item.key].categoryId=seq.category;
        if(input.enforceStudyPolicy&&studyPolicyError(next,slot.day,slot.part))continue;
+       if(t.effort!.tests>0&&input.automaticTestCeiling!==undefined){const total=(plan:Plan)=>sessions(plan).filter(x=>x.day===slot.day&&x.categoryId!=="exam_analysis"&&x.categoryId!=="rest").reduce((n,x)=>n+x.tests,0);if(total(next)>Math.max(total(p),input.automaticTestCeiling))continue;}
        const windows=dayWindows.get(slot.day),time=times(next,slot.day)[slot.part];
        if(windows&&(!time||!windows.some(w=>time.start>=w.start&&time.end<=w.end)))continue;
        placed.set(t.id,slot);draft=next;items.push(item);indices.push(rank.index);evidence.push(t);usedDays.add(slot.day);

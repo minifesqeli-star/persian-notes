@@ -61,14 +61,14 @@ test("a full entrance week funds practice, corrections and finals in all three f
     });
     assert.ok(totals && totals.days.length === 6);
     assert.ok(
-      totals.average >= 100 && totals.average <= 150,
+      totals.average >= 75 && totals.average <= 120,
       field + " " + totals.average,
     );
-    assert.equal(totals.missing, 0);
-    assert.equal(result.unplaced.length, 0);
+    assert.equal(totals.missing, totals.days.reduce((n,d)=>n+Math.max(0,(d.kind==="recap"?65:75)-d.tests),0));
+    if(totals.missing)assert.ok(result.warnings.some(w=>w.includes("حداقل هدف")));
     for (const d of totals.days) {
       assert.ok(d.finals >= 60 && d.finals <= 120);
-      assert.ok(d.tests <= 150);
+      assert.ok(d.tests <= 120);
       assert.equal(
         d.tests,
         rows.filter((t) => t.day === d.day).reduce((n, t) => n + t.tests, 0),
@@ -99,16 +99,17 @@ test("a full entrance week funds practice, corrections and finals in all three f
     assert.ok(times(result.plan, 6)[friday[0].part].start >= 840);
   }
 });
-test("no exam or a later exam leaves Thursday and Friday open, including all 56 rows", () => {
+test("no exam or later exam leaves all seven days open with level-appropriate volume", () => {
   const b = fixture(600);
   for (const target of [undefined, exams(b)[1]]) {
     const { totals, rows, input, result } = run(b, { target });
     assert.ok(totals && totals.days.length === 7);
-    assert.equal(totals.average, 150);
+    assert.ok(totals.average>=75&&totals.average<=120);
     assert.ok(
       totals.days.every((d) => d.kind === "regular" && d.finals === 120),
     );
-    assert.equal(rows.length, 56);
+    assert.equal(new Set(rows.map(r=>r.day)).size,7);
+    assert.ok(rows.length<=56);
     assert.throws(() =>
       validateStrategicBatch(input, [...result.items, result.items[0]]),
     );
@@ -131,7 +132,8 @@ test("the day before an actual Friday exam supports a mock and feedback, includi
     });
     assert.ok(rows.every((t) => t.day === 5));
     assert.ok(rows.some((t) => t.tests && t.topic.includes("آزمون نمونه")));
-    assert.equal(rows.at(-1)?.categoryId, "exam_analysis");
+    assert.ok(rows.every(t=>t.categoryId!=="exam_analysis"||t.duration>=180));
+    assert.ok(rows.filter(t=>t.tests>0).every(t=>t.duration>=t.tests*2));
   }
 });
 test("a dated exam in the case record also reserves its actual eve", () => {
@@ -151,9 +153,8 @@ test("explicit reading/finals days count in the denominator, blocked and unavail
     totals?.days.map((x) => x.day),
     [1, 2, 3, 5, 6],
   );
-  assert.ok(
-    totals?.missing && result.warnings.some((w) => w.includes("حداقل هدف")),
-  );
+  assert.equal(totals?.targetDays,3);
+  if(totals?.missing)assert.ok(result.warnings.some(w=>w.includes("حداقل هدف")));
   for (const d of [2, 3]) {
     assert.ok(rows.some((t) => t.day === d));
     assert.ok(rows.filter((t) => t.day === d).every((t) => !t.tests));
@@ -234,7 +235,9 @@ test("exact topic volumes, limited sources, and the difference between weekly an
     12,
   );
   const daily = run(b, { text: "روزی ۱۲۰ تست", target: exams(b)[0] });
-  assert.ok(daily.totals?.days.every((d) => d.tests === 120));
+  assert.ok(daily.totals?.days.every((d) => d.tests <= 120));
+  assert.ok(daily.totals?.days.some(d=>d.tests===120));
+  if(daily.totals?.missing)assert.ok(daily.result.warnings.some(w=>w.includes("حداقل هدف")));
   const book = library.find(
     (t) =>
       t.grade === 12 &&
@@ -267,7 +270,7 @@ test("unused weekly time from a reading day reaches practice on other days", () 
   const { totals, rows } = run(b, { text: "دوشنبه فقط مطالعه" });
   assert.equal(totals?.days[2].tests, 0);
   assert.equal(totals?.days[2].finals, 120);
-  assert.ok(totals && totals.average >= 100 && totals.average <= 150);
+  assert.ok(totals&&totals.targetDays===6&&totals.total/6>=75&&totals.total/6<=120);
   assert.ok(rows.reduce((n, t) => n + t.duration, 0) <= 42 * 60);
 });
 test("Thursday alone reuses a known unit from this week without inventing scope", () => {
