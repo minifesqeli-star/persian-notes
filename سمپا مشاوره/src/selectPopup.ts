@@ -7,7 +7,7 @@
 type Choice = { source: HTMLOptionElement; disabled: boolean; node: HTMLElement };
 type Picker = {
   select: HTMLSelectElement; popup: HTMLElement; choices: Choice[]; active: number;
-  attrs: Map<string, string | null>; dialog: HTMLDialogElement | null; local: boolean;
+  attrs: Map<string, string | null>; owner: HTMLElement | null; local: boolean;
   observer?: MutationObserver; resize?: ResizeObserver; frame: number; type: string; typeAt: number;
 };
 const attrs = ["aria-expanded", "aria-controls", "aria-activedescendant"] as const;
@@ -27,7 +27,11 @@ function eligible(select: HTMLSelectElement): boolean {
 function closestSelect(target: EventTarget | null): HTMLSelectElement | null {
   return target instanceof Element ? target.closest("select") : null;
 }
-function modalOwner(select: HTMLSelectElement): HTMLDialogElement | null {
+function popupOwner(select: HTMLSelectElement): HTMLElement | null {
+  // Disclosures dismiss on outside pointer/focus; keep the picker in their
+  // DOM region even while the platform popover is rendered in the top layer.
+  const disclosure=select.closest<HTMLElement>(".accountMenu,.deskMenu,.siteLinks,.moreLinks");
+  if(disclosure)return disclosure;
   const parent = select.closest<HTMLDialogElement>("dialog[open]");
   if (!parent) return null;
   try { return parent.matches(":modal") ? parent : null; } catch { return parent; }
@@ -51,19 +55,19 @@ export function installThemedSelectFallback(): void {
     }
   }
   function position(p: Picker): boolean {
-    const { select,popup,dialog,local } = p;
+    const { select,popup,owner,local } = p;
     if (!eligible(select)) return false;
     const rect = select.getBoundingClientRect(), vv = window.visualViewport, edge = 8;
     let left = (vv?.offsetLeft || 0) + edge, top = (vv?.offsetTop || 0) + edge;
     let right = (vv?.offsetLeft || 0) + (vv?.width || document.documentElement.clientWidth) - edge;
     let bottom = (vv?.offsetTop || 0) + (vv?.height || document.documentElement.clientHeight) - edge;
     let originX = 0, originY = 0;
-    if (local && dialog) {
-      const bounds = dialog.getBoundingClientRect();
+    if (local && owner) {
+      const bounds = owner.getBoundingClientRect();
       left = Math.max(left,bounds.left+edge); right = Math.min(right,bounds.right-edge);
       top = Math.max(top,bounds.top+edge); bottom = Math.min(bottom,bounds.bottom-edge);
-      originX = bounds.left + dialog.clientLeft - dialog.scrollLeft;
-      originY = bounds.top + dialog.clientTop - dialog.scrollTop;
+      originX = bounds.left + owner.clientLeft - owner.scrollLeft;
+      originY = bounds.top + owner.clientTop - owner.scrollTop;
     }
     if (rect.bottom <= top || rect.top >= bottom || rect.right <= left || rect.left >= right || right-left<90) return false;
     const width = Math.min(right-left, Math.max(rect.width,264));
@@ -133,10 +137,10 @@ export function installThemedSelectFallback(): void {
       }else if(node instanceof HTMLOptionElement)addOption(node,popup);
     }
     if(!choices.length)return false;
-    const dialog=modalOwner(select),popover=typeof popup.showPopover==="function";
+    const owner=popupOwner(select),popover=typeof popup.showPopover==="function";
     if(popover)popup.setAttribute("popover","manual");
-    const p:Picker={select,popup,choices,dialog,local:!popover&&!!dialog,active:-1,attrs:new Map(attrs.map(n=>[n,select.getAttribute(n)])),frame:0,type:"",typeAt:0};
-    popup.style.position=p.local?"absolute":"fixed";(dialog||document.body).append(popup);current=p;
+    const p:Picker={select,popup,choices,owner,local:!popover&&!!owner,active:-1,attrs:new Map(attrs.map(n=>[n,select.getAttribute(n)])),frame:0,type:"",typeAt:0};
+    popup.style.position=p.local?"absolute":"fixed";(owner||document.body).append(popup);current=p;
     try{select.focus({preventScroll:true});if(popover)popup.showPopover();if(!position(p)){close();return false;}}catch{close();return false;}
     select.dataset.sampaPickerOpen="true";select.setAttribute("aria-expanded","true");select.setAttribute("aria-controls",popup.id);
     const selected=choices.findIndex(o=>o.source.selected&&!o.disabled);
