@@ -343,3 +343,13 @@ body.reading {
   .reading[data-page="exam-percentage"] .examMark { width:15px; height:15px; }
   .reading[data-page="exam-percentage"] .examPercentFields input { min-height:50px; }
 }
+
+/* Original planning guide tables: compact semantic rows, no forced
+   desktop minimum width or horizontal page scroll on phones. */
+.reading .studyGuideTable { margin: 18px 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.reading .studyGuideTable table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:start; font-size:.88rem; line-height:1.75; }
+.reading .studyGuideTable caption { text-align:start; padding:12px 14px; color:var(--ink); font-weight:700; background:var(--card); }
+.reading .studyGuideTable :is(th,td) { padding:9px 10px; border-block-start:1px solid var(--line); overflow-wrap:anywhere; vertical-align:top; }
+.reading .studyGuideTable th { background:var(--soft); font-weight:700; }
+.reading .studyGuideTable td { background:var(--card); }
+@media(max-width:480px) { .reading .studyGuideTable table { font-size:.77rem; } .reading .studyGuideTable :is(th,td) { padding:7px 5px; } }

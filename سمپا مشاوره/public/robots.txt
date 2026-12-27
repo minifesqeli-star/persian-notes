@@ -1,4 +1,4 @@
-# سمپا مشاوره، سرویس مشاورهٔ تحصیلی مجموعهٔ سمپا به مالکیت سالار حقی است.
+# سمپا مشاوره | صفحات عمومی
 # Public pages are open to search engines and AI search crawlers.
 User-agent: *
 Allow: /
