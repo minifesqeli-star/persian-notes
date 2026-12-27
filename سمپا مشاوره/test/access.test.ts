@@ -128,6 +128,16 @@ test("registration, counselor assignment and isolation", async (t) => {
   assert.equal((await coach.get("desk")).body.cases.length, 1);
   assert.equal((await other.get("desk")).body.cases.length, 0);
   const base = "study/" + student.id;
+  assert.equal((await student.get("desk").expect(200)).body.serviceEndsAt,null);
+  await student.get(base).expect(403);
+  await student.get("catalog").expect(403);
+  await student.get("exams/"+student.id).expect(403);
+  await student.get("live/"+student.id+"/watch").expect(403);
+  assert.deepEqual((await student.get("pulse").expect(200)).body,[]);
+  await student.get("billing").expect(200);
+  const accessOrders=mongoose.connection.collection("consult_orders");
+  const entitlement=await accessOrders.insertOne({student:student.id,coach:coach.id,tier:"base",paid:true,until:new Date(Date.now()+3600000),at:new Date(),number:"access-test-temporary"});
+  assert.ok((await student.get("desk").expect(200)).body.serviceEndsAt>Date.now());
   const { blank } = await import("../plan");
   const plan = blank();
   plan.cells["0_0"] = {
@@ -182,6 +192,8 @@ test("registration, counselor assignment and isolation", async (t) => {
       enabled: true,
     })
     .expect(200);
+  await accessOrders.deleteOne({_id:entitlement.insertedId});
+  await student.get(base).expect(403);
   await student.post("billing/order", { tier: "all" }).expect(503);
   process.env.CONSULT_PAYMENT_PROVIDER = "signed";
   process.env.CONSULT_CHECKOUT_URL = "https://example.invalid/pay";

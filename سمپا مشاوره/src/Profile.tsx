@@ -84,11 +84,13 @@ export function Profile({
   saved,
   purchaseField,
   completingPurchase = false,
+  onboardingOnly = false,
 }: {
   s?: Student;
   saved: () => Promise<void>;
   purchaseField?: StudyField;
   completingPurchase?: boolean;
+  onboardingOnly?: boolean;
 }) {
   const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
   const [step, setStep] = useState(0),
@@ -213,8 +215,8 @@ export function Profile({
   }
   const views: {id: StudentServiceView; label: string}[] = [
     {id:"profile", label:"پرونده"},
-    ...(s && !completingPurchase ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
-    ...(!completingPurchase ? [{id:"requests" as const,label:"درخواست‌های من"}] : []),
+    ...(s && !completingPurchase && !onboardingOnly ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
+    ...(!completingPurchase && !onboardingOnly ? [{id:"requests" as const,label:"درخواست‌های من"}] : []),
   ];
   function selectServiceView(next: StudentServiceView) {
     setServiceView(next);
@@ -509,9 +511,9 @@ export function Profile({
           </button>
         </div>
       </form>
-      {!completingPurchase&&<Bridge />}
+      {!completingPurchase&&!onboardingOnly&&<Bridge />}
     </div>
-      {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
+      {!completingPurchase&&!onboardingOnly&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
     </div>
   );
 }

@@ -80,7 +80,7 @@ const CoachFinance = lazy(() =>
   })),
 );
 type Identity = { id: string; name: string; role: string };
-type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown; avatar?:AvatarInfo };
+type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown; serviceEndsAt?:number|null; avatar?:AvatarInfo };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -96,12 +96,33 @@ export default function Desk() {
   const [user, login] = useState<Identity>(),
     [info, desk] = useState<Overview>(),
     [sid, select] = useState(""),
-    [page, go] = useState("خانه"),
+    [requestedPage, go] = useState("خانه"),
+    [clock,setClock]=useState(Date.now),
+    [legacySetup,setLegacySetup]=useState(false),
     [homeVisit, revisitHome] = useState(0),
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
+  const modeForGate=readPurchaseMode(info?.purchaseV2);
+  const paidSetup=modeForGate?.mode==="v2"&&["profile-pending","advisor-pending"].includes(modeForGate.view?.state||"");
+  const student=!!user&&!!info&&!info.coach&&user.role!=="admin";
+  const lockedStudent=student&&!paidSetup&&!(typeof info?.serviceEndsAt==="number"&&info.serviceEndsAt>clock);
+  const page=lockedStudent?"امور مالی":student&&paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
+  // Expiry is enforced even on an already-open panel; focus/visibility and a
+  // periodic server read also pick up confirmed payments, refunds and renewals.
+  useEffect(()=>{
+    if(!student)return;
+    const sync=()=>{setClock(Date.now());if(!document.hidden)void api("student-access").then(a=>{
+      const endsAt=typeof a?.endsAt==="number"?a.endsAt:null;
+      if(endsAt!==info?.serviceEndsAt)void load().catch(e=>fail(e.message));
+    }).catch(()=>{});};
+    const timer=window.setInterval(sync,15000);
+    const expiry=typeof info?.serviceEndsAt==="number"&&info.serviceEndsAt>Date.now()?window.setTimeout(sync,Math.min(2147483647,info.serviceEndsAt-Date.now()+1)):undefined;
+    window.addEventListener("focus",sync);document.addEventListener("visibilitychange",sync);
+    return()=>{clearInterval(timer);clearTimeout(expiry);window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",sync);};
+  },[student,info?.serviceEndsAt]);
+  useEffect(()=>{if(lockedStudent&&requestedPage!=="امور مالی")go("امور مالی");},[lockedStudent,requestedPage]);
   // Older history entries and report notifications open the reports tab of Home.
   function navigate(destination: string) {
     if (destination === "خانه" && page === destination)
@@ -126,14 +147,14 @@ export default function Desk() {
       history.pushState(state, "", "/#/panel");
     const back = (e: PopStateEvent) => {
       if (e.state?.desk === user.id) {
-        const destination=resolveDeskDestination({role:user.role,coach:!!info.coach,cases:info.cases,requested:e.state});
+        const destination=resolveDeskDestination({role:user.role,coach:!!info.coach,cases:info.cases,requested:e.state,subscriptionLocked:lockedStudent});
         select(destination.sid);
         go(destination.page);
       }
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
-  }, [user?.id, info, page, sid]);
+  }, [user?.id, info, page, sid,lockedStudent]);
   useEffect(() => {
     if (!user) return;
     const id = requestAnimationFrame(() => {
@@ -157,12 +178,13 @@ export default function Desk() {
     const requested=info ? {page,sid} : history.state?.desk===user.id ? history.state : undefined;
     const destination=resolveDeskDestination({
       role:user.role,coach:!!overview.coach,cases:overview.cases,requested,
+      subscriptionLocked:!overview.coach&&user.role!=="admin"&&!(typeof overview.serviceEndsAt==="number"&&overview.serviceEndsAt>Date.now())&&!["profile-pending","advisor-pending"].includes(readPurchaseMode(overview.purchaseV2)?.view?.state||""),
       paymentReturn:!info&&query.has("payment"),
       planRequest:!info&&query.has("plan"),
       offerSelected:!info&&!!sessionStorage.getItem("sampa.selectedOffer"),
     });
     const mode=readPurchaseMode(overview.purchaseV2);
-    if(!overview.coach&&user.role!=="admin"&&mode?.mode==="v2"&&mode.view?.state!=="active"){
+    if(!overview.coach&&user.role!=="admin"&&mode?.mode==="v2"&&["profile-pending","advisor-pending"].includes(mode.view?.state||"")){
       if(!info&&(query.has("payment")||sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
       else if(destination.page!=="امور مالی")destination.page="پرونده";
     }
@@ -170,6 +192,7 @@ export default function Desk() {
     if (!info) history.replaceState({desk:user.id,...destination,
       ...(destination.page==="مدیریت" ? {section:normalizeAdminSection(requested?.section)} : {}),
     },"", query.has("payment") ? "/?" + new URLSearchParams({payment:query.get("payment")||""}).toString() + "#/panel" : "/#/panel");
+    setClock(Date.now());
     desk(overview);
     refresh((v) => v + 1);
     fail("");
@@ -183,7 +206,7 @@ export default function Desk() {
       return () => clearTimeout(t);
     }
   }, [notice]);
-  const pulseState = usePulse(user?.id, revision);
+  const pulseState = usePulse(lockedStudent?undefined:user?.id, revision);
   const pulse = pulseState.rows;
   async function logout() {
     try {
@@ -228,7 +251,7 @@ export default function Desk() {
   const v2= purchaseMode?.mode==="v2"?purchaseMode:undefined;
   const v2Invalid=declaredV2&&!purchaseMode;
   const v2ServiceActive=v2?.view?.state==="active"&&!!s?.coach&&!s.closed;
-  const serviceNav=(!v2&&!v2Invalid)||v2ServiceActive;
+  const serviceNav=!lockedStudent&&((!v2&&!v2Invalid)||v2ServiceActive);
   if (user.role === "admin" && page === "مدیریت")
     return (
       <div className="wrap desk adminDesk">
@@ -268,7 +291,7 @@ export default function Desk() {
           ["آزمون", StarsIcon],
         ]
       : []),
-    [coach ? "دانش‌آموزان" : "پرونده", UsersGroupRoundedIcon],
+    ...(!lockedStudent?[[coach ? "دانش‌آموزان" : "پرونده", UsersGroupRoundedIcon]]:[]),
     ["امور مالی", WalletIcon],
     ...(user.role === "admin" ? [["مدیریت", ShieldCheckIcon]] : []),
   ] as [string, typeof Book2Icon][];
@@ -291,7 +314,7 @@ export default function Desk() {
           <span>{displayName}</span>
         </div>
         <div className="row">
-          <Alerts
+          {!lockedStudent&&<Alerts
             key={user.id}
             rows={pulse}
             coach={coach}
@@ -302,7 +325,7 @@ export default function Desk() {
               go(p);
               refresh((v) => v + 1);
             }}
-          />
+          />}
           <Theme />
           <Account
             name={user.name}
@@ -370,7 +393,7 @@ export default function Desk() {
           )}
           {error && <p role="alert">{error}</p>}
           {v2Invalid ? <Feedback title="وضعیت خرید قابل تأیید نیست" body="برای بررسی دوباره تلاش کن." onClick={()=>load().catch(e=>fail(e.message))}/> : page === "امور مالی" ? (
-            coach || info.economy ? (
+            coach || (info.economy&&!lockedStudent) ? (
               <Suspense
                 fallback={<p role="status">در حال دریافت امور مالی…</p>}
               >
@@ -383,7 +406,7 @@ export default function Desk() {
                 />
               </Suspense>
             ) : (
-              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:<Finance owner={user.id} openProfile={() => go("پرونده")} />
+              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:lockedStudent&&legacySetup?<><button type="button" onClick={()=>setLegacySetup(false)}>بازگشت به انتخاب اشتراک</button><Profile s={s} onboardingOnly saved={async()=>{await load();setLegacySetup(false);}}/></>:<Finance owner={user.id} openProfile={()=>lockedStudent?setLegacySetup(true):go("پرونده")} />
             )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster

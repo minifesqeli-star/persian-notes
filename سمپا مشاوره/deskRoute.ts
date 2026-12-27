@@ -14,7 +14,7 @@ const casePages=new Set(["خانه","گزارش‌ها","برنامه","گفت�
  * Only the already server-scoped roster and role hints choose the visible pane. */
 export function resolveDeskDestination(input:{
   role:string;coach:boolean;cases:readonly DeskCase[];requested?:Requested;
-  paymentReturn?:boolean;planRequest?:boolean;offerSelected?:boolean;
+  paymentReturn?:boolean;planRequest?:boolean;offerSelected?:boolean;subscriptionLocked?:boolean;
 }):{page:string;sid:string} {
   const {role,coach,cases,requested}=input;
   const admin=role==="admin";
@@ -23,7 +23,7 @@ export function resolveDeskDestination(input:{
   const selected=typeof requested?.sid==="string"&&requested.sid
     ? cases.find(c=>c.student===requested.sid) : first;
   const explicitlyInvalid=!!requested?.sid && (typeof requested.sid!=="string"||!selected);
-  if (!admin&&!coach&&input.paymentReturn) return {page:"امور مالی",sid:first?.student||""};
+  if (!admin&&!coach&&(input.subscriptionLocked||input.paymentReturn)) return {page:"امور مالی",sid:first?.student||""};
   if (!admin&&!coach&&input.planRequest&&first?.coach&&!first.closed) return {page:"برنامه",sid:first.student};
   if (requested && !explicitlyInvalid) {
     const savedPage=requested.page==="اقتصاد سمپا"?"امور مالی":requested.page;

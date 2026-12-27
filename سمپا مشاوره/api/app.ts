@@ -1,3 +1,4 @@
+import {studentServiceEndsAt,workspaceAccess,requireStudentService} from "./studentAccess";
 import {upgradeCallback} from "./planUpgrade";
 import {effectiveCycleTier} from "./upgradeCycle";
 import { firstMonthPrice } from "./launchPricing";
@@ -165,6 +166,8 @@ app.get("/api/payments/zibal", handle(async(req,res,next)=>{
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
+app.use("/api",requireStudentService);
+app.get("/api/student-access",handle(async(req:Req,res)=>res.json(await workspaceAccess(req))));
 app.post("/api/account-avatar",handle(async(req:Req,res)=>res.json(await saveAvatarPreference(req.user!.id,req.body))));
 app.use("/api/purchase-v2",createPurchaseFirstRouter());
 app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
@@ -241,6 +244,7 @@ app.get(
     ]);
     const coachPhotos=new Map(reviewedCoaches.map(record=>[String(record.uid),readApprovedCoachProfile(record.publicProfile)?.photoPath]));
     const purchaseV2=!coach&&req.user?.role!=="admin"?await purchaseFirstFor(req).state(uid):undefined;
+    const serviceEndsAt=purchaseV2?await studentServiceEndsAt(uid,purchaseFirstFor(req),Date.now(),purchaseV2):undefined;
     res.json({
       coach,
       avatar:avatarInfo(uid,avatarPreferences),
@@ -252,6 +256,7 @@ app.get(
         };
       }),
       ...(purchaseV2?.mode==="v2"?{purchaseV2}:{}),
+      ...(purchaseV2?{serviceEndsAt}:{}),
       ...(accessEconomy(uid) ? { economy: true } : {}),
     });
   }),

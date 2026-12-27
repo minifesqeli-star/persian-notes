@@ -30,3 +30,11 @@ test("coach defaults to an active assigned case instead of an inactive first rec
   assert.equal(resolveDeskDestination({role:"user",coach:true,cases:[limited,active],requested:{page:"برنامه"}}).sid,active.student);
   assert.equal(selectDeskCase([limited,active],false)?.student,limited.student);
 });
+
+test("subscription lock takes priority over history, deep links and selected offers, not staff",()=>{
+ const input={role:"user",coach:false,cases:[assigned],subscriptionLocked:true};
+ for(const page of ["خانه","برنامه","گفت‌وگو","آزمون","پرونده","گزارش‌ها"])assert.equal(resolveDeskDestination({...input,requested:{page,sid:assigned.student},planRequest:true}).page,"امور مالی");
+ assert.equal(resolveDeskDestination({...input,cases:[]}).page,"امور مالی");
+ assert.equal(resolveDeskDestination({...input,coach:true}).page,"دانش‌آموزان");
+ assert.equal(resolveDeskDestination({...input,role:"admin"}).page,"مدیریت");
+});
