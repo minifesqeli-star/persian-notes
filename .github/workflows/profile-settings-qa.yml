@@ -1,0 +1,108 @@
+name: Profile settings browser QA
+on:
+  push:
+    branches: ['dot/qa-profile-settings-v2-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        run: npm run build
+      - working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          node --import tsx deploy/profile-settings-qa.ts
+          node --import tsx deploy/planner-rail-motion-qa.ts
+          node --import tsx deploy/planner-clear-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-settings-evidence
+          path: |
+            سمپا مشاوره/build/profile-settings-qa/
+            سمپا مشاوره/build/planner-rail-qa/
+            سمپا مشاوره/build/planner-clear-qa/
+          if-no-files-found: warn
+          retention-days: 3
+
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cfe88115ccd3cf6280b2d1048e785447ee4ea93d
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: baseline
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: baseline/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: baseline/سمپا مشاوره
+        run: npm run build
+      - working-directory: baseline/سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - run: cp 'سمپا مشاوره/deploy/profile-settings-qa.ts' 'baseline/سمپا مشاوره/deploy/profile-settings-qa.ts'
+      - working-directory: baseline/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          PROFILE_BASELINE: '1'
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/profile-settings-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-settings-baseline
+          path: baseline/سمپا مشاوره/build/profile-settings-qa/
+          if-no-files-found: warn
+          retention-days: 3
