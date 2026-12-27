@@ -49,7 +49,7 @@ try{
    const generate=async(n:number)=>{
      await level.selectOption("average");await target.fill(String(n));
      await drawer.locator(".saieGenerate:enabled").click();await drawer.locator(".assistantApply").waitFor({timeout:20000});
-     const summary=await drawer.locator(".studySummary").innerText(),daily=await drawer.locator(".studyTask h4").allTextContents();
+     const summary=await drawer.locator(".studySummary").innerText(),daily=await drawer.locator(".studyTask h4 small").allTextContents();
      const average=Number(en(summary).match(/میانگین روزانه ([0-9.]+) تست/)?.[1]);assert.ok(Number.isFinite(average),summary);
      assert.equal(daily.length,7);
      const counts=daily.map((line:string)=>{const m=en(line).match(/(\d+) تست · (\d+) از (\d+) دقیقه/);assert.ok(m,line);return {tests:+m[1],minutes:+m[2],cap:+m[3]};});
