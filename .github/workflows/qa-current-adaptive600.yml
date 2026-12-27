@@ -1,0 +1,42 @@
+name: Current adaptive 600 synthetic benchmark
+on:
+  push:
+    branches: [dot/qa-current-adaptive600]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 97b7599c6f7a90fae79b6e19a068b4357072eea6
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          test "$(git -C candidate rev-parse HEAD)" = "97b7599c6f7a90fae79b6e19a068b4357072eea6"
+          cp "سمپا مشاوره/deploy/adaptive-policy-benchmark.ts" "candidate/سمپا مشاوره/deploy/adaptive-policy-benchmark.ts"
+      - run: npm ci --no-audit --no-fund
+        working-directory: candidate
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: candidate/سمپا مشاوره
+      - name: Run actual local adaptive engine with raw independent oracle
+        working-directory: candidate/سمپا مشاوره
+        env:
+          PRODUCT_SHA: 97b7599c6f7a90fae79b6e19a068b4357072eea6
+        run: node --import tsx deploy/adaptive-policy-benchmark.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sampa-current-adaptive600-v3
+          path: candidate/سمپا مشاوره/build/saie-policy-benchmark/
+          if-no-files-found: warn
