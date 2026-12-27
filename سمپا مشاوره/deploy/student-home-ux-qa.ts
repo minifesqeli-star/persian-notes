@@ -35,6 +35,7 @@ try{
      const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
      if(u.pathname.startsWith("/api/")){
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
+      if(method==="GET"&&u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
       if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);

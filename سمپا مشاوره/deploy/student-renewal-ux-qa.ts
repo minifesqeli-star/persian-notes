@@ -46,6 +46,7 @@ try{
         const hasActive=scenario!=="pending";
         return json({offers,orders:scenario==="renewal"?[{...orders[0],until:new Date(nearEnd).toISOString()}]:scenario==="active"?orders:[orders[1]],level:hasActive?2:0,on:true,eligibility:"ready",provider:"signed",pending:scenario==="pending"?{id:"fixture-order-2",tier:"smart",amount:1790000,days:30,state:"ready",canCheck:true,canResume:true}:null,subscription:scenario==="renewal"?{endsAt:nearEnd,remainingDays:5}:scenario==="active"?{endsAt:Date.parse(orders[0].until!),remainingDays:14}:null,renewalDue:scenario==="renewal"?{cycleId:"fixture-order-1",tier:"smart",issuedAt:Date.now(),dueAt:nearEnd,amountToman:2490000,periodDays:30,status:"upcoming"}:null});
       }
+      if(method==="GET"&&u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
       if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);

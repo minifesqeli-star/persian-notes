@@ -34,6 +34,7 @@ try{
         cases=[{...basic,...body,serviceState:scenario==="active"?"active":undefined}];
         return json({ok:true});
       }
+      if(method==="GET"&&u.pathname===("/api/live/"+basic.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname==="/api/auth/me")return json({user:{id:basic.student,name:basic.name,role:"user"}});
       if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases});
       if(u.pathname==="/api/study/"+basic.student)return json(empty);

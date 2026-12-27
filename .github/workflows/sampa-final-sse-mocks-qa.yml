@@ -1,0 +1,37 @@
+name: Sampa final updated SSE fixture compatibility
+on:
+  push:
+    branches: [dot/qa-sampa-publication-sse-mocks-20261227]
+permissions:
+  contents: read
+jobs:
+  student-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            سمپا مشاوره/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: سمپا مشاوره
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 && npx --no-install playwright install --with-deps chromium
+        working-directory: سمپا مشاوره
+      - run: |
+          for screen in home profile renewal; do
+            node --import tsx "deploy/student-$screen-ux-qa.ts" dist || exit 1
+          done
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          STUDENT_POLISH_ASSERT: '1'
