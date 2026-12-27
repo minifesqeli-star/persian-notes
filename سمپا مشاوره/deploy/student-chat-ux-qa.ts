@@ -89,14 +89,15 @@ try{
         assert.equal(base.background,"rgba(0, 0, 0, 0)");assert.equal(base.color,base.border);await selected.hover();const hovered=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});assert.deepEqual(hovered,base,"Selected filter must remain readable/identical on hover");
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      if(index===1)await chat.locator(".chatSessions").waitFor();
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-"+label+".png"),fullPage:true,animations:"disabled"});
       if(index===1){
         assert.equal(await chat.locator("#composer").count(),0);
         if(check&&scenario==="active"){
-          const meeting=chat.locator(".bubbleMsg.meeting");
+          const meeting=chat.locator(".sessionRow");
           assert.match(await meeting.innerText(),/جلسهٔ ثبت‌شده/);
-          assert.match(await meeting.locator(".chatTime").innerText(),/\d|[۰-۹]/);
-          assert((await meeting.locator(".chatTime").innerText()).length>8);
+          assert.match(await meeting.locator(".sessionWhen").innerText(),/\d|[۰-۹]/);
+          assert((await meeting.locator(".sessionWhen").innerText()).length>8);
         }
       }
       if(index===2&&scenario==="active")assert.equal(await chat.locator(".bubbleMsg").count(),1);

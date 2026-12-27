@@ -1,0 +1,112 @@
+import {useEffect,useRef,useState,type FormEvent} from "react";
+import jalali from "jalaali-js";
+import { CalendarDateIcon, ClockCircleIcon, CheckCircleIcon } from "@solar-icons/react/bold-duotone";
+import {sessionInstant,sessionMonths,tehranJalaliDay,normalizeSessionDigits,sessionGroups} from "../sessionCalendar";
+import {api,fa} from "./ui";
+import type {Activity,Context} from "./types";
+import "./chatSessions.css";
+
+const range=(n:number)=>Array.from({length:n},(_,i)=>i);
+const dayName=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const timeName=new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const selectNumber=(n:number)=>fa(n).padStart(2,"۰");
+
+export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;events:Activity[];query:string;visible:boolean}) {
+  const initial=tehranJalaliDay();
+  const [year,setYear]=useState(String(initial.jy)),[month,setMonth]=useState(String(initial.jm)),[day,setDay]=useState(String(initial.jd));
+  const [hour,setHour]=useState(""),[minute,setMinute]=useState(""),[body,setBody]=useState("");
+  const [pending,setPending]=useState(false),[stale,setStale]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
+  const [now,setNow]=useState(Date.now);
+  const busy=useRef(false);
+  useEffect(()=>{
+    if(!visible)return;
+    setNow(Date.now());
+    const timer=window.setInterval(()=>setNow(Date.now()),30000);
+    return ()=>window.clearInterval(timer);
+  },[visible]);
+  const parsedYear=Number(normalizeSessionDigits(year)), parsedMonth=Number(month);
+  const dayCount=parsedYear>=1300&&parsedYear<=1500?jalali.jalaaliMonthLength(parsedYear,parsedMonth):31;
+  const changeDate=(newYear:string,newMonth:string)=>{
+    const y=Number(normalizeSessionDigits(newYear)),m=Number(newMonth);
+    if(y>=1300&&y<=1500) setDay(old=>Number(old)>jalali.jalaaliMonthLength(y,m)?"":old);
+    setYear(newYear); setMonth(newMonth);
+  };
+  const groups=sessionGroups(events,now);
+  async function submit(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if(busy.current||stale||!ctx.coach)return;
+    setError("");setSuccess("");
+    try {
+      if(!body.trim())throw new Error("موضوع یا توضیح جلسه را وارد کن.");
+      const date=sessionInstant(year,month,day,hour,minute);
+      busy.current=true;setPending(true);
+      await api(ctx.base+"/event",{kind:"meeting",body:body.trim(),date});
+      setBody("");setHour("");setMinute("");setNow(Date.now());setSuccess("جلسه ثبت شد.");
+      ctx.notify("جلسه ثبت شد.");
+      try { await ctx.reload();setStale(false); }
+      catch { setStale(true); }
+    } catch (x) {setError((x as Error).message);}
+    finally {busy.current=false;setPending(false);}
+  }
+  async function refresh() {
+    if(busy.current)return;
+    busy.current=true;setPending(true);setError("");
+    try{await ctx.reload();setStale(false);setSuccess("جلسه ثبت شد.");}
+    catch{setError("دریافت جلسه انجام نشد. دوباره تلاش کن.");}
+    finally{busy.current=false;setPending(false);}
+  }
+  return <section className="chatSessions" hidden={!visible} dir="rtl" aria-label="جلسه‌ها">
+    <div className="sessionsWorkspace">
+      <div className="sessionsList">
+        <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>جلسه‌ها</h3></header>
+        {query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.</div>:<>
+          <section aria-label="جلسه‌های پیش رو" className="sessionGroup">
+            <h4>پیش رو <span>{fa(groups.upcoming.length)}</span></h4>
+            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} type="upcoming"/>):<div className="sessionEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><div><b>جلسه‌ای در پیش نیست</b>{!query.trim()&&<small>{ctx.coach?"زمان جلسه را از فرم ثبت کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
+          </section>
+          {!!groups.past.length&&<section aria-label="جلسه‌های گذشته" className="sessionGroup">
+            <h4>گذشته <span>{fa(groups.past.length)}</span></h4>
+            {groups.past.map(e=><SessionRow key={e._id} event={e} type="past"/>)}
+          </section>}
+          {!!groups.unknown.length&&<section aria-label="جلسه‌های بدون زمان مشخص" className="sessionGroup">
+            <h4>زمان نامشخص <span>{fa(groups.unknown.length)}</span></h4>
+            {groups.unknown.map(e=><SessionRow key={e._id} event={e} type="unknown"/>)}
+          </section>}
+        </>}
+      </div>
+      {ctx.coach&&<div className="sessionFormCard">
+        <header className="sessionsHeading"><span className="sessionIcon"><ClockCircleIcon aria-hidden="true"/></span><h3>ثبت جلسه</h3></header>
+        <form className="sessionForm" onSubmit={submit} aria-busy={pending}>
+          <fieldset disabled={pending||stale}>
+            <legend>تاریخ شمسی <small>به وقت ایران</small></legend>
+            <div className="sessionDateFields">
+              <label>روز<select aria-label="روز جلسه" required value={day} onChange={e=>setDay(e.target.value)}><option value="">انتخاب</option>{range(dayCount).map(n=><option key={n} value={n+1}>{fa(n+1)}</option>)}</select></label>
+              <label>ماه<select aria-label="ماه جلسه" value={month} onChange={e=>changeDate(year,e.target.value)}>{sessionMonths.map((name,i)=><option key={i} value={i+1}>{name}</option>)}</select></label>
+              <label>سال<input aria-label="سال جلسه" inputMode="numeric" value={year.replace(/[0-9]/g,n=>"۰۱۲۳۴۵۶۷۸۹"[+n])} maxLength={4} onChange={e=>changeDate(normalizeSessionDigits(e.target.value),month)} required/></label>
+            </div>
+          </fieldset>
+          <fieldset disabled={pending||stale}>
+            <legend>ساعت جلسه <small>۲۴ ساعته</small></legend>
+            <div className="sessionTimeFields">
+              <label>ساعت<select aria-label="ساعت جلسه" required value={hour} onChange={e=>setHour(e.target.value)}><option value="">انتخاب</option>{range(24).map(n=><option key={n} value={n}>{selectNumber(n)}</option>)}</select></label>
+              <label>دقیقه<select aria-label="دقیقه جلسه" required value={minute} onChange={e=>setMinute(e.target.value)}><option value="">انتخاب</option>{range(60).map(n=><option key={n} value={n}>{selectNumber(n)}</option>)}</select></label>
+            </div>
+          </fieldset>
+          <label className="sessionBodyLabel">موضوع یا توضیح جلسه<textarea aria-label="موضوع یا توضیح جلسه" value={body} onChange={e=>{setBody(e.target.value);if(!stale)setSuccess("");}} placeholder="مثلاً بررسی عملکرد هفته" required maxLength={2000} rows={2} disabled={pending||stale}/></label>
+          {error&&<p className="sessionError" role="alert">{error}</p>}
+          {stale?<div role="status" className="sessionStatus"><b>جلسه ثبت شد؛ فهرست هنوز به‌روز نیست.</b><button type="button" onClick={refresh} disabled={pending}>{pending?"در حال دریافت…":"به‌روزرسانی فهرست"}</button></div>:success&&<small role="status" className="sessionSuccess"><CheckCircleIcon aria-hidden="true"/>{success}</small>}
+          <button type="submit" className="primary sessionSave" disabled={pending||stale}><CalendarDateIcon aria-hidden="true"/>{pending?"در حال ثبت…":"ثبت جلسه"}</button>
+        </form>
+      </div>}
+    </div>
+  </section>;
+}
+function SessionRow({event,type}:{event:Activity;type:"upcoming"|"past"|"unknown"}) {
+  const d=event.date?Date.parse(event.date):NaN;
+  return <article className={"sessionRow "+type} data-session-id={event._id}>
+    <span className="sessionRowIcon"><CalendarDateIcon aria-hidden="true"/></span>
+    <div className="sessionRowBody"><small className="sessionRowStatus">جلسهٔ ثبت‌شده</small><p>{event.body}</p>
+      {Number.isFinite(d)?<time dateTime={event.date} className="sessionWhen"><span>{dayName.format(d)}</span><span><ClockCircleIcon aria-hidden="true"/><bdi>{timeName.format(d)}</bdi></span></time>:<small>زمان ثبت نشده</small>}
+    </div>
+  </article>;
+}
