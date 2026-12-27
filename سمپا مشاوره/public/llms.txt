@@ -1,17 +1,23 @@
 # سمپا مشاوره
 
-> با سمپا مشاوره هدف مطالعهٔ روزانه تعیین کن، برنامهٔ هفتگی بگیر و نتیجهٔ آزمون‌هایت را با مشاور بررسی کن. برای دهم، یازدهم و دوازدهم تجربی، ریاضی و انسانی.
+> برای کنکور با مشاور اختصاصی برنامهٔ هفتگی بگیر، مطالعه‌ات را پیگیری و آزمون‌هایت را تحلیل کن. امکانات، هزینهٔ ماه اول و تمدید طرح‌های سمپا مشاوره را مقایسه کن.
 
 ## صفحات عمومی
 
 - [مشاوره و برنامه‌ریزی کنکور](https://sampastudy.ir/)
+- [امکانات مشاورهٔ تحصیلی سمپا](https://sampastudy.ir/features.html)
+- [نمونهٔ تعاملی پنل دانش‌آموز](https://sampastudy.ir/student-panel.html)
+- [مشاوران تحصیلی سمپا](https://sampastudy.ir/coaches.html)
+- [سؤالات متداول مشاورهٔ کنکور سمپا](https://sampastudy.ir/faq.html)
 - [برای ریاضی چه کتابی بخرم؟](https://sampastudy.ir/math-books.html)
 - [چطور آزمونم رو تحلیل کنم؟](https://sampastudy.ir/exam-analysis.html)
 - [چرا از برنامه عقب می‌افتم؟](https://sampastudy.ir/study-plan.html)
+- [محاسبه درصد آزمون با نمره منفی](https://sampastudy.ir/exam-percentage.html)
 - [برای کنکور روزی چند ساعت درس بخوانم؟](https://sampastudy.ir/daily-study.html)
-- [مشاوره تحصیلی آنلاین کنکور چطور شروع می‌شود؟](https://sampastudy.ir/consulting.html)
+- [چک‌لیست والدین برای انتخاب و پیگیری مشاوره کنکور](https://sampastudy.ir/parent-checklist.html)
+- [شروع مشاوره تحصیلی آنلاین کنکور](https://sampastudy.ir/consulting.html)
 - [دربارهٔ سمپا مشاوره و راه‌های پشتیبانی](https://sampastudy.ir/about.html)
 - [مقایسهٔ سه طرح ماهانهٔ مشاوره کنکور](https://sampastudy.ir/plans.html)
 - [شرایط استفاده، پرداخت و انصراف](https://sampastudy.ir/terms.html)
 - [مجلهٔ سمپا و راهنمای برنامه‌ریزی کنکور](https://sampastudy.ir/guides.html)
-- [حریم خصوصی و مدیریت اطلاعات](https://sampastudy.ir/privacy.html)
+- [حریم خصوصی و امنیت](https://sampastudy.ir/privacy.html)

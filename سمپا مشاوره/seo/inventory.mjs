@@ -2,6 +2,10 @@
  * or proof of indexing. Private authenticated fragments are never listed. */
 const intent = {
   "": "معرفی خدمت و شروع مشاوره",
+  features: "امکانات پنل و مراحل شروع خدمت",
+  "student-panel": "تجربهٔ تعاملی پنل با داده‌های نمونه",
+  coaches: "مشاهدهٔ مشاوران فعال مجموعه",
+  faq: "پاسخ به پرسش‌های پیش از ثبت‌نام و خرید",
   consulting: "آشنایی با روند مشاورهٔ آنلاین",
   plans: "مقایسهٔ طرح‌ها و شرایط خرید",
   about: "شناخت مجموعه و راه‌های پشتیبانی",

@@ -9,7 +9,7 @@ await mkdir(out,{recursive:true});
 const origin="https://roster-fixture.invalid";
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
 const roster=Array.from({length:5},(_,i)=>({uid:String(i+1).padStart(24,"0"),name:"مشاور نمونه "+(i+1),bio:"متن قدیمی تکراری "+(i+1),...(i===0?{publicProfile:{fields:["ریاضی","تجربی"],education:"تحصیلات نمونه",rank:1234,rankContext:"آزمون نمونه",followUp:"پیگیری نمونه",photoPath:"/coaches/missing-fixture.webp",approvedAt:"2026-12-25T00:00:00Z"}}:{})}));
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
 const evidence=[];
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]]){
@@ -27,7 +27,8 @@ try{
     return route.fulfill({status:200,contentType:types[extname(p)]||"application/octet-stream",body:bytes});
    });
    const page=await context.newPage();
-   await page.goto(origin+"/#coaches",{waitUntil:"load"});
+   await page.goto(origin+(name==="phone"?"/#coaches":"/coaches.html"),{waitUntil:"load"});
+   await page.waitForURL(origin+"/coaches.html");
    const cards=page.locator(".sp-coach");
    await cards.first().waitFor({state:"visible"});
    assert.equal(await cards.count(),5);

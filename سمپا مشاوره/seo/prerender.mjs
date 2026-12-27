@@ -12,7 +12,7 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/render.mjs",
 });
-const { home, logo, faqs, posts, paths, plans } =
+const { home, detailPages, logo, faqs, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
@@ -45,7 +45,7 @@ const supportContact = about ? configuredSupportContact(process.env.CONSULT_PUBL
 const main = {
   slug: "",
   title: "مشاوره و برنامه‌ریزی کنکور",
-  lead: "با سمپا مشاوره هدف مطالعهٔ روزانه تعیین کن، برنامهٔ هفتگی بگیر و نتیجهٔ آزمون‌هایت را با مشاور بررسی کن. برای دهم، یازدهم و دوازدهم تجربی، ریاضی و انسانی.",
+  lead: "برای کنکور با مشاور اختصاصی برنامهٔ هفتگی بگیر، مطالعه‌ات را پیگیری و آزمون‌هایت را تحلیل کن. امکانات، هزینهٔ ماه اول و تمدید طرح‌های سمپا مشاوره را مقایسه کن.",
   type: "WebPage",
 };
 const privacy = await readFile("public/privacy.html", "utf8");
@@ -119,15 +119,6 @@ function metadata(p) {
           educationalRole: "student",
         },
       },
-      {
-        "@type": "FAQPage",
-        "@id": url + "#faq",
-        mainEntity: faqs.map(([name, text]) => ({
-          "@type": "Question",
-          name,
-          acceptedAnswer: { "@type": "Answer", text },
-        })),
-      },
     );
   else
     graph.push({
@@ -138,6 +129,17 @@ function metadata(p) {
         p,
       ].map((x, i) => ({ ...ref(x), item: origin + loc(x), position: i + 1 })),
     });
+  if(p.slug==="faq") graph.push(
+      {
+        "@type": "FAQPage",
+        "@id": url + "#faq",
+        mainEntity: faqs.map(([name, text]) => ({
+          "@type": "Question",
+          name,
+          acceptedAnswer: { "@type": "Answer", text },
+        })),
+      },
+  );
   const tags = {
     description: desc,
     robots: p.indexable === false
@@ -195,13 +197,13 @@ if (
   !template.includes('<div id="root"></div>')
 )
   throw Error("Missing public HTML");
-await writeFile(
-  "dist/index.html",
+for(const p of [{...main, html: home}, ...detailPages])await writeFile(
+  p.slug ? "dist"+loc(p) : "dist/index.html",
   template
-    .replace(/<title>.*?<\/title>/, () => metadata(main))
+    .replace(/<title>.*?<\/title>/, () => metadata(p))
     .replace(
       '<div id="root"></div>',
-      () => '<div id="root">' + home + "</div>",
+      () => '<div id="root">' + p.html + "</div>",
     ),
 );
 for (const p of data) {
@@ -238,7 +240,11 @@ for (const p of data) {
             ? reading.includes(x) || x.slug === "consulting" || x.slug === "exam-percentage"
             : !reading.includes(x)),
       )
-      .map(x => p.slug === "guides" ? "<li>" + link(x) + "</li>" : link(x))
+      .map(x => {
+        if(p.slug!=="guides")return link(x);
+        const excerpt=posts[paths.indexOf(x.slug)]?.[1];
+        return "<li>" + link(x) + (excerpt?'<details class="guide-summary"><summary>خلاصهٔ راهنما</summary><p>'+esc(excerpt)+'</p></details>':"")+"</li>";
+      })
       .join("") + (p.slug === "guides" ? "</ul>" : "") +
     '</section></main><footer><a href="/">سمپا مشاوره</a><a href="/plans.html">مقایسه طرح‌ها</a><a href="/about.html">پشتیبانی</a><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></footer></body></html>';
   // Never publish unreviewed content simply by deploying the source build.
@@ -247,7 +253,7 @@ for (const p of data) {
 await writeFile(
   "dist/sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    [main, ...data].filter((p) => p.indexable !== false)
+    [main, ...detailPages, ...data].filter((p) => p.indexable !== false)
       .map((p) => "<url><loc>" + origin + loc(p) + "</loc></url>")
       .join("\n") +
     "\n</urlset>\n",
@@ -259,13 +265,13 @@ await writeFile(
     "\n\n> " +
     main.lead +
     "\n\n## صفحات عمومی\n\n" +
-    [main, ...data].filter((p) => p.indexable !== false)
+    [main, ...detailPages, ...data].filter((p) => p.indexable !== false)
       .map((p) => "- [" + p.title + "](" + origin + loc(p) + ")")
       .join("\n") +
     "\n",
 );
 
-await writeFile("build/seo-inventory.json", JSON.stringify({ scope: "generated HTML only; no Search Console verification", pages: buildSeoInventory([main, ...data], origin) }, null, 2));
+await writeFile("build/seo-inventory.json", JSON.stringify({ scope: "generated HTML only; no Search Console verification", pages: buildSeoInventory([main, ...detailPages, ...data], origin) }, null, 2));
 const { verifyPublicSeo } = await import("./verify.mjs");
 const seoCheck = await verifyPublicSeo("dist", origin, { requirePrivacyNotice: true });
 console.log(

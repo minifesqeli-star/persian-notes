@@ -25,7 +25,7 @@ await db("coaches").insertMany(people.map((u,i)=>({uid:String(u._id),name:u.name
 await mkdir(resolve(root,"coaches"),{recursive:true});await cp(resolve(root,"sampa-consulting.jpg"),resolve(root,"coaches/qa-fixture-portrait.jpg"));
 const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listening?r():server.once("listening",()=>r()));
 const addr=server.address();assert.ok(addr&&typeof addr!=="string");const origin="http://127.0.0.1:"+addr.port;
-const browser=await chromium.launch(),results:any[]=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:any[]=[];
 const mime:Record<string,string>={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".json":"application/json"};
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
@@ -38,7 +38,7 @@ try{
         const file=resolve(baseline!,"."+ (u.pathname==="/"?"/index.html":decodeURIComponent(u.pathname)));if(relative(baseline!,file).startsWith(".."+sep))return route.abort();
         const data=await readFile(file).catch(()=>null);return data?route.fulfill({status:200,contentType:mime[extname(file)]||"application/octet-stream",body:data}):route.fulfill({status:404,body:"not found"});
       });
-      const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));await page.goto(origin+"/#coaches",{waitUntil:"load"});const roster=page.locator("#coaches");await roster.locator(".sp-coach").first().waitFor();await roster.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
+      const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));await page.goto(origin+(before?"/#coaches":"/coaches.html"),{waitUntil:"load"});const roster=page.locator("#coaches");await roster.locator(".sp-coach").first().waitFor();await roster.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
       await roster.screenshot({path:resolve(out,variant+"-"+name+"-01-roster.png"),animations:"disabled"});
       const selected=roster.locator(".sp-coach").filter({hasText:people[0].name});const links=selected.locator('a[href="/coach/'+uid+'"]');
       if(before){assert.equal(await links.count(),0);results.push({variant,name,roster:true,profile:false});continue;}

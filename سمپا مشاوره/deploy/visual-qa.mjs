@@ -112,19 +112,29 @@ async function signupLateCapabilities(browser,root) {
 }
 
 async function verifyLandingInteraction(page,name) {
-  const titleMeasurements=await page.locator("#coaches h2.sp-single-title,#read h2.sp-single-title").evaluateAll(els=>els.map(el=>{
+  await page.goto(origin+"/coaches.html");
+  await page.locator("#coaches h1").waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const titleMeasurements=await page.locator("#coaches h1.sp-single-title").evaluateAll(els=>els.map(el=>{
     const range=document.createRange();range.selectNodeContents(el);
     const rect=range.getBoundingClientRect();
     const lines=[...range.getClientRects()].filter(r=>r.width>0);
     return {text:el.textContent,available:el.clientWidth,width:rect.width,lines:new Set(lines.map(r=>Math.round(r.top))).size,whiteSpace:getComputedStyle(el).whiteSpace};
   }));
-  assert.equal(titleMeasurements.length,2,"Both requested headings exist");
+  assert.equal(titleMeasurements.length,1,"Directory heading exists");
   for(const t of titleMeasurements) {
     assert.equal(t.whiteSpace,"nowrap",name+" "+t.text);
     assert.equal(t.lines,1,name+" wraps "+t.text);
     assert(t.width<=t.available+1,name+" title overflow "+JSON.stringify(t));
   }
-  const cards=page.locator("#read .sp-journal > .sp-article"),count=await cards.count();
+  const top=page.locator('footer a[href="#page-top"]');
+  await top.scrollIntoViewIfNeeded();
+  await top.click();
+  await page.waitForFunction(()=>window.scrollY<=1);
+  await page.goto(origin+"/guides.html");
+  await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await overflow(page),false,name+" journal overflow");
+  const cards=page.locator(".reading-directory li:has(.guide-summary)"),count=await cards.count();
   assert(count>=3,"Expected journal articles");
   const heights=()=>cards.evaluateAll(els=>els.map(el=>({h:el.getBoundingClientRect().height,open:!!el.querySelector("details")?.open})));
   const initial=await heights();
@@ -141,17 +151,12 @@ async function verifyLandingInteraction(page,name) {
     const closed=await heights();
     assert.equal(closed[i].open,false,name+" article did not close");
   }
-  const top=page.locator("footer .sp-backtop");
-  await top.scrollIntoViewIfNeeded();
-  assert(await page.evaluate(()=>window.scrollY>100),name+" expected footer scroll position");
-  await top.click();
-  await page.waitForFunction(()=>window.scrollY<=1);
   console.log("PASS independent journal, single-line headings, footer top",name,JSON.stringify(titleMeasurements));
   return {titleMeasurements,independentJournal:count,footerBackToTop:true};
 }
 
 const results=[];
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
 try {
   for (const [label, directory] of [["candidate",candidate],...(before?[["baseline",before]]:[])]) {
     const root=resolve(directory);
@@ -188,6 +193,11 @@ try {
         const overflow=await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth+1);
         const planSection=page.locator("#plans");
         if(await planSection.count()) await planSection.screenshot({path:resolve(destination,label+"-"+name+"-plans.png"),animations:"disabled"});
+        if(label==="candidate"){
+          assert.equal(await page.locator("#faq").count(),0);
+          await page.goto(origin+"/faq.html");
+          await page.locator("#faq details summary").first().waitFor();
+        }
         const summary=page.locator("#faq details summary").first();
         let accordion=null;
         if(await summary.count()){

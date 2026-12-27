@@ -11,17 +11,17 @@ const origin="https://home-ux-fixture.invalid",
  types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
 const offers=[{tier:"base",amount:1990000,days:30,firstMonth:1190000},{tier:"smart",amount:2490000,days:30,firstMonth:1790000},{tier:"all",amount:3490000,days:30,firstMonth:2690000}];
 const coaches=Array.from({length:5},(_,i)=>({uid:String(i+1).padStart(24,"0"),name:"مشاور نمونه "+(i+1)}));
-const browser=await chromium.launch(),results=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results=[];
 try{
  for(const [label,root] of [...(baseline?[["before",baseline]]:[]),["after",candidate]]){
   for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]]){
-   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});let offerQueries=0;
+   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});let offerQueries=0, coachQueries=0;
    try{
     await context.route("**/*",async route=>{
      const u=new URL(route.request().url());if(u.origin!==origin||route.request().method()!=="GET")return route.abort();
      const json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
      if(u.pathname==="/api/offers"){offerQueries++;return json(offers);}
-     if(u.pathname==="/api/coaches")return json(coaches);
+     if(u.pathname==="/api/coaches"){ coachQueries++;return json(coaches); }
      if(u.pathname.startsWith("/api/"))return json({},503);
      const f=resolve(root,u.pathname==="/"? "index.html": "."+decodeURIComponent(u.pathname));
      if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();
@@ -32,40 +32,31 @@ try{
     const page=await context.newPage();await page.goto(origin+"/",{waitUntil:"load"});
     const plan=page.getByRole("button",{name:"انتخاب طرح",exact:true}).first();await plan.waitFor({state:"visible"});
     await page.evaluate(()=>document.fonts.ready);
-    const hero=page.locator(".sp-hero"),stage=page.locator(".sp-desk-stage"),detail=page.locator(".sp-hero .sp-w-trackbody");
+    const hero=page.locator(label==="after"?".sp-intro":".sp-hero"),stage=page.locator(".sp-desk-stage"),detail=page.locator(".sp-hero .sp-w-trackbody");
     const geometry=await hero.boundingBox();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:resolve(out,label+"-"+name+"-full.png"),fullPage:true,animations:"disabled"});
     await hero.screenshot({path:resolve(out,label+"-"+name+"-hero.png"),animations:"disabled"});
-    const service=page.locator("#services");await service.scrollIntoViewIfNeeded();
-    await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
     await page.locator("#plans").screenshot({path:resolve(out,label+"-"+name+"-plans.png"),animations:"disabled"});
     if(label==="after"){
-     const toggle=page.locator(".sp-hero-preview-toggle"),mobile=width<=780;
-     const passive=page.locator(".sp-bento-card").first();
-     assert.equal(await passive.evaluate(e=>getComputedStyle(e).cursor),"auto");
-     assert.equal(await page.locator(".sp-vignette .sp-w-dayrow").first().evaluate(e=>getComputedStyle(e).cursor),"default");
+     assert.equal(offerQueries,1);
+     assert.equal(coachQueries,0);
+     assert.equal(await page.locator(".sp-desk-stage, #coaches, #services, #faq, .sp-showcase-frame").count(),0);
+     assert.equal(await page.locator("#plans .sp-first-price").count(),3);
+     assert.equal(await page.locator("#plans .sp-renew").count(),3);
+     const cards=page.locator(".sp-plan");
+     const mobile=width<=760;
+     assert.equal(await page.locator(".sp-plan-info:visible").count(), mobile?1:3);
      if(mobile){
-      assert.equal(await toggle.isVisible(),true);assert.equal(await toggle.getAttribute("aria-expanded"),"false");
-      assert.equal(await detail.isVisible(),false);
-      const h=await stage.boundingBox();
-      await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.isVisible(),true);
-      assert((await stage.boundingBox()).height>h.height+100);
-      await page.locator(".sp-hero .sp-desk-aside").getByRole("button",{name:"برنامه",exact:true}).click();
-      assert.equal(await page.locator(".sp-hero .sp-desk-aside button.active").innerText(),"برنامه");
-      await toggle.click();assert.equal(await detail.isVisible(),false);
-      assert.equal(await page.locator(".sp-header-login").isVisible(),true);
-      const positions=await page.locator("#services .sp-vignette .sp-w-examstats > div").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().y));
-      assert(positions.every(y=>Math.abs(y-positions[0])<2),"Passive metrics must share one row");
-      const menu=page.locator(".sp-menu-btn");await menu.click();
-      assert.equal(await menu.getAttribute("aria-expanded"),"true");
-      await page.keyboard.press("Escape");assert.equal(await menu.getAttribute("aria-expanded"),"false");
-     }else{assert.equal(await toggle.isVisible(),false);assert.equal(await detail.isVisible(),true);}
-     const tabs=page.locator(".sp-showcase-tabs [role=tab]");await tabs.first().scrollIntoViewIfNeeded();await tabs.first().focus();
-     await tabs.first().press("ArrowLeft");assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
-     const faq=page.locator(".sp-faq-item").first();await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),true);
-     await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),false);
+      for(const index of [0,2,1]){
+       const button=cards.nth(index).locator(".sp-plan-toggle");
+       await button.click();
+       assert.equal(await button.getAttribute("aria-expanded"),"true");
+       assert.equal(await cards.nth(index).locator(".sp-plan-actions button").isVisible(),true);
+       assert.equal(await page.locator(".sp-plan-info:visible").count(),1);
+      }
+     }
      await plan.click();const dialog=page.locator("dialog[open]");await dialog.waitFor();
      assert.equal(await dialog.locator(".sp-co-preview-info").count(),0);
      assert.equal(await dialog.locator("form,input,select").count(),0);
@@ -79,6 +70,59 @@ try{
      await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
      assert.equal(await plan.evaluate(el=>document.activeElement===el),true);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+     await page.goto(origin+"/features.html");
+     await page.locator("#services .sp-bento-card").first().waitFor();
+     await page.evaluate(()=>document.fonts.ready);
+    const service=page.locator("#services");await service.scrollIntoViewIfNeeded();
+    await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
+
+     const passive=page.locator(".sp-bento-card").first();
+     assert.equal(await passive.evaluate(e=>getComputedStyle(e).cursor),"auto");
+     assert.equal(await page.locator(".sp-vignette .sp-w-dayrow").first().evaluate(e=>getComputedStyle(e).cursor),"default");
+     if(mobile){
+      const positions=await page.locator("#services .sp-vignette .sp-w-examstats > div").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().y));
+      assert(positions.every(y=>Math.abs(y-positions[0])<2),"Passive metrics must share one row");
+     }
+     await page.goto(origin+"/student-panel.html");
+     await stage.waitFor();
+     await page.evaluate(()=>document.fonts.ready);
+     const toggle=page.locator(".sp-hero-preview-toggle");
+     if(width<=780){
+      assert.equal(await toggle.isVisible(),true);assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+      assert.equal(await detail.isVisible(),false);
+      const h=await stage.boundingBox();
+      await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.isVisible(),true);
+      assert((await stage.boundingBox()).height>h.height+100);
+      await page.locator(".sp-hero .sp-desk-aside").getByRole("button",{name:"برنامه",exact:true}).click();
+      assert.equal(await page.locator(".sp-hero .sp-desk-aside button.active").innerText(),"برنامه");
+      await toggle.click();assert.equal(await detail.isVisible(),false);
+      assert.equal(await page.locator(".sp-header-login").isVisible(),true);
+      const menu=page.locator(".sp-menu-btn");await menu.click();
+      assert.equal(await menu.getAttribute("aria-expanded"),"true");
+      await page.keyboard.press("Escape");assert.equal(await menu.getAttribute("aria-expanded"),"false");
+     }else{assert.equal(await toggle.isVisible(),false);assert.equal(await detail.isVisible(),true);}
+     const tabs=page.locator(".sp-showcase-tabs [role=tab]");await tabs.first().scrollIntoViewIfNeeded();await tabs.first().focus();
+     await tabs.first().press("ArrowLeft");assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
+     await page.goto(origin+"/faq.html");
+     await page.locator(".sp-faq-item").first().waitFor();
+     const faq=page.locator(".sp-faq-item").first();await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),true);
+     await faq.locator("summary").click();assert.equal(await faq.evaluate(e=>e.open),false);
+     assert.equal(offerQueries,1);
+     assert.equal(coachQueries,0);
+     if(mobile){
+      // A partial catalogue still opens a purchasable plan after retry.
+      await page.route("**/api/offers",route=>route.fulfill({json:[offers[0]]}));
+      await page.route("**/api/offers",route=>route.fulfill({status:503,json:{}}),{times:1});
+      await page.locator('.sp-more a[href="/#plans"]').click();
+      await page.waitForURL(origin+"/#plans");
+      const retry=page.locator(".sp-catalog-alert button");
+      await retry.waitFor();
+      assert.equal(await page.locator(".sp-plan-actions button").count(),0);
+      assert((await page.locator("#plans").boundingBox()).y<150,"Plan anchor must survive rendering");
+      await retry.click();
+      await page.locator("#info-base button").waitFor();
+      assert.equal(await page.locator(".sp-plan-actions button").count(),1);
+     }
     }
     results.push({label,name,heroHeight:geometry.height,offerQueries,overflow:false});
    }finally{await context.close();}

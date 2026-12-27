@@ -3,29 +3,95 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Landing } from "../src/Landing";
+import PublicDetails from "../src/PublicDetails";
+import {
+  legacyTarget,
+  publicPage,
+  sectionKeys,
+  type PublicPage,
+} from "../src/publicRoutes";
+import { plans } from "../src/publicContent";
+
+function render(page: PublicPage = "home") {
+  return renderToStaticMarkup(
+    React.createElement(Landing, { page, Details: PublicDetails }),
+  );
+}
 
 test("homepage gives returning users a direct login path and newcomers a plans link", () => {
-  const html = renderToStaticMarkup(React.createElement(Landing));
-  const header = html.match(/<header id="site-header"[\s\S]*?<\/header>/)?.[0] ?? "";
+  const html = render();
+  const header =
+    html.match(/<header id="site-header"[\s\S]*?<\/header>/)?.[0] ?? "";
   assert.match(header, /href="#\/login">ورود به پنل<\/a>/);
-  assert.match(header, /href="#plans">مشاهدهٔ طرح‌ها<\/a>/);
+  assert.match(header, /href="#plans">طرح‌ها<\/a>/);
 });
 
-test("homepage distinguishes example data from live student records and dates", () => {
-  const html = renderToStaticMarkup(React.createElement(Landing));
+test("home presents the service and three plans. The tools and directory have their own links", () => {
+  const html = render();
+  assert.match(html, /مشاوره و برنامه‌ریزی/);
+  assert.match(
+    html,
+    /مشاور اختصاصی.*برنامهٔ هفتگی.*پیگیری روزانه و تحلیل آزمون/,
+  );
+  assert.equal((html.match(/<article /g) ?? []).length, 3);
+  assert.equal((html.match(/aria-expanded="true"/g) ?? []).length, 1);
+  for (const plan of plans) {
+    assert.ok(html.includes(plan.name));
+    for (const benefit of plan.highlights) assert.ok(html.includes(benefit));
+  }
+  for (const path of [...sectionKeys, "guides", "plans"])
+    assert.ok(html.includes('href="/' + path + '.html"'));
+  assert.doesNotMatch(
+    html,
+    /sp-desk-stage|sp-bento-card|sp-showcase-frame|sp-faq-item|sp-coach-grid|همراه تا روز کنکور/,
+  );
+});
+
+test("sample panel distinguishes example data from live student records and dates", () => {
+  const html = render("student-panel");
   assert.match(html, /داده‌های نمونه/);
   assert.match(html, /آشنایی تعاملی با پنل دانش‌آموز/);
   assert.match(html, /روز منتخب/);
   assert.doesNotMatch(html, /aria-current="date"/);
   assert.doesNotMatch(html, /نمونهٔ زنده|برنامهٔ هفتهٔ جاری/);
-  assert.match(html, /اعداد و تاریخ‌ها نمونه‌اند و به پروندهٔ واقعی دانش‌آموزان تعلق ندارند/);
+  assert.match(
+    html,
+    /اعداد و تاریخ‌ها نمونه‌اند و به پروندهٔ واقعی دانش‌آموزان تعلق ندارند/,
+  );
 });
 
-test("hero explains the human service and metrics do not promise service beyond the active period",()=>{
-  const html=renderToStaticMarkup(React.createElement(Landing));
-  assert.match(html,/برنامه‌ریزی هفتگی، پیگیری روزانه و تحلیل آزمون با مشاور انسانی/);
-  assert.match(html,/مقایسه طرح‌های مشاوره/);
-  assert.match(html,/پذیرش بر اساس ظرفیت رشته/);
-  assert.match(html,/در دورهٔ فعال پس از تخصیص/);
-  assert.doesNotMatch(html,/همراه تا روز کنکور/);
+test("features retain capacity and active period limitations", () => {
+  const html = render("features");
+  assert.match(html, /پذیرش بر اساس ظرفیت رشته/);
+  assert.match(html, /در دورهٔ فعال پس از تخصیص/);
+  assert.doesNotMatch(html, /همراه تا روز کنکور/);
+});
+
+test("all dedicated pages render independently and link to plans", () => {
+  for (const key of sectionKeys) {
+    const html = render(key);
+    assert.equal(publicPage("/" + key + ".html"), key);
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1);
+    assert.ok(html.includes('href="/#plans"'));
+    assert.doesNotMatch(html, /class="sp-plans"/);
+  }
+  assert.match(render("coaches"), /مشاوران تحصیلی سمپا/);
+  assert.match(render("faq"), /شروع مشاوره و هزینه‌ها/);
+});
+
+test("old bookmarks retain query parameters without intercepting login or plan links", () => {
+  for (const [hash, path] of Object.entries({
+    services: "features",
+    preview: "student-panel",
+    read: "guides",
+    coaches: "coaches",
+    faq: "faq",
+  }))
+    assert.equal(
+      legacyTarget("#" + hash, "?ref=123"),
+      "/" + path + ".html?ref=123",
+    );
+  assert.equal(legacyTarget("#how", "?ref=123"), "/features.html?ref=123#how");
+  for (const hash of ["#/login", "#/signup", "#plans", "#unknown"])
+    assert.equal(legacyTarget(hash, ""), undefined);
 });

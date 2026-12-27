@@ -83,3 +83,7 @@ body.reading[data-page="exam-percentage"] .reading-contents { padding:0;margin-b
 body.reading[data-page="exam-percentage"] .reading-contents summary { display:list-item;min-height:44px;cursor:pointer;font-weight:700;color:var(--accent);padding:7px 0; }
 body.reading[data-page="exam-percentage"] .reading-contents a { display:inline-flex;align-items:center;min-height:40px; }
 body.reading[data-page="exam-percentage"] .reading-contents :is(a,summary):focus-visible { outline:2px solid var(--accent);outline-offset:3px;border-radius:5px; }
+
+body.reading[data-page="guides"] .guide-summary {padding:0 0 .4rem;border:0;color:var(--muted);}
+body.reading[data-page="guides"] .guide-summary summary {display:list-item;min-height:44px;line-height:44px;font-size:.87rem;cursor:pointer;color:var(--accent);}
+body.reading[data-page="guides"] .guide-summary p {margin:0 0 1rem;font-size:.95rem;line-height:2;}
