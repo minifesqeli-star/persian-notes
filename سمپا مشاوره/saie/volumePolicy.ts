@@ -9,7 +9,7 @@ export function referenceRate(subject:string) {
   if(/^(زیست|biology)/.test(s))return {batch:45,min:120,max:150};
   if(/^(فیزیک|physics)/.test(s))return {batch:30,min:90,max:120};
   if(/^(شیمی|chemistry)/.test(s))return {batch:35,min:120,max:150};
-  if(/^(ریاضی|math)/.test(s)&&!s.startsWith("ریاضیوآمار")&&!s.startsWith("ریاضیاتگسسته"))return {batch:30,min:120,max:150};
+  if(/^(ریاضی|math)/.test(s)&&!s.startsWith("ریاضیوآمار"))return {batch:30,min:120,max:150};
 }
 export function questionRate(subject:string,timed:boolean,weak:boolean) {
   const reference=referenceRate(subject);
