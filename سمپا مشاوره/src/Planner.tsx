@@ -24,6 +24,8 @@ import {
   ClockCircleIcon,
   UserRoundedIcon,
   TrashBinTrashIcon,
+  WidgetIcon,
+  FileUserIcon,
 } from "@solar-icons/react/bold-duotone";
 import { Goals, stamp } from "./Goals";
 import { newWeek, calendarWeeks, editedPlanStart, correctedPlanDay, hasDatedPlanContent, tasksFor, saturday } from "../plan";
@@ -61,6 +63,7 @@ import {
 import "./writing.css";
 import "./plannerToolbar.css";
 import "./plannerDensity.css";
+import "./plannerSettings.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -702,7 +705,8 @@ export function Planner({
           aria-haspopup="dialog"
           onClick={() => dayCommand("عملیات روز")}
         >
-          <CalendarIcon />
+          <CalendarIcon aria-hidden="true" />
+          <span>عملیات روز</span><AltArrowLeftIcon aria-hidden="true" />
         </button>
         {compact && view === "daily" && (
           <button onClick={() => dayCommand("اصلاح تاریخ")}>اصلاح تاریخ</button>
@@ -721,13 +725,14 @@ export function Planner({
           <button onClick={() => copy(undefined)}>پاک‌کردن حافظهٔ کپی</button>
         )}
       </div>
+      <div className="plannerViewGroup"><h4>نمای برنامه</h4>
       <div className="studioBar" role="group" aria-label="نمای برنامه">
         {[
           ...(compact ? [["goals", "اهداف"]] : []),
           ["grid", "جدول"],
           ["calendar", "تقویم"],
           ["daily", "روزانه"],
-        ].map(([v, title]) => (
+        ].map(([v, title]) => {const Icon=v==="grid"?WidgetIcon:v==="calendar"?CalendarIcon:v==="daily"?CalendarDateIcon:ClipboardCheckIcon;return (
           <button
             key={v}
             aria-pressed={view === v}
@@ -736,19 +741,20 @@ export function Planner({
               open("");
             }}
           >
-            {title}
+            <Icon aria-hidden="true"/><span>{title}</span>
           </button>
-        ))}
+        );})}
+      </div></div><div className="plannerReferenceGroup"><h4>اطلاعات دانش‌آموز</h4><div className="plannerRefs">
         {["پرونده", "منابع"].map((t) => (
           <button
             key={t}
             aria-expanded={modal === t}
             onClick={() => dayCommand(t)}
           >
-            {t}
+            {t==="پرونده"?<FileUserIcon aria-hidden="true"/>:<BookIcon aria-hidden="true"/>}<span>{t}</span><AltArrowLeftIcon aria-hidden="true"/>
           </button>
         ))}
-      </div>
+      </div></div>
     </>
   );
   const partControls = !preview &&
@@ -759,6 +765,7 @@ export function Planner({
         aria-label="تنظیم نما و روز"
       >
         <div className="partDate">
+          {!compact && <h4>روز برنامه</h4>}
           {compact && <CalendarDateIcon aria-hidden="true" />}
           <select
             aria-label="روز"
@@ -1475,7 +1482,7 @@ export function Planner({
             />
           )}
           {modal === "عملیات بیشتر" && (
-            <div className="dayCommands planCommands">
+            <div className="dayCommands planCommands plannerSettings">
               {scheduledNotice}
               {preview && (
                 <>
@@ -1493,6 +1500,7 @@ export function Planner({
                 ) : (
                   partControls
                 ))}
+              <section className="plannerSettingsSection" aria-label="خروجی و تنظیمات برنامه"><h4>خروجی و تنظیمات</h4>
               <PdfButton plan={p} />
               {preview ? (
                 <>
@@ -1520,6 +1528,7 @@ export function Planner({
                   <AltArrowLeftIcon aria-hidden="true" />
                 </button>
               )}
+              </section>
             </div>
           )}
           {modal === "عملیات روز" && (

@@ -1,0 +1,46 @@
+.desk header .accountMenu{width:min(340px,calc(100vw - 24px));padding:12px;gap:4px;max-height:calc(100dvh - 100px);overscroll-behavior:contain;scrollbar-width:thin;box-sizing:border-box}
+.desk .accountMenu .accountHeading{display:flex;align-items:center;gap:8px;position:static;min-width:0;margin:0;padding:2px 6px 6px;min-height:44px;background:transparent;height:auto}
+.desk .accountMenu .accountHeading h3{margin:0;color:var(--ink);font-family:inherit;font-size:1.04rem;line-height:1.8;min-width:0}
+.desk .accountMenu .accountHeading h3:focus{outline:none}
+.desk .accountMenu .accountBack{width:44px;height:44px;padding:0;flex:none;color:var(--accent);background:var(--soft)}
+.desk .accountMenu .accountInfo{margin:0 0 4px;padding:10px 8px;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.desk .accountMenu .accountInfo .avatar{width:44px;height:44px;background:var(--soft);color:var(--accent)}
+.desk .accountMenu .accountIdentity{display:grid;min-width:0;gap:3px;flex:1;align-items:start;justify-items:start}
+.desk .accountMenu .accountIdentity strong,.desk .accountMenu .accountSecondary{font-family:inherit;line-height:1.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;min-width:0;font-size:.88rem;color:var(--ink)}
+.desk .accountMenu .accountSecondary{font-size:.77rem;color:var(--muted)}
+.desk .accountMenu .accountRole{font-size:.74rem;line-height:1.6;border-radius:7px;padding:2px 7px;background:var(--soft);color:var(--accent);font-weight:700}
+.desk .accountMenu .accountGroup{display:grid;gap:2px;padding:8px 0 4px;margin:0;border-bottom:1px solid var(--line);min-width:0}
+.desk .accountMenu .accountGroup h4{display:flex;align-items:center;gap:6px;margin:0;padding:0 10px 3px;color:var(--muted);font-family:inherit;font-size:.74rem;font-weight:700;line-height:1.8}
+.desk .accountMenu .accountGroup h4 svg{width:15px;height:15px;flex:none;color:var(--accent)}
+.desk .accountMenu :is(.accountAction,.aSwitch){display:flex;align-items:center;min-height:44px;min-width:0;gap:10px;padding:7px 10px;margin:0;border:0;border-radius:10px;box-shadow:none;background:none;color:var(--ink);font-size:.86rem;font-weight:600;line-height:1.7;text-align:right;justify-content:flex-start;filter:none;transform:none;transition:background-color .15s ease,color .15s ease;cursor:pointer}
+.desk .accountMenu :is(.accountAction,.aSwitch) span{min-width:0;flex:1;overflow-wrap:anywhere}
+.desk .accountMenu .accountAction svg{width:20px;height:20px;flex:none;color:var(--accent)}
+.desk .accountMenu .accountAction svg:last-child:not(:first-child){width:15px;height:15px;color:var(--muted)}
+.desk .accountMenu .aSwitch input{flex:none}
+.desk .accountMenu .helpBox{padding:0;margin:0;border:0;background:none}
+.desk .accountMenu .helpBox summary{list-style:none}
+.desk .accountMenu .helpBox summary::-webkit-details-marker{display:none}
+.desk .accountMenu .helpBox summary::after{display:none}
+.desk .accountMenu .helpBox[open] summary svg:last-child{transform:rotate(180deg)}
+.desk .accountMenu .helpBox p{margin:2px 10px 6px;padding:8px 10px;border-inline-start:2px solid var(--line);color:var(--muted);font-size:.83rem;line-height:1.9}
+.desk .accountMenu :is(.accountAction,.aSwitch):hover{background:var(--soft);filter:none;transform:none}
+.desk .accountMenu .signOut{margin-top:5px;color:var(--alert)}
+.desk .accountMenu .signOut svg{color:inherit}
+.desk .accountMenu .accountNotice{margin:6px;color:var(--muted);font-size:.87rem;line-height:1.9}
+.desk .accountMenu .accountExitActions{padding:5px}
+.desk .accountMenu :is(button,a,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:760px){.desk header .accountMenu{left:0;max-height:calc(100dvh - 132px)}}
+@media (prefers-reduced-motion:reduce){.desk .accountMenu :is(.accountAction,.aSwitch){transition:none}}
+body .desk > header{min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+body .desk > header .brandLine{min-width:0;flex:1;flex-wrap:nowrap;gap:5px}
+body .desk > header .brandLine .brand{flex:none}
+body .desk > header .brandLine > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:10px;margin-inline-start:5px}
+body .desk > header > .row:not(.brandLine){min-width:0;flex:none;flex-wrap:nowrap;gap:6px;max-width:62%}
+body .desk > header > .row:not(.brandLine) > .icon{flex:none;width:44px;height:44px}
+body .desk > header .account{min-width:44px;min-height:44px;flex:0 1 auto;max-width:100%;gap:6px;transform:none;filter:none}
+body .desk > header .account .avatar{flex:none}
+body .desk > header .account .identity{min-width:0;max-width:clamp(70px,13vw,175px);display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:.85rem}
+body .desk > header .account .identity small{font-size:.73rem;line-height:1.5;text-overflow:ellipsis;overflow:hidden}
+body .desk > header .account > svg{flex:none}
+@media (max-width:1100px){body .desk > header .account .identity{display:none}body .desk > header .account > svg{display:none}body .desk > header .account{width:44px;padding:0;justify-content:center}body .desk > header .brandLine > span{font-size:.88rem}}
+@media (max-width:580px){body .desk > header > .row:not(.brandLine){max-width:none;gap:3px}}

@@ -11,6 +11,8 @@ import "./phone.css";
 import "./landing.css";
 import "./panelDensity.css";
 import "./uxApprovedAccessibility.css";
+import "./selectPopup.css";
+import { installThemedSelectFallback } from "./selectPopup";
 import { Recovery, Utilities } from "./Experience";
 for (const key of ["readable", "contrast"])
   document.documentElement.classList.toggle(
@@ -21,6 +23,8 @@ document.documentElement.classList.toggle(
   "dark",
   localStorage.getItem("consult.theme") === "dark",
 );
+
+installThemedSelectFallback();
 
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
