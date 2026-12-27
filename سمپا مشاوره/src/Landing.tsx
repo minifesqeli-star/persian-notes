@@ -253,7 +253,7 @@ export function Landing({
                 </p>
               }
             >
-              <Details page={page} purchaseFirst={purchaseFirst === true} />
+              <Details page={page} purchaseFirst={purchaseFirst} />
             </Suspense>
             <div className="sp-more">
               <a className="sp-btn sp-btn-primary" href="/#plans">

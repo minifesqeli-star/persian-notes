@@ -130,17 +130,19 @@ try{
      assert.equal(await footer.locator(".sp-enamad img").count(),0);
      await checkFooter();
      await page.goto(origin+"/features.html");
-     await page.locator("#services .sp-bento-card").first().waitFor();
+     await page.locator("#services .sp-service-list article").first().waitFor();
      await page.evaluate(()=>document.fonts.ready);
     const service=page.locator("#services");await service.scrollIntoViewIfNeeded();
     await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
 
-     const passive=page.locator(".sp-bento-card").first();
-     assert.equal(await passive.evaluate(e=>getComputedStyle(e).cursor),"auto");
-     assert.equal(await page.locator(".sp-vignette .sp-w-dayrow").first().evaluate(e=>getComputedStyle(e).cursor),"default");
-     if(mobile){
-      const positions=await page.locator("#services .sp-vignette .sp-w-examstats > div").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().y));
-      assert(positions.every(y=>Math.abs(y-positions[0])<2),"Passive metrics must share one row");
+     assert.equal(await service.locator(".sp-service-list article").count(),6);
+     assert.equal(await service.locator('a[href="/student-panel.html"]').count(),1);
+     assert.equal(await page.locator("#how li").count(),3);
+     assert.equal(await footer.locator(".sp-foot-brand p").count(),0);
+     if(width<=1024) {
+       const seal = await footer.locator(".sp-enamad").boundingBox();
+       const row = await footer.locator(".sp-foot-row").boundingBox();
+       assert(seal && row && Math.abs(seal.x+seal.width/2-row.x-row.width/2)<2);
      }
      await page.goto(origin+"/student-panel.html");
      await stage.waitFor();

@@ -27,7 +27,7 @@ const week = [
 ];
 
 // Prerender and failed capability lookups must not assume a payment order.
-function startingSteps(purchaseFirst?: boolean) {
+export function startingSteps(purchaseFirst?: boolean) {
   if (purchaseFirst === true)
     return [
       [

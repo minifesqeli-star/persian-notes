@@ -46,10 +46,24 @@ export function CheckoutModal({
     };
   }, []);
 
+  const dismiss = () => {
+    const dialog = dialogRef.current;
+    if (!dialog?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onClose();
+      return;
+    }
+    if (dialog.dataset.closing) return;
+    dialog.dataset.closing = "true";
+    const exit = dialog.animate(
+      [{ opacity: 1 }, { opacity: 0, transform: "translateY(6px)" }],
+      { duration: 150, easing: "ease-in", fill: "forwards" },
+    );
+    exit.onfinish = () => { if (dialog.open) onClose(); };
+  };
   const plan = plans[publicPlanTiers.indexOf(tier)];
   const price = previewPublicPlan(offers, tier);
   const continueToAccount = (mode: AuthMode) => {
-    if (price) onContinue(tier, mode);
+    if (price && !dialogRef.current?.dataset.closing) onContinue(tier, mode);
   };
 
   return (
@@ -59,13 +73,13 @@ export function CheckoutModal({
       aria-label="بررسی طرح"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        dismiss();
       }}
       aria-modal="true"
       aria-labelledby="sp-co-title"
       aria-describedby="sp-co-note"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) dismiss();
       }}
     >
       <div className="sp-co-sheet sp-co-review">
@@ -152,12 +166,12 @@ export function CheckoutModal({
             </button>
             <p className="sp-co-note">
               <a href="/plans.html" target="_blank" rel="noopener">جزئیات طرح‌ها</a>
-              {" · "}
-              <a href="/terms.html" target="_blank" rel="noopener">شرایط استفاده و پرداخت</a>
-              {" · "}
+
+              <a href="/terms.html" target="_blank" rel="noopener" aria-label="شرایط استفاده و پرداخت">شرایط خرید</a>
+
               <a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
-              {" · "}
-              <a href="/about.html#direct-support" target="_blank" rel="noopener">راهنمای پشتیبانی</a>
+
+              <a href="/about.html#direct-support" target="_blank" rel="noopener" aria-label="راهنمای پشتیبانی">پشتیبانی</a>
             </p>
           </div>
         </div>
