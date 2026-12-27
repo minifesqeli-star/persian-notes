@@ -38,7 +38,7 @@ groups.post(
     const ids = [...new Set(data.students)];
     const owner = await db("coaches").findOne({ uid: coach, active: true });
     const cases = await db("cases")
-      .find({ coach, student: { $in: ids } })
+      .find({ coach, student: { $in: ids },closed:{$ne:true} })
       .toArray();
     if (!owner || cases.length !== ids.length)
       throw new ApiError(403, "ابتدا فهرست پرونده‌ها را تازه کن.");

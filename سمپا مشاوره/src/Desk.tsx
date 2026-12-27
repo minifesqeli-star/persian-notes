@@ -33,7 +33,7 @@ import { metrics } from "./Progress";
 import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Profile, StudyDetails, dailyLabel } from "./Profile";
-import { useLive, Attachment, Media } from "./Chat";
+import { useCaseLive, useSeen, Attachment, Media } from "./Chat";
 import { useChatScroll } from "./useChatScroll";
 import { DailyTrack } from "./DailyTrack";
 import { ReportFields, useClock } from "./Focus";
@@ -460,6 +460,7 @@ function Case(props: Props) {
     return ()=>{requests.current.invalidate();historyRequests.current.invalidate();};
   }, [page, revision]);
   useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
+  useCaseLive(s.student,s.coach,s.closed,reload);
   if (error)
     return (
       <Feedback
@@ -1068,7 +1069,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
   const [messageRefreshing, setMessageRefreshing] = useState(false);
   const messageRefreshingRef = useRef(false);
   const list = data.events.filter(
-    (e) => ["analysis", "exam"].includes(e.kind) === exam,
+    (e) => exam ? ["analysis", "exam"].includes(e.kind) : e.kind !== "analysisDraft",
   );
   const [channel, switchTo] = useState("all"),
     [finding, find] = useState(false);
@@ -1078,13 +1079,13 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
   const cannedReplies = useRef<HTMLDetailsElement>(null);
   const excerpt = (id: string) =>
     data.events
-      .find((e) => e._id === id && e.kind === "message")
+      .find((e) => e._id === id && ["message", "analysis", "exam"].includes(e.kind))
       ?.body.slice(0, 90) || "پیام قبلی";
   const filtered = list
     .filter(
       (e) =>
         exam ||
-        (channel === "all" && ["message", "meeting"].includes(e.kind)) ||
+        (channel === "all" && ["message", "meeting", "exam", "analysis"].includes(e.kind)) ||
         (channel === "pinned" && e.pinned && e.kind === "message") ||
         (channel === "media" && e.media && e.kind === "message") ||
         channel === e.kind,
@@ -1095,7 +1096,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         ? Number(!!b.pinned) - Number(!!a.pinned)
         : Date.parse(a.at) - Date.parse(b.at),
     );
-  useLive(ctx, filtered);
+  useSeen(ctx, filtered);
   const scroll = useChatScroll(!exam && channel !== "meeting", channel + (query.trim() ? ":search" : ""), list.map(e=>e._id), filtered.map(e=>e._id));
   const focusComposer = () => requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
   useEffect(() => {
@@ -1200,7 +1201,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
               {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
               <p>{e.body}</p>
               {e.media && <Attachment e={e} ctx={ctx} />}
-              {e.kind === "message" && (
+              {!exam && ["message", "exam", "analysis"].includes(e.kind) && (
                 <div className="row">
                   <button
                     onClick={() => {
@@ -1211,7 +1212,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                   >
                     پاسخ
                   </button>
-                  {coach ? (
+                  {coach && e.kind === "message" ? (
                     <button
                       onClick={() =>
                         api("live/" + ctx.s.student + "/pin", {

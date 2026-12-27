@@ -25,9 +25,10 @@ const clock = (ms: number) => {
     String(total % 60).padStart(2, "0")
   );
 };
-export function useLive(ctx: Context, events: Activity[]) {
-  const path = "live/" + ctx.s.student;
+export function useCaseLive(student:string,coach:string|undefined,closed:boolean|undefined,reload:()=>Promise<void>) {
+  const path = "live/" + student;
   useEffect(() => {
+    if (!coach || closed) return;
     const stop = new AbortController();
     let timer: number;
     async function watch() {
@@ -43,17 +44,17 @@ export function useLive(ctx: Context, events: Activity[]) {
           throw Error();
         const reader = r.body!.getReader();
         while (!stop.signal.aborted && !(await reader.read()).done) {
-          if (!document.hidden) await ctx.reload();
+          if (!document.hidden) await reload();
         }
       } catch {
         if (!stop.signal.aborted && !document.hidden)
-          await ctx.reload().catch(() => {});
+          await reload().catch(() => {});
       }
       if (!stop.signal.aborted) timer = window.setTimeout(watch, 4000);
     }
     watch();
     const refresh = () => {
-      if (!document.hidden) ctx.reload().catch(() => {});
+      if (!document.hidden) reload().catch(() => {});
     };
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -61,7 +62,10 @@ export function useLive(ctx: Context, events: Activity[]) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [path]);
+  }, [path,coach,closed]);
+}
+export function useSeen(ctx:Context,events:Activity[]) {
+  const path = "live/" + ctx.s.student;
   const unseen = events
     .filter(
       (e) => !e.seen && e.author === (ctx.coach ? ctx.s.student : ctx.s.coach),
