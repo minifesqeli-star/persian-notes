@@ -1,0 +1,66 @@
+name: Package verified study benchmark
+on:
+  push:
+    branches: [dot/qa-study-benchmark-package]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-dense600-D-456fd2e
+          path: downloaded/dense
+          run-id: 52029837672
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-smoke600-D-456fd2e
+          path: downloaded/smoke
+          run-id: 52029837672
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-benchmark-extensions-D-456fd2e
+          path: downloaded/extensions
+          run-id: 52029837672
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-dense600-C-857c368
+          path: downloaded/prior-dense
+          run-id: 52027839796
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-smoke600-C-857c368
+          path: downloaded/prior-smoke
+          run-id: 52027839796
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-benchmark600-dense-B-2c7dc6b
+          path: downloaded/baseline-dense
+          run-id: 52027157198
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: sampa-benchmark600-B-2c7dc6b
+          path: downloaded/baseline-smoke
+          run-id: 52026629101
+          github-token: ${{ github.token }}
+      - name: Verify and package exact source outputs
+        env:
+          FINAL_PRODUCT_SHA: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
+        run: python3 "سمپا مشاوره/deploy/package-benchmark.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sampa-Study-600-Final
+          path: bundle/
+          if-no-files-found: error
