@@ -47,3 +47,15 @@
 @media(max-width:1050px){.sessionsWorkspace{grid-template-columns:minmax(0,1fr);max-width:720px}.sessionFormCard{order:-1}}
 @media(max-width:480px){.desk .conversation .chatSessions{padding:8px;scrollbar-gutter:auto}.sessionFormCard{padding:12px;gap:10px;border-radius:14px}.sessionsList{gap:12px}.sessionForm{gap:10px}.sessionDateFields,.sessionTimeFields{gap:5px}.sessionForm :is(input,select){padding-inline:6px}.sessionRow{padding:10px}.sessionEmpty{padding:12px}.sessionIcon,.sessionRowIcon{width:36px;height:36px}}
 .desk .conversation .sessionForm button:hover,.desk .conversation .sessionForm button:active{transform:none}
+
+/* This is not a site header; neutralize the global main-header rules. */
+.desk .conversation header.sessionsHeading{justify-content:flex-start;align-items:center;min-height:0;height:auto;padding:0;margin:0;border:0;background:transparent;box-shadow:none;position:static}
+.mobileSessionToggle,.mobileSessionClose{display:none}
+@media(max-width:760px){
+  .sessionsWorkspace .sessionFormCard[data-expanded=false]{display:none}
+  .sessionsWorkspace .sessionFormCard[data-expanded=true]{order:-1}
+  .sessionsWorkspace:has(.sessionFormCard[data-expanded=true]) .mobileSessionToggle{display:none}
+  .mobileSessionToggle,.mobileSessionClose{display:inline-flex;margin-inline-start:auto;min-height:44px;transform:none;color:var(--accent);box-shadow:none;white-space:nowrap}
+  .mobileSessionToggle{background:var(--action);color:white;padding:7px 12px}
+  .sessionFormCard .mobileSessionClose{background:var(--soft);padding:7px 10px}
+}

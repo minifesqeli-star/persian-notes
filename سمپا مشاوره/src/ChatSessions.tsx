@@ -18,6 +18,11 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
   const [pending,setPending]=useState(false),[stale,setStale]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
   const [now,setNow]=useState(Date.now);
   const busy=useRef(false);
+  const [expanded,setExpanded]=useState(false);
+  const workspace=useRef<HTMLElement>(null),mobileOpen=useRef<HTMLButtonElement>(null),formTitle=useRef<HTMLHeadingElement>(null);
+  const visibleRef=useRef(visible);visibleRef.current=visible;
+  function openForm(){setExpanded(true);requestAnimationFrame(()=>{if(workspace.current)workspace.current.scrollTop=0;formTitle.current?.focus({preventScroll:true});});}
+  function closeForm(){setExpanded(false);requestAnimationFrame(()=>mobileOpen.current?.focus({preventScroll:true}));}
   useEffect(()=>{
     if(!visible)return;
     setNow(Date.now());
@@ -42,7 +47,7 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
       busy.current=true;setPending(true);
       await api(ctx.base+"/event",{kind:"meeting",body:body.trim(),date});
       setBody("");setHour("");setMinute("");setNow(Date.now());setSuccess("جلسه ثبت شد.");
-      ctx.notify("جلسه ثبت شد.");
+      if(!visibleRef.current)ctx.notify("جلسه ثبت شد.");
       try { await ctx.reload();setStale(false); }
       catch { setStale(true); }
     } catch (x) {setError((x as Error).message);}
@@ -55,10 +60,10 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
     catch{setError("دریافت جلسه انجام نشد. دوباره تلاش کن.");}
     finally{busy.current=false;setPending(false);}
   }
-  return <section className="chatSessions" hidden={!visible} dir="rtl" aria-label="جلسه‌ها">
+  return <section className="chatSessions" ref={workspace} hidden={!visible} dir="rtl" aria-label="جلسه‌ها">
     <div className="sessionsWorkspace">
       <div className="sessionsList">
-        <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>جلسه‌ها</h3></header>
+        <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
         {query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.</div>:<>
           <section aria-label="جلسه‌های پیش رو" className="sessionGroup">
             <h4>پیش رو <span>{fa(groups.upcoming.length)}</span></h4>
@@ -74,8 +79,8 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
           </section>}
         </>}
       </div>
-      {ctx.coach&&<div className="sessionFormCard">
-        <header className="sessionsHeading"><span className="sessionIcon"><ClockCircleIcon aria-hidden="true"/></span><h3>ثبت جلسه</h3></header>
+      {ctx.coach&&<div className="sessionFormCard" id="session-register" data-expanded={expanded}>
+        <header className="sessionsHeading"><span className="sessionIcon"><ClockCircleIcon aria-hidden="true"/></span><h3 ref={formTitle} tabIndex={-1}>ثبت جلسه</h3><button type="button" className="mobileSessionClose" onClick={closeForm}>بستن</button></header>
         <form className="sessionForm" onSubmit={submit} aria-busy={pending}>
           <fieldset disabled={pending||stale}>
             <legend>تاریخ شمسی <small>به وقت ایران</small></legend>

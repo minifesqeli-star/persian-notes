@@ -67,6 +67,7 @@ try{
     assert.equal(await chat.getByText("گفت‌وگو را از پایین صفحه ادامه بده.").count(),0);
     assert.equal(await page.locator("#composer").count(),0);
     if(role==="coach"){
+      if(width<=760){await chat.locator(".mobileSessionToggle").click();await chat.locator(".sessionFormCard").waitFor();await snap("registration-open");}
       await chat.getByLabel("سال جلسه").fill("۱۴۰۵");
       await chat.getByLabel("ماه جلسه").selectOption("10");
       await chat.getByLabel("روز جلسه").selectOption("21");
@@ -92,6 +93,7 @@ try{
       assert.equal(mutations.length,2);
       assert.equal(await chat.getByLabel("موضوع یا توضیح جلسه").inputValue(),"");
       await snap("registered");
+      if(width<=760){await chat.locator(".mobileSessionClose").click();assert.equal(await chat.locator(".sessionFormCard").isVisible(),false);await snap("registration-list");}
     }else{
       assert.equal(await chat.locator("form").count(),0);
       assert.equal(mutations.length,0);
