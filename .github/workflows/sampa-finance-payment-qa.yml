@@ -1,0 +1,98 @@
+name: Sampa finance and payment recovery QA
+on:
+  push:
+    branches: [dot/qa-sampa-plan-payment-terms-r2-20261227]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e91fde1f51c89b65ec4b428e83f2dd504c9a6944
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            سمپا مشاوره/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run qa
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+  v2-and-plan-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [purchase-first-real-browser-qa, plan-change-real-browser-qa]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 78c54be6c9ebcae155dc9b21f40903e094865e6a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            سمپا مشاوره/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 && npx --no-install playwright install --with-deps chromium
+        working-directory: سمپا مشاوره
+      - run: node --import tsx deploy/${{ matrix.fixture }}.ts
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.fixture }}
+          path: سمپا مشاوره/build/${{ matrix.fixture }}
+  legacy-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 78c54be6c9ebcae155dc9b21f40903e094865e6a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            سمپا مشاوره/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: node --import tsx test/payment.browser.ts
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
