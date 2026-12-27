@@ -42,6 +42,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const publicTerms=await api.get("/terms.html").expect(200);assert.match(publicTerms.text,/data-terms-version=/);assert.doesNotMatch(publicTerms.text,/ارائه‌دهنده آزمایشی|contact@example.invalid/);
  const initial=await get(student,"state").expect(200);assert.equal(initial.body.mode,"v2");assert.equal(initial.body.view.journey.state,"registered");assert.equal(initial.body.buyerApproved,false);
  assert.equal((await api.get("/api/desk").set("Authorization",student.auth).expect(200)).body.purchaseV2.mode,"v2");
+ assert.equal((await api.get("/api/student-access").set("Authorization",student.auth).expect(200)).body.endsAt,null);await api.get("/api/study/"+student.id).set("Authorization",student.auth).expect(403);
  await profile(student).expect(409);await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);
  await approve(student);
  const q=(await post(student,"quote",{tier:"base",field:"experimental"}).expect(200)).body;
@@ -67,6 +68,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  await api.get("/api/payments/zibal-v2").query({trackId:pay.trackId,success:"0"}).expect(302);
  const paid=(await get(student,"state").expect(200)).body;assert.equal(paid.view.journey.state,"profile-pending");assert.equal(await level(student.id),0);assert.equal(await db("orders").countDocuments({student:student.id}),0);
  await api.get("/api/payments/zibal-v2").query({trackId:pay.trackId,success:"1"}).expect(302);assert.equal(verifyCount,4);
+ assert.equal((await api.get("/api/desk").set("Authorization",student.auth).expect(200)).body.serviceEndsAt,null);await api.get("/api/study/"+student.id).set("Authorization",student.auth).expect(403);
  await get(student,"coaches").expect(409);await profile(student,"دوازدهم انسانی").expect(409);
  await profile(student).expect(200);assert.equal((await post(student,"profile/complete",{orderId}).expect(200)).body.view.journey.state,"advisor-pending");
  const allowed=(await get(student,"coaches").expect(200)).body.coaches;assert.deepEqual(allowed.map((x:any)=>x.uid),[mc.id]);
@@ -75,6 +77,10 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const assigned=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;
  assert.equal(assigned.view.journey.state,"active");assert.equal(assigned.view.order.endsAt-assigned.view.order.startsAt,30*DAY);assert.equal(await level(student.id),1);
  assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
+ assert.equal((await api.get("/api/desk").set("Authorization",student.auth).expect(200)).body.serviceEndsAt,assigned.view.order.endsAt);
+ await api.get("/api/study/"+student.id).set("Authorization",student.auth).expect(200);
+ await api.get("/api/study/"+student.id).set("Authorization",mc.auth).expect(200);
+ await api.get("/api/study/"+student.id).set("Authorization",second.auth).expect(403);
  // Both HTTP paths use a cycle-specific preference, never a second paid order.
  const planEndpoint="/api/billing/plan-change";
  const billingRead=(a:typeof student)=>api.get("/api/billing").set("Authorization",a.auth);
@@ -164,7 +170,8 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  await db("offers").insertOne({tier:"all",amount:3490000,days:30,enabled:true,share:50});
  const secondUpgrade=(await upgradeEndpoint("quote",{cycleId:String(originalReceipt!._id),tier:"all"}).expect(200)).body;
  const secondOrder=(await upgradeEndpoint("start",{quoteId:secondUpgrade.id,amount:secondUpgrade.amount,termsVersion:secondUpgrade.termsVersion,termsDigest:secondUpgrade.termsDigest,confirmed:true}).expect(200)).body;
- now=assigned.view.order.endsAt+1;evidence.expiresAt=now+DAY;await db("purchase_v2_buyers").updateOne({studentId:student.id},{$set:{validUntil:now+DAY}});
+ now=assigned.view.order.endsAt+1;assert.equal((await api.get("/api/student-access").set("Authorization",student.auth).expect(200)).body.endsAt,null);await api.get("/api/study/"+student.id).set("Authorization",student.auth).expect(403);
+ evidence.expiresAt=now+DAY;await db("purchase_v2_buyers").updateOne({studentId:student.id},{$set:{validUntil:now+DAY}});
  await post(student,"quote",{tier:"all",field:"experimental"}).expect(409);
  providerRecords.get(secondOrder.id)!.paid=true;const lateReview=(await upgradeEndpoint("check",{id:secondOrder.id}).expect(200)).body;
  assert.equal(lateReview.state,"review");assert.equal(await level(student.id,now),0);

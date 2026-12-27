@@ -1,0 +1,27 @@
+name: V2 subscription unlock and assignment QA
+on:
+  push:
+    branches: ['dot/qa-v2-entitlement-final-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: سمپا مشاوره
+      - run: node --import tsx --test test/purchaseFirst.integration.test.ts
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
