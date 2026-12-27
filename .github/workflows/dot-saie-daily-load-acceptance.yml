@@ -1,0 +1,88 @@
+name: Daily load acceptance
+on:
+  push:
+    branches: ['dot/saie-daily-load-qa-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '9aee1af92965d344813e724668f18b7dd78c4ac5'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run qa
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+  actual-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '9aee1af92965d344813e724668f18b7dd78c4ac5'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
+        working-directory: سمپا مشاوره
+      - run: node --import tsx deploy/saie-daily-load-browser-qa.ts
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-load-real-browser
+          path: سمپا مشاوره/build/saie-daily-load-browser-qa
+  existing-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '9aee1af92965d344813e724668f18b7dd78c4ac5'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
+        working-directory: سمپا مشاوره
+      - run: node --import tsx deploy/saie-real-browser-qa.ts
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-load-existing-browser
+          path: سمپا مشاوره/build/saie-real-browser-qa
