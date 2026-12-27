@@ -98,7 +98,7 @@ try {
   for (const path of [
     "/", "/plans.html", "/terms.html", "/privacy.html", "/about.html",
     "/consulting.html", "/guides.html", "/daily-study.html", "/study-plan.html",
-    "/exam-analysis.html", "/math-books.html",
+    "/exam-analysis.html", "/math-books.html", "/daily-test-count.html", "/finals-konkur-plan.html", "/study-report.html",
   ]) assert.ok(paths.has(path), path);
   for (const asset of ["/auth-v2.js", "/auth-v2.css"]) {
     assert.ok(html.includes('"' + asset + '"'), asset);
