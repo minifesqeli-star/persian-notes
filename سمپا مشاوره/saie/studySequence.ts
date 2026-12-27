@@ -1,5 +1,6 @@
 import { normalize } from "./library";
 import { latinDigits } from "./studyClock";
+import { questionRate, quantityFor, durationFor, floorFive } from "./volumePolicy";
 import type {
   StrategicPlanningInput,
   StrategicTopic,
@@ -39,7 +40,7 @@ const categories: Record<
   retry: "review_test",
   written: "exam_time",
   paper: "exam_time",
-  correct: "exam_analysis",
+  correct: "review_book",
 };
 export function studyIntent(text: string, goal: Goal) {
   const value = latinDigits(text).replace(/ي/g, "ی").replace(/ك/g, "ک");
@@ -158,8 +159,7 @@ export function studySequence(seeds: StrategicTopic[], c: Config) {
   const widths = seeds.length;
   let remaining = i.count;
   for (const [index, seed] of seeds.entries()) {
-    const weak = c.weak(seed.subject) || c.level === "weak",
-      strong = !weak && c.level === "strong";
+    const weak = c.weak(seed.subject) || c.level === "weak";
     const calculation = /ریاضی|حسابان|هندسه|فیزیک|شیمی|آمار|گسسته|اقتصاد/.test(
       seed.subject,
     );
@@ -178,12 +178,7 @@ export function studySequence(seeds: StrategicTopic[], c: Config) {
       const testing = ["practice", "timed", "retry"].includes(form);
       if (testing && i.count && !quota) continue;
       if (form === "recall" && parent && c.days < 3) continue;
-      const perQuestion = Math.max(
-        1.5,
-        (calculation ? 4 : 2.5) +
-          (weak ? 1 : strong ? -0.5 : 0) -
-          (form === "timed" ? 0.5 : 0),
-      );
+      const perQuestion=questionRate(seed.subject,form==="timed",weak);
       const base = c.minutes;
       const target =
         form === "recall"
@@ -195,20 +190,15 @@ export function studySequence(seeds: StrategicTopic[], c: Config) {
               : form === "paper" || form === "written"
                 ? Math.min(60, base + 5)
                 : Math.min(55, base + (calculation ? 5 : 0));
-      const minutes = Math.min(
-        c.maxMinutes,
-        c.slow ? 20 : 60,
-        Math.max(1, target),
-      );
-      if (testing && minutes < perQuestion && i.count) continue;
-      const batchSize = Math.max(1, Math.floor(minutes / perQuestion));
+      const minutes = floorFive(Math.min(c.maxMinutes,c.slow?20:testing?150:60,Math.max(1,testing?c.maxMinutes:target)));
+      if(minutes<5)continue;
+      const batchSize=testing?(i.count?Math.floor(minutes/perQuestion):quantityFor(minutes,perQuestion)):0;
+      if(testing&&batchSize<1)continue;
       let left = testing && quota ? quota : 0;
       let batch = 0;
       do {
         const n = testing ? (left ? Math.min(batchSize, left) : batchSize) : 0;
-        const duration = left
-          ? Math.min(minutes, Math.ceil(n * perQuestion))
-          : minutes;
+        const duration = testing ? durationFor(n,perQuestion) : minutes;
         const id = order === 0 ? seed.id : seed.id + "-step-" + order;
         const action: StrategicTopic["action"] =
           form === "timed"

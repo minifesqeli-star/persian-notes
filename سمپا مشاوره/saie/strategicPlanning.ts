@@ -1,6 +1,7 @@
 import {KONKUR_WEEK_LIMIT,type KonkurPolicy} from "./konkurPlan";
 import {studyStart} from "./studyClock";
-import {serial,times,tasksFor,type Plan} from "../plan";
+import {serial,times,tasksFor,sessions,type Plan} from "../plan";
+import {courseKey,minimumTestMinutes} from "./volumePolicy";
 import {scopeSlots,scopeDays,calendarScopeWeeks,validateScopedPlanBatch,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
 import {loadDay} from "../scheduling";
 import type {Suggestion} from "../suggestions";
@@ -62,6 +63,8 @@ export type StrategicPlanningInput={
  recapDay?: number;
  /** Adaptive drafts may search a free interval inside a slot. */
  flexibleStart?:boolean;
+ /** Owner-approved volume/group constraints in the adaptive local planner. */
+ enforceStudyPolicy?:boolean;
  availability?:{day:number;windows:{start:number;end:number}[]}[];
  mastery?:{topicId:string;source:string;reviewed:true}[];
  /** A phase is optional and must be from a reviewed version, never inferred
@@ -91,6 +94,17 @@ const capFor=(p:Plan,d:number,cap:number)=>{
  const v=[override,cap].filter((x):x is number=>validInt(x,1,1440));
  return v.length?Math.min(...v):null;
 };
+/** Check only the course touched by this suggestion, leaving existing locked or historic violations untouched. */
+function studyPolicyError(p:Plan,day:number,part:number){
+ const row=sessions(p).find(x=>x.day===day&&x.part===part);if(!row)return "";
+ if(row.categoryId==="exam_analysis")return row.duration<180?"تحلیل آزمون به حداقل ۱۸۰ دقیقه نیاز دارد.":"";
+ if(row.tests>0&&row.duration<minimumTestMinutes(row.subject,row.tests))return "زمان حل و تحلیل تست کمتر از حداقل سیاست مطالعه است.";
+ if(row.categoryId==="rest")return "";
+ const entries=sessions(p).filter(x=>x.day===day&&x.categoryId!=="rest"&&x.categoryId!=="exam_analysis"&&courseKey(x.subject)===courseKey(row.subject));
+ if(entries.length>2||entries.length===2&&Number(entries[0].tests>0)===Number(entries[1].tests>0))return "برای هر درس در روز، فقط یک پارت مطالعه و یک پارت تست مجاز است.";
+ if(entries.length===2&&Array.from({length:entries[1].part-entries[0].part-1},(_,i)=>entries[0].part+i+1).some(i=>p.cells[day+"_"+i]?.categoryId!=="rest"))return "پارت‌های یک درس باید کنار هم باشند.";
+ return "";
+}
 const reviewGap=(t:StrategicTopic,p:StrategicPlanningPolicy)=>t.lastReviewDay!==undefined&&!!t.reviewSource?t.lastReviewDay+p.minimumReviewGapDays:null;
 const deadline=(t:StrategicTopic)=>t.deadlineDay!==undefined&&t.deadlineSource?t.deadlineDay:null;
 function adaptationFor(a:StrategicPlanningInput["adaptation"],p:StrategicPlanningPolicy):StrategicPlanningResult["adaptation"]{
@@ -271,6 +285,7 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
        if(fixed===null)continue;
        const next=validateScopedPlanBatch(draft,scope,input.fromDay,[item],input.dailyCapacityMinutes,input.weeklyCapacityHours,fixed?new Map([[item.key,fixed]]):undefined);
        if(seq&&next.categories.some(c=>c.id===seq.category))next.cells[item.key].categoryId=seq.category;
+       if(input.enforceStudyPolicy&&studyPolicyError(next,slot.day,slot.part))continue;
        const windows=dayWindows.get(slot.day),time=times(next,slot.day)[slot.part];
        if(windows&&(!time||!windows.some(w=>time.start>=w.start&&time.end<=w.end)))continue;
        placed.set(t.id,slot);draft=next;items.push(item);indices.push(rank.index);evidence.push(t);usedDays.add(slot.day);
@@ -350,6 +365,7 @@ export function validateStrategicBatch(input:StrategicPlanningInput,items:Sugges
    const seq=original.get(x.key)!.topic.sequence;
    if(seq&&next.categories.some(c=>c.id===seq.category))next.cells[x.key].categoryId=seq.category;
    const [day,part]=x.key.split("_").map(Number),windows=input.availability?.find(a=>a.day===day)?.windows,time=times(next,day)[part];
+   if(input.enforceStudyPolicy){const error=studyPolicyError(next,day,part);if(error)throw Error(error);}
    if(seq?.notBefore&&time.start<seq.notBefore)throw Error("ساعت تحلیل باید پس از آزمون باشد.");
    if(windows&&(!time||!windows.some(w=>time.start>=w.start&&time.end<=w.end)))throw Error("فعالیت با پنجرهٔ مطالعهٔ ثبت‌شده سازگار نیست.");
  }

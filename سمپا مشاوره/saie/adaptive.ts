@@ -18,6 +18,7 @@ import {
   type StudyWindow,
 } from "./studyClock";
 import { library, normalize } from "./library";
+import { questionRate, quantityFor, durationFor, floorFive, studyVolumeBands } from "./volumePolicy";
 import type { LocalExam, ResourcePick } from "./studyPack";
 import { scopeDays, scopeSlots, calendarScopeWeeks } from "../plannerScope";
 import { serial, today, tasksFor } from "../plan";
@@ -288,11 +289,11 @@ export function adaptivePlan(
     warnings.unshift(
       "ظرفیت روزها یا پارت‌های این بازه پر است. روز دیگری انتخاب کن.",
     );
-  const effort = (testing: boolean) => ({
-    source: "estimate" as const,
-    minutes,
-    tests: testing ? Math.max(1, Math.floor(minutes / 4)) : 0,
-  });
+  const effort = (subject:string, testing:boolean) => {
+    const rate=questionRate(subject,false,isWeak(subject)||profile.level==="weak");
+    const tests=testing?quantityFor(minutes,rate):0;
+    return {source:"estimate" as const,minutes: Math.max(1,testing&&tests?durationFor(tests,rate):floorFive(minutes)),tests};
+  };
   const personal: StrategicTopic[] = (
     restricted
       ? picks.length
@@ -315,7 +316,7 @@ export function adaptivePlan(
         : {
             ...t,
             effort: {
-              ...effort(["test", "timed"].includes(t.action)),
+              ...effort(t.subject,["test", "timed"].includes(t.action)),
               ref: "برآورد زمان موتور محلی",
             },
           },
@@ -501,6 +502,7 @@ export function adaptivePlan(
     availability,
     topics: history,
     flexibleStart: true,
+    enforceStudyPolicy: true,
     ...(request
       ? {
           konkur: makePolicy(
@@ -605,9 +607,7 @@ export function adaptivePlan(
         windowSize,
         remaining,
         Math.max(0, ...room),
-        cap >= 2 * minutes && cap % minutes === 0 && scope.kind !== "part"
-          ? minutes
-          : 60,
+        150,
       ),
     ),
     days: days.length,
@@ -659,8 +659,8 @@ export function adaptivePlan(
   } else {
     if (input.recapDay !== undefined && practice.length) {
       const policy = {
-        low: 100,
-        high: 150,
+        low: profile.level==="unknown"?0:studyVolumeBands[profile.level][0],
+        high: profile.level==="unknown"?0:studyVolumeBands[profile.level][1],
         mock: /آزمون\s*(?:نمونه|شبیه)/.test(text),
         days: [{ day: input.recapDay, kind: "recap" as const }],
       };
@@ -724,16 +724,16 @@ export function adaptivePlan(
     room.some(Boolean) &&
     minutes > 1
   ) {
-    const smaller = Math.max(1, Math.floor(minutes / 2));
+    const smaller = floorFive(minutes / 2);
     input.topics = input.topics.map((t) =>
-      t.effort?.source !== "estimate" || t.sequence?.category === "exam_analysis"
+      t.effort?.source !== "estimate" || t.sequence?.category === "exam_analysis" || smaller<5
         ? t
         : {
             ...t,
             effort: {
               ...t.effort,
               minutes: smaller,
-              tests: t.effort.tests ? Math.max(1, Math.floor(smaller / 4)) : 0,
+              tests: t.effort.tests ? quantityFor(smaller,questionRate(t.subject,false,isWeak(t.subject)||profile.level==="weak")) : 0,
             },
           },
     );

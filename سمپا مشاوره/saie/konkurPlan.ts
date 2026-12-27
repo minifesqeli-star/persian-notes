@@ -4,6 +4,7 @@ import { loadDay } from "../scheduling";
 import { latinDigits } from "./studyClock";
 import { normalize } from "./library";
 import { studyIntent } from "./studySequence";
+import { studyVolumeBands, questionRate, durationFor, floorFive, courseKey } from "./volumePolicy";
 import type {
   StrategicPlanningInput,
   StrategicPlanningResult,
@@ -19,6 +20,7 @@ export type KonkurPolicy = {
   low: number;
   high: number;
   mock: boolean;
+  explicit?: boolean;
 };
 type Profile = StrategicPlanningInput["profile"];
 type Category = NonNullable<StrategicTopic["sequence"]>["category"];
@@ -73,7 +75,7 @@ export function konkurRequest(
   );
   // A per-unit or single total, or an explicit one-purpose assignment, wins.
   if (
-    profile.level !== "average" ||
+    (profile.level === "unknown" && !amount) ||
     !(
       profile.goal === "konkur" ||
       /کنکور/.test(brief) ||
@@ -90,14 +92,16 @@ export function konkurRequest(
     (intent.onlyReview && !/پنج[ ‌]?شنبه|آزمون/.test(brief))
   )
     return;
-  const low = amount ? Number(amount[1]) : 100;
-  const high = amount ? Number(amount[2] || amount[1]) : 150;
+  const band=profile.level==="unknown"?undefined:studyVolumeBands[profile.level];
+  const low = amount ? Number(amount[1]) : band?.[0] ?? 0;
+  const high = amount ? Number(amount[2] || amount[1]) : band?.[1] ?? 0;
   if (!low || high < low || high > 500) return;
   return {
     low,
     high,
     overrides,
     brief,
+    explicit: !!amount,
     mock: /آزمون\s*(?:نمونه|شبیه)|نمونه\s*آزمون/.test(value),
   };
 }
@@ -111,6 +115,7 @@ export function makePolicy(
     low: req.low,
     high: req.high,
     mock: req.mock,
+    explicit: req.explicit,
     days: days.map((day) => {
       const name = nameOf(plan, day);
       const eve = beforeFridayExam(plan, day, examDay);
@@ -125,7 +130,7 @@ function dayTotals(p: Plan, day: number) {
   let tests = 0,
     finals = 0;
   for (const t of sessions(p)) {
-    if (t.day !== day || t.categoryId === "rest") continue;
+    if (t.day !== day || ["rest","exam_analysis"].includes(t.categoryId)) continue;
     tests += t.tests;
     if (
       !t.tests &&
@@ -138,7 +143,7 @@ function dayTotals(p: Plan, day: number) {
 export function loadSummary(p: Plan, policy: KonkurPolicy) {
   const days = policy.days.map((d) => ({ ...d, ...dayTotals(p, d.day) }));
   const total = days.reduce((s, d) => s + d.tests, 0);
-  const target = policy.low * days.length;
+  const target = policy.low * days.filter(d=>d.kind==="regular"||d.kind==="recap").length;
   return {
     days,
     total,
@@ -160,15 +165,6 @@ function fairMinutes(limits: number[], budget: number) {
   }
   return result;
 }
-const estimate = (subject: string, timed: boolean, weak: boolean) => {
-  const quantitative = /ریاضی|حسابان|فیزیک|هندسه|شیمی|آمار|اقتصاد|گسسته/.test(
-    subject,
-  );
-  // Minutes per item include correction. Never inflate counts to meet a target.
-  return (
-    (quantitative ? (timed ? 3 : 3.5) : timed ? 2 : 2.5) + (weak ? 0.5 : 0)
-  );
-};
 type DayConfig = {
   input: StrategicPlanningInput;
   first: StrategicPlanningResult;
@@ -228,7 +224,7 @@ function allocate(
     const feasible = Math.max(
       0,
       ...Array.from({ length: slots }, (_, i) =>
-        Math.min((i + 1) * (slow ? 20 : 90), span - i * gap),
+        Math.min((i + 1) * (slow ? 20 : 150), span - i * gap),
       ),
     );
     // A book-only day cannot consume a full share of the weekly budget.
@@ -253,7 +249,7 @@ function allocate(
   let cursor = 0;
   // A fixed count from the coach takes precedence over the lighter recap.
   const recapTarget =
-    policy.low === policy.high ? policy.low : Math.round(policy.low * 0.9);
+    policy.low === policy.high ? policy.low : floorFive(policy.low * 0.9);
   for (const [i, { day, kind }] of policy.days.entries()) {
     let minutes = budgets[i],
       slots = spans[i].slots;
@@ -299,6 +295,7 @@ function allocate(
     const used: StrategicTopic[] = [];
     const finalPool = recap ? review : finals.length ? finals : seeds;
     const existing = prior[i];
+    const offset=topics.length;
     let order = 0;
     const add = (
       seed: StrategicTopic,
@@ -309,7 +306,8 @@ function allocate(
       ref = "",
     ) => {
       if (!slots || !minutes || time < 1) return;
-      const duration = Math.min(time, minutes, slow ? 20 : 90);
+      const duration = floorFive(Math.min(time, minutes, slow ? 20 : 150));
+      if(duration<5)return;
       const id = "konkur-" + day + "-" + order;
       const action = tests
         ? category === "edu_test"
@@ -395,7 +393,7 @@ function allocate(
     const capacity = minutes - reserve;
     const groups = Math.min(
       slots - Number(!!reserve),
-      Math.max(1, Math.ceil(capacity / (slow ? 20 : 70))),
+      Math.max(1, Math.ceil(capacity / (slow ? 20 : 120))),
       wanted,
     );
     // A study window is wall-clock time. Daily limits only count work.
@@ -406,31 +404,34 @@ function allocate(
       span - breaks - (budgets[i] - minutes) - reserve,
     );
     if (budget <= 0) continue;
-    const selected = Array.from({ length: groups }, (_, j) => {
+    const existingTestSubjects=new Set(sessions(p).filter(t=>t.day===day&&t.tests>0).map(t=>courseKey(t.subject)));
+    const selected: {seed:StrategicTopic;rate:number;timed:boolean;retrain:number|boolean|undefined;tests:number}[]=[];
+    for(let j=0;j<groups;j++) {
       const earlier = previous.get(day - 2);
       const retrain =
         !recap && j === groups - 1 && groups >= 3 && earlier?.length;
-      const seed = recap
-        ? review[j % review.length]
-        : retrain
-          ? earlier[0]
-          : seeds[cursor++ % seeds.length];
+      const candidates=recap?review:seeds;
+      const preferred=retrain?earlier?.[0]:undefined;
+      let seed=preferred&&!existingTestSubjects.has(courseKey(preferred.subject))&&!selected.some(x=>courseKey(x.seed.subject)===courseKey(preferred.subject))?preferred:undefined;
+      for(let attempt=0;!seed&&attempt<candidates.length;attempt++){const candidate=candidates[(recap?j+attempt:cursor++)%candidates.length];if(!existingTestSubjects.has(courseKey(candidate.subject))&&!selected.some(x=>courseKey(x.seed.subject)===courseKey(candidate.subject)))seed=candidate;}
+      if(!seed)break;
       const timed = !!(recap || retrain || j % 3 !== 0);
-      const rate = estimate(seed.subject, timed, weak(seed.subject));
-      return { seed, rate, timed, retrain, tests: 0 };
-    });
+      const rate = questionRate(seed.subject, timed, weak(seed.subject));
+      selected.push({ seed, rate, timed, retrain, tests: 0 });
+    }
     // Round-robin allocation keeps a slow quantitative subject in the mix.
     let room = budget,
-      left = wanted;
+      left = policy.explicit ? wanted : floorFive(wanted);
     for (let round = 0; round < 40 && left; round++) {
       let changed = false;
       for (const g of selected) {
-        const dur = Math.ceil((g.tests + 1) * g.rate);
-        const delta = dur - Math.ceil(g.tests * g.rate);
-        if (left && dur <= (slow ? 20 : 90) && delta <= room) {
+        const step=policy.explicit?Math.min(5,left):5;
+        const dur = durationFor(g.tests + step,g.rate);
+        const delta = dur - durationFor(g.tests,g.rate);
+        if (left>=step && dur <= (slow ? 20 : 150) && delta <= room) {
           room -= delta;
-          left--;
-          g.tests++;
+          left-=step;
+          g.tests+=step;
           changed = true;
         }
       }
@@ -451,7 +452,7 @@ function allocate(
             : "تست آموزشی و تحلیل پاسخ";
       const category =
         recap && policy.mock
-          ? "exam_time"
+          ? "timed_test"
           : recap || retrain
             ? "review_test"
             : timed
@@ -467,7 +468,7 @@ function allocate(
         seed,
         label,
         category,
-        Math.ceil(rate * tests),
+        durationFor(tests,rate),
         tests,
         "حل و بررسی هر تست حدود " + rate.toLocaleString("fa-IR") + " دقیقه",
       );
@@ -475,10 +476,15 @@ function allocate(
     if (reserve && used.length)
       add(
         used[0],
-        "تحلیل آزمون نمونه و بازخوانی نکات کتاب",
-        "exam_analysis",
+        "مرور خطاهای تمرین نمونه و بازخوانی نکات کتاب",
+        "review_book",
         reserve,
       );
+    // Keep each day’s learning/test pair physically consecutive; the final solver also checks adjacency against existing cells.
+    const dayTopics=topics.splice(offset);
+    const orderKeys=[...new Set(dayTopics.map(t=>courseKey(t.subject)))];
+    dayTopics.sort((a,b)=>orderKeys.indexOf(courseKey(a.subject))-orderKeys.indexOf(courseKey(b.subject))||Number(!!a.effort?.tests)-Number(!!b.effort?.tests));
+    dayTopics.forEach((t,j)=>{t.sequence!.order=j+1;topics.push(t)});
     previous.set(day, used);
   }
   return topics;
