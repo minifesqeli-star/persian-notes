@@ -303,7 +303,7 @@ export function Assistant({
         <div className="assistantReview">
           <div className="studyStep" ref={reviewHeading} role="heading" aria-level={3} tabIndex={-1}><button type="button" onClick={editSetup}>تنظیم برنامه</button><i/><span><CheckCircleIcon/>بازبینی</span></div>
           {source==="saie"&&<p role="status" className="studySummary">{saieMode==="ai-enhanced"?"ترتیب نمایش با کمک مدل تنظیم شد. ":""}{practiceLoad?<>{fa(practiceLoad.total)} تست در {fa(practiceLoad.days.length)} روز مطالعه · میانگین روزانه {practiceLoad.average.toLocaleString("fa-IR")} تست
-            {practiceLoad.missing>0&&<span> · {fa(practiceLoad.missing)} تست تا حداقل هدف</span>}
+            {practiceLoad.missing>0&&<span> · {fa(practiceLoad.reached)} از {fa(practiceLoad.targetDays)} روز به حداقل هدف رسیده؛ {fa(practiceLoad.missing)} تست باقی‌مانده</span>}
             {practiceLoad.shortFinals>0&&<span> · {fa(practiceLoad.shortFinals)} روز زیر یک ساعت نهایی</span>}</>:saieWarnings.find(w=>w.includes("تست درخواستی"))||saieWarnings.find(w=>w.startsWith("برآورد ساده"))||"زمان و حجم فعالیت‌ها را بررسی کن. هنوز چیزی ذخیره نشده است."}</p>}
           {!stale && <>
             <div className="assistantReviewStats">

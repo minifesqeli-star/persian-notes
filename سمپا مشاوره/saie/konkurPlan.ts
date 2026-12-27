@@ -21,6 +21,8 @@ export type KonkurPolicy = {
   high: number;
   mock: boolean;
   explicit?: boolean;
+  /** Hybrid includes dedicated finals; pure Konkur uses non-final study support instead. */
+  includeFinals?: boolean;
 };
 type Profile = StrategicPlanningInput["profile"];
 type Category = NonNullable<StrategicTopic["sequence"]>["category"];
@@ -102,6 +104,7 @@ export function konkurRequest(
     overrides,
     brief,
     explicit: !!amount,
+    includeFinals: profile.goal==="balanced"||intent.final,
     mock: /آزمون\s*(?:نمونه|شبیه)|نمونه\s*آزمون/.test(value),
   };
 }
@@ -116,6 +119,7 @@ export function makePolicy(
     high: req.high,
     mock: req.mock,
     explicit: req.explicit,
+    includeFinals: req.includeFinals,
     days: days.map((day) => {
       const name = nameOf(plan, day);
       const eve = beforeFridayExam(plan, day, examDay);
@@ -128,17 +132,19 @@ export function makePolicy(
 }
 function dayTotals(p: Plan, day: number) {
   let tests = 0,
-    finals = 0;
+    finals = 0,
+    study = 0;
   for (const t of sessions(p)) {
     if (t.day !== day || ["rest","exam_analysis"].includes(t.categoryId)) continue;
     tests += t.tests;
+    if(!t.tests)study+=t.duration;
     if (
       !t.tests &&
       /نهایی|تشریحی|بارم|راهنمای نمره/.test(t.topic + " " + t.subject)
     )
       finals += t.duration;
   }
-  return { tests, finals };
+  return { tests, finals, study };
 }
 export function loadSummary(p: Plan, policy: KonkurPolicy) {
   const days = policy.days.map((d) => ({ ...d, ...dayTotals(p, d.day) }));
@@ -152,7 +158,7 @@ export function loadSummary(p: Plan, policy: KonkurPolicy) {
     missing: targetDays.reduce((n,d)=>n+Math.max(0,targetFor(d)-d.tests),0),
     targetDays:targetDays.length,
     reached:targetDays.filter(d=>d.tests>=targetFor(d)).length,
-    shortFinals: days.filter((d) => d.finals < 60).length,
+    shortFinals: days.filter((d) => (policy.includeFinals!==false||d.kind==="reading"||d.kind==="finals")&&d.finals < 60).length,
   };
 }
 function fairMinutes(limits: number[], budget: number) {
@@ -176,9 +182,11 @@ type DayConfig = {
   finals: StrategicTopic[];
   weak: (s: string) => boolean;
   slow: boolean;
+  forceCompact?:boolean;
 };
 export function buildKonkurTopics(config: DayConfig): StrategicTopic[] {
   const { first, policy } = config;
+  if(config.forceCompact)return allocate(config,true);
   const preferred = allocate(config, false);
   const tests = (tasks: StrategicTopic[]) =>
     tasks.reduce((n, t) => n + (t.effort?.tests ?? 0), 0);
@@ -241,7 +249,7 @@ function allocate(
     const finalsOnly =
       kind === "reading" ||
       kind === "finals" ||
-      prior[index].tests >= policy.high;
+      prior[index].tests >= policy.high&&policy.includeFinals!==false;
     return Math.max(
       0,
       Math.min(
@@ -348,8 +356,13 @@ function allocate(
       : Math.max(0, (recap ? recapTarget : policy.high) - existing.tests);
     // Protect the minimum daily finals block. Only lengthen it if there
     // is still room to reach the weekly test target on the regular days.
+    const finalMode=light||policy.includeFinals!==false;
+    const stepForFit=policy.explicit?Math.min(5,wanted):5;
+    const microReview=!finalMode&&wanted>0&&minutes<20&&
+      !seeds.some(seed=>durationFor(stepForFit,questionRate(seed.subject,false,weak(seed.subject)))<=minutes);
     const targetFinal = light
       ? 120
+      : !finalMode ? (microReview?floorFive(minutes):recap ? 45 : needsCatchUp?0:minutes>=420?45:0)
       : recap
         ? minutes < 150 || (needsCatchUp&&policy.explicit)
           ? 60
@@ -362,7 +375,7 @@ function allocate(
               ? 90
               : 60;
     const finalsTime = Math.min(
-      Math.max(0, targetFinal - existing.finals),
+      Math.max(0, targetFinal - (finalMode?existing.finals:existing.study)),
       light || !wanted || minutes >= 65 ? minutes : Math.floor(minutes * 0.5),
     );
     const finalTasks = Math.min(
@@ -373,15 +386,16 @@ function allocate(
       finalTasks > 0 &&
       (slots > 1 ||
         !wanted ||
-        recap ||
+        recap || microReview ||
         (existing.finals < 60 && existing.tests > 0))
     ) {
       let left = finalsTime;
       for (let f = 0; f < finalTasks; f++) {
         const time = Math.ceil(left / (finalTasks - f));
         left -= time;
-        const seed = finalPool[(i * 2 + f) % finalPool.length];
-        const title = recap
+        const supportPool=finalMode?finalPool:(recap?review:seeds);
+        const seed = supportPool[(i * 2 + f) % supportPool.length];
+        const title = !finalMode ? (recap?"جمع‌بندی نکات کتاب و بازیابی پیش از آزمون":"مرور مفاهیم و نکات آموزش پیش از تست") : recap
           ? f === 0
             ? "جمع‌بندی نهایی از متن کتاب وزارتی و شکل‌ها"
             : "مرور پاسخ‌های تشریحی نهایی و نکات علامت‌دار"
@@ -420,17 +434,20 @@ function allocate(
         !recap && j === 0 && groups >= 2 && earlier?.length;
       const candidates=recap?review:seeds;
       const preferred=retrain?earlier?.[0]:undefined;
-      let seed=preferred&&!existingTestSubjects.has(courseKey(preferred.subject))&&!selected.some(x=>courseKey(x.seed.subject)===courseKey(preferred.subject))?preferred:undefined;
-      for(let attempt=0;!seed&&attempt<candidates.length;attempt++){const candidate=candidates[(recap?j+attempt:cursor++)%candidates.length];if(!existingTestSubjects.has(courseKey(candidate.subject))&&!selected.some(x=>courseKey(x.seed.subject)===courseKey(candidate.subject)))seed=candidate;}
-      if(!seed)break;
       const timed = !!(recap || retrain || j % 3 !== 0);
+      const packet=policy.explicit?Math.min(5,wanted):5;
+      const fits=(candidate:StrategicTopic)=>durationFor(packet,questionRate(candidate.subject,timed,weak(candidate.subject)))<=Math.min(budget,slow?20:150);
+      const available=(candidate:StrategicTopic)=>fits(candidate)&&!existingTestSubjects.has(courseKey(candidate.subject))&&!selected.some(x=>courseKey(x.seed.subject)===courseKey(candidate.subject));
+      let seed=preferred&&available(preferred)?preferred:undefined;
+      for(let attempt=0;!seed&&attempt<candidates.length;attempt++){const candidate=candidates[(recap?j+attempt:cursor++)%candidates.length];if(available(candidate))seed=candidate;}
+      if(!seed)break;
       const rate = questionRate(seed.subject, timed, weak(seed.subject));
       selected.push({ seed, rate, timed, retrain:!!(preferred&&seed===preferred), tests: 0 });
     }
     // Round-robin allocation keeps a slow quantitative subject in the mix.
     let room = budget,
       left = policy.explicit ? wanted : floorFive(wanted);
-    for (let round = 0; round < 40 && left; round++) {
+    for (let round = 0; round < 100 && left; round++) {
       let changed = false;
       // Compact alternative favours a cheaper incremental packet only after every available course has a first packet.
       const step=policy.explicit?Math.min(5,left):5;
