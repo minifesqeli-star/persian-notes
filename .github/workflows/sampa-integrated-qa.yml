@@ -1,0 +1,239 @@
+name: SamPa motor and interface integration QA
+on:
+  push:
+    branches: ['dot/qa-sampa-integrated-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  motor-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - run: cp "qa/سمپا مشاوره/deploy/saie-priority-real-qa.ts" "candidate/سمپا مشاوره/deploy/"
+      - working-directory: candidate/سمپا مشاوره
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          node deploy/saie-draft-preview.mjs
+          node deploy/saie-priority-scope-qa.mjs
+          node --import tsx deploy/saie-priority-real-qa.ts
+          node --import tsx deploy/planner-rail-motion-qa.ts
+          node --import tsx deploy/planner-clear-qa.ts
+          node --import tsx deploy/planner-recovery-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-priority-scope-browser
+          path: |
+            candidate/سمپا مشاوره/build/saie-priority-scope-qa/
+            candidate/سمپا مشاوره/build/saie-priority-real-qa/
+            candidate/سمپا مشاوره/build/planner-rail-qa/
+            candidate/سمپا مشاوره/build/planner-clear-qa/
+            candidate/سمپا مشاوره/build/planner-recovery-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - run: cp "qa/سمپا مشاوره/deploy/adaptive-policy-benchmark.ts" "candidate/سمپا مشاوره/deploy/"
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          PRODUCT_SHA: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          NODE_ENV: test
+        run: |
+          node --import tsx deploy/adaptive-policy-benchmark.ts
+          node -e "const s=require('./build/saie-policy-benchmark/summary.json');if(s.manifestHash!=='e63f91a82c402207dd4058ffd16c94190e0bde446199cb8db5577bcc1c2463a3'||s.quality||s.violations||s.errors||s.total!==600)process.exit(1);"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-priority-frozen-600
+          path: candidate/سمپا مشاوره/build/saie-policy-benchmark/
+          if-no-files-found: error
+          retention-days: 7
+  interface-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - run: cp "qa/سمپا مشاوره/deploy/profile-settings-qa.ts" "candidate/سمپا مشاوره/deploy/"
+      - working-directory: candidate/سمپا مشاوره
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          node --import tsx deploy/profile-settings-qa.ts
+          node --import tsx deploy/chat-sessions-ux-qa.ts
+          STUDENT_CHAT_ASSERT=1 node --import tsx deploy/student-chat-ux-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-interface-evidence
+          path: candidate/سمپا مشاوره/build/
+          if-no-files-found: warn
+          retention-days: 7
+  select-modern:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: candidate/سمپا مشاوره
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/select-popup-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-select-modern
+          path: candidate/سمپا مشاوره/build/select-popup-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  select-legacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "6cfdaf125d5925c36aaf236f4c9a59bee96b8b8c"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: candidate/سمپا مشاوره
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.49.1 @sparticuz/chromium@131.0.1
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          export CHROMIUM_PATH="$(node -e "require('@sparticuz/chromium').executablePath().then(console.log)")"
+          "$CHROMIUM_PATH" --version
+          CHROMIUM_OLD=1 node --import tsx deploy/select-popup-qa.ts dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-select-legacy
+          path: candidate/سمپا مشاوره/build/select-popup-qa/
+          if-no-files-found: warn
+          retention-days: 7
