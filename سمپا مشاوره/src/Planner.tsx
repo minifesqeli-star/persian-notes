@@ -181,7 +181,12 @@ export function Planner({
   }
   const toolStale = toolTransaction && toolContextChanged();
   const toolsOpen=modal==="ابزارها"||toolChild;
+  const dismissTools = useRef<(() => void) | null>(null);
   function togglePanel(title: string) {
+    if (title === "ابزارها" && toolsOpen && dismissTools.current) {
+      dismissTools.current();
+      return;
+    }
     open((title === "ابزارها" ? toolsOpen : title === modal) ? "" : title);
   }
   const evidence = modal === "تحلیل و عملکرد";
@@ -1442,6 +1447,7 @@ export function Planner({
             stamp(dates[day])
           }
           reference={reference || toolChild}
+          dismissRef={toolsOpen ? dismissTools : undefined}
           pending={modal==="انتشار برنامه"&&publishing&&!publishLongWait}
           back={panelStack.length ? back : undefined}
           close={() => open("")}

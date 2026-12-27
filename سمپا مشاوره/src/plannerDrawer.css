@@ -63,14 +63,14 @@ body dialog.planDrawer[data-dock] {
     margin-right: auto;
   }
   .desk.mentorDesk:has(.planStudio.studioFocus) { --desk-cap: 1350px; }
-  .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
     --rail-width: 184px;
     --rail-gap: 18px;
     --rail-inset: 12px;
     grid-template-columns: calc(var(--rail-width) * (1 - var(--planner-dock-progress)) + 60px * var(--planner-dock-progress)) minmax(0, 1fr);
     gap: calc(var(--rail-gap) * (1 - var(--planner-dock-progress)) + 10px * var(--planner-dock-progress));
   }
-  .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
     padding: calc(var(--rail-inset) * (1 - var(--planner-dock-progress)) + 6px * var(--planner-dock-progress));
   }
   body:has(.workDrawer[data-dock][open]) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
@@ -104,14 +104,14 @@ body dialog.planDrawer[data-dock] {
   body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorCommands button:is([aria-label="تحلیل"],[aria-label="پیش‌نمایش"]) { display: none; }
 }
 @media (min-width: 820px) and (max-width: 1117px) {
-  .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
     --rail-width: 92px;
     --rail-gap: 12px;
     --rail-inset: 6px;
   }
 }
 @media (pointer: coarse) and (min-width: 820px) and (max-width: 980px) and (max-height: 480px) {
-  .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
     --rail-width: 84px;
     --rail-gap: 10px;
   }

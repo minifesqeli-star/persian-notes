@@ -1,5 +1,6 @@
 import {
   ReactNode,
+  type MutableRefObject,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
@@ -54,6 +55,7 @@ export function PlannerDrawer({
   reference = false,
   compact = false,
   confirmDismiss,
+  dismissRef,
   children,
 }: {
   title: string;
@@ -65,6 +67,7 @@ export function PlannerDrawer({
   reference?: boolean;
   compact?: boolean;
   confirmDismiss?: () => boolean | Promise<boolean>;
+  dismissRef?: MutableRefObject<(() => void) | null>;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -134,6 +137,9 @@ export function PlannerDrawer({
     delete el.dataset.leaving;
     const body = content.current!;
     if (previousTitle.current !== title) {
+      // Restart the short content transition even for consecutive forward steps.
+      delete body.dataset.direction;
+      if (!matchMedia("(prefers-reduced-motion:reduce)").matches) void body.offsetWidth;
       body.dataset.direction = returning.current ? "back" : "forward";
       previousTitle.current = title;
     }
@@ -194,6 +200,13 @@ export function PlannerDrawer({
     leave.current = motion;
     motion.onfinish = action;
   }
+  // The dock toolbar is a second close trigger. Route it through the same
+  // dismissal path so the sheet is not removed before its transition ends.
+  useLayoutEffect(() => {
+    if (!dismissRef) return;
+    dismissRef.current = () => { void dismiss(close); };
+    return () => { dismissRef.current = null; };
+  });
   function escape() {
     if (leave.current || pending) return;
     if (back) {
