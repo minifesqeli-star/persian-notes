@@ -13,7 +13,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const {app,init}=await import("../api/app");const {User}=await import("../../server/src/models/User.js");const {level,collectRenewalDues}=await import("../api/billing");const {renewalFor}=await import("../api/renewalDue");
  await init();const api=request(app);
  assert.equal((await api.get("/api/purchase-v2/public").expect(200)).body.available,false);
- let now=Date.now(),gate=true,requestCount=0,verifyCount=0,nextTrack=100;
+ let now=Date.now()-6*60_000,gate=true,requestCount=0,verifyCount=0,nextTrack=100;
  const supplier={name:"ارائه‌دهنده آزمایشی",publicBusinessAddress:"نشانی آزمایشی فقط برای fixture",publicContact:"contact@example.invalid"};
  const contract=assembleV2Contract(supplier);
  const evidence:LegalReleaseEvidence={policyDigest:ownerPolicyV2Digest,supplier,approvedPublicAddressRef:"fixture-address-review",legalReview:{ref:"fixture-legal-review",reviewedDigest:contract.contentDigest,approvedAt:now-1000},operationalReadiness:{ref:"fixture-ops-review",policyDigest:ownerPolicyV2Digest,verifiedAt:now-1000},effectiveAt:now-1000,expiresAt:now+86400000};
