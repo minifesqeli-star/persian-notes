@@ -12,6 +12,7 @@ const coach={uid:"fixture-coach",name:"مشاور نمونه",email:"fixture@exa
 const student={student:"fixture-student",coach:coach.uid,name:"دانش‌آموز نمونه",grade:"دوازدهم تجربی",goal:"هدف نمونه",level:"متوسط",availability:"عصر",resources:"منابع نمونه",preferred:"",weekly:21,dailyMinutes:180,serviceState:"active"};
 const variants=[{label:"after-light",root,dark:false},{label:"after-dark",root,dark:true}];if(baseline)variants.unshift({label:"before-light",root:baseline,dark:false});
 const sizes=[["compact",320,720],["phone",390,844],["tablet",820,1180],["desktop",1366,900]] as const;
+const serviceEndsAt=Date.now()+86400000;
 const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH,args:["--no-sandbox"]}:{});
 const data:unknown[]=[];
 try{
@@ -40,7 +41,8 @@ try{
       unknown.push(method+" "+u.pathname);return json({error:"unexpected synthetic mutation"},409);
      }
      if(u.pathname==="/api/auth/me")return json({user:{id:actor,name:role==="coach"?coach.name:student.name,role:"user"}});
-     if(u.pathname==="/api/desk")return json({coach:role==="coach"?coach:null,cases:[student],economy:false});
+     if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
+      if(u.pathname==="/api/desk")return json({serviceEndsAt,coach:role==="coach"?coach:null,cases:[student],economy:false});
      if(u.pathname==="/api/study/"+student.student&&mode==="reload-fail")return json({error:"دریافت آزمایشی رد شد."},503);
      if(u.pathname==="/api/study/"+student.student)return json({current:null,versions:[],draft:null,events,reports:[],templates:[],planStatus:"waiting"});
      if(u.pathname==="/api/live/"+student.student+"/watch")return route.fulfill({status:200,contentType:"text/event-stream",body:""});
@@ -67,7 +69,11 @@ try{
     assert.equal(await chat.getByText("گفت‌وگو را از پایین صفحه ادامه بده.").count(),0);
     assert.equal(await page.locator("#composer").count(),0);
     if(role==="coach"){
-      if(width<=760){await chat.locator(".mobileSessionToggle").click();await chat.locator(".sessionFormCard").waitFor();await snap("registration-open");await assertGeometry();}
+      if(width<=1050){await chat.locator(".mobileSessionToggle").click();await chat.locator(".sessionFormCard").waitFor();await snap("registration-open");await assertGeometry();}
+      const presets=chat.locator(".sessionPresets button");
+      assert.equal(await presets.count(),3);
+      await presets.nth(1).click();
+      assert.equal(await presets.nth(1).getAttribute("aria-pressed"),"true");
       await chat.getByLabel("سال جلسه").fill("۱۴۰۵");
       await chat.getByLabel("ماه جلسه").selectOption("10");
       await chat.getByLabel("روز جلسه").selectOption("21");
@@ -89,11 +95,12 @@ try{
         await chat.getByRole("button",{name:"به‌روزرسانی فهرست"}).click();
       }
       await chat.getByText("جلسه ثبت شد.",{exact:true}).waitFor();
-      await chat.locator(".sessionRow").waitFor();
+      await chat.locator(".sessionRow").waitFor({state:"attached"});
       assert.equal(mutations.length,2);
       assert.equal(await chat.getByLabel("موضوع یا توضیح جلسه").inputValue(),"");
       await snap("registered");
-      if(width<=760){await chat.locator(".mobileSessionClose").click();assert.equal(await chat.locator(".sessionFormCard").isVisible(),false);await snap("registration-list");}
+      if(width<=1050){await chat.locator(".mobileSessionClose").click();assert.equal(await chat.locator(".sessionFormCard").isVisible(),false);await snap("registration-list");}
+      assert.equal(await chat.locator(".sessionRow").isVisible(),true);
     }else{
       assert.equal(await chat.locator("form").count(),0);
       assert.equal(mutations.length,0);
@@ -119,7 +126,28 @@ try{
     assert.equal(await chat.isVisible(),false);
     await page.locator(".flowNav").getByRole("button",{name:"جلسه‌ها",exact:true}).click();
     await chat.waitFor();
+    const room=page.locator(".conversation");
+    const modes=room.locator(".flowNav button");
+    await modes.first().click();
+    await room.locator("#composer").fill("پیش‌نویس پیام");
+    if (role==="coach") {
+      await modes.last().click();
+      await room.locator(".compose.private #composer").fill("یادداشت محرمانهٔ نمونه");
+      const field=await room.locator("#composer").boundingBox(), form=await room.locator(".compose form").boundingBox();
+      assert(field && form && field.width>form.width*.9,"Private note fills the composer");
+      await snap("private");
+    }
+    await modes.nth(2).click();
+    assert.equal(await room.locator("#composer").inputValue(),"");
+    await room.locator("#composer").fill("پیش‌نویس آزمون");
+    await modes.first().click();
+    assert.equal(await room.locator("#composer").inputValue(),"پیش‌نویس پیام");
+    if (role==="coach") {
+      await modes.last().click();
+      assert.equal(await room.locator("#composer").inputValue(),"یادداشت محرمانهٔ نمونه");
+    } else assert.equal(await modes.count(),3);
    }
+   if(current) await page.locator(".flowNav").getByRole("button",{name:"جلسه‌ها",exact:true}).click();
    await snap("populated");await assertGeometry();
    assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
    data.push({variant:v.label,role,size,mutations:mutations.length,errors,unknown,passed:true});

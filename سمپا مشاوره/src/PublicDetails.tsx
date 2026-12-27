@@ -1,3 +1,5 @@
+import { startingSteps } from "./HomeOverview";
+import { PLAN_NAMES } from "../planIdentity";
 import { LinkArrow } from "./LinkArrow";
 import {
   HomeSmileIcon,
@@ -17,16 +19,13 @@ import {
   BellIcon,
   StarsIcon,
   Book2Icon,
-  CompassIcon,
   DocumentTextIcon,
   LightbulbIcon,
   MedalStarIcon,
   QuestionCircleIcon,
-  RocketIcon,
   MicrophoneIcon,
   PaperclipIcon,
   ClipboardCheckIcon,
-  GraphUpIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
 import { Brand, api, fa } from "./ui";
@@ -229,40 +228,15 @@ const showcaseTabs: [ShowcaseTab, string][] = [
   ["report", "گزارش مطالعه"],
 ];
 
-const steps = [
-  [
-    "حساب بساز و پرونده‌ات رو تکمیل کن",
-    "پایه، رشته، هدف و ساعت‌های آزادت رو ثبت کن.",
-  ],
-  [
-    "مشاور و طرح رو هماهنگ کن",
-    "مدیریت با توجه به ظرفیت، درخواستت رو بررسی می‌کنه. طرح فعال و هزینهٔ قطعی رو در پنل ببین.",
-  ],
-  [
-    "برنامهٔ هفتگی بگیر",
-    "پس از فعال شدن دوره، مشاور با توجه به مدرسه، کلاس و استراحت برنامه‌ات رو تنظیم می‌کنه.",
-  ],
-  [
-    "پیگیری روزانه و اصلاح مسیر",
-    "گزارش مطالعه و تحلیل آزمون، مسیر هفتهٔ بعد رو دقیق‌تر و مطمئن‌تر می‌کنه.",
-  ],
+const services = [
+  [CalendarDateIcon, "برنامهٔ هفتگی", "مشاور زمان کلاس، آزمون و ساعت‌های آزادت را در برنامه لحاظ می‌کند. نسخهٔ منتشرشده را از پنل به‌صورت PDF بگیر."],
+  [ListCheckIcon, "مسیر امروز", "هدف‌ها و پارت‌های امروز را به‌ترتیب ببین. بعد از هر کار، زمان مطالعه، تعداد تست و میزان تسلطت را ثبت کن."],
+  [ChartSquareIcon, "روند مطالعه", "ساعت مطالعه و تعداد تست‌ها را با برنامه مقایسه کن و برای کارهای نیمه‌تمام، دلیل یا یادداشت بگذار."],
+  [ChatSquareIcon, "ارتباط با مشاور", "پیام، صدا و فایل بفرست. زمان جلسه‌ها، سنجاق‌ها و گفت‌وگوی آزمون را در همان صفحه پیدا کن."],
+  [ClipboardCheckIcon, "کارنامه و تحلیل", "پاسخ‌نامه و کلید را ثبت کن. تعداد پاسخ‌های درست، غلط و نزده را ببین و درس‌های نیازمند مرور را پیدا کن."],
+  [StarsIcon, "تمرین هدفمند", `در طرح‌های «${PLAN_NAMES.smart}» و «${PLAN_NAMES.all}» برای خطاهای هر مبحث تمرین بگیر و نتیجه را با مشاورت بررسی کن.`],
 ] as const;
 
-const purchaseFirstSteps = [
-  [
-    "حساب بساز و طرح را انتخاب کن",
-    "طرح مناسب رشته‌ات را انتخاب کن و مبلغ کامل دوره را در پنل بررسی کن.",
-  ],
-  ["اشتراک را پرداخت کن", "بعد از تأیید پرداخت، فرم کامل تحصیلی باز می‌شود."],
-  [
-    "پرونده را تکمیل کن",
-    "پس از تکمیل پرونده، مشاور دارای ظرفیت رشته‌ات را انتخاب کن.",
-  ],
-  [
-    "دوره را شروع کن",
-    "دورهٔ ۳۰روزه از تخصیص معتبر مشاور و آغاز خدمت شروع می‌شود، نه از پرداخت.",
-  ],
-] as const;
 const outcomes = [
   [
     "آشنایی با امکانات پنل",
@@ -314,7 +288,7 @@ function CompletionRing({
   );
 }
 
-export type DetailsProps = { page: PublicSection; purchaseFirst: boolean };
+export type DetailsProps = { page: PublicSection; purchaseFirst?: boolean };
 
 export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
   useEffect(() => {
@@ -323,7 +297,7 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
   }, [page]);
   if (page === "student-panel") return <PanelSample />;
   if (page === "coaches")
-    return <CoachDirectory purchaseFirst={purchaseFirst} />;
+    return <CoachDirectory purchaseFirst={purchaseFirst === true} />;
   if (page === "faq")
     return (
       <section className="sp-sec" id="faq">
@@ -381,319 +355,38 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
     );
   return (
     <>
-      <section className="sp-sec" id="services">
-        <div className="sp-container">
-          <div className="sp-sec-head">
-            <span className="sp-eyebrow">
-              <CompassIcon />
-              امکانات سمپا
-            </span>
-            <h1 className="sp-bento-title">
-              ابزارهای مطالعه و پیگیری
-              <br className="sp-bento-br" /> در یک پنل
-            </h1>
-            <p>
-              با برنامهٔ هفتگی، گزارش مطالعه و تحلیل آزمون آشنا شو. اطلاعات این
-              بخش نمونه‌اند.
-            </p>
+      <section className="sp-container sp-services" id="services" aria-labelledby="services-title">
+        <header className="sp-service-head">
+          <div>
+            <span>امکانات سمپا مشاوره</span>
+            <h1 id="services-title">از برنامه تا کارنامه</h1>
+            <p>برنامه‌ات را بگیر، پیشرفتت را ثبت کن و با مشاورت برای هفتهٔ بعد تصمیم بگیر.</p>
+            <a className="sp-btn sp-btn-lime" href="/student-panel.html">دیدن نمونهٔ پنل <LinkArrow /></a>
           </div>
-
-          <div className="sp-bento">
-            <article className="sp-bento-card sp-bento-7">
-              <div className="sp-bento-copy">
-                <span className="sp-bento-kicker">
-                  <CalendarIcon />
-                  برنامهٔ هفتگی
-                </span>
-                <h3>برنامهٔ هفته متناسب با وقتت</h3>
-                <p>متناسب با ساعت مدرسه، کلاس و زمان استراحت.</p>
-              </div>
-              <div className="sp-vignette" aria-hidden="true">
-                <div className="sp-w-weeklist">
-                  {weekData[0].slice(0, 3).map((d) => (
-                    <div
-                      key={d.day}
-                      className="sp-w-dayrow"
-                      data-sample-day={d.sampleDay ? "true" : undefined}
-                      data-demo-selected={d.sampleDay ? "true" : undefined}
-                      style={{ cursor: "default" }}
-                    >
-                      <span className="sp-w-date">
-                        {fa(+d.day)}
-                        <small>{d.month}</small>
-                      </span>
-                      <span className="sp-w-topics">
-                        <strong>
-                          {d.name}
-                          {d.sampleDay && <em>روز منتخب</em>}
-                        </strong>
-                        <small>
-                          {fa(d.minutes)} دقیقه · {d.summary}
-                        </small>
-                      </span>
-                      <span className="sp-w-dayprog">
-                        <small>
-                          {fa(d.done)}/{fa(d.total)}
-                        </small>
-                        <i>
-                          <i
-                            style={{
-                              width: `${Math.round((d.done / d.total) * 100)}%`,
-                            }}
-                          />
-                        </i>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <img src="/mentor.webp" alt="" decoding="async" />
+        </header>
+        <div className="sp-service-list">
+          {services.map(([Icon, title, body]) => (
+            <article key={title}>
+              <Icon aria-hidden="true" />
+              <div><h2>{title}</h2><p>{body}</p></div>
             </article>
-
-            <article className="sp-bento-card sp-bento-5">
-              <div className="sp-bento-copy">
-                <span className="sp-bento-kicker">
-                  <GraphUpIcon />
-                  تحلیل آزمون
-                </span>
-                <h3>نمای کارنامه و مبحث‌های نیازمند تمرین</h3>
-              </div>
-              <div
-                className="sp-vignette"
-                aria-hidden="true"
-                style={{ display: "grid", gap: 10 }}
-              >
-                <div className="sp-w-examstats">
-                  <div>
-                    <small>آزمون</small>
-                    <b style={{ fontSize: "1.08rem" }}>۱۲</b>
-                  </div>
-                  <div>
-                    <small>آخرین</small>
-                    <b style={{ fontSize: "1.08rem" }}>۶۶٪</b>
-                  </div>
-                  <div>
-                    <small>کارنامه</small>
-                    <b style={{ fontSize: "1.08rem" }}>۴</b>
-                  </div>
-                </div>
-                <div style={{ display: "grid", gap: 7 }}>
-                  {examRows.slice(0, 3).map(([name, pct]) => (
-                    <div key={name} className="sp-w-bar-item">
-                      <div
-                        className="sp-w-bar-head"
-                        style={{ fontSize: "0.78rem" }}
-                      >
-                        <b>{name}</b>
-                        <span>{fa(pct)}٪</span>
-                      </div>
-                      <div className="sp-w-progress">
-                        <i style={{ width: pct + "%" }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </article>
-
-            <article className="sp-bento-card sp-bento-4">
-              <div className="sp-bento-copy">
-                <span className="sp-bento-kicker">
-                  <ChatSquareIcon />
-                  گفت‌وگوی روزانه
-                </span>
-                <h3>پیام، ویس و گزارش در یک جا</h3>
-              </div>
-              <div
-                className="sp-vignette"
-                aria-hidden="true"
-                style={{ display: "grid", gap: 8 }}
-              >
-                <div
-                  className="sp-w-bubble own"
-                  style={{ padding: "9px 12px", fontSize: "0.8rem" }}
-                >
-                  گزارش زیست و شیمی ثبت شد.
-                  <small>
-                    <CheckReadIcon />
-                    خوانده شد
-                  </small>
-                </div>
-                <div
-                  className="sp-w-bubble"
-                  style={{ padding: "9px 12px", fontSize: "0.8rem" }}
-                >
-                  عالیه؛ مرور شیمی رو اضافه کردم.
-                </div>
-              </div>
-            </article>
-
-            <article className="sp-bento-card sp-bento-4">
-              <div className="sp-bento-copy">
-                <span className="sp-bento-kicker">
-                  <Book2Icon />
-                  مسیر روزانه
-                </span>
-                <h3>گام‌به‌گام با حلقهٔ پیشرفت</h3>
-              </div>
-              <div
-                className="sp-vignette"
-                aria-hidden="true"
-                style={{ paddingInline: 14 }}
-              >
-                <ol
-                  className="sp-w-path"
-                  style={{
-                    ["--node" as string]: "26px",
-                    ["--indent" as string]: "38px",
-                  }}
-                >
-                  <li data-state="done">
-                    <div
-                      className="sp-w-step"
-                      style={{
-                        paddingBlock: 7,
-                        gridTemplateColumns: "26px 1fr auto",
-                      }}
-                    >
-                      <span className="sp-w-node">
-                        <CheckIcon />
-                      </span>
-                      <span className="sp-w-step-name">
-                        <strong style={{ fontSize: "0.84rem" }}>
-                          زیست‌شناسی
-                        </strong>
-                      </span>
-                      <span className="sp-w-state">انجام شد</span>
-                    </div>
-                  </li>
-                  <li data-state="active">
-                    <div
-                      className="sp-w-step"
-                      style={{
-                        paddingBlock: 7,
-                        gridTemplateColumns: "26px 1fr auto",
-                      }}
-                    >
-                      <span className="sp-w-node">۲</span>
-                      <span className="sp-w-step-name">
-                        <strong style={{ fontSize: "0.84rem" }}>ریاضی</strong>
-                      </span>
-                      <span className="sp-w-state">پیش رو</span>
-                    </div>
-                  </li>
-                  <li data-state="pending">
-                    <div
-                      className="sp-w-step"
-                      style={{
-                        paddingBlock: 7,
-                        gridTemplateColumns: "26px 1fr auto",
-                      }}
-                    >
-                      <span className="sp-w-node">۳</span>
-                      <span className="sp-w-step-name">
-                        <strong style={{ fontSize: "0.84rem" }}>
-                          مرور خطا
-                        </strong>
-                      </span>
-                      <span className="sp-w-state">در انتظار</span>
-                    </div>
-                  </li>
-                </ol>
-              </div>
-            </article>
-
-            <article className="sp-bento-card sp-bento-4">
-              <div className="sp-bento-copy">
-                <span className="sp-bento-kicker">
-                  <ChartSquareIcon />
-                  نقشهٔ استمرار
-                </span>
-                <h3>استمرار مطالعه در یک نگاه</h3>
-                <p>رنگ تیره‌تر یعنی زمان مطالعهٔ بیشتر.</p>
-              </div>
-              <div className="sp-vignette" aria-hidden="true">
-                <div className="sp-w-heat sp-w-heat-compact">
-                  {heatLevels.map((op, i) => (
-                    <i key={i} style={{ opacity: op }} />
-                  ))}
-                </div>
-              </div>
-            </article>
-
-            <article className="sp-bento-card sp-bento-12">
-              <div className="sp-bento-copy">
-                <span className="sp-bento-kicker">
-                  <StarsIcon />
-                  آزمون‌های آمادگی
-                </span>
-                <h3>آزمون‌های آمادگی در طرح همراه نزدیک</h3>
-                <p>
-                  در طرح همراه نزدیک، علاوه بر برنامهٔ هفتگی و تحلیل تخصصی آزمون،
-                  هر دو هفته یک آزمون آمادگی به‌همراه بررسی نتیجه و جلسات رفع
-                  اشکال ارائه می‌شود.
-                </p>
-              </div>
-              <a className="sp-btn sp-btn-secondary" href="/#plans">
-                مقایسهٔ طرح‌ها
-                <LinkArrow />
-              </a>
-            </article>
-          </div>
+          ))}
         </div>
       </section>
-      {/* ── 4-Metric Bar (Section 3 intro) ── */}
-      <div className="sp-container">
-        <div className="sp-metrics-strip" aria-label="سمپا در یک نگاه">
-          <div className="sp-metric-cell">
-            <strong>۳</strong>
-            <span>رشتهٔ هدف</span>
-            <small>تجربی، ریاضی و انسانی · پذیرش بر اساس ظرفیت رشته</small>
-          </div>
-          <div className="sp-metric-cell">
-            <strong>۳</strong>
-            <span>پایهٔ تحصیلی</span>
-            <small>دهم، یازدهم و دوازدهم</small>
-          </div>
-          <div className="sp-metric-cell">
-            <strong>۷ روز</strong>
-            <span>برنامهٔ هفتگی</span>
-            <small>متناسب با زمان واقعی تو</small>
-          </div>
-          <div className="sp-metric-cell">
-            <strong>۱</strong>
-            <span>مشاور اختصاصی</span>
-            <small>در دورهٔ فعال پس از تخصیص</small>
-          </div>
-        </div>
-      </div>
-
-      <section className="sp-sec" id="how">
-        <div className="sp-container">
-          <div className="sp-sec-head">
-            <span className="sp-eyebrow">
-              <RocketIcon />
-              مسیر مشاوره
-            </span>
-            <h2>
-              از ثبت درخواست تا برنامهٔ منظم
-              <br className="sp-desk-br" /> در چهار قدم
-            </h2>
-            <p>
-              از ساخت حساب تا فعال شدن خدمت، وضعیت هر مرحله را در پنل بررسی کن.
-            </p>
-          </div>
-          <ol className="sp-steps">
-            {(purchaseFirst ? purchaseFirstSteps : steps).map(
-              ([title, desc], i) => (
-                <li className="sp-step" key={title}>
-                  <span className="sp-step-num">{fa(i + 1)}</span>
-                  <h3>{title}</h3>
-                  <p>{desc}</p>
-                </li>
-              ),
-            )}
-          </ol>
-        </div>
+      <section className="sp-container sp-service-start" id="how">
+        <h2>چطور شروع کنم؟</h2>
+        <p>پذیرش بر اساس ظرفیت رشته است. در دورهٔ فعال پس از تخصیص مشاور، برنامه و پیگیری دریافت می‌کنی.</p>
+        <ol>
+          {startingSteps(purchaseFirst).map(([title, body], i) => (
+            <li key={title}>
+              <span>{fa(i+1)}</span>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+        <a className="sp-home-link" href="/coaches.html">آشنایی با مشاوران <LinkArrow /></a>
       </section>
     </>
   );
@@ -758,8 +451,8 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                 ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
                 : coaches.length
                   ? purchaseFirst
-                    ? "معرفی مشاوران برای آشنایی است؛ انتخاب مشاور دارای ظرفیت بعد از خرید تأییدشده و تکمیل پرونده انجام می‌شود."
-                    : "مشاور مورد نظرت را به‌عنوان ترجیح مشخص کن؛ معرفی در فهرست به معنی رزرو ظرفیت یا تخصیص قطعی نیست."
+                    ? "پس از خرید و تکمیل پرونده، مشاور دارای ظرفیت را انتخاب کن."
+                    : "مشاور دلخواهت را معرفی کن. تخصیص به ظرفیت بستگی دارد."
                   : "در حال حاضر فهرست مشاور فعالی دریافت نشده است."}
           </p>
         </div>
@@ -961,13 +654,9 @@ function PanelSample() {
                 <StarsIcon />
                 مشاوره و برنامه‌ریزی کنکور
               </span>
-              <h1>
-                نمونهٔ تعاملی
-                <br /> <span className="sp-hero-mark">پنل دانش‌آموز</span>
-              </h1>
+              <h1 className="sp-preview-title">نمونهٔ <span className="sp-hero-mark">پنل دانش‌آموز</span></h1>
               <p className="sp-hero-lead">
-                فعالیت‌های روز را تیک بزن، بین هفته‌ها جابه‌جا شو و گزارش آزمون
-                را ببین. همهٔ اطلاعات این صفحه نمونه‌اند.
+                برنامه، گزارش و آزمون را با داده‌های نمونه امتحان کن.
               </p>
               <div className="sp-hero-ctas">
                 <a className="sp-btn sp-btn-primary" href="/#plans">

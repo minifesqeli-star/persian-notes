@@ -58,6 +58,7 @@ try{
       if(u.pathname===("/api/study/"+student.student))return json(data);
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
+      if(u.pathname===("/api/advisor/"+student.student+"/saie-context"))return json(null);
       if(u.pathname===("/api/advisor/"+student.student+"/availability"))return json({eligible:scenario==="active",consented:scenario==="active",available:scenario==="active",examAvailable:scenario==="active",planningAvailable:scenario==="active",planningConsentRequired:false});
       if(u.pathname===("/api/exams/"+student.student))return json({results:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:scenario==="active"?2:1});
       if(u.pathname==="/api/catalog")return json(scenario==="active"?[{_id:"fixture-resource",kind:"منبع",title:"منبع آموزشی نمونه",date:"",body:"محتوای نمونه برای بررسی رابط"}]:[]);
@@ -103,9 +104,10 @@ try{
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-home-"+label+"-viewport.png"),animations:"disabled"});
     }
     const nav=async(desktop:string,mobile:string)=>{
-      const scope=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");
-      const b=scope.getByRole("button",{name:width<=760?mobile:desktop,exact:true});
-      if(width<=760&&!(await b.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
+      const compact=await page.locator(".mobile-tabs").isVisible();
+      const scope=compact?page.locator(".mobile-tabs"):page.locator(".body aside");
+      const b=scope.getByRole("button",{name:compact?mobile:desktop,exact:true});
+      if(compact&&!(await b.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
       await b.waitFor();await b.click();
     };
     await nav("برنامه‌ساز","برنامه");
@@ -144,9 +146,11 @@ try{
       const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
       await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
       const targetWeek=drawer.getByRole("combobox",{name:"هفته هدف"});await targetWeek.waitFor();if(await targetWeek.locator("option").count()>1)await targetWeek.selectOption({index:1});
+      const tools=drawer.locator(".studyLegacy");
+      if (!(await tools.evaluate((e:HTMLDetailsElement)=>e.open))) await tools.locator(":scope > summary").click();
       const manual=drawer.locator(".assistantManual");if(await manual.count()&&!(await manual.evaluate((e:HTMLDetailsElement)=>e.open)))await manual.locator(":scope > summary").click();
       await drawer.locator('input[name="subject0"]').waitFor();
-      assert.match(await drawer.locator(".assistantHeader").innerText(),/محلی/);
+      assert.match(await manual.locator(":scope > summary").innerText(),/به‌صورت دستی/);
       
       const min=await drawer.locator('input[name="minutes0"]').boundingBox(),tests=await drawer.locator('input[name="tests0"]').boundingBox();assert.ok(min&&tests&&Math.abs(min.y-tests.y)<2&&min.height>=44&&tests.height>=44);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-initial.png"),animations:"disabled"});
@@ -159,8 +163,8 @@ try{
       await drawer.locator('input[name="topic1"]').fill("تمرین نمونه");
       await drawer.locator('input[name="minutes1"]').fill("30");
       await drawer.locator('input[name="tests1"]').fill("5");
-      await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
-      const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();
+      await drawer.getByRole("button",{name:"بازبینی فعالیت‌های دستی",exact:true}).click();
+      const apply=drawer.getByRole("button",{name:/افزودن .* فعالیت به پیش‌نویس/});await apply.waitFor();
       assert.equal(await drawer.locator(".assistantInput").isVisible(),false);
       assert.equal(await drawer.locator('.assistantProposals input[type="checkbox"]:checked').count(),2);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-preview.png"),animations:"disabled"});
@@ -172,11 +176,11 @@ try{
       assert.equal(await drawer.locator('input[name="subject0"]').inputValue(),"ریاضی");
       await drawer.getByRole("button",{name:"حذف فعالیت آخر"}).click();
       await drawer.locator('input[name="minutes0"]').fill("360");
-      await drawer.getByRole("button",{name:"ساخت پیش‌نویس محلی",exact:true}).click();
+      await drawer.getByRole("button",{name:"بازبینی فعالیت‌های دستی",exact:true}).click();
       await drawer.getByText(/در ظرفیت موجود جا نشد/).waitFor();
       assert.equal(await apply.isVisible(),false);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-assistant-unplaced.png"),animations:"disabled"});
-      await drawer.getByRole("button",{name:"ویرایش فعالیت‌ها",exact:true}).click();
+      await drawer.getByRole("button",{name:"تغییر تنظیمات",exact:true}).click();
       
       await drawer.locator('input[name="subject0"]').waitFor();
       assert.equal(await drawer.locator('textarea[name="prompt"]').count(),0);
@@ -187,7 +191,7 @@ try{
     const chat=page.locator(".conversation");await chat.waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
     if(check&&process.env.COACH_CHAT_ASSERT==="1"){
-      const modes=chat.locator(".flowNav button");assert.equal(await modes.count(),5);
+      const modes=chat.locator(".flowNav button");assert.equal(await modes.count(),4);
       const positions=await modes.evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
       assert(positions.every(x=>x.w>=44&&x.h>=44));
       assert(Math.max(...positions.map(x=>x.w))-Math.min(...positions.map(x=>x.w))<2);
@@ -201,13 +205,16 @@ try{
       assert(Math.abs(geometry.input.y+geometry.input.height/2-geometry.media.y-geometry.media.height/2)<3&&Math.abs(geometry.input.y+geometry.input.height/2-geometry.send.y-geometry.send.height/2)<3);
       await chat.locator(".canned summary").click();
       await chat.locator(".canned button").first().click();assert((await chat.locator("#composer").inputValue()).length>0);await chat.locator("#composer").fill("");
-      await modes.nth(1).click();await chat.locator("[data-compose-kind=meeting]").waitFor();
-      assert.equal(await chat.locator('input[type="datetime-local"]').count(),1);
-      const meetingButton=chat.getByRole("button",{name:"ثبت جلسه",exact:true});
-      const meetingRect=await meetingButton.boundingBox();assert(meetingRect&&meetingRect.width>=140&&meetingRect.height>=44);
-      if(scenario==="active")assert((await chat.locator(".bubbleMsg.meeting .chatTime").innerText()).length>8);
+      await modes.nth(1).click();
+      await chat.locator(".chatSessions").waitFor();
+      if(scenario==="active")assert((await chat.locator(".sessionWhen").innerText()).length>8);
+      if(width<=1050)await chat.locator(".mobileSessionToggle").click();
+      assert.equal(await chat.locator('input[type="datetime-local"]').count(),0);
+      assert.equal(await chat.locator(".sessionDateFields select").count(),2);
+      const meetingRect=await chat.locator(".sessionSave").boundingBox();
+      assert(meetingRect&&meetingRect.width>=140&&meetingRect.height>=44);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat-meeting.png"),fullPage:true,animations:"disabled"});
-      await modes.nth(4).click();await chat.locator("[data-compose-kind=private]").waitFor();
+      await modes.nth(3).click();await chat.locator("[data-compose-kind=private]").waitFor();
       assert.match(await chat.locator(".flowHead").innerText(),/فقط برای مشاور/);
       assert.equal(await chat.locator(".mediaTools").count(),0);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat-private.png"),fullPage:true,animations:"disabled"});
@@ -220,10 +227,14 @@ try{
       assert.equal(await exam.locator(".studentExamResult").count(),scenario==="active"?2:0);
       assert.match(await exam.locator(".studentExamResults h3").innerText(),/دانش‌آموز/);
       assert.equal(await exam.locator("input[type=file]").count(),0,"Only student uploads the exam report");
-      assert.equal(await exam.getByRole("button",{name:"ارسال تحلیل",exact:true}).count(),1);
+      await exam.locator(".examPageHead button").click();
+      await chat.locator(".compose[data-compose-kind=analysis]").waitFor();
+      assert.equal(await chat.getByRole("button",{name:"ارسال تحلیل",exact:true}).count(),1);
+      await chat.locator(".chatFilter").click();
+      await exam.locator(".examSections button").nth(1).click();
       if(scenario==="active"){
         const evidence=exam.locator(".examEvidencePanel");
-        await evidence.locator(":scope > summary").click();
+        assert.equal(await evidence.evaluate((e:HTMLDetailsElement)=>e.open),true);
         assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
         assert.match(await evidence.innerText(),/نمونه کم/);
         assert.equal(await evidence.locator(".coachEvidenceSubject").count(),2);

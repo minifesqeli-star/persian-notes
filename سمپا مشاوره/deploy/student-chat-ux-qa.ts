@@ -20,6 +20,8 @@ plan.cells["0_2"]=cell.parse({subject:"ریاضی",topic:"مرور خطاها و
 const now=new Date().toISOString(),version:Version={_id:"fixture-v",plan,at:now};
 const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
 const active:RecordData={current:version,versions:[version],draft:null,events:[
+  {_id:"private-sample",kind:"private",body:"فقط برای مشاور",author:student.coach,at:now,seen:now},
+  {_id:"analysis-draft",kind:"analysisDraft",body:"متن ارسال نشده",author:student.coach,at:now,seen:now},
   {_id:"fixture-msg1",kind:"message",author:student.coach,body:"سلام؛ گزارش مطالعه را دیدم. برای ادامهٔ برنامه آماده‌ای؟",at:new Date(Date.now()-60000*60).toISOString(),seen:now,pinned:true},
   {_id:"fixture-msg2",kind:"message",author:student.student,body:"سلام، بله. فعالیت‌های امروز را شروع کردم.",at:new Date(Date.now()-60000*30).toISOString(),seen:now,reply:"fixture-msg1"},
   {_id:"fixture-msg3",kind:"message",author:student.coach,body:"فایل آموزشی نمونه",media:"fixture-file",mime:"application/pdf",at:new Date(Date.now()-60000*15).toISOString(),seen:now},
@@ -33,6 +35,7 @@ const rate=48000, samples=rate*10, wav=Buffer.alloc(44+samples*2);
 wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
 for(let i=0;i<samples;i++){const t=i/rate;const gain=.24*(.65+.35*Math.sin(2*Math.PI*4*t));const wave=Math.sin(2*Math.PI*230*t)+.45*Math.sin(2*Math.PI*530*t)+.22*Math.sin(2*Math.PI*1170*t);wav.writeInt16LE(Math.round(32767*gain*wave),44+i*2);}
 await writeFile(audioFixture,wav);
+const serviceEndsAt=Date.now()+86400000;
 const browser=await chromium.launch({args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+audioFixture]}),results:unknown[]=[];
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
@@ -57,7 +60,8 @@ try{
      if(u.pathname.startsWith("/api/")){
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
-      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
+      if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
+      if(u.pathname==="/api/desk")return json({serviceEndsAt,coach:null,economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
@@ -78,14 +82,19 @@ try{
     const chat=page.locator(".conversation");await chat.waitFor();await page.evaluate(()=>document.fonts.ready);
     const dom=await chat.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText||el.getAttribute("aria-label"),w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
+    assert.equal(await chat.locator(".bubbleMsg.private,.bubbleMsg.analysisDraft").count(),0);
     const tabs=chat.locator(".flowNav button");
-    assert.equal(await tabs.count(),4);
+    assert.equal(await tabs.count(),3);
+    const triggers=[tabs.first(),tabs.nth(1),
+      chat.getByRole("button",{name:"سنجاق‌ها",exact:true}),
+      chat.getByRole("button",{name:"فایل‌ها",exact:true})];
     for(const [index,label] of ["chat","meeting","pinned","media"].entries()){
-      await tabs.nth(index).click();
-      assert.equal(await tabs.nth(index).getAttribute("aria-pressed"),"true");
+      if(index===2) await tabs.first().click();
+      await triggers[index].click();
+      assert.equal(await triggers[index].getAttribute("aria-pressed"),"true");
       if(process.env.STUDENT_POLISH_ASSERT==="1"){
         assert.equal(await chat.locator('.flowNav button[aria-pressed=true]').count(),1);
-        const selected= tabs.nth(index);const base=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});
+        const selected=tabs.nth(index===1?1:0);const base=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});
         assert.equal(base.background,"rgba(0, 0, 0, 0)");assert.equal(base.color,base.border);await selected.hover();const hovered=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});assert.deepEqual(hovered,base,"Selected filter must remain readable/identical on hover");
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -100,7 +109,12 @@ try{
           assert((await meeting.locator(".sessionWhen").innerText()).length>8);
         }
       }
-      if(index===2&&scenario==="active")assert.equal(await chat.locator(".bubbleMsg").count(),1);
+      if(index===2&&scenario==="active"){
+        assert.equal(await chat.locator(".bubbleMsg").count(),1);
+        await chat.getByRole("button",{name:"رفتن به پیام",exact:true}).click();
+        await page.waitForFunction(()=>document.activeElement?.getAttribute("data-chat-id")==="fixture-msg1");
+        assert.equal(await chat.locator(".chatFilter").count(),0);
+      }
       if(index===3&&scenario==="active"){
         await chat.getByRole("button",{name:"دریافت پیوست"}).click();
         await chat.getByRole("link",{name:"ذخیره فایل"}).waitFor();

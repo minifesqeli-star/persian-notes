@@ -14,7 +14,7 @@ export function buildNotices(rows:readonly Pulse[],coach:boolean):Notice[] {
       unique.set(key,{key,at:normalized,label:(coach&&row.name?row.name+" • ":"")+label,page,id:row.student,kind});
     }
     const event=row.event;
-    if(event?.kind==="analysis"||event?.kind==="exam") add(event.at,"exam","پیام آزمون","آزمون");
+    if(event?.kind==="analysis"||event?.kind==="exam") add(event.at,"exam","پیام آزمون","گفت‌وگو");
     else if(event?.kind==="message") add(event.at,"message","پیام تازه","گفت‌وگو");
     else if(event?.kind==="meeting") add(event.at,"meeting-created","ثبت جلسه","گفت‌وگو");
     if(coach) {

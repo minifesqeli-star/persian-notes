@@ -14,6 +14,7 @@ const coach={uid:"fixture-coach",name:"مشاور نمونه",email:"fixture@exa
 const student={student:"fixture-student",coach:coach.uid,name:"دانش‌آموز نمونه با نام خانوادگی بلند",grade:"دوازدهم تجربی",goal:"هدف نمونه",level:"متوسط",availability:"عصر",resources:"منابع نمونه",preferred:"",weekly:21,dailyMinutes:180,serviceState:"active"};
 const sizes=[["compact",320,720],["phone",390,844],["tablet",820,1180],["desktop",1366,900]] as const;
 const variants=[{label:"after-light",root,dark:false},{label:"after-dark",root,dark:true}];if(baseline)variants.unshift({label:"before-light",root:baseline,dark:false});
+const serviceEndsAt=Date.now()+86400000;
 const browser=await chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
 const report:unknown[]=[];const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 type Rect={x:number;y:number;w:number;h:number};type Geometry={shell:Rect;thread:Rect;compose:Rect|null;input:Rect|null;head:Rect;top:number;bottom:number;anchor:string;offset:number;docY:number;overflow:number};
@@ -39,6 +40,7 @@ function stable(before:Geometry,after:Geometry,stage:string,keepAnchor=true){
 const message=(i:number,author:string,body:string,kind="message",at=new Date().toISOString())=>({_id:"fixture-msg-"+i,kind,author,body,at,seen:at,pinned:false});
 try{
  for(const v of variants)for(const [size,width,height] of sizes)for(const role of ["student","coach"]){
+  if(process.env.CHAT_QA_VIEWPORT && process.env.CHAT_QA_VIEWPORT!==size)continue;
   const current=v.label.startsWith("after"),actor=role==="coach"?coach.uid:student.student,peer=role==="coach"?student.student:coach.uid;
   const context=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",serviceWorkers:"block",permissions:["microphone"]});
   let events:any[]=Array.from({length:45},(_,i)=>({...message(i,i%2?actor:peer,"پیام نمونه شماره "+i+"؛ متن نمونه برای بررسی موقعیت فهرست پیام‌ها.", "message",new Date(Date.now()-(45-i)*60000).toISOString()),pinned:i%8===0}));
@@ -67,7 +69,8 @@ try{
        unknown.push(method+" "+u.pathname);return json({error:"unexpected synthetic mutation"},409);
      }
      if(u.pathname==="/api/auth/me")return json({user:{id:actor,name:role==="coach"?coach.name:student.name,role:"user"}});
-     if(u.pathname==="/api/desk")return json({coach:role==="coach"?coach:null,cases:[student],economy:false});
+     if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
+     if(u.pathname==="/api/desk")return json({serviceEndsAt,coach:role==="coach"?coach:null,cases:[student],economy:false});
      if(u.pathname==="/api/study/"+student.student){recordReads++;return json({current:null,versions:[],draft:null,events,reports:[],templates:[],planStatus:"waiting"});}
      if(u.pathname==="/api/live/"+student.student+"/watch")return route.fulfill({status:200,contentType:"text/event-stream",body:""});
      if(u.pathname==="/api/pulse"||u.pathname==="/api/catalog")return json([]);

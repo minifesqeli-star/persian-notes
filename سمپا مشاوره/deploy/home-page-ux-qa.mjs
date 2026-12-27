@@ -84,6 +84,16 @@ try{
      assert.match(await dialog.locator(".sp-co-actions").innerText(),/ساخت حساب و ادامه/);
      assert.match(await dialog.locator(".sp-co-actions").innerText(),/حساب دارم؛ وارد شو/);
      assert.doesNotMatch(await dialog.innerText(),/اینجا هیچ سفارشی|پس از تکمیل پرونده و تخصیص مشاور/);
+     const buttons=await dialog.locator(".sp-co-actions button").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+     assert(buttons[1].top-buttons[0].bottom>=11);
+     if(width<=1024) {
+       const links=await dialog.locator(".sp-co-note a").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+       assert.equal(links.length,4);
+       assert.equal(links[0].top,links[1].top);
+       assert.equal(links[2].top,links[3].top);
+       assert(links[2].top>=links[0].bottom);
+       assert(links.every(link=>link.height>=44 && link.left>=0 && link.right<=width));
+     }
      await dialog.screenshot({path:resolve(out,label+"-"+name+"-checkout.png"),animations:"disabled"});
      await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
      assert.equal(await plan.evaluate(el=>document.activeElement===el),true);
@@ -130,17 +140,19 @@ try{
      assert.equal(await footer.locator(".sp-enamad img").count(),0);
      await checkFooter();
      await page.goto(origin+"/features.html");
-     await page.locator("#services .sp-bento-card").first().waitFor();
+     await page.locator("#services .sp-service-list article").first().waitFor();
      await page.evaluate(()=>document.fonts.ready);
     const service=page.locator("#services");await service.scrollIntoViewIfNeeded();
     await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
 
-     const passive=page.locator(".sp-bento-card").first();
-     assert.equal(await passive.evaluate(e=>getComputedStyle(e).cursor),"auto");
-     assert.equal(await page.locator(".sp-vignette .sp-w-dayrow").first().evaluate(e=>getComputedStyle(e).cursor),"default");
-     if(mobile){
-      const positions=await page.locator("#services .sp-vignette .sp-w-examstats > div").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().y));
-      assert(positions.every(y=>Math.abs(y-positions[0])<2),"Passive metrics must share one row");
+     assert.equal(await service.locator(".sp-service-list article").count(),6);
+     assert.equal(await service.locator('a[href="/student-panel.html"]').count(),1);
+     assert.equal(await page.locator("#how li").count(),3);
+     assert.equal(await footer.locator(".sp-foot-brand p").count(),0);
+     if(width<=1024) {
+       const seal = await footer.locator(".sp-enamad").boundingBox();
+       const row = await footer.locator(".sp-foot-row").boundingBox();
+       assert(seal && row && Math.abs(seal.x+seal.width/2-row.x-row.width/2)<2);
      }
      await page.goto(origin+"/student-panel.html");
      await stage.waitFor();
@@ -181,6 +193,19 @@ try{
       await retry.click();
       await page.locator("#info-base button").waitFor();
       assert.equal(await page.locator(".sp-plan-actions button").count(),1);
+     }
+    }
+    if(label==="after") {
+     for(const slug of ["student-panel","features","guides","coaches"]) {
+       await page.goto(origin+"/"+slug+".html");
+       const title=page.locator("main h1").first();
+       await title.waitFor();
+       await page.evaluate(()=>document.fonts.ready);
+       assert(await title.evaluate(h=>{
+         const style=getComputedStyle(h);
+         return h.getBoundingClientRect().height <= parseFloat(style.lineHeight)+3 &&
+           h.scrollWidth<=h.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1;
+       }),slug+" heading fits "+width);
      }
     }
     results.push({label,name,heroHeight:geometry.height,offerQueries,overflow:false});

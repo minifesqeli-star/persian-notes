@@ -223,11 +223,11 @@ for (const p of data) {
     '</div></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
     (guide ? ' / <a href="/guides.html">مجلهٔ سمپا</a>' : "") +
     " / " +
-    (guide ? "راهنمای مطالعه" : p.slug === "about" ? "پشتیبانی" : p.title) +
+    (guide ? "راهنمای مطالعه" : p.slug === "guides" ? "مجله" : p.slug === "about" ? "پشتیبانی" : p.title) +
     "</nav><article><h1>" +
-    (p.slug === "about" ? "درباره و پشتیبانی سمپا مشاوره" : p.title) +
+    (p.slug === "about" ? "درباره و پشتیبانی سمپا مشاوره" : p.slug === "guides" ? "مجلهٔ سمپا" : p.title) +
     '</h1><p class="lead">' +
-    p.lead +
+    (p.slug === "guides" ? "راهنمای مطالعه، برنامه‌ریزی و تحلیل آزمون" : p.lead) +
     "</p>" +
     (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
     readingEditorial(p) + legalVersionNotice(p.slug) +

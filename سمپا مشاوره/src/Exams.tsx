@@ -7,6 +7,7 @@ import { askUser } from "./Prompt";
 import {
   Book2Icon,
   ChartSquareIcon,
+  ChatSquareIcon,
   Tuning2Icon,
   StarsIcon,
   ClipboardCheckIcon,
@@ -208,16 +209,16 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
-export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
-  const [picked,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
-  const result=results.find(r=>r._id===picked)||results[0];
+export function ExamEvidencePanel({ results,selectedResult,onSelect,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];selectedResult?:string;onSelect?:(id:string)=>void;coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
+  const [local,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
+  const result=results.find(r=>r._id===(selectedResult ?? local))||results[0];
   if(!result)return null;
   const evidence = analyzeExamEvidence(result);
   const review=examReviewDraft(result);
   if(coach) return (
-    <details className="panel stack examEvidencePanel examEvidenceStudent coachExamEvidence">
+    <details open className="panel stack examEvidencePanel examEvidenceStudent coachExamEvidence">
       <summary>تحلیل شواهد آزمون <small className="coachAnalysisSummaryHint"> · بازبینی و پیشنهاد</small></summary>
-      <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+      <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{(onSelect ?? select)(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
       </select></label>
       {evidence.status==="unavailable" ? <p className="coachEvidenceNotice" role="status">اطلاعات سؤال‌به‌سؤال کامل یا سازگار نیست؛ ابتدا کارنامه را بررسی کن.</p> : <>
@@ -258,9 +259,9 @@ export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailabl
     </details>
   );
   return (
-    <details className="panel stack examEvidencePanel examEvidenceStudent">
+    <details open className="panel stack examEvidencePanel examEvidenceStudent">
       <summary>تحلیل شواهد آزمون • {result.title}</summary>
-      <label>انتخاب کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+      <label>انتخاب کارنامه<select value={result._id} onChange={event=>{(onSelect ?? select)(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
       </select></label>
       <small>تحلیل فقط برای کارنامه انتخاب‌شده است؛ درصد آزمون‌های متفاوت مستقیماً قابل مقایسه نیست.</small>
@@ -297,7 +298,7 @@ export function ExamEvidencePanel({ results,coach=false,advisor,externalAvailabl
     </details>
   );
 }
-function CaseExamResults({results,onReview,coach}: {results:Result[];onReview:(r:Result)=>void;coach:boolean}) {
+function CaseExamResults({results,analyze,onReview,coach}: {results:Result[];analyze:(id:string)=>void;onReview:(r:Result)=>void;coach:boolean}) {
   return <section className="studentExamResults">
     <div className="examResultsHeading"><h3>{coach?"کارنامه‌های دانش‌آموز":"کارنامه‌های من"}</h3><small>{fa(results.length)} آزمون</small></div>
     {!results.length && <div className="examEmpty"><ClipboardCheckIcon aria-hidden="true"/><p>هنوز کارنامه‌ای ثبت نشده.</p></div>}
@@ -310,6 +311,9 @@ function CaseExamResults({results,onReview,coach}: {results:Result[];onReview:(r
             <strong className="examResultPercent">{fa(r.percent)}٪</strong>
           </summary>
           <div className="examResultBody">
+            <div className="resultStrip" aria-hidden="true">
+              <span style={{flex:r.correct}}/><span style={{flex:r.wrong}}/><span style={{flex:r.blank}}/>
+            </div>
             <dl className="examResultCounts">
               <div><dt>درست</dt><dd>{fa(r.correct)}</dd></div>
               <div><dt>غلط</dt><dd>{fa(r.wrong)}</dd></div>
@@ -324,13 +328,16 @@ function CaseExamResults({results,onReview,coach}: {results:Result[];onReview:(r
               <div className="examQuestionList">{r.rows.map(row=><div key={row.number} className="examQuestionLine"><span className="examQuestionNumber">{fa(row.number)}</span><span><b>{row.subject} · {row.topic}</b><small>{row.difficulty}</small></span><strong data-status={row.status}>{row.status}</strong></div>)}</div>
             </details>}
             {r.paper&&<button aria-haspopup="dialog" className="reviewTrigger" onClick={()=>onReview(r)}>پاسخ تشریحی</button>}
+            <button type="button" className="analyzeScore" onClick={()=>analyze(r._id)}>
+              <ChartSquareIcon/>تحلیل این کارنامه
+            </button>
           </div>
         </details>)}
       </div>
     </>}
   </section>;
 }
-export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)=>void }) {
+export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPlan?:(v:ExamPlanHandoff)=>void }) {
   const { s, coach, base, reload, notify } = ctx,
     path = "exams/" + s.student,
     advisor = "advisor/" + s.student;
@@ -347,6 +354,19 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
       items: Question[];
     }>(),
     [review, show] = useState<Review>();
+  const [tab, setTab] = useState("results");
+  const [selected, selectResult] = useState<string>();
+  const top = useRef<HTMLDivElement>(null);
+  const move = (next: string) => {
+    setTab(next);
+    requestAnimationFrame(() => {
+      const panel = top.current?.parentElement?.querySelector<HTMLDetailsElement>(".examEvidencePanel");
+      if (next === "analysis" && panel) panel.open = true;
+      const active = top.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+      active?.focus({preventScroll:true});
+      active?.scrollIntoView({block:"nearest"});
+    });
+  };
   const [externalAnswers, setExternalAnswers] = useState("");
   const [externalKey, setExternalKey] = useState("");
   const [externalStale, setExternalStale] = useState(false);
@@ -375,7 +395,11 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
     }).catch(() => {});
     return () => { active = false;requests.current.invalidate(); };
   }, [advisor]);
-  if (!data) return <p>{error || "دریافت آزمون‌ها…"}</p>;
+  if (!data) return error ? (
+    <div className="panel" role="alert">
+      {error} <button type="button" onClick={()=>{fail("");load().catch(e=>fail(e.message));}}>تلاش مجدد</button>
+    </div>
+  ) : <p role="status">دریافت آزمون‌ها…</p>;
   async function start(r: Resource) {
     try {
       test({ ...(await api(path + "/test/" + r._id)), key: r._id });
@@ -384,6 +408,11 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
     }
   }
   return (
+    <div className={"examsPage examsPage--" + (coach ? "coach" : "student")}>
+    <div className="examPageHead">
+      <h2>آزمون و کارنامه</h2>
+      <button type="button" onClick={onChat}><ChatSquareIcon/>گفت‌وگوی آزمون</button>
+    </div>
     <div className="studentExamWorkspace">
       <div className="examStats">
         <div>
@@ -398,23 +427,17 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
         </div>
         <div>
           <DocumentTextIcon aria-hidden="true" />
-          <small>کارنامه‌ها</small>
+          <small>فایل‌ها</small>
           <b>{fa(data.files.length)}</b>
         </div>
       </div>
-      <CaseExamResults results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
-      {!!data.results.length&&<ExamEvidencePanel key={s.student} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
-      <div className="studentExamTools">
-      <h3>ثبت و منابع آزمون</h3>
-      <Library start={coach ? undefined : start} />
-      {coach&&data.level>=2&&<Suspense fallback={<small role="status">در حال آماده‌سازی ورود فراداده…</small>}><ExamMetadataImport key={s.student} student={s.student} onCommitted={load}/></Suspense>}
       {!coach &&
         ctx.data.events
           .filter(
             (e) => e.paper && !data.results.some((r) => r.paper === e.paper),
           )
           .map((e) => (
-            <button
+            <button className="assignedExam" type="button"
               key={e._id}
               onClick={() =>
                 start({
@@ -429,6 +452,19 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
               {e.body} • شروع
             </button>
           ))}
+      <div className="examSections" ref={top} role="group" aria-label="بخش‌های آزمون">
+        {[["results","کارنامه‌ها"],["analysis","تحلیل"],["tools","ثبت و منابع"]].map(([key,title])=>
+          <button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{title}</button>)}
+      </div>
+      <div hidden={tab!=="results"} className="examSection">
+        <CaseExamResults analyze={id=>{selectResult(id);move("analysis");}} results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
+        <button type="button" className="addResult" onClick={()=>move("tools")}>ثبت کارنامه و مشاهدهٔ منابع</button>
+      </div>
+      <div hidden={tab!=="tools"} className="examSection">
+      <div className="studentExamTools">
+      <h3>ثبت و منابع آزمون</h3>
+      <Library start={coach ? undefined : start} />
+      {coach&&data.level>=2&&<Suspense fallback={<small role="status">در حال آماده‌سازی ورود فراداده…</small>}><ExamMetadataImport key={s.student} student={s.student} onCommitted={load}/></Suspense>}
       {paper && (
         <TaskPage title={paper.title} close={() => test(undefined)}>
           <Form
@@ -440,6 +476,7 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
               });
               test(undefined);
               await load();
+              move("results");
             }}
           >
             {paper.items.map((q, i) => (
@@ -492,7 +529,7 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
             f.reset();
             setExternalAnswers(""); setExternalKey("");
             notify("کارنامه ثبت شد.");
-            try { await load(); setExternalStale(false); }
+            try { await load(); setExternalStale(false); move("results"); }
             catch { setExternalStale(true); }
           }}
         >
@@ -630,6 +667,13 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
         ))}
       </details>
       </div>
+      </div>
+      <div hidden={tab!=="analysis"} className="examSection">
+      {!!data.results.length&&<ExamEvidencePanel key={s.student} selectedResult={selected} onSelect={selectResult} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
+        {!data.results.length && <div className="examEmpty">
+          <p>برای تحلیل، اول پاسخ‌نامه و کلید را ثبت کن.</p>
+          <button type="button" onClick={()=>move("tools")}>ثبت آزمون</button>
+        </div>}
       <details className="panel examAnalysis">
         <summary>
           <StarsIcon />
@@ -713,6 +757,8 @@ export function Exams({ ctx,onPlan }: { ctx: Context;onPlan?:(v:ExamPlanHandoff)
             <p className="analysisText">{ai}</p>
           ))}
       </details>
+      </div>
+    </div>
     </div>
   );
 }
