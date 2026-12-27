@@ -1,0 +1,157 @@
+name: Sampa final avatar and current UI regressions (modern planner checked separately)
+on:
+  push:
+    branches:
+      - dot/qa-sampa-publication-final-browser-20261227
+permissions:
+  contents: read
+jobs:
+  avatar-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f3a887da8e6f9633c482411017fd7a0b0c66e8ec
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/avatar-pw" --no-audit --no-fund playwright@1.66.1
+      - run: |
+          "$RUNNER_TEMP/avatar-pw/node_modules/.bin/playwright" install --with-deps chromium
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          node --import tsx --test test/avatarKit.test.ts test/avatarPreference.integration.test.ts
+          node --import tsx --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import mongoose from "mongoose";
+          import {MongoMemoryServer} from "mongodb-memory-server";
+          import request from "supertest";
+          import {createRequire} from "node:module";
+          const {chromium}=createRequire(process.env.RUNNER_TEMP+"/avatar-pw/package.json")("playwright");
+          import {db} from "./api/db.ts";
+          import {app,init} from "./api/app.ts";
+          import {clayAssetsReady} from "./api/avatar.ts";
+          import {clayAvatarPath} from "./avatarKit.ts";
+          import {once} from "node:events";
+          import {mkdir,copyFile} from "node:fs/promises";
+          assert.equal(await clayAssetsReady(),true);
+          const mongo=await MongoMemoryServer.create();
+          await mongoose.connect(mongo.getUri());
+          await init();
+          const response=await request(app).post('/api/auth/register').send({name:'کاربر آزمایشی',email:'avatar-browser@example.org',password:'Fixture-avatar-browser-89!'}).expect(201);
+          const {user,token}=response.body;
+          const server=app.listen(0,'127.0.0.1');
+          await once(server,'listening');
+          const origin='http://127.0.0.1:'+server.address().port;
+          const browser=await chromium.launch();
+          await mkdir('build/avatar-browser-qa',{recursive:true});
+          try {
+            for(const [w,h] of [[1366,900],[390,844]]){
+              const context=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',serviceWorkers:'block'});
+              try{
+                await context.addInitScript(token=>sessionStorage.setItem('sampa.consult.token',token),token);
+                await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+                const page=await context.newPage();
+                const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                await page.goto(origin+'/#/panel');
+                const account=page.locator('button.account');
+                await account.first().waitFor();
+                const target=account.first().locator('.avatar');
+                const before=await target.boundingBox();
+                await account.first().click();
+                const select=page.getByLabel('ظاهر آواتار',{exact:true});
+                await select.waitFor();
+                for(const pref of ['girl','boy','none']){
+                  const res=page.waitForResponse(r=>r.url()===origin+'/api/account-avatar'&&r.request().method()==='POST');
+                  await select.selectOption(pref);
+                  assert.equal((await res).status(),200);
+                  const path=clayAvatarPath(user.id,pref);
+                  if(path){
+                    await target.locator('img[src="'+path+'"]').waitFor();
+                    await page.waitForFunction(path=>Array.from(document.querySelectorAll('img')).some(i=>i.getAttribute('src')===path&&i.naturalWidth===512),path);
+                    await page.screenshot({path:'build/avatar-browser-qa/'+w+'-'+pref+'.png'});
+                    assert.equal((await target.locator('img').getAttribute('alt')),'');
+                  }else await target.locator('img').waitFor({state:'detached'});
+                  const after=await target.boundingBox();
+                  assert.ok(Math.abs(before.width-after.width)<1&&Math.abs(before.height-after.height)<1,'avatar geometry changed');
+                }
+                const res=page.waitForResponse(r=>r.url()===origin+'/api/account-avatar'&&r.request().method()==='POST');
+                await select.selectOption('girl');assert.equal((await res).status(),200);
+                await page.reload();await target.locator('img[src="'+clayAvatarPath(user.id,'girl')+'"]').waitFor();
+                await account.first().click();await select.selectOption('none');
+                await target.locator('img').waitFor({state:'detached'});
+                assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+                assert.deepEqual(errors,[]);
+                console.log('Real HTTP / browser avatar preference, img decode, stable reload and geometry passed',w);
+              }finally{await context.close();}
+            }
+            const coachResult=await request(app).post("/api/auth/register").send({name:"مشاور آزمایشی",email:"avatar-coach-browser@example.org",password:"Fixture-avatar-browser-89!"}).expect(201);
+            const coach=coachResult.body.user,coachToken=coachResult.body.token;
+            await db("coaches").insertOne({uid:coach.id,name:"مشاور آزمایشی",bio:"fixture",capacity:3,active:true});
+            await db("cases").insertOne({student:user.id,coach:coach.id,name:user.name,grade:"دوازدهم تجربی",goal:"هدف آزمایشی",consent:true,updated:new Date()});
+            await db("orders").insertOne({student:user.id,tier:"base",paid:true,until:new Date(Date.now()+86400000)});
+            await request(app).post("/api/account-avatar").set("Authorization","Bearer "+token).send({preference:"girl"}).expect(200);
+            await request(app).post("/api/account-avatar").set("Authorization","Bearer "+coachToken).send({preference:"boy"}).expect(200);
+            const coachContext=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:"reduce",serviceWorkers:"block"});
+            const studentContext=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:"reduce",serviceWorkers:"block"});
+            try{
+              for(const [context,auth] of [[coachContext,coachToken],[studentContext,token]]){
+                await context.addInitScript(auth=>sessionStorage.setItem("sampa.consult.token",auth),auth);
+                await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+              }
+              const coachPage=await coachContext.newPage(),studentPage=await studentContext.newPage();
+              const image=async(page,selector,path)=>{await page.locator(selector+`[src="${path}"]`).first().waitFor();await page.waitForFunction(({selector,path})=>Array.from(document.querySelectorAll(selector)).some(i=>i.getAttribute("src")===path&&i.naturalWidth>0),{selector,path});};
+              await coachPage.goto(origin+"/#/panel");
+              await image(coachPage,".pupilIdentity img",clayAvatarPath(user.id,"girl"));
+              await coachPage.screenshot({path:"build/avatar-browser-qa/roster.png"});
+              await studentPage.goto(origin+"/#/panel");await studentPage.locator("button.account").first().waitFor();
+              await studentPage.evaluate(id=>history.replaceState({desk:id,page:"گفت‌وگو",sid:id},"","/#/panel"),user.id);
+              await studentPage.reload();await image(studentPage,".chatAvatar img",clayAvatarPath(coach.id,"boy"));
+              await studentPage.screenshot({path:"build/avatar-browser-qa/student-chat.png"});
+              await coachPage.evaluate(({id,sid})=>history.replaceState({desk:id,page:"گفت‌وگو",sid},"","/#/panel"),{id:coach.id,sid:user.id});
+              await coachPage.reload();await image(coachPage,".chatAvatar img",clayAvatarPath(user.id,"girl"));
+              await coachPage.screenshot({path:"build/avatar-browser-qa/coach-chat.png"});
+              await mkdir("dist/coaches",{recursive:true});await copyFile("public/mentor.webp","dist/coaches/avatar-fixture.webp");
+              const photoPath="/coaches/avatar-fixture.webp";
+              await db("coaches").updateOne({uid:coach.id},{$set:{publicProfile:{fields:["تجربی"],photoPath,approvedAt:new Date().toISOString()}}});
+              await studentPage.reload();await image(studentPage,".chatAvatar img",photoPath);
+              await coachPage.reload();await image(coachPage,"button.account .avatar img",photoPath);
+              await coachPage.locator("button.account").first().click();assert.equal(await coachPage.getByLabel("ظاهر آواتار",{exact:true}).count(),0);
+              console.log("Actual rendered roster/chat and existing custom portrait priority passed");
+            }finally{await coachContext.close();await studentContext.close();}
+          }finally{await browser.close();await new Promise(r=>server.close(r));await mongoose.disconnect();await mongo.stop();}
+          JS
+      - working-directory: سمپا مشاوره
+        if: always()
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+          STUDENT_POLISH_ASSERT: '1'
+          STUDENT_CHAT_ASSERT: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/avatar-pw/node_modules"
+          test -d dist/assets
+          fail=0
+          node deploy/home-page-ux-qa.mjs dist || fail=1
+          for script in planner-recovery-qa student-chat-ux-qa student-home-ux-qa student-profile-ux-qa student-renewal-ux-qa ux-approved-journey; do
+            echo "Running regression $script"
+            node --import tsx "deploy/$script.ts" dist || fail=1
+          done
+          exit "$fail"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar-browser-preview
+          path: سمپا مشاوره/build/avatar-browser-qa
+          if-no-files-found: ignore
