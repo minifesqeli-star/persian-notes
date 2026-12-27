@@ -64,6 +64,12 @@ jobs:
             await browser.close();
           })();
           NODE
+      - working-directory: سمپا مشاوره
+        if: ${{ !cancelled() && hashFiles('سمپا مشاوره/dist/index.html') != '' }}
+        env:
+          NODE_ENV: test
+        run: npm test
+
   scroll:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
