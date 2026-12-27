@@ -1,6 +1,7 @@
 export const calculatorPage = {
   slug:"exam-percentage", type:"WebPage",
-  title:"محاسبه درصد آزمون با نمره منفی",
+  title:"محاسبه درصد کنکور و آزمون با نمره منفی",
+  description:"درصدگیری آنلاین تست و آزمون با نمره منفی یک‌سوم؛ تعداد درست، غلط و نزده را وارد کن و درصد خام را رایگان و بدون ثبت‌نام حساب کن.",
   lead:"محاسبه با نمرهٔ منفی یک‌سوم، رایگان و بدون ثبت‌نام.",
   body:`<form id="exam-percent-tool" class="examPercentTool" aria-label="محاسبه درصد آزمون">
     <div class="examPercentReadout" aria-label="نتیجه محاسبه">

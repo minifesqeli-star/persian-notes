@@ -10,7 +10,7 @@ export function readingEditorial(page) {
     : "";
   return '<aside class="reading-editorial reading-editorial-meta" aria-label="اطلاعات تحریریه"><p><span>ناشر: سمپا مشاوره</span>'+reviewNotice+
     (drafted ? '<span>تاریخ تهیهٔ پیش‌نویس: <time datetime="'+escape(page.draftedAt)+'">'+escape(page.draftedAt)+'</time>.</span>' : "") +
-    (page.sources?.length ? '<span>منابع در پایان مقاله آمده‌اند.</span>' : '<span>در این راهنما منبع مستقلی ذکر نشده است.</span>')+'</p></aside>';
+    (page.sources?.length ? '<span>منابع در پایان مقاله آمده‌اند.</span>' : page.originalExample ? '<span>راهنمای عملی با مثال فرضی</span>' : '<span>در این راهنما منبع مستقلی ذکر نشده است.</span>')+'</p></aside>';
 }
 export function readingContents(body, collapsedLabel = "") {
   const links=[];

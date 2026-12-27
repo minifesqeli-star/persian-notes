@@ -11,6 +11,7 @@ import { readPublicCoaches } from "../publicCoach";
 import {
   legacyTarget,
   publicSections,
+  homeSearch,
   sectionKeys,
   type PublicPage,
 } from "./publicRoutes";
@@ -57,7 +58,7 @@ export function Landing({
       : auth === "signup"
         ? "ثبت‌نام"
         : page === "home"
-          ? "مشاوره و برنامه‌ریزی کنکور"
+          ? homeSearch.title
           : publicSections[page].title,
   );
 

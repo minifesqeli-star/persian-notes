@@ -12,7 +12,7 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/render.mjs",
 });
-const { home, detailPages, logo, faqs, posts, paths, plans } =
+const { home, detailPages, logo, homeSearch, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
@@ -26,6 +26,7 @@ const site = {
   "@type": "WebSite",
   "@id": origin + "/#site",
   name: brand,
+  alternateName: "SamPa Study",
   url: origin + "/",
   inLanguage: "fa-IR",
   publisher: { "@id": origin + "/#org" },
@@ -33,19 +34,19 @@ const site = {
 const org = {
   "@type": "Organization",
   "@id": origin + "/#org",
-  name: "سمپا",
-  url: origin + "/about.html",
+  name: brand,
+  alternateName: "SamPa Study",
+  url: origin + "/",
   brand: { "@type": "Brand", name: brand },
   logo: origin + "/mark.svg",
-  description: "مجموعهٔ سمپا به مالکیت سالار حقی، ارائه‌دهندهٔ سمپا مشاوره",
+  description: "مشاوره تحصیلی آنلاین، برنامه‌ریزی درسی و تحلیل آزمون برای دانش‌آموزان کنکور و امتحانات نهایی.",
 };
 const data = pages(posts, paths, plans);
 const about = data.find((page) => page.slug === "about");
 const supportContact = about ? configuredSupportContact(process.env.CONSULT_PUBLIC_SUPPORT_EMAIL) : "";
 const main = {
   slug: "",
-  title: "مشاوره و برنامه‌ریزی کنکور",
-  lead: "برای کنکور با مشاور اختصاصی برنامهٔ هفتگی بگیر، مطالعه‌ات را پیگیری و آزمون‌هایت را تحلیل کن. امکانات، هزینهٔ ماه اول و تمدید طرح‌های سمپا مشاوره را مقایسه کن.",
+  ...homeSearch,
   type: "WebPage",
 };
 const privacy = await readFile("public/privacy.html", "utf8");
@@ -68,16 +69,25 @@ const ref = (p) => ({
   name: p.title,
 });
 const reading = data.filter((p) => p.type === "Article" && p.indexable !== false);
-const compactReading = new Set(["guides","math-books","study-plan","daily-study","exam-analysis","parent-checklist","consulting","terms","privacy"]);
+const related = {
+  "study-plan": ["daily-study","daily-test-count","finals-konkur-plan","study-report","consulting"],
+  "daily-study": ["study-plan","daily-test-count","study-report","finals-konkur-plan"],
+  "daily-test-count": ["study-plan","daily-study","exam-analysis","finals-konkur-plan","study-report"],
+  "finals-konkur-plan": ["study-plan","daily-study","daily-test-count","study-report","consulting"],
+  "study-report": ["study-plan","daily-study","exam-analysis","daily-test-count","consulting"],
+  "exam-analysis": ["exam-percentage","daily-test-count","study-plan","study-report","consulting"],
+  "exam-percentage": ["exam-analysis","daily-test-count","study-plan","guides"],
+  "math-books": ["study-plan","daily-test-count","finals-konkur-plan","exam-analysis"],
+  "parent-checklist": ["coaches","plans","consulting","study-report","exam-analysis"],
+};
+const compactReading = new Set(["guides","math-books","study-plan","daily-study","exam-analysis","parent-checklist","daily-test-count","finals-konkur-plan","study-report","consulting","terms","privacy"]);
 const themeControl = '<button type="button" class="reading-theme" data-reading-theme aria-label="تغییر به حالت تیره" aria-pressed="false" hidden><svg class="reading-moon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" fill-opacity=".5" d="M20.9 16A9.5 9.5 0 0 1 8.1 3.1 9.5 9.5 0 1 0 20.9 16Z"/><path stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M16 3v5m-2.5-2.5h5m3 4v3m-1.5-1.5h3"/></svg><svg class="reading-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>';
 
 function metadata(p) {
   const url = origin + loc(p),
     title = p.title + " | " + brand,
-    desc =
-      p.lead.length > 165
-        ? p.lead.slice(0, 160).replace(/\s+\S*$/, "") + "…"
-        : p.lead;
+    description = p.description || p.lead,
+    desc = description.length > 165 ? description.slice(0, 160).replace(/\s+\S*$/, "") + "…" : description;
   const article = p.type === "Article";
   const page = {
     "@type": p.type,
@@ -100,7 +110,7 @@ function metadata(p) {
       ? {
           mainEntity: {
             "@type": "ItemList",
-            itemListElement: reading.map(ref),
+            itemListElement: reading.map((entry,i)=>({...ref(entry),position:i+1})),
           },
         }
       : {}),
@@ -129,17 +139,8 @@ function metadata(p) {
         p,
       ].map((x, i) => ({ ...ref(x), item: origin + loc(x), position: i + 1 })),
     });
-  if(p.slug==="faq") graph.push(
-      {
-        "@type": "FAQPage",
-        "@id": url + "#faq",
-        mainEntity: faqs.map(([name, text]) => ({
-          "@type": "Question",
-          name,
-          acceptedAnswer: { "@type": "Answer", text },
-        })),
-      },
-  );
+  // FAQ content is visible normally; the purchase-mode-specific answer is
+  // resolved after load. Avoid emitting a conflicting static FAQ claim.
   const tags = {
     description: desc,
     robots: p.indexable === false
@@ -232,17 +233,13 @@ for (const p of data) {
     readingEditorial(p) + legalVersionNotice(p.slug) +
     (p.slug === "about" ? supportContact : "") + readingLayout.contents + readingLayout.body +
     "</article>" + (p.slug === "guides" ? '<section class="reading-directory" aria-label="راهنماها و ابزارها"><ul>' : '<section class="reading-related"><h2>بیشتر بخوان</h2>') +
-    data
-      .filter(
-        (x) =>
-          x !== p && x.indexable !== false &&
-          (guide || p.slug === "guides"
-            ? reading.includes(x) || x.slug === "consulting" || x.slug === "exam-percentage"
-            : !reading.includes(x)),
-      )
+    (related[p.slug]
+      ? related[p.slug].map(slug => {const target=[...data,...detailPages].find(x=>x.slug===slug);if(!target||target.indexable===false)throw Error("Missing indexed related guide: "+slug);return target;})
+      : data.filter(x => x !== p && x.indexable !== false && (guide || p.slug === "guides" ? reading.includes(x) || x.slug === "consulting" || x.slug === "exam-percentage" : !reading.includes(x))))
+      .filter(x => x.indexable !== false)
       .map(x => {
         if(p.slug!=="guides")return link(x);
-        const excerpt=posts[paths.indexOf(x.slug)]?.[1];
+        const excerpt=posts[paths.indexOf(x.slug)]?.[1] || (x.originalExample ? x.description : "");
         return "<li>" + link(x) + (excerpt?'<details class="guide-summary"><summary>خلاصهٔ راهنما</summary><p>'+esc(excerpt)+'</p></details>':"")+"</li>";
       })
       .join("") + (p.slug === "guides" ? "</ul>" : "") +

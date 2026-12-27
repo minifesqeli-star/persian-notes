@@ -62,6 +62,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     }
 
     assert(!/\bnoindex\b/i.test(robots), `Public page is noindex: ${name}`);
+    assert(!meta.some(m=>m.name?.toLowerCase()==="keywords"), `Google ignores meta keywords: ${name}`);
     const canonical = tags(head, "link").filter((m) => m.rel === "canonical");
     assert.equal(canonical.length, 1, `Expected one canonical: ${name}`);
     assert.equal(canonical[0].href, mapped.get(name), `Canonical differs from sitemap: ${name}`);
@@ -129,6 +130,11 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
   // Production-facing copy must never turn example metrics into student data,
   // or expose internal editorial placeholders in public articles.
   const home = pageHtml.get("index.html");
+  for(const slug of ["daily-test-count","finals-konkur-plan","study-report"]) {
+    const guide=pageHtml.get(slug+".html");
+    assert(guide&&mapped.has(slug+".html")&&guide.includes("<table>")&&guide.includes("studyGuideTable"), "Missing indexed planning guide: "+slug);
+    assert(guide.includes("href=\"/study-plan.html\""), "Planning guide must link to weekly plan: "+slug);
+  }
   assert(home.includes('id="plans"') && !home.includes("sp-desk-stage"), "Home must provide plans without mounting the demo");
   for (const slug of ["student-panel", "features", "coaches", "faq", "guides"]) {
     assert(home.includes('href="/' + slug + '.html"'), "Missing home link: " + slug);
