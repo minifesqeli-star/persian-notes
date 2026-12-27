@@ -74,6 +74,13 @@ with sync_playwright() as pw:
     more=nav.get_by_role("button",name="بیشتر",exact=True)
     more.click();nav.locator(".moreLinks").wait_for();p.screenshot(path=str(OUT/(label+"-more.png")),animations="disabled")
     p.keyboard.press("Escape");assert not nav.locator(".moreLinks").is_visible()
+    more.click();nav.locator(".moreLinks").wait_for()
+    target="آزمون" if role=="coach" else "پرونده"
+    nav.locator(".moreLinks").get_by_role("button",name=target,exact=True).click()
+    p.wait_for_function("(target) => document.querySelector('main#content')?.getAttribute('aria-label')===target",arg=target)
+    assert more.get_attribute("aria-current")=="page",(label,"more selection not active")
+    assert not nav.locator(".moreLinks").is_visible()
+    nav.get_by_role("button",name="گفت‌وگو",exact=True).click();p.locator(".conversation").wait_for()
     p.evaluate("document.documentElement.setAttribute('data-keyboard','')");assert not nav.is_visible()
     p.evaluate("document.documentElement.removeAttribute('data-keyboard')");assert nav.is_visible()
    p.screenshot(path=str(OUT/(label+"-chat.png")),animations="disabled")
