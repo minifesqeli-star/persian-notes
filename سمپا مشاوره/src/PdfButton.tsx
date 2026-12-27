@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DownloadIcon } from "@solar-icons/react/bold-duotone";
 import { Plan, dayString } from "../plan";
+import { planPdfFilename } from "./pdfFilename";
 export function PdfButton({ plan }: { plan: Plan }) {
   const [page, set] = useState(0),
     [error, fail] = useState("");
@@ -12,12 +13,7 @@ export function PdfButton({ plan }: { plan: Plan }) {
       const file = await planPdf(plan, set);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(file);
-      a.download =
-        "سمپا-" +
-        (plan.meta.student || "برنامه").replace(/[/\\:*?"<>|]/g, "-") +
-        "-" +
-        dayString(plan.startDate).replaceAll("/", "-") +
-        ".pdf";
+      a.download = planPdfFilename(plan.meta.student,dayString(plan.startDate));
       document.body.append(a);
       a.click();
       a.remove();

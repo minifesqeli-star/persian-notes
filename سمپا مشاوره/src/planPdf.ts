@@ -133,19 +133,26 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
     const identity=[range,p.meta.student,p.meta.grade,p.meta.counselor&&"مشاور: "+p.meta.counselor].filter(Boolean).join("  ·  ");
     const titleSize=mobile?15:landscape?17:18,titleMax=W*.39;
     const tw=measure(title,titleSize,true,"Hasti");
-    let titleWidth=tw,titleHeight=titleSize*1.35;
-    if(tw<=titleMax)actualTitle(title,w-m,m+1,titleSize);
-    else{
-      const ts=mobile?12:14,wrapped=s.wrap(title,titleMax,ts,true);
-      titleWidth=titleMax;titleHeight=wrapped.length*ts*1.35;
-      wrapped.forEach((v,i)=>s.text(v,w-m,m+i*ts*1.35,ts,s.ink,true));
+    const l=m+logoW+6;
+    const available=Math.max(16,w-m-tw-8-l);
+    const normalSize=mobile?8.2:10.5,minSize=mobile?7:8.5;
+    let sz=normalSize;
+    while(measure(identity,sz)>available&&sz>minSize)sz-=.2;
+    if(tw<=titleMax&&measure(identity,sz)<=available){
+      actualTitle(title,w-m,m+1,titleSize);
+      s.text(identity,(l+w-m-tw-8)/2,m+4,sz,s.muted,false,"center");
+      y=m+Math.max(logoScale*105+4,titleSize*1.35+6)+5;
+    }else{
+      // Long real identities use the full header width rather than a tiny
+      // center column. No field is truncated, and the logo retains clearance.
+      const ts=mobile?13:15;
+      const titleLines=s.wrap(title,W-logoW-10,ts,true);
+      titleLines.forEach((v,i)=>s.text(v,w-m,m+i*ts*1.35,ts,s.ink,true));
+      const infoY=m+Math.max(logoScale*105+4,titleLines.length*ts*1.35+4);
+      const detailLines=s.wrap(identity,W,normalSize);
+      detailLines.forEach((v,i)=>s.text(v,w/2,infoY+i*normalSize*1.35,normalSize,s.muted,false,"center"));
+      y=infoY+detailLines.length*normalSize*1.35+6;
     }
-    const l=m+logoW+6,r=w-m-titleWidth-8,available=Math.max(16,r-l);
-    let sz=mobile?8.2:10.5;
-    while(measure(identity,sz)>available&&sz>(mobile?7:8.5))sz-=.2;
-    const detailLines=s.wrap(identity,available,sz);
-    detailLines.forEach((v,i)=>s.text(v,(l+r)/2,m+4+i*sz*1.35,sz,s.muted,false,"center"));
-    y=m+Math.max(logoScale*105+4,titleHeight+6,detailLines.length*sz*1.35+9)+5;
     if(!mobile&&columns.length){
       const cw=(W-dateW-gap*columns.length)/columns.length,xd=w-m-dateW;
       s.box(xd,y,dateW,headH,s.ink,4);s.text("روز",xd+dateW/2,y+4,10,"#fff",true,"center");
@@ -257,7 +264,7 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
     if(!mobile)dateRail(d,w-m-dateW,y,height);
     const width=W-(mobile?0:dateW+gap);
     s.box(m,y,width,height,cellColor,4);
-    s.text(d.blocked?"تعطیل":"بدون برنامه",m+width/2,y+6,10,s.accent,true,"center");
+    s.text(d.blocked?"تعطیل":d.entries.length?"بدون پارت":"بدون برنامه",m+width/2,y+6,10,s.accent,true,"center");
     y+=height+gap;
   }
   for(week=0;week<p.weeksCount;week++){

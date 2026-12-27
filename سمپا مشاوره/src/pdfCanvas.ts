@@ -37,7 +37,7 @@ export async function pdfSurface(w: number, h: number, mono = false) {
     return out;
   }
   function start(){g!.setTransform(3,0,0,3,0,0);box(0,0,w,h,"#ffffff");}
-  async function finish(){const img=await pdf.embedPng(canvas.toDataURL("image/png"));pdf.addPage([w,h]).drawImage(img,{x:0,y:0,width:w,height:h});}
+  async function finish(){const img=await pdf.embedPng(canvas.toDataURL("image/png"));pdf.addPage([w,h]).drawImage(img,{x:0,y:0,width:w,height:h});await img.embed();}
   async function blob(){canvas.width=0;return new Blob([new Uint8Array(await pdf.save())],{type:"application/pdf"});}
   // Same logotype path as Brand(), not a substitute mascot. 
   function brand(x:number,y:number,scale:number,color=ink){

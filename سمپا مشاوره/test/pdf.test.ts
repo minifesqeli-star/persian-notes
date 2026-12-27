@@ -72,3 +72,10 @@ test("matrix labels retain explicit test count/range and day aggregate without p
   assert.equal(pdfDayDuration(180),"۳ ساعت");
   assert.equal(pdfDayDuration(0),"");
 });
+import {planPdfFilename} from "../src/pdfFilename";
+test("very long multilingual filename remains within filesystem limits",()=>{
+ const filename=planPdfFilename("دانش‌آموز با نام بسیار بلند ".repeat(20),"1405/10/5","موبایل");
+ assert.ok(new TextEncoder().encode(filename).length<240);
+ assert.ok(filename.endsWith("-1405-10-5-موبایل.pdf"));
+ assert.ok(!planPdfFilename("نام/نام","1405/10/5").includes("/"));
+});

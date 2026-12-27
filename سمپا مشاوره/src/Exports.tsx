@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Plan, scheduleError, dayString } from "../plan";
 import { calendar } from "../calendar";
 import { inform } from "./Prompt";
+import {planPdfFilename} from "./pdfFilename";
 export const programLink = "https://sampastudy.ir/?plan=1#/login";
 export function Exports({
   p,
@@ -67,7 +68,7 @@ export function Exports({
               set(true);
               try {
                 const { dailyPdf } = await import("./dailyPdf");
-                download(await dailyPdf(p, i), ("سمپا-" + (p.meta.student || "برنامه") + "-" + dayString(p.startDate) + "-" + t + ".pdf").replace(/[/\\:*?"<>|]/g, "-"));
+                download(await dailyPdf(p, i), planPdfFilename(p.meta.student,dayString(p.startDate),t));
               } catch (e) {
                 inform(e instanceof Error ? e.message : "ساخت فایل ممکن نشد");
               } finally {
