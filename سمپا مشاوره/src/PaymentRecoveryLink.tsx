@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {directZibalLink,paymentLinkLive} from "../paymentRecovery";
 import "./paymentRecovery.css";
 
@@ -23,4 +23,20 @@ export function PaymentRecoveryLink({url,expiresAt}:{url:string;expiresAt?:numbe
   <input aria-label="نشانی مستقیم درگاه برای ذخیره" readOnly dir="ltr" value={link} onFocus={e=>e.currentTarget.select()}/>
   <small role="status">ثبت نهایی و فعال شدن اشتراک پس از تأیید تراکنش در سمپا انجام می‌شود.</small>
  </div>;
+}
+
+/** Check the existing order automatically, never request a new payment. A
+ * bounded visible-page retry covers slow independent provider settlement. */
+export function useExpiredPaymentCheck(key:string|undefined,run:()=>Promise<void>){
+ const latest=useRef(run);latest.current=run;
+ useEffect(()=>{
+  if(!key)return;
+  let stopped=false,attempts=0,timer:number;
+  async function check(){
+   if(stopped||attempts>=4)return;
+   if(!document.hidden){attempts++;try{await latest.current();}catch{/* the explicit recheck remains available */}}
+   if(!stopped&&attempts<4)timer=window.setTimeout(check,15_000);
+  }
+  void check();return()=>{stopped=true;clearTimeout(timer);};
+ },[key]);
 }

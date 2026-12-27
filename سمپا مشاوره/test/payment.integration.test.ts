@@ -16,6 +16,7 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   const { app, init } = await import("../api/app");
   const { db } = await import("../api/db");
   const { checkDuePayments } = await import("../api/zibal");
+  const {level}=await import("../api/billing");
   await mongoose.connect(mongo.getUri());
   await init();
   const http = request(app);
@@ -67,6 +68,15 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   assert.equal((await billing()).eligibility, "coach");
   await db("coaches").insertOne({ uid: coach, active: true });
   assert.equal((await billing()).offers[0].firstMonth, 1790000);
+  process.env.SAMPA_BRIDGE_SECRET=randomUUID()+randomUUID();
+  await db("links").insertOne({uid:student,sub:new mongoose.Types.ObjectId().toHexString(),until:new Date(Date.now()+86400000)});
+  // Linked Note access is not a paid consultation subscription and must not
+  // block the student's explicit purchase or change the financial receipt.
+  assert.equal(await level(student),2);assert.equal((await billing()).level,0);
+  const future=await orders.insertOne({student,coach,number:randomUUID(),paid:true,tier:"all",amount:3490000,days:30,at:new Date(),startsAt:new Date(Date.now()+300000),until:new Date(Date.now()+86400000)});
+  assert.equal((await billing()).level,0);await post("order",input).expect(409);await orders.deleteOne({_id:future.insertedId});
+  const supplement=await orders.insertOne({student,coach,number:randomUUID(),paid:true,tier:"smart",kind:"upgrade",amount:500000,days:30,at:new Date(),until:new Date(Date.now()+86400000)});
+  assert.equal((await billing()).level,0);assert.equal((await billing()).offers[0].firstMonth,1790000);await orders.deleteOne({_id:supplement.insertedId});
   await post("order", { ...input, expectedDays: 15 }).expect(409);
   const calls: string[] = [];
   // An interrupted process must not retain an unsent order forever.

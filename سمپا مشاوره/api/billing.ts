@@ -69,23 +69,16 @@ export async function financeIndexes() {
   );
   await db("orders").createIndex({ coach: 1, paid: 1, _id: -1 });
 }
-export async function level(student: string, now=Date.now()) {
-  const live = await db("orders")
-    .find({ student, paid: true, until: { $gt: new Date(now) } })
-    .toArray();
-  const paidTiers=live.filter(o=>o.kind!=="upgrade").map(o=>effectiveCycleTier(o,live));
-  return paidTiers.includes("all")
-    ? 3
-    : paidTiers.includes("smart") ||
-        (enabled() &&
-          (await db("links").findOne({
-            uid: student,
-            until: { $gt: new Date(now) },
-          })))
-      ? 2
-      : paidTiers.length
-        ? 1
-        : 0;
+// Finance and checkout reflect purchased consultation only. A linked Note
+// entitlement still contributes to feature access, never to a paid receipt.
+async function paidLevel(student:string,now=Date.now(),includeFuture=false){
+  const live=await db("orders").find({student,paid:true,until:{$gt:new Date(now)},...(includeFuture?{}:{$or:[{startsAt:{$exists:false}},{startsAt:{$lte:new Date(now)}}]})}).toArray();
+  const tiers=live.filter(o=>o.kind!=="upgrade").map(o=>effectiveCycleTier(o,live));
+  return tiers.includes("all")?3:tiers.includes("smart")?2:tiers.length?1:0;
+}
+export async function level(student:string,now=Date.now()){
+  const paid=await paidLevel(student,now,true);
+  return paid>=2?paid:enabled()&&await db("links").findOne({uid:student,until:{$gt:new Date(now)}})?2:paid;
 }
 export async function feature(student: string, n: number) {
   if ((await level(student)) < n)
@@ -157,7 +150,7 @@ export async function collectRenewalDues(runtime:PurchaseFirstRuntime, now=Date.
     for await(const row of students){
       const student=String(row._id);
       try{
-        const [active,eligibility,pending]=await Promise.all([level(student,now),readiness(student),db("orders").findOne({checkoutStudent:student})]);
+        const [active,eligibility,pending]=await Promise.all([paidLevel(student,now),readiness(student),db("orders").findOne({checkoutStudent:student})]);
         await renewalFor(student,active,eligibility==="ready",!!pending,runtime,now);
       }catch{console.warn("Renewal notice temporarily unavailable");}
     }
@@ -299,11 +292,11 @@ billing.get(
           .limit(100)
           .toArray(),
         db("orders").findOne(
-          { student: uid, paid: true },
+          { student: uid, paid: true,kind:{$ne:"upgrade"} },
           { projection: { _id: 1 } },
         ),
         readiness(uid),
-        level(uid),
+        paidLevel(uid),
         db("orders").findOne({ checkoutStudent: uid }),
       ]);
     // A notice failure must not make an otherwise valid billing page unavailable.
@@ -355,7 +348,7 @@ billing.post("/upgrade/check",studentUpgrade(req=>checkUpgrade(req.user!.id,upgr
 billing.post("/plan-change",handle(async(req:Req,res)=>{
   if(req.user!.role!=="user")throw new ApiError(403,"این گزینه برای حساب دانش‌آموز است.");
   const student=req.user!.id,input=planChangeInput.parse(req.body);
-  const [active,eligibility,pending]=await Promise.all([level(student),readiness(student),db("orders").findOne({checkoutStudent:student})]);
+  const [active,eligibility,pending]=await Promise.all([paidLevel(student),readiness(student),db("orders").findOne({checkoutStudent:student})]);
   res.json({planChange:await savePlanChange(student,input,active,eligibility==="ready",!!pending,purchaseFirstFor(req))});
 }));
 billing.post(
@@ -410,7 +403,7 @@ billing.post(
       (order.paymentState && order.paymentState !== "ready") ||
       order.terms?.version !== "2026-12-21-v2" ||
       order.amount !== req.body.expectedAmount ||
-      (await level(student)) ||
+      (await paidLevel(student,Date.now(),true)) ||
       (await readiness(student)) !== "ready" ||
       !(await db("cases").findOne({ student, coach: order.coach }))
     )
@@ -454,7 +447,7 @@ async function priceOffer(body: any, student: string) {
   });
   const intro =
     firstPrice !== null &&
-    !(await db("orders").findOne({ student, paid: true }));
+    !(await db("orders").findOne({ student, paid: true,kind:{$ne:"upgrade"} }));
   const base = intro ? firstPrice! : offer.amount;
   const amount = Math.ceil(
     (base * (100 - (discount?.percent || 0))) / 100,
@@ -506,7 +499,7 @@ billing.post(
     const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
-    if (await level(student))
+    if (await paidLevel(student,Date.now(),true))
       throw new ApiError(
         409,
         "تا پایان اشتراک فعلی امکان خرید دوباره وجود ندارد.",
@@ -585,8 +578,8 @@ billing.post(
     try {
       // A previous callback may have settled between pricing and reservation.
       if (
-        (await level(student)) ||
-        (intro && (await db("orders").findOne({ student, paid: true })))
+        (await paidLevel(student,Date.now(),true)) ||
+        (intro && (await db("orders").findOne({ student, paid: true,kind:{$ne:"upgrade"} })))
       )
         throw new ApiError(409, "اشتراک تغییر کرد. وضعیت حسابت را بررسی کن.");
       const paymentLinkStartedAt=new Date();
