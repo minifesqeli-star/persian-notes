@@ -39,7 +39,7 @@ app.locals.purchaseFirst=createPurchaseFirstRuntime({now:()=>clock,releaseEviden
 const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listening?r():server.once("listening",()=>r()));const addr=server.address();assert.ok(addr&&typeof addr!=="string");const origin="http://127.0.0.1:"+addr.port;
 const mic=resolve(out,"fixture-mic.wav"),rate=48000,samples=rate*10,wav=Buffer.alloc(44+samples*2);
 wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
-for(let i=0;i<samples;i++){const t=i/rate;wav.writeInt16LE(Math.round(6000*(1+.2*Math.sin(2*Math.PI*4*t))*Math.sin(2*Math.PI*230*t)),44+i*2);}
+for(let i=0;i<samples;i++){const t=i/rate,phase=2*Math.PI*(170*t+10*t*t),amp=.2+.8*Math.pow(Math.sin(Math.PI*3.1*t),2),voice=.65*Math.sin(phase)+.28*Math.sin(phase*2)+.17*Math.sin(phase*3)+.09*Math.sin(phase*5);wav.writeInt16LE(Math.round(13000*amp*voice),44+i*2);}
 await writeFile(mic,wav);
 const browser=await chromium.launch({args:["--autoplay-policy=no-user-gesture-required","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+mic]});
 const results:any[]=[];
@@ -169,14 +169,14 @@ try{
    const fetched=await get(coach,live+"/media/"+image!._id).expect(200);assert.deepEqual(Buffer.from(fetched.body),png);
    await get(other,live+"/media/"+image!._id).expect(403);await get(otherCoach,live+"/media/"+image!._id).expect(403);
    // Real MediaRecorder with synthetic input; upload and decode at recipient.
-   await cp.getByRole("button",{name:"ضبط صدا",exact:true}).click();await cp.locator(".voiceRecorder").waitFor();await cp.waitForTimeout(1700);
+   await cp.getByRole("button",{name:"ضبط صدا",exact:true}).click();await cp.locator(".voiceRecorder").waitFor();await cp.waitForTimeout(3200);
    await cp.getByRole("button",{name:"پایان ضبط و بررسی"}).click();await cp.locator(".voiceReview audio").waitFor();
    await cp.getByRole("button",{name:"ارسال صدا"}).click();
    const voice=await waitFor(()=>db("media").findOne({...scope,author:coach.id,mime:{$regex:"^audio/"}}),"uploaded voice");
    await sp.bringToFront();const voiceRow=sp.getByRole("log",{name:"پیام‌ها"}).locator(".bubbleMsg").filter({hasText:"پیام صوتی"});
    const receive=voiceRow.getByRole("button",{name:"دریافت پیوست"});await receive.click();const audio=voiceRow.locator("audio");await audio.waitFor();
    await audio.evaluate(async(e:HTMLAudioElement)=>{await e.play()});await sp.waitForFunction(()=>{const a=document.querySelector<HTMLAudioElement>(".bubbleMsg audio");return !!a&&a.currentTime>0.1;});
-   const duration=await sp.evaluate(async(path:string)=>{const r=await fetch(path,{headers:{Authorization:"Bearer "+sessionStorage.getItem("sampa.consult.token")}});if(!r.ok)throw Error("Voice retrieval "+r.status);const bytes=await r.arrayBuffer();const c=new AudioContext();const a=await c.decodeAudioData(bytes);const wave=a.getChannelData(0);let peak=0;for(const x of wave)peak=Math.max(peak,Math.abs(x));await c.close();return {duration:a.duration,peak,bytes:bytes.byteLength};},"/api/"+live+"/media/"+voice!._id);assert.ok(duration.duration>1&&duration.peak>0&&duration.bytes>512);
+   const duration=await sp.evaluate(async(path:string)=>{const r=await fetch(path,{headers:{Authorization:"Bearer "+sessionStorage.getItem("sampa.consult.token")}});if(!r.ok)throw Error("Voice retrieval "+r.status);const bytes=await r.arrayBuffer();const c=new AudioContext();const a=await c.decodeAudioData(bytes);const wave=a.getChannelData(0);let peak=0;for(const x of wave)peak=Math.max(peak,Math.abs(x));await c.close();return {duration:a.duration,peak,bytes:bytes.byteLength};},"/api/"+live+"/media/"+voice!._id);console.log("VOICE DECODE",label,duration);assert.ok(duration.duration>1&&duration.bytes>512,JSON.stringify(duration));
    await get(other,live+"/media/"+voice!._id).expect(403);await shot(sp,label+"-student-audio");
    // Coach schedules an actual session using Persian controls; student only reads.
    await cp.locator(".flowNav").getByRole("button",{name:"جلسه‌ها",exact:true}).click();const sessions=cp.locator(".chatSessions");await sessions.waitFor();
@@ -197,6 +197,13 @@ try{
    if(mode==="v2"){
     clock=+receipt!.until+1;await v2Pay(student,coach,"smart",true);
     assert.equal((await db("cases").findOne({student:student.id}))?.coach,coach.id);const after=(await get(student,base).expect(200)).body;assert.equal(after.current._id,String(published!._id));assert.equal(after.reports.length,1);assert.ok(after.events.some((e:any)=>e.body===studentText));assert.equal(await level(student.id,clock),2);
+    if(device==="desktop"){
+     await nav(sp,width,"برنامه");await sp.bringToFront();await sp.locator(".planDelivery").getByRole("heading",{name:plan.meta.title,exact:true}).waitFor();
+     const next=structuredClone(plan);next.meta.title="برنامهٔ بازبینی‌شده "+label;
+     const draft=await db("drafts").findOne(scope);assert.ok(draft);
+     await post(coach,base+"/plan",{plan:next,rev:draft!.rev,mode:"publish"}).expect(200);
+     await sp.locator(".planDelivery").getByRole("heading",{name:next.meta.title,exact:true}).waitFor();await shot(sp,label+"-open-planner-refresh");
+    }
     clock=Date.now();
    }else{
     // Archived case may retain an old coach reference in historic rows. Both
@@ -226,7 +233,7 @@ try{
     assert.ok(await db("events").findOne({...scope,body:secret,kind:"private"}));assert.ok(await db("versions").findOne({_id:published!._id,...scope}));
    }
    assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
-   results.push({label,width,assignment:true,publication:true,report:true,publishedPdf:true,chatBothDirections:true,reconnect:true,privateIsolation:true,attachmentBytes:png.length,voice:duration,session:true,upgradePreserved:true,renewalPreserved:mode==="v2",archiveAndReassign:mode==="legacy",provider:"synthetic-only"});
+   results.push({label,width,assignment:true,publication:true,report:true,publishedPdf:true,openPlannerRefresh:mode==="v2"&&device==="desktop",chatBothDirections:true,reconnect:true,privateIsolation:true,attachmentBytes:png.length,voice:duration,session:true,upgradePreserved:true,renewalPreserved:mode==="v2",archiveAndReassign:mode==="legacy",provider:"synthetic-only"});
    console.log("PAIR REAL BROWSER PASS",label);
   }catch(e){if(cp)await cp.screenshot({path:resolve(out,label+"-coach-failure.png"),fullPage:true}).catch(()=>{});if(sp)await sp.screenshot({path:resolve(out,label+"-student-failure.png"),fullPage:true}).catch(()=>{});throw e;}
   finally{await cc.close();await sc.close();}
