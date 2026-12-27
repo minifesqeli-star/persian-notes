@@ -1,0 +1,81 @@
+name: SAIE followup exact v2 QA
+on:
+  push:
+    branches: [dot/saie-policy-followup-v2]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d12ee377be4b80569c1044f5afe74b071a21baf0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d12ee377be4b80569c1044f5afe74b071a21baf0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Focused units
+        working-directory: سمپا مشاوره
+        run: node --import tsx --test test/saieVolumePolicy.test.ts test/saieAdaptive.test.ts test/saieStudyPack.test.ts test/saieKonkurLoad.test.ts test/saieSequence.test.ts test/saieDraftSettings.test.ts
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d12ee377be4b80569c1044f5afe74b071a21baf0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d12ee377be4b80569c1044f5afe74b071a21baf0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Full QA
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d12ee377be4b80569c1044f5afe74b071a21baf0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d12ee377be4b80569c1044f5afe74b071a21baf0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Build and verify actual browser fixture
+        working-directory: سمپا مشاوره
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node deploy/saie-draft-preview.mjs
+          node deploy/saie-quick-draft-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-policy-v2-browser
+          path: سمپا مشاوره/build/saie-quick-draft-qa/
+          if-no-files-found: warn
