@@ -291,14 +291,15 @@ export function CompactOptions({
   visit: (id: string) => void;
 }) {
   return (
-    <div className="dayCommands planCommands">
+    <div className="dayCommands planCommands plannerSettings">
       {!preview && (
+        <section className="plannerSettingsSection" aria-label="نمای برنامه"><h4>نمای برنامه</h4>
         <button onClick={() => run("preview")}>
           <EyeIcon /> پیش‌نمایش
-        </button>
+        </button></section>
       )}
       {!preview && (
-        <>
+        <section className="plannerSettingsSection" aria-label="ابزار و نگارش"><h4>ابزار و نگارش</h4>
           <button
             onClick={() =>
               p.parts.length ? run("mode") : visit("انتخاب پارت‌بندی")
@@ -333,8 +334,9 @@ export function CompactOptions({
               </button>
             </div>
           )}
-        </>
+        </section>
       )}
+      <section className="plannerSettingsSection" aria-label="خروجی و تنظیمات"><h4>خروجی و تنظیمات</h4>
       <PdfButton plan={p} />
       {preview ? (
         <div className="sheetPair">
@@ -347,7 +349,7 @@ export function CompactOptions({
           تنظیم برنامه
           <AltArrowLeftIcon aria-hidden="true" />
         </button>
-      )}
+      )}</section>
     </div>
   );
 }
