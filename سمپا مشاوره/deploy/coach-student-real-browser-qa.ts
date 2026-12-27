@@ -2,13 +2,14 @@
  * Synthetic accounts/data and independent mock provider; no live payment,
  * no external model, no real microphone or external push. */
 import assert from "node:assert/strict";
-import {mkdir,writeFile} from "node:fs/promises";
+import {mkdir,writeFile,readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 import {createRequire} from "node:module";
 import {randomUUID} from "node:crypto";
 import mongoose from "mongoose";
 import {MongoMemoryReplSet} from "mongodb-memory-server";
 import request from "supertest";
+import {PDFDocument} from "pdf-lib";
 import {newWeek,today,cell,serial} from "../plan";
 import {db} from "../api/db";
 import {createPurchaseFirstRuntime} from "../api/purchaseFirst";
@@ -43,7 +44,7 @@ await writeFile(mic,wav);
 const browser=await chromium.launch({args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+mic]});
 const results:any[]=[];
 const profile={grade:"دوازدهم تجربی",goal:"کنکور",dailyMinutes:180,resources:"منبع نمونه",availability:"عصر",level:"متوسط",preferred:"",consent:true};
-async function approved(student:Actor){await post(student,"purchase-v2/buyer/request",{buyerType:"guardian"}).expect(200);await post(admin,"admin/purchase-v2/buyer-decision",{studentId:student.id,decision:"approved",reviewRef:"fixture-review-pair",confirmed:true,validUntil:clock+120*DAY}).expect(200);}
+async function approved(student:Actor){await post(student,"purchase-v2/buyer/request",{buyerType:"guardian"}).expect(200);await post(admin,"admin/purchase-v2/buyer-decision",{studentId:student.id,decision:"approved",reviewRef:"fixture-review-pair",confirmed:true,validUntil:clock+90*DAY}).expect(200);}
 async function v2Pay(student:Actor,coach:Actor,tier:string,renew=false){
  const q=(await post(student,"purchase-v2/quote",{tier,field:"experimental"}).expect(200)).body;
  if(renew)assert.equal(q.quote.introductory,false);
@@ -99,7 +100,7 @@ try{
   assert.equal((await get(otherCoach,"desk").expect(200)).body.cases.some((x:any)=>x.student===student.id),false);
   const base="study/"+student.id,live="live/"+student.id;
   const plan=newWeek(student.name,profile.grade,coach.name),day=serial(today())-serial(plan.startDate),task=day+"_0",topic="تمرین اختصاصی "+label;
-  plan.meta.title="برنامه اختصاصی "+label;plan.parts=[{id:"fixture-a",duration:60}];plan.cells[task]=cell.parse({subject:"زیست‌شناسی",topic,categoryId:"study",testCount:"15"});
+  plan.meta.title="برنامه اختصاصی "+label;plan.parts=[{id:"fixture-a",duration:60}];plan.cells[task]=cell.parse({subject:"زیست‌شناسی",topic,categoryId:"edu_test",testCount:"15"});
   await post(coach,base+"/plan",{plan,rev:0,mode:"draft"}).expect(200);
   assert.equal((await get(student,base).expect(200)).body.current,null);assert.equal((await get(student,base).expect(200)).body.draft,null);
   for(const stranger of [other,otherCoach]){
@@ -132,6 +133,11 @@ try{
    await cp.locator(".trackStep").filter({hasText:topic}).waitFor();await cp.locator(".trackStep").filter({hasText:topic}).click();
    await cp.locator(".trackDetail").getByText("گزارش نمونه "+label,{exact:false}).waitFor();
    await shot(cp,label+"-coach-reports");
+   await nav(sp,width,"برنامه");await sp.locator(".planDelivery").getByRole("heading",{name:plan.meta.title,exact:true}).waitFor();
+   const downloadPromise=sp.waitForEvent("download");await sp.locator(".planDelivery").getByRole("button",{name:"دانلود PDF",exact:true}).click();
+   const download=await downloadPromise;const pdfFile=resolve(out,label+"-published.pdf");await download.saveAs(pdfFile);
+   const pdf=await PDFDocument.load(await readFile(pdfFile));assert.equal(pdf.getTitle(),plan.meta.title+" | سمپا مشاوره");assert.ok(pdf.getPageCount()>=1);
+
    // Both roles connect to the actual live stream and exchange messages.
    await nav(cp,width,"گفت‌وگو");await nav(sp,width,"گفت‌وگو");
    await cp.locator("#composer").waitFor();await sp.locator("#composer").waitFor();
@@ -218,7 +224,7 @@ try{
     assert.ok(await db("events").findOne({...scope,body:secret,kind:"private"}));assert.ok(await db("versions").findOne({_id:published!._id,...scope}));
    }
    assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
-   results.push({label,width,assignment:true,publication:true,report:true,chatBothDirections:true,privateIsolation:true,attachmentBytes:png.length,voice:duration,session:true,upgradePreserved:true,renewalPreserved:mode==="v2",archiveAndReassign:mode==="legacy",provider:"synthetic-only"});
+   results.push({label,width,assignment:true,publication:true,report:true,publishedPdf:true,chatBothDirections:true,privateIsolation:true,attachmentBytes:png.length,voice:duration,session:true,upgradePreserved:true,renewalPreserved:mode==="v2",archiveAndReassign:mode==="legacy",provider:"synthetic-only"});
    console.log("PAIR REAL BROWSER PASS",label);
   }catch(e){if(cp)await cp.screenshot({path:resolve(out,label+"-coach-failure.png"),fullPage:true}).catch(()=>{});if(sp)await sp.screenshot({path:resolve(out,label+"-student-failure.png"),fullPage:true}).catch(()=>{});throw e;}
   finally{await cc.close();await sc.close();}
