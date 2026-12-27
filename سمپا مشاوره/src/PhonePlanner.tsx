@@ -29,6 +29,7 @@ import {
   MaximizeIcon,
   MinimizeIcon,
   PenNewSquareIcon,
+  TrashBinTrashIcon,
 } from "@solar-icons/react/linear";
 import { useDisclosure } from "./Navigation";
 import { Student } from "./types";
@@ -144,6 +145,7 @@ export function PlannerTop({
   modal,
   compact,
   phone,
+  canClear,
 }: Picker & {
   children?: React.ReactNode;
   s: Student;
@@ -156,6 +158,7 @@ export function PlannerTop({
   modal: string;
   compact: boolean;
   phone: boolean;
+  canClear: boolean;
 }) {
   const focusLabel = focus ? "خروج از تمرکز" : "تمرکز";
   const viewLabel = preview ? "ویرایش" : "پیش‌نمایش";
@@ -187,6 +190,17 @@ export function PlannerTop({
                   onClick={() => run("focus")}
                 >
                   {focus ? <MinimizeIcon /> : <MaximizeIcon />}
+                </button>
+                <button
+                  type="button"
+                  className="clearWriting"
+                  data-tip="پاک کردن نوشته‌های برنامه"
+                  aria-label="پاک کردن نوشته‌های برنامه"
+                  aria-haspopup="dialog"
+                  disabled={!canClear}
+                  onClick={() => run("clear")}
+                >
+                  <TrashBinTrashIcon aria-hidden="true" />
                 </button>
                 <button
                   data-tip="تحلیل و عملکرد"
@@ -260,6 +274,7 @@ export function CompactOptions({
   goals,
   focus,
   phone,
+  canClear,
   run,
   visit,
 }: {
@@ -268,6 +283,7 @@ export function CompactOptions({
   goals: boolean;
   focus: boolean;
   phone: boolean;
+  canClear: boolean;
   run: (id: string) => void;
   visit: (id: string) => void;
 }) {
@@ -304,10 +320,15 @@ export function CompactOptions({
             </button>
           )}
           {phone && (
-            <button onClick={() => run("focus")}>
-              {focus ? <MinimizeIcon /> : <MaximizeIcon />}
-              {focus ? "خروج از تمرکز" : "حالت تمرکز"}
-            </button>
+            <>
+              <button onClick={() => run("focus")}>
+                {focus ? <MinimizeIcon /> : <MaximizeIcon />}
+                {focus ? "خروج از تمرکز" : "حالت تمرکز"}
+              </button>
+              <button type="button" className="clearWriting" aria-haspopup="dialog" disabled={!canClear} onClick={() => run("clear")}>
+                <TrashBinTrashIcon aria-hidden="true" /> پاک کردن نوشته‌های برنامه
+              </button>
+            </>
           )}
         </>
       )}

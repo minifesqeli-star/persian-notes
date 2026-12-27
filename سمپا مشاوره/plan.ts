@@ -110,6 +110,8 @@ export const schema = z.object({
   }),
   weeksCount: z.union([z.literal(1), z.literal(2)]),
   startDate: date,
+  // An explicitly emptied draft still belongs to its chosen period.
+  retainStartDate: z.literal(true).optional(),
   morningStart: clock,
   eveningStart: clock,
   breakMinutes: z.number().int().min(0).max(180),

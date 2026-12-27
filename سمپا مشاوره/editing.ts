@@ -24,6 +24,22 @@ export function lockedChange(p: Plan, n: Plan) {
     );
   });
 }
+// Clear only writing within the current draft's period. Hidden legacy rows
+// outside this period and locked cells are not part of this action.
+const inPeriod = (key: string, p: Plan) => +key.split("_")[0] < p.weeksCount * 7;
+export function hasDraftWriting(p: Plan) {
+  return !!p.meta.notes || Object.entries(p.cells).some(([key, c]) => inPeriod(key,p) && !c.locked) ||
+    Object.entries(p.goals || {}).some(([key, rows]) => inPeriod(key,p) && rows.length);
+}
+export function clearDraftWriting(p: Plan) {
+  if (!hasDraftWriting(p)) return;
+  for (const [key, c] of Object.entries(p.cells))
+    if (inPeriod(key,p) && !c.locked) delete p.cells[key];
+  for (const key of Object.keys(p.goals || {}))
+    if (inPeriod(key,p)) delete p.goals![key];
+  p.meta.notes = "";
+  p.retainStartDate = true;
+}
 export function advance(c: Cell, step: number) {
   const inc = (s: string) =>
     latin(s)

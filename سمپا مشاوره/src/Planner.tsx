@@ -45,7 +45,7 @@ import { Distribution } from "./Distribution";
 import { Quick } from "./Quick";
 import { limit } from "../plan";
 import { Batch } from "./Batch";
-import { rectangle, lockedChange } from "../editing";
+import { rectangle, lockedChange, hasDraftWriting, clearDraftWriting } from "../editing";
 import "./studio.css";
 import "./coachTools.css";
 import { PlannerDrawer, ToolIndex } from "./PlannerDrawer";
@@ -109,7 +109,7 @@ export function Planner({
     const draft=data.draft?schema.parse(data.draft.plan):newWeek(s.name,s.grade,name);
     // Only content-free legacy drafts can align to the current Saturday.
     // Recorded cells, goals, availability and locks retain exact date offsets.
-    if(!hasDatedPlanContent(draft)&&(serial(draft.startDate)<serial(saturday(today()))||serial(draft.startDate)!==serial(saturday(draft.startDate))))return {...draft,startDate:saturday(serial(draft.startDate)<serial(saturday(today()))?today():draft.startDate)};
+    if(!draft.retainStartDate&&!hasDatedPlanContent(draft)&&(serial(draft.startDate)<serial(saturday(today()))||serial(draft.startDate)!==serial(saturday(draft.startDate))))return {...draft,startDate:saturday(serial(draft.startDate)<serial(saturday(today()))?today():draft.startDate)};
     return draft;
   });
   const [day, select] = useState(()=>preferredPlanningDay(p,Math.max(0,serial(today())-serial(p.startDate)))),
@@ -270,7 +270,8 @@ export function Planner({
         throw Error("پارت‌های خارج از محدوده را ابتدا منتقل کن");
       if (
         Object.entries(next.goals || {}).some(
-          ([d, v]) => +d >= 7 * next.weeksCount && v.some((t) => t.text.trim()),
+          ([d, v]) => +d >= 7 * next.weeksCount && v.some((t) => t.text.trim()) &&
+            (+d < 7 * p.weeksCount || JSON.stringify(v) !== JSON.stringify(p.goals?.[d])),
         )
       )
         throw Error("هفته دوم دارای هدف است");
@@ -296,6 +297,7 @@ export function Planner({
       !change((x) => {
         delete x.days;
         delete x.goals;
+        delete x.retainStartDate;
         Object.assign(x, v);
       })
     )
@@ -570,6 +572,25 @@ export function Planner({
       {editHistory}
     </>
   );
+  const canClear = !preview && !publishing && hasDraftWriting(p);
+  const clearing = useRef(false);
+  async function clearWriting() {
+    if (!canClear || clearing.current) return;
+    clearing.current = true;
+    try {
+      const confirmed = await askUser(
+        "پاک کردن نوشته‌های برنامه",
+        "اهداف، یادداشت و پارت‌های بدون قفل همین پیش‌نویس پاک می‌شوند. پارت‌های قفل‌شده، تنظیمات و برنامهٔ منتشرشده حفظ می‌شوند." +
+          (data.draft?.due ? " زمان‌بندی انتشار با این ویرایش لغو می‌شود." : ""),
+        "پاک کردن نوشته‌ها",
+      );
+      if (!confirmed || !active.current || !change(clearDraftWriting)) return;
+      choose([]);
+      setKey("");
+      open("");
+      notify("نوشته‌های پیش‌نویس پاک شد؛ با واگرد می‌تونی برشون گردونی.");
+    } finally { clearing.current = false; }
+  }
   function toolbarAction(id: string) {
     if (id === "preview") {
       open("");
@@ -583,6 +604,8 @@ export function Planner({
     } else if (id === "focus") {
       focus(!focusMode);
       open("");
+    } else if (id === "clear") {
+      void clearWriting();
     } else if (id === "print" || id === "png") {
       open("");
       requestAnimationFrame(() =>
@@ -776,6 +799,7 @@ export function Planner({
           period={stamp(dates[0]) + " تا " + stamp(dates.at(-1)!)}
           scheduled={data.draft?.due}
           focus={focusMode}
+          canClear={canClear}
           action={toolbarAction}
         >
           {focusMode && historyControls}
@@ -1396,6 +1420,7 @@ export function Planner({
               goals={goals}
               focus={focusMode}
               phone={phone}
+              canClear={canClear}
               run={toolbarAction}
               visit={visit}
             />
@@ -2027,26 +2052,11 @@ export function Planner({
           {modal === "مدیریت داده‌ها" && (
             <button
               className="clearPlan"
-              onClick={async () => {
-                if (
-                  !(await askUser(
-                    "پاک کردن برنامه",
-                    "محتوای همهٔ خانه‌های برنامه پاک می‌شه. برنامهٔ منتشرشده تا انتشار بعدی تغییر نمی‌کنه.",
-                    "پاک کردن خانه‌ها",
-                  ))
-                )
-                  return;
-                if (
-                  !change((x) => {
-                    x.cells = {};
-                    x.goals = {};
-                  })
-                )
-                  return;
-                open("");
-              }}
+              disabled={!canClear}
+              aria-haspopup="dialog"
+              onClick={clearWriting}
             >
-              پاک کردن همهٔ خانه‌ها
+              پاک کردن نوشته‌های برنامه
             </button>
           )}
         </PlannerDrawer>

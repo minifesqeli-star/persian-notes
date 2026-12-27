@@ -409,6 +409,16 @@
 .desk .planStudio .editorHeader button.saveIndicator[data-state="failed"] {
   color: #ffb6ca;
 }
+.desk .planStudio .editorHeader .editorCommands .clearWriting:enabled:is(:hover, :focus-visible) {
+  color: #ffb6ca;
+  background: #ffffff20;
+}
+.desk .planStudio .editorHeader .editorCommands .clearWriting:disabled {
+  opacity: .42;
+}
+.planDrawer .clearWriting:enabled {
+  color: var(--alert);
+}
 .desk .planStudio .editorHeader button.saveIndicator[data-state="pending"] {
   color: #ecd1ff;
 }
