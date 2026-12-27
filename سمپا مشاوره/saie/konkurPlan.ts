@@ -144,7 +144,7 @@ function dayTotals(p: Plan, day: number) {
     )
       finals += t.duration;
   }
-  return { tests, finals, study };
+  return { tests, finals, study, minutes: loadDay(p, day) };
 }
 export function loadSummary(p: Plan, policy: KonkurPolicy) {
   const days = policy.days.map((d) => ({ ...d, ...dayTotals(p, d.day) }));
@@ -248,8 +248,7 @@ function allocate(
     const kind = policy.days[index].kind;
     const finalsOnly =
       kind === "reading" ||
-      kind === "finals" ||
-      prior[index].tests >= policy.high&&policy.includeFinals!==false;
+      kind === "finals";
     return Math.max(
       0,
       Math.min(
@@ -351,6 +350,30 @@ function allocate(
       minutes -= duration;
       slots--;
     };
+    const fillStudy=()=> {
+    // The test band is a quantity target, not a reason to end the study
+    // day early. Once practice is sized, spend real remaining minutes on
+    // useful complementary learning/retrieval, never extra invented tests.
+    // Avoid reordering historic/locked work, and keep each new course to
+    // at most one support block and one practice block.
+    if (!recap && !light && !slow && slots && minutes >= 5) {
+      const current = topics.slice(offset);
+      const old = sessions(p).filter(t=>t.day===day && !["rest","exam_analysis"].includes(t.categoryId));
+      const support = new Set([...old.map(t=>courseKey(t.subject)),...current.filter(t=>!t.effort?.tests).map(t=>courseKey(t.subject))]);
+      const candidates = [...used, ...seeds];
+      // The remaining time is limited by the actual clock window (including
+      // breaks), as well as the daily/weekly study-minute cap.
+      for (const seed of candidates) {
+        const key=courseKey(seed.subject);
+        if(support.has(key) || !slots || minutes<5) continue;
+        const wall=span-(budgets[i]-minutes)-(spans[i].slots-slots)*gap;
+        const duration=floorFive(Math.min(150,minutes,wall));
+        if(duration<5)break;
+        add(seed,"مرور مفاهیم کتاب و بازیابی نکات آموزشی","review_book",duration);
+        support.add(key);
+      }
+    }
+    };
     const wanted = light
       ? 0
       : Math.max(0, (recap ? recapTarget : policy.high) - existing.tests);
@@ -407,7 +430,8 @@ function allocate(
         add(seed, title, f === 0 ? "textbook" : "exam_time", time);
       }
     }
-    if (light || !slots || !minutes || !wanted) continue;
+    if (light || !slots || !minutes) continue;
+    if (!wanted) { fillStudy(); continue; }
     const reserve =
       recap && policy.mock && slots >= 2 && minutes >= 60
         ? Math.min(40, Math.floor(minutes * 0.2))
@@ -509,9 +533,12 @@ function allocate(
         "review_book",
         reserve,
       );
+    fillStudy();
     // Keep each day’s learning/test pair physically consecutive; the final solver also checks adjacency against existing cells.
     const dayTopics=topics.splice(offset);
     const orderKeys=[...new Set(dayTopics.map(t=>courseKey(t.subject)))];
+    const priorSupport=sessions(p).filter(t=>t.day===day&&t.categoryId!=="rest"&&t.categoryId!=="exam_analysis").at(-1);
+    if(priorSupport&&!priorSupport.tests){const k=courseKey(priorSupport.subject),i=orderKeys.indexOf(k);if(i>0)orderKeys.unshift(...orderKeys.splice(i,1));}
     dayTopics.sort((a,b)=>orderKeys.indexOf(courseKey(a.subject))-orderKeys.indexOf(courseKey(b.subject))||Number(!!a.effort?.tests)-Number(!!b.effort?.tests));
     dayTopics.forEach((t,j)=>{t.sequence!.order=j+1;topics.push(t)});
     previous.set(day, used);

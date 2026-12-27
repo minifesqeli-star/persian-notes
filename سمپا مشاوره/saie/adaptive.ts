@@ -30,15 +30,23 @@ import {
 } from "./strategicPlanning";
 
 export function requestMinutes(text: string) {
-  const m = text
-    .replace(
-      /(روزی|روزانه|هر روز)\s*[۰-۹٠-٩\d]+\s*(دقیقه|ساعت)\s*(?:برای\s*)?(?:دروس\s*)?(نهایی|تشریحی)/g,
-      " ",
-    )
-    .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
-    .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
-    .match(/(?:روزی|روزانه|هر روز|سقف)\s*(\d+)\s*(دقیقه|ساعت)/);
-  return m ? Number(m[1]) * (m[2] === "ساعت" ? 60 : 1) : undefined;
+  const value = text.replace(/[۰-۹٠-٩]/g,d=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(d)%10));
+  // A subject-specific allocation (e.g. ۱ ساعت نهایی) is not the whole day.
+  const quantity = String.raw`(\d{1,4}(?:[.٫]\d+)?)[ \u200c]*(ساعت|دقیقه)(?:[ \u200c]*(?:و[ \u200c]*)?(?:(\d{1,2})[ \u200c]*دقیقه|(نیم)))?`;
+  const matches = [...value.matchAll(new RegExp(String.raw`(?:روزی|روزانه|هر[ \u200c]*روز|سقف(?:[ \u200c]*روزانه)?)[ \u200c]*(?:مطالعه[ \u200c]*)?(?:حدود[ \u200c]*)?`+quantity,"g"))];
+  for (const m of matches) {
+    const tail=value.slice(m.index!+m[0].length);
+    if (/^\s*(?:برای\s*)?(?:دروس\s*)?(?:نهایی|تشریحی|زیست|شیمی|فیزیک|ریاضی|تحلیل آزمون)/.test(tail)) continue;
+    const n=Number(m[1].replace("٫","."))*(m[2]==="ساعت"?60:1)+(m[3]?Number(m[3]):m[4]?30:0);
+    if(Number.isInteger(n)&&n>=1&&n<=1440)return n;
+  }
+  // Also accept a full-day duration stated after the quantity, or a program
+  // duration in a brief. Clock ranges and per-part descriptions are separate.
+  if (!/(?:از|ساعت)\s*\d{1,2}(?::\d{2})?\s*(?:تا|الی|–|-)\s*(?:ساعت\s*)?\d/.test(value) && !/پارت|هر درس|هر مبحث/.test(value)) {
+    const m=value.match(new RegExp(quantity+String.raw`[ \u200c]*(?:مطالعه|در[ \u200c]*روز|روزانه)`)) ??
+      (/برنامه/.test(value)?value.match(new RegExp(quantity+String.raw`[ \u200c]*$`)):null);
+    if(m){const n=Number(m[1].replace("٫","."))*(m[2]==="ساعت"?60:1)+(m[3]?Number(m[3]):m[4]?30:0);if(Number.isInteger(n)&&n>=1&&n<=1440)return n;}
+  }
 }
 type Options = {
   text: string;
@@ -253,8 +261,7 @@ export function adaptivePlan(
     ),
   );
   const a = base.adaptation;
-  const slow =
-    recovery ||
+  const lowCompletion =
     (a?.source?.trim() &&
       a.sample >= 3 &&
       a.sample <= 84 &&
@@ -263,6 +270,10 @@ export function adaptivePlan(
       a.plannedMinutes > 0 &&
       a.completed / a.sample < 0.65 &&
       a.actualMinutes < a.plannedMinutes * 0.8);
+  // Poor adherence may reserve a bounded portion of capacity; it must not
+  // collapse an ordinary 6–10h plan into a handful of 20-minute packets.
+  // Short, explicitly scoped micro-plans retain the gentle progression.
+  const slow = recovery || (!request && cap <= 90 && lowCompletion);
   const week = calendarScopeWeeks(plan).find((w) => w.days.includes(scope.day));
   const remaining =
     base.weeklyCapacityHours > 0
@@ -624,6 +635,7 @@ export function adaptivePlan(
   const quotas = topicQuotas(seeds, request?.brief ?? text, intent);
   const practice = strictSelection ? strictSeeds : prioritized;
   let retryKonkur:(()=>StrategicTopic[])|undefined;
+  let retryHistory:(()=>{topics:StrategicTopic[];deferred:number})|undefined;
   if (input.konkur && practice.length) {
     const general =
       !strictSelection
@@ -649,6 +661,26 @@ export function adaptivePlan(
     const config={input,first,policy:input.konkur,seeds:practice,finals,weak:isWeak,slow:!!slow};
     input.topics.push(...buildKonkurTopics(config));
     retryKonkur=()=>[...priorTopics,...buildKonkurTopics({...config,forceCompact:true})];
+    // Recorded catch-up/review is useful, but a backlog can consume every
+    // real slot before practice is even attempted. Compare a second full
+    // draft with discretionary history deferred; coach decisions, verified
+    // obligations, prerequisites, and explicitly sourced deadlines remain.
+    const mandatory=priorTopics.filter(t=>t.source.kind!=="reported"||!!t.deadlineSource||!!t.required?.length);
+    const discretionary=priorTopics.filter(t=>!mandatory.includes(t));
+    if(discretionary.length){
+      retryHistory=()=>{
+        const retained={...input,topics:mandatory};
+        const first=buildStrategicPlan(retained);
+        const permitted=discretionary.filter(t=>practice.some(seed=>normalize(seed.subject)===normalize(t.subject)));
+        const historicSeeds=strictSelection?practice:[
+          ...practice.filter(t=>selected.includes(t)||namedUnits.includes(t)),
+          ...permitted,
+          ...practice
+        ];
+        return{deferred:discretionary.length,topics:[...mandatory,...buildKonkurTopics({...config,input:retained,first,seeds:historicSeeds,forceCompact:true})]};
+      };
+    }
+
   } else {
     if (input.recapDay !== undefined && practice.length) {
       const policy = {
@@ -699,6 +731,13 @@ export function adaptivePlan(
     if(JSON.stringify(alternative)!==JSON.stringify(input.topics)){
       const trialInput={...input,topics:alternative},trial=buildStrategicPlan(trialInput);
       if(loadSummary(trial.plan,input.konkur).missing<loadSummary(result.plan,input.konkur).missing){input.topics=alternative;result=trial;}
+    }
+  }
+  if(input.konkur&&retryHistory&&loadSummary(result.plan,input.konkur).missing){
+    const alternative=retryHistory(),trialInput={...input,topics:alternative.topics},trial=buildStrategicPlan(trialInput);
+    if(loadSummary(trial.plan,input.konkur).missing<loadSummary(result.plan,input.konkur).missing){
+      input.topics=alternative.topics;result=trial;
+      warnings.push("برای حفظ حداقل تست و زمان مطالعه، "+alternative.deferred.toLocaleString("fa-IR")+" پیشنهاد غیرالزامیِ جبران/مرورِ سابقه به بازبینی بعدی موکول شد؛ هیچ کار ثبت‌شده یا مهلت قطعی پاک نشد. مباحث سابقه همچنان در اولویت پیشنهاد قرار گرفتند.");
     }
   }
   if (intent.count && !manualOnly && !input.konkur) {
@@ -772,6 +811,14 @@ export function adaptivePlan(
       const constraints=[strictSelection?"محدودهٔ صریح درس/منبع":null,studyWindow?"بازهٔ ساعت مطالعه":null,base.weeklyCapacityHours>0?"سقف هفتگی ثبت‌شده":null,slow?"تمرین سبک بر اساس گزارش یا انتخاب مشاور":null,first.items.length?"فعالیت‌های پیشین/گزارش‌شده":null].filter(Boolean);
       warnings.push("با زمان و پارت‌های آزاد، "+totals.missing.toLocaleString("fa-IR")+" تست تا حداقل هدف این بازه باقی می‌ماند؛ "+totals.reached.toLocaleString("fa-IR")+" از "+totals.targetDays.toLocaleString("fa-IR")+" روز به هدف رسیده‌اند."+(constraints.length?" محدودیت‌های فعال: "+constraints.join("، ")+".":" ظرفیت و پارت‌بندی را بررسی کن؛ حجم از نرخ حل و بررسی بیشتر نشد."));
     }
+    // Make time shortfalls visible, rather than presenting a short plan
+    // as if the daily requested time were used. Explicit light days are
+    // excluded from this normal-day allocation goal.
+    const shortDays=totals.days.filter(d=>d.kind==="regular").map(d=>{
+      const c=result.capacity.find(x=>x.day===d.day);
+      return Math.max(0,(c?.cap??0)-(c?.reserved??0)-d.minutes);
+    }).filter(m=>m>=15);
+    if(shortDays.length)warnings.push("در "+shortDays.length.toLocaleString("fa-IR")+" روز، "+shortDays.reduce((n,m)=>n+m,0).toLocaleString("fa-IR")+" دقیقه از ظرفیت مطالعه پس از کسر ذخیره استفاده نشد؛ پارت‌های آزاد، سقف هفتگی یا محدودهٔ درس را بررسی کن.");
     if (totals.shortFinals)
       warnings.push(
         "زمان نهایی در " +
@@ -793,9 +840,8 @@ export function adaptivePlan(
     );
   if (recovery) warnings.push("با انتخاب مشاور تمرین‌ها حداکثر ۲۰ دقیقه‌اند.");
   else if (slow)
-    warnings.push(
-      "به دلیل افت تکمیل و زمان مطالعه، تمرین‌های پیشنهادی کوتاه‌تر شدند.",
-    );
+    warnings.push("به دلیل افت تکمیل و زمان مطالعه، تمرین‌های پیشنهادی کوتاه‌تر شدند.");
+  else if (lowCompletion) warnings.push("افت عملکرد قبلی در اولویت پیشنهاد و ذخیرهٔ محدود ظرفیت بررسی شد؛ پارت‌های کامل تست و تحلیل حفظ شدند.");
   if (!result.items.length)
     warnings.push(
       "در محدودهٔ انتخابی زمان آزاد سازگار پیدا نشد. بازه یا سقف زمان را تغییر بده.",

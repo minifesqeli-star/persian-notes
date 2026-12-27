@@ -6,7 +6,7 @@ import { Plan, when, sessions, today, serial, times } from "../plan";
 import type { Student, RecordData, Version } from "./types";
 import type { Result } from "../academic";
 import { buildPersonalContext, historyIds, type PersonalEvidence } from "../personalPlanSuggestion";
-import {placeScopedTasks,validateScopedPlanBatch,scopeReadiness,preferredPlanningDay,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
+import {dayCap,placeScopedTasks,validateScopedPlanBatch,scopeReadiness,preferredPlanningDay,compareScopedPlan,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
 import {ScopeChooser,AssistantSchedule,AssistantChanges} from "./AssistantSchedule";
 import { Form, api, fa } from "./ui";
 import type {ManualStudyTask} from "../localPlanSuggestion";
@@ -319,7 +319,7 @@ export function Assistant({
                 const t=items[i],day=slot(i)[0],isSelected=chosen.includes(i),ev=personalEvidence[i];
                 const volume=practiceLoad?.days.find(d=>d.day===day);
                 return <div key={i} className="studyTask">
-                  {(n===0||slot(order[n-1])[0]!==day)&&<h4>{when(p.startDate,day).caption}<small>{volume?<>{volume.kind==="recap"?"جمع‌بندی · ":""}{fa(volume.tests)} تست · {fa(volume.finals)} دقیقه نهایی</>:<>{fa(pickedMinutes(day))} دقیقه</>}</small></h4>}
+                  {(n===0||slot(order[n-1])[0]!==day)&&<h4>{when(p.startDate,day).caption}<small>{volume?<>{volume.kind==="recap"?"جمع‌بندی · ":""}{fa(volume.tests)} تست · {fa(volume.minutes)} از {fa(dayCap(p,day,activeCap)??activeCap)} دقیقه{volume.finals>0?" · "+fa(volume.finals)+" نهایی":""}</>:<>{fa(pickedMinutes(day))} دقیقه</>}</small></h4>}
                   <div className="studyRow" data-chosen={isSelected}>
                     <label className="studyChoice"><input type="checkbox" checked={isSelected} onChange={()=>toggleTask(i)}/>
                       <span><b>{t.op==="add"?t.subject:label(t.key)}</b>{t.op==="add"&&<><span>{t.topic}</span><small className="studyWhen">{isSelected&&candidate&&<bdi dir="ltr">{previewTime(day,slot(i)[1])}</bdi>}{t.tests>0&&<strong>{fa(t.tests)} تست</strong>}</small></>}</span>

@@ -1,4 +1,4 @@
-import curriculum from "../data/saie/curriculum-v1405.json";
+import { books } from "../data/saie/curriculum-v1405.json";
 import type { SaieField } from "../saieIntegrationProfile";
 
 // Study prompts, not official chapter numbers or exam coverage.
@@ -49,7 +49,7 @@ const grades: Record<number, string> = {
   11: "یازدهم",
   12: "دوازدهم",
 };
-export const library = curriculum.books.map((b) => {
+export const library = books.map((b) => {
   const key = b.id.replace(/-(experimental|math$|science|human)$/, (s) =>
     s === "-math" && !/physics|lab/.test(b.id) ? s : "",
   );

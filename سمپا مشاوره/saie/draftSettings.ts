@@ -17,7 +17,7 @@ export function resolveDraftCapacity(p: Plan, scope: PlannerScope, registered: n
   const dayCaps = relevant.map(d => p.days?.[d]?.capacity).filter(valid);
   const ceiling = Math.min(valid(registered) ? registered : 1440, dayCaps.length === relevant.length && dayCaps.length ? Math.max(...dayCaps) : 1440);
   const text = latinDigits(raw).trim();
-  const requested = text ? Number(text) : valid(proposed) ? proposed : valid(registered) ? registered : dayCaps.length ? Math.max(...dayCaps) : fallback;
+  const requested = text ? Number(text) : valid(proposed) ? proposed : valid(registered) ? registered : dayCaps.length === relevant.length && dayCaps.length ? Math.max(...dayCaps) : fallback;
   const isValid = (!text || /^\d+$/.test(text)) && valid(requested);
   return { valid: isValid, requested, limit: isValid ? Math.min(requested, ceiling) : 0, ceiling, clamped: isValid && requested > ceiling };
 }
