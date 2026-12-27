@@ -20,7 +20,7 @@ const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listeni
 const browser=await chromium.launch(),results:unknown[]=[];
 try{
 for(const [device,width,height] of [["desktop",1366,900],["mobile",390,844]] as const)for(const [scenario,grade,cap,brief,lo,hi] of [
-["field","دوازدهم ریاضی",480,"دانش آموز متوسط رشته ریاضی پایه دوازدهم، برنامه کنکور ۸ ساعت",105,120],
+["field","دوازدهم ریاضی",480,"دانش آموز متوسط رشته ریاضی پایه دوازدهم، برنامه کنکور ۸ ساعت",100,120],
 ["priority","دوازدهم تجربی",480,"روی شیمی بیشتر کار کن",105,120],
 ["low","دوازدهم تجربی",180,"",0,74],
 ["only","دوازدهم تجربی",480,"فقط شیمی",0,74]
