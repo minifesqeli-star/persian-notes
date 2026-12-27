@@ -68,7 +68,7 @@ export function documentDays(p:Plan){
 }
 type Surface=Awaited<ReturnType<typeof pdfSurface>>;
 type Row=ReturnType<typeof documentDays>[number]["entries"][number];
-type Line={text:string,size:number,bold:boolean,color:string};
+type Line={text:string,size:number,bold:boolean,color:string;aside?:string};
 const qrRows=[
 "11111110001000111000101111111","10000010101011100100101000001","10111010101001001001101011101","10111010110010011101101011101","10111010001010001001001011101","10000010011100001010001000001","11111110101010101010101111111","00000000101000100011000000000","10000010111110000100111001110","01101100011111010111000110110","10100011000101111000110010000","01100101101101011010010011000","00011011110001011000101000001","10001101010110011011111110011","10000110111110011010010111100","11100101101010010001010100101","11001011100110000101000001100","11000000101111111111011110111","11101010100110011001001011001","10011000110011001010000010000","10111010011110100111111110111","00000000110100110101100011000","11111110000110011001101011100","10000010011000111001100010000","10111010001111101011111111001","10111010001000110000010001101","10111010000000011011001111110","10000010010001111000011101101","11111110110111110111000011100"];
 // Fixed public login URL (same as Exports.programLink), never a student or token.
@@ -80,7 +80,7 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
   const s=await pdfSurface(w,h,mode===2);
   s.pdf.setTitle((p.meta.title||"برنامهٔ مطالعاتی")+" | سمپا مشاوره");
   const m=mobile?16:26,gap=12,cols=landscape?2:1,cw=(w-2*m-(cols-1)*gap)/cols,
-    limit=h-64,dayH=42,bodySize=mobile?12:11,leading=mobile?17:15;
+    limit=h-64,dayH=42,bodySize=mobile?12:10.5,leading=mobile?17:14;
   let page=0,col=0,y=0,top=0,week=0,open=false;
   const days=documentDays(p);
   function multiline(text:string,right:number,start:number,width:number,size:number,color=s.ink,bold=false,step=size*1.45){
@@ -94,7 +94,7 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
     const heading=week===p.weeksCount?"یادداشت مشاور":"هفتهٔ "+fa(week+1);
     let at=m+39;
     at=multiline(first?(p.meta.title||"برنامهٔ مطالعاتی"):"برنامهٔ مطالعاتی · ادامه",w-m,at,w-2*m,mobile?17:19,s.ink,true)+3;
-    const detail=[heading,start&&end?start.caption+" تا "+end.caption+" "+fa(end.year):""].filter(Boolean).join("  |  ");
+    const detail=[heading,start&&end?start.caption+(start.year!==end.year?" "+fa(start.year):"")+" تا "+end.caption+"  |  سال "+fa(end.year):""].filter(Boolean).join("  |  ");
     at=multiline(detail,w-m,at,w-2*m,10,s.accent,true)+4;
     if(first){
       const identity=[p.meta.student&&"دانش‌آموز: "+p.meta.student,p.meta.grade&&"پایه: "+p.meta.grade,p.meta.counselor&&"مشاور: "+p.meta.counselor].filter(Boolean).join("  ·  ");
@@ -123,8 +123,27 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
   function rowLines(r:Row):Line[]{
     const lines:Line[]=[];
     const add=(v:string,size:number,bold:boolean,color:string)=>{for(const t of s.wrap(fa(v),cw-40,size,bold))lines.push({text:t,size,bold,color});};
-    add(r.title,bodySize,true,s.ink);if(r.meta)add(r.meta,9,true,s.accent);
-    for(const v of r.detail)add(v,bodySize,false,s.muted);
+    if(r.kind==="goal"){
+      add("هدف: "+r.detail.join(" · "),bodySize,true,s.ink);
+      return lines;
+    }
+    const available=cw-40;
+    const title=s.wrap(fa(r.title),available*.57,bodySize,true);
+    const meta=r.meta?s.wrap(r.meta,available*.43-5,9,true):[];
+    if(title.length===1&&meta.length===1){
+      lines.push({text:title[0],size:bodySize,bold:true,color:s.ink,aside:meta[0]});
+    }else{
+      add(r.title,bodySize,true,s.ink);if(r.meta)add(r.meta,9,true,s.accent);
+    }
+    // Related details occupy a single measured line when possible. Keep
+    // instructions and exercises separate; all original values are retained.
+    let related:string[]=[];
+    const flush=()=>{if(related.length){add(related.join("  ·  "),bodySize,false,s.muted);related=[];}};
+    for(const v of r.detail){
+      if(r.kind==="notes"||/^(راهنما|تمرین):/.test(v)){flush();add(v,bodySize,false,s.muted);}
+      else related.push(v);
+    }
+    flush();
     return lines;
   }
   function drawRow(lines:Line[],r:Row,first:boolean){
@@ -132,7 +151,10 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
     s.box(l,y,cw,height-4,r.kind==="busy"||r.kind==="rest"?s.pale:"#fff",6,s.line);
     s.box(l+cw-4,y+2,2,height-8,r.kind==="study"?s.accent:s.line,1);
     if(first&&r.check)s.box(l+cw-19,y+8,10,10,"#fff",2,s.muted);
-    lines.forEach((v,i)=>s.text(v.text,l+cw-28,y+5+i*leading,v.size,v.color,v.bold));
+    lines.forEach((v,i)=>{
+      s.text(v.text,l+cw-28,y+5+i*leading,v.size,v.color,v.bold);
+      if(v.aside)s.text(v.aside,l+10,y+6+i*leading,9,s.accent,true,"left");
+    });
     y+=height;
   }
   for(week=0;week<p.weeksCount;week++){
@@ -158,13 +180,16 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
       y+=7;
     }
   }
-  await close();
   if(p.meta.notes.trim()){
-    header(true);
     const r:Row={key:"notes",kind:"notes",title:"یادداشت مشاور",meta:"",detail:[p.meta.notes],check:false};
     let lines=rowLines(r);
+    // Keep short notes with the last week; long notes receive dedicated pages.
+    if(!open||lines.length*leading+12>limit-y){
+      if(open&&col+1<cols&&lines.length*leading+12<=limit-top)await advance();
+      else{await close();header(false);}
+    }
     while(lines.length){let fit=Math.floor((limit-y-12)/leading);if(fit<1){await advance();continue;}drawRow(lines.slice(0,fit),r,false);lines=lines.slice(fit);if(lines.length)await advance();}
-    await close();
   }
+  await close();
   return s.blob();
 }
