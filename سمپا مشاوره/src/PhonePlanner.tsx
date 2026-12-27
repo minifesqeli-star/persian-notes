@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import {ClayAvatar} from "./ClayAvatar";
 import { studentDisplay } from "../studentDisplay";
 import { isWorkingCoachCase } from "../coachServiceState";
 import {
@@ -379,7 +380,7 @@ export function StudentPicker({
         aria-haspopup="dialog"
       >
         <span className="writerInitial" aria-hidden="true">
-          {s.name.trim().slice(0, 1)}
+          <ClayAvatar path={s.avatarPath} name={s.name}/>
         </span>
         <span className="studentPickLabel">
           <strong>{s.name}</strong>
@@ -409,7 +410,7 @@ export function StudentPicker({
                 }}
               >
                 <span className="studentInitial" aria-hidden="true">
-                  {t.name.trim().slice(0, 1)}
+                  <ClayAvatar path={t.avatarPath} name={t.name}/>
                 </span>
                 <span>
                   <strong>{t.name}</strong>

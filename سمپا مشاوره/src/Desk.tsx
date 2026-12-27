@@ -1,5 +1,7 @@
 import "./accountSettings.css";
 import {createLatestRequestGate} from "../latestRequestGate";
+import type {AvatarInfo} from "../avatarKit";
+import {ClayAvatar} from "./ClayAvatar";
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
@@ -78,7 +80,7 @@ const CoachFinance = lazy(() =>
   })),
 );
 type Identity = { id: string; name: string; role: string };
-type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown };
+type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown; avatar?:AvatarInfo };
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -220,6 +222,7 @@ export default function Desk() {
     );
   const coach = !!info.coach,
     s = selectDeskCase(info.cases,coach,sid);
+  const updateAvatar=(avatar:AvatarInfo)=>desk(current=>current?{...current,avatar,cases:current.cases.map(record=>record.student===user.id?{...record,avatarPath:avatar.path}:record)}:current);
   const purchaseMode=(!coach&&user.role!=="admin")?readPurchaseMode(info.purchaseV2):undefined;
   const declaredV2=!coach&&user.role!=="admin"&&info.purchaseV2!==undefined;
   const v2= purchaseMode?.mode==="v2"?purchaseMode:undefined;
@@ -235,6 +238,7 @@ export default function Desk() {
             <Theme />
             <Account
               name={user.name}
+              avatar={info.avatar} onAvatarChange={updateAvatar} customPhoto={info.coach?.publicProfile?.photoPath}
               role="مدیر مجموعه"
               page={page}
               logout={logout}
@@ -302,6 +306,7 @@ export default function Desk() {
           <Theme />
           <Account
             name={user.name}
+            avatar={info.avatar} onAvatarChange={updateAvatar} customPhoto={info.coach?.publicProfile?.photoPath}
             publicName={info.coach?.name}
             role={
               coach ? "مشاور" : user.role === "admin" ? "مدیر" : "دانش‌آموز"
@@ -322,7 +327,7 @@ export default function Desk() {
             page !== "امور مالی" && (
               <label className="navStudent">
                 <span className="navStudentAvatar" aria-hidden="true">
-                  {s.name.trim().slice(0, 1) || <UserRoundedIcon />}
+                  <ClayAvatar path={s.avatarPath} name={s.name} fallback={<UserRoundedIcon/>}/>
                 </span>
                 <span className="navStudentInfo" aria-hidden="true">
                   <strong>{s.name}</strong>
@@ -1280,7 +1285,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();scroll.remember();search("");find(false);requestAnimationFrame(()=>searchToggle.current?.focus({preventScroll:true}));}}}/>
             ) : <div className="row">
               <span className="chatAvatar">
-                {(coach ? ctx.s.name : "مشاور").slice(0, 1)}
+                <ClayAvatar path={coach?ctx.s.avatarPath:ctx.s.coachAvatarPath} name={coach?ctx.s.name:"مشاور"}/>
               </span>
               <div>
                 <h3 title={coach?ctx.s.name:undefined}>{coach ? ctx.s.name : "مشاور من"}</h3>
