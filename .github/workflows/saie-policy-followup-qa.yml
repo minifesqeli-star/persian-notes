@@ -1,0 +1,44 @@
+name: SAIE followup candidate QA
+on:
+  push:
+    branches: [dot/saie-policy-followup-candidate-20261227]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Compile
+        run: npm run build
+        working-directory: سمپا مشاوره
+      - name: Focused units
+        if: always()
+        working-directory: سمپا مشاوره
+        run: node --import tsx --test test/saieKonkurLoad.test.ts test/saieSequence.test.ts test/saieDraftSettings.test.ts
+      - name: Full QA
+        if: always()
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+      - name: Browser fixture
+        if: always()
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node deploy/saie-draft-preview.mjs
+          node deploy/saie-quick-draft-qa.mjs
