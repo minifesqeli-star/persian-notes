@@ -15,6 +15,8 @@ import {
   paymentLink,
   rialsFor,
   reconcile,
+  canReconcileZibal,
+  historicalZibalOrder,
   release,
 } from "./zibal";
 import { zibalEnabled } from "./zibalPurchase";
@@ -321,7 +323,7 @@ billing.get(
         amount: pending.amount,
         days: pending.days,
         state: pending.paymentState || "ready",
-        canCheck: pending.provider === "zibal" && !!pending.trackId && direct(),
+        canCheck: canReconcileZibal(pending),
         linkExpiresAt:zibalExpiry(pending),
         canResume: !!(
           checkoutFor(pending) &&
@@ -364,9 +366,7 @@ billing.post(
     if (pending.paymentState === "failed")
       return res.json({ status: "failed" });
     if (
-      pending.provider === "zibal" &&
-      pending.trackId &&
-      direct() &&
+      canReconcileZibal(pending) &&
       (!pending.lastInquiry || +pending.lastInquiry < Date.now() - 10_000)
     ) {
       const lock = await db("orders").updateOne(
@@ -381,7 +381,7 @@ billing.post(
         { $set: { lastInquiry: new Date() } },
       );
       if (lock.matchedCount)
-        return res.json({ status: await reconcile(pending.number) });
+        return res.json({ status: await reconcile(pending.number,false,historicalZibalOrder(pending)) });
     }
     res.json({ status: "pending" });
   }),

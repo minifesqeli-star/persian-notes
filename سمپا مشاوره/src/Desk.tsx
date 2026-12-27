@@ -405,7 +405,7 @@ export default function Desk() {
                 />
               </Suspense>
             ) : (
-              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:lockedStudent&&legacySetup?<><button type="button" onClick={()=>setLegacySetup(false)}>انتخاب اشتراک</button><Profile s={s} completingPurchase saved={async()=>{await load();setLegacySetup(false);}}/></>:<Finance owner={user.id} openProfile={()=>setLegacySetup(true)} />
+              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:lockedStudent&&legacySetup?<><button type="button" onClick={()=>setLegacySetup(false)}>انتخاب اشتراک</button><Profile s={s} completingPurchase saved={async()=>{await load();setLegacySetup(false);}}/></>:<Finance key={lockedStudent?0:1} owner={user.id} openProfile={()=>setLegacySetup(true)} />
             )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster

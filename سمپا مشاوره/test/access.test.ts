@@ -393,7 +393,7 @@ test("registration, counselor assignment and isolation", async (t) => {
   try {
     globalThis.fetch = async (target, init) => {
       const expected = String(target);
-      assert.ok(expected === "https://gateway.zibal.ir/v1/request" || expected === "https://gateway.zibal.ir/v1/verify");
+      assert.ok(["request","verify","inquiry"].some(a=>expected==="https://gateway.zibal.ir/v1/"+a));
       const data = JSON.parse(String(init?.body));
       assert.equal(data.merchant,"fixture-not-live");
       if(expected.endsWith("/request")){
@@ -403,7 +403,7 @@ test("registration, counselor assignment and isolation", async (t) => {
       }
       observed++;
       assert.equal(data.trackId,234567);
-      return new Response(JSON.stringify({result:100,amount:mismatch?999:1000,refNumber:54321,orderId:zibalNumber}),{status:200});
+      return new Response(JSON.stringify({result:100,status:mismatch?-1:1,amount:mismatch?999:1000,refNumber:54321,orderId:zibalNumber}),{status:200});
     };
     process.env.NODE_ENV="production"; // only local fixture config; transport is mocked above
     process.env.CONSULT_ZIBAL_MODE="live";
@@ -414,13 +414,13 @@ test("registration, counselor assignment and isolation", async (t) => {
     const { beginZibal } = await import("../api/zibal");
     assert.equal(await beginZibal(zibalNumber,100),"https://gateway.zibal.ir/start/234567");
     await api.get("/api/payments/zibal").query({success:"0",trackId:"234567"}).expect(302);
-    assert.equal(observed,0);
-    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(409);
+    assert.equal(observed,1);
+    await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302).expect("Location","/?payment=pending");
     assert.equal((await mongoose.connection.collection("consult_orders").findOne({number:zibalNumber}))?.paid,false);
     mismatch=false;
     await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302).expect("Location","/?payment=verified");
     await api.get("/api/payments/zibal").query({success:"1",trackId:"234567"}).expect(302);
-    assert.equal(observed,2);
+    assert.equal(observed,3);
     const paid=await mongoose.connection.collection("consult_orders").findOne({number:zibalNumber});
     assert.equal(paid?.paid,true);
     assert.equal(paid?.ref,"zb_54321");
