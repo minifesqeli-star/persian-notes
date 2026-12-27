@@ -152,18 +152,26 @@ export async function clearUnsent(student: string) {
 type Status = "verified" | "pending" | "failed" | "cancelled" | "unknown";
 const terminal = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 21]);
 
+const historicalZibalFilter={paymentProvider:"zibal",provider:{$ne:"zibal"},trackId:{$exists:false},zibalTrackId:{$type:"string"},authority:{$exists:false},kind:{$ne:"upgrade"}};
+export function historicalZibalOrder(row:Record<string,unknown>){
+  return row.paymentProvider==="zibal"&&row.provider!=="zibal"&&row.trackId===undefined&&row.authority===undefined&&row.kind!=="upgrade"&&typeof row.zibalTrackId==="string"&&/^[1-9]\d{0,18}$/.test(row.zibalTrackId);
+}
+export function canReconcileZibal(row:Record<string,unknown>){
+  return direct()&&(row.provider==="zibal"&&typeof row.trackId==="string"||historicalZibalOrder(row));
+}
 export async function reconcile(
   number: string,
   fromBank = false,
+  historical=false,
 ): Promise<Status> {
   if (!direct()) return "pending";
-  const now = new Date();
+  const now = new Date(),trackField=historical?"zibalTrackId":"trackId";
+  const format=historical?historicalZibalFilter:{provider:"zibal",trackId:{$type:"string"},kind:{$ne:"upgrade"}};
   const order = await db("orders").findOneAndUpdate(
     {
       number,
-      provider: "zibal",
+      ...format,
       paid: false,
-      trackId: { $type: "string" },
       paymentState: { $ne: "failed" },
       $or: [
         { checkingUntil: { $exists: false } },
@@ -181,7 +189,7 @@ export async function reconcile(
     { returnDocument: "after", includeResultMetadata: false },
   );
   if (!order) {
-    const row = await db("orders").findOne({ number, provider: "zibal" });
+    const row = await db("orders").findOne({ number,...format });
     return row?.paid
       ? "verified"
       : row?.paymentState === "failed"
@@ -190,13 +198,17 @@ export async function reconcile(
   }
   const match = {
     number,
-    provider: "zibal",
+    ...format,
     paid: false,
-    trackId: order.trackId,
+    [trackField]:order[trackField],
     checkingUntil: order.checkingUntil,
   };
   try {
-    const trackId = positiveId.parse(order.trackId);
+    const trackId = positiveId.parse(order[trackField]);
+    // Historical records cannot be reconciled if any other gateway mapping
+    // owns this track or the old receipt has invalid period metadata.
+    if(historical&&(!Number.isSafeInteger(order.days)||order.days<1||order.days>366||
+      await db("orders").findOne({_id:{$ne:order._id},$or:[{trackId},{zibalTrackId:trackId},{upgradeTrackId:trackId}]})||await db("purchase_v2_attempts").findOne({trackId})))return "pending";
     const payload = {
       trackId: Number.isSafeInteger(+trackId) ? +trackId : trackId,
     };
@@ -211,7 +223,7 @@ export async function reconcile(
     }
     // A redirect only tells us where to start. 201 (already verified) and
     // 202 (unpaid or failed) both need a matching server-side inquiry.
-    let result = fromBank ? await post("verify", payload) : undefined;
+    let result = fromBank&&!historical ? await post("verify", payload) : undefined;
     if (!result || result.result !== 100) {
       result = await post("inquiry", payload);
       if (!matches(result)) return "pending";
@@ -229,19 +241,19 @@ export async function reconcile(
         });
         if (!lock.matchedCount) return "pending";
         result = await post("verify", payload);
-        if (result.result === 201) result = await post("inquiry", payload);
+        if (result.result === 201 || historical&&result.status!==1) result = await post("inquiry", payload);
       }
     }
     // Only status 1 means paid AND confirmed. Do not book a transaction
     // from a callback, an unconfirmed status 2 or a bare result code.
-    if (!matches(result) || result.status !== 1) return "pending";
+    if (!matches(result) || result.status !== 1 || historical&&!result.refNumber) return "pending";
     // Zibal returns refNumber: null for successful sandbox payments.
     // The session trackId is the stable unique reference across retries.
     const paid = await db("orders").updateOne(match, {
       $set: {
         paid: true,
         paymentState: "paid",
-        ref: "zibal_" + trackId,
+        ref: historical?"zb_"+result.refNumber:"zibal_" + trackId,
         ...(result.refNumber ? { bankRef: result.refNumber } : {}),
         at: new Date(),
         until: new Date(Date.now() + order.days * 86400000),
@@ -276,18 +288,17 @@ export async function checkDuePayments() {
   const rows = await db("orders")
     .find(
       {
-        provider: "zibal",
-        paid: false,
+        $or:[{provider:"zibal",trackId:{$type:"string"}},historicalZibalFilter],
+        paid: false, paymentState:{$ne:"failed"},
         nextCheck: { $lte: new Date() },
-        trackId: { $type: "string" },
       },
-      { projection: { number: 1 } },
+      { projection: { number: 1,provider:1,paymentProvider:1,zibalTrackId:1,trackId:1,authority:1,kind:1 } },
     )
     .sort({ nextCheck: 1 })
     .limit(12)
     .toArray();
   for (let i = 0; i < rows.length; i += 3)
-    await Promise.all(rows.slice(i, i + 3).map((row) => reconcile(row.number)));
+    await Promise.all(rows.slice(i, i + 3).map((row) => reconcile(row.number,false,historicalZibalOrder(row))));
 }
 
 export const verify = handle(async (req, res) => {

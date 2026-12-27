@@ -105,25 +105,14 @@ export async function beginZibal(number:string,amount:number){
   return payment.url;
 }
 export const verifyZibal=handle(async(req,res)=>{
-  const config=zibalConfig();
-  if(config?.mode!=="live"||req.query.success!=="1")return res.redirect("/?payment=cancelled");
   const track=trackSchema.safeParse(req.query.trackId);
   if(!track.success)throw new ApiError(400,"شناسه پرداخت معتبر نیست.");
-  const key={paymentProvider:"zibal",zibalTrackId:track.data};
-  const order=await db("orders").findOne(key);
+  const order=await db("orders").findOne({paymentProvider:"zibal",zibalTrackId:track.data});
   if(!order)throw new ApiError(404,"سفارش یافت نشد.");
-  if(!order.paid){
-    let ref:string;
-    try{ref=await zibalClient(config).verify(order.number,track.data,order.amount);}
-    catch(e){
-      // A concurrent successful callback may have completed the same order.
-      if(await db("orders").findOne({...key,number:order.number,paid:true}))return res.redirect("/?payment=verified");
-      throw e;
-    }
-    await db("orders").updateOne({...key,number:order.number,amount:order.amount,paid:false},
-      {$set:{paid:true,ref,at:new Date(),until:new Date(Date.now()+order.days*86400000)},$unset:{checkoutStudent:""}});
-    if(!await db("orders").findOne({...key,number:order.number,ref,paid:true}))
-      throw new ApiError(409,"سفارش در انتظار بررسی است.");
-  }
-  res.redirect("/?payment=verified");
+  if(req.query.orderId!==undefined&&req.query.orderId!==order.number)return res.redirect("/?payment=unknown");
+  // Use the same strict independent inquiry/verification and atomic claim as
+  // the direct adapter, so callback and student retry cannot race each other.
+  const {historicalZibalOrder,reconcile}=await import("./zibal");
+  if(!historicalZibalOrder(order))return res.redirect("/?payment=pending");
+  return res.redirect("/?payment="+await reconcile(order.number,req.query.success==="1",true));
 });
