@@ -20,7 +20,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},timezoneId:"America/Los_Angeles",serviceWorkers:"block",reducedMotion:"no-preference"});
   let events:any[]=[],seq=0,mode="normal";const mutations:any[]=[],errors:string[]=[],unknown:string[]=[];
   try{
-   await context.addInitScript({content:`sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",${JSON.stringify(v.dark?"dark":"light")});`});
+   await context.addInitScript({content:`if(location.origin===${JSON.stringify(origin)}){sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",${JSON.stringify(v.dark?"dark":"light")});}`});
    await context.route("**/*",async(route:any)=>{
     const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
     const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
@@ -67,7 +67,7 @@ try{
     assert.equal(await chat.getByText("گفت‌وگو را از پایین صفحه ادامه بده.").count(),0);
     assert.equal(await page.locator("#composer").count(),0);
     if(role==="coach"){
-      if(width<=760){await chat.locator(".mobileSessionToggle").click();await chat.locator(".sessionFormCard").waitFor();await snap("registration-open");}
+      if(width<=760){await chat.locator(".mobileSessionToggle").click();await chat.locator(".sessionFormCard").waitFor();await snap("registration-open");await assertGeometry();}
       await chat.getByLabel("سال جلسه").fill("۱۴۰۵");
       await chat.getByLabel("ماه جلسه").selectOption("10");
       await chat.getByLabel("روز جلسه").selectOption("21");
