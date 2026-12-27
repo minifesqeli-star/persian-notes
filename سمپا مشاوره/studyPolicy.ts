@@ -199,8 +199,9 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
   const balanceWeek=weekly&&lower>0&&!options.finalsOnly&&options.mode!=="finals"&&inventory.reduce((n,r)=>n+r.maxTests,0)>=2*lower;
   // Only genuinely eligible dates enter the reservation horizon. A confirmed
   // deadline window is considered first; later dates retain their own stock.
-  const dueWindow=balanceWeek?Math.max(-1,...inventory.filter(r=>r.studyMinutes>0&&r.deadlineDay!==undefined&&r.deadlineDay>=first&&r.deadlineDay<end).map(r=>r.deadlineDay!)):-1;
-  const courseKeys=inventory.map(r=>subjectKey(r.subject));
+  const dueWindow=balanceWeek?Math.max(-1,...inventory.filter(r=>(r.studyMinutes>0||r.maxTests>0)&&r.deadlineDay!==undefined&&r.deadlineDay>=first&&r.deadlineDay<end).map(r=>r.deadlineDay!)):-1;
+  const rank=new Map(inventory.map((r,i)=>[subjectKey(r.subject),i] as const).reverse());
+  const packetSize=(r:StudyRequest)=>rateFor(r.subject)?.batch??Math.max(5,Math.min(30,5*Math.floor(150/(r.coachRate?.minutesPer5??25))));
   function isEligibleTarget(date:number){
     const cap=capacityFor(p,date,capacity);
     return cap>loadDay(p,date)&&!p.blocked.includes(date)&&!isPast(p,date,options.asOf??today())&&!hasGoals(p,date)&&
@@ -219,8 +220,21 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
     if(reason){result.days.push({day:d,tests:dayTests(result.plan,d),target,capacity:cap,minutes:loadDay(result.plan,d),reason});continue;}
     const noTests=options.finalsOnly||options.mode==="finals"||examDay(result.plan,d)||events.length>0;
     const existingTests=dayTests(result.plan,d);
+    // Keep distinct topic banks of the same course adjacent. When an older bank
+    // has only a tiny remainder, retain the viable full-packet bank first;
+    // earlier explicit deadlines and required teaching still precede it.
+    if(balanceWeek)inventory.sort((a,b)=>
+      Number(!!b.examAnalysis)-Number(!!a.examAnalysis)||(a.deadlineDay??99)-(b.deadlineDay??99)||
+      Number(!!b.studyMinutes)-Number(!!a.studyMinutes)||(rank.get(subjectKey(a.subject))??99)-(rank.get(subjectKey(b.subject))??99)||
+      Number(b.maxTests>=packetSize(b))-Number(a.maxTests>=packetSize(a))||(b.historyPriority??0)-(a.historyPriority??0)||b.maxTests-a.maxTests);
+    const courseKeys=inventory.map(r=>subjectKey(r.subject));
+    const paceToday=inventory.map(r=>{
+      if(!weekly||noTests||!r.maxTests||r.deadlineDay===undefined||r.deadlineDay<d)return 0;
+      const days=Array.from({length:r.deadlineDay-d+1},(_,i)=>d+i).filter(isEligibleTarget);
+      return days.includes(d)?roundFive(r.maxTests/Math.max(1,days.length)):0;
+    });
     const stockByCourse=new Map<string,number>();
-    inventory.forEach((r,i)=>{if(r.deadlineDay===undefined||r.deadlineDay>=d)stockByCourse.set(courseKeys[i],(stockByCourse.get(courseKeys[i])??0)+r.maxTests);});
+    inventory.forEach((r,i)=>{if(r.maxTests>0&&(r.deadlineDay===undefined||r.deadlineDay>=d))stockByCourse.set(courseKeys[i],(stockByCourse.get(courseKeys[i])??0)+r.maxTests);});
     const horizonEnd=dueWindow>=d?dueWindow:end-1;
     const goalDates:number[]=[];
     let budget=[...stockByCourse.values()].reduce((a,b)=>a+b,0);
@@ -231,25 +245,25 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       goalDates.push(date);budget-=need;
     }
     const balance=balanceWeek&&goalDates.includes(d)&&goalDates.length>0;
-    const fairCaps=new Map<string,number>(),preferred=new Map<string,number>();
+    const fairCaps=new Map<string,number>(),preferred=new Map<string,number>(),pacedCourses=new Map<string,number>();
     // A soft packet preference; current-day deadlines may take a larger packet.
     for(const [course,stock] of stockByCourse){
-      const urgent=inventory.reduce((n,r,i)=>n+(courseKeys[i]===course&&r.deadlineDay===d?r.maxTests:0),0);
-      if(balance)fairCaps.set(course,Math.max(urgent,roundFive(stock/goalDates.length)));
-      const sample=inventory[courseKeys.indexOf(course)];
-      const rate=rateFor(sample.subject);
-      const packet=rate?.batch??Math.max(5,Math.min(30,5*Math.floor(150/(sample.coachRate?.minutesPer5??25))));
+      const pacing=inventory.reduce((n,r,i)=>n+(courseKeys[i]===course?paceToday[i]:0),0);
+      pacedCourses.set(course,pacing);
+      if(balance)fairCaps.set(course,Math.max(pacing,roundFive(stock/goalDates.length)));
+      const viable=inventory.filter((r,i)=>courseKeys[i]===course&&r.maxTests>0&&(r.deadlineDay===undefined||r.deadlineDay>=d));
+      const packet=Math.min(...viable.map(packetSize));
       preferred.set(course,Math.min(stock,packet,fairCaps.get(course)??Infinity));
     }
     // Bounded per-day search. Preserve mandatory work and target attainment
     // before consuming more of a course that is needed by later dates.
-    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; studyComplete:number; analysisPlaced:number; urgentComplete:number; urgentPlaced:number; historyPlaced:number; added:number; newTests:number; courseTests:Map<string,number>; packetExcess:number; minutes:number};
-    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,studyComplete:0,analysisPlaced:0,urgentComplete:0,urgentPlaced:0,historyPlaced:0,added:0,newTests:0,courseTests:new Map(),packetExcess:0,minutes:loadDay(result.plan,d)};
-    const mandatory=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyComplete];
+    type State={plan:Plan; left:StudyRequest[]; studyPlaced:number; studyComplete:number; analysisPlaced:number; urgentComplete:number; urgentPlaced:number; duePace:number; historyPlaced:number; added:number; newTests:number; courseTests:Map<string,number>; packetExcess:number; minutes:number};
+    const initial:State={plan:result.plan,left:inventory.map(r=>({...r})),studyPlaced:0,studyComplete:0,analysisPlaced:0,urgentComplete:0,urgentPlaced:0,duePace:0,historyPlaced:0,added:0,newTests:0,courseTests:new Map(),packetExcess:0,minutes:loadDay(result.plan,d)};
+    const mandatory=(a:State)=>[a.analysisPlaced,a.urgentComplete,a.urgentPlaced,a.studyComplete,...(weekly?[a.duePace]:[])];
     const progress=(a:State)=>Math.min(existingTests+a.newTests,lower);
     const score=(a:State)=>balanceWeek?[...mandatory(a),progress(a),-a.packetExcess,a.historyPlaced,a.studyPlaced,existingTests+a.newTests,a.added,-a.minutes]:[...mandatory(a),a.historyPlaced,a.studyPlaced,Math.min(existingTests+a.newTests,target[1]),a.added,-loadDay(a.plan,d)];
     const cmp=(x:number[],y:number[])=>{for(let n=0;n<x.length;n++)if(x[n]!==y[n])return y[n]-x[n];return 0;};
-    function searchDay(reserveStock:boolean){
+    function searchDay(reserveStock:boolean,packetOnly=false){
     let beam=[initial];
     for(let i=0;i<inventory.length;i++){
       const candidates:State[]=[];
@@ -258,7 +272,8 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
         candidates.push(state);
         if((!r.studyMinutes&&!r.maxTests)||(r.deadlineDay!==undefined&&d>r.deadlineDay)||(r.examAnalysis&&r.eventScope&&serial(p.startDate)+d<serial(parseDate(r.eventScope.date))))continue;
         const course=courseKeys[i],already=state.courseTests.get(course)??0;
-        const allowed=reserveStock?Math.max(0,(fairCaps.get(course)??Infinity)-already):Infinity;
+        const limitForCourse=packetOnly?Math.min(fairCaps.get(course)??Infinity,Math.max(preferred.get(course)??Infinity,pacedCourses.get(course)??0)):reserveStock?fairCaps.get(course)??Infinity:Infinity;
+        const allowed=Math.max(0,limitForCourse-already);
         const maxTests=noTests?0:Math.min(r.maxTests,Math.max(0,target[1]-existingTests-state.newTests),allowed);
         const slots=scope.kind==="part"?[scope.part??-1]:Array.from({length:limit(p,d)},(_,n)=>n);
         for(const part of slots){
@@ -294,7 +309,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
               if(events.length&&eventEnd){const slot=times(next,d);if(study&&slot[part].start<eventEnd||n&&slot[testSlot].start<eventEnd)continue;}
               if(policyError(result.plan,next,capacity,{...options,preserveExisting:true}))continue;
               const left=state.left.map((l,j)=>j===i?({...l,studyMinutes:l.studyMinutes-study,maxTests:l.maxTests-n}):l);
-              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,studyComplete:state.studyComplete+Number(!!study),analysisPlaced:state.analysisPlaced+(r.examAnalysis?study:0),urgentComplete:state.urgentComplete+Number(r.deadlineDay===d&&study===r.studyMinutes&&n===r.maxTests),urgentPlaced:state.urgentPlaced+(r.deadlineDay===d?study+(testMinutes(r.subject,n,true,r.coachRate)??0):0),historyPlaced:state.historyPlaced+(r.historyPriority??0)*(study+(testMinutes(r.subject,n,true,r.coachRate)??0)),added:state.added+Number(!!study)+Number(!!n),newTests:state.newTests+n,courseTests:n?new Map<string,number>([...state.courseTests,[course,already+n]]):state.courseTests,packetExcess:state.packetExcess+Math.max(0,already+n-(preferred.get(course)??Infinity))-Math.max(0,already-(preferred.get(course)??Infinity)),minutes:state.minutes+study+(testMinutes(r.subject,n,true,r.coachRate)??0)});
+              candidates.push({plan:next,left,studyPlaced:state.studyPlaced+study,studyComplete:state.studyComplete+Number(!!study),analysisPlaced:state.analysisPlaced+(r.examAnalysis?study:0),urgentComplete:state.urgentComplete+Number(r.deadlineDay===d&&study===r.studyMinutes&&n===r.maxTests),urgentPlaced:state.urgentPlaced+(r.deadlineDay===d?study+(testMinutes(r.subject,n,true,r.coachRate)??0):0),duePace:state.duePace+Math.min(n,paceToday[i])*(r.deadlineDay===undefined?0:Math.max(1,14-(r.deadlineDay-d))),historyPlaced:state.historyPlaced+(r.historyPriority??0)*(study+(testMinutes(r.subject,n,true,r.coachRate)??0)),added:state.added+Number(!!study)+Number(!!n),newTests:state.newTests+n,courseTests:n?new Map<string,number>([...state.courseTests,[course,already+n]]):state.courseTests,packetExcess:state.packetExcess+Math.max(0,already+n-(preferred.get(course)??Infinity))-Math.max(0,already-(preferred.get(course)??Infinity)),minutes:state.minutes+study+(testMinutes(r.subject,n,true,r.coachRate)??0)});
             }
           }
         }
@@ -307,7 +322,7 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
       const unique=candidates.filter(c=>{const key=JSON.stringify(c.plan.cells);if(seen.has(key))return false;seen.add(key);return true;});
       const primary=unique.slice(0,balanceWeek?5:6);
       const reserve=unique.filter(c=>!primary.includes(c)).sort((a,b)=>
-        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyComplete-a.studyComplete||b.historyPlaced-a.historyPlaced||b.studyPlaced-a.studyPlaced||a.minutes-b.minutes).slice(0,balanceWeek?3:4);
+        b.analysisPlaced-a.analysisPlaced||b.urgentComplete-a.urgentComplete||b.urgentPlaced-a.urgentPlaced||b.studyComplete-a.studyComplete||b.duePace-a.duePace||b.historyPlaced-a.historyPlaced||b.studyPlaced-a.studyPlaced||a.minutes-b.minutes).slice(0,balanceWeek?3:4);
       const considered=new Set(courseKeys.slice(0,i+1));
       const distance=new Map<State,number>();
       const packetDistance=(a:State)=>{let n=distance.get(a);if(n===undefined){n=[...considered].reduce((q,k)=>q+Math.abs((a.courseTests.get(k)??0)-(preferred.get(k)??0)),0);distance.set(a,n);}return n;};
@@ -321,6 +336,12 @@ export function studyDraft(p:Plan,requests:StudyRequest[],scope:StudyScope,level
     // a mandatory improvement, or when there are no reserved future goal dates.
     const fastest=Math.min(...inventory.filter(r=>r.maxTests>0&&(r.deadlineDay===undefined||r.deadlineDay>=d)).map(r=>{const rate=rateFor(r.subject);return rate?rate.max/rate.batch:r.coachRate?.minutesPer5?r.coachRate.minutesPer5/5:Infinity;}));
     const optimistic=existingTests+Math.floor(Math.max(0,cap-loadDay(result.plan,d)-best.studyPlaced)/fastest);
+    if(balance&&progress(best)<lower&&optimistic>=lower&&stockByCourse.size>=3){
+      // Construct a small nominal-packet alternative rather than letting high
+      // early-course prefixes exhaust the beam before later courses arrive.
+      const packetSeed=searchDay(true,true);
+      if(cmp(mandatory(packetSeed),mandatory(best))<0||cmp(mandatory(packetSeed),mandatory(best))===0&&progress(packetSeed)>progress(best))best=packetSeed;
+    }
     if(balance&&progress(best)<lower&&(optimistic>=lower||goalDates.length===1)){
       const alternate=searchDay(false);
       if(cmp(mandatory(alternate),mandatory(best))<0||
