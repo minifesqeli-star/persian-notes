@@ -1,0 +1,53 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import {MongoMemoryServer} from "mongodb-memory-server";
+import {randomUUID} from "node:crypto";
+import request from "supertest";
+import {db} from "../api/db";
+import {selectedPlanChange} from "../planChange";
+
+test("student can change or upgrade only the next paid cycle via billing, persist/revoke selection and retain active entitlement",async t=>{
+  const mongo=await MongoMemoryServer.create();t.after(async()=>{await mongoose.disconnect();await mongo.stop()});
+  await mongoose.connect(mongo.getUri());
+  const {app,init}=await import("../api/app");await init();
+  const api=request(app);
+  async function create(name:string){
+    const {body}=await api.post("/api/auth/register").send({name,email:"change-"+randomUUID()+"@example.org",password:randomUUID()}).expect(201);
+    return {uid:body.user.id,auth:"Bearer "+body.token};
+  }
+  const student=await create("دانش‌آموز نمونه"),stranger=await create("کاربر دیگر"),coach=await create("مشاور نمونه");
+  const now=Date.now(),until=new Date(now+5*86400000);
+  await db("coaches").insertOne({uid:coach.uid,active:true,capacity:5});
+  await db("cases").insertOne({student:student.uid,coach:coach.uid});
+  await db("offers").insertMany([{tier:"base",amount:1990000,enabled:true,days:30},{tier:"smart",amount:2490000,enabled:true,days:30},{tier:"all",amount:3490000,enabled:true,days:30}]);
+  const receipt={number:randomUUID(),student:student.uid,coach:coach.uid,paid:true,ref:"test-"+randomUUID(),tier:"smart",amount:2490000,days:30,at:new Date(now),until};
+  const {insertedId}=await db("orders").insertOne(receipt);
+  const cycleId=String(insertedId);
+  const get=()=>api.get("/api/billing").set("Authorization",student.auth);
+  const save=(targetTier:string|null)=>api.post("/api/billing/plan-change").set("Authorization",student.auth).send({cycleId,targetTier});
+  const first=(await get().expect(200)).body;
+  assert.equal(first.level,2);assert.equal(first.planChange.cycleId,cycleId);assert.deepEqual(first.planChange.options.map((o:any)=>o.tier),["base","all"]);
+  await api.post("/api/billing/plan-change").set("Authorization",stranger.auth).send({cycleId,targetTier:"all"}).expect(409);
+  await api.post("/api/billing/plan-change").send({cycleId,targetTier:"all"}).expect(401);
+  await save("smart").expect(409);
+  assert.equal((await save("all").expect(200)).body.planChange.selectedTier,"all");
+  assert.equal((await get().expect(200)).body.planChange.selectedTier,"all");
+  assert.equal(selectedPlanChange((await get().expect(200)).body.planChange)?.amountToman,3490000);
+  assert.equal((await save("base").expect(200)).body.planChange.selectedTier,"base");
+  assert.equal(await db("plan_change_preferences").countDocuments({student:student.uid}),1);
+  assert.equal(await db("orders").countDocuments({student:student.uid}),1);
+  assert.deepEqual(await db("orders").findOne({_id:insertedId}),{...receipt,_id:insertedId});
+  assert.equal((await get().expect(200)).body.level,2);
+  assert.equal((await save(null).expect(200)).body.planChange.selectedTier,null);
+  await save("all").expect(200);
+  await db("orders").updateOne({_id:insertedId},{$set:{until:new Date(now-1)}});
+  const expired=(await get().expect(200)).body;
+  assert.equal(expired.level,0);assert.equal(expired.planChange.state,"expired");assert.equal(expired.planChange.selectedTier,"all");
+  const next=await db("orders").insertOne({...receipt,_id:new mongoose.Types.ObjectId(),number:randomUUID(),ref:"test-"+randomUUID(),tier:"base",at:new Date(now+1),until:new Date(now+30*86400000)});
+  const after=(await get().expect(200)).body;
+  assert.equal(after.planChange.cycleId,String(next.insertedId));assert.equal(after.planChange.selectedTier,null);
+  await save("base").expect(409);
+  await db("cases").updateOne({student:student.uid},{$set:{closed:true}});
+  assert.equal((await get().expect(200)).body.planChange,null);
+});

@@ -1,3 +1,5 @@
+import {selectedPlanChange,type PlanChangeProjection} from "../planChange";
+import {StudentPlanChange} from "./StudentPlanChange";
 import { planNameForLevel, orderMatchingLevel } from "../planIdentity";
 import { decodeCheckoutQuote, type CheckoutQuote } from "./checkoutQuoteState";
 import { Feedback } from "./Experience";
@@ -47,6 +49,7 @@ type Account = {
   pending?: Pending | null;
   subscription?: SubscriptionSummary|null;
   renewalDue?: RenewalDue|null;
+  planChange?: PlanChangeProjection|null;
 };
 type Quote = CheckoutQuote & { key:string };
 const key = "sampa.selectedOffer";
@@ -225,6 +228,17 @@ export function Finance({
     fail("");
     setReturn(null);
   }
+  async function saveChange(tier: Tier|null) {
+    if(locked.current||!account?.planChange)return;
+    const cycleId=account.planChange.cycleId;
+    locked.current=true;wait(true);fail("");
+    try{
+      const data=await paymentApi("billing/plan-change",{cycleId,targetTier:tier});
+      set(previous=>previous?{...previous,planChange:data.planChange}:previous);
+      await refresh();
+    }catch(e){fail((e as Error).message);await refresh();}
+    finally{wait(false);locked.current=false;}
+  }
   async function submit(action: "order" | "resume" | "recheck" | "refresh") {
     if (locked.current) return;
     locked.current = true;
@@ -342,6 +356,7 @@ export function Finance({
             </button>
           </div>
         )}
+        {!pending&&account.planChange&&<StudentPlanChange key={account.planChange.cycleId} plan={account.planChange} busy={busy} onSave={saveChange} onChoose={!account.level&&account.eligibility==="ready"&&account.on?choose:undefined}/>}
         {pending ? (
           <section className="payPending" aria-live="polite">
             <h3>
@@ -391,13 +406,13 @@ export function Finance({
             </div>
           </section>
         ) : account.level ? (
-          account.renewalDue?<RenewalNotice due={account.renewalDue}/>:<p className="payNotice" role="status">
+          account.renewalDue?<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>:<p className="payNotice" role="status">
             <CheckCircleIcon />
             <span>اشتراک فعال است.</span>
           </p>
         ) : (
           <>
-            {account.renewalDue&&<RenewalNotice due={account.renewalDue} onChoose={()=>choose(account.renewalDue!.tier)}/>}
+            {account.renewalDue&&<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)} onChoose={()=>choose(selectedPlanChange(account.planChange)?.tier||account.renewalDue!.tier)}/>}
             {returned && (
               <p className="payNotice" role="status">
                 {returned === "cancelled"

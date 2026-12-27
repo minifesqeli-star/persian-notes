@@ -1,3 +1,4 @@
+import {planChangeFor,planChangeIndexes,planChangeInput,savePlanChange} from "./planChange";
 import { firstMonthPrice } from "./launchPricing";
 import { purchaseFirstFor, type PurchaseFirstRuntime } from "./purchaseFirst";
 import { renewalFor, renewalIndexes } from "./renewalDue";
@@ -31,6 +32,7 @@ export const billing = Router(),
   finance = Router();
 export async function financeIndexes() {
   await renewalIndexes();
+  await planChangeIndexes();
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
@@ -293,8 +295,10 @@ billing.get(
       ]);
     // A notice failure must not make an otherwise valid billing page unavailable.
     const cycle=await renewalFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>undefined);
+    const planChange=req.user?.role==="user"?await planChangeFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>null):null;
     res.json({
       ...(cycle||{}),
+      planChange,
       offers: offers.map((o) => ({
         ...o,
         firstMonth: hasPaid
@@ -325,6 +329,12 @@ billing.get(
     });
   }),
 );
+billing.post("/plan-change",handle(async(req:Req,res)=>{
+  if(req.user!.role!=="user")throw new ApiError(403,"این گزینه برای حساب دانش‌آموز است.");
+  const student=req.user!.id,input=planChangeInput.parse(req.body);
+  const [active,eligibility,pending]=await Promise.all([level(student),readiness(student),db("orders").findOne({checkoutStudent:student,paid:false})]);
+  res.json({planChange:await savePlanChange(student,input,active,eligibility==="ready",!!pending,purchaseFirstFor(req))});
+}));
 billing.post(
   "/recheck",
   handle(async (req: Req, res) => {
