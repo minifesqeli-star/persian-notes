@@ -1,0 +1,64 @@
+name: Sampa prepublication release QA
+on:
+  push:
+    branches: [dot/qa-sampa-prepublication-20261227]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f643b27f9716d9a73945bc823b4026b8860f3ef
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            سمپا مشاوره/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run release && npm run test:bundle && npm run test:release
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: sampa-consulting-release
+          path: |
+            سمپا مشاوره/build/sampa-consulting.tar.gz
+            سمپا مشاوره/build/sampa-consulting.tar.gz.sha256
+  synthetic-capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f643b27f9716d9a73945bc823b4026b8860f3ef
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            سمپا مشاوره/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: node --import tsx test/local-capacity.ts --journey
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
