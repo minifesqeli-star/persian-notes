@@ -297,6 +297,11 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
       }
     }
   }
-  if(p.meta.notes.trim())await extra(undefined,"یادداشت مشاور: "+p.meta.notes);
+  if(p.meta.notes.trim()){
+    // The for-loop has advanced beyond the last week. Continuation pages
+    // of an actual counselor note still belong to that final date range.
+    week=p.weeksCount-1;columns=[];
+    await extra(undefined,"یادداشت مشاور: "+p.meta.notes);
+  }
   await close();return s.blob();
 }
