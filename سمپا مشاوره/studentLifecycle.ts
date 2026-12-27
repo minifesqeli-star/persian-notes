@@ -6,6 +6,8 @@ export type LifecycleOrder = {
   paymentState?: string;
   amount: number;
   until?: string | Date;
+  _id?:string;coach?:string;ref?:string;at?:string|Date;
+  kind?:string;upgradeState?:string;upgradeCycleId?:string;upgradeFrom?:LifecycleTier;
 };
 export type LifecycleProfile = {
   coach: string;
@@ -58,7 +60,19 @@ export function summarizeSubscription<T extends LifecycleOrder>(orders: T[], now
   let unknownPaid = false;
   let lastExpiry: number | null = null;
   const active: T[] = [];
+  // A verified supplemental receipt is not a new subscription. Match it
+  // to the original paid cycle and validate the monotonically raised tier.
+  const applied=new Set<T>();
+  for(const base of orders.filter(o=>o.kind!=="upgrade"&&o.paid&&o.amount>0&&o.ref&&o._id&&Object.hasOwn(rank,o.tier))){
+    let tier=base.tier;
+    const chain=orders.filter(o=>o.kind==="upgrade"&&o.paid&&o.paymentState==="paid"&&o.upgradeState==="applied"&&
+      o.student===base.student&&o.coach===base.coach&&o.upgradeCycleId===String(base._id)&&expiry(o.until)===expiry(base.until)&&o.ref&&
+      Number.isFinite(o.amount)&&o.amount>0&&Object.hasOwn(rank,o.tier))
+      .sort((a,b)=>expiry(a.at)-expiry(b.at)||String(a._id).localeCompare(String(b._id)));
+    for(const o of chain)if(o.upgradeFrom===tier&&rank[o.tier]>rank[tier]){applied.add(o);tier=o.tier;}
+  }
   for (const order of orders) {
+    if(order.kind==="upgrade"&&order.paid&&!applied.has(order)){unknownPaid=true;continue;}
     if (order.paid === false) {
       // Astra records explicit terminal failures without deleting history.
       // An unknown or not-yet-terminal unpaid record remains pending.

@@ -11,3 +11,7 @@ test("repeat purchases exclude duplicate IDs, grants, pending, future and unknow
     {...base,_id:"e",student:"outside"}],now),0);
   assert.equal(repeatPositivePurchases(["fixture"],[first,{...base,_id:"f"}],now),1);
 });
+
+test("supplemental upgrade is not a renewed subscription",()=>{
+ assert.equal(repeatPositivePurchases(["fixture"],[{...base,_id:"a"},{...base,_id:"b",kind:"upgrade"}],now),0);
+});

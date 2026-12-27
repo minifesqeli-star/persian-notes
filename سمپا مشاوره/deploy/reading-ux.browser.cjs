@@ -99,8 +99,10 @@ async function capture(p,label,width,slug,full=false){
           if(link.pathname===new URL(target).pathname&&link.hash)assert.equal(await p.evaluate(h=>Boolean(document.getElementById(decodeURIComponent(h.slice(1)))),link.hash),true,slug+' broken local anchor '+link.hash);
           else if(link.pathname.endsWith('.html'))assert.ok(await fs.stat(path.join(v.root,link.pathname)).then(s=>s.isFile()).catch(()=>false),slug+' missing target '+link.pathname);
         }
-        if(['terms','privacy'].includes(slug))assert.match(await p.locator('.reading-legal-status').innerText(),/نسخهٔ حقوقی نهایی تأیید نشده/);
-        if(pages.includes(slug)&&await p.locator('.reading-editorial-meta').count())assert.match(await p.locator('.reading-editorial-meta').innerText(),/تاریخ آخرین بازبینی: ثبت نشده/);
+        if(slug==='terms') assert.match(await p.locator('.reading-legal-status').innerText(),/مبلغ و شرایط دقیق هر سفارش/);
+        if(slug==='privacy') assert.match(await p.locator('.reading-legal-status').innerText(),/نحوهٔ فعلی استفاده از اطلاعات/);
+        if(['terms','privacy'].includes(slug))assert.doesNotMatch(await p.locator('.reading-legal-status').innerText(),/تأیید نشده|متن پیشنهادی|تصویب حقوقی|منتشر نشده/);
+        if(pages.includes(slug)&&await p.locator('.reading-editorial-meta').count())assert.doesNotMatch(await p.locator('.reading-editorial-meta').innerText(),/تاریخ آخرین بازبینی: ثبت نشده/);
       }
       report.push({variant:v.label,width,slug,overflow:result.overflow,theme:result.theme,links:result.links.length,bodyPreserved:before&&v.label.startsWith('after')});
       console.log('READING PASS',v.label,width,slug,'overflow',result.overflow);

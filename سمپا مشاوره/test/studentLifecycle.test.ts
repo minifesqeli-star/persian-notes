@@ -71,3 +71,12 @@ test("Astra terminal payment failure stays historical rather than inflating pend
   assert.equal(stage(profile,[failed,{...paid,paid:false}]),"payment-pending");
   assert.equal(stage(profile,[failed,{...paid,until:inactiveTime}]),"expired");
 });
+
+test("supplemental upgrade needs its paid base receipt and a valid tier chain",()=>{
+ const base:LifecycleOrder={...paid,_id:"cycle",coach:"coach",ref:"confirmed-base"};
+ const supplement:LifecycleOrder={...paid,_id:"upgrade",kind:"upgrade",upgradeState:"applied",upgradeCycleId:"cycle",upgradeFrom:"base",tier:"smart",coach:"coach",ref:"confirmed-upgrade",paymentState:"paid",at:"2026-12-25T00:00:00Z"};
+ assert.equal(summarizeSubscription([base,supplement],now).current?.tier,"smart");
+ assert.equal(summarizeSubscription([supplement],now).status,"review");
+ assert.equal(summarizeSubscription([base,{...supplement,upgradeFrom:"all"}],now).current?.tier,"base");
+ assert.equal(summarizeSubscription([base,{...supplement,upgradeState:"review",until:undefined}],now).current?.tier,"base");
+});

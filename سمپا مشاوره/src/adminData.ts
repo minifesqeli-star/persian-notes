@@ -19,6 +19,8 @@ export type Offer = {
 export type Order = {
   kind?:string;
   upgradeState?:string;
+  upgradeCycleId?:string;
+  upgradeFrom?:Tier;
   paymentState?: string;
   coupon?: string;
   requested?: string;
