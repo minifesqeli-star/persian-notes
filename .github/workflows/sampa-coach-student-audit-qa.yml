@@ -1,0 +1,45 @@
+name: Sampa coach student case QA
+on:
+  push:
+    branches: [dot/qa-coach-student-audit-20261227]
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      MONGOMS_DISABLE_POSTINSTALL: 1
+      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run qa
+        working-directory: سمپا مشاوره
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      MONGOMS_DISABLE_POSTINSTALL: 1
+      MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1 && npx playwright install --with-deps chromium
+        working-directory: سمپا مشاوره
+      - run: npm run build
+        working-directory: سمپا مشاوره
+      - run: NODE_ENV=test node --import tsx deploy/coach-student-real-browser-qa.ts
+        working-directory: سمپا مشاوره
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-student-real-browser-qa
+          path: سمپا مشاوره/build/coach-student-real-browser-qa
