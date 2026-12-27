@@ -1,0 +1,70 @@
+name: Planner rail motion QA
+on:
+  push:
+    branches: ['dot/qa-planner-rail-v3-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '78ec688473e68c8d82ec89997bd7a20b49a8fdc3'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '78ec688473e68c8d82ec89997bd7a20b49a8fdc3'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        run: npm run build
+      - working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          node --import tsx deploy/planner-rail-motion-qa.ts
+          node --import tsx deploy/planner-dock-qa.ts
+          node --import tsx deploy/planner-clear-qa.ts
+          node --import tsx deploy/planner-recovery-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-rail-evidence
+          path: |
+            سمپا مشاوره/build/planner-rail-qa/
+            سمپا مشاوره/build/planner-dock-qa/
+            سمپا مشاوره/build/planner-clear-qa/
+            سمپا مشاوره/build/planner-recovery-qa/
+          if-no-files-found: warn
+          retention-days: 3
