@@ -1,0 +1,43 @@
+import { chromium } from "playwright";
+import { mkdir, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+const out="build/pdf-qa";await mkdir(out,{recursive:true});
+const server=spawn(process.execPath,["../node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","5187","--strictPort"],{stdio:"inherit"});
+const browser=await chromium.launch();
+const url="http://127.0.0.1:5187/pdf-fixture.html";
+const results=[];
+try{
+ for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,500));}
+ for(const [scenario,viewport,items] of [
+ ["normal",{width:1366,height:900},[["default","دانلود PDF"],["portrait","PDF عمودی"],["mobile","PDF موبایل"],["mono","PDF کم‌مصرف"],["receipt","صورتحساب PDF"],["baseline","خروجی قدیمی"]]],
+ ["dense",{width:390,height:844},[["dense","دانلود PDF"]]],
+ ["empty",{width:390,height:844},[["empty","PDF موبایل"]]],
+ ["max",{width:390,height:844},[["long","PDF موبایل"]]],
+ ]){
+  const page=await browser.newPage({viewport,acceptDownloads:true});
+  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+  await page.goto(url+"?case="+scenario);await page.waitForFunction(()=>window.fixture!=null);
+  for(const [label,button] of items){
+   const started=Date.now();
+   const [file]=await Promise.all([page.waitForEvent("download",{timeout:180000}),page.getByRole("button",{name:button,exact:["دانلود PDF","صورتحساب PDF","خروجی قدیمی"].includes(button)}).click()]);
+   const path=out+"/"+label+".pdf";
+   await file.saveAs(path);
+   const {PDFDocument}=await import("pdf-lib");
+   const {readFile}=await import("node:fs/promises");const data=await readFile(path);const pdf=await PDFDocument.load(data);
+   const n=pdf.getPageCount();assert.ok(n>0);if(label==="dense"||label==="long")assert.ok(n>2);
+   if(label==="mobile"||label==="empty"||label==="long")assert.equal(pdf.getPage(0).getWidth(),360);
+   if(label==="portrait"||label==="mono")assert.ok(Math.abs(pdf.getPage(0).getWidth()-595.28)<1);
+   results.push({scenario,label,pages:n,bytes:data.length,elapsedMs:Date.now()-started,width:pdf.getPage(0).getWidth(),height:pdf.getPage(0).getHeight()});
+  }
+  assert.deepEqual(errors,[]);await page.close();
+ }
+ // Test receipt edge cases through renderer without manufacturing a real payment.
+ const page=await browser.newPage();await page.goto(url+"?case=normal");await page.waitForFunction(()=>window.fixture!=null);
+ for(const [label,overrides] of [["review",{upgradeState:"review",kind:"upgrade"}],["unpaid",{paid:false}],["gift",{amount:0}]]){
+  const bytes=await page.evaluate(async (overrides)=>Array.from(new Uint8Array(await (await window.fixture.receiptPdf({...window.fixture.order,...overrides})).arrayBuffer())),overrides);
+  await writeFile(out+"/"+label+".pdf",Uint8Array.from(bytes));
+ }
+ await page.close();
+ await writeFile(out+"/results.json",JSON.stringify(results,null,2));console.log(JSON.stringify(results));
+}finally{await browser.close();server.kill();}
