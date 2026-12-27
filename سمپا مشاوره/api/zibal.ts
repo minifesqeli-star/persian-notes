@@ -152,12 +152,13 @@ export async function clearUnsent(student: string) {
 type Status = "verified" | "pending" | "failed" | "cancelled" | "unknown";
 const terminal = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 21]);
 
-const historicalZibalFilter={paymentProvider:"zibal",provider:{$ne:"zibal"},trackId:{$exists:false},zibalTrackId:{$type:"string"},authority:{$exists:false},kind:{$ne:"upgrade"}};
+const historicalZibalFilter={paymentProvider:"zibal",trackId:null,zibalTrackId:{$type:"string"},authority:null,kind:{$ne:"upgrade"}};
+const directZibalFilter={provider:"zibal",trackId:{$type:"string"},zibalTrackId:null,authority:null,kind:{$ne:"upgrade"}};
 export function historicalZibalOrder(row:Record<string,unknown>){
-  return row.paymentProvider==="zibal"&&row.provider!=="zibal"&&row.trackId===undefined&&row.authority===undefined&&row.kind!=="upgrade"&&typeof row.zibalTrackId==="string"&&/^[1-9]\d{0,18}$/.test(row.zibalTrackId);
+  return row.paymentProvider==="zibal"&&row.trackId==null&&row.authority==null&&row.kind!=="upgrade"&&typeof row.zibalTrackId==="string"&&/^[1-9]\d{0,18}$/.test(row.zibalTrackId);
 }
 export function canReconcileZibal(row:Record<string,unknown>){
-  return direct()&&(row.provider==="zibal"&&typeof row.trackId==="string"||historicalZibalOrder(row));
+  return direct()&&(row.provider==="zibal"&&typeof row.trackId==="string"&&row.zibalTrackId==null&&row.authority==null&&row.kind!=="upgrade"||historicalZibalOrder(row));
 }
 export async function reconcile(
   number: string,
@@ -166,7 +167,7 @@ export async function reconcile(
 ): Promise<Status> {
   if (!direct()) return "pending";
   const now = new Date(),trackField=historical?"zibalTrackId":"trackId";
-  const format=historical?historicalZibalFilter:{provider:"zibal",trackId:{$type:"string"},kind:{$ne:"upgrade"}};
+  const format=historical?historicalZibalFilter:directZibalFilter;
   const order = await db("orders").findOneAndUpdate(
     {
       number,
@@ -207,8 +208,8 @@ export async function reconcile(
     const trackId = positiveId.parse(order[trackField]);
     // Historical records cannot be reconciled if any other gateway mapping
     // owns this track or the old receipt has invalid period metadata.
-    if(historical&&(!Number.isSafeInteger(order.days)||order.days<1||order.days>366||
-      await db("orders").findOne({_id:{$ne:order._id},$or:[{trackId},{zibalTrackId:trackId},{upgradeTrackId:trackId}]})||await db("purchase_v2_attempts").findOne({trackId})))return "pending";
+    if(historical&&(!Number.isSafeInteger(order.days)||order.days<1||order.days>366))return "pending";
+    if(await db("orders").findOne({_id:{$ne:order._id},$or:[{trackId},{zibalTrackId:trackId},{upgradeTrackId:trackId}]})||await db("purchase_v2_attempts").findOne({trackId}))return "pending";
     const payload = {
       trackId: Number.isSafeInteger(+trackId) ? +trackId : trackId,
     };
@@ -288,7 +289,7 @@ export async function checkDuePayments() {
   const rows = await db("orders")
     .find(
       {
-        $or:[{provider:"zibal",trackId:{$type:"string"}},historicalZibalFilter],
+        $or:[directZibalFilter,historicalZibalFilter],
         paid: false, paymentState:{$ne:"failed"},
         nextCheck: { $lte: new Date() },
       },

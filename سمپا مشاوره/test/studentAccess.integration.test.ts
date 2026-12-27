@@ -22,6 +22,7 @@ test("unpaid and expired student workspaces are blocked, finance and privacy rem
  await admin.post("admin/coach",{email:"gate-coach@example.org",bio:"تجربی",capacity:2,active:true}).expect(200);
  await admin.post("admin/assign",{student:student.id,coach:coach.id}).expect(200);
  await locked();await student.post("profile",profile).expect(403);await coach.get(study).expect(200);await admin.get("admin/overview").expect(200);
+ await student.post("service/request",{kind:"تغییر مشاور",reason:"بررسی"}).expect(403);
  await student.post("service/request",{kind:"اصلاح اطلاعات حساب",reason:"بررسی"}).expect(200);await student.get("service").expect(200);
  const now=Date.now(),orders=db("orders"),base={student:student.id,coach:coach.id,tier:"base",at:new Date(now),number:randomUUID()};
  await orders.insertMany([{...base,number:randomUUID(),paid:false,until:new Date(now+60000)},{...base,number:randomUUID(),paid:true,kind:"upgrade",until:new Date(now+60000)},{...base,number:randomUUID(),paid:true,startsAt:new Date(now+30000),until:new Date(now+60000)},{...base,number:randomUUID(),paid:true,until:new Date(now-1)}]);

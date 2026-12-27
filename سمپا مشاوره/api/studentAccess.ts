@@ -28,7 +28,7 @@ export async function workspaceAccess(req:Req){
 // Billing, identity, onboarding, refund/support and account-data rights remain accessible.
 export const requireStudentService=handle(async(req:Req,res,next)=>{
   const path=req.path.toLowerCase().replace(/\/+$/,"");
-  const protectedRoute=/^\/(study|exams|advisor|groups|catalog|live|pulse)(\/|$)/.test(path)||path==="/service/rating"||path==="/profile";
+  const protectedRoute=/^\/(study|exams|advisor|groups|catalog|live|pulse)(\/|$)/.test(path)||path==="/service/rating"||path==="/profile"||path==="/service/request"&&req.body?.kind==="تغییر مشاور";
   if(!protectedRoute||path==="/live/push"&&req.method==="POST"&&req.body?.remove===true)return next();
   const a=await workspaceAccess(req);
   if(a.staff||a.endsAt!==null)return next();
@@ -37,7 +37,9 @@ export const requireStudentService=handle(async(req:Req,res,next)=>{
     const mode=await purchaseFirstFor(req).state(req.user!.id);
     // Existing legacy intake still needs the profile to establish checkout
     // eligibility; V2 can complete it only after verified payment.
-    if(mode.mode==="v2"||mode.mode==="legacy"&&!await db("cases").findOne({student:req.user!.id,coach:{$nin:["",null]},closed:{$ne:true}},{projection:{_id:1}}))return next();
+    if(mode.mode==="v2")return next();
+    const record=await db("cases").findOne({student:req.user!.id},{projection:{coach:1,closed:1}});
+    if(!record||!record.coach&&record.closed!==true)return next();
   }
   throw new ApiError(403,"برای دسترسی به این بخش، ابتدا اشتراک فعال تهیه کن.");
 });
