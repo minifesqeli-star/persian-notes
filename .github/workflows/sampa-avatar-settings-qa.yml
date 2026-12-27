@@ -1,0 +1,43 @@
+name: Sampa avatar settings responsive QA
+on:
+  push:
+    branches: [dot/qa-account-avatar-field-20261227]
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: سمپا مشاوره
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: .
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && npm run test:asset-budget
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python deploy/avatar-settings-qa.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar-settings-qa
+          path: 'سمپا مشاوره/build/avatar-settings-qa'
+  full-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: سمپا مشاوره
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: .
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && npm run test
