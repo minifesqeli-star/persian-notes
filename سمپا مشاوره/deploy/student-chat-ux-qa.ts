@@ -79,13 +79,17 @@ try{
     const dom=await chat.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText||el.getAttribute("aria-label"),w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
     const tabs=chat.locator(".flowNav button");
-    assert.equal(await tabs.count(),4);
+    assert.equal(await tabs.count(),3);
+    const triggers=[tabs.first(),tabs.nth(1),
+      chat.getByRole("button",{name:"سنجاق‌ها",exact:true}),
+      chat.getByRole("button",{name:"فایل‌ها",exact:true})];
     for(const [index,label] of ["chat","meeting","pinned","media"].entries()){
-      await tabs.nth(index).click();
-      assert.equal(await tabs.nth(index).getAttribute("aria-pressed"),"true");
+      if(index===2) await tabs.first().click();
+      await triggers[index].click();
+      assert.equal(await triggers[index].getAttribute("aria-pressed"),"true");
       if(process.env.STUDENT_POLISH_ASSERT==="1"){
         assert.equal(await chat.locator('.flowNav button[aria-pressed=true]').count(),1);
-        const selected= tabs.nth(index);const base=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});
+        const selected=tabs.nth(index===1?1:0);const base=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});
         assert.equal(base.background,"rgba(0, 0, 0, 0)");assert.equal(base.color,base.border);await selected.hover();const hovered=await selected.evaluate((e:HTMLElement)=>{let s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderBottomColor,transform:s.transform};});assert.deepEqual(hovered,base,"Selected filter must remain readable/identical on hover");
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);

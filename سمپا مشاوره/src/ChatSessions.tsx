@@ -22,7 +22,14 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
   const workspace=useRef<HTMLElement>(null),mobileOpen=useRef<HTMLButtonElement>(null),formTitle=useRef<HTMLHeadingElement>(null);
   const visibleRef=useRef(visible);visibleRef.current=visible;
   function openForm(){setExpanded(true);requestAnimationFrame(()=>{if(workspace.current)workspace.current.scrollTop=0;formTitle.current?.focus({preventScroll:true});});}
-  function closeForm(){setExpanded(false);requestAnimationFrame(()=>mobileOpen.current?.focus({preventScroll:true}));}
+  function closeForm(){
+    setExpanded(false);
+    requestAnimationFrame(()=>{
+      if(workspace.current) workspace.current.scrollTop=0;
+      mobileOpen.current?.focus({preventScroll:true});
+    });
+  }
+  useEffect(()=>{ if(query.trim())setExpanded(false); },[query]);
   useEffect(()=>{
     if(!visible)return;
     setNow(Date.now());
@@ -37,6 +44,9 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
     setYear(newYear); setMonth(newMonth);
   };
   const groups=sessionGroups(events,now);
+  const shortcuts=["امروز","فردا","پس‌فردا"].map((label,offset)=>({
+    label,...tehranJalaliDay(now + offset * 86400000),
+  }));
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if(busy.current||stale||!ctx.coach)return;
@@ -63,11 +73,11 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
   return <section className="chatSessions" ref={workspace} hidden={!visible} dir="rtl" aria-label="جلسه‌ها">
     <div className="sessionsWorkspace">
       <div className="sessionsList">
-        <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
+        <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>تقویم جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
         {query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.</div>:<>
           <section aria-label="جلسه‌های پیش رو" className="sessionGroup">
             <h4>پیش رو <span>{fa(groups.upcoming.length)}</span></h4>
-            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} type="upcoming"/>):<div className="sessionEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><div><b>جلسه‌ای در پیش نیست</b>{!query.trim()&&<small>{ctx.coach?"زمان جلسه را از فرم ثبت کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
+            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} type="upcoming"/>):<div className="sessionEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><div><b>جلسه‌ای در پیش نیست</b>{!query.trim()&&<small>{ctx.coach?"برای جلسهٔ بعدی زمان و موضوع انتخاب کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
           </section>
           {!!groups.past.length&&<section aria-label="جلسه‌های گذشته" className="sessionGroup">
             <h4>گذشته <span>{fa(groups.past.length)}</span></h4>
@@ -81,9 +91,16 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
       </div>
       {ctx.coach&&<div className="sessionFormCard" id="session-register" data-expanded={expanded}>
         <header className="sessionsHeading"><span className="sessionIcon"><ClockCircleIcon aria-hidden="true"/></span><h3 ref={formTitle} tabIndex={-1}>ثبت جلسه</h3><button type="button" className="mobileSessionClose" onClick={closeForm}>بستن</button></header>
-        <form className="sessionForm" onSubmit={submit} aria-busy={pending}>
+        <form className="sessionForm" onSubmit={submit} aria-busy={pending} onChange={()=>{setError("");setSuccess("");}}>
           <fieldset disabled={pending||stale}>
             <legend>تاریخ شمسی <small>به وقت ایران</small></legend>
+            <div className="sessionPresets">
+              {shortcuts.map(({label,jy,jm,jd})=>
+                <button type="button" key={label} aria-pressed={parsedYear===jy&&parsedMonth===jm&&Number(day)===jd}
+                  onClick={()=>{changeDate(String(jy),String(jm));setDay(String(jd));setError("");setSuccess("");}}>
+                  {label}
+                </button>)}
+            </div>
             <div className="sessionDateFields">
               <label>روز<select aria-label="روز جلسه" required value={day} onChange={e=>setDay(e.target.value)}><option value="">انتخاب</option>{range(dayCount).map(n=><option key={n} value={n+1}>{fa(n+1)}</option>)}</select></label>
               <label>ماه<select aria-label="ماه جلسه" value={month} onChange={e=>changeDate(year,e.target.value)}>{sessionMonths.map((name,i)=><option key={i} value={i+1}>{name}</option>)}</select></label>
@@ -108,9 +125,12 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
 }
 function SessionRow({event,type}:{event:Activity;type:"upcoming"|"past"|"unknown"}) {
   const d=event.date?Date.parse(event.date):NaN;
+  const date=Number.isFinite(d)?tehranJalaliDay(d):null;
   return <article className={"sessionRow "+type} data-session-id={event._id}>
-    <span className="sessionRowIcon"><CalendarDateIcon aria-hidden="true"/></span>
-    <div className="sessionRowBody"><small className="sessionRowStatus">جلسهٔ ثبت‌شده</small><p>{event.body}</p>
+    <span className="sessionRowIcon" aria-hidden="true">
+      {date ? <><strong>{fa(date.jd)}</strong><small>{sessionMonths[date.jm-1]}</small></> : <CalendarDateIcon/>}
+    </span>
+    <div className="sessionRowBody"><small className="sessionRowStatus sr-only">جلسهٔ ثبت‌شده</small><p>{event.body}</p>
       {Number.isFinite(d)?<time dateTime={event.date} className="sessionWhen"><span>{dayName.format(d)}</span><span><ClockCircleIcon aria-hidden="true"/><bdi>{timeName.format(d)}</bdi></span></time>:<small>زمان ثبت نشده</small>}
     </div>
   </article>;

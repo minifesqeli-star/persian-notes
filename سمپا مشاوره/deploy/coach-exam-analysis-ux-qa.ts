@@ -187,7 +187,7 @@ try{
     const chat=page.locator(".conversation");await chat.waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat.png"),fullPage:true,animations:"disabled"});
     if(check&&process.env.COACH_CHAT_ASSERT==="1"){
-      const modes=chat.locator(".flowNav button");assert.equal(await modes.count(),5);
+      const modes=chat.locator(".flowNav button");assert.equal(await modes.count(),4);
       const positions=await modes.evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
       assert(positions.every(x=>x.w>=44&&x.h>=44));
       assert(Math.max(...positions.map(x=>x.w))-Math.min(...positions.map(x=>x.w))<2);
@@ -201,13 +201,16 @@ try{
       assert(Math.abs(geometry.input.y+geometry.input.height/2-geometry.media.y-geometry.media.height/2)<3&&Math.abs(geometry.input.y+geometry.input.height/2-geometry.send.y-geometry.send.height/2)<3);
       await chat.locator(".canned summary").click();
       await chat.locator(".canned button").first().click();assert((await chat.locator("#composer").inputValue()).length>0);await chat.locator("#composer").fill("");
-      await modes.nth(1).click();await chat.locator("[data-compose-kind=meeting]").waitFor();
-      assert.equal(await chat.locator('input[type="datetime-local"]').count(),1);
-      const meetingButton=chat.getByRole("button",{name:"ثبت جلسه",exact:true});
-      const meetingRect=await meetingButton.boundingBox();assert(meetingRect&&meetingRect.width>=140&&meetingRect.height>=44);
-      if(scenario==="active")assert((await chat.locator(".bubbleMsg.meeting .chatTime").innerText()).length>8);
+      await modes.nth(1).click();
+      await chat.locator(".chatSessions").waitFor();
+      if(scenario==="active")assert((await chat.locator(".sessionWhen").innerText()).length>8);
+      if(width<=1050)await chat.locator(".mobileSessionToggle").click();
+      assert.equal(await chat.locator('input[type="datetime-local"]').count(),0);
+      assert.equal(await chat.locator(".sessionDateFields select").count(),2);
+      const meetingRect=await chat.locator(".sessionSave").boundingBox();
+      assert(meetingRect&&meetingRect.width>=140&&meetingRect.height>=44);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat-meeting.png"),fullPage:true,animations:"disabled"});
-      await modes.nth(4).click();await chat.locator("[data-compose-kind=private]").waitFor();
+      await modes.nth(3).click();await chat.locator("[data-compose-kind=private]").waitFor();
       assert.match(await chat.locator(".flowHead").innerText(),/فقط برای مشاور/);
       assert.equal(await chat.locator(".mediaTools").count(),0);
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-chat-private.png"),fullPage:true,animations:"disabled"});
@@ -220,10 +223,14 @@ try{
       assert.equal(await exam.locator(".studentExamResult").count(),scenario==="active"?2:0);
       assert.match(await exam.locator(".studentExamResults h3").innerText(),/دانش‌آموز/);
       assert.equal(await exam.locator("input[type=file]").count(),0,"Only student uploads the exam report");
-      assert.equal(await exam.getByRole("button",{name:"ارسال تحلیل",exact:true}).count(),1);
+      await exam.locator(".examPageHead button").click();
+      await chat.locator(".compose[data-compose-kind=analysis]").waitFor();
+      assert.equal(await chat.getByRole("button",{name:"ارسال تحلیل",exact:true}).count(),1);
+      await chat.locator(".chatFilter").click();
+      await exam.locator(".examSections button").nth(1).click();
       if(scenario==="active"){
         const evidence=exam.locator(".examEvidencePanel");
-        await evidence.locator(":scope > summary").click();
+        assert.equal(await evidence.evaluate((e:HTMLDetailsElement)=>e.open),true);
         assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
         assert.match(await evidence.innerText(),/نمونه کم/);
         assert.equal(await evidence.locator(".coachEvidenceSubject").count(),2);

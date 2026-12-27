@@ -166,11 +166,8 @@ export function CheckoutModal({
             </button>
             <p className="sp-co-note">
               <a href="/plans.html" target="_blank" rel="noopener">جزئیات طرح‌ها</a>
-
               <a href="/terms.html" target="_blank" rel="noopener" aria-label="شرایط استفاده و پرداخت">شرایط خرید</a>
-
               <a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
-
               <a href="/about.html#direct-support" target="_blank" rel="noopener" aria-label="راهنمای پشتیبانی">پشتیبانی</a>
             </p>
           </div>

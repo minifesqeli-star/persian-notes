@@ -84,6 +84,9 @@ try{
         await result.locator(":scope > summary").click();
       }
     }
+    const sections=exam.locator(".examSections button");
+    assert.equal(await sections.count(),3);
+    await sections.nth(2).click();
     const external=exam.locator("details").filter({hasText:"ثبت پاسخ‌نامه و کلید یک مبحث"}).first();
     await external.locator(":scope > summary").click();
     const answers=external.locator("[name=answers]"),key=external.locator("[name=key]");
@@ -102,8 +105,9 @@ try{
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-external.png"),fullPage:true,animations:"disabled"});
     await external.locator(":scope > summary").click();
     if(scenario==="active"){
+      await sections.nth(1).click();
       const evidence=exam.locator("details").filter({hasText:"تحلیل شواهد آزمون •"}).first();
-      await evidence.locator(":scope > summary").click();
+      assert.equal(await evidence.evaluate((e:HTMLDetailsElement)=>e.open),true);
       assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
       if(check){
         const filter=evidence.getByRole("combobox",{name:"نمایش مباحث"});

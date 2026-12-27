@@ -376,6 +376,7 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
       </section>
       <section className="sp-container sp-service-start" id="how">
         <h2>چطور شروع کنم؟</h2>
+        <p>پذیرش بر اساس ظرفیت رشته است. در دورهٔ فعال پس از تخصیص مشاور، برنامه و پیگیری دریافت می‌کنی.</p>
         <ol>
           {startingSteps(purchaseFirst).map(([title, body], i) => (
             <li key={title}>

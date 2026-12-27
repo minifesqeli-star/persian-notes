@@ -51,11 +51,60 @@
 /* This is not a site header; neutralize the global main-header rules. */
 .desk .conversation header.sessionsHeading{justify-content:flex-start;align-items:center;min-height:0;height:auto;padding:0;margin:0;border:0;background:transparent;box-shadow:none;position:static}
 .mobileSessionToggle,.mobileSessionClose{display:none}
-@media(max-width:760px){
+@media(max-width:1050px){
   .sessionsWorkspace .sessionFormCard[data-expanded=false]{display:none}
   .sessionsWorkspace .sessionFormCard[data-expanded=true]{order:-1}
   .sessionsWorkspace:has(.sessionFormCard[data-expanded=true]) .mobileSessionToggle{display:none}
   .mobileSessionToggle,.mobileSessionClose{display:inline-flex;margin-inline-start:auto;min-height:44px;transform:none;color:var(--accent);box-shadow:none;white-space:nowrap}
   .mobileSessionToggle{background:var(--action);color:white;padding:7px 12px}
   .sessionFormCard .mobileSessionClose{background:var(--soft);padding:7px 10px}
+}
+
+.desk .conversation .chatSessions {background:var(--card);padding:clamp(14px,2.4vw,28px);}
+.sessionsWorkspace .sessionsList {gap:20px;align-content:start;}
+.sessionsWorkspace .sessionFormCard {background:var(--bg);border:0;gap:14px;}
+.sessionsList .sessionsHeading {min-height:44px;}
+.sessionsList .sessionGroup {gap:0;}
+.sessionGroup h4 {margin-bottom:10px;}
+.sessionGroup .sessionRow {
+  border:0;border-radius:0;padding:16px 0;align-items:center;
+  gap:14px;background:none;box-shadow:none;
+}
+.sessionGroup .sessionRow + .sessionRow {border-block-start:1px solid var(--line);}
+.sessionGroup .sessionRow.upcoming:first-of-type {
+  padding:18px;border-radius:17px;background:var(--soft);
+}
+.sessionGroup .sessionRow.upcoming:first-of-type + .sessionRow {border:0;}
+.sessionGroup .sessionRowIcon {
+  min-width:56px;width:auto;height:64px;gap:0;align-content:center;
+  padding-inline:5px;border-radius:14px;font-size:.84rem;
+}
+.sessionRowIcon strong {font-size:1.36rem;line-height:1.15;}
+.sessionRowIcon small {font-size:.77rem;line-height:1.7;color:inherit;}
+.sessionGroup .upcoming:first-of-type .sessionRowIcon {background:var(--action);color:white;}
+.sessionGroup .sessionWhen {gap:4px 12px;line-height:1.8;font-size:.82rem;}
+.sessionGroup .sessionRowBody p {font-size:.96rem;}
+.sessionGroup .sessionEmpty {border:0;background:var(--bg);padding:22px;border-radius:16px;}
+.sessionGroup .sessionEmpty>svg {display:none;}
+.sessionPresets {display:flex;gap:6px;margin-block:0 12px;}
+.sessionForm .sessionPresets button {
+  flex:1;min-width:0;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  color:var(--ink);box-shadow:none;padding:6px;font-size:.84rem;
+}
+.sessionForm .sessionPresets button[aria-pressed=true] {border-color:var(--accent);color:var(--accent);background:var(--soft);}
+@media(max-width:1050px) {
+  .sessionsWorkspace .sessionFormCard {padding:14px;max-width:570px;width:100%;margin-inline:auto;}
+  .sessionsWorkspace:has(.sessionFormCard[data-expanded=true]) .sessionsList {display:none;}
+  .mobileSessionToggle,.mobileSessionClose {padding:6px 12px;min-height:44px;}
+}
+@media(max-width:480px) {
+  .desk .conversation .chatSessions {padding:12px;}
+  .sessionsWorkspace .sessionFormCard {padding:4px;background:var(--card);}
+  .sessionGroup .sessionRow.upcoming:first-of-type {padding:14px 12px;gap:10px;}
+  .sessionGroup .sessionRowIcon {min-width:50px;height:58px;}
+  .sessionGroup .sessionWhen {font-size:.77rem;}
+  .sessionsList .sessionsHeading h3 {font-size:.95rem;}
+  .sessionsList .sessionIcon {display:none;}
+  .sessionFormCard .sessionForm :is(input,textarea,select) {background:var(--bg);}
+  .sessionFormCard .sessionForm :is(input,select) {padding-inline:6px;}
 }

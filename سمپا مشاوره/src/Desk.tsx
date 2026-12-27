@@ -15,6 +15,9 @@ import { PlannerDrawer } from "./PlannerDrawer";
 import { Account, PageIntro, Feedback, useTitle } from "./Experience";
 import {
   HomeSmileIcon,
+  PaperclipIcon,
+  PinIcon,
+  LockKeyholeIcon,
   MagnifierIcon,
   CloseIcon,
   WalletIcon,
@@ -72,6 +75,8 @@ import { Student, Context, Coach, RecordData, Version } from "./types";
 import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
 import "./panels.css";
+import "./conversationWorkspace.css";
+import { conversationFeed, type Room, type MessageFilter } from "./conversationFeed";
 import type {ExamPlanHandoff} from "../examPlanHandoff";
 const ChatSessions = lazy(() => import("./ChatSessions"));
 const CoachFinance = lazy(() =>
@@ -471,6 +476,11 @@ function Case(props: Props) {
     [error, fail] = useState(""),
     [history, show] = useState<Version>(),
     [historyLoading, loadingHistory] = useState(false),[examHandoff,setExamHandoff]=useState<ExamPlanHandoff>();
+  // This component is keyed by student. Drafts never leave the active case.
+  const [drafts,setDrafts] = useState<Record<string,string>>({});
+  const [entry,enter] = useState<Room>("all");
+  useEffect(() => { if (page !== "گفت‌وگو") enter("all"); }, [page]);
+  const chat = (room: Room) => { enter(room); go("گفت‌وگو"); };
   const historyRequests=useRef(createLatestRequestGate());
   const requests=useRef(createLatestRequestGate());
   const reload = async () => {
@@ -538,8 +548,11 @@ function Case(props: Props) {
         )}
       />
     );
-  if (page === "گفت‌وگو" || page === "آزمون")
-    return <Events key={page} {...ctx} exam={page === "آزمون"} onPlan={coach?(v)=>{if(v.student===s.student){setExamHandoff(v);go("برنامه");}}:undefined} />;
+  if (page === "آزمون")
+    return <Exams ctx={ctx} onChat={() => chat("exam")}
+      onPlan={coach ? v => { if (v.student===s.student) {setExamHandoff(v);go("برنامه");} } : undefined} />;
+  if (page === "گفت‌وگو")
+    return <Conversation {...ctx} entry={entry} drafts={drafts} setDrafts={setDrafts} openExam={() => go("آزمون")} />;
   if (page === "برنامه") return (
     <div className="panel studentDeliveryPage">
       <PlanDelivery data={data} />
@@ -550,12 +563,12 @@ function Case(props: Props) {
     .filter((e) => e.kind === "meeting" && Date.parse(e.date!) > Date.now())
     .sort((a, b) => a.date!.localeCompare(b.date!))[0];
   const latest = data.events.find(
-    (e) => e.kind === "message" || e.kind === "analysis",
+    (e) => ["message", "exam", "analysis"].includes(e.kind),
   );
   const homeState = studentHomeState(data);
   const dayExtras = <>
-    {next && <button onClick={() => go("گفت‌وگو")}>جلسه بعدی • {stamp(next.date!)} • {next.body}</button>}
-    {latest && <button className="row split" onClick={() => go(latest.kind === "analysis" ? "آزمون" : "گفت‌وگو")}>
+    {next && <button onClick={() => chat("meeting")}>جلسه بعدی • {stamp(next.date!)} • {next.body}</button>}
+    {latest && <button className="row split" onClick={() => chat(latest.kind === "message" ? "all" : "exam")}>
       آخرین پیام • {latest.body.slice(0, 90)}<small>{stamp(latest.at)}</small>
     </button>}
     {!coach && <Countdown open={() => go("آزمون")} />}
@@ -1077,29 +1090,34 @@ function Timeline({
     );
   }
 }
-function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void }) {
-  const { coach, base, data, reload, exam } = ctx;
-  const [kind, pick] = useState(
-    exam ? (coach ? "analysis" : "exam") : "message",
-  );
+function Conversation(ctx: Context & {
+  entry: Room;
+  drafts: Record<string,string>;
+  setDrafts: (update: (current: Record<string,string>) => Record<string,string>) => void;
+  openExam: () => void;
+}) {
+  const { coach, base, data, reload, drafts, setDrafts } = ctx;
+  const [channel, switchTo] = useState<Room>(ctx.entry);
+  const [filter, setFilter] = useState<MessageFilter>("");
+  const kind = coach && channel === "private" ? "private"
+    : channel === "exam" ? (coach ? "analysis" : "exam") : "message";
+  const body = drafts[kind] || "";
+  const write = (value: string) => setDrafts(current => ({...current, [kind]: value}));
   const kinds: Record<string, string> = {
     message: "پیام",
     private: "یادداشت خصوصی مشاور",
     meeting: "جلسه",
+    report: "یادداشت گزارش",
     exam: "نتیجه آزمون",
     analysis: "تحلیل مشاور",
   };
   const [query, search] = useState(""),
-    [reply, respond] = useState(""),
-    [body, write] = useState("");
+    [reply, respond] = useState("");
   const [messageStale, markMessageStale] = useState(false);
   const [messageRefreshing, setMessageRefreshing] = useState(false);
   const messageRefreshingRef = useRef(false);
-  const list = data.events.filter(
-    (e) => exam ? ["analysis", "exam"].includes(e.kind) : e.kind !== "analysisDraft",
-  );
-  const [channel, switchTo] = useState("all"),
-    [finding, find] = useState(false);
+  const [finding, find] = useState(false);
+  const list = conversationFeed(data, ctx.s.student, channel, coach, filter);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchToggle = useRef<HTMLButtonElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -1108,27 +1126,16 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
     data.events
       .find((e) => e._id === id && ["message", "analysis", "exam"].includes(e.kind))
       ?.body.slice(0, 90) || "پیام قبلی";
-  const filtered = list
-    .filter(
-      (e) =>
-        exam ||
-        (channel === "all" && ["message", "meeting", "exam", "analysis"].includes(e.kind)) ||
-        (channel === "pinned" && e.pinned && e.kind === "message") ||
-        (channel === "media" && e.media && e.kind === "message") ||
-        channel === e.kind,
-    )
-    .filter((e) => normalize(e.body || "").includes(normalize(query)))
-    .sort((a, b) =>
-      exam
-        ? Number(!!b.pinned) - Number(!!a.pinned)
-        : Date.parse(a.at) - Date.parse(b.at),
-    );
-  useSeen(ctx, filtered);
-  const scroll = useChatScroll(!exam && channel !== "meeting", channel + (query.trim() ? ":search" : ""), list.map(e=>e._id), filtered.map(e=>e._id));
+  const filtered = list.filter(e => normalize(e.body || "").includes(normalize(query)));
+  useSeen(ctx, filtered.filter(e => e.kind !== "report" && e.kind !== "private"));
+  const scroll = useChatScroll(
+    channel !== "meeting", (filter || channel) + (query.trim() ? ":search" : ""),
+    list.map(e=>e._id), filtered.map(e=>e._id),
+  );
   const focusComposer = () => requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
   useEffect(() => {
-    if (!exam && finding) searchInput.current?.focus({ preventScroll: true });
-  }, [exam, finding]);
+    if (finding) searchInput.current?.focus({ preventScroll: true });
+  }, [finding]);
   const changeQuery = (value: string) => { scroll.remember(); search(value); };
   const dayLabel = (s: string) =>
     new Date(s).toLocaleDateString("fa-IR", {
@@ -1137,71 +1144,56 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
       month: "long",
       weekday: "long",
     });
-  const modes = [
-    ["all", "گفت‌وگو"],
-    ["meeting", "جلسه‌ها"],
-    ["pinned", "سنجاق‌ها"],
-    ["media", "فایل‌ها"],
-    ...(coach ? [["private", "یادداشت خصوصی"]] : []),
+  const modes: [Room,string][] = [
+    ["all","گفت‌وگو"], ["meeting","جلسه‌ها"], ["exam","آزمون"],
   ];
-  const [sessionVisited, visitSessions] = useState(false);
-  const changeChannel = (id: string) => {
-    if(id === "meeting") visitSessions(true);
+  if (coach) modes.push(["private", "خصوصی"]);
+  const [sessionVisited, visitSessions] = useState(channel === "meeting");
+  const changeChannel = (id: Room, nextFilter: MessageFilter = "") => {
+    if (id === "meeting") visitSessions(true);
     scroll.remember();
-    const next =
-      id === "private"
-        ? "private"
-        : "message";
-    if (kind !== next) {
-      write("");
-      respond("");
-    }
-    pick(next);
+    if (id !== channel) respond("");
     switchTo(id);
+    setFilter(nextFilter);
     search("");
     find(false);
   };
+  const locate = (id: string) => {
+    changeChannel("all");
+    requestAnimationFrame(() => {
+      const row = Array.from(scroll.log.current?.querySelectorAll<HTMLElement>("[data-chat-id]") || [])
+        .find(node => node.dataset.chatId === id);
+      if (!row) return ctx.notify("پیام در فهرست اخیر نیست.");
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:"center"});
+    });
+  };
   const threadContents = (<>
-        {exam && (
-          <>
-            <h3>{exam ? "گفت‌وگوهای آزمون" : "پیام‌های اخیر"}</h3>
-            <input
-              type="search"
-              aria-label="جست‌وجو در پیام‌ها"
-              placeholder="جست‌وجو در پیام‌های اخیر"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </>
-        )}
         {filtered.length === 0 && (
           <Feedback
             title={
               query
                 ? "پیامی پیدا نشد"
-                : channel === "pinned"
-                  ? "هنوز پیامی سنجاق نشده"
-                  : channel === "media"
-                    ? "فایلی ارسال نشده"
-                    : channel === "meeting"
-                      ? "جلسه‌ای ثبت نشده"
-                      : "هنوز پیامی ثبت نشده"
+                : filter === "pinned" ? "هنوز پیامی سنجاق نشده"
+                : filter === "media" ? "فایلی ارسال نشده"
+                : channel === "private" ? "یادداشت خصوصی"
+                : channel === "exam" ? "گفت‌وگوی آزمون"
+                : "هنوز پیامی ثبت نشده"
             }
             body={
               query
                 ? "واژهٔ کوتاه‌تری را امتحان کن."
                 : channel === "private"
                   ? "یادداشت برای دانش‌آموز ارسال نمی‌شود."
-                  : channel === "pinned"
-                    ? "پیام‌های سنجاق‌شده را اینجا می‌بینی."
-                    : "گفت‌وگو را از پایین صفحه ادامه بده."
+                  : filter === "pinned" ? "پیام‌های سنجاق‌شده را اینجا می‌بینی."
+                  : filter === "media" ? "پیوست‌های گفت‌وگو اینجا جمع می‌شوند."
+                  : "گفت‌وگو را از پایین صفحه ادامه بده."
             }
           />
         )}
         {filtered.map((e, i) => (
           <Fragment key={e._id}>
-            {!exam &&
-              (!i || dayLabel(filtered[i - 1].at) !== dayLabel(e.at)) && (
+            {(!i || dayLabel(filtered[i - 1].at) !== dayLabel(e.at)) && (
                 <small className="chatDay">{dayLabel(e.at)}</small>
               )}
             <article
@@ -1214,21 +1206,25 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 e.kind
               }
               key={e._id}
-              data-chat-id={!exam ? e._id : undefined}
+              data-chat-id={e._id} tabIndex={-1}
             >
               <b>
                 {e.pinned ? "سنجاق‌شده · " : ""}
-                {!exam && e.kind === "message"
+                {e.kind === "message"
                   ? coach ? (e.author === ctx.s.coach ? "من" : "دانش‌آموز") : (e.author === ctx.s.student ? "من" : "مشاور")
-                  : !exam && e.kind === "meeting"
+                  : e.kind === "meeting"
                     ? "جلسهٔ ثبت‌شده"
                     : kinds[e.kind] + " • " + (e.author === ctx.s.student ? "دانش‌آموز" : "مشاور")}
               </b>{" "}
-              <small className="chatTime">{!exam&&e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
-              {e.reply && <blockquote>{excerpt(e.reply)}</blockquote>}
+              <small className="chatTime">{e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
+              {e.reply && <blockquote><button type="button" onClick={()=>locate(e.reply!)}>{excerpt(e.reply)}</button></blockquote>}
               <p>{e.body}</p>
               {e.media && <Attachment e={e} ctx={ctx} />}
-              {!exam && ["message", "exam", "analysis"].includes(e.kind) && (
+              {filter && <button className="chatSource" onClick={()=>locate(e._id)}>رفتن به پیام</button>}
+              {channel==="all" && e.kind==="meeting" && <button className="chatSource" onClick={()=>changeChannel("meeting")}>دیدن جلسه‌ها</button>}
+              {channel==="all" && (e.kind==="analysis" || e.kind==="exam") &&
+                <button className="chatSource" onClick={()=>changeChannel("exam")}>گفت‌وگوی آزمون</button>}
+              {["message", "exam", "analysis"].includes(e.kind) && (
                 <div className="row">
                   <button
                     onClick={() => {
@@ -1276,13 +1272,13 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         ))}
   </>);
   const threadNotices = (<>
-      {scroll.away && !exam && (
+      {scroll.away && (
         <button type="button" className="newMessages" onClick={scroll.jumpToBottom}>
           پیام‌های جدید ↓
         </button>
       )}
       {messageStale && (
-        <div className={"panel stack" + (!exam ? " chatRefreshNotice" : "")} role="status" aria-busy={messageRefreshing}>
+        <div className="panel stack chatRefreshNotice" role="status" aria-busy={messageRefreshing}>
           <strong>ارسال تأیید شد؛ نمایش پیام‌ها هنوز به‌روز نیست.</strong>
           <small>پیام را دوباره نفرست. برای دیدن آن، گفت‌وگو را به‌روزرسانی کن.</small>
           <button type="button" disabled={messageRefreshing} onClick={async () => {
@@ -1297,9 +1293,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
       )}
   </>);
   return (
-    <div className={exam ? "stack examsPage" + (coach ? " examsPage--coach" : " examsPage--student") : "coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
-      {!exam && (
-        <>
+    <div data-room={channel} className={"coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
           <div className="flowHead">
             {finding ? (
               <input ref={searchInput} className="chatSearch" type="search" dir="rtl"
@@ -1315,58 +1309,39 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 {coach && channel === "private" && <small>فقط برای مشاور</small>}
               </div>
             </div>}
-            <button
-              type="button"
-              ref={searchToggle}
-              aria-expanded={finding}
-              onClick={() => {
-                scroll.remember();
-                find(!finding);
-                search("");
-              }}
-            >
-              {finding ? "بستن جست‌وجو" : "جست‌وجو"}
+            {!finding && channel === "all" && ([
+              ["pinned", "سنجاق‌ها", PinIcon], ["media", "فایل‌ها", PaperclipIcon],
+            ] as const).map(([id,title,Icon]) => (
+              <button type="button" className="chatTool" key={id} title={title} aria-label={title}
+                aria-pressed={filter===id} onClick={()=>changeChannel("all",filter===id ? "" : id)}>
+                <Icon aria-hidden="true"/>
+              </button>
+            ))}
+            <button type="button" className="chatTool" ref={searchToggle} aria-expanded={finding}
+              aria-label={finding ? "بستن جست‌وجو" : "جست‌وجو"} title={finding ? "بستن جست‌وجو" : "جست‌وجو"}
+              onClick={()=>{scroll.remember();find(!finding);search("");}}>
+              {finding ? <CloseIcon/> : <MagnifierIcon/>}
             </button>
           </div>
           <nav className="flowNav" aria-label="فیلتر پیام‌ها">
-            {modes.map(([id, t]) => (
-              <button
-                key={id}
-                aria-pressed={id === channel}
-                onClick={() => changeChannel(id)}
-              >
-                {coach && id==="private" ? <span aria-label="یادداشت خصوصی">خصوصی</span> : t}
+            {modes.map(([id,title])=>
+              <button type="button" key={id} aria-pressed={id===channel} onClick={()=>changeChannel(id)}>
+                {id==="private" && <LockKeyholeIcon aria-hidden="true"/>}{title}
               </button>
-            ))}
+            )}
           </nav>
-        </>
-      )}
-      {exam && (
-        <PageIntro
-          title={exam ? "کارنامه و تحلیل آزمون" : "گفت‌وگو و جلسات"}
-          icon={exam ? ClipboardCheckIcon : ChatSquareIcon}
-          hint={
-            exam
-              ? ""
-              : coach
-                ? "گفت‌وگو با " + ctx.s.name
-                : "پیام‌ها و زمان جلساتت با مشاور"
-          }
-        />
-      )}
-      {exam && <Exams ctx={ctx} onPlan={ctx.onPlan} />}
-      {!exam && sessionVisited && <Suspense fallback={channel === "meeting" ? <div role="status">در حال بارگذاری جلسه‌ها…</div> : null}><ChatSessions key={ctx.s.student} ctx={ctx} events={channel === "meeting" ? filtered : list.filter(e=>e.kind==="meeting")} query={channel === "meeting" ? query : ""} visible={channel === "meeting"}/></Suspense>}
-      {exam ? (
-      <div
-        className="thread stack"
-        ref={scroll.log}
-        role="log"
-        aria-label="پیام‌ها"
-        onScroll={scroll.onScroll}
-      >
-        {threadContents}
-      </div>
-      ) : channel !== "meeting" ? (
+      {filter && <button className="chatFilter" onClick={()=>changeChannel("all")}>
+        <CloseIcon aria-hidden="true"/>{filter==="media" ? "فایل‌ها" : "سنجاق‌ها"} · {fa(filtered.length)}
+        <small>نمایش همه</small>
+      </button>}
+      {channel==="exam" && <button className="chatFilter" onClick={ctx.openExam}>
+        <ClipboardCheckIcon/>کارنامه و تحلیل آزمون <AltArrowLeftIcon/>
+      </button>}
+      {sessionVisited && <Suspense fallback={channel === "meeting" ? <div role="status">در حال بارگذاری جلسه‌ها…</div> : null}>
+        <ChatSessions key={ctx.s.student} ctx={ctx} events={channel==="meeting" ? filtered : data.events.filter(e=>e.kind==="meeting")}
+          query={channel==="meeting" ? query : ""} visible={channel==="meeting"}/>
+      </Suspense>}
+      {channel !== "meeting" && (
         <div className="chatThreadFrame">
       <div
         className="thread stack"
@@ -1375,42 +1350,38 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         aria-label="پیام‌ها"
         onScroll={scroll.onScroll}
       >
-          <div className="chatItems" ref={scroll.content}>{threadContents}</div>
+          <div className="chatItems" key={filter||channel} ref={scroll.content}>{threadContents}</div>
       </div>
           {threadNotices}
         </div>
-      ) : null}
-      {exam && threadNotices}
-      {(exam || channel !== "meeting") && (
+      )}
+      {channel !== "meeting" && (
         <article
           className={"panel compose " + (kind === "private" ? "private" : "")}
           data-compose-kind={kind}
         >
           <Form
             key={kind}
-            scrollError={exam}
+            scrollError={false}
             label={
               kind === "private"
                 ? "ذخیرهٔ یادداشت"
                 : kind === "analysis" ? "ارسال تحلیل" : "ارسال"
             }
             icon={kind === "message" ? <SendSquareIcon /> : undefined}
-            save={async (v, f) => {
+            save={async (v) => {
               if (!v.body.trim()) throw Error("متن را وارد کن");
               await api(base + "/event", {
                 kind,
                 body: v.body,
                 reply: kind === "message" && reply ? reply : undefined,
               });
-              f.reset();
               scroll.remember();
-              search("");
-              if (!exam && kind === "message") switchTo("all");
               ctx.notify(
                 kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",
               );
               respond("");
-              write((current) => current === v.body ? "" : current);
+              setDrafts(current => current[kind] === v.body ? {...current, [kind]: ""} : current);
               try { await reload(); markMessageStale(false); }
               catch { markMessageStale(true); }
             }}
@@ -1446,14 +1417,16 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 </details>
               )}
               {kind === "private" && (
-                <small>فقط خودت این یادداشت را می‌بینی.</small>
+                <small><LockKeyholeIcon/> فقط برای خودت ذخیره می‌شود.</small>
               )}
             </div>
             <label>
               <span className="sr-only">{kinds[kind]}</span>
               <textarea
                 placeholder={
-                  kind === "message" ? "پیامت رو بنویس…" : kinds[kind]
+                  kind === "message" ? "پیامت رو بنویس…"
+                    : kind === "private" ? "نکته‌ای برای پیگیری بعدی…"
+                    : coach ? "تحلیل آزمون را بنویس…" : "نتیجه یا سؤال آزمون…"
                 }
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey))

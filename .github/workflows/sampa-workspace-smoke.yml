@@ -7,7 +7,9 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 20
+    env:
+      NODE_PATH: ${{ github.workspace }}/.qa-browser/node_modules
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,13 +26,21 @@ jobs:
         run: npm run build
       - working-directory: سمپا مشاوره
         run: npm run test:asset-budget
-      - run: npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-audit --no-fund playwright@1.58.2 && "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install chromium
+      - run: npm install --prefix "$GITHUB_WORKSPACE/.qa-browser" --no-audit --no-fund playwright@1.58.2 && "$GITHUB_WORKSPACE/.qa-browser/node_modules/.bin/playwright" install chromium
       - name: Synthetic browser fixtures
         working-directory: سمپا مشاوره
-        env:
-          NODE_PATH: ${{ runner.temp }}/sampa-browser/node_modules
-        run: node deploy/home-page-ux-qa.mjs
+        run: |
+          set +e
+          node deploy/home-page-ux-qa.mjs & a=$!
+          node --import tsx deploy/chat-sessions-ux-qa.ts & b=$!
+          STUDENT_CHAT_ASSERT=1 node --import tsx deploy/student-chat-ux-qa.ts & c=$!
+          STUDENT_EXAM_ASSERT=1 node --import tsx deploy/student-exam-ux-qa.ts & d=$!
+          COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CHAT_ASSERT=1 node --import tsx deploy/coach-exam-analysis-ux-qa.ts & e=$!
+          failed=0
+          for pid in $a $b $c $d $e; do wait "$pid" || failed=1; done
+          exit "$failed"
       - working-directory: سمپا مشاوره
+        if: ${{ !cancelled() }}
         env:
           NODE_ENV: test
         run: npm test
