@@ -27,8 +27,7 @@ export function Exports({
     <section className="ptei ptei-exports">
       {!downloadsOnly && (
         <p>
-          کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
-          می‌کند.
+          لینک، برنامهٔ منتشرشدهٔ دانش‌آموز را پس از ورود باز می‌کند.
         </p>
       )}
       <div className="ptei-exportGrid">

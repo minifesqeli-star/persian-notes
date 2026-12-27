@@ -37,6 +37,14 @@ test("document rows preserve distinct parts, goals, busy periods, all task detai
   const d=documentDays(p);
   assert.equal(d.length,7);assert.equal(d[0].entries.length,4);assert.equal(d[0].minutes,90);assert.equal(d[0].parts,1);assert.equal(d[0].tests,30);
   const study=d[0].entries.find(e=>e.kind==="study")!;
+  assert.equal(study.fields?.part,1);
+  assert.equal(study.fields?.subject,"زیست");
+  assert.equal(study.fields?.topic,"موضوع");
+  assert.equal(study.fields?.source,"کتاب");
+  assert.equal(study.fields?.pages,"۱۰–۲۰");
+  assert.equal(study.fields?.testCount,"۳۰");
+  assert.equal(study.fields?.testsRange,"۱–۳۰");
+  assert.equal(study.fields?.instruction,"دستور");
   for(const field of ["موضوع","دوازدهم","فصل","کتاب","۱۰–۲۰","۱–۳۰","۳۰","زیاد","متوسط","دستور","تمرین"]) assert.ok(study.detail.join(" ").includes(field));
   assert.equal(d[1].blocked,true); assert.equal(d[1].entries[0].kind,"busy");assert.equal(d[1].minutes,0);
   assert.equal(d[2].entries.length,0);
