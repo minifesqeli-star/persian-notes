@@ -75,177 +75,217 @@ export function documentDays(p:Plan){
   });
 }
 
-type TextLine={text:string;size:number;bold:boolean;color:string;direction?:CanvasDirection};
-type FieldCell={width:number;lines:TextLine[];check?:boolean};
-type Band={cells:FieldCell[];rows:number;divider:boolean};
 type Day=ReturnType<typeof documentDays>[number];
-
+type TextLine={value:string;size:number;bold:boolean;color:string;chip?:boolean};
+const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+const dayLabel=(d:Day)=>fa(d.day.day)+" "+months[d.day.month-1];
+export function pdfPartGroups(parts:number,columns=4){
+  return Array.from({length:Math.max(1,Math.ceil(parts/columns))},(_,i)=>
+    Array.from({length:Math.min(columns,Math.max(0,parts-i*columns))},(_,j)=>i*columns+j+1));
+}
+export function pdfTestLabel(f:Pick<PartFields,"testCount"|"testsRange">){
+  return [f.testCount&&f.testCount+" تست",f.testsRange&&(f.testCount?"":"تست ")+f.testsRange].filter(Boolean).join(" · ");
+}
+export function pdfDayDuration(minutes:number){
+  const hours=Math.floor(minutes/60),rest=minutes%60;
+  return [hours&&fa(hours)+" ساعت",rest&&fa(rest)+" دقیقه"].filter(Boolean).join(" و ");
+}
 export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
   const [a4w,a4h]=PageSizes.A4;
   const mobile=mode===1,landscape=mode===3||(mode===-1&&p.weeksCount===2);
   const w=mobile?360:landscape?a4h:a4w,h=mobile?700:landscape?a4w:a4h;
   const s=await pdfSurface(w,h,mode===2);
-  s.pdf.setTitle((p.meta.title||"برنامهٔ مطالعاتی")+" | سمپا مشاوره");
-  const m=mobile?14:24,W=w-2*m,check=mobile?20:22,body=mobile?11.8:landscape?10.6:10.1,
-    small=mobile?10:9.1,leading=mobile?16:13.6,bottom=h-28,pad=6,dayH=24;
-  const fixed=landscape?[check,100,92,81,104,57,79]:[check,74,68,61,72,43,59];
-  const subjectW=fixed[2],activityW=fixed[3],sourceW=fixed[4],pagesW=fixed[5],testW=fixed[6],timeW=fixed[1];
-  const topicW=W-fixed.reduce((a,b)=>a+b,0);
-  const widths=[check,timeW,subjectW,activityW,topicW,sourceW,pagesW,testW];
-  const headings=["","زمان / پارت","درس","فعالیت","مبحث","منبع","صفحه","تست"];
-  const days=documentDays(p);
-  let page=0,week=0,y=0,open=false,top=0;
-  function fitText(value:string,width:number,size=body,bold=false,color=s.ink,direction:CanvasDirection="rtl"):TextLine[]{
-    return value?s.wrap(fa(value),width-10,size,bold).map(text=>({text,size,bold,color,direction})):[];
+  await document.fonts.load("700 16px Hasti");
+  const title=p.meta.title||"برنامهٔ مطالعاتی";
+  s.pdf.setTitle(title+" | سمپا مشاوره");
+  const m=mobile?13:landscape?25:28,W=w-2*m,gap=mobile?4:3.2;
+  const bottom=h-29,body=mobile?13.5:landscape?10.3:12.0,small=mobile?10.7:landscape?8.2:9.1;
+  const lead=mobile?15.6:landscape?11.8:13.6,pad=mobile?5.5:4.2;
+  const dateW=mobile?0:landscape?80:65,headH=20,dayH=26;
+  const minRow=mobile?112:landscape?70:101;
+  const cellColor=s.mono?"#f5f5f5":"#f7f2fa",dateColor=s.mono?"#e9e9e9":"#ece2f5",chipColor=s.mono?"#e4e4e4":"#eae0f3";
+  const border=s.mono?"#a5a5a5":"#cbbbd4", days=documentDays(p);
+  let page=0,week=0,y=0,top=0,open=false,columns:number[]=[];
+  function measure(value:string,size:number,bold=false,family="Sahel"){
+    s.g.font=(bold?"700 ":"400 ")+size+"px "+family+",Sahel,sans-serif";
+    return s.g.measureText(value).width;
   }
-  function field(width:number,lines:TextLine[]=[],tick=false):FieldCell{return {width,lines,check:tick};}
-  function band(cells:FieldCell[],divider=true):Band{
-    return {cells,rows:Math.max(1,...cells.map(c=>c.lines.length)),divider};
+  function lines(value:string|undefined,width:number,size=body,bold=false,color=s.ink,chip=false):TextLine[]{
+    return value?.trim()?s.wrap(fa(value),Math.max(4,width),size,bold).map(value=>({value,size,bold,color,chip})):[];
   }
-  function lineText(label:string,value:string|undefined,width:number){
-    return value?fitText(label?label+" "+value:value,width,small,false,s.muted):[];
+  function actualTitle(value:string,x:number,at:number,size:number){
+    s.g.font="700 "+size+"px Hasti,Sahel,sans-serif";s.g.fillStyle=s.ink;s.g.direction="rtl";s.g.textAlign="right";s.g.textBaseline="top";
+    s.g.fillText(value,x,at);
   }
-  function textarea(label:string,value:string|undefined):Band[]{
-    if(!value?.trim())return [];
-    return [band([field(check),field(W-check,fitText((label?label+" ":"")+value,W-check,body,false,s.ink))],false)];
+  function check(x:number,at:number){
+    s.box(x,at,mobile?9:7,mobile?9:7,"#fff",2,border);
   }
-  function labels(f:PartFields,width:number){
-    return [...lineText("",(mobile?"پارت ":"")+f.part+" · "+f.duration+" دقیقه",width),
-      ...fitText(f.time,width,small,true,s.ink,/^\d\d:/.test(f.time)?"ltr":"rtl")];
-  }
-  function checksForTests(f:PartFields,width:number){
-    return [...fitText(f.testCount?fa(f.testCount)+(f.testsRange?" تست":""):"",width,body,true,s.accent),
-      ...fitText(f.testsRange||"",width,small,false,s.muted)];
-  }
-  function partBands(r:Row):Band[]{
-    const f=r.fields;
-    if(!f){
-      if(r.kind==="goal")return [band([field(check,[],true),field(W-check,fitText(r.detail.join(" "),W-check,body,true,s.ink))],false)];
-      if(r.kind==="busy"){
-        const tw=mobile?100:timeW;
-        return [band([field(check),field(tw,fitText(r.meta,tw,small,true,s.muted,"ltr")),field(W-check-tw,fitText(r.title,W-check-tw,body,true,s.ink))],false)];
-      }
-      return [band([field(check),field(W-check,fitText(r.title,W-check,body,false,s.muted))],false)];
-    }
-    const result:Band[]=[];
-    const location=[f.grade,f.chapter].filter(Boolean).join(" · ");
-    if(mobile){
-      // A part is a flat, structured record: time + subject, topic, then the
-      // independent resource/page/test cells. No prose concatenation.
-      const tw=105,sw=W-check-tw;
-      result.push(band([field(check,[],true),field(sw,[...fitText(f.subject,sw,body,true),...fitText(f.activity,sw,small,true,s.accent)]),field(tw,labels(f,tw))]));
-      const topic=[...fitText(f.topic,W-check,body),...fitText(location,W-check,small,false,s.muted)];
-      if(topic.length)result.push(band([field(check),field(W-check,topic)],false));
-      const data=[{label:"منبع",value:f.source,weight:1.55},{label:"صفحه",value:f.pages,weight:.7},{label:"تست",value:[f.testCount,f.testsRange].filter(Boolean).join("\n"),weight:1}];
-      const sum=data.reduce((a,b)=>a+b.weight,0);
-      if(data.some(d=>d.value))result.push(band([field(check),...data.map(d=>{
-        const ww=(W-check)*d.weight/sum;
-        return field(ww,d.value?[...fitText(d.label,ww,small,false,s.muted),...fitText(d.value,ww,small,true,s.ink)]:[]);
-      })]));
-    }else{
-      result.push(band([field(check,[],true),field(timeW,labels(f,timeW)),
-        field(subjectW,fitText(f.subject,subjectW,body,true)),field(activityW,fitText(f.activity,activityW,small,true,s.accent)),
-        field(topicW,[...fitText(f.topic,topicW,body),...fitText(location,topicW,small,false,s.muted)]),
-        field(sourceW,fitText(f.source||"",sourceW,body)),field(pagesW,fitText(f.pages||"",pagesW,small)),
-        field(testW,checksForTests(f,testW))]));
-    }
-    const tags=[f.priority?"اولویت: "+f.priority:"",f.difficulty?"سطح: "+f.difficulty:""].filter(Boolean);
-    if(tags.length)result.push(...textarea("",tags.join("  ·  ")));
-    result.push(...textarea("راهنما:",f.instruction),...textarea("تمرین:",f.exercise));
-    return result;
-  }
-  function rowHeight(bands:Band[]){return bands.reduce((a,b)=>a+b.rows*leading+pad,0);}
-  function paragraph(value:string,at:number,size:number,width:number,color=s.ink,bold=false){
-    for(const l of s.wrap(fa(value),width,size,bold)){s.text(l,w-m,at,size,color,bold);at+=size*1.35;}
-    return at;
-  }
-  function header(first:boolean,table=true){
+  function header(){
     s.start();page++;onProgress(page);open=true;
-    s.brand(m,m,.24);
-    const title=first?(p.meta.title||"برنامهٔ مطالعاتی"):(p.meta.student||"برنامهٔ مطالعاتی");
-    let at=paragraph(title,m,first?16:12,W-57,s.ink,true)+2;
-    const weekDays=days.slice(week*7,week*7+7),start=weekDays[0]?.day,end=weekDays.at(-1)?.day;
-    // The title, identity and actual date range are the only header copy.
-    const range=start&&end?start.year+"/"+start.month+"/"+start.day+" تا "+end.year+"/"+end.month+"/"+end.day:"";
-    if(range)at=paragraph(range,at,small,W-57,s.muted)+2;
-    if(first){
-      const identity=[p.meta.student,p.meta.grade,p.meta.counselor&&"مشاور: "+p.meta.counselor].filter(Boolean).join("  ·  ");
-      if(identity)at=paragraph(identity,at,small,W-57,s.muted)+2;
+    const logoScale=mobile?.185:landscape?.21:.24,logoW=187*logoScale;
+    // The logo ends well above the table; the title and metadata share
+    // the same horizontal header, expanding only for real long identities.
+    s.brand(m,m-7,logoScale);
+    const weekDays=days.slice(week*7,week*7+7),start=weekDays[0],end=weekDays.at(-1)!;
+    const range=start.day.year===end.day.year&&start.day.month===end.day.month?
+      fa(start.day.day)+" تا "+dayLabel(end)+" "+fa(end.day.year):
+      fa(start.day.year)+"/"+fa(start.day.month)+"/"+fa(start.day.day)+" تا "+fa(end.day.year)+"/"+fa(end.day.month)+"/"+fa(end.day.day);
+    const identity=[range,p.meta.student,p.meta.grade,p.meta.counselor&&"مشاور: "+p.meta.counselor].filter(Boolean).join("  ·  ");
+    const titleSize=mobile?15:landscape?17:18,titleMax=W*.39;
+    const tw=measure(title,titleSize,true,"Hasti");
+    let titleWidth=tw,titleHeight=titleSize*1.35;
+    if(tw<=titleMax)actualTitle(title,w-m,m+1,titleSize);
+    else{
+      const ts=mobile?12:14,wrapped=s.wrap(title,titleMax,ts,true);
+      titleWidth=titleMax;titleHeight=wrapped.length*ts*1.35;
+      wrapped.forEach((v,i)=>s.text(v,w-m,m+i*ts*1.35,ts,s.ink,true));
     }
-    y=Math.max(at,m+30)+7;
-    s.box(m,y,W,.9,s.line);y+=6;
-    if(table&&!mobile){
-      s.box(m,y,W,21,s.pale);
-      let right=w-m;
-      headings.forEach((v,i)=>{if(v)s.text(v,right-5,y+5,small,s.muted,true);right-=widths[i];});
-      y+=21;
+    const l=m+logoW+6,r=w-m-titleWidth-8,available=Math.max(16,r-l);
+    let sz=mobile?8.2:10.5;
+    while(measure(identity,sz)>available&&sz>(mobile?7:8.5))sz-=.2;
+    const detailLines=s.wrap(identity,available,sz);
+    detailLines.forEach((v,i)=>s.text(v,(l+r)/2,m+4+i*sz*1.35,sz,s.muted,false,"center"));
+    y=m+Math.max(logoScale*105+4,titleHeight+6,detailLines.length*sz*1.35+9)+5;
+    if(!mobile&&columns.length){
+      const cw=(W-dateW-gap*columns.length)/columns.length,xd=w-m-dateW;
+      s.box(xd,y,dateW,headH,s.ink,4);s.text("روز",xd+dateW/2,y+4,10,"#fff",true,"center");
+      columns.forEach((n,i)=>{const x=xd-gap-(i+1)*cw-i*gap;s.box(x,y,cw,headH,s.ink,4);s.text("پارت "+fa(n),x+cw/2,y+4,10,"#fff",true,"center");});
+      y+=headH+gap;
     }
     top=y;
   }
   async function close(){
     if(!open)return;
-    s.text(fa(page),w-m,h-19,9,s.muted);
+    s.text(fa(page),w/2,h-17,8,s.muted,false,"center");
     await s.finish();open=false;
   }
-  function dayHeader(d:Day,continued=false){
-    s.box(m,y,W,dayH-3,s.pale);
-    s.box(w-m-2,y,2,dayH-3,s.accent);
-    s.text(d.day.caption+(continued?" · ادامه":""),w-m-9,y+3,body,s.ink,true);
-    const stats=d.blocked?"تعطیل":[d.minutes?fa(d.minutes)+" دقیقه":"",d.hasCounts?fa(d.tests)+" تست":""].filter(Boolean).join("  ·  ");
-    if(stats)s.text(stats,m+7,y+4,small,s.accent,true,"left");
+  async function nextPage(){await close();header();}
+  function stats(d:Day){
+    return d.blocked?"تعطیل":[pdfDayDuration(d.minutes),d.hasCounts?fa(d.tests)+" تست":""].filter(Boolean).join(" · ");
+  }
+  function mobileDay(d:Day,continued=false){
+    s.box(m,y,W,dayH-3,dateColor,5);
+    s.text(d.day.caption.split(" ")[0]+" "+dayLabel(d)+(continued?" · ادامه":""),w-m-6,y+5,12,s.ink,true);
+    const text=stats(d);
+    if(text)s.text(text,m+6,y+6,9.5,s.accent,true,"left");
     y+=dayH;
   }
-  function drawBand(b:Band,offset:number,count:number){
-    const height=count*leading+pad;
-    let right=w-m;
-    b.cells.forEach((cell,j)=>{
-      if(cell.check&&offset===0)s.box(right-14,y+5,9,9,"#fff",1,s.muted);
-      cell.lines.slice(offset,offset+count).forEach((l,i)=>s.text(l.text,right-5,y+3+i*leading,l.size,l.color,l.bold,"right",l.direction));
-      right-=cell.width;
-      if(b.divider&&j!==b.cells.length-1)s.box(right,y,.55,height,s.line);
-    });
-    y+=height;
-  }
-  async function nextPage(d?:Day,part?:number,table=true){
-    await close();header(false,table);
-    if(d)dayHeader(d,true);
-    if(part){s.text("ادامهٔ پارت "+fa(part),w-m-5,y+2,small,s.muted,true);y+=15;}
-  }
-  async function drawRow(bands:Band[],d?:Day,part?:number){
-    // Prefer keeping a row together; split only truly long content without
-    // shrinking text or dropping any field.
-    const full=rowHeight(bands),room=bottom-top-(d?dayH:0);
-    if(full>bottom-y&&full<=room)await nextPage(d,undefined,!!d);
-    let begun=false;
-    for(const b of bands){
-      let offset=0;
-      while(offset<b.rows){
-        let n=Math.floor((bottom-y-pad)/leading);
-        if(n<1){await nextPage(d,begun?part:undefined,!!d);n=Math.floor((bottom-y-pad)/leading);}
-        if(n<1)throw Error("فضای نمایش PDF کافی نیست.");
-        const take=Math.min(n,b.rows-offset);
-        drawBand(b,offset,take);offset+=take;begun=true;
-        if(offset<b.rows)await nextPage(d,part,!!d);
-      }
+  function dateRail(d:Day,x:number,at:number,height:number,continued=false){
+    s.box(x,at,dateW,height,dateColor,5);
+    const cx=x+dateW/2;
+    const name=d.day.caption.split(" ")[0],date=dayLabel(d);
+    const a=stats(d);
+    if(height<39){s.text(name+" "+date,cx,at+(height-10)/2,9,s.ink,true,"center");return;}
+    s.text(name+(continued?" · ادامه":""),cx,at+Math.max(4,height*.18),10.4,s.ink,true,"center");
+    s.text(date,cx,at+Math.max(16,height*.36),9,s.ink,false,"center");
+    if(a){
+      s.box(x+8,at+height*.56,dateW-16,.6,border);
+      const st=d.blocked?["تعطیل"]:[pdfDayDuration(d.minutes),d.hasCounts?fa(d.tests)+" تست":""].filter(Boolean);
+      st.forEach((v,i)=>s.text(v,cx,at+height*.62+i*11,8.5,s.accent,i===st.length-1,"center"));
     }
-    s.box(m,y,W,.65,s.line);y+=3;
+  }
+  function taskContent(r:Row|undefined,width:number,part:number){
+    if(!r?.fields)return undefined;
+    const f=r.fields,inner=width-2*pad;
+    const head=[...(mobile?lines("پارت "+fa(part),inner-13,small,true,s.muted):[]),
+      ...lines(f.subject||f.activity||r.title,inner-(mobile?0:11),body,true),
+      ...lines(f.subject?f.activity:"",inner,small,false,s.accent),
+      ...lines(f.topic,inner,body*.93),
+      ...lines([f.grade,f.chapter].filter(Boolean).join(" · "),inner,small,false,s.muted),
+      ...lines([f.priority&&"اولویت: "+f.priority,f.difficulty&&"سطح: "+f.difficulty].filter(Boolean).join(" · "),inner,small,false,s.muted),
+      ...lines(f.instruction,inner,small),...lines(f.exercise&&"تمرین: "+f.exercise,inner,small)];
+    const resource=lines([f.source,f.pages&&"ص "+f.pages].filter(Boolean).join("  |  "),inner,small,false,s.muted);
+    const tests=lines(pdfTestLabel(f),inner-5,small,true,s.accent,true);
+    return {head,resource,tests};
+  }
+  function paint(l:TextLine,right:number,at:number,width:number){
+    if(l.chip){
+      const tw=Math.min(width-2*pad,measure(l.value,l.size,l.bold));
+      s.box(right-tw-2,at,right-(right-tw-2)+2,lead-1,chipColor,3);
+    }
+    s.text(l.value,right,at+1,l.size,l.color,l.bold);
+  }
+  // Each whole row keeps its resource and test bands aligned across all
+  // columns. Exceptionally long records paginate at line boundaries.
+  async function partRow(d:Day,parts:number[],showDate:boolean){
+    const xd=mobile?w-m:w-m-dateW;
+    const count=mobile?2:Math.max(1,parts.length);
+    const cw=(W-dateW-gap*(mobile?count-1:count))/count;
+    const rows=parts.map(n=>taskContent(d.entries.find(r=>r.fields?.part===n),cw,n));
+    const maxHead=Math.max(0,...rows.map(r=>r?.head.length||0)),maxResource=Math.max(0,...rows.map(r=>r?.resource.length||0)),maxTests=Math.max(0,...rows.map(r=>r?.tests.length||0));
+    const num=Math.max(1,maxHead+maxResource+maxTests);
+    const normalLines=Math.max(num,Math.floor((minRow-2*pad)/lead));
+    const space=normalLines-num;
+    const records=rows.map(r=>r?[...r.head,...Array<TextLine|undefined>(maxHead-r.head.length+space).fill(undefined),
+      ...r.resource,...Array<TextLine|undefined>(maxResource-r.resource.length).fill(undefined),...r.tests,...Array<TextLine|undefined>(maxTests-r.tests.length).fill(undefined)]:[]);
+    const rowHeight=normalLines*lead+2*pad;
+    const need=mobile?dayH:0;
+    if(rowHeight>bottom-y&&rowHeight<=bottom-top-need){await nextPage();if(mobile)mobileDay(d,true);}
+    let offset=0;
+    while(offset<normalLines){
+      let capacity=Math.floor((bottom-y-2*pad)/lead);
+      if(capacity<1){await nextPage();if(mobile)mobileDay(d,true);capacity=Math.floor((bottom-y-2*pad)/lead);}
+      if(capacity<1)throw Error("فضای نمایش PDF کافی نیست.");
+      const size=Math.min(normalLines-offset,capacity),height=size*lead+2*pad;
+      if(showDate)dateRail(d,xd,y,height,offset>0);
+      parts.forEach((n,i)=>{
+        const x=xd-(mobile?0:gap)-(i+1)*cw-i*gap,right=x+cw-pad;
+        s.box(x,y,cw,height,cellColor,5);
+        if(rows[i]&&offset===0)check(x+pad,y+pad);
+        records[i].slice(offset,offset+size).forEach((l,j)=>{if(l)paint(l,right,y+pad+j*lead,cw);});
+      });
+      y+=height+gap;offset+=size;
+      if(offset<normalLines){await nextPage();if(mobile)mobileDay(d,true);}
+    }
+  }
+  async function extra(d:Day|undefined,value:string,checked=false){
+    const list=lines(value,W-2*pad-14,small,false,s.ink);
+    let offset=0;
+    while(offset<list.length){
+      if(y+lead+2*pad>bottom){await nextPage();if(d){if(mobile)mobileDay(d,true);else{s.text(d.day.caption,w-m,y+2,small,s.muted,true);y+=lead+gap;}}}
+      const n=Math.min(list.length-offset,Math.floor((bottom-y-2*pad)/lead));
+      if(n<1)throw Error("فضای نمایش PDF کافی نیست.");
+      s.box(m,y,W,n*lead+2*pad,cellColor,4);
+      if(checked&&offset===0)check(m+pad,y+pad);
+      list.slice(offset,offset+n).forEach((v,i)=>paint(v,w-m-pad,y+pad+i*lead,W));
+      y+=n*lead+2*pad+gap;offset+=n;
+    }
+  }
+  async function emptyDay(d:Day){
+    const height=mobile?23:24;
+    if(y+height>bottom){await nextPage();if(mobile)mobileDay(d,true);}
+    if(!mobile)dateRail(d,w-m-dateW,y,height);
+    const width=W-(mobile?0:dateW+gap);
+    s.box(m,y,width,height,cellColor,4);
+    s.text(d.blocked?"تعطیل":"بدون برنامه",m+width/2,y+6,10,s.accent,true,"center");
+    y+=height+gap;
   }
   for(week=0;week<p.weeksCount;week++){
-    await close();header(true);
-    for(const d of days.slice(week*7,week*7+7)){
-      const rows=d.entries;
-      const firstHeight=rows.length?rowHeight(partBands(rows[0])):0;
-      if(y+dayH+Math.min(firstHeight,Math.max(leading+pad,bottom-top-dayH))>bottom)await nextPage();
-      dayHeader(d);
-      for(const row of rows)await drawRow(partBands(row),d,row.fields?.part);
-      y+=7;
+    const weekDays=days.slice(week*7,week*7+7);
+    // Mobile is day-first; print is week-first with up to four part
+    // columns per sheet. Extra goals/events appear once, not per group.
+    const lastPart=Math.max(0,...weekDays.flatMap(d=>d.entries.map(r=>r.fields?.part||0)));
+    const groups=mobile?[[]]:pdfPartGroups(lastPart);
+    for(const group of groups){
+      await close();columns=group;header();
+      for(const d of weekDays){
+        if(y+(mobile?dayH+minRow:24)>bottom)await nextPage();
+        if(mobile)mobileDay(d);
+        const active=d.entries.filter(r=>r.fields);
+        if(d.blocked||!active.length)await emptyDay(d);
+        else if(mobile){
+          const last=Math.max(...active.map(r=>r.fields!.part));
+          for(const pair of pdfPartGroups(last,2))await partRow(d,pair,false);
+        }else if(group.length)await partRow(d,group,true);
+        else await emptyDay(d);
+        if(group===groups[0]){
+          for(const r of d.entries.filter(r=>!r.fields)){
+            await extra(d,r.kind==="goal"?r.detail.join(" "):r.title+(r.meta?" · "+r.meta:""),r.check);
+          }
+        }
+      }
     }
   }
-  if(p.meta.notes.trim()){
-    // The only extra note is the counselor's actual input, never a template.
-    const notes=textarea("یادداشت مشاور:",p.meta.notes);
-    if(rowHeight(notes)>bottom-y){await close();header(false,false);}
-    await drawRow(notes,undefined,undefined);
-  }
+  if(p.meta.notes.trim())await extra(undefined,"یادداشت مشاور: "+p.meta.notes);
   await close();return s.blob();
 }

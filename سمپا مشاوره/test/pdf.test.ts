@@ -57,3 +57,18 @@ test("PDF receipt does not mark unconfirmed or upgrade-review payment as paid",(
  assert.equal(receiptDetails({...base,paid:true}).status,"پرداخت‌شده");
  assert.equal(receiptDetails({...base,paid:true,amount:0}).status,"هدیهٔ مجموعه");
 });
+import {pdfPartGroups,pdfTestLabel,pdfDayDuration} from "../src/planPdf";
+test("matrix groups preserve exact part numbers and zero/odd/large scopes",()=>{
+  assert.deepEqual(pdfPartGroups(0),[[]]);
+  assert.deepEqual(pdfPartGroups(5),[[1,2,3,4],[5]]);
+  assert.deepEqual(pdfPartGroups(14).flat(),Array.from({length:14},(_,i)=>i+1));
+  assert.deepEqual(pdfPartGroups(3,2),[[1,2],[3]]);
+});
+test("matrix labels retain explicit test count/range and day aggregate without per-part time",()=>{
+  assert.equal(pdfTestLabel({testCount:"۳۰",testsRange:"۱ تا ۳۰"}),"۳۰ تست · ۱ تا ۳۰");
+  assert.equal(pdfTestLabel({testCount:"",testsRange:"۱ تا ۳۰"}),"تست ۱ تا ۳۰");
+  assert.equal(pdfTestLabel({testCount:"",testsRange:""}),"");
+  assert.equal(pdfDayDuration(250),"۴ ساعت و ۱۰ دقیقه");
+  assert.equal(pdfDayDuration(180),"۳ ساعت");
+  assert.equal(pdfDayDuration(0),"");
+});
