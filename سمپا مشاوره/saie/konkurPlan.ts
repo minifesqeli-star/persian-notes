@@ -351,7 +351,7 @@ function allocate(
     const targetFinal = light
       ? 120
       : recap
-        ? minutes < 150
+        ? minutes < 150 || (needsCatchUp&&policy.explicit)
           ? 60
           : 90
         : needsCatchUp
@@ -417,7 +417,7 @@ function allocate(
     for(let j=0;j<groups;j++) {
       const earlier = previous.get(day - 2);
       const retrain =
-        !recap && j === groups - 1 && groups >= 3 && earlier?.length;
+        !recap && j === 0 && groups >= 2 && earlier?.length;
       const candidates=recap?review:seeds;
       const preferred=retrain?earlier?.[0]:undefined;
       let seed=preferred&&!existingTestSubjects.has(courseKey(preferred.subject))&&!selected.some(x=>courseKey(x.seed.subject)===courseKey(preferred.subject))?preferred:undefined;
@@ -433,7 +433,9 @@ function allocate(
     for (let round = 0; round < 40 && left; round++) {
       let changed = false;
       // Compact alternative favours a cheaper incremental packet only after every available course has a first packet.
-      const allocationOrder=needsCatchUp&&round>0?[...selected].sort((a,b)=>a.rate-b.rate||a.tests-b.tests):selected;
+      const step=policy.explicit?Math.min(5,left):5;
+      const increment=(g:(typeof selected)[number])=>durationFor(g.tests+step,g.rate)-durationFor(g.tests,g.rate);
+      const allocationOrder=needsCatchUp&&round>0?[...selected].filter(g=>durationFor(g.tests+step,g.rate)<=(slow?20:150)&&increment(g)<=room).sort((a,b)=>increment(a)-increment(b)||a.rate-b.rate||a.tests-b.tests).slice(0,1):selected;
       for (const g of allocationOrder) {
         const step=policy.explicit?Math.min(5,left):5;
         const dur = durationFor(g.tests + step,g.rate);
