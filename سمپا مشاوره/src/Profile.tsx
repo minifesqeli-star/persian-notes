@@ -84,13 +84,11 @@ export function Profile({
   saved,
   purchaseField,
   completingPurchase = false,
-  onboardingOnly = false,
 }: {
   s?: Student;
   saved: () => Promise<void>;
   purchaseField?: StudyField;
   completingPurchase?: boolean;
-  onboardingOnly?: boolean;
 }) {
   const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
   const [step, setStep] = useState(0),
@@ -215,8 +213,8 @@ export function Profile({
   }
   const views: {id: StudentServiceView; label: string}[] = [
     {id:"profile", label:"پرونده"},
-    ...(s && !completingPurchase && !onboardingOnly ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
-    ...(!completingPurchase && !onboardingOnly ? [{id:"requests" as const,label:"درخواست‌های من"}] : []),
+    ...(s && !completingPurchase ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
+    ...(!completingPurchase ? [{id:"requests" as const,label:"درخواست‌های من"}] : []),
   ];
   function selectServiceView(next: StudentServiceView) {
     setServiceView(next);
@@ -234,7 +232,7 @@ export function Profile({
         <span className="symbol"><UserRoundedIcon aria-hidden="true" /></span>
         <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
       </div>
-      {completingPurchase&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
+      {completingPurchase&&purchaseField&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
       <nav className="profileSteps" aria-label="مراحل پرونده">
         {steps.map((label, i) => (
           <button
@@ -511,9 +509,9 @@ export function Profile({
           </button>
         </div>
       </form>
-      {!completingPurchase&&!onboardingOnly&&<Bridge />}
+      {!completingPurchase&&<Bridge />}
     </div>
-      {!completingPurchase&&!onboardingOnly&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
+      {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
     </div>
   );
 }

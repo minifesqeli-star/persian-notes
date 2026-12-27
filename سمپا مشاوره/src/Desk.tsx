@@ -54,7 +54,7 @@ import { Alerts, usePulse } from "./Insights";
 import { Exams } from "./Exams";
 import { Finance } from "./Finance";
 import {PurchaseFirstFinance} from "./PurchaseFirstFinance";
-import {PurchaseFirstJourney,EligibleCoachChoice} from "./PurchaseJourney";
+import {EligibleCoachChoice} from "./PurchaseJourney";
 import {readPurchaseMode} from "./purchaseFirstState";
 import "./purchaseFirst.css";
 import { lazy, Suspense, useEffect, useState, useRef, Fragment } from "react";
@@ -81,6 +81,8 @@ const CoachFinance = lazy(() =>
 );
 type Identity = { id: string; name: string; role: string };
 type Overview = { economy?: boolean; coach: Coach | null; cases: Student[]; purchaseV2?:unknown; serviceEndsAt?:number|null; avatar?:AvatarInfo };
+const setupPending=(mode:ReturnType<typeof readPurchaseMode>)=>mode?.view?.state==="profile-pending"||mode?.view?.state==="advisor-pending";
+const expiredService=(endsAt:number|null|undefined,now:number)=>!(typeof endsAt==="number"&&endsAt>now);
 const stamp = (time: string) =>
   new Date(time).toLocaleString("fa-IR", {
     dateStyle: "short",
@@ -104,25 +106,22 @@ export default function Desk() {
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
   const modeForGate=readPurchaseMode(info?.purchaseV2);
-  const paidSetup=modeForGate?.mode==="v2"&&["profile-pending","advisor-pending"].includes(modeForGate.view?.state||"");
+  const paidSetup=setupPending(modeForGate);
   const student=!!user&&!!info&&!info.coach&&user.role!=="admin";
-  const lockedStudent=student&&!paidSetup&&!(typeof info?.serviceEndsAt==="number"&&info.serviceEndsAt>clock);
-  const page=lockedStudent?"امور مالی":student&&paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
+  const lockedStudent=student&&!paidSetup&&expiredService(info?.serviceEndsAt,clock);
+  const page=lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
   // Expiry is enforced even on an already-open panel; focus/visibility and a
   // periodic server read also pick up confirmed payments, refunds and renewals.
   useEffect(()=>{
     if(!student)return;
-    const sync=()=>{setClock(Date.now());if(!document.hidden)void api("student-access").then(a=>{
-      const endsAt=typeof a?.endsAt==="number"?a.endsAt:null;
-      if(endsAt!==info?.serviceEndsAt)void load().catch(e=>fail(e.message));
-    }).catch(()=>{});};
+    const sync=()=>{setClock(Date.now());if(!document.hidden)api("student-access").then(a=>a.endsAt!==info?.serviceEndsAt?load():undefined).catch(()=>{});};
     const timer=window.setInterval(sync,15000);
-    const expiry=typeof info?.serviceEndsAt==="number"&&info.serviceEndsAt>Date.now()?window.setTimeout(sync,Math.min(2147483647,info.serviceEndsAt-Date.now()+1)):undefined;
+    const delay=(info?.serviceEndsAt??0)-Date.now();
+    const expiry=delay>0?setTimeout(sync,Math.min(2147483647,delay+1)):undefined;
     window.addEventListener("focus",sync);document.addEventListener("visibilitychange",sync);
     return()=>{clearInterval(timer);clearTimeout(expiry);window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",sync);};
   },[student,info?.serviceEndsAt]);
-  useEffect(()=>{if(lockedStudent&&requestedPage!=="امور مالی")go("امور مالی");},[lockedStudent,requestedPage]);
   // Older history entries and report notifications open the reports tab of Home.
   function navigate(destination: string) {
     if (destination === "خانه" && page === destination)
@@ -176,15 +175,15 @@ export default function Desk() {
     const overview: Overview = await api("desk");
     const query=new URLSearchParams(location.search);
     const requested=info ? {page,sid} : history.state?.desk===user.id ? history.state : undefined;
+    const mode=readPurchaseMode(overview.purchaseV2);
     const destination=resolveDeskDestination({
       role:user.role,coach:!!overview.coach,cases:overview.cases,requested,
-      subscriptionLocked:!overview.coach&&user.role!=="admin"&&!(typeof overview.serviceEndsAt==="number"&&overview.serviceEndsAt>Date.now())&&!["profile-pending","advisor-pending"].includes(readPurchaseMode(overview.purchaseV2)?.view?.state||""),
+      subscriptionLocked:!overview.coach&&user.role!=="admin"&&!setupPending(mode)&&expiredService(overview.serviceEndsAt,Date.now()),
       paymentReturn:!info&&query.has("payment"),
       planRequest:!info&&query.has("plan"),
       offerSelected:!info&&!!sessionStorage.getItem("sampa.selectedOffer"),
     });
-    const mode=readPurchaseMode(overview.purchaseV2);
-    if(!overview.coach&&user.role!=="admin"&&mode?.mode==="v2"&&["profile-pending","advisor-pending"].includes(mode.view?.state||"")){
+    if(!overview.coach&&user.role!=="admin"&&setupPending(mode)){
       if(!info&&(query.has("payment")||sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
       else if(destination.page!=="امور مالی")destination.page="پرونده";
     }
@@ -246,7 +245,7 @@ export default function Desk() {
   const coach = !!info.coach,
     s = selectDeskCase(info.cases,coach,sid);
   const updateAvatar=(avatar:AvatarInfo)=>desk(current=>current?{...current,avatar,cases:current.cases.map(record=>record.student===user.id?{...record,avatarPath:avatar.path}:record)}:current);
-  const purchaseMode=(!coach&&user.role!=="admin")?readPurchaseMode(info.purchaseV2):undefined;
+  const purchaseMode=student?modeForGate:undefined;
   const declaredV2=!coach&&user.role!=="admin"&&info.purchaseV2!==undefined;
   const v2= purchaseMode?.mode==="v2"?purchaseMode:undefined;
   const v2Invalid=declaredV2&&!purchaseMode;
@@ -393,7 +392,7 @@ export default function Desk() {
           )}
           {error && <p role="alert">{error}</p>}
           {v2Invalid ? <Feedback title="وضعیت خرید قابل تأیید نیست" body="برای بررسی دوباره تلاش کن." onClick={()=>load().catch(e=>fail(e.message))}/> : page === "امور مالی" ? (
-            coach || (info.economy&&!lockedStudent) ? (
+            coach || info.economy ? (
               <Suspense
                 fallback={<p role="status">در حال دریافت امور مالی…</p>}
               >
@@ -406,7 +405,7 @@ export default function Desk() {
                 />
               </Suspense>
             ) : (
-              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:lockedStudent&&legacySetup?<><button type="button" onClick={()=>setLegacySetup(false)}>بازگشت به انتخاب اشتراک</button><Profile s={s} onboardingOnly saved={async()=>{await load();setLegacySetup(false);}}/></>:<Finance owner={user.id} openProfile={()=>lockedStudent?setLegacySetup(true):go("پرونده")} />
+              v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:lockedStudent&&legacySetup?<><button type="button" onClick={()=>setLegacySetup(false)}>انتخاب اشتراک</button><Profile s={s} completingPurchase saved={async()=>{await load();setLegacySetup(false);}}/></>:<Finance owner={user.id} openProfile={()=>setLegacySetup(true)} />
             )
           ) : page === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
@@ -424,7 +423,7 @@ export default function Desk() {
           ) : v2&&!v2ServiceActive ? (
             v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>:
             v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();if(currentPage.current==="پرونده")go("خانه");}}/>:
-            v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<PurchaseFirstJourney mode={v2} go={go} refresh={load}/>
+            v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<Feedback title="وضعیت خرید نیاز به بررسی دارد" body="وضعیت اشتراک را در امور مالی بررسی کن." onClick={()=>go("امور مالی")}/>
           ) : page === "پرونده" || !s ? (
             <Profile
               s={s}
