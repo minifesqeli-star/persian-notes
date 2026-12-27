@@ -141,7 +141,12 @@ try {
    const supplement=await db("orders").findOne({number:upgrade.number});assert.equal(+supplement!.until,+before!.until);
    await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
    await page.screenshot({path:resolve(out,name+"-upgrade-applied.png"),fullPage:true,animations:"disabled"});
-   results.push({name,width,upgradeAmount:500000,providerRequests:1,serviceLevel:2});
+   await page.goto(origin+"/terms.html");
+   const legal=page.locator(".reading-legal-status");
+   assert.match(await legal.innerText(),/مبلغ و شرایط دقیق هر سفارش قبل از پرداخت در پنل نمایش داده می‌شود/);
+   assert.doesNotMatch(await page.locator("article").innerText(),/نسخهٔ حقوقی نهایی تأیید نشده|متن پیشنهادی مسیر جدید|مسیر جدید هنوز منتشر نشده/);
+   await page.screenshot({path:resolve(out,name+"-public-terms.png"),fullPage:true,animations:"disabled"});
+   results.push({name,width,upgradeAmount:500000,providerRequests:1,serviceLevel:2,publicTermsNoDraftBanner:true});
   }finally{await context.close();}
  }
 }finally{await browser.close();await new Promise<void>((r,j)=>server.close(e=>e?j(e):r()));await mongoose.disconnect();await replica.stop();await writeFile(resolve(out,"evidence.json"),JSON.stringify(results,null,2));}
