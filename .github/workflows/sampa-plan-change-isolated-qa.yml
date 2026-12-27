@@ -1,0 +1,53 @@
+name: Sampa plan-change isolated QA
+on:
+  push:
+    branches:
+      - dot/qa-student-plan-change-20261227
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - run: npm run qa
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund && npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: سمپا مشاوره
+      - run: npx playwright install --with-deps chromium
+      - run: NODE_ENV=test node --import tsx deploy/plan-change-real-browser-qa.ts
+        working-directory: سمپا مشاوره
+        env:
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan-change-browser
+          path: سمپا مشاوره/build/plan-change-real-browser-qa
