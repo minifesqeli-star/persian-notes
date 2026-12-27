@@ -27,13 +27,76 @@ jobs:
       - working-directory: سمپا مشاوره
         run: npm run test:asset-budget
       - run: npm install --prefix "$GITHUB_WORKSPACE/.qa-browser" --no-audit --no-fund playwright@1.58.2 && "$GITHUB_WORKSPACE/.qa-browser/node_modules/.bin/playwright" install chromium
-      - name: Coach flow and scroll checks
+      - name: Synthetic browser fixtures
         working-directory: سمپا مشاوره
         run: |
           set +e
-          COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CHAT_ASSERT=1 node --import tsx deploy/coach-exam-analysis-ux-qa.ts & a=$!
-          node --import tsx deploy/chat-scroll-ux-qa.ts & b=$!
+          node deploy/home-page-ux-qa.mjs & a=$!
+          node --import tsx deploy/chat-sessions-ux-qa.ts & b=$!
+          STUDENT_CHAT_ASSERT=1 node --import tsx deploy/student-chat-ux-qa.ts & c=$!
+          STUDENT_EXAM_ASSERT=1 node --import tsx deploy/student-exam-ux-qa.ts & d=$!
+          COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CHAT_ASSERT=1 node --import tsx deploy/coach-exam-analysis-ux-qa.ts & e=$!
           failed=0
-          wait "$a" || failed=1
-          wait "$b" || failed=1
+          for pid in $a $b $c $d $e; do wait "$pid" || failed=1; done
+          exit "$failed"
+      - name: Review synthetic mobile captures
+        if: ${{ !cancelled() }}
+        working-directory: سمپا مشاوره
+        run: |
+          node <<'NODE'
+          const { chromium }=require('playwright'),fs=require('fs');
+          (async()=>{
+            const browser=await chromium.launch();
+            const p=await browser.newPage();
+            for(const f of [
+             "home-page-qa/after-phone-services","home-page-qa/after-phone-checkout",
+             "chat-sessions-qa/after-light-phone-coach-private","chat-sessions-qa/after-light-phone-coach-registration-open",
+             "chat-sessions-qa/after-light-phone-coach-populated","student-chat-qa/active-phone-chat",
+             "student-exam-qa/active-phone-exam-viewport","coach-case-qa/active-desktop-chat-meeting",
+             "coach-case-qa/active-phone-exam"
+            ]) {
+              const file='build/'+f+'.png';
+              if(!fs.existsSync(file))continue;
+              await p.setContent('<style>*{margin:0}img{display:block;max-width:760px;max-height:1400px}</style><img src="data:image/png;base64,'+fs.readFileSync(file,'base64')+'">');
+              const shot=await p.locator('img').screenshot({type:'jpeg',quality:74});
+              console.log("QA_IMAGE "+f+" "+shot.toString('base64'));
+            }
+            await browser.close();
+          })();
+          NODE
+  scroll:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NODE_PATH: ${{ github.workspace }}/.qa-browser/node_modules
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        run: npm run build
+      - working-directory: سمپا مشاوره
+        run: npm run test:asset-budget
+      - run: npm install --prefix "$GITHUB_WORKSPACE/.qa-browser" --no-audit --no-fund playwright@1.58.2 && "$GITHUB_WORKSPACE/.qa-browser/node_modules/.bin/playwright" install chromium
+      - name: Normal motion, upload, recording and keyboard at four widths
+        working-directory: سمپا مشاوره
+        run: |
+          set +e
+          failed=0
+          for pair in "compact desktop" "phone tablet"; do
+            pids=""
+            for viewport in $pair; do
+              CHAT_QA_VIEWPORT="$viewport" CHAT_QA_OUT="build/scroll-$viewport" node --import tsx deploy/chat-scroll-ux-qa.ts &
+              pids="$pids $!"
+            done
+            for pid in $pids; do wait "$pid" || failed=1; done
+          done
           exit "$failed"

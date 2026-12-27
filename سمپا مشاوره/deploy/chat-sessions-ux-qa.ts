@@ -147,6 +147,7 @@ try{
       assert.equal(await room.locator("#composer").inputValue(),"یادداشت محرمانهٔ نمونه");
     } else assert.equal(await modes.count(),3);
    }
+   if(current) await page.locator(".flowNav").getByRole("button",{name:"جلسه‌ها",exact:true}).click();
    await snap("populated");await assertGeometry();
    assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
    data.push({variant:v.label,role,size,mutations:mutations.length,errors,unknown,passed:true});

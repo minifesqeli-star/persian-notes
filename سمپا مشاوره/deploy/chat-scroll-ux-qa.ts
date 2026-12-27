@@ -40,6 +40,7 @@ function stable(before:Geometry,after:Geometry,stage:string,keepAnchor=true){
 const message=(i:number,author:string,body:string,kind="message",at=new Date().toISOString())=>({_id:"fixture-msg-"+i,kind,author,body,at,seen:at,pinned:false});
 try{
  for(const v of variants)for(const [size,width,height] of sizes)for(const role of ["student","coach"]){
+  if(process.env.CHAT_QA_VIEWPORT && process.env.CHAT_QA_VIEWPORT!==size)continue;
   const current=v.label.startsWith("after"),actor=role==="coach"?coach.uid:student.student,peer=role==="coach"?student.student:coach.uid;
   const context=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",serviceWorkers:"block",permissions:["microphone"]});
   let events:any[]=Array.from({length:45},(_,i)=>({...message(i,i%2?actor:peer,"پیام نمونه شماره "+i+"؛ متن نمونه برای بررسی موقعیت فهرست پیام‌ها.", "message",new Date(Date.now()-(45-i)*60000).toISOString()),pinned:i%8===0}));

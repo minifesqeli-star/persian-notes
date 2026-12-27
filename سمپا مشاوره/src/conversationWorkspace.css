@@ -117,7 +117,10 @@
     from {opacity:0;transform:translateY(4px);}
     to {opacity:1;transform:translateY(0);}
   }
-  .desk .conversation :is(.chatItems,.chatFilter,.chatSearch,.chatSessions:not([hidden]),.sessionsList,.sessionFormCard[data-expanded=true]),
+  /* Scroll anchors use viewport coordinates. A transform on messages moves the restored row. */
+  @keyframes revealThread {from {opacity:0;} to {opacity:1;}}
+  .desk .conversation .chatItems {animation:revealThread .16s ease-out;}
+  .desk .conversation :is(.chatFilter,.chatSearch,.chatSessions:not([hidden]),.sessionsList,.sessionFormCard[data-expanded=true]),
   .desk .examSection:not([hidden]) {animation:openWorkspace .18s ease-out;}
   .desk .conversation :is(.chatTool,.flowNav button),.desk .examSections button {
     transition:background-color .16s ease,color .16s ease,border-color .16s ease;

@@ -58,6 +58,7 @@ try{
       if(u.pathname===("/api/study/"+student.student))return json(data);
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
+      if(u.pathname===("/api/advisor/"+student.student+"/saie-context"))return json(null);
       if(u.pathname===("/api/advisor/"+student.student+"/availability"))return json({eligible:scenario==="active",consented:scenario==="active",available:scenario==="active",examAvailable:scenario==="active",planningAvailable:scenario==="active",planningConsentRequired:false});
       if(u.pathname===("/api/exams/"+student.student))return json({results:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:scenario==="active"?2:1});
       if(u.pathname==="/api/catalog")return json(scenario==="active"?[{_id:"fixture-resource",kind:"منبع",title:"منبع آموزشی نمونه",date:"",body:"محتوای نمونه برای بررسی رابط"}]:[]);
@@ -103,9 +104,10 @@ try{
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-home-"+label+"-viewport.png"),animations:"disabled"});
     }
     const nav=async(desktop:string,mobile:string)=>{
-      const scope=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");
-      const b=scope.getByRole("button",{name:width<=760?mobile:desktop,exact:true});
-      if(width<=760&&!(await b.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
+      const compact=await page.locator(".mobile-tabs").isVisible();
+      const scope=compact?page.locator(".mobile-tabs"):page.locator(".body aside");
+      const b=scope.getByRole("button",{name:compact?mobile:desktop,exact:true});
+      if(compact&&!(await b.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
       await b.waitFor();await b.click();
     };
     await nav("برنامه‌ساز","برنامه");
