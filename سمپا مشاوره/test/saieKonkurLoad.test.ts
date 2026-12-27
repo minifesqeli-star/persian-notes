@@ -54,6 +54,7 @@ test("a full entrance week funds practice, corrections and finals in all three f
   for (const field of ["experimental", "math", "humanities"] as const) {
     const b = fixture();
     b.profile.field = field;
+    b.profile.goal="balanced";
     const { rows, totals, result } = run(b, {
       target: exams(b)[0],
       examAnalysis: true,
@@ -101,6 +102,7 @@ test("a full entrance week funds practice, corrections and finals in all three f
 });
 test("no exam or later exam leaves all seven days open with level-appropriate volume", () => {
   const b = fixture(600);
+  b.profile.goal="balanced";
   for (const target of [undefined, exams(b)[1]]) {
     const { totals, rows, input, result } = run(b, { target });
     assert.ok(totals && totals.days.length === 7);
@@ -201,9 +203,10 @@ test("a weekly budget, class and existing locked practice are charged before sug
 });
 test("short days and explicit windows show a shortfall instead of inventing study time", () => {
   const short = run(fixture(60));
-  assert.ok(short.totals?.missing && short.totals.shortFinals === 7);
+  assert.ok(short.totals?.missing && short.totals.shortFinals === 0);
   assert.ok(short.totals.average > 0);
-  const { rows, result, totals } = run(fixture(), { text: "از ساعت ۱۶ تا ۱۹" });
+  const mixed=fixture();mixed.profile.goal="balanced";
+  const { rows, result, totals } = run(mixed, { text: "از ساعت ۱۶ تا ۱۹" });
   assert.ok(totals?.missing && totals.shortFinals === 0);
   for (const t of rows) {
     const slot = times(result.plan, t.day)[t.part];

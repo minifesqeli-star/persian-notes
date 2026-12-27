@@ -218,7 +218,9 @@ export function adaptivePlan(
       profile.field &&
       b.fields.includes(profile.field),
   );
-  const named = (s: string) => matches(s, text);
+  // A field descriptor is not a request to study only the similarly named course.
+  const subjectBrief=text.replace(/رشت(?:هٔ|ۀ|ه)[\s‌]*(?:ی[\s‌]*)?(?:علوم\s*)?(?:ریاضی(?:\s*(?:و\s*)?فیزیک)?|تجربی|انسانی)/g," ");
+  const named = (s: string) => matches(s, subjectBrief);
   const avoid = (s: string) =>
     text
       .replace(/بدون\s*تست/g, "")
@@ -327,7 +329,6 @@ export function adaptivePlan(
     .filter(
       (b) =>
         include(b.subject) &&
-        (!focused || named(b.subject)) &&
         (core.test(b.subject) ||
           named(b.subject) ||
           isWeak(b.subject) ||
@@ -468,7 +469,12 @@ export function adaptivePlan(
   );
   // Historical reviews compete with new work. Never let a backlog of
   // completed tasks crowd out a targeted request or an entire open week.
-  const namedUnits = explicitlyNamed(estimated, text);
+  const namedUnits = explicitlyNamed([...selected,...estimated], subjectBrief);
+  const exactTopic = namedUnits.length>0&&(only||!!intent.count||/(?:مبحث|فصل|موضوع)\s+/.test(subjectBrief));
+  const strictSelection=restricted||only||exactTopic||!!intent.count&&selected.length>0;
+  const strictSeeds=restricted?selected:exactTopic?namedUnits:selected.length?selected:namedUnits.length?namedUnits:estimated;
+  // Optional resource choices or named priorities are ranked first, not an exclusive inventory.
+  const prioritized=[...selected,...namedUnits.filter(t=>!selected.some(s=>s.subject===t.subject&&s.topic===t.topic)),...estimated.filter(t=>!namedUnits.includes(t)&&!selected.some(s=>s.subject===t.subject&&s.topic===t.topic))];
   const specific =
     selected.length > 0 ||
     namedUnits.length > 0 ||
@@ -594,11 +600,7 @@ export function adaptivePlan(
     : Math.max(1, Math.ceil(available / (days.length >= 4 ? 3 : 2)));
   // A chosen book, or a specific topic in the brief, takes precedence over
   // broad suggestions. Use other subjects only when space remains.
-  const seeds = selected.length
-    ? selected
-    : namedUnits.length
-      ? namedUnits
-      : estimated.slice(0, width);
+  const seeds = strictSelection ? strictSeeds.slice(0,Math.max(width,selected.length,namedUnits.length)) : prioritized.slice(0,Math.max(width,selected.length));
   const sequenceConfig = {
     intent,
     minutes,
@@ -620,14 +622,11 @@ export function adaptivePlan(
     competitive: !!profile.competitiveTarget,
   };
   const quotas = topicQuotas(seeds, request?.brief ?? text, intent);
-  const practice = selected.length
-    ? selected
-    : namedUnits.length
-      ? namedUnits
-      : estimated;
+  const practice = strictSelection ? strictSeeds : prioritized;
+  let retryKonkur:(()=>StrategicTopic[])|undefined;
   if (input.konkur && practice.length) {
     const general =
-      !selected.length && !namedUnits.length && !focused && !restricted
+      !strictSelection
         ? books
             .filter(
               (b) =>
@@ -646,23 +645,17 @@ export function adaptivePlan(
             }))
         : [];
     const finals = general.length ? [...general, ...practice] : practice;
-    input.topics.push(
-      ...buildKonkurTopics({
-        input,
-        first,
-        policy: input.konkur,
-        seeds: practice,
-        finals,
-        weak: isWeak,
-        slow: !!slow,
-      }),
-    );
+    const priorTopics=input.topics.slice();
+    const config={input,first,policy:input.konkur,seeds:practice,finals,weak:isWeak,slow:!!slow};
+    input.topics.push(...buildKonkurTopics(config));
+    retryKonkur=()=>[...priorTopics,...buildKonkurTopics({...config,forceCompact:true})];
   } else {
     if (input.recapDay !== undefined && practice.length) {
       const policy = {
         low: profile.level==="unknown"?0:studyVolumeBands[profile.level][0],
         high: profile.level==="unknown"?0:studyVolumeBands[profile.level][1],
         mock: /آزمون\s*(?:نمونه|شبیه)/.test(text),
+        includeFinals: profile.goal!=="konkur"||intent.final,
         days: [{ day: input.recapDay, kind: "recap" as const }],
       };
       input.topics.push(
@@ -678,7 +671,7 @@ export function adaptivePlan(
       );
     }
     const courses = studySequence(seeds, { ...sequenceConfig, quotas });
-    const allowOther = !restricted && !namedUnits.length && !intent.count;
+    const allowOther = !strictSelection && !intent.count;
     if (
       !manualOnly &&
       (days.length !== 1 || input.recapDay === undefined) &&
@@ -698,6 +691,16 @@ export function adaptivePlan(
     }
   }
   let result = buildStrategicPlan(input);
+  // The actual placement may reject a precomputed packet. A bounded second
+  // attempt uses the same source scope and rates, and is accepted only if its
+  // real post-placement shortfall is smaller; constraints are never relaxed.
+  if(input.konkur&&retryKonkur&&loadSummary(result.plan,input.konkur).missing){
+    const alternative=retryKonkur();
+    if(JSON.stringify(alternative)!==JSON.stringify(input.topics)){
+      const trialInput={...input,topics:alternative},trial=buildStrategicPlan(trialInput);
+      if(loadSummary(trial.plan,input.konkur).missing<loadSummary(result.plan,input.konkur).missing){input.topics=alternative;result=trial;}
+    }
+  }
   if (intent.count && !manualOnly && !input.konkur) {
     const planned = result.evidence.reduce(
       (n, t) => n + (t.sequence ? (t.effort?.tests ?? 0) : 0),
@@ -765,12 +768,10 @@ export function adaptivePlan(
   }
   if (input.konkur && input.konkur.days.length) {
     const totals = loadSummary(result.plan, input.konkur);
-    if (totals.missing)
-      warnings.push(
-        "با زمان و پارت‌های آزاد، " +
-          totals.missing.toLocaleString("fa-IR") +
-          " تست تا حداقل هدف این بازه باقی می‌ماند.",
-      );
+    if (totals.missing) {
+      const constraints=[strictSelection?"محدودهٔ صریح درس/منبع":null,studyWindow?"بازهٔ ساعت مطالعه":null,base.weeklyCapacityHours>0?"سقف هفتگی ثبت‌شده":null,slow?"تمرین سبک بر اساس گزارش یا انتخاب مشاور":null,first.items.length?"فعالیت‌های پیشین/گزارش‌شده":null].filter(Boolean);
+      warnings.push("با زمان و پارت‌های آزاد، "+totals.missing.toLocaleString("fa-IR")+" تست تا حداقل هدف این بازه باقی می‌ماند؛ "+totals.reached.toLocaleString("fa-IR")+" از "+totals.targetDays.toLocaleString("fa-IR")+" روز به هدف رسیده‌اند."+(constraints.length?" محدودیت‌های فعال: "+constraints.join("، ")+".":" ظرفیت و پارت‌بندی را بررسی کن؛ حجم از نرخ حل و بررسی بیشتر نشد."));
+    }
     if (totals.shortFinals)
       warnings.push(
         "زمان نهایی در " +
