@@ -1,0 +1,132 @@
+name: Sampa planner dock exact QA v2
+on:
+  push:
+    branches: [dot/planner-dock-qa-v2-20261227]
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d8cc15514f7be0139c9f84e636ff968dadc71988
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d8cc15514f7be0139c9f84e636ff968dadc71988"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Full QA
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d8cc15514f7be0139c9f84e636ff968dadc71988
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d8cc15514f7be0139c9f84e636ff968dadc71988"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Real isolated advisor dock and responsive child tools
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node --import tsx deploy/planner-dock-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-dock-after-v2
+          path: سمپا مشاوره/build/planner-dock-qa/
+          if-no-files-found: warn
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d8cc15514f7be0139c9f84e636ff968dadc71988
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d8cc15514f7be0139c9f84e636ff968dadc71988"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Real browser clear-all and actual current AI planner part/day/week recovery
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node --import tsx deploy/planner-clear-qa.ts
+          node --import tsx deploy/planner-recovery-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-dock-recovery-v2
+          path: |
+            سمپا مشاوره/build/planner-clear-qa/
+            سمپا مشاوره/build/planner-recovery-qa/
+          if-no-files-found: warn
+  interiors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d8cc15514f7be0139c9f84e636ff968dadc71988
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "d8cc15514f7be0139c9f84e636ff968dadc71988"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Existing tool interiors 12 synthetic workflows
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          TOOL_INTERIOR_ASSERT=1 node --import tsx deploy/planner-tool-interiors-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-tool-interiors-v2
+          path: سمپا مشاوره/build/tool-interior-qa/
+          if-no-files-found: warn
