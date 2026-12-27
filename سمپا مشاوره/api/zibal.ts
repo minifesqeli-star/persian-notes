@@ -104,6 +104,7 @@ export async function verifyLegacyUpgrade(number:string,trackId:string,amount:nu
     if(result.result!==100)result=await call("inquiry",payload);
   }
   if(!matches(result))throw new ApiError(409,"تطابق سفارش ارتقا تأیید نشد.");
+  if(result.status!=null&&terminal.has(result.status))throw new ApiError(409,"درگاه وضعیت نهایی ناموفق گزارش کرد؛ سفارش ارتقا نیازمند بررسی است.");
   return result.status===1?"zibal_"+track:undefined;
 }
 export function legacyUpgradeProvider(){
@@ -136,6 +137,7 @@ export async function clearUnsent(student: string) {
     {
       checkoutStudent: student,
       kind: {$ne:"upgrade"},
+      upgradeTrackId:{$exists:false},
       paid: false,
       trackId: { $exists: false },
       zibalTrackId: { $exists: false },

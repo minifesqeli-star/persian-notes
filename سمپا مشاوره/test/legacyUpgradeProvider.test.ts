@@ -14,6 +14,6 @@ test("legacy upgrade requires exact independently confirmed order, rial amount a
   return actions.length===1?{...bound,status:2}:actions.length===2?{result:201}:bound;
  }),"zibal_123");
  assert.deepEqual(actions,["inquiry","verify","inquiry"]);
- assert.equal(await verifyLegacyUpgrade("order","123",500_000,async()=>({...bound,status:3})),undefined);
+ await assert.rejects(verifyLegacyUpgrade("order","123",500_000,async()=>({...bound,status:3})));
  assert.equal(await verifyLegacyUpgrade("order","123",500_000,async()=>({...bound,status:2})),undefined);
 });
