@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          ref: 'cfe88115ccd3cf6280b2d1048e785447ee4ea93d'
           path: candidate
           persist-credentials: false
-      - run: test "$(git -C candidate rev-parse HEAD)" = "ebafa9f8900c93dec43433d3b2e51655e17dc6bd"
+      - run: test "$(git -C candidate rev-parse HEAD)" = "cfe88115ccd3cf6280b2d1048e785447ee4ea93d"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -35,10 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          ref: 'cfe88115ccd3cf6280b2d1048e785447ee4ea93d'
           path: candidate
           persist-credentials: false
-      - run: test "$(git -C candidate rev-parse HEAD)" = "ebafa9f8900c93dec43433d3b2e51655e17dc6bd"
+      - run: test "$(git -C candidate rev-parse HEAD)" = "cfe88115ccd3cf6280b2d1048e785447ee4ea93d"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -83,10 +83,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          ref: 'cfe88115ccd3cf6280b2d1048e785447ee4ea93d'
           path: candidate
           persist-credentials: false
-      - run: test "$(git -C candidate rev-parse HEAD)" = "ebafa9f8900c93dec43433d3b2e51655e17dc6bd"
+      - run: test "$(git -C candidate rev-parse HEAD)" = "cfe88115ccd3cf6280b2d1048e785447ee4ea93d"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -103,7 +103,7 @@ jobs:
       - run: cp "qa/سمپا مشاوره/deploy/adaptive-policy-benchmark.ts" "candidate/سمپا مشاوره/deploy/"
       - working-directory: candidate/سمپا مشاوره
         env:
-          PRODUCT_SHA: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          PRODUCT_SHA: 'cfe88115ccd3cf6280b2d1048e785447ee4ea93d'
           NODE_ENV: test
         run: |
           node --import tsx deploy/adaptive-policy-benchmark.ts
