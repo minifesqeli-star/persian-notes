@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8b811314396948f1fad31561289d5109782be1db
+          ref: c32a28978a545a8615f0a6d5045afdf821b29d52
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8b811314396948f1fad31561289d5109782be1db
+          ref: c32a28978a545a8615f0a6d5045afdf821b29d52
           persist-credentials: false
       - uses: actions/checkout@v4
         if: matrix.mode == 'legacy'
