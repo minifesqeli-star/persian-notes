@@ -168,8 +168,18 @@ export function PlannerDrawer({
     if(!el.isConnected)return;
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || !el.animate)
       return action();
-    const position = getComputedStyle(el).transform;
+    const style = getComputedStyle(el);
+    const position = style.transform;
     el.dataset.leaving = "";
+    // Dock geometry follows the shared CSS progress, not an independent slide.
+    // Wait for that transition before unmounting; reduced motion exits above.
+    if (dock) {
+      const duration = Number.parseFloat(style.getPropertyValue("--dock-motion-ms")) || 280;
+      const motion = el.animate([{}, {}], { duration });
+      leave.current = motion;
+      motion.onfinish = action;
+      return;
+    }
     const motion = el.animate(
       [
         { transform: position },

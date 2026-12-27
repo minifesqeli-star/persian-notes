@@ -197,13 +197,13 @@ export function PlannerTop({
                   type="button"
                   className="clearWriting"
                   data-tip="پاک کردن کل پیش‌نویس"
+                  title="پاک کردن کل پیش‌نویس"
                   aria-label="پاک کردن نوشته‌های برنامه"
                   aria-haspopup="dialog"
                   disabled={!canClear}
                   onClick={() => run("clear")}
                 >
                   <TrashBinTrashIcon aria-hidden="true" />
-                  <span className="commandLabel">پاک کردن</span>
                 </button>
                 <button
                   data-tip="تحلیل و عملکرد"
@@ -323,15 +323,15 @@ export function CompactOptions({
             </button>
           )}
           {phone && (
-            <>
+            <div className="phoneFocusActions">
               <button onClick={() => run("focus")}>
                 {focus ? <MinimizeIcon /> : <MaximizeIcon />}
                 {focus ? "خروج از تمرکز" : "حالت تمرکز"}
               </button>
-              <button type="button" className="clearWriting" aria-haspopup="dialog" disabled={!canClear} onClick={() => run("clear")}>
-                <TrashBinTrashIcon aria-hidden="true" /> پاک کردن نوشته‌های برنامه
+              <button type="button" className="clearWriting" title="پاک کردن کل پیش‌نویس" aria-label="پاک کردن نوشته‌های برنامه" aria-haspopup="dialog" disabled={!canClear} onClick={() => run("clear")}>
+                <TrashBinTrashIcon aria-hidden="true" />
               </button>
-            </>
+            </div>
           )}
         </>
       )}
