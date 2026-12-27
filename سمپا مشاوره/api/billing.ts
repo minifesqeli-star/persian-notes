@@ -1,3 +1,4 @@
+import {planChangeFor,planChangeIndexes,planChangeInput,savePlanChange} from "./planChange";
 import { firstMonthPrice } from "./launchPricing";
 import { purchaseFirstFor, type PurchaseFirstRuntime } from "./purchaseFirst";
 import { renewalFor, renewalIndexes } from "./renewalDue";
@@ -31,6 +32,7 @@ export const billing = Router(),
   finance = Router();
 export async function financeIndexes() {
   await renewalIndexes();
+  await planChangeIndexes();
   await db("offers").createIndex({ tier: 1 }, { unique: true });
   await db("orders").createIndex({ number: 1 }, { unique: true });
   await db("orders").createIndex({ ref: 1 }, { unique: true, sparse: true });
@@ -293,8 +295,10 @@ billing.get(
       ]);
     // A notice failure must not make an otherwise valid billing page unavailable.
     const cycle=await renewalFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>undefined);
+    const planChange=req.user?.role==="user"?await planChangeFor(uid,active,eligibility==="ready",!!pending,purchaseFirstFor(req)).catch(()=>null):null;
     res.json({
       ...(cycle||{}),
+      planChange,
       offers: offers.map((o) => ({
         ...o,
         firstMonth: hasPaid
@@ -325,6 +329,12 @@ billing.get(
     });
   }),
 );
+billing.post("/plan-change",handle(async(req:Req,res)=>{
+  if(req.user!.role!=="user")throw new ApiError(403,"این گزینه برای حساب دانش‌آموز است.");
+  const student=req.user!.id,input=planChangeInput.parse(req.body);
+  const [active,eligibility,pending]=await Promise.all([level(student),readiness(student),db("orders").findOne({checkoutStudent:student,paid:false})]);
+  res.json({planChange:await savePlanChange(student,input,active,eligibility==="ready",!!pending,purchaseFirstFor(req))});
+}));
 billing.post(
   "/recheck",
   handle(async (req: Req, res) => {
@@ -380,7 +390,7 @@ billing.post(
       !(await db("cases").findOne({ student, coach: order.coach }))
     )
       throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
-    res.json({ url });
+    res.set("Cache-Control","no-store").json({ url, orderId:String(order._id) });
   }),
 );
 
@@ -484,8 +494,9 @@ billing.post(
       plan = offer.tier,
       days = offer.days;
     const number = randomUUID();
+    let issuedOrderId:string;
     try {
-      await db("orders").insertOne({
+      const created=await db("orders").insertOne({
         student,
         coach,
         checkoutStudent: student,
@@ -512,6 +523,7 @@ billing.post(
         number,
         paid: false,
       });
+      issuedOrderId=String(created.insertedId);
     } catch (e) {
       if ((e as { code?: number }).code === 11000) {
         const existing = await db("orders").findOne({
@@ -532,7 +544,7 @@ billing.post(
           (existing.coupon || "") === (discount?.code || "") &&
           existing.terms?.version === "2026-12-21-v2"
         )
-          return res.json({ url });
+          return res.set("Cache-Control","no-store").json({ url, orderId:String(existing._id) });
         throw new ApiError(
           409,
           "سفارش دیگری باز است. وضعیت آن را در همین صفحه بررسی کن.",
@@ -559,7 +571,7 @@ billing.post(
       });
       if (!ready.matchedCount)
         throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
-      res.json({ url: link.checkoutUrl });
+      res.set("Cache-Control","no-store").json({ url: link.checkoutUrl,orderId:issuedOrderId });
     } catch (error) {
       // No payment URL has left the server in the starting state.
       await db("orders").updateOne(reservation, release);

@@ -1,3 +1,5 @@
+import {selectedPlanChange,type PlanChangeProjection} from "../planChange";
+import {StudentPlanChange} from "./StudentPlanChange";
 import {useEffect,useRef,useState} from "react";
 import {WalletIcon,CalendarIcon} from "@solar-icons/react/bold-duotone";
 import {PageIntro,Feedback} from "./Experience";
@@ -10,20 +12,24 @@ import "./purchaseFirst.css";
 import {Invoice} from "./Invoice";
 import {remainingDays,type RenewalDue} from "../subscriptionRenewal";
 import {RenewalNotice} from "./StudentRenewal";
+import {PaymentRecoveryLink} from "./PaymentRecoveryLink";
+import {recoveryOrderLink} from "../paymentRecovery";
 
 export function PurchaseFirstFinance({mode,onRefresh,go}:{mode:PurchaseMode;onRefresh:()=>Promise<void>;go:(page:string)=>void}){
  const view=mode.view,state=view?.state||"registered";
  const eligible=["registered","failed","cancelled","refunded","expired"].includes(state);
  const [offers,setOffers]=useState<Offer[]>(),[history,setHistory]=useState<(Order & {v2OrderId?:string})[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
- const [renewalDue,setRenewalDue]=useState<RenewalDue|null>(null);
+ const [renewalDue,setRenewalDue]=useState<RenewalDue|null>(null),[planChange,setPlanChange]=useState<PlanChangeProjection|null>(null);
  const [field,setField]=useState<StudyField| "">(view?.field||"");
  const [tier,setTier]=useState<ServiceTier|"">(()=>{const s=sessionStorage.getItem("sampa.selectedOffer");return s==="base"||s==="smart"||s==="all"?s:"";});
  const [cancelConfirmed,confirmCancel]=useState(false);
+ const [recovery,setRecovery]=useState<ReturnType<typeof recoveryOrderLink>>();
  const [quote,setQuote]=useState<QuoteEnvelope>(),[accepted,setAccepted]=useState(false),[buyer,setBuyer]=useState<"self-adult"|"guardian"|"">(""),[buyerRequested,setBuyerRequested]=useState(false),[attempt,setAttempt]=useState(0),[now,setNow]=useState(Date.now());
  const inFlight=useRef(false),sequence=useRef(0);
- useEffect(()=>{let active=true; api("billing").then(r=>{if(active){if(!Array.isArray(r?.offers))throw Error("تعرفه‌ها دریافت نشد.");setHistory(Array.isArray(r.orders)?r.orders:[]);setRenewalDue(r.renewalDue||null);setOffers(r.offers.filter((o:Offer)=>o.enabled&&o.days===30&&Number.isSafeInteger(o.amount)&&o.amount>0&&["base","smart","all"].includes(o.tier)));}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[attempt,state,view?.orderId]);
+ useEffect(()=>{let active=true; api("billing").then(r=>{if(active){if(!Array.isArray(r?.offers))throw Error("تعرفه‌ها دریافت نشد.");setHistory(Array.isArray(r.orders)?r.orders:[]);setRenewalDue(r.renewalDue||null);setPlanChange(r.planChange||null);setOffers(r.offers.filter((o:Offer)=>o.enabled&&o.days===30&&Number.isSafeInteger(o.amount)&&o.amount>0&&["base","smart","all"].includes(o.tier)));}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[attempt,state,view?.orderId]);
  useEffect(()=>{if(!quote&&state!=="active")return;const timer=window.setInterval(()=>setNow(Date.now()),quote?1000:60_000);return()=>window.clearInterval(timer);},[quote,state]);
  useEffect(()=>{if(state!=="active")return;const timer=window.setInterval(()=>{if(!document.hidden)setAttempt(n=>n+1);},60_000);return()=>window.clearInterval(timer);},[state]);
+ useEffect(()=>{if(state!=="awaiting-payment"||!view?.orderId||recovery&&recovery.orderId!==view.orderId||view.paymentRequestState&&["verified","review","verifying"].includes(view.paymentRequestState))setRecovery(undefined);},[state,view?.orderId,view?.paymentRequestState]);
  const clear=()=>{sequence.current++;setQuote(undefined);setAccepted(false);setError("");};
  const buyerPending=mode.buyerStatus?mode.buyerStatus==="pending":buyerRequested;
  const daysLeft=state==="active"&&view?.endsAt?remainingDays(view.endsAt,now):null;
@@ -33,14 +39,18 @@ export function PurchaseFirstFinance({mode,onRefresh,go}:{mode:PurchaseMode;onRe
  const act=async(fn:()=>Promise<void>)=>{if(inFlight.current)return;inFlight.current=true;setBusy(true);setError("");try{await fn();}catch(e){setError((e as Error).message);}finally{inFlight.current=false;setBusy(false);}};
  const refresh=()=>act(onRefresh);
  const verifyState=(r:unknown)=>{const next=readPurchaseMode(r);if(!next||next.mode!=="v2")throw Error("وضعیت سفارش قابل تأیید نیست. دوباره بررسی کن.");return next;};
+ const requestDirect=()=>act(async()=>{const r=await api("purchase-v2/payment/request",{orderId:view?.orderId});const next=verifyState(r.state);const link=recoveryOrderLink(r.url,next.view?.orderId);
+ if(!link||link.orderId!==view?.orderId||next.view?.state!=="awaiting-payment"||next.view.paymentRequestState!=="tracked")throw Error("لینک مستقیم این سفارش در دسترس نیست؛ وضعیت را بررسی کن.");
+ setRecovery(link);await onRefresh();});
  return <div className="stack moneyPage purchaseFirstFinance">
  <PageIntro icon={WalletIcon} title="اشتراک من" hint=""/>
  <div className="balance"><div><small>{state==="active"?"طرح فعال":"وضعیت اشتراک"}</small><h2>{state==="active"&&view?.tier?tiers[view.tier]:state==="profile-pending"||state==="advisor-pending"?"پرداخت تأیید شد":state==="awaiting-payment"?"در انتظار تأیید پرداخت":state==="expired"?"پایان دوره":state==="conflict"?"نیازمند بررسی":state==="refund-pending"?"استرداد در حال بررسی":state==="refunded"?"استرداد تأیید شد":"بدون اشتراک فعال"}</h2>
  {state==="active"&&view?.endsAt&&daysLeft!==null?<div className="subscriptionTime"><span className="remainingDays"><strong>{fa(daysLeft)}</strong> روز باقی‌مانده</span><p><CalendarIcon/> اعتبار تا {date(new Date(view.endsAt).toISOString())}</p></div>:<p>دورهٔ ۳۰روزه از تخصیص معتبر مشاور آغاز می‌شود.</p>}</div><span className="financeBalanceIcon"><WalletIcon aria-hidden="true"/></span></div>
- {renewalDue&&(state==="active"||state==="expired")&&<RenewalNotice due={renewalDue} onChoose={state==="expired"&&mode.newOrdersEnabled&&mode.newPurchaseAllowed?()=>{setTier(renewalDue.tier);sessionStorage.setItem("sampa.selectedOffer",renewalDue.tier);clear();}:undefined}/>}
+ {(state==="active"||state==="expired")&&planChange&&<StudentPlanChange key={planChange.cycleId} plan={planChange} busy={busy} onSave={targetTier=>void act(async()=>{const r=await api("billing/plan-change",{cycleId:planChange.cycleId,targetTier});setPlanChange(r.planChange||null);setAttempt(n=>n+1);})} onChoose={state==="expired"&&mode.newOrdersEnabled&&mode.newPurchaseAllowed?t=>{setTier(t);sessionStorage.setItem("sampa.selectedOffer",t);clear();}:undefined}/>}
+ {renewalDue&&(state==="active"||state==="expired")&&<RenewalNotice due={renewalDue} selectedPlan={selectedPlanChange(planChange)} onChoose={state==="expired"&&mode.newOrdersEnabled&&mode.newPurchaseAllowed?()=>{const t=selectedPlanChange(planChange)?.tier||renewalDue.tier;setTier(t);sessionStorage.setItem("sampa.selectedOffer",t);clear();}:undefined}/>}
  {state==="conflict"&&<Feedback title="وضعیت اشتراک نیاز به بررسی دارد" body="تا تأیید وضعیت، خرید جدید یا فعال‌سازی پرونده ممکن نیست." onClick={refresh}/>}
  {view?.tier&&view.orderId&&<section className="panel purchaseOrder" aria-label="وضعیت سفارش"><div className="purchaseOrderHeader"><h3>{tiers[view.tier]}</h3>{view.field&&<span>{fieldNames[view.field]}</span>}</div>{view.amountToman!==undefined&&<b>{fa(view.amountToman)} تومان</b>}
- {state==="awaiting-payment"&&<><p role="status">تا تأیید پرداخت هیچ خدمتی فعال نمی‌شود.</p><div className="purchaseActions"><button type="button" className="primary" disabled={busy||!(view.paymentRequestState==="none"||view.paymentRequestState==="tracked")} onClick={()=>act(async()=>{const r=await api("purchase-v2/payment/request",{orderId:view.orderId});verifyState(r.state);if(r.url){location.assign(safePaymentUrl(r.url));return;}await onRefresh();})}>ورود به درگاه پرداخت</button><button type="button" disabled={busy} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/payment/check",{orderId:view.orderId}));await onRefresh();})}>بررسی وضعیت پرداخت</button></div>{view.paymentRequestState==="none"&&<details className="purchaseRefund"><summary>لغو سفارش ثبت‌شده</summary><label className="financeTerms"><input type="checkbox" checked={cancelConfirmed} onChange={e=>confirmCancel(e.target.checked)}/>لغو سفارش بدون درخواست پرداخت را تأیید می‌کنم.</label><button type="button" disabled={busy||!cancelConfirmed} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/payment/cancel",{orderId:view.orderId}));confirmCancel(false);await onRefresh();})}>لغو سفارش</button></details>}</>}
+ {state==="awaiting-payment"&&<><p role="status">تا تأیید پرداخت هیچ خدمتی فعال نمی‌شود.</p><div className="purchaseActions"><button type="button" className="primary" disabled={busy||!(view.paymentRequestState==="none"||view.paymentRequestState==="tracked")} onClick={()=>act(async()=>{const r=await api("purchase-v2/payment/request",{orderId:view.orderId});verifyState(r.state);if(r.url){location.assign(safePaymentUrl(r.url));return;}await onRefresh();})}>ورود به درگاه پرداخت</button><button type="button" disabled={busy} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/payment/check",{orderId:view.orderId}));await onRefresh();})}>بررسی وضعیت پرداخت</button>{!(recovery?.orderId===view.orderId)&&<button type="button" disabled={busy||!(view.paymentRequestState==="none"||view.paymentRequestState==="tracked")} onClick={requestDirect}>دریافت لینک مستقیم</button>}</div>{recovery?.orderId===view.orderId&&["none","tracked"].includes(view.paymentRequestState||"")&&<PaymentRecoveryLink key={view.orderId} url={recovery.url}/>}{view.paymentRequestState==="none"&&<details className="purchaseRefund"><summary>لغو سفارش ثبت‌شده</summary><label className="financeTerms"><input type="checkbox" checked={cancelConfirmed} onChange={e=>confirmCancel(e.target.checked)}/>لغو سفارش بدون درخواست پرداخت را تأیید می‌کنم.</label><button type="button" disabled={busy||!cancelConfirmed} onClick={()=>act(async()=>{verifyState(await api("purchase-v2/payment/cancel",{orderId:view.orderId}));confirmCancel(false);await onRefresh();})}>لغو سفارش</button></details>}</>}
  {(state==="profile-pending"||state==="advisor-pending")&&<><p>دوره هنوز شروع نشده است.</p><button type="button" className="primary" onClick={()=>go("پرونده")}>{state==="profile-pending"?"تکمیل پرونده":"انتخاب مشاور"}</button><RefundRequest orderId={view.orderId} busy={busy} run={act} refresh={onRefresh} verify={verifyState}/></>}
  {state==="refund-pending"&&<p role="status">نتیجهٔ درخواست استرداد را از پشتیبانی پیگیری کن؛ پرداخت برگشت داده‌شده تلقی نمی‌شود.</p>}
  {state==="active"&&<><button type="button" className="primary" onClick={()=>go("خانه")}>ورود به پنل مشاوره</button>{currentReceipt&&<Invoice order={currentReceipt}/>}</>}
