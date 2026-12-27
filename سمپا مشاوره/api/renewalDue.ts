@@ -1,4 +1,4 @@
-import {latestBaseCycle} from "./upgradeCycle";
+import {effectiveCycleTier} from "./upgradeCycle";
 
 import {db} from "./db";
 import {knownRenewalOffer,remainingDays,renewalWindow,type RenewalDue,type SubscriptionSummary} from "../subscriptionRenewal";
@@ -19,8 +19,15 @@ export async function renewalFor(student:string,active:number,eligible:boolean,p
   const t=levelTier[active];
   if(active&&!t)return empty;
   // Match the exact server entitlement tier. Linked-only access is not a paid expiry.
-  const currentCycle=await latestBaseCycle(student,!!active,now);
-  const order=currentCycle?.base,effective=currentCycle?.tier;
+  // Historical same-tier overlaps retain the latest matching expiry for read-only
+  // renewal notices. Actual upgrade admission still requires a single base cycle.
+  const receipts=await db("orders").find({student,paid:true,
+    until:active?{$gt:new Date(now)}:{$lte:new Date(now)},
+    $or:[{startsAt:{$exists:false}},{startsAt:{$lte:new Date(now)}}]
+  }).sort({until:-1,_id:-1}).toArray();
+  const current=receipts.filter(o=>o.kind!=="upgrade"&&o.until instanceof Date&&Number.isSafeInteger(+o.until))
+    .map(base=>({base,tier:effectiveCycleTier(base,receipts)})).find(c=>c.tier&&(!t||c.tier===t));
+  const order=current?.base,effective=current?.tier;
   if(!order||!effective||t&&effective!==t)return empty;
   const endsAt=+order.until,days=remainingDays(endsAt,now);
   if(days===null||active&&days===0)return empty;

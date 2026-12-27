@@ -26,7 +26,7 @@ const validRef=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,1
 
 export async function upgradeIndexes(){
   await db("upgrade_quotes").createIndex({id:1},{unique:true});
-  await db("upgrade_quotes").createIndex({expiresAt:1});
+  await db("upgrade_quotes").createIndex({expiresAt:1},{expireAfterSeconds:0});
   await collection().createIndex({upgradeQuoteId:1},{unique:true,sparse:true});
   await collection().createIndex({upgradeTrackId:1},{unique:true,sparse:true});
   await collection().createIndex({"upgradeEvidence.ref":1},{unique:true,sparse:true});
@@ -147,6 +147,7 @@ async function applyUpgrade(number:string,runtime:PurchaseFirstRuntime){
     const row=await collection().findOne({number,kind:"upgrade"},{session:s});
     if(!row)throw fail();if(row.paid||row.upgradeState!=="verified"||!validRef(row.upgradeEvidence?.ref))return publicPending(row);
     const ref=row.upgradeEvidence.ref,at=Number(row.upgradeEvidence.verifiedAt),now=runtime.upgradeContext.now();
+    if(!Number.isSafeInteger(at)||at<0||at>now)throw fail();
     const duplicate=await collection().findOne({ref,number:{$ne:number}},{session:s})||await db("purchase_v2_orders").findOne({"payment.confirmation.verificationId":ref},{session:s})||
       await db("purchase_v2_attempts").findOne({"evidence.verificationId":ref},{session:s});
     if(duplicate){await collection().updateOne({number},{$set:{upgradeState:"review",paymentState:"review"}},{session:s});return publicPending({...row,upgradeState:"review"});}
@@ -204,7 +205,10 @@ export async function checkUpgradeDues(runtime:PurchaseFirstRuntime){
   if(sweep)return;sweep=true;
   try{
     const now=new Date(runtime.upgradeContext.now());
-    for(const row of await collection().find({kind:"upgrade",paid:false,upgradeTrackId:{$type:"string"},$or:[{upgradeState:"tracked",upgradeNextCheck:{$lte:now}},{upgradeState:"verified"}]}).limit(10).toArray())
+    // An interrupted gateway request may already have reached the provider;
+    // classify it for support, never open a new order or clear its lock.
+    await collection().updateMany({kind:"upgrade",paid:false,upgradeState:"requesting",at:{$lte:new Date(+now-120000)}},{$set:{upgradeState:"review",paymentState:"review"}});
+    for(const row of await collection().find({kind:"upgrade",paid:false,upgradeTrackId:{$type:"string"},$or:[{upgradeState:"tracked",upgradeNextCheck:{$lte:now}},{upgradeState:"verified"},{upgradeState:"verifying",checkingUntil:{$lte:now}}]}).limit(10).toArray())
       await checkUpgrade(row.student,row.number,runtime).catch(()=>{});
   }finally{sweep=false;}
 }

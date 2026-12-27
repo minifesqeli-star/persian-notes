@@ -16,6 +16,7 @@ export function StudentUpgrade({projection,refresh}:{projection:UpgradeProjectio
     <b>{tiers[pending.from]} ← {tiers[pending.tier]} · {fa(pending.amount)} تومان</b>
     <p role="status">{pending.state==="applied"?"ارتقا تأیید شد.":pending.state==="review"?"تراکنش نیازمند بررسی پشتیبانی است؛ دوباره پرداخت نکن.":"در انتظار تأیید مستقل پرداخت"}</p>
     {pending.url&&pending.state==="tracked"&&Date.now()<pending.endsAt&&<PaymentRecoveryLink url={pending.url}/>}
+    <small>اگر پرداخت لغو شد، لینک منقضی شد یا وجه کسر شد، برای تعیین تکلیف همین سفارش از <a href="/about.html#direct-support">پشتیبانی</a> کمک بگیر.</small>
     {pending.canCheck&&<button type="button" disabled={busy} onClick={()=>void run(async()=>{const r:UpgradePending=await api("billing/upgrade/check",{id:pending.id});setIssued(r.state==="applied"?undefined:r);if(r.state==="applied")setStatus("ارتقا تأیید شد.");await refresh()})}>استعلام پرداخت ارتقا</button>}
   </>:!quote?<div className="planChangeOptions">{projection.options.map(o=><div key={o.tier}><div><b>{tiers[o.tier]}</b><span>مابه‌التفاوت {fa(o.amount)} تومان</span></div><button disabled={busy} onClick={()=>void run(async()=>{const q=await api("billing/upgrade/quote",{cycleId:projection.cycleId,tier:o.tier});setQuote(q);accept(false)})}>بررسی ارتقا</button></div>)}</div>:<>
     <b>{tiers[quote.from]} ← {tiers[quote.tier]}</b>
