@@ -35,15 +35,15 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import "./plannerDrawer.css";
 
-const wide = "(min-width:1120px)";
+const wide = "(min-width:820px)";
 function listen(resize: () => void) {
   const media = window.matchMedia(wide);
   media.addEventListener("change", resize);
   return () => media.removeEventListener("change", resize);
 }
 
-// Only reference panels can stay open while the plan changes. Transactional
-// forms operate on one selection and must not silently switch their target.
+// Planner-owned reference panels and tool descendants share one responsive dock.
+// The planner guards transactional descendants against stale draft/target changes.
 export function PlannerDrawer({
   title,
   subtitle,

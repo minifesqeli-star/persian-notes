@@ -341,21 +341,20 @@ export default function Desk() {
                 </select>
               </label>
             )}
-          {items.map(([t, Icon]) => (
-            <button
+          {items.map(([t, Icon]) => {
+            const label=coach&&t==="خانه"?"پروندهٔ دانش‌آموز":coach&&t==="برنامه"?"برنامه‌ساز":t;
+            return <button
               key={t}
               onClick={() => navigate(t)}
               className={navPage === t ? "active" : ""}
               aria-current={navPage === t ? "page" : undefined}
+              aria-label={label}
+              title={label}
             >
-              <Icon />
-              {coach && t === "خانه"
-                ? "پروندهٔ دانش‌آموز"
-                : coach && t === "برنامه"
-                  ? "برنامه‌ساز"
-                  : t}
-            </button>
-          ))}
+              <Icon aria-hidden="true" />
+              <span className="deskNavText">{label}</span>
+            </button>;
+          })}
         </aside>
         <main id="content" tabIndex={-1} aria-label={displayName}>
           <h1 className="sr-only">{displayName}</h1>

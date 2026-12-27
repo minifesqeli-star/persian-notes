@@ -1,5 +1,5 @@
 :root {
-  --drawer-width: clamp(354px, 29vw, 430px);
+  --drawer-width: clamp(300px, 29vw, 430px);
 }
 html:has(dialog.planDrawer[data-dock][open]):not(:has(dialog:modal)) {
   overflow: visible;
@@ -39,22 +39,41 @@ body dialog.planDrawer::backdrop {
 body dialog.planDrawer[data-dock] {
   box-shadow: none;
 }
-@media screen and (min-width: 1120px) {
-  body dialog.workDrawer {
-    width: var(--drawer-width);
-  }
-  body:has(.workDrawer[data-dock][open]) .desk.mentorDesk:has(.planStudio) {
-    width: min(1350px, calc(100% - var(--drawer-width) - 40px));
-    margin-left: max(
-      calc(var(--drawer-width) + 20px),
-      calc((100% - 1350px + var(--drawer-width)) / 2)
-    );
+@media screen and (min-width: 820px) {
+  body dialog.workDrawer[data-dock] { width: var(--drawer-width); }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk.mentorDesk:has(.planStudio) {
+    width: min(1350px, calc(100% - var(--drawer-width) - 24px));
+    margin-left: max(calc(var(--drawer-width) + 12px), calc((100% - 1350px + var(--drawer-width)) / 2));
     margin-right: auto;
   }
-  body dialog.workDrawer::backdrop {
-    background: #21112e21;
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 10px;
   }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside { padding: 6px; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside button {
+    display: grid; place-items: center; padding: 0; min-height: 46px; gap: 0;
+  }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside .deskNavText { display: none; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .commandLabel { display: none; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorCommands button:has(.commandLabel) { padding-inline: 0; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .editorStudent { flex: 1 1 0; min-width: 0; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .chooseStudent { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 5px; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .studentPickLabel strong { white-space: nowrap; overflow: hidden; overflow-wrap: normal; word-break: normal; text-overflow: ellipsis; }
+  body dialog.workDrawer:not([data-dock])::backdrop { background: #21112e21; }
 }
+@container writer (width < 560px) {
+  /* The analysis remains in Tools and preview in Options. Keep focus and
+     clear together in the narrow docked toolbar, without wrapping identity. */
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorCommands button:is([aria-label="تحلیل"],[aria-label="پیش‌نمایش"]) { display: none; }
+}
+@media (min-width: 820px) and (prefers-reduced-motion: no-preference) {
+  .desk.mentorDesk:has(.planStudio) { transition: width 180ms ease, margin-left 180ms ease; }
+  body dialog.planDrawer[data-dock][open] { animation-duration: 200ms; }
+}
+.planDrawer .plannerToolStale { display: grid; gap: 10px; text-align: start; }
+.planDrawer .plannerToolStale > svg { width: 26px; height: 26px; color: var(--alert); }
+.planDrawer .plannerToolStale p { margin: 0; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   body dialog.planDrawer[open] {
     animation: drawerIn 270ms cubic-bezier(0.16, 0.83, 0.26, 1);

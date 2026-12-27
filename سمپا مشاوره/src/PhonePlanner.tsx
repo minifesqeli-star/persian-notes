@@ -146,6 +146,7 @@ export function PlannerTop({
   compact,
   phone,
   canClear,
+  toolsOpen,
 }: Picker & {
   children?: React.ReactNode;
   s: Student;
@@ -159,6 +160,7 @@ export function PlannerTop({
   compact: boolean;
   phone: boolean;
   canClear: boolean;
+  toolsOpen: boolean;
 }) {
   const focusLabel = focus ? "خروج از تمرکز" : "تمرکز";
   const viewLabel = preview ? "ویرایش" : "پیش‌نمایش";
@@ -194,13 +196,14 @@ export function PlannerTop({
                 <button
                   type="button"
                   className="clearWriting"
-                  data-tip="پاک کردن نوشته‌های برنامه"
+                  data-tip="پاک کردن کل پیش‌نویس"
                   aria-label="پاک کردن نوشته‌های برنامه"
                   aria-haspopup="dialog"
                   disabled={!canClear}
                   onClick={() => run("clear")}
                 >
                   <TrashBinTrashIcon aria-hidden="true" />
+                  <span className="commandLabel">پاک کردن</span>
                 </button>
                 <button
                   data-tip="تحلیل و عملکرد"
@@ -217,7 +220,7 @@ export function PlannerTop({
               data-tip="ابزارها · Ctrl+K"
               aria-label="ابزارها"
               aria-keyshortcuts="Control+k Meta+k"
-              aria-expanded={modal === "ابزارها"}
+              aria-expanded={toolsOpen}
               aria-haspopup="dialog"
               className="openTools"
               onClick={() => run("ابزارها")}
@@ -289,7 +292,7 @@ export function CompactOptions({
 }) {
   return (
     <div className="dayCommands planCommands">
-      {phone && !preview && (
+      {!preview && (
         <button onClick={() => run("preview")}>
           <EyeIcon /> پیش‌نمایش
         </button>

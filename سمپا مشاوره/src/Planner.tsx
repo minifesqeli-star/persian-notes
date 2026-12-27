@@ -122,6 +122,13 @@ export function Planner({
     [preview, display] = useState(false),
     [selected, choose] = useState<string[]>([]),
     [clip, copy] = useState<Cell>();
+  const editorContext = useRef({plan:p,day,selection:selected.join("|")});
+  editorContext.current = {plan:p,day,selection:selected.join("|")};
+  const panelContext = useRef({...editorContext.current,version:0});
+  const [,refreshTool] = useState(0);
+  function capturePanel(target = day) {
+    panelContext.current = {...editorContext.current,day:target,version:panelContext.current.version+1};
+  }
   const [view, setView] = useState(() =>
     !p.parts.length || Object.keys(p.goals || {}).length
       ? "goals"
@@ -139,16 +146,19 @@ export function Planner({
     setKey(id);
   }
   function open(id: string) {
+    capturePanel();
     navigate([]);
     search("");
     if(modal==="پیشنهاد آزمون"&&id!=="پیشنهاد آزمون")discardExamHandoff?.();
     showPanel(id);
   }
-  function visit(id: string) {
+  function visit(id: string, target=day) {
+    capturePanel(target);
     navigate([...panelStack, modal]);
     showPanel(id);
   }
   function back() {
+    capturePanel();
     showPanel(panelStack.at(-1) || "");
     navigate(panelStack.slice(0, -1));
   }
@@ -159,8 +169,20 @@ export function Planner({
     "حجم مطالعه",
     "کنترل برنامه",
   ].includes(modal);
+  // The tool index owns one dock throughout its descendant navigation. A
+  // transactional child can be displayed beside the editor without silently
+  // reusing form state or preview output after the editor's target changes.
+  const toolChild = panelStack.includes("ابزارها");
+  const toolTransaction = toolChild && !reference && modal !== "دریافت خروجی";
+  const toolVersion = panelContext.current.version;
+  function toolContextChanged() {
+    const opened=panelContext.current, current=editorContext.current;
+    return opened.plan!==current.plan || opened.day!==current.day || opened.selection!==current.selection;
+  }
+  const toolStale = toolTransaction && toolContextChanged();
+  const toolsOpen=modal==="ابزارها"||toolChild;
   function togglePanel(title: string) {
-    open(title === modal ? "" : title);
+    open((title === "ابزارها" ? toolsOpen : title === modal) ? "" : title);
   }
   const evidence = modal === "تحلیل و عملکرد";
   function analyze() {
@@ -252,7 +274,11 @@ export function Planner({
     }
     setView(compact ? "daily" : "grid");
   }
-  function change(fn: (x: Plan) => void, unlock = false) {
+  function change(fn: (x: Plan) => void, unlock = false, fromTool = false) {
+    if (editorContext.current.plan !== p) {
+      inform("پیش‌نویس تغییر کرده؛ دوباره بررسی کن.");
+      return false;
+    }
     const next = structuredClone(p);
     try {
       fn(next);
@@ -288,13 +314,22 @@ export function Planner({
     }
     undo.current = [...undo.current.slice(-39), p];
     redo.current = [];
+    editorContext.current.plan = next;
+    if (fromTool) panelContext.current.plan = next;
     set(next);
     statusText("ذخیره نشده");
     return true;
   }
-  function replace(v: Plan) {
+  function toolChange(fn: (x: Plan) => void, unlock = false) {
+    if (!active.current || panelContext.current.version !== toolVersion || (toolTransaction && toolContextChanged())) {
+      inform("پیش‌نویس یا ابزار فعال تغییر کرده؛ دوباره بررسی کن.");
+      return false;
+    }
+    return change(fn,unlock,true);
+  }
+  function replace(v: Plan, fromTool = false) {
     if (
-      !change((x) => {
+      !(fromTool ? toolChange : change)((x) => {
         delete x.days;
         delete x.goals;
         delete x.retainStartDate;
@@ -307,7 +342,7 @@ export function Planner({
     return true;
   }
   function applyPlan(v: Plan) {
-    if (!replace(v)) return false;
+    if (!replace(v,true)) return false;
     open("");
     return true;
   }
@@ -316,6 +351,7 @@ export function Planner({
     const v = a.pop();
     if (v) {
       b.push(p);
+      editorContext.current.plan=v;
       set(v);
       select(Math.min(day, v.weeksCount * 7 - 1));
       statusText(saved.current === v ? "ذخیره شد" : "ذخیره نشده");
@@ -400,7 +436,7 @@ export function Planner({
       }
       if (
         preview ||
-        (modal && !reference) ||
+        (modal && !reference && !(e.target instanceof Element && e.target.closest(".planStudio") && document.querySelector("dialog.planDrawer[data-dock][open]"))) ||
         key ||
         e.altKey ||
         !(e.metaKey || e.ctrlKey) ||
@@ -800,6 +836,7 @@ export function Planner({
           scheduled={data.draft?.due}
           focus={focusMode}
           canClear={canClear}
+          toolsOpen={toolsOpen}
           action={toolbarAction}
         >
           {focusMode && historyControls}
@@ -1404,11 +1441,17 @@ export function Planner({
             " " +
             stamp(dates[day])
           }
-          reference={reference}
+          reference={reference || toolChild}
           pending={modal==="انتشار برنامه"&&publishing&&!publishLongWait}
           back={panelStack.length ? back : undefined}
           close={() => open("")}
         >
+          {toolStale ? <section className="plannerToolStale" role="status">
+            <DangerCircleIcon aria-hidden="true"/>
+            <strong>برنامه تغییر کرده</strong>
+            <p>برای حفظ تغییرات جدید، نتیجه یا فرم قبلی این ابزار اعمال نمی‌شود.</p>
+            <button type="button" className="primary" onClick={()=>{capturePanel();refreshTool(n=>n+1);}}>بازخوانی ابزار</button>
+          </section> : <>
           {analysis}
           {modal === "نما و عملیات روز" && (
             <div className="dayViewPanel">{daySummary()}{dayPanel}</div>
@@ -1478,7 +1521,7 @@ export function Planner({
               {daySummary()}
               <button
                 onClick={() =>
-                  change((x) => {
+                  toolChange((x) => {
                     x.blocked = p.blocked.includes(day)
                       ? p.blocked.filter((d) => d !== day)
                       : [...p.blocked, day];
@@ -1501,7 +1544,7 @@ export function Planner({
                         "جایگزینی",
                       )
                     )
-                      change((x) => {
+                      toolChange((x) => {
                         for (let i = 0; i < 7; i++) copyDay(i, i + 7, x);
                       });
                   }}
@@ -1542,7 +1585,7 @@ export function Planner({
               p={p}
               keys={selected}
               change={(f, u) => {
-                if (change(f, u)) {
+                if (toolChange(f, u)) {
                   choose([]);
                   open("");
                 }
@@ -1600,7 +1643,7 @@ export function Planner({
               {...conversion}
               books={books}
               p={p}
-              change={change}
+              change={toolChange}
               finish={() => {
                 open("");
                 select(conversion.d);
@@ -1618,7 +1661,7 @@ export function Planner({
               books={books}
               apply={(v) => {
                 if (
-                  !change((x) => {
+                  !toolChange((x) => {
                     x.cells = v.cells;
                   })
                 )
@@ -1632,7 +1675,7 @@ export function Planner({
               label="ساخت پارت‌ها"
               save={async (v) => {
                 if (
-                  !change((x) => {
+                  !toolChange((x) => {
                     x.parts = Array.from({ length: +v.n }, (_, i) => ({
                       id: "p" + i,
                       duration: +v.minutes,
@@ -1735,7 +1778,7 @@ export function Planner({
                   )
                     throw Error("ابتدا پارت‌های اضافی را منتقل کن");
                   if (
-                    !change((x) => {
+                    !toolChange((x) => {
                       x.days = {
                         ...x.days,
                         [day]: {
@@ -1800,7 +1843,7 @@ export function Planner({
                 </div>
               </Form>
               <button type="button" className="plannerInlineSecondary" disabled={!p.days?.[day]}
-                onClick={()=>change(x=>{if(x.days)delete x.days[day];})}>
+                onClick={()=>toolChange(x=>{if(x.days)delete x.days[day];})}>
                 بازگشت به ساعت‌های عمومی
               </button>
               </section>
@@ -1814,7 +1857,7 @@ export function Planner({
                   if (p.busy.length >= 60)
                     throw Error("ظرفیت بازه‌ها تکمیل است.");
                   if (
-                    !change((x) =>
+                    !toolChange((x) =>
                       x.busy.push({
                         kind: v.kind,
                         day,
@@ -1851,7 +1894,7 @@ export function Planner({
               </Form>
               <div className="plannerBusyList">
                 {p.busy.map((b,i)=>b.day===day&&<div key={i}><ClockCircleIcon aria-hidden="true"/><span><strong>{b.kind||"محدودیت"}</strong><small><bdi dir="ltr">{b.start} – {b.end}</bdi></small></span>
-                  <button type="button" title="حذف محدودیت" aria-label={"حذف محدودیت "+b.start+" تا "+b.end} onClick={()=>change(x=>x.busy.splice(i,1))}><TrashBinTrashIcon aria-hidden="true"/></button></div>)}
+                  <button type="button" title="حذف محدودیت" aria-label={"حذف محدودیت "+b.start+" تا "+b.end} onClick={()=>toolChange(x=>x.busy.splice(i,1))}><TrashBinTrashIcon aria-hidden="true"/></button></div>)}
               </div>
               </section>
             </>
@@ -1860,7 +1903,7 @@ export function Planner({
             <Form
               save={async (v) => {
                 if (
-                  !change((x) => {
+                  !toolChange((x) => {
                     copyDay(day, Number(v.target), x);
                     if (v.swap) copyDay(Number(v.target), day, x);
                   })
@@ -1891,7 +1934,7 @@ export function Planner({
                 const d=correctedPlanDay(p.startDate,day,v.date);
                 if(serial(d)===serial(p.startDate)){open("");return;}
                 if(hasDatedPlanContent(p)&&!(await askUser("تغییر تاریخ برنامه","تاریخ همهٔ فعالیت‌های پیش‌نویس به اندازهٔ این تغییر جابه‌جا می‌شود. نسخه‌های قبلی تغییر نمی‌کنند.","تغییر تاریخ")))return;
-                if (!change((x) => (x.startDate = d))) return;
+                if (!toolChange((x) => (x.startDate = d))) return;
                 open("");
               }}
             >
@@ -1947,15 +1990,15 @@ export function Planner({
           {modal === "تاریخچه" && (
             <Revisions {...shared} data={data} backlog={backlog} base={base} />
           )}
-          {modal === "پیشنهاد آزمون" && examHandoff && <ExamPlanTransfer handoff={examHandoff} p={p} student={s.student} capacity={s.dailyMinutes||0} apply={v=>{if(replace(v)){open("");}}} reject={()=>open("")}/>}
+          {modal === "پیشنهاد آزمون" && examHandoff && <ExamPlanTransfer handoff={examHandoff} p={p} student={s.student} capacity={s.dailyMinutes||0} apply={v=>{if(replace(v,true)){open("");}}} reject={()=>open("")}/>}
           {modal === "دستیار برنامه‌ساز" && (
             <Assistant key={s.student} {...shared} apply={draft=>{if(!applyPlan(draft))return false;setView(compact?"daily":"grid");return true;}} student={s.student} profile={s} data={data} base={base}
               configureParts={()=>visit("انتخاب پارت‌بندی")}
-              configureDay={d=>{select(d);visit("زمان و ظرفیت روز");}}
+              configureDay={d=>{select(d);visit("زمان و ظرفیت روز",d);}}
               configurePlan={()=>visit("تنظیم برنامه")}
               extendWeek={p.weeksCount===1?()=>{
-                if(!change(x=>{x.weeksCount=2;}))return;
-                select(7);return true;
+                if(!toolChange(x=>{x.weeksCount=2;}))return;
+                panelContext.current.day=7;select(7);return true;
               }:undefined}
             />
           )}
@@ -2014,7 +2057,7 @@ export function Planner({
                 label="افزودن فعالیت"
                 save={async (v) => {
                   if (
-                    !change((x) =>
+                    !toolChange((x) =>
                       x.categories.push({
                         id: crypto.randomUUID(),
                         label: v.cat,
@@ -2036,7 +2079,7 @@ export function Planner({
                     (a) => a.categoryId === c.id,
                   )}
                   onClick={() =>
-                    change(
+                    toolChange(
                       (x) =>
                         (x.categories = x.categories.filter(
                           (a) => a.id !== c.id,
@@ -2059,6 +2102,7 @@ export function Planner({
               پاک کردن نوشته‌های برنامه
             </button>
           )}
+          </>}
         </PlannerDrawer>
       )}
     </div>
