@@ -1,11 +1,13 @@
-import { proposals } from "../suggestions";
-import { limit } from "../plan";
+import { proposals, propose } from "../suggestions";
+import { studyDraft } from "../studyPolicy";
+import { planningHistory } from "../studyHistory";
+import { knowledgeVersion, policyVersion, profileContext } from "../studyKnowledge";
 import { Router } from "express";
 import { z } from "zod";
 import { db, access, ApiError, handle, Req, text, line } from "./db";
 import { feature } from "./billing";
 import { aiGateway } from "../../server/src/services/ai/gateway.js";
-import { schema, sessions, Plan, publishable } from "../plan";
+import { schema, sessions, Plan, cell } from "../plan";
 export const advisor = Router();
 export async function advisorIndexes() {
   await db("usage").createIndex({ student: 1, day: 1 }, { unique: true });
@@ -17,38 +19,45 @@ const tasks = z
       part: z.number().int().min(0).max(13),
       subject: line,
       topic: line,
-      tests: z.number().int().min(0).max(500),
+      tests: z.number().int().min(0).max(500).multipleOf(5),
+      duration: z.number().int().min(5).max(360).multipleOf(5).optional(),
+      categoryId: z.enum(["textbook","video","handout","review_book","edu_test","mastery_test","timed_test","review_test","exam_analysis"]).optional(),
     }),
   )
   .min(1)
   .max(196);
-export function applyProposal(p: Plan, s: string) {
-  const list = tasks.parse(
-    JSON.parse(s.replace(/^```(json)?\s*/, "").replace(/\s*```$/, "")),
-  );
-  const next = structuredClone(p);
-  for (const t of list) {
-    const k = t.day + "_" + t.part;
-    if (
-      t.day >= p.weeksCount * 7 ||
-      t.part >= limit(p, t.day) ||
-      p.blocked.includes(t.day) ||
-      next.cells[k]
-    )
-      throw new ApiError(
-        422,
-        "پیشنهاد با خانه‌های آزاد سازگار نبود. دوباره تلاش کن.",
-      );
-    next.cells[k] = {
-      subject: t.subject,
-      topic: t.topic,
-      categoryId: t.tests ? "edu_test" : "textbook",
-      testCount: String(t.tests),
-    };
-  }
-  if (publishable(next)) throw new ApiError(422, publishable(next));
-  return next;
+export function applyProposal(p: Plan,s: string,capacity=0) {
+  const list=tasks.parse(JSON.parse(s.replace(/^```(json)?\s*/,"").replace(/\s*```$/,"")));
+  try {
+    return propose(p,list.map(t=>({op:"add" as const,key:t.day+"_"+t.part,subject:t.subject,topic:t.topic,tests:t.tests,duration:t.duration??p.parts[t.part]?.duration??0,categoryId:t.categoryId})),capacity);
+  } catch(e) { throw new ApiError(422,(e as Error).message); }
 }
+const localRequest=z.object({
+  plan:schema,
+  scope:z.object({kind:z.enum(["part","day","week"]),day:z.number().int().min(0).max(13),part:z.number().int().min(0).max(13).optional()}),
+  level:z.enum(["weak","medium","strong"]),
+  finalsOnly:z.boolean().default(false),mode:z.enum(["konkur","hybrid","finals"]).default("hybrid"),testCap:z.number().int().min(0).max(200).multipleOf(5).optional(),
+  requests:z.array(z.object({subject:line,topic:line,maxTests:z.number().int().min(0).max(500).multipleOf(5),studyMinutes:z.number().int().min(0).max(360).multipleOf(5),examAnalysis:z.boolean().optional(),activity:z.enum(["learning","review","written"]).optional(),source:line.optional(),deadlineDay:z.number().int().min(0).max(13).optional(),scopeSource:cell.shape.scopeSource,coachRate:cell.shape.coachRate})).min(1).max(12),
+});
+advisor.post("/:sid/local-plan", handle(async(req:Req,res)=>{
+  const record=await access(req.user!.id,req.params.sid,"coach");
+  const {student,coach,dailyMinutes}=record;
+  if(!coach) throw new ApiError(403,"پرونده مشاور لازم است.");
+  await feature(student,2);
+  const v=localRequest.parse(req.body);
+  try{
+    const profile=profileContext({grade:record.grade,field:record.field,level:record.level,goal:record.goal});
+    if(profile.field&&v.requests.some(r=>r.scopeSource&&r.scopeSource.field!==profile.field))throw Error("رشته کتاب با رشته ثبت‌شده پرونده سازگار نیست.");
+    const scope={student,coach};
+    const stored=await db("versions").find(scope,{projection:{_id:1,plan:1,at:1,inherited:1}}).sort({at:-1}).limit(100).toArray();
+    const versions=stored.flatMap(doc=>{const parsed=schema.safeParse(doc.plan);return parsed.success?[{_id:String(doc._id),at:doc.at as Date,plan:parsed.data,inherited:doc.inherited as Record<string,string>|undefined}]:[];});
+    const rows=versions.length?await db("reports").find({...scope,version:{$in:versions.map(x=>x._id)}},{projection:{_id:0,version:1,key:1,at:1,recorded:1,subject:1,topic:1,done:1,minutes:1,tests:1,correct:1,wrong:1}}).sort({at:-1}).limit(1000).toArray():[];
+    const reports=rows.map(r=>({version:String(r.version),key:String(r.key),at:r.at as Date,recorded:r.recorded as Date|undefined,subject:typeof r.subject==="string"?r.subject:"",topic:typeof r.topic==="string"?r.topic:"",done:r.done as boolean,minutes:r.minutes as number,tests:r.tests as number,correct:r.correct as number|null|undefined,wrong:r.wrong as number|null|undefined}));
+    const hints=planningHistory(v.requests,versions,reports);
+    const draft=studyDraft(v.plan,v.requests.map((r,i)=>({...r,historyPriority:hints[i]?.status==="unfinished"?2:0})),v.scope,v.level,dailyMinutes??0,{finalsOnly:v.finalsOnly,mode:v.mode,testCap:v.testCap});
+    res.json({...draft,context:{profile,hints,legacyExamCount:await db("results").countDocuments(scope),knowledgeVersion,policyVersion,historyLimit:"7 کامل گذشته؛ حداکثر ۱۰۰ نسخه و ۱۰۰۰ گزارش، نتیجه غایب نامعلوم است."}});
+  }catch(e){throw new ApiError(422,(e as Error).message);}
+}));
 advisor.post(
   "/:sid/consent",
   handle(async (req: Req, res) => {
@@ -79,7 +88,7 @@ advisor.post(
         plan: schema.optional(),
       })
       .parse(req.body);
-    const { student, coach, ai, weekly, grade } = await access(
+    const { student, coach, ai, weekly, grade, dailyMinutes } = await access(
       uid,
       req.params.sid,
       operation === "help" ? "student" : "coach",
@@ -94,6 +103,7 @@ advisor.post(
       throw new ApiError(503, "ارائه‌دهندهٔ دستیار هنوز تنظیم نشده است.");
     if ((operation === "plan" || operation === "revise") && !plan)
       throw new ApiError(400, "برنامه لازم است.");
+    const capacity = dailyMinutes ?? 0;
     const scope = { student, coach };
     const results = await db("results")
       .find(scope, { projection: { _id: 0, percent: 1, rows: 1 } })
@@ -218,9 +228,9 @@ advisor.post(
                     ? "برای پارت‌های ناتمام برنامه جبرانی متناسب با هدف هفتگی بده. "
                     : "") +
               (operation === "revise"
-                ? "فقط آرایه JSON حداکثر ۳۰ پیشنهاد مستقل بده. هر خانه فقط یک بار. key و to رشته day_part از صفر هستند. یکی از سه قالب {op:'move',key,to} از پارت موجود به خانه خالی، {op:'duration',key,duration} تغییر دقیقه یا {op:'add',key,subject,topic,tests,duration} برای خانه خالی. به موارد locked یا keep دست نزن. مدت عدد صحیح ۱ تا ۳۶۰ و تعداد تست ۰ تا ۵۰۰."
+                ? "فقط آرایه JSON حداکثر ۳۰ پیشنهاد مستقل بده. هر خانه فقط یک بار. key و to رشته day_part از صفر هستند. یکی از سه قالب {op:'move',key,to} از پارت موجود به خانه خالی، {op:'duration',key,duration} تغییر دقیقه یا {op:'add',key,subject,topic,tests,duration} برای خانه خالی. به موارد locked یا keep دست نزن. مدت و تعداد تست مضرب ۵ باشند. زیست ۴۵ تست ۱۲۰–۱۵۰ دقیقه؛ فیزیک ۳۰ تست ۹۰–۱۲۰؛ شیمی ۳۵ و ریاضی ۳۰ تست ۱۲۰–۱۵۰. حداکثر دو پارت هر درس، ابتدا آموزش یا مرور سپس تست پشت‌سرهم؛ تحلیل آزمون حداقل ۱۸۰ دقیقه و فعالیت غیرتستی بدون تست."
                 : operation === "plan"
-                  ? "فقط آرایه JSON از {day,part,subject,topic,tests} برای خانه‌های خالی بده. روز و پارت از صفر شروع می‌شوند، خانه‌های taken به صورت day_part و روزهای blocked را استفاده نکن. حداکثر ۳۰ پیشنهاد."
+                  ? "فقط آرایه JSON از {day,part,subject,topic,tests,duration} برای خانه‌های خالی بده. روز و پارت از صفر شروع می‌شوند، خانه‌های taken به صورت day_part و روزهای blocked را استفاده نکن. حداکثر ۳۰ پیشنهاد. مدت و تعداد تست مضرب ۵؛ زمان حل و تحلیل را کامل لحاظ کن."
                   : "پاسخ فارسی کوتاه و عملی بده. مباحث نیازمند مرور و یک اقدام برای فردا را با شواهد توضیح بده."),
           },
           { role: "user", content: context },
@@ -232,21 +242,13 @@ advisor.post(
         { student, day },
         { $inc: { tokens: result.usage.totalTokens || 0 } },
       );
-      res.json(
-        operation === "revise"
-          ? {
-              items: proposals.parse(
-                JSON.parse(
-                  result.content
-                    .replace(/^```(json)?\s*/, "")
-                    .replace(/\s*```$/, ""),
-                ),
-              ),
-            }
-          : operation === "plan"
-            ? { plan: applyProposal(plan!, result.content) }
-            : { body: result.content.slice(0, 2000) },
-      );
+      if(operation==="revise"){
+        const items=proposals.parse(JSON.parse(result.content.replace(/^```(json)?\s*/,"").replace(/\s*```$/,"")));
+        try {propose(plan!,items,capacity);}catch(e){throw new ApiError(422,(e as Error).message);}
+        res.json({items});
+      }else if(operation==="plan"){
+        res.json({plan:applyProposal(plan!,result.content,capacity)});
+      }else res.json({body:result.content.slice(0,2000)});
     } catch (e) {
       if (e instanceof ApiError) throw e;
       throw new ApiError(

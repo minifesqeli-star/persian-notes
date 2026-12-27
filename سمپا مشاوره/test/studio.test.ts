@@ -106,7 +106,7 @@ test("assistant cannot move locked work or exceed daily limits", () => {
   const item = {
     op: "add" as const,
     key: "1_0",
-    subject: "a",
+    subject: "زیست",
     topic: "b",
     duration: 90,
     tests: 10,

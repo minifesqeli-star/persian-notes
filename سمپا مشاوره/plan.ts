@@ -86,6 +86,9 @@ export const cell = z.object({
     .or(z.literal(""))
     .optional(),
   source: label.optional(),
+  scopeSource: z.object({targetYear:z.literal(1406),field:z.enum(["math","experimental","humanities"]),grade:z.union([z.literal(10),z.literal(11),z.literal(12)]),bookCode:z.number().int().positive(),edition:z.number().int(),confirmed:z.literal(true),version:z.string().min(1).max(160),status:z.literal("owner-approved-provisional")}).optional(),
+  eventScope:z.object({provider:z.enum(["maz","kanoon","school","manual"]),kind:z.enum(["regular","special-school-mcq","school","manual"]),date:z.string().min(1).max(16),source:z.string().min(1).max(500),enrollmentConfirmed:z.literal(true),topicScopeConfirmed:z.literal(true),end:clock.optional(),version:z.string().min(1).max(160)}).optional(),
+  coachRate:z.object({minutesPer5:z.number().int().min(5).max(180).multipleOf(5),source:z.string().min(1).max(160),confirmed:z.literal(true),version:z.string().min(1).max(160)}).optional(),
   grade: label.optional(),
   chapter: label.optional(),
   pages: label.optional(),

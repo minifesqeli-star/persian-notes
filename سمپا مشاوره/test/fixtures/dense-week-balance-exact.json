@@ -1,0 +1,1529 @@
+{
+  "synthetic": true,
+  "productCommit": "857c368a97368ed8ba312344e0b33880fb36fa33",
+  "exactRows": [
+    {
+      "id": "dense-week-162",
+      "seed": 37131169,
+      "inputHash": "765e25dd8b3999c19f95a82e710825b4106d2386bd7872c59e669700be1985f6",
+      "profile": {
+        "synthetic": true,
+        "id": "dense-week-162",
+        "grade": "11",
+        "field": "math",
+        "level": "strong",
+        "goal": "hybrid",
+        "schoolDays": 5,
+        "schoolGrossBusyMinutes": 300,
+        "schoolNetCapacityMeaning": "Daily cap already excludes school/personal obligations; never subtract twice.",
+        "pace": "fast",
+        "reportPattern": "completed",
+        "attentionConstraint": "not specified",
+        "notes": "Synthetic coach constraints and observations, not diagnosis. No automatic adaptation claim.",
+        "examYear": 1406
+      },
+      "scenario": "target-volume-witness",
+      "scope": {
+        "kind": "week",
+        "day": 2
+      },
+      "input": {
+        "plan": {
+          "meta": {
+            "student": "سنجش متراکم مصنوعی dense-week-162",
+            "grade": "11 math",
+            "counselor": "مشاور مصنوعی",
+            "title": "برنامهٔ مطالعاتی",
+            "notes": ""
+          },
+          "weeksCount": 1,
+          "startDate": {
+            "year": 1405,
+            "month": 10,
+            "day": 5
+          },
+          "morningStart": "06:30",
+          "eveningStart": "14:00",
+          "breakMinutes": 10,
+          "parts": [
+            {
+              "id": "p1",
+              "duration": 40
+            },
+            {
+              "id": "p2",
+              "duration": 40
+            },
+            {
+              "id": "p3",
+              "duration": 40
+            },
+            {
+              "id": "p4",
+              "duration": 40
+            },
+            {
+              "id": "p5",
+              "duration": 40
+            },
+            {
+              "id": "p6",
+              "duration": 40
+            },
+            {
+              "id": "p7",
+              "duration": 40
+            },
+            {
+              "id": "p8",
+              "duration": 40
+            },
+            {
+              "id": "p9",
+              "duration": 40
+            },
+            {
+              "id": "p10",
+              "duration": 40
+            }
+          ],
+          "categories": [
+            {
+              "label": "ویدیو",
+              "id": "video",
+              "color": "purple",
+              "hasTest": false
+            },
+            {
+              "label": "کتاب درسی",
+              "id": "textbook",
+              "color": "blue",
+              "hasTest": false
+            },
+            {
+              "label": "درسنامه",
+              "id": "handout",
+              "color": "cyan",
+              "hasTest": false
+            },
+            {
+              "label": "تست آموزشی",
+              "id": "edu_test",
+              "color": "emerald",
+              "hasTest": true
+            },
+            {
+              "label": "تست تسلطی",
+              "id": "mastery_test",
+              "color": "teal",
+              "hasTest": true
+            },
+            {
+              "label": "تست زمان‌دار",
+              "id": "timed_test",
+              "color": "amber",
+              "hasTest": true
+            },
+            {
+              "label": "مرور متنی",
+              "id": "review_book",
+              "color": "indigo",
+              "hasTest": false
+            },
+            {
+              "label": "مرور تستی",
+              "id": "review_test",
+              "color": "orange",
+              "hasTest": true
+            },
+            {
+              "label": "آزمون",
+              "id": "exam_time",
+              "color": "rose",
+              "hasTest": false
+            },
+            {
+              "label": "تحلیل آزمون",
+              "id": "exam_analysis",
+              "color": "rose",
+              "hasTest": false
+            },
+            {
+              "label": "استراحت",
+              "id": "rest",
+              "color": "slate",
+              "hasTest": false
+            }
+          ],
+          "cells": {},
+          "blocked": [],
+          "busy": [],
+          "goals": {},
+          "days": {
+            "0": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "1": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "2": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "3": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "4": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "5": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "6": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            }
+          }
+        },
+        "requests": [
+          {
+            "subject": "فیزیک",
+            "topic": "مبحث مصنوعی dense-week-162 · witness-bank-0",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "فیزیک۲ | چاپ 1404 | 111209",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111209,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          },
+          {
+            "subject": "شیمی",
+            "topic": "مبحث مصنوعی dense-week-162 · witness-bank-1",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "شیمی۲ | چاپ 1404 | 111210",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111210,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          },
+          {
+            "subject": "حسابان",
+            "topic": "مبحث مصنوعی dense-week-162 · witness-bank-2",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "حسابان۱ | چاپ 1404 | 111214",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111214,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            },
+            "coachRate": {
+              "minutesPer5": 25,
+              "source": "نرخ مصنوعی جداگانه مورد تأیید مشاور آزمایشی",
+              "confirmed": true,
+              "version": "sampa-coach-volume-1405-10-v1"
+            }
+          },
+          {
+            "subject": "هندسه",
+            "topic": "مبحث مصنوعی dense-week-162 · witness-bank-3",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "هندسه۲ | چاپ 1404 | 111213",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111213,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            },
+            "coachRate": {
+              "minutesPer5": 25,
+              "source": "نرخ مصنوعی جداگانه مورد تأیید مشاور آزمایشی",
+              "confirmed": true,
+              "version": "sampa-coach-volume-1405-10-v1"
+            }
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-162 · 0",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 0
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-162 · 1",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 1
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-162 · 2",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 2
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-162 · 3",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 3
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-162 · 4",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 4
+          },
+          {
+            "subject": "آمار",
+            "topic": "مبحث مصنوعی dense-week-162 · supplement-bank-9",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "آمار و احتمال | چاپ 1404 | 111215",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111215,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            },
+            "coachRate": {
+              "minutesPer5": 25,
+              "source": "نرخ مصنوعی جداگانه مورد تأیید مشاور آزمایشی",
+              "confirmed": true,
+              "version": "sampa-coach-volume-1405-10-v1"
+            }
+          },
+          {
+            "subject": "فیزیک",
+            "topic": "مبحث مصنوعی dense-week-162 · supplement-bank-10",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "فیزیک۲ | چاپ 1404 | 111209",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111209,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          },
+          {
+            "subject": "شیمی",
+            "topic": "مبحث مصنوعی dense-week-162 · supplement-bank-11",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "شیمی۲ | چاپ 1404 | 111210",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 11,
+              "bookCode": 111210,
+              "edition": 1404,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          }
+        ],
+        "capacity": 610,
+        "options": {
+          "asOf": {
+            "year": 1405,
+            "month": 10,
+            "day": 5
+          },
+          "mode": "hybrid",
+          "finalsOnly": false
+        },
+        "history": {
+          "synthetic": true,
+          "caseId": "dense-week-162",
+          "grade": "11",
+          "field": "math",
+          "asOf": {
+            "year": 1405,
+            "month": 10,
+            "day": 5
+          },
+          "now": 1798286400000,
+          "versions": [
+            {
+              "_id": "fixture-dense-week-162",
+              "at": "2026-12-18T12:00:00.000Z",
+              "plan": {
+                "meta": {
+                  "student": "سنجش متراکم مصنوعی dense-week-162",
+                  "grade": "11 math",
+                  "counselor": "مشاور مصنوعی",
+                  "title": "برنامهٔ مطالعاتی",
+                  "notes": ""
+                },
+                "weeksCount": 1,
+                "startDate": {
+                  "year": 1405,
+                  "month": 9,
+                  "day": 28
+                },
+                "morningStart": "06:30",
+                "eveningStart": "14:00",
+                "breakMinutes": 10,
+                "parts": [
+                  {
+                    "id": "p1",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p2",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p3",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p4",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p5",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p6",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p7",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p8",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p9",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p10",
+                    "duration": 40
+                  }
+                ],
+                "categories": [
+                  {
+                    "label": "ویدیو",
+                    "id": "video",
+                    "color": "purple",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "کتاب درسی",
+                    "id": "textbook",
+                    "color": "blue",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "درسنامه",
+                    "id": "handout",
+                    "color": "cyan",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "تست آموزشی",
+                    "id": "edu_test",
+                    "color": "emerald",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "تست تسلطی",
+                    "id": "mastery_test",
+                    "color": "teal",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "تست زمان‌دار",
+                    "id": "timed_test",
+                    "color": "amber",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "مرور متنی",
+                    "id": "review_book",
+                    "color": "indigo",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "مرور تستی",
+                    "id": "review_test",
+                    "color": "orange",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "آزمون",
+                    "id": "exam_time",
+                    "color": "rose",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "تحلیل آزمون",
+                    "id": "exam_analysis",
+                    "color": "rose",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "استراحت",
+                    "id": "rest",
+                    "color": "slate",
+                    "hasTest": false
+                  }
+                ],
+                "cells": {
+                  "6_0": {
+                    "subject": "فیزیک",
+                    "categoryId": "edu_test",
+                    "topic": "مبحث مصنوعی dense-week-162 · witness-bank-0",
+                    "testCount": "30",
+                    "source": "فیزیک۲ | چاپ 1404 | 111209",
+                    "scopeSource": {
+                      "targetYear": 1406,
+                      "field": "math",
+                      "grade": 11,
+                      "bookCode": 111209,
+                      "edition": 1404,
+                      "confirmed": true,
+                      "version": "sampa-study-1406-provisional-v1",
+                      "status": "owner-approved-provisional"
+                    },
+                    "duration": 120
+                  }
+                },
+                "blocked": [],
+                "busy": [],
+                "goals": {}
+              }
+            }
+          ],
+          "reports": [
+            {
+              "version": "fixture-dense-week-162",
+              "key": "6_0",
+              "at": "2026-12-25T17:00:00.000Z",
+              "subject": "فیزیک",
+              "topic": "مبحث مصنوعی dense-week-162 · witness-bank-0",
+              "done": true,
+              "minutes": 85,
+              "tests": 15,
+              "correct": 10,
+              "wrong": 5
+            }
+          ],
+          "expectedHints": [
+            "completed",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match"
+          ],
+          "appliedToEngine": true,
+          "note": "Actual planningHistory called; same route mapping unfinished→priority2, other→0. No automatic change to volume."
+        }
+      },
+      "expected": {
+        "kind": "feasible",
+        "why": "Independent conservative known witness fits stock, explicit time, course count and timetable"
+      },
+      "quality": {
+        "targetWitness": {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "minimumPerDay": 120,
+          "knownConservativeWitness": {
+            "minutes": 610,
+            "tests": 120,
+            "packets": [
+              {
+                "subject": "فیزیک",
+                "tests": 30,
+                "minutes": 120
+              },
+              {
+                "subject": "شیمی",
+                "tests": 30,
+                "minutes": 130
+              },
+              {
+                "subject": "حسابان",
+                "tests": 30,
+                "minutes": 150
+              },
+              {
+                "subject": "هندسه",
+                "tests": 30,
+                "minutes": 150
+              }
+            ],
+            "prepMinutes": 60
+          },
+          "mandatoryPrep": [
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-162 · 0",
+              "minutes": 60,
+              "deadlineDay": 0
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-162 · 1",
+              "minutes": 60,
+              "deadlineDay": 1
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-162 · 2",
+              "minutes": 60,
+              "deadlineDay": 2
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-162 · 3",
+              "minutes": 60,
+              "deadlineDay": 3
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-162 · 4",
+              "minutes": 60,
+              "deadlineDay": 4
+            }
+          ]
+        }
+      },
+      "hints": [
+        {
+          "subject": "فیزیک",
+          "topic": "مبحث مصنوعی dense-week-162 · witness-bank-0",
+          "matched": 1,
+          "status": "completed",
+          "priorMinutes": 85,
+          "priorTests": 15,
+          "remainingMinutes": 35,
+          "remainingTests": 15,
+          "date": 2461400,
+          "reason": "گزارش پایان فعالیت؛ نشانه تسلط قطعی نیست."
+        },
+        {
+          "subject": "شیمی",
+          "topic": "مبحث مصنوعی dense-week-162 · witness-bank-1",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "حسابان",
+          "topic": "مبحث مصنوعی dense-week-162 · witness-bank-2",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "هندسه",
+          "topic": "مبحث مصنوعی dense-week-162 · witness-bank-3",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-162 · 0",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-162 · 1",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-162 · 2",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-162 · 3",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-162 · 4",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "آمار",
+          "topic": "مبحث مصنوعی dense-week-162 · supplement-bank-9",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فیزیک",
+          "topic": "مبحث مصنوعی dense-week-162 · supplement-bank-10",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "شیمی",
+          "topic": "مبحث مصنوعی dense-week-162 · supplement-bank-11",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        }
+      ]
+    },
+    {
+      "id": "dense-week-063",
+      "seed": 26762998,
+      "inputHash": "0327269ad0ac76ff981de4365a66b5aae5498bac43574d94dc3b706c9437fa3c",
+      "profile": {
+        "synthetic": true,
+        "id": "dense-week-063",
+        "grade": "12",
+        "field": "math",
+        "level": "strong",
+        "goal": "hybrid",
+        "schoolDays": 5,
+        "schoolGrossBusyMinutes": 300,
+        "schoolNetCapacityMeaning": "Daily cap already excludes school/personal obligations; never subtract twice.",
+        "pace": "slow",
+        "reportPattern": "missing",
+        "attentionConstraint": "long blocks acceptable",
+        "notes": "Synthetic coach constraints and observations, not diagnosis. No automatic adaptation claim.",
+        "examYear": 1406
+      },
+      "scenario": "target-volume-witness",
+      "scope": {
+        "kind": "week",
+        "day": 2
+      },
+      "input": {
+        "plan": {
+          "meta": {
+            "student": "سنجش متراکم مصنوعی dense-week-063",
+            "grade": "12 math",
+            "counselor": "مشاور مصنوعی",
+            "title": "برنامهٔ مطالعاتی",
+            "notes": ""
+          },
+          "weeksCount": 1,
+          "startDate": {
+            "year": 1405,
+            "month": 10,
+            "day": 5
+          },
+          "morningStart": "06:30",
+          "eveningStart": "14:00",
+          "breakMinutes": 10,
+          "parts": [
+            {
+              "id": "p1",
+              "duration": 40
+            },
+            {
+              "id": "p2",
+              "duration": 40
+            },
+            {
+              "id": "p3",
+              "duration": 40
+            },
+            {
+              "id": "p4",
+              "duration": 40
+            },
+            {
+              "id": "p5",
+              "duration": 40
+            },
+            {
+              "id": "p6",
+              "duration": 40
+            },
+            {
+              "id": "p7",
+              "duration": 40
+            },
+            {
+              "id": "p8",
+              "duration": 40
+            },
+            {
+              "id": "p9",
+              "duration": 40
+            },
+            {
+              "id": "p10",
+              "duration": 40
+            }
+          ],
+          "categories": [
+            {
+              "label": "ویدیو",
+              "id": "video",
+              "color": "purple",
+              "hasTest": false
+            },
+            {
+              "label": "کتاب درسی",
+              "id": "textbook",
+              "color": "blue",
+              "hasTest": false
+            },
+            {
+              "label": "درسنامه",
+              "id": "handout",
+              "color": "cyan",
+              "hasTest": false
+            },
+            {
+              "label": "تست آموزشی",
+              "id": "edu_test",
+              "color": "emerald",
+              "hasTest": true
+            },
+            {
+              "label": "تست تسلطی",
+              "id": "mastery_test",
+              "color": "teal",
+              "hasTest": true
+            },
+            {
+              "label": "تست زمان‌دار",
+              "id": "timed_test",
+              "color": "amber",
+              "hasTest": true
+            },
+            {
+              "label": "مرور متنی",
+              "id": "review_book",
+              "color": "indigo",
+              "hasTest": false
+            },
+            {
+              "label": "مرور تستی",
+              "id": "review_test",
+              "color": "orange",
+              "hasTest": true
+            },
+            {
+              "label": "آزمون",
+              "id": "exam_time",
+              "color": "rose",
+              "hasTest": false
+            },
+            {
+              "label": "تحلیل آزمون",
+              "id": "exam_analysis",
+              "color": "rose",
+              "hasTest": false
+            },
+            {
+              "label": "استراحت",
+              "id": "rest",
+              "color": "slate",
+              "hasTest": false
+            }
+          ],
+          "cells": {},
+          "blocked": [],
+          "busy": [],
+          "goals": {},
+          "days": {
+            "0": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "1": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "2": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "3": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "4": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "5": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            },
+            "6": {
+              "start": "06:30",
+              "gap": 10,
+              "limit": 10,
+              "capacity": 610
+            }
+          }
+        },
+        "requests": [
+          {
+            "subject": "فیزیک",
+            "topic": "مبحث مصنوعی dense-week-063 · witness-bank-0",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "فیزیک۳ | چاپ 1405 | 112209",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112209,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          },
+          {
+            "subject": "شیمی",
+            "topic": "مبحث مصنوعی dense-week-063 · witness-bank-1",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "شیمی۳ | چاپ 1405 | 112210",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112210,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          },
+          {
+            "subject": "حسابان",
+            "topic": "مبحث مصنوعی dense-week-063 · witness-bank-2",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "حسابان۲ | چاپ 1405 | 112214",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112214,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            },
+            "coachRate": {
+              "minutesPer5": 25,
+              "source": "نرخ مصنوعی جداگانه مورد تأیید مشاور آزمایشی",
+              "confirmed": true,
+              "version": "sampa-coach-volume-1405-10-v1"
+            }
+          },
+          {
+            "subject": "گسسته",
+            "topic": "مبحث مصنوعی dense-week-063 · witness-bank-3",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "ریاضیات گسسته | چاپ 1405 | 112215",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112215,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            },
+            "coachRate": {
+              "minutesPer5": 25,
+              "source": "نرخ مصنوعی جداگانه مورد تأیید مشاور آزمایشی",
+              "confirmed": true,
+              "version": "sampa-coach-volume-1405-10-v1"
+            }
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-063 · 0",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 0
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-063 · 1",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 1
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-063 · 2",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 2
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-063 · 3",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 3
+          },
+          {
+            "subject": "فارسی",
+            "topic": "آمادگی ضروری مصنوعی dense-week-063 · 4",
+            "studyMinutes": 60,
+            "maxTests": 0,
+            "activity": "written",
+            "source": "فعالیت مشخص و تأییدشده توسط مشاور مصنوعی",
+            "deadlineDay": 4
+          },
+          {
+            "subject": "هندسه",
+            "topic": "مبحث مصنوعی dense-week-063 · supplement-bank-9",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "هندسه۳ | چاپ 1405 | 112213",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112213,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            },
+            "coachRate": {
+              "minutesPer5": 25,
+              "source": "نرخ مصنوعی جداگانه مورد تأیید مشاور آزمایشی",
+              "confirmed": true,
+              "version": "sampa-coach-volume-1405-10-v1"
+            }
+          },
+          {
+            "subject": "فیزیک",
+            "topic": "مبحث مصنوعی dense-week-063 · supplement-bank-10",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "فیزیک۳ | چاپ 1405 | 112209",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112209,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          },
+          {
+            "subject": "شیمی",
+            "topic": "مبحث مصنوعی dense-week-063 · supplement-bank-11",
+            "maxTests": 150,
+            "studyMinutes": 0,
+            "activity": "learning",
+            "source": "شیمی۳ | چاپ 1405 | 112210",
+            "scopeSource": {
+              "targetYear": 1406,
+              "field": "math",
+              "grade": 12,
+              "bookCode": 112210,
+              "edition": 1405,
+              "confirmed": true,
+              "version": "sampa-study-1406-provisional-v1",
+              "status": "owner-approved-provisional"
+            }
+          }
+        ],
+        "capacity": 610,
+        "options": {
+          "asOf": {
+            "year": 1405,
+            "month": 10,
+            "day": 5
+          },
+          "mode": "hybrid",
+          "finalsOnly": false
+        },
+        "history": {
+          "synthetic": true,
+          "caseId": "dense-week-063",
+          "grade": "12",
+          "field": "math",
+          "asOf": {
+            "year": 1405,
+            "month": 10,
+            "day": 5
+          },
+          "now": 1798286400000,
+          "versions": [
+            {
+              "_id": "fixture-dense-week-063",
+              "at": "2026-12-18T12:00:00.000Z",
+              "plan": {
+                "meta": {
+                  "student": "سنجش متراکم مصنوعی dense-week-063",
+                  "grade": "12 math",
+                  "counselor": "مشاور مصنوعی",
+                  "title": "برنامهٔ مطالعاتی",
+                  "notes": ""
+                },
+                "weeksCount": 1,
+                "startDate": {
+                  "year": 1405,
+                  "month": 9,
+                  "day": 28
+                },
+                "morningStart": "06:30",
+                "eveningStart": "14:00",
+                "breakMinutes": 10,
+                "parts": [
+                  {
+                    "id": "p1",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p2",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p3",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p4",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p5",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p6",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p7",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p8",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p9",
+                    "duration": 40
+                  },
+                  {
+                    "id": "p10",
+                    "duration": 40
+                  }
+                ],
+                "categories": [
+                  {
+                    "label": "ویدیو",
+                    "id": "video",
+                    "color": "purple",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "کتاب درسی",
+                    "id": "textbook",
+                    "color": "blue",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "درسنامه",
+                    "id": "handout",
+                    "color": "cyan",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "تست آموزشی",
+                    "id": "edu_test",
+                    "color": "emerald",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "تست تسلطی",
+                    "id": "mastery_test",
+                    "color": "teal",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "تست زمان‌دار",
+                    "id": "timed_test",
+                    "color": "amber",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "مرور متنی",
+                    "id": "review_book",
+                    "color": "indigo",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "مرور تستی",
+                    "id": "review_test",
+                    "color": "orange",
+                    "hasTest": true
+                  },
+                  {
+                    "label": "آزمون",
+                    "id": "exam_time",
+                    "color": "rose",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "تحلیل آزمون",
+                    "id": "exam_analysis",
+                    "color": "rose",
+                    "hasTest": false
+                  },
+                  {
+                    "label": "استراحت",
+                    "id": "rest",
+                    "color": "slate",
+                    "hasTest": false
+                  }
+                ],
+                "cells": {
+                  "6_0": {
+                    "subject": "فیزیک",
+                    "categoryId": "edu_test",
+                    "topic": "مبحث مصنوعی dense-week-063 · witness-bank-0",
+                    "testCount": "30",
+                    "source": "فیزیک۳ | چاپ 1405 | 112209",
+                    "scopeSource": {
+                      "targetYear": 1406,
+                      "field": "math",
+                      "grade": 12,
+                      "bookCode": 112209,
+                      "edition": 1405,
+                      "confirmed": true,
+                      "version": "sampa-study-1406-provisional-v1",
+                      "status": "owner-approved-provisional"
+                    },
+                    "duration": 120
+                  }
+                },
+                "blocked": [],
+                "busy": [],
+                "goals": {}
+              }
+            }
+          ],
+          "reports": [],
+          "expectedHints": [
+            "unknown",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match",
+            "no-match"
+          ],
+          "appliedToEngine": true,
+          "note": "Actual planningHistory called; same route mapping unfinished→priority2, other→0. No automatic change to volume."
+        }
+      },
+      "expected": {
+        "kind": "feasible",
+        "why": "Independent conservative known witness fits stock, explicit time, course count and timetable"
+      },
+      "quality": {
+        "targetWitness": {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "minimumPerDay": 120,
+          "knownConservativeWitness": {
+            "minutes": 610,
+            "tests": 120,
+            "packets": [
+              {
+                "subject": "فیزیک",
+                "tests": 30,
+                "minutes": 120
+              },
+              {
+                "subject": "شیمی",
+                "tests": 30,
+                "minutes": 130
+              },
+              {
+                "subject": "حسابان",
+                "tests": 30,
+                "minutes": 150
+              },
+              {
+                "subject": "گسسته",
+                "tests": 30,
+                "minutes": 150
+              }
+            ],
+            "prepMinutes": 60
+          },
+          "mandatoryPrep": [
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-063 · 0",
+              "minutes": 60,
+              "deadlineDay": 0
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-063 · 1",
+              "minutes": 60,
+              "deadlineDay": 1
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-063 · 2",
+              "minutes": 60,
+              "deadlineDay": 2
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-063 · 3",
+              "minutes": 60,
+              "deadlineDay": 3
+            },
+            {
+              "subject": "فارسی",
+              "topic": "آمادگی ضروری مصنوعی dense-week-063 · 4",
+              "minutes": 60,
+              "deadlineDay": 4
+            }
+          ]
+        }
+      },
+      "hints": [
+        {
+          "subject": "فیزیک",
+          "topic": "مبحث مصنوعی dense-week-063 · witness-bank-0",
+          "matched": 1,
+          "status": "unknown",
+          "date": 2461400,
+          "reason": "گزارش معتبر یا هویت تاریخی یکتا در دسترس نیست؛ نتیجه‌گیری نشده است."
+        },
+        {
+          "subject": "شیمی",
+          "topic": "مبحث مصنوعی dense-week-063 · witness-bank-1",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "حسابان",
+          "topic": "مبحث مصنوعی dense-week-063 · witness-bank-2",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "گسسته",
+          "topic": "مبحث مصنوعی dense-week-063 · witness-bank-3",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-063 · 0",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-063 · 1",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-063 · 2",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-063 · 3",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فارسی",
+          "topic": "آمادگی ضروری مصنوعی dense-week-063 · 4",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "هندسه",
+          "topic": "مبحث مصنوعی dense-week-063 · supplement-bank-9",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "فیزیک",
+          "topic": "مبحث مصنوعی dense-week-063 · supplement-bank-10",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        },
+        {
+          "subject": "شیمی",
+          "topic": "مبحث مصنوعی dense-week-063 · supplement-bank-11",
+          "matched": 0,
+          "status": "no-match",
+          "reason": "سابقه همسان و قابل تطبیق یافت نشد."
+        }
+      ]
+    }
+  ]
+}
