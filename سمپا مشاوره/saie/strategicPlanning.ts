@@ -1,7 +1,7 @@
 import {KONKUR_WEEK_LIMIT,type KonkurPolicy} from "./konkurPlan";
 import {studyStart} from "./studyClock";
 import {serial,times,tasksFor,sessions,type Plan} from "../plan";
-import {courseKey,minimumTestMinutes} from "./volumePolicy";
+import {courseKey,minimumTestMinutes,studyBlockMinimum} from "./volumePolicy";
 import {scopeSlots,scopeDays,calendarScopeWeeks,validateScopedPlanBatch,SCOPED_LIMIT,type PlannerScope} from "../plannerScope";
 import {loadDay} from "../scheduling";
 import type {Suggestion} from "../suggestions";
@@ -244,6 +244,9 @@ export function buildStrategicPlan(input:StrategicPlanningInput):StrategicPlanni
    if(!t.effort||t.effort.source!==t.source.kind&&!t.effort.ref||t.action==="written"&&t.effort.tests!==0||["test","timed"].includes(t.action)&&t.effort.tests===0){
      reject(rank.index,t,"missing-effort","مدت یا حجم فعالیت مستند نیست یا با نوع فعالیت سازگار نیست؛ مشاور باید تعیین کند.");continue;
    }
+   if(input.enforceStudyPolicy&&t.effort.source!=="coach"&&!t.effort.tests&&t.effort.minutes<studyBlockMinimum(input.dailyCapacityMinutes)){
+     reject(rank.index,t,"missing-effort","این بازه برای مطالعه یا مرور مستقل کافی نیست؛ به جای پارت صوری، آن را با فعالیت مناسب ترکیب کن.");continue;
+   }
    const missing=(t.required||[]).filter(id=>!knownMastery.has(id));
    if(missing.length){reject(rank.index,t,"prerequisite","تسلط بر پیش‌نیاز ضروری تأیید نشده: "+missing.join("، ")+"؛ ابتدا بررسی مشاور لازم است.");continue;}
    const startDay=serial(p.startDate),reviewEarliest=t.action==="review"?reviewGap(t,policy):null,due=deadline(t);
@@ -346,6 +349,7 @@ export function validateStrategicBatch(input:StrategicPlanningInput,items:Sugges
    const old=original.get(edit.key);
    if(edit.op!=="add"||!old||old.item.op!=="add"||seen.has(edit.key)||edit.subject!==old.item.subject||edit.topic!==old.item.topic)throw Error("پیشنهاد از محدودهٔ پیش‌نویس راهبردی معتبر نیست؛ دوباره تولید کنید.");
    seen.add(edit.key);
+   if(input.enforceStudyPolicy&&old.topic.effort?.source!=="coach"&&!edit.tests&&edit.duration<studyBlockMinimum(input.dailyCapacityMinutes))throw Error("برای مطالعه یا مرور مستقل پارت کوتاه صوری ثبت نکن.");
    if(old.topic.action==="written"&&edit.tests!==0||["test","timed"].includes(old.topic.action)&&edit.tests===0)throw Error("تعداد تست با نوع فعالیت سازگار نیست.");
  }
  const selectedIds=new Set(items.map(x=>original.get(x.key)!.topic.id));

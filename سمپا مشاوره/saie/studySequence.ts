@@ -1,6 +1,6 @@
 import { normalize } from "./library";
 import { latinDigits } from "./studyClock";
-import { questionRate, quantityFor, durationFor, floorFive } from "./volumePolicy";
+import { questionRate, quantityFor, durationFor, floorFive, studyBlockMinimum } from "./volumePolicy";
 import type {
   StrategicPlanningInput,
   StrategicTopic,
@@ -193,10 +193,12 @@ export function studySequence(seeds: StrategicTopic[], c: Config) {
       const generic=normalize(seed.subject)==="مطالعه";
       const testWindow=generic?Math.min(c.minutes,c.maxMinutes):c.maxMinutes;
       let minutes = floorFive(Math.min(c.maxMinutes,c.slow?20:testing?150:60,Math.max(1,testing?testWindow:target)));
+      if(!testing)minutes=floorFive(Math.min(c.maxMinutes,Math.max(minutes,studyBlockMinimum(c.maxMinutes))));
       if(minutes<5)continue;
       let batchSize=testing?(i.count?Math.floor(minutes/perQuestion):quantityFor(minutes,perQuestion)):0;
       if(testing&&batchSize<1){if(i.count)continue;form="recall";testing=false;batchSize=0;}
       if(generic&&testing&&!i.count){form="recall";testing=false;batchSize=0;minutes=floorFive(Math.min(c.minutes,minutes));}
+      if(!testing)minutes=floorFive(Math.min(c.maxMinutes,Math.max(minutes,studyBlockMinimum(c.maxMinutes))));
       let left = testing && quota ? quota : 0;
       let batch = 0;
       do {

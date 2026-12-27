@@ -1,6 +1,6 @@
 import { konkurRequest, KONKUR_DEFAULT_MINUTES } from "../saie/konkurPlan";
 import { requestWindow } from "../saie/studyClock";
-import { confirmedTarget, resolveDraftCapacity } from "../saie/draftSettings";
+import { confirmedTarget, resolveCoachDraftTarget, resolveDraftCapacity } from "../saie/draftSettings";
 import { StudySources } from "./StudySources";
 import { scopeDays } from "../plannerScope";
 import {
@@ -245,7 +245,7 @@ export function SaieStrategy({
   );
   const requestedMinutes = requestMinutes(brief);
   const fallback = scope.kind === "part" ? 60 : weekly > 0 ? Math.max(1, Math.round(weekly * 60 / 7)) : KONKUR_DEFAULT_MINUTES;
-  const resolvedCap = resolveDraftCapacity(p, scope, capacity, requestedMinutes ?? 0, customLimit, fallback);
+  const resolvedCap = resolveCoachDraftTarget(p, scope, capacity, weekly, requestedMinutes ?? 0, customLimit, fallback);
   const dailyOverride = resolvedCap.limit;
   const capValid = resolvedCap.valid;
   const suggested = resolveDraftCapacity(p, scope, capacity, requestedMinutes ?? 0, "", fallback).limit;
@@ -447,7 +447,7 @@ export function SaieStrategy({
         scope,
         fromDay,
         dailyCapacityMinutes: dailyOverride,
-        weeklyCapacityHours: weekly,
+        weeklyCapacityHours: resolvedCap.weeklyHours,
         profile: {
           grade: grade || null,
           field: field || null,
@@ -495,6 +495,7 @@ export function SaieStrategy({
         restricted:
           !(manualOnly && manual.length) && onlyPicks && picks.length > 0,
         recovery,
+        expandTemplate: resolvedCap.explicit,
         weak: (profile.subjects || [])
           .filter(
             (s) =>
@@ -524,7 +525,8 @@ export function SaieStrategy({
           warnings: [
             ...new Set([
               ...result.warnings,
-              ...(resolvedCap.clamped ? ["سقف درخواستی بیشتر از ظرفیت ثبت‌شده بود؛ سقف معتبر " + fa(dailyOverride) + " دقیقه اعمال شد."] : []),
+              ...(resolvedCap.clamped ? ["محدودیت اختصاصی روز یا هدف پرونده سقف را به " + fa(dailyOverride) + " دقیقه کاهش داد."] : []),
+              ...(resolvedCap.profileOverride || resolvedCap.weeklyOverride ? ["هدف واردشده فقط برای این پیش‌نویس اعمال شد؛ ظرفیت پرونده تغییر نکرد."] : []),
               ...scientific.gaps,
               ...(remote === undefined
                 ? [
@@ -627,7 +629,9 @@ export function SaieStrategy({
             )}
             {targetExam ? " · آزمون " + targetExam.label : ""}
           </small>
-          {resolvedCap.clamped && <small role="status">زمان درخواستی از ظرفیت ثبت‌شده بیشتر است؛ پیش‌نویس تا {fa(dailyOverride)} دقیقه در روز ساخته می‌شود.</small>}
+          {(resolvedCap.profileOverride || resolvedCap.weeklyOverride) && <small role="status">هدف پرونده: {capacity>0?fa(capacity)+" دقیقه":"نامشخص"}؛ هدف انتخابی فقط برای این پیش‌نویس اعمال می‌شود، نه پرونده.</small>}
+          {resolvedCap.clamped && <small role="status">محدودیت اختصاصی روز یا پرونده: سقف مؤثر {fa(dailyOverride)} دقیقه. برای تغییر محدودیت واقعی، تنظیمات روز را بررسی کن.</small>}
+          {resolvedCap.independentWeekly && <small>سقف مستقل هفته: {fa(resolvedCap.weeklyHours*60)} دقیقه</small>}
           {practicePlan && !recovery && (
             <small>
               هدف روزانه · میانگین {fa(practicePlan.low)}

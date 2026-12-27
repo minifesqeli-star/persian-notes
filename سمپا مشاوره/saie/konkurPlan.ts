@@ -4,7 +4,7 @@ import { loadDay } from "../scheduling";
 import { latinDigits } from "./studyClock";
 import { normalize } from "./library";
 import { studyIntent } from "./studySequence";
-import { studyVolumeBands, questionRate, durationFor, floorFive, courseKey } from "./volumePolicy";
+import { studyVolumeBands, questionRate, durationFor, floorFive, studyBlockMinimum, courseKey } from "./volumePolicy";
 import type {
   StrategicPlanningInput,
   StrategicPlanningResult,
@@ -209,6 +209,7 @@ function allocate(
 ) {
   if (!seeds.length || !policy.days.length) return [];
   const p = first.plan;
+  const minStudy=studyBlockMinimum(input.dailyCapacityMinutes);
   const week = calendarScopeWeeks(p).find((w) =>
     w.days.includes(input.scope.day),
   );
@@ -322,7 +323,7 @@ function allocate(
     ) => {
       if (!slots || !minutes || time < 1) return;
       const duration = floorFive(Math.min(time, minutes, slow ? 20 : 150));
-      if(duration<5)return;
+      if(duration<5||(!tests&&duration<minStudy))return;
       const id = "konkur-" + day + "-" + order;
       const action = tests
         ? category === "edu_test"
@@ -356,7 +357,7 @@ function allocate(
     // useful complementary learning/retrieval, never extra invented tests.
     // Avoid reordering historic/locked work, and keep each new course to
     // at most one support block and one practice block.
-    if (!recap && !light && !slow && slots && minutes >= 5) {
+    if (!recap && !light && !slow && minutes >= 5) {
       const current = topics.slice(offset);
       const old = sessions(p).filter(t=>t.day===day && !["rest","exam_analysis"].includes(t.categoryId));
       const support = new Set([...old.map(t=>courseKey(t.subject)),...current.filter(t=>!t.effort?.tests).map(t=>courseKey(t.subject))]);
@@ -365,12 +366,23 @@ function allocate(
       // breaks), as well as the daily/weekly study-minute cap.
       for (const seed of candidates) {
         const key=courseKey(seed.subject);
-        if(support.has(key) || !slots || minutes<5) continue;
+        if(support.has(key) || !slots || minutes<minStudy) continue;
         const wall=span-(budgets[i]-minutes)-(spans[i].slots-slots)*gap;
         const duration=floorFive(Math.min(150,minutes,wall));
-        if(duration<5)break;
+        if(duration<minStudy)break;
         add(seed,"مرور مفاهیم کتاب و بازیابی نکات آموزشی","review_book",duration);
         support.add(key);
+      }
+      // A tiny remainder is not a separate activity. Extend a real newly
+      // proposed study block within the remaining budget and its time window.
+      // Never alter a pre-existing, reported or locked activity.
+      const supportRows=topics.slice(offset).reverse().filter(t=>t.effort&&!t.effort.tests);
+      for(const row of supportRows){
+        const wall=span-(budgets[i]-minutes)-Math.max(0,spans[i].slots-slots-1)*gap;
+        const extra=floorFive(Math.min(minutes,150-row.effort!.minutes,wall));
+        if(extra<5)continue;
+        row.effort!.minutes+=extra;
+        minutes-=extra;
       }
     }
     };
@@ -381,7 +393,7 @@ function allocate(
     // is still room to reach the weekly test target on the regular days.
     const finalMode=light||policy.includeFinals!==false;
     const stepForFit=policy.explicit?Math.min(5,wanted):5;
-    const microReview=!finalMode&&wanted>0&&minutes<20&&
+    const microReview=!finalMode&&wanted>0&&minutes>=minStudy&&minutes<20&&
       !seeds.some(seed=>durationFor(stepForFit,questionRate(seed.subject,false,weak(seed.subject)))<=minutes);
     const targetFinal = light
       ? 120
@@ -404,6 +416,7 @@ function allocate(
     const finalTasks = Math.min(
       slots - (wanted > 0 && slots > 1 ? 1 : 0),
       Math.ceil(finalsTime / (slow ? 20 : 150)),
+      Math.floor(finalsTime/minStudy),
     );
     if (
       finalTasks > 0 &&
@@ -430,7 +443,8 @@ function allocate(
         add(seed, title, f === 0 ? "textbook" : "exam_time", time);
       }
     }
-    if (light || !slots || !minutes) continue;
+    if (light || !minutes) continue;
+    if (!slots) {fillStudy();continue;}
     if (!wanted) { fillStudy(); continue; }
     const reserve =
       recap && policy.mock && slots >= 2 && minutes >= 60
