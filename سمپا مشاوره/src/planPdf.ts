@@ -130,7 +130,8 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
     const range=start.day.year===end.day.year&&start.day.month===end.day.month?
       fa(start.day.day)+" تا "+dayLabel(end)+" "+fa(end.day.year):
       fa(start.day.year)+"/"+fa(start.day.month)+"/"+fa(start.day.day)+" تا "+fa(end.day.year)+"/"+fa(end.day.month)+"/"+fa(end.day.day);
-    const identity=[range,p.meta.student,p.meta.grade,p.meta.counselor&&"مشاور: "+p.meta.counselor].filter(Boolean).join("  ·  ");
+    const details=[p.meta.student,p.meta.grade,p.meta.counselor].filter(Boolean).join("  ·  ");
+    const identity=[range,details].filter(Boolean).join("  |  ");
     const titleSize=mobile?15:landscape?17:18,titleMax=W*.39;
     const tw=measure(title,titleSize,true,"Hasti");
     const l=m+logoW+6;
@@ -201,7 +202,10 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
       ...lines([f.grade,f.chapter].filter(Boolean).join(" · "),inner,small,false,s.muted),
       ...lines([f.priority&&"اولویت: "+f.priority,f.difficulty&&"سطح: "+f.difficulty].filter(Boolean).join(" · "),inner,small,false,s.muted),
       ...lines(f.instruction,inner,small),...lines(f.exercise&&"تمرین: "+f.exercise,inner,small)];
-    const resource=lines([f.source,f.pages&&"ص "+f.pages].filter(Boolean).join("  |  "),inner,small,false,s.muted);
+    const resourceText=[f.source,f.pages&&"ص "+f.pages].filter(Boolean).join("  |  ");
+    const resource=measure(fa(resourceText),small)<=inner?
+      lines(resourceText,inner,small,false,s.muted):
+      [...lines(f.source,inner,small,false,s.muted),...lines(f.pages&&"ص "+f.pages,inner,small,false,s.muted)];
     const tests=lines(pdfTestLabel(f),inner-5,small,true,s.accent,true);
     return {head,resource,tests};
   }
