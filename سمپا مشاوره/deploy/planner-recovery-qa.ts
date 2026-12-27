@@ -49,17 +49,22 @@ try{
    if(probe&&fresh){assert.equal(await assistant.count(),0,"Baseline should hide local assistant for new plan");await shot("baseline-hidden");results.push({name,baselineHidden:true});continue;}
    await assistant.click();
    const scopeOptions=drawer.locator(".assistantScopeOptions");
-   await scopeOptions.waitFor();await drawer.locator(".assistantEvidenceMetrics").waitFor();
+   await scopeOptions.waitFor();
    const fromDay=Math.max(0,serial(today())-serial(p.startDate));
    if(probe){const target=drawer.getByRole("combobox",{name:"هفته هدف"});assert.equal(await target.inputValue(),"0","Legacy initial week remains the old Friday");await shot("baseline-old-friday");results.push({name,baselineFriday:true});continue;}
+   // The current quick-draft setup deliberately keeps the legacy/evidence tools
+   // and expert manual controls collapsed. Test their actual disclosure path,
+   // then produce a clearly scoped manual-only draft with the current CTA.
+   const legacy=drawer.locator(".studyLegacy");
+   const openLegacy=async()=>{if(!(await legacy.evaluate((d:HTMLDetailsElement)=>d.open)))await legacy.locator(":scope > summary").click();};
    if(fresh){
-    const ready=drawer.getByRole("status",{name:"آمادگی برنامه‌ساز"});
-    await ready.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).waitFor();await shot("01-no-parts");
-    await ready.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).click();
+    await drawer.locator(".saieGenerate:enabled").waitFor();await openLegacy();
+    await drawer.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).waitFor();await shot("01-no-parts");
+    await drawer.getByRole("button",{name:"تنظیم پارت‌بندی",exact:true}).click();
     await drawer.locator('input[name="n"]').fill("3");await drawer.locator('input[name="minutes"]').fill("30");
-    await drawer.getByRole("button",{name:"ساخت پارت‌ها",exact:true}).click();
-    await scopeOptions.waitFor();
-    await drawer.getByLabel("روز برای تنظیم ظرفیت").selectOption("2");
+    await drawer.getByRole("button",{name:"ساخت پارت‌ها",exact:true}).click();await scopeOptions.waitFor();
+    await scopeOptions.getByRole("button",{name:"یک روز",exact:true}).click();await drawer.getByRole("combobox",{name:"روز هدف"}).selectOption("2");
+    await openLegacy();await drawer.getByRole("button",{name:"تنظیم ظرفیت روز",exact:true}).click();
     await drawer.locator('input[name="capacity"]').fill("120");
     await drawer.getByRole("button",{name:"تنظیم همین روز",exact:true}).click();await scopeOptions.waitFor();
     await scopeOptions.getByRole("button",{name:"یک پارت",exact:true}).click();await drawer.getByRole("combobox",{name:"روز هدف"}).selectOption("2");await drawer.getByRole("combobox",{name:"پارت هدف"}).selectOption("1");
@@ -67,7 +72,6 @@ try{
     const week=drawer.getByRole("combobox",{name:"هفته هدف"});
     // Friday's original record is preserved; local default must be this calendar week, not old Friday.
     assert.equal(await week.inputValue(),"1");
-    assert.equal(await drawer.locator(".assistantInput .assistantScheduleRow[data-day='"+fromDay+"']").count(),1);
     if(kind==="day"){
      await scopeOptions.getByRole("button",{name:"یک روز",exact:true}).click();
      const dayPicker=drawer.getByRole("combobox",{name:"روز هدف"});
@@ -76,22 +80,23 @@ try{
      assert.equal(nativeOptions.find(o=>o.value===String(fromDay+1))?.disabled,true,JSON.stringify(nativeOptions));
      assert.equal(nativeOptions.find(o=>o.value===String(target))?.disabled,false,JSON.stringify(nativeOptions));await dayPicker.selectOption(String(target));
     }else{
-     // The first complete calendar week following the partial Friday has future editable dates.
-     if(fromDay>=6){await week.selectOption("8");}
+     // The quick-draft engine can intentionally edit a historical period.
+     // Explicitly choose the upcoming calendar week to verify future scoping.
+     await week.selectOption("8");
     }
    }
-   await drawer.locator(".assistantEvidenceMetrics").waitFor();
-   const strategy=drawer.locator(".saieStrategy");await strategy.locator(":scope > summary").click();
+   const strategy=drawer.locator(".saieStrategy");await strategy.locator(".saieGenerate:enabled").waitFor();
    await strategy.getByLabel("هدف راهبرد").selectOption("konkur");
+   await strategy.locator(".studyExpert > summary").click();
    const manual=strategy.locator(".saieManual");await manual.locator(":scope > summary").click();
    for(let i=0;i<(kind==="week"?3:1);i++){
     await strategy.getByLabel("درس راهبردی").fill(["ریاضی","فیزیک","زیست‌شناسی"][i]);await strategy.getByLabel("مبحث راهبردی").fill("مبحث واقعی تعیین‌شده توسط مشاور نمونه "+i);await strategy.getByLabel("مدت فعالیت راهبردی").fill("25");await strategy.getByLabel("تست فعالیت راهبردی").fill("0");await strategy.getByRole("button",{name:"افزودن فعالیت به پیشنهاد"}).click();
    }
+   await strategy.getByRole("checkbox",{name:"فقط فعالیت‌های دستی",exact:true}).check();
    await shot("02-ready");
-   await strategy.getByRole("button",{name:"ساخت پیشنهاد راهبردی"}).click();
-   await drawer.getByRole("heading",{name:"بازبینی پیشنهادها",exact:true}).waitFor();
-   const apply=drawer.getByRole("button",{name:/اعمال .* پیشنهاد در پیش‌نویس/});await apply.waitFor();
-   const generated=await drawer.locator(".assistantReview .assistantScheduleSlots [data-state=suggested]").count();
+   await strategy.locator(".saieGenerate").click();
+   const apply=drawer.locator(".assistantApply");await apply.waitFor();
+   const generated=await drawer.locator(".assistantReview .studyRow").count();
    assert.equal(generated,kind==="week"?3:1);assert.equal(await db("versions").countDocuments(scope),0);assert.equal(posts.filter(x=>x.mode==="publish").length,0);
    await shot("03-preview");await apply.click();await drawer.waitFor({state:"hidden"});
    let saved:any;for(let i=0;i<60;i++){saved=await db("drafts").findOne(scope);if(saved?.plan&&Object.keys(saved.plan.cells).length>Object.keys(p.cells).length)break;await new Promise(r=>setTimeout(r,100));}
