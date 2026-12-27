@@ -94,8 +94,22 @@ for(const [name,width,height,theme,touch,mode] of variants){
   await page.locator("#select-qa-form button[type=reset]").click();assert.equal(await formSelect.inputValue(),"");
   await formSelect.click();await popup.waitFor();await page.evaluate(()=>document.querySelector("#select-qa-form select")?.remove());await popup.waitFor({state:"detached"});
   await page.evaluate(()=>document.getElementById("select-qa-dialog")?.remove());
+  // The actual planner settings form, no submit. The same popup must remain
+  // inside the current dialog and let Escape dismiss only the picker.
+  if(!drawerOpened){await planner.getByRole("button",{name:"گزینه‌های برنامه",exact:true}).click();await page.locator("dialog.planDrawer[open]").waitFor();}
+  let drawer=page.locator("dialog.planDrawer[open]");await drawer.getByRole("button",{name:"تنظیم برنامه",exact:true}).click();
+  const weeks=page.locator('dialog.planDrawer[open] select[name="weeks"]');await weeks.waitFor();await page.waitForTimeout(330);await weeks.click();await popup.waitFor();await shot("04-settings-popup");await page.keyboard.press("Escape");await popup.waitFor({state:"detached"});
+  assert.equal(await weeks.inputValue(),"2");assert(await drawer.isVisible());
+  await drawer.getByRole("button",{name:"بستن",exact:true}).click();await drawer.waitFor({state:"detached"});
+  // Account disclosure owns outside-press handling. A picker opened in the
+  // account request must remain inside that DOM disclosure when selected.
+  await page.locator(".account").first().click();const menuRegion=page.locator(".accountMenu");
+  await menuRegion.waitFor();await menuRegion.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();
+  const kind=menuRegion.locator('select[name="kind"]');await kind.waitFor();await kind.click();await popup.waitFor();assert(await popup.evaluate((e:HTMLElement)=>!!e.closest(".accountMenu")));
+  await popup.getByRole("option",{name:"حذف اطلاعات",exact:true}).click();await popup.waitFor({state:"detached"});assert(await menuRegion.isVisible());assert.equal(await kind.inputValue(),"حذف اطلاعات");
+  await shot("05-account-selection");await page.keyboard.press("Escape");
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-  results.push({name,supports,geometry,selectedLabel,nativeForm:true,disabled:true,required:true,tab:true,escapeParentRetained:true,removedAnchor:true,changeEvents:1,errors,writes});
+  results.push({name,supports,geometry,selectedLabel,nativeForm:true,disabled:true,required:true,tab:true,escapeParentRetained:true,removedAnchor:true,plannerSettings:true,accountDisclosure:true,changeEvents:1,errors,writes});
  }finally{if(page)await page.screenshot({path:resolve(out,name+"-last.png"),animations:"disabled"}).catch(()=>{});await context.close().catch(()=>{});await browser.close().catch(()=>{});}
 }
 await writeFile(resolve(out,"results.json"),JSON.stringify(results,null,2));console.log(JSON.stringify(results,null,2));
