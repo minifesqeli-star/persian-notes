@@ -195,6 +195,19 @@ try{
       assert.equal(await page.locator(".sp-plan-actions button").count(),1);
      }
     }
+    if(label==="after") {
+     for(const slug of ["student-panel","features","guides","coaches"]) {
+       await page.goto(origin+"/"+slug+".html");
+       const title=page.locator("main h1").first();
+       await title.waitFor();
+       await page.evaluate(()=>document.fonts.ready);
+       assert(await title.evaluate(h=>{
+         const style=getComputedStyle(h);
+         return h.getBoundingClientRect().height <= parseFloat(style.lineHeight)+3 &&
+           h.scrollWidth<=h.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1;
+       }),slug+" heading fits "+width);
+     }
+    }
     results.push({label,name,heroHeight:geometry.height,offerQueries,overflow:false});
    }finally{await context.close();}
   }

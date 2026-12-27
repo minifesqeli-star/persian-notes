@@ -35,7 +35,7 @@ jobs:
           node --import tsx deploy/chat-sessions-ux-qa.ts & b=$!
           STUDENT_CHAT_ASSERT=1 node --import tsx deploy/student-chat-ux-qa.ts & c=$!
           STUDENT_EXAM_ASSERT=1 node --import tsx deploy/student-exam-ux-qa.ts & d=$!
-          COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CHAT_ASSERT=1 node --import tsx deploy/coach-exam-analysis-ux-qa.ts & e=$!
+          COACH_COMMUNICATIONS_ONLY=1 COACH_CASE_ASSERT=1 COACH_EXAM_ASSERT=1 COACH_CHAT_ASSERT=1 node --import tsx deploy/coach-exam-analysis-ux-qa.ts & e=$!
           failed=0
           for pid in $a $b $c $d $e; do wait "$pid" || failed=1; done
           exit "$failed"
@@ -43,11 +43,27 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: سمپا مشاوره
         run: |
-          for f in build/home-page-qa/after-phone-{services,checkout}.png build/chat-sessions-qa/after-light-phone-{private,registration-open,populated}.png build/student-chat-qa/active-phone-chat.png build/student-exam-qa/active-phone-exam-viewport.png; do
-            if test -f "$f" && command -v convert >/dev/null; then
-              echo "QA_IMAGE $f $(convert "$f" -resize '390x1300>' -quality 76 jpg:- | base64 -w0)"
-            fi
-          done
+          node <<'NODE'
+          const { chromium }=require('playwright'),fs=require('fs');
+          (async()=>{
+            const browser=await chromium.launch();
+            const p=await browser.newPage();
+            for(const f of [
+             "home-page-qa/after-phone-services","home-page-qa/after-phone-checkout",
+             "chat-sessions-qa/after-light-phone-private","chat-sessions-qa/after-light-phone-registration-open",
+             "chat-sessions-qa/after-light-phone-populated","student-chat-qa/active-phone-chat",
+             "student-exam-qa/active-phone-exam-viewport","coach-case-qa/active-desktop-chat-meeting",
+             "coach-case-qa/active-phone-exam"
+            ]) {
+              const file='build/'+f+'.png';
+              if(!fs.existsSync(file))continue;
+              await p.setContent('<style>*{margin:0}img{display:block;max-width:760px;max-height:1400px}</style><img src="data:image/png;base64,'+fs.readFileSync(file,'base64')+'">');
+              const shot=await p.locator('img').screenshot({type:'jpeg',quality:74});
+              console.log("QA_IMAGE "+f+" "+shot.toString('base64'));
+            }
+            await browser.close();
+          })();
+          NODE
       - working-directory: سمپا مشاوره
         if: ${{ !cancelled() && hashFiles('سمپا مشاوره/dist/index.html') != '' }}
         env:

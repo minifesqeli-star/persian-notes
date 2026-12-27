@@ -209,16 +209,16 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
-export function ExamEvidencePanel({ results,initialResult,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];initialResult?:string;coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
-  const [picked,select]=useState<string | undefined>(initialResult),[focus,filter]=useState<"all"|"review">("all");
-  const result=results.find(r=>r._id===picked)||results[0];
+export function ExamEvidencePanel({ results,selectedResult,onSelect,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];selectedResult?:string;onSelect?:(id:string)=>void;coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
+  const [local,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
+  const result=results.find(r=>r._id===(selectedResult ?? local))||results[0];
   if(!result)return null;
   const evidence = analyzeExamEvidence(result);
   const review=examReviewDraft(result);
   if(coach) return (
     <details open className="panel stack examEvidencePanel examEvidenceStudent coachExamEvidence">
       <summary>تحلیل شواهد آزمون <small className="coachAnalysisSummaryHint"> · بازبینی و پیشنهاد</small></summary>
-      <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+      <label className="coachEvidencePicker">کارنامه<select value={result._id} onChange={event=>{(onSelect ?? select)(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
       </select></label>
       {evidence.status==="unavailable" ? <p className="coachEvidenceNotice" role="status">اطلاعات سؤال‌به‌سؤال کامل یا سازگار نیست؛ ابتدا کارنامه را بررسی کن.</p> : <>
@@ -261,7 +261,7 @@ export function ExamEvidencePanel({ results,initialResult,coach=false,advisor,ex
   return (
     <details open className="panel stack examEvidencePanel examEvidenceStudent">
       <summary>تحلیل شواهد آزمون • {result.title}</summary>
-      <label>انتخاب کارنامه<select value={result._id} onChange={event=>{select(event.target.value);filter("all");}}>
+      <label>انتخاب کارنامه<select value={result._id} onChange={event=>{(onSelect ?? select)(event.target.value);filter("all");}}>
         {results.map(r=><option key={r._id} value={r._id}>{r.title} · {r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</option>)}
       </select></label>
       <small>تحلیل فقط برای کارنامه انتخاب‌شده است؛ درصد آزمون‌های متفاوت مستقیماً قابل مقایسه نیست.</small>
@@ -395,7 +395,11 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
     }).catch(() => {});
     return () => { active = false;requests.current.invalidate(); };
   }, [advisor]);
-  if (!data) return <p>{error || "دریافت آزمون‌ها…"}</p>;
+  if (!data) return error ? (
+    <div className="panel" role="alert">
+      {error} <button type="button" onClick={()=>{fail("");load().catch(e=>fail(e.message));}}>تلاش مجدد</button>
+    </div>
+  ) : <p role="status">دریافت آزمون‌ها…</p>;
   async function start(r: Resource) {
     try {
       test({ ...(await api(path + "/test/" + r._id)), key: r._id });
@@ -472,6 +476,7 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
               });
               test(undefined);
               await load();
+              move("results");
             }}
           >
             {paper.items.map((q, i) => (
@@ -524,7 +529,7 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
             f.reset();
             setExternalAnswers(""); setExternalKey("");
             notify("کارنامه ثبت شد.");
-            try { await load(); setExternalStale(false); }
+            try { await load(); setExternalStale(false); move("results"); }
             catch { setExternalStale(true); }
           }}
         >
@@ -664,7 +669,7 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
       </div>
       </div>
       <div hidden={tab!=="analysis"} className="examSection">
-      {!!data.results.length&&<ExamEvidencePanel key={selected||s.student} initialResult={selected} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
+      {!!data.results.length&&<ExamEvidencePanel key={s.student} selectedResult={selected} onSelect={selectResult} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
         {!data.results.length && <div className="examEmpty">
           <p>برای تحلیل، اول پاسخ‌نامه و کلید را ثبت کن.</p>
           <button type="button" onClick={()=>move("tools")}>ثبت آزمون</button>

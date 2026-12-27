@@ -139,7 +139,8 @@ try{
       await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
-    if(scenario==="active"){
+    // The full audit also exercises the separate planning assistant.
+    if(scenario==="active" && process.env.COACH_COMMUNICATIONS_ONLY!=="1"){
       await planner.getByRole("button",{name:"ابزارها",exact:true}).click();
       const drawer=page.locator(".planDrawer[open]");await drawer.waitFor();
       await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();

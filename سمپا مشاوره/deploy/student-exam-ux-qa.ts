@@ -88,6 +88,25 @@ try{
     }
     const sections=exam.locator(".examSections button");
     assert.equal(await sections.count(),3);
+    if(scenario==="active") {
+      const earlier=exam.locator(".studentExamResult").nth(1);
+      await earlier.locator(":scope > summary").click();
+      await earlier.locator(".analyzeScore").click();
+      const picker=exam.locator(".examEvidencePanel > label select").first();
+      assert.equal(await picker.inputValue(),score2._id);
+      await picker.selectOption(score1._id);
+      await exam.locator(".examPageHead button").click();
+      const room=page.locator('.conversation[data-room="exam"]');
+      await room.waitFor();
+      assert.equal(await room.locator(".bubbleMsg").count(),2);
+      await room.locator("#composer").fill("سؤال دربارهٔ کارنامه");
+      await room.locator(".chatFilter").click();
+      await exam.locator(".examStats").waitFor();
+      await exam.locator(".examPageHead button").click();
+      assert.equal(await room.locator("#composer").inputValue(),"سؤال دربارهٔ کارنامه");
+      await room.locator(".chatFilter").click();
+      await exam.locator(".examStats").waitFor();
+    }
     await sections.nth(2).click();
     const external=exam.locator("details").filter({hasText:"ثبت پاسخ‌نامه و کلید یک مبحث"}).first();
     await external.locator(":scope > summary").click();

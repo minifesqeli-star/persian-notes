@@ -60,7 +60,7 @@ import {PurchaseFirstFinance} from "./PurchaseFirstFinance";
 import {EligibleCoachChoice} from "./PurchaseJourney";
 import {readPurchaseMode} from "./purchaseFirstState";
 import "./purchaseFirst.css";
-import { lazy, Suspense, useEffect, useState, useRef, Fragment } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, useMemo, Fragment } from "react";
 import {
   CalendarIcon,
   ChatSquareIcon,
@@ -1117,7 +1117,10 @@ function Conversation(ctx: Context & {
   const [messageRefreshing, setMessageRefreshing] = useState(false);
   const messageRefreshingRef = useRef(false);
   const [finding, find] = useState(false);
-  const list = conversationFeed(data, ctx.s.student, channel, coach, filter);
+  const list = useMemo(
+    () => conversationFeed(data, ctx.s.student, channel, coach, filter),
+    [data, ctx.s.student, channel, coach, filter],
+  );
   const searchInput = useRef<HTMLInputElement>(null);
   const searchToggle = useRef<HTMLButtonElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -1126,7 +1129,10 @@ function Conversation(ctx: Context & {
     data.events
       .find((e) => e._id === id && ["message", "analysis", "exam"].includes(e.kind))
       ?.body.slice(0, 90) || "پیام قبلی";
-  const filtered = list.filter(e => normalize(e.body || "").includes(normalize(query)));
+  const filtered = useMemo(() => {
+    const term = normalize(query.trim());
+    return term ? list.filter(e => normalize(e.body || "").includes(term)) : list;
+  }, [list, query]);
   useSeen(ctx, filtered.filter(e => e.kind !== "report" && e.kind !== "private"));
   const scroll = useChatScroll(
     channel !== "meeting", (filter || channel) + (query.trim() ? ":search" : ""),
@@ -1380,6 +1386,8 @@ function Conversation(ctx: Context & {
               ctx.notify(
                 kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",
               );
+              if (filter) setFilter("");
+              if (query) { search(""); find(false); }
               respond("");
               setDrafts(current => current[kind] === v.body ? {...current, [kind]: ""} : current);
               try { await reload(); markMessageStale(false); }
