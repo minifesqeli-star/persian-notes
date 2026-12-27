@@ -70,6 +70,29 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const assigned=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;
  assert.equal(assigned.view.journey.state,"active");assert.equal(assigned.view.order.endsAt-assigned.view.order.startsAt,30*DAY);assert.equal(await level(student.id),1);
  assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
+ // Both HTTP paths use a cycle-specific preference, never a second paid order.
+ const planEndpoint="/api/billing/plan-change";
+ const billingRead=(a:typeof student)=>api.get("/api/billing").set("Authorization",a.auth);
+ const change=(a:typeof student,body:object)=>api.post(planEndpoint).set("Authorization",a.auth).send(body);
+ const oldReceipt=await db("orders").findOne({student:student.id});
+ const initialChoice=(await billingRead(student).expect(200)).body.planChange;
+ assert.equal(initialChoice.currentTier,"base");assert.equal(initialChoice.cycleId,String(oldReceipt!._id));
+ assert.deepEqual(initialChoice.options,[{tier:"smart",amountToman:2490000,periodDays:30}]);
+ await change(second,{cycleId:initialChoice.cycleId,targetTier:"smart"}).expect(409);
+ const changed=(await change(student,{cycleId:initialChoice.cycleId,targetTier:"smart"}).expect(200)).body.planChange;
+ assert.equal(changed.selectedTier,"smart");assert.equal(changed.state,"active");
+ assert.equal((await billingRead(student).expect(200)).body.planChange.selectedTier,"smart");
+ await change(student,{cycleId:initialChoice.cycleId,targetTier:"smart"}).expect(200);
+ assert.equal(await db("plan_change_preferences").countDocuments({student:student.id}),1);
+ assert.deepEqual(await db("orders").findOne({student:student.id}),oldReceipt);
+ assert.equal(await level(student.id),1);assert.equal(requestCount,1);
+ await change(student,{cycleId:initialChoice.cycleId,targetTier:"all"}).expect(409);
+ await db("offers").updateOne({tier:"smart"},{$set:{enabled:false}});
+ const unavailable=(await billingRead(student).expect(200)).body.planChange;
+ assert.equal(unavailable.selectedTier,"smart");assert.deepEqual(unavailable.options,[]);
+ await change(student,{cycleId:initialChoice.cycleId,targetTier:null}).expect(200);
+ await db("offers").updateOne({tier:"smart"},{$set:{enabled:true}});
+ await change(student,{cycleId:initialChoice.cycleId,targetTier:"smart"}).expect(200);
  const again=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;assert.equal(again.view.order.startsAt,assigned.view.order.startsAt);assert.equal(again.view.order.endsAt,assigned.view.order.endsAt);
  // Late independently confirmed payment after the original field seat becomes unavailable.
  const q2=(await post(second,"quote",{tier:"base",field:"humanities"}).expect(200)).body;
