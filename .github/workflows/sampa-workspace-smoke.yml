@@ -1,0 +1,36 @@
+name: Sampa workspace checks
+on:
+  push:
+    branches: [codex/qa-sampa-workspace-8239181]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        run: npm run build
+      - working-directory: سمپا مشاوره
+        run: npm run test:asset-budget
+      - run: npm install --prefix "$RUNNER_TEMP/sampa-browser" --no-audit --no-fund playwright@1.58.2 && "$RUNNER_TEMP/sampa-browser/node_modules/.bin/playwright" install chromium
+      - name: Synthetic browser fixtures
+        working-directory: سمپا مشاوره
+        env:
+          NODE_PATH: ${{ runner.temp }}/sampa-browser/node_modules
+        run: node deploy/home-page-ux-qa.mjs
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+        run: npm test
