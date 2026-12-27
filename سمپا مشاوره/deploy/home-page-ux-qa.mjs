@@ -84,6 +84,16 @@ try{
      assert.match(await dialog.locator(".sp-co-actions").innerText(),/ساخت حساب و ادامه/);
      assert.match(await dialog.locator(".sp-co-actions").innerText(),/حساب دارم؛ وارد شو/);
      assert.doesNotMatch(await dialog.innerText(),/اینجا هیچ سفارشی|پس از تکمیل پرونده و تخصیص مشاور/);
+     const buttons=await dialog.locator(".sp-co-actions button").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+     assert(buttons[1].top-buttons[0].bottom>=11);
+     if(width<=1024) {
+       const links=await dialog.locator(".sp-co-note a").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+       assert.equal(links.length,4);
+       assert.equal(links[0].top,links[1].top);
+       assert.equal(links[2].top,links[3].top);
+       assert(links[2].top>=links[0].bottom);
+       assert(links.every(link=>link.height>=44 && link.left>=0 && link.right<=width));
+     }
      await dialog.screenshot({path:resolve(out,label+"-"+name+"-checkout.png"),animations:"disabled"});
      await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
      assert.equal(await plan.evaluate(el=>document.activeElement===el),true);

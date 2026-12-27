@@ -28,6 +28,7 @@ const active:RecordData={current:version,versions:[version],draft:null,events:[
   {_id:"fixture-analysis",kind:"analysis",author:student.coach,body:"تحلیل نمونه: پاسخ‌های غلط را مرور کن.",at:now,seen:now},
 ],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
+const serviceEndsAt=Date.now()+86400000;
 const browser=await chromium.launch(),results:unknown[]=[];
 const check=process.env.STUDENT_EXAM_ASSERT==="1";
 try{
@@ -42,7 +43,8 @@ try{
      if(u.pathname.startsWith("/api/")){
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
-      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
+      if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
+      if(u.pathname==="/api/desk")return json({serviceEndsAt,coach:null,economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});

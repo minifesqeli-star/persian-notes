@@ -12,6 +12,7 @@ const coach={uid:"fixture-coach",name:"مشاور نمونه",email:"fixture@exa
 const student={student:"fixture-student",coach:coach.uid,name:"دانش‌آموز نمونه",grade:"دوازدهم تجربی",goal:"هدف نمونه",level:"متوسط",availability:"عصر",resources:"منابع نمونه",preferred:"",weekly:21,dailyMinutes:180,serviceState:"active"};
 const variants=[{label:"after-light",root,dark:false},{label:"after-dark",root,dark:true}];if(baseline)variants.unshift({label:"before-light",root:baseline,dark:false});
 const sizes=[["compact",320,720],["phone",390,844],["tablet",820,1180],["desktop",1366,900]] as const;
+const serviceEndsAt=Date.now()+86400000;
 const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH,args:["--no-sandbox"]}:{});
 const data:unknown[]=[];
 try{
@@ -40,7 +41,8 @@ try{
       unknown.push(method+" "+u.pathname);return json({error:"unexpected synthetic mutation"},409);
      }
      if(u.pathname==="/api/auth/me")return json({user:{id:actor,name:role==="coach"?coach.name:student.name,role:"user"}});
-     if(u.pathname==="/api/desk")return json({coach:role==="coach"?coach:null,cases:[student],economy:false});
+     if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
+      if(u.pathname==="/api/desk")return json({serviceEndsAt,coach:role==="coach"?coach:null,cases:[student],economy:false});
      if(u.pathname==="/api/study/"+student.student&&mode==="reload-fail")return json({error:"دریافت آزمایشی رد شد."},503);
      if(u.pathname==="/api/study/"+student.student)return json({current:null,versions:[],draft:null,events,reports:[],templates:[],planStatus:"waiting"});
      if(u.pathname==="/api/live/"+student.student+"/watch")return route.fulfill({status:200,contentType:"text/event-stream",body:""});

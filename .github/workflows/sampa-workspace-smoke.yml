@@ -39,8 +39,17 @@ jobs:
           failed=0
           for pid in $a $b $c $d $e; do wait "$pid" || failed=1; done
           exit "$failed"
-      - working-directory: سمپا مشاوره
+      - name: Review synthetic mobile captures
         if: ${{ !cancelled() }}
+        working-directory: سمپا مشاوره
+        run: |
+          for f in build/home-page-qa/after-phone-{services,checkout}.png build/chat-sessions-qa/after-light-phone-{private,registration-open,populated}.png build/student-chat-qa/active-phone-chat.png build/student-exam-qa/active-phone-exam-viewport.png; do
+            if test -f "$f" && command -v convert >/dev/null; then
+              echo "QA_IMAGE $f $(convert "$f" -resize '390x1300>' -quality 76 jpg:- | base64 -w0)"
+            fi
+          done
+      - working-directory: سمپا مشاوره
+        if: ${{ !cancelled() && hashFiles('سمپا مشاوره/dist/index.html') != '' }}
         env:
           NODE_ENV: test
         run: npm test

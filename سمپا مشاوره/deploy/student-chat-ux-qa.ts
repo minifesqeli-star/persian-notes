@@ -33,6 +33,7 @@ const rate=48000, samples=rate*10, wav=Buffer.alloc(44+samples*2);
 wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
 for(let i=0;i<samples;i++){const t=i/rate;const gain=.24*(.65+.35*Math.sin(2*Math.PI*4*t));const wave=Math.sin(2*Math.PI*230*t)+.45*Math.sin(2*Math.PI*530*t)+.22*Math.sin(2*Math.PI*1170*t);wav.writeInt16LE(Math.round(32767*gain*wave),44+i*2);}
 await writeFile(audioFixture,wav);
+const serviceEndsAt=Date.now()+86400000;
 const browser=await chromium.launch({args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+audioFixture]}),results:unknown[]=[];
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
@@ -57,7 +58,8 @@ try{
      if(u.pathname.startsWith("/api/")){
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
-      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
+      if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
+      if(u.pathname==="/api/desk")return json({serviceEndsAt,coach:null,economy:false,cases:[student]});
       if(u.pathname===("/api/study/"+student.student))return json(data);
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});

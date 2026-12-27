@@ -210,7 +210,7 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
 export function ExamEvidencePanel({ results,initialResult,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];initialResult?:string;coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
-  const [picked,select]=useState<string>(initialResult),[focus,filter]=useState<"all"|"review">("all");
+  const [picked,select]=useState<string | undefined>(initialResult),[focus,filter]=useState<"all"|"review">("all");
   const result=results.find(r=>r._id===picked)||results[0];
   if(!result)return null;
   const evidence = analyzeExamEvidence(result);
@@ -423,7 +423,7 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
         </div>
         <div>
           <DocumentTextIcon aria-hidden="true" />
-          <small>کارنامه‌ها</small>
+          <small>فایل‌ها</small>
           <b>{fa(data.files.length)}</b>
         </div>
       </div>
@@ -668,7 +668,7 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
         {!data.results.length && <div className="examEmpty">
           <p>برای تحلیل، اول پاسخ‌نامه و کلید را ثبت کن.</p>
           <button type="button" onClick={()=>move("tools")}>ثبت آزمون</button>
-        </div>
+        </div>}
       <details className="panel examAnalysis">
         <summary>
           <StarsIcon />
