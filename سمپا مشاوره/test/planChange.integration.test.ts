@@ -44,7 +44,7 @@ test("student can change or upgrade only the next paid cycle via billing, persis
   await db("orders").updateOne({_id:insertedId},{$set:{until:new Date(now-1)}});
   const expired=(await get().expect(200)).body;
   assert.equal(expired.level,0);assert.equal(expired.planChange.state,"expired");assert.equal(expired.planChange.selectedTier,"all");
-  const next=await db("orders").insertOne({...receipt,number:randomUUID(),ref:"test-"+randomUUID(),tier:"base",at:new Date(now+1),until:new Date(now+30*86400000)});
+  const next=await db("orders").insertOne({...receipt,_id:new mongoose.Types.ObjectId(),number:randomUUID(),ref:"test-"+randomUUID(),tier:"base",at:new Date(now+1),until:new Date(now+30*86400000)});
   const after=(await get().expect(200)).body;
   assert.equal(after.planChange.cycleId,String(next.insertedId));assert.equal(after.planChange.selectedTier,null);
   await save("base").expect(409);
