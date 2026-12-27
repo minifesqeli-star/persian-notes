@@ -1,0 +1,5 @@
+.paymentRecovery{grid-column:1/-1;min-width:0;display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.paymentRecovery>div:first-child{display:grid;gap:4px}.paymentRecovery small{display:block;color:var(--muted);line-height:1.75;font-size:.8rem}
+.paymentRecoveryActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.paymentRecoveryActions a,.paymentRecoveryActions button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border-radius:10px;background:var(--soft);color:var(--accent);font-weight:700;text-decoration:none}
+.paymentRecovery input{min-width:0;width:100%;font-size:.77rem;min-height:38px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:var(--card);color:var(--ink);text-align:left}
+.paymentRecovery :is(a,button,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}

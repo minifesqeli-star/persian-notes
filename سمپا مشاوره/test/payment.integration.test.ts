@@ -133,13 +133,14 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   }
   mode = "ok";
   const {
-    body: { url },
+    body: { url,orderId:issuedOrderId },
   } = await post("order", input).expect(200);
   assert.equal(url, "https://gateway.zibal.ir/start/" + trackId);
   assert.equal((await post("order", input).expect(200)).body.url, url);
   assert.equal(calls.length, 5);
   const account = await billing();
   assert.ok(account.pending.canResume && account.pending.canCheck);
+  assert.equal(issuedOrderId,account.pending.id);
   assert.ok(!JSON.stringify(account).includes(String(trackId)));
   await post("resume", { id: account.pending.id, expectedAmount: 123 }).expect(
     409,
@@ -149,6 +150,8 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
     expectedAmount: input.expectedAmount,
   }).expect(200);
   assert.equal(resumed.body.url, url);
+  assert.equal(resumed.body.orderId,issuedOrderId);
+  assert.equal(resumed.headers["cache-control"],"no-store");
   const callback = async (success = "1", id = trackId, number = orderId) => {
     return http
       .get("/api/payments/zibal")

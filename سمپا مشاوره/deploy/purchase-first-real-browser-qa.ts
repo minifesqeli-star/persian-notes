@@ -32,11 +32,11 @@ const server=app.listen(0,"127.0.0.1");await new Promise<void>(r=>server.listeni
 const browser=await chromium.launch(),results:any[]=[];
 try {
  for(const [name,width,height] of [["desktop",1366,900],["phone",390,844]] as const){
-  const student=await actor("دانش‌آموز نمونه "+name),startRequests=requests,startChecks=checks,context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[],apiFailures:string[]=[];let page:any;
+  const student=await actor("دانش‌آموز نمونه "+name),startRequests=requests,startChecks=checks,context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"}),errors:string[]=[],apiFailures:string[]=[];let page:any,appOffline=false;
   try{
    await context.addInitScript((data:{origin:string;token:string})=>{if(location.origin===data.origin){sessionStorage.setItem("sampa.consult.token",data.token);localStorage.setItem("consult.theme","light");}},{origin,token:student.token});
    await context.route("**/*",async(route:any)=>{
-    const u=new URL(route.request().url());if(u.origin===origin)return route.continue();
+    const u=new URL(route.request().url());if(u.origin===origin)return appOffline?route.abort():route.continue();
     if(u.origin==="https://gateway.zibal.ir"&&/^\/start\/[0-9]+$/.test(u.pathname)){
       const track=u.pathname.split("/").at(-1);assert.ok([...records.values()].some(v=>v.trackId===track));
       return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>درگاه آزمایشی؛ هیچ پرداخت واقعی</title><h1>درگاه کاملاً آزمایشی</h1><a data-fixture-return href="'+origin+'/api/payments/zibal-v2?trackId='+track+'&success=0">بازگشت به سامانه آزمایشی</a></html>'});
@@ -62,6 +62,14 @@ try {
    await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت سفارش و ادامه پرداخت"}).click();
    await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();await shot("03-pending");
    const order=await db("purchase_v2_orders").findOne({studentId:student.id});assert.ok(order);assert.equal(order.payment.state,"pending");assert.equal(await level(student.id),0);
+   await main.getByRole("button",{name:"دریافت لینک مستقیم"}).click();
+   const recovery=main.locator(".paymentRecovery");await recovery.waitFor();
+   const direct=await recovery.locator("input").inputValue();
+   assert.equal(direct,"https://gateway.zibal.ir/start/"+records.get(order.id)?.trackId);assert.equal(requests,startRequests+1);
+   await shot("03b-direct-link");
+   appOffline=true;
+   const [popup]=await Promise.all([context.waitForEvent("page"),recovery.getByRole("link",{name:"باز کردن درگاه"}).click()]);
+   await popup.waitForURL(direct);await popup.locator("[data-fixture-return]").waitFor();await popup.close();appOffline=false;
    await main.getByRole("button",{name:"ورود به درگاه پرداخت"}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
    await page.locator("[data-fixture-return]").waitFor();
    const attempt=records.get(order.id);assert.ok(attempt);assert.equal(attempt.amount,1190000);

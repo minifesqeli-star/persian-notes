@@ -133,3 +133,25 @@
  .renewalAmount button{width:100%;}
  .moneyPage .balance .subscriptionTime{gap:6px;}
 }
+
+.studentPlanChange{display:grid;gap:14px;padding:clamp(16px,2.4vw,25px);border:1px solid var(--line);border-radius:18px;background:var(--card);min-width:0;}
+.planChangeHead,.planChangeSaved{display:flex;align-items:center;gap:12px;min-width:0;}
+.planChangeHead>div,.planChangeSaved>div{flex:1;min-width:0;display:grid;gap:5px;}
+.planChangeHead h3{margin:0;}
+.planChangeHead small,.planChangeSaved small,.planChangeOptions span,.planChangeNote{color:var(--muted);font-size:.84rem;line-height:1.75;}
+.planChangeHead small{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.planChangeHead small svg{width:17px;height:17px;}
+.planChangeHead button,.planChangeSaved button,.planChangeOptions button,.planChangeCancel{min-height:44px;}
+.planChangeSaved{border-radius:13px;background:var(--soft);padding:12px;}
+.planChangeSaved>svg{color:var(--accent);width:22px;height:22px;flex:none;}
+.planChangeOptions{display:grid;gap:8px;}
+.planChangeOptions>div{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:10px;}
+.planChangeOptions>div>div{display:grid;gap:3px;}
+.planChangeOptions>div[data-selected=true] b{color:var(--accent);}
+.planChangeNote{margin:0;}
+.planChangeCancel{justify-self:start;}
+.moneyPage.purchaseFirstFinance:has(.financeCart)>.studentPlanChange{grid-column:1/-1;}
+@media(max-width:600px){
+ .planChangeHead,.planChangeSaved{flex-wrap:wrap;}
+ .planChangeHead>button,.planChangeSaved>button{flex-basis:100%;}
+}
