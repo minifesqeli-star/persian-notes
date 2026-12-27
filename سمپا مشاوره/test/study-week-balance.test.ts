@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {Plan,sessions} from "../plan";
+import {Plan,sessions,blank,parseDate} from "../plan";
 import {studyDraft,subjectKey,StudyLevel,StudyRequest,StudyScope,policyError} from "../studyPolicy";
 import {planningHistory} from "../studyHistory";
 // Exact benchmark case export from verified C; do not generate or tune these inputs.
@@ -30,3 +30,14 @@ for(const row of fixtures.exactRows){
   for(const r of requests){const actual=entries.filter(t=>t.subject===r.subject&&t.topic===r.topic);assert.ok(actual.reduce((n,t)=>n+t.tests,0)<=r.maxTests);assert.ok(actual.filter(t=>!t.tests).reduce((n,t)=>n+t.duration,0)<=r.studyMinutes);}
  });
 }
+
+test("test-only expiry reserves enough course stock in the actual due window, not all seven days",()=>{
+ const asOf=parseDate("1405/10/05"),p=blank();p.weeksCount=1;p.startDate=asOf;p.parts=p.parts.slice(0,8);
+ p.days=Object.fromEntries(Array.from({length:7},(_,d)=>[d,{start:"07:00",limit:8,gap:10,capacity:400}]));
+ const requests:StudyRequest[]=[{subject:"زیست",topic:"بانک دارای مهلت",maxTests:120,studyMinutes:0,deadlineDay:1},{subject:"فیزیک",topic:"بانک بدون مهلت",maxTests:250,studyMinutes:0}];
+ const r=studyDraft(p,requests,{kind:"week",day:0},"weak",0,{asOf});
+ const entries=sessions(r.plan);const due=entries.filter(x=>x.subject==="زیست"&&x.day<=1);
+ assert.equal(due.reduce((n,t)=>n+t.tests,0),120,JSON.stringify(entries.map(x=>[x.day,x.subject,x.tests])));
+ assert.ok(due.some(t=>t.day===0&&t.tests>=45));assert.ok(r.days.every(x=>x.tests<=75&&x.minutes<=400));
+ assert.equal(policyError(p,r.plan,0,{asOf,preserveExisting:true}),"");
+});
