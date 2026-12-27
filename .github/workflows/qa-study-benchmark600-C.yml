@@ -1,7 +1,7 @@
-name: Final exact Stage C synthetic benchmark
+name: Final exact Stage D synthetic benchmark
 on:
   push:
-    branches: [dot/qa-study-benchmark600-C]
+    branches: [dot/qa-study-benchmark600-D]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 857c368a97368ed8ba312344e0b33880fb36fa33
+          ref: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -34,7 +34,7 @@ jobs:
       - name: Run original 600 smoke cases unchanged
         working-directory: product/سمپا مشاوره
         env:
-          BENCHMARK_PRODUCT_SHA: 857c368a97368ed8ba312344e0b33880fb36fa33
+          BENCHMARK_PRODUCT_SHA: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           BENCHMARK_QA_SHA: ${{ github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$BENCHMARK_PRODUCT_SHA"
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sampa-smoke600-C-857c368
+          name: sampa-smoke600-D-456fd2e
           path: product/سمپا مشاوره/build/benchmark600/
           if-no-files-found: warn
           retention-days: 7
@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 857c368a97368ed8ba312344e0b33880fb36fa33
+          ref: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -80,7 +80,7 @@ jobs:
       - name: Run actual dense cases shard
         working-directory: product/سمپا مشاوره
         env:
-          BENCHMARK_PRODUCT_SHA: 857c368a97368ed8ba312344e0b33880fb36fa33
+          BENCHMARK_PRODUCT_SHA: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           BENCHMARK_QA_SHA: ${{ github.sha }}
           BENCHMARK_SHARDS: '6'
           BENCHMARK_SHARD_INDEX: ${{ matrix.shard }}
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sampa-dense-C-shard-${{ matrix.shard }}
+          name: sampa-dense-D-shard-${{ matrix.shard }}
           path: product/سمپا مشاوره/build/benchmark600-dense/
           if-no-files-found: warn
           retention-days: 7
@@ -107,7 +107,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 857c368a97368ed8ba312344e0b33880fb36fa33
+          ref: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -125,13 +125,13 @@ jobs:
         run: npm ci --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
-          pattern: sampa-dense-C-shard-*
+          pattern: sampa-dense-D-shard-*
           path: shards
           merge-multiple: false
       - name: Verify and merge exact 600 dense cases
         working-directory: product/سمپا مشاوره
         env:
-          BENCHMARK_PRODUCT_SHA: 857c368a97368ed8ba312344e0b33880fb36fa33
+          BENCHMARK_PRODUCT_SHA: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           BENCHMARK_QA_SHA: ${{ github.sha }}
           BENCHMARK_MERGE_DIR: ../../shards
         run: |
@@ -141,7 +141,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sampa-dense600-C-857c368
+          name: sampa-dense600-D-456fd2e
           path: product/سمپا مشاوره/build/benchmark600-dense/
           if-no-files-found: warn
           retention-days: 7
@@ -155,7 +155,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 857c368a97368ed8ba312344e0b33880fb36fa33
+          ref: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           path: product
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -174,24 +174,28 @@ jobs:
       - name: Run confirmed-event and school busy-window extensions
         working-directory: product/سمپا مشاوره
         env:
-          BENCHMARK_PRODUCT_SHA: 857c368a97368ed8ba312344e0b33880fb36fa33
+          BENCHMARK_PRODUCT_SHA: 456fd2e9c48d98727c82df79a4acf9b1b7be32e5
           BENCHMARK_QA_SHA: ${{ github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$BENCHMARK_PRODUCT_SHA"
           cp "../../qa/سمپا مشاوره/deploy/benchmark-exam-events.ts" deploy/benchmark-exam-events.ts
           cp "../../qa/سمپا مشاوره/deploy/benchmark-school-clock.ts" deploy/benchmark-school-clock.ts
+          cp "../../qa/سمپا مشاوره/deploy/benchmark-deadline-stock.ts" deploy/benchmark-deadline-stock.ts
           set +e
           node --import tsx deploy/benchmark-exam-events.ts build/benchmark-exam-events
           event_status=$?
           node --import tsx deploy/benchmark-school-clock.ts build/benchmark-school-clock
           school_status=$?
-          if [ "$event_status" != 0 ] || [ "$school_status" != 0 ]; then exit 1; fi
+          node --import tsx deploy/benchmark-deadline-stock.ts build/benchmark-deadline-stock
+          deadline_status=$?
+          if [ "$event_status" != 0 ] || [ "$school_status" != 0 ] || [ "$deadline_status" != 0 ]; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sampa-benchmark-extensions-C-857c368
+          name: sampa-benchmark-extensions-D-456fd2e
           path: |
             product/سمپا مشاوره/build/benchmark-exam-events/
             product/سمپا مشاوره/build/benchmark-school-clock/
+            product/سمپا مشاوره/build/benchmark-deadline-stock/
           if-no-files-found: warn
           retention-days: 7
