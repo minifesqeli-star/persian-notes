@@ -66,7 +66,7 @@ try {
    const undo=planner.locator('.editHistory button[aria-label="واگرد"]:visible');await undo.waitFor();await undo.click();await waitPlan(p,4);await shot("04-undo");
    const redo=planner.locator('.editHistory button[aria-label="بازانجام"]:visible');await redo.waitFor();await redo.click();await waitPlan(expected,5);assert.equal(posts.length,3);assert(posts.every(x=>x.mode==="draft"));
    // Reload from persisted draft, preserve the date on empty old periods, and disable clear when only locks remain.
-   await enter();commands=await openCommands();clear=commands.getByRole("button",{name:"پاک کردن نوشته‌های برنامه",exact:true});assert.equal(await clear.isDisabled(),true);await shot("05-reload");
+   await page.reload({waitUntil:"load"});await planner.waitFor();commands=await openCommands();clear=commands.getByRole("button",{name:"پاک کردن نوشته‌های برنامه",exact:true});assert.equal(await clear.isDisabled(),true);await shot("05-reload");
    if(mobile)await drawer.getByRole("button",{name:"بستن",exact:true}).click();
    if(!locked){await planner.getByRole("button",{name:"انتشار برنامه",exact:true}).click();await drawer.waitFor();assert.match(await drawer.innerText(),/حداقل یک هدف یا پارت بنویس/);assert.equal(await drawer.locator('button[type="submit"]').count(),0);}
    assert.equal(await db("versions").countDocuments(scope),1);assert.deepEqual(await db("versions").findOne({_id:prev.insertedId}),priorPublished);assert.deepEqual(await db("drafts").findOne(otherScope),priorOther);
