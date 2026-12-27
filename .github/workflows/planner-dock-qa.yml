@@ -1,0 +1,143 @@
+name: Sampa planner dock exact QA
+on:
+  push:
+    branches: [dot/planner-dock-qa-20261227]
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d294f07b219894ff07a2bbd96b2e9b9c5f68e01
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "2d294f07b219894ff07a2bbd96b2e9b9c5f68e01"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Full QA
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d294f07b219894ff07a2bbd96b2e9b9c5f68e01
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "2d294f07b219894ff07a2bbd96b2e9b9c5f68e01"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Real isolated advisor dock and responsive child tools
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node --import tsx deploy/planner-dock-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-dock-after
+          path: سمپا مشاوره/build/planner-dock-qa/
+          if-no-files-found: warn
+  regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d294f07b219894ff07a2bbd96b2e9b9c5f68e01
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "2d294f07b219894ff07a2bbd96b2e9b9c5f68e01"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Previous clear action, planner recovery and tool interiors
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node --import tsx deploy/planner-clear-qa.ts
+          node --import tsx deploy/planner-recovery-qa.ts
+          TOOL_INTERIOR_ASSERT=1 node --import tsx deploy/planner-tool-interiors-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-dock-regressions
+          path: |
+            سمپا مشاوره/build/planner-clear-qa/
+            سمپا مشاوره/build/planner-recovery-qa/
+            سمپا مشاوره/build/tool-interior-qa/
+          if-no-files-found: warn
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d294f07b219894ff07a2bbd96b2e9b9c5f68e01
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 11c1cc9efb2e636cdb3bb434efae870c938a6e04
+          path: before
+          persist-credentials: false
+      - run: |
+          test "$(git -C before rev-parse HEAD)" = "11c1cc9efb2e636cdb3bb434efae870c938a6e04"
+          cp 'سمپا مشاوره/deploy/planner-dock-qa.ts' 'before/سمپا مشاوره/deploy/planner-dock-qa.ts'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+        working-directory: before
+      - run: npm ci --no-audit --no-fund
+        working-directory: before/سمپا مشاوره
+      - name: Reproduce actual child backdrop and broken reflow before
+        working-directory: before/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+          PLANNER_DOCK_BASELINE: '1'
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node --import tsx deploy/planner-dock-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planner-dock-before
+          path: before/سمپا مشاوره/build/planner-dock-qa/
+          if-no-files-found: warn
