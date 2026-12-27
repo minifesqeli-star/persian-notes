@@ -260,7 +260,7 @@ export function Account({
               </div>
               {switchPanel && <button className="accountAction" onClick={()=>{set("");switchPanel();}}><UserRoundedIcon aria-hidden="true"/><span>پنل شخصی</span><AltArrowLeftIcon aria-hidden="true"/></button>}
               {avatar?.enabled&&!customPhoto&&onAvatarChange&&<>
-                <label className="aSwitch" title="اختیاری؛ تصویر پیش‌فرض در پنل و گفت‌وگو نمایش داده می‌شود.">
+                <label className="accountAvatarPreference" title="اختیاری؛ تصویر پیش‌فرض در پنل و گفت‌وگو نمایش داده می‌شود.">
                   <span>ظاهر آواتار</span>
                   <select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async event=>{
                     if(avatarSaving)return;

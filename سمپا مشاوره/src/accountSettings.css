@@ -44,3 +44,10 @@ body .desk > header .account .identity small{font-size:.73rem;line-height:1.5;te
 body .desk > header .account > svg{flex:none}
 @media (max-width:1100px){body .desk > header .account .identity{display:none}body .desk > header .account > svg{display:none}body .desk > header .account{width:44px;padding:0;justify-content:center}body .desk > header .brandLine > span{font-size:.88rem}}
 @media (max-width:580px){body .desk > header > .row:not(.brandLine){max-width:none;gap:3px}}
+
+/* An avatar preference is a form field, not a compact switch. The select
+   intentionally owns its row; never allow its label to shrink to one glyph. */
+.desk .accountMenu .accountAvatarPreference{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;min-width:0;width:100%;margin:2px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:start;font-size:.86rem;line-height:1.6;color:var(--ink)}
+.desk .accountMenu .accountAvatarPreference>span{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:normal;word-break:normal;font-weight:700;line-height:1.6}
+.desk .accountMenu .accountAvatarPreference>select{display:block;min-width:0;width:100%;max-width:100%;min-height:44px;margin:0;text-align:start;box-sizing:border-box}
+.desk .accountMenu .accountAvatarPreference>select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
