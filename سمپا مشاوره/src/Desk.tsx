@@ -1,3 +1,4 @@
+import "./accountSettings.css";
 import {createLatestRequestGate} from "../latestRequestGate";
 import type { Picker } from "./PhonePlanner";
 import { ReportDesk } from "./ReportDesk";
@@ -70,6 +71,7 @@ import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
 import "./panels.css";
 import type {ExamPlanHandoff} from "../examPlanHandoff";
+const ChatSessions = lazy(() => import("./ChatSessions"));
 const CoachFinance = lazy(() =>
   import("./FinanceHub").then(({ CoachFinance }) => ({
     default: CoachFinance,
@@ -1094,7 +1096,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         : Date.parse(a.at) - Date.parse(b.at),
     );
   useLive(ctx, filtered);
-  const scroll = useChatScroll(!exam, channel + (query.trim() ? ":search" : ""), list.map(e=>e._id), filtered.map(e=>e._id));
+  const scroll = useChatScroll(!exam && channel !== "meeting", channel + (query.trim() ? ":search" : ""), list.map(e=>e._id), filtered.map(e=>e._id));
   const focusComposer = () => requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
   useEffect(() => {
     if (!exam && finding) searchInput.current?.focus({ preventScroll: true });
@@ -1114,14 +1116,14 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
     ["media", "فایل‌ها"],
     ...(coach ? [["private", "یادداشت خصوصی"]] : []),
   ];
+  const [sessionVisited, visitSessions] = useState(false);
   const changeChannel = (id: string) => {
+    if(id === "meeting") visitSessions(true);
     scroll.remember();
     const next =
       id === "private"
         ? "private"
-        : id === "meeting" && coach
-          ? "meeting"
-          : "message";
+        : "message";
     if (kind !== next) {
       write("");
       respond("");
@@ -1273,7 +1275,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
           <div className="flowHead">
             {finding ? (
               <input ref={searchInput} className="chatSearch" type="search" dir="rtl"
-                aria-label="جست‌وجو در پیام‌ها" placeholder="جست‌وجو در همین بخش"
+                aria-label={channel === "meeting" ? "جست‌وجو در جلسه‌ها" : "جست‌وجو در پیام‌ها"} placeholder="جست‌وجو در همین بخش"
                 value={query} onChange={e=>changeQuery(e.target.value)}
                 onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();scroll.remember();search("");find(false);requestAnimationFrame(()=>searchToggle.current?.focus({preventScroll:true}));}}}/>
             ) : <div className="row">
@@ -1325,6 +1327,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
         />
       )}
       {exam && <Exams ctx={ctx} onPlan={ctx.onPlan} />}
+      {!exam && sessionVisited && <Suspense fallback={channel === "meeting" ? <div role="status">در حال بارگذاری جلسه‌ها…</div> : null}><ChatSessions key={ctx.s.student} ctx={ctx} events={channel === "meeting" ? filtered : list.filter(e=>e.kind==="meeting")} query={channel === "meeting" ? query : ""} visible={channel === "meeting"}/></Suspense>}
       {exam ? (
       <div
         className="thread stack"
@@ -1335,7 +1338,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
       >
         {threadContents}
       </div>
-      ) : (
+      ) : channel !== "meeting" ? (
         <div className="chatThreadFrame">
       <div
         className="thread stack"
@@ -1348,9 +1351,9 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
       </div>
           {threadNotices}
         </div>
-      )}
+      ) : null}
       {exam && threadNotices}
-      {!(!coach && channel === "meeting") && (
+      {(exam || channel !== "meeting") && (
         <article
           className={"panel compose " + (kind === "private" ? "private" : "")}
           data-compose-kind={kind}
@@ -1361,9 +1364,7 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
             label={
               kind === "private"
                 ? "ذخیرهٔ یادداشت"
-                : kind === "meeting"
-                  ? "ثبت جلسه"
-                  : kind === "analysis" ? "ارسال تحلیل" : "ارسال"
+                : kind === "analysis" ? "ارسال تحلیل" : "ارسال"
             }
             icon={kind === "message" ? <SendSquareIcon /> : undefined}
             save={async (v, f) => {
@@ -1372,9 +1373,6 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
                 kind,
                 body: v.body,
                 reply: kind === "message" && reply ? reply : undefined,
-                ...(v.date
-                  ? { date: new Date(v.date + ":00+03:30").toISOString() }
-                  : {}),
               });
               f.reset();
               scroll.remember();
@@ -1390,13 +1388,6 @@ function Events(ctx: Context & { exam: boolean;onPlan?:(v:ExamPlanHandoff)=>void
             }}
           >
             <div className="composeTop">
-              {kind === "meeting" && (
-                <Field
-                  name="date"
-                  type="datetime-local"
-                  label="تاریخ و ساعت به وقت ایران"
-                />
-              )}
               {kind === "message" && reply && (
                 <button type="button" className="chatReplyChip" aria-label={!coach ? "لغو پاسخ به " + excerpt(reply) : undefined} onClick={() => { respond(""); if(!coach) focusComposer(); }}>
                   <span aria-hidden="true" className={!coach ? "studentReplyCancel" : undefined}>{coach ? "×" : "لغو"}</span> <span>پاسخ به {excerpt(reply)}</span>

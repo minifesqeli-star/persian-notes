@@ -594,13 +594,17 @@ export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {
   );
 }
 export function Push() {
-  const [status, set] = useState("");
-  if (!("serviceWorker" in navigator) || !("PushManager" in window))
-    return null;
+  const [status,set]=useState("");
+  const [subscribed,setSubscribed]=useState<boolean|null>(null);
+  const [busy,setBusy]=useState(false);
+  const supported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  useEffect(()=>{if(!supported)return;let live=true;navigator.serviceWorker.getRegistration().then(async sw=>{const sub=await sw?.pushManager.getSubscription();if(live)setSubscribed(!!sub);}).catch(()=>{if(live)setSubscribed(null);});return()=>{live=false;};},[supported]);
+  if(!supported)return <small>اعلان دستگاه در این مرورگر در دسترس نیست.</small>;
+  const denied=Notification.permission==="denied";
   return (
     <>
-      <button
-        onClick={async () => {
+      <button type="button" disabled={busy||(denied&&!subscribed)}
+        onClick={async () => {setBusy(true);set("");
           try {
             const { key } = await api("live/push");
             if (!key) throw Error("ارسال اعلان روی سرور فعال نیست.");
@@ -621,7 +625,7 @@ export function Push() {
                   endpoint: old.endpoint,
                 });
                 await old.unsubscribe();
-                set("غیرفعال شد");
+                setSubscribed(false);set("غیرفعال شد");
               }
               return;
             }
@@ -631,19 +635,19 @@ export function Push() {
             });
             try {
               await api("live/push", sub.toJSON());
-              set("اعلان‌ها فعال شدند");
+              setSubscribed(true);set("اعلان‌ها فعال شدند");
             } catch (e) {
               await sub.unsubscribe();
               throw e;
             }
           } catch (e) {
-            set(String(e));
-          }
+            set(e instanceof Error?e.message:"تغییر اعلان ممکن نشد.");
+          } finally {setBusy(false);}
         }}
       >
-        اعلان این دستگاه
+        {busy?"در حال بررسی…":subscribed?"غیرفعال کردن اعلان دستگاه":"فعال کردن اعلان دستگاه"}
       </button>
-      <small>{status}</small>
+      <small role="status">{status||(denied?"اجازهٔ اعلان در تنظیمات مرورگر مسدود است.":subscribed?"اعلان روی این دستگاه مشترک شده است.":subscribed===false?"اعلان روی این دستگاه فعال نیست.":"وضعیت اعلان دستگاه مشخص نیست.")}</small>
     </>
   );
 }

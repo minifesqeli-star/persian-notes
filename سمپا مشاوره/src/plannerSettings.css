@@ -1,0 +1,25 @@
+.planDrawer :is(.plannerSettings,.dayViewPanel) :is(.partMenu,.partControls,.plannerViewGroup,.plannerReferenceGroup,.plannerSettingsSection){display:grid;min-width:0;gap:4px}
+.planDrawer :is(.plannerSettings,.dayViewPanel) :is(.partDate,.plannerViewGroup,.plannerReferenceGroup,.plannerSettingsSection){padding:10px 0;border-bottom:1px solid var(--line);margin:0}
+.planDrawer :is(.plannerSettings,.dayViewPanel) h4{font-family:inherit;font-weight:700;color:var(--muted);font-size:.77rem;line-height:1.75;margin:0 6px 3px}
+.planDrawer :is(.plannerSettings,.dayViewPanel) .studioBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:0}
+body .planDrawer :is(.plannerSettings,.dayViewPanel) .studioBar button{display:flex;flex-direction:column;grid-column:auto;justify-content:center;align-items:center;gap:4px;padding:8px 3px;min-width:0;min-height:60px;font-size:.81rem;box-shadow:none;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:9px;white-space:normal;transform:none}
+body .planDrawer :is(.plannerSettings,.dayViewPanel) .studioBar button[aria-pressed=true]{color:var(--accent);background:var(--card);border-color:var(--line);box-shadow:0 2px 6px #29143e0d}
+.planDrawer :is(.plannerSettings,.dayViewPanel) .studioBar button svg{width:21px;height:21px;color:inherit}
+.planDrawer :is(.plannerSettings,.dayViewPanel) :is(.plannerRefs,.dayTools){display:grid;min-width:0;gap:4px}
+body .planDrawer :is(.plannerSettings,.dayViewPanel) :is(.plannerRefs,.dayTools,.plannerSettingsSection,.partDate) button:not(.clearWriting){display:flex;justify-content:flex-start;align-items:center;gap:10px;min-height:44px;padding:8px 10px;min-width:0;margin:0;background:transparent;border:0;border-radius:10px;box-shadow:none;font-size:.87rem;font-weight:600;color:var(--ink);transform:none;filter:none;text-align:right;white-space:normal}
+body .planDrawer :is(.plannerSettings,.dayViewPanel) :is(.plannerRefs,.dayTools,.plannerSettingsSection,.partDate,.studioBar) button:not(:disabled):hover{background:var(--soft);filter:none;transform:none}
+.planDrawer :is(.plannerSettings,.dayViewPanel) :is(.plannerRefs,.dayTools,.plannerSettingsSection) button svg{width:20px;height:20px;color:var(--accent);flex:none}
+.planDrawer :is(.plannerSettings,.dayViewPanel) :is(.plannerRefs,.dayTools,.plannerSettingsSection) button svg:last-child:not(:first-child){width:15px;height:15px;color:var(--muted);margin-inline-start:auto}
+.planDrawer :is(.plannerSettings,.dayViewPanel) :is(.plannerRefs,.dayTools) button span{flex:1;min-width:0}
+.planDrawer .plannerSettings .partDate select{height:auto;min-height:44px;font-size:.86rem}
+.planDrawer .plannerSettings .phoneFocusActions{display:flex;align-items:center;gap:6px;min-width:0}
+.planDrawer .plannerSettings .phoneFocusActions button:first-child{flex:1}
+.planDrawer :is(.plannerSettings,.dayViewPanel) button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.planDrawer .plannerSettings .plannerSettingsSection:last-child{border-bottom:0}
+.desk .studioControls .plannerViewGroup h4,.desk .studioControls .plannerReferenceGroup h4{display:none}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) td:has(> .planCellAction){position:relative;direction:rtl;text-align:start}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) td > button.planCellAction{width:100%;margin:0;box-sizing:border-box;direction:rtl;text-align:start;padding-inline-start:6px;padding-inline-end:38px;justify-content:stretch}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) td > input[type=checkbox]{inset-inline-start:auto;inset-inline-end:10px}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) button.planCellAction:has(.addPart){grid-template-columns:max-content max-content minmax(0,1fr);grid-template-areas:"subject time .";justify-content:start;justify-items:start;gap:8px;align-items:center}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) button.planCellAction .addPart{margin:0;justify-self:start;white-space:nowrap}
+.desk .planStudio .studioGrid.daily .sheet:not(.preview) button.planCellAction:has(.addPart) :is(.phoneTime,.customTime){justify-self:start;direction:ltr;unicode-bidi:isolate}

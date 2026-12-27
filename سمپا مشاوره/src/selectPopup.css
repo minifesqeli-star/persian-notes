@@ -1,0 +1,46 @@
+/* Native base-select is themed in experience.css. This list is used only
+   when a browser/control cannot use the customizable native picker. */
+body select[data-sampa-picker-open] {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 1px;
+}
+.sampaSelectChoices {
+  z-index: 10000; inset: auto; margin: 0; box-sizing: border-box;
+  min-width: 0; max-width: calc(100vw - 16px); padding: 6px;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: 0 12px 30px #21112e26, 0 3px 8px #21112e12;
+  text-align: start; font: 500 .94rem/1.65 Sahel, Vazir, Tahoma, sans-serif;
+  overflow-wrap: anywhere;
+}
+.dark .sampaSelectChoices { box-shadow: 0 12px 30px #0005, 0 3px 8px #0004; }
+.sampaSelectGroup + .sampaSelectGroup { margin-block-start: 5px; padding-block-start: 5px; border-block-start: 1px solid var(--line); }
+.sampaSelectGroupLabel { display: block; padding: 7px 10px 4px; color: var(--muted); font-size: .79rem; font-weight: 700; }
+.sampaSelectChoice {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; padding: 9px 11px; border-radius: 10px; color: var(--ink);
+  cursor: pointer; user-select: none; white-space: normal; outline-offset: -2px;
+}
+.sampaSelectChoice > span:first-child { min-width: 0; flex: 1; }
+.sampaSelectMark { flex: 0 0 18px; text-align: center; color: var(--accent); font-weight: 900; visibility: hidden; }
+.sampaSelectChoice[aria-selected="true"] { color: var(--accent); background: var(--soft); font-weight: 700; }
+.sampaSelectChoice[aria-selected="true"] .sampaSelectMark { visibility: visible; }
+.sampaSelectChoice[data-active="true"]:not([aria-disabled="true"]) { outline: 2px solid var(--accent); background: var(--bg); }
+.sampaSelectChoice[aria-selected="true"][data-active="true"] { background: var(--soft); }
+.sampaSelectChoice[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; opacity: .7; }
+@media (prefers-reduced-motion: no-preference) {
+  .sampaSelectChoices { animation: sampaSelectEnter .13s ease-out; }
+  @keyframes sampaSelectEnter { from { opacity: 0; transform: translateY(-2px); } }
+  .sampaSelectChoices[data-placement="above"] { animation-name: sampaSelectEnterAbove; }
+  @keyframes sampaSelectEnterAbove { from { opacity: 0; transform: translateY(2px); } }
+}
+@media (forced-colors: active) {
+  .sampaSelectChoices { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; }
+  .sampaSelectGroupLabel { color: CanvasText; }
+  .sampaSelectChoice[aria-selected="true"] { background: Highlight; color: HighlightText; }
+  .sampaSelectChoice[aria-selected="true"] .sampaSelectMark { color: HighlightText; }
+  .sampaSelectChoice[data-active="true"]:not([aria-disabled="true"]) { outline-color: Highlight; }
+  .sampaSelectChoice[aria-disabled="true"] { color: GrayText; opacity: 1; }
+}
