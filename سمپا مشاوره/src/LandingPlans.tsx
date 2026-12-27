@@ -1,6 +1,6 @@
+import { LinkArrow } from "./LinkArrow";
 import { useEffect, useState } from "react";
 import {
-  ArrowLeftIcon,
   AltArrowDownIcon,
   CheckCircleIcon,
   Book2Icon,
@@ -87,7 +87,7 @@ export function LandingPlans({
             طرح‌های مشاوره
           </h2>
           <a className="sp-home-link" href="/plans.html">
-            مقایسهٔ کامل طرح‌ها <ArrowLeftIcon aria-hidden="true" />
+            مقایسهٔ کامل طرح‌ها <LinkArrow />
           </a>
         </div>
         {offerState.status === "error" ||
@@ -212,7 +212,7 @@ export function LandingPlans({
                           setCheckoutTier(tier);
                         }}
                       >
-                        انتخاب طرح <ArrowLeftIcon aria-hidden="true" />
+                        انتخاب طرح <LinkArrow />
                       </button>
                     ) : (
                       <a className="sp-btn sp-btn-secondary" href="/plans.html">
@@ -227,7 +227,7 @@ export function LandingPlans({
         </div>
         <div className="sp-compare">
           <a href="/student-panel.html">
-            مشاهدهٔ نمونه پنل <ArrowLeftIcon aria-hidden="true" />
+            مشاهدهٔ نمونه پنل <LinkArrow />
           </a>
         </div>
       </section>

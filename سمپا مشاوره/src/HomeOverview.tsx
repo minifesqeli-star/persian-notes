@@ -1,6 +1,6 @@
+import { LinkArrow } from "./LinkArrow";
 import {
   AltArrowDownIcon,
-  ArrowLeftIcon,
   CalendarDateIcon,
   ChartSquareIcon,
   ChatSquareIcon,
@@ -111,7 +111,7 @@ export function HomeOverview({ purchaseFirst }: { purchaseFirst?: boolean }) {
             ))}
           </ul>
           <a className="sp-home-link" href="/features.html">
-            همهٔ امکانات <ArrowLeftIcon aria-hidden="true" />
+            همهٔ امکانات <LinkArrow />
           </a>
         </div>
       </section>
@@ -142,7 +142,7 @@ export function HomeOverview({ purchaseFirst }: { purchaseFirst?: boolean }) {
             مشاوره می‌دهیم. پیش از انتخاب، با سوابق مشاورها آشنا شو.
           </p>
           <a className="sp-btn sp-btn-lime" href="/coaches.html">
-            دیدن مشاوران <ArrowLeftIcon aria-hidden="true" />
+            دیدن مشاوران <LinkArrow />
           </a>
           <img src="/mentor.webp" loading="lazy" decoding="async" alt="" />
         </aside>
@@ -161,23 +161,25 @@ export function HomeOverview({ purchaseFirst }: { purchaseFirst?: boolean }) {
                 </summary>
                 <p>{answer}</p>
                 <a className="sp-home-link" href={href}>
-                  {label} <ArrowLeftIcon aria-hidden="true" />
+                  {label} <LinkArrow />
                 </a>
               </details>
             ))}
           </div>
           <a className="sp-home-link" href="/faq.html">
-            همهٔ سؤال‌ها <ArrowLeftIcon aria-hidden="true" />
+            همهٔ سؤال‌ها <LinkArrow />
           </a>
         </div>
       </section>
       <div className="sp-home-end sp-container">
         <p>
           برای انتخاب طرح راهنمایی می‌خواهی؟{" "}
-          <a href="/about.html#direct-support">ارتباط با پشتیبانی</a>
+          <a href="/about.html#direct-support">
+            ارتباط با پشتیبانی <LinkArrow />
+          </a>
         </p>
         <a className="sp-btn sp-btn-primary" href="#plans">
-          انتخاب طرح <ArrowLeftIcon aria-hidden="true" />
+          انتخاب طرح <LinkArrow direction="up" />
         </a>
       </div>
     </>

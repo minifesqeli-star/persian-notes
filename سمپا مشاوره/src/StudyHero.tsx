@@ -1,8 +1,5 @@
-import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  Book2Icon,
-} from "@solar-icons/react/bold-duotone";
+import { LinkArrow } from "./LinkArrow";
+import { Book2Icon } from "@solar-icons/react/bold-duotone";
 
 export function StudyHero() {
   return (
@@ -22,18 +19,18 @@ export function StudyHero() {
           </p>
           <div className="sp-intro-actions">
             <a className="sp-btn sp-btn-primary" href="#plans">
-              مشاهدهٔ طرح‌ها <ArrowDownIcon aria-hidden="true" />
+              مشاهدهٔ طرح‌ها <LinkArrow direction="down" />
             </a>
             <a className="sp-home-link" href="#week-heading">
-              سمپا چطور کار می‌کند؟ <ArrowLeftIcon aria-hidden="true" />
+              سمپا چطور کار می‌کند؟ <LinkArrow />
             </a>
           </div>
         </div>
         <div className="sp-intro-art" aria-hidden="true">
           <span className="sp-intro-accents" />
           <img
-            src="/study-hero-980.webp"
-            srcSet="/study-hero-560.webp 560w, /study-hero-980.webp 980w"
+            src="/study-hero-books-980.webp"
+            srcSet="/study-hero-books-560.webp 560w, /study-hero-books-980.webp 980w"
             sizes="(max-width: 760px) min(69vw, 310px), (max-width: 1140px) 39vw, 430px"
             width="980"
             height="700"

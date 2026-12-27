@@ -1,8 +1,7 @@
+import { LinkArrow } from "./LinkArrow";
+import { PublicFooter } from "./PublicFooter";
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
-import {
-  ArrowLeftIcon,
-  HamburgerMenuIcon,
-} from "@solar-icons/react/bold-duotone";
+import { HamburgerMenuIcon } from "@solar-icons/react/bold-duotone";
 import { Brand, Theme, api } from "./ui";
 import { useTitle } from "./Experience";
 import AuthPage from "./AuthPage";
@@ -213,7 +212,7 @@ export function Landing({
                   }
                 >
                   {label}
-                  <ArrowLeftIcon aria-hidden="true" />
+                  <LinkArrow />
                 </a>
               ))}
             <div className="sp-drawer-ctas">
@@ -257,44 +256,13 @@ export function Landing({
             </Suspense>
             <div className="sp-more">
               <a className="sp-btn sp-btn-primary" href="/#plans">
-                مشاهدهٔ طرح‌ها و قیمت‌ها <ArrowLeftIcon aria-hidden="true" />
+                مشاهدهٔ طرح‌ها و قیمت‌ها <LinkArrow />
               </a>
             </div>
           </>
         )}
       </main>
-      <footer className="sp-footer">
-        <div className="sp-container">
-          <div className="sp-foot-row">
-            <Brand />
-            <nav aria-label="پیوندهای پایین صفحه">
-              <a href="/features.html#how">مراحل شروع</a>
-              <a href="/consulting.html">راهنمای مشاوره</a>
-              <a href="/about.html">درباره و پشتیبانی</a>
-              <a href="/terms.html">شرایط و انصراف</a>
-              <a href="/privacy.html">حریم خصوصی</a>
-              <a href="https://sampanote.ir">سمپا نوت</a>
-            </nav>
-            <span
-              className="sp-enamad"
-              dangerouslySetInnerHTML={{
-                __html: `<a referrerpolicy='origin' target='_blank' rel='noopener' href='https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><img loading='lazy' referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD' alt='' style='cursor:pointer' code='jPnd9ovlThYBfBO2PrDAn176w64iVfCD'><span>استعلام نشان اعتماد</span></a>`,
-              }}
-            />
-          </div>
-          <div className="sp-foot-note">
-            <small>
-              ©{" "}
-              {new Date().toLocaleString("fa-IR", {
-                year: "numeric",
-                timeZone: "Asia/Tehran",
-              })}{" "}
-              سمپا مشاوره
-            </small>
-            <a href="#page-top">بازگشت به بالا ↑</a>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter showSeal />
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { PublicFooter } from "../src/PublicFooter";
 import { Landing } from "../src/Landing";
 import { Brand } from "../src/ui";
 import PublicDetails from "../src/PublicDetails";
 import { publicSections, sectionKeys } from "../src/publicRoutes";
 export { faqs, posts, paths, plans } from "../src/publicContent";
 export const home = renderToStaticMarkup(<Landing />);
+export const footer = renderToStaticMarkup(<PublicFooter />);
 export const logo = renderToStaticMarkup(<Brand />);
 export const detailPages = sectionKeys.map((slug) => ({
   slug,

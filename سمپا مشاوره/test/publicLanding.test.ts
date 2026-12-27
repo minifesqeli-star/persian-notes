@@ -32,7 +32,7 @@ test("the public introduction has responsive artwork and a direct path to coachi
   const intro =
     home.match(/<section class="sp-intro"[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.match(intro, /<h1 id="study-title">/);
-  assert.match(intro, /study-hero-560.webp 560w, \/study-hero-980.webp 980w/);
+  assert.match(intro, /study-hero-books-560.webp 560w, \/study-hero-books-980.webp 980w/);
   assert.match(intro, /width="980" height="700"/);
   assert.doesNotMatch(intro, /loading="lazy"|<video|<iframe/);
   for (const id of ["week-heading", "plans"]) {
@@ -44,6 +44,24 @@ test("the public introduction has responsive artwork and a direct path to coachi
   );
   for (const page of sectionKeys)
     assert.doesNotMatch(render(page), /study-hero-/);
+});
+
+test("the public footer keeps guidance, policies and verification accessible", () => {
+  for (const page of ["home", ...sectionKeys] as const) {
+    const html = render(page);
+    const footer = html.match(/<footer class="sp-footer">[\s\S]*?<\/footer>/)?.[0] ?? "";
+    assert.match(html, /id="page-top"/);
+    assert.equal((footer.match(/<nav /g) ?? []).length, 2);
+    for (const path of [
+      "/features.html#how", "/plans.html", "/consulting.html",
+      "/about.html", "/terms.html", "/privacy.html", "https://sampanote.ir", "#page-top",
+    ]) {
+      assert.ok(footer.includes('href="' + path + '"'), page + " " + path);
+    }
+    assert.match(footer, /href="https:\/\/trustseal\.enamad\.ir\/\?id=9400097/);
+    assert.match(footer, /استعلام نشان اعتماد/);
+    assert.match(footer, /بازگشت به بالا/);
+  }
 });
 
 test("home presents the service and three plans. The tools and directory have their own links", () => {
