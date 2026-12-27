@@ -1,3 +1,4 @@
+import {paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
 import {upgradeIndexes,upgradeFor,quoteUpgrade,startUpgrade,checkUpgrade,upgradeQuoteInput,upgradeStartInput,upgradeCheckInput} from "./planUpgrade";
 import {effectiveCycleTier} from "./upgradeCycle";
 import {planChangeFor,planChangeIndexes,planChangeInput,savePlanChange} from "./planChange";
@@ -108,7 +109,11 @@ function gateway() {
   }
 }
 
+function zibalExpiry(order:Record<string,unknown>){
+  return order.provider==="zibal"||order.paymentProvider==="zibal"?paymentLinkExpiry(order.paymentLinkStartedAt??order.at):undefined;
+}
 function checkoutFor(order: Record<string, unknown>) {
+  if ((order.provider==="zibal"||order.paymentProvider==="zibal")&&!paymentLinkLive(zibalExpiry(order)))return null;
   if (typeof order.checkoutUrl !== "string" || !order.checkoutUrl) return null;
   if (
     order.provider === "zibal" &&
@@ -324,6 +329,7 @@ billing.get(
         days: pending.days,
         state: pending.paymentState || "ready",
         canCheck: pending.provider === "zibal" && !!pending.trackId && direct(),
+        linkExpiresAt:zibalExpiry(pending),
         canResume: !!(
           checkoutFor(pending) &&
           (!pending.paymentState || pending.paymentState === "ready") &&
@@ -409,7 +415,9 @@ billing.post(
       !(await db("cases").findOne({ student, coach: order.coach }))
     )
       throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
-    res.set("Cache-Control","no-store").json({ url, orderId:String(order._id) });
+    const expiry=zibalExpiry(order);
+    if(expiry!==undefined&&!paymentLinkLive(expiry))throw new ApiError(409,"اعتبار لینک پایان یافته است. وضعیت پرداخت را بررسی کن.");
+    res.set("Cache-Control","no-store").json({ url, orderId:String(order._id),linkExpiresAt:expiry });
   }),
 );
 
@@ -565,7 +573,7 @@ billing.post(
           (existing.coupon || "") === (discount?.code || "") &&
           existing.terms?.version === "2026-12-21-v2"
         )
-          return res.set("Cache-Control","no-store").json({ url, orderId:String(existing._id) });
+          return res.set("Cache-Control","no-store").json({ url, orderId:String(existing._id),linkExpiresAt:zibalExpiry(existing) });
         throw new ApiError(
           409,
           "سفارش دیگری باز است. وضعیت آن را در همین صفحه بررسی کن.",
@@ -581,9 +589,11 @@ billing.post(
         (intro && (await db("orders").findOne({ student, paid: true })))
       )
         throw new ApiError(409, "اشتراک تغییر کرد. وضعیت حسابت را بررسی کن.");
+      const paymentLinkStartedAt=new Date();
       const link = direct()
         ? {
             ...(await begin(number, amount)),
+            paymentLinkStartedAt,
             nextCheck: new Date(Date.now() + 120_000),
           }
         : { checkoutUrl: signedUrl(number, amount) };
@@ -592,7 +602,8 @@ billing.post(
       });
       if (!ready.matchedCount)
         throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
-      res.set("Cache-Control","no-store").json({ url: link.checkoutUrl,orderId:issuedOrderId });
+      const expiry="paymentLinkStartedAt" in link?paymentLinkExpiry(paymentLinkStartedAt):undefined;
+      res.set("Cache-Control","no-store").json({ ...(expiry===undefined||paymentLinkLive(expiry)?{url:link.checkoutUrl}:{}),orderId:issuedOrderId,linkExpiresAt:expiry });
     } catch (error) {
       // No payment URL has left the server in the starting state.
       await db("orders").updateOne(reservation, release);

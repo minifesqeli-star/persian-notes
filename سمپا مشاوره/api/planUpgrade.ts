@@ -7,7 +7,7 @@ import {ApiError,db} from "./db";
 import {latestBaseCycle} from "./upgradeCycle";
 import {isPlanKey,planRanks} from "../planChange";
 import {knownRenewalOffer,DAY_MS} from "../subscriptionRenewal";
-import {directZibalLink} from "../paymentRecovery";
+import {directZibalLink,paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
 import {upgradeTerms,upgradeTermsVersion,type UpgradeProjection,type UpgradeQuote,type UpgradePending} from "../planUpgrade";
 import type {PlanKey} from "../planIdentity";
 import type {PurchaseFirstRuntime} from "./purchaseFirst";
@@ -58,8 +58,9 @@ async function activeCycle(student:string,runtime:PurchaseFirstRuntime,session?:
 
 function publicPending(o:Document,now=Date.now()):UpgradePending {
   const valid=validTrack(o.upgradeTrackId)&&o.checkoutUrl==="https://gateway.zibal.ir/start/"+o.upgradeTrackId&&directZibalLink(o.checkoutUrl);
-  return {id:o.number,from:o.upgradeFrom,tier:o.tier,amount:o.amount,endsAt:o.upgradeEndsAt,state:o.upgradeState,paid:o.paid===true,
-    ...(o.upgradeState==="tracked"&&valid&&!o.paid&&now<o.upgradeEndsAt?{url:valid}:{}),
+  const linkExpiresAt=paymentLinkExpiry(o.at);
+  return {id:o.number,from:o.upgradeFrom,tier:o.tier,amount:o.amount,endsAt:o.upgradeEndsAt,state:o.upgradeState,paid:o.paid===true,linkExpiresAt,
+    ...(o.upgradeState==="tracked"&&valid&&!o.paid&&now<o.upgradeEndsAt&&paymentLinkLive(linkExpiresAt,now)?{url:valid}:{}),
     canCheck:!!valid&&!o.paid&&["tracked","review","verified","verifying"].includes(o.upgradeState)};
 }
 async function choices(current:PlanKey,coach:Document,session?:ClientSession){
@@ -135,7 +136,7 @@ export async function startUpgrade(student:string,input:z.infer<typeof upgradeSt
     if(!validTrack(issued.trackId)||issued.url!=="https://gateway.zibal.ir/start/"+issued.trackId||await conflictTrack(issued.trackId,row.number))throw fail();
     const update=await collection().findOneAndUpdate({number:row.number,kind:"upgrade",upgradeState:"requesting"},
       {$set:{upgradeTrackId:issued.trackId,checkoutUrl:issued.url,upgradeState:"tracked",paymentState:"ready",upgradeNextCheck:new Date(runtime.upgradeContext.now()+120000)}},{returnDocument:"after",includeResultMetadata:false});
-    if(!update)throw fail();return publicPending(update);
+    if(!update)throw fail();return publicPending(update,runtime.upgradeContext.now());
   }catch{
     await collection().updateOne({number:row.number,kind:"upgrade",upgradeState:"requesting"},{$set:{upgradeState:"review",paymentState:"review"}});
     throw fail("صدور لینک قطعی نیست؛ سفارش ارتقا برای بررسی محفوظ است. دوباره پرداخت نکن.");
@@ -145,12 +146,12 @@ export async function startUpgrade(student:string,input:z.infer<typeof upgradeSt
 async function applyUpgrade(number:string,runtime:PurchaseFirstRuntime){
   return runtime.upgradeContext.transaction(async s=>{
     const row=await collection().findOne({number,kind:"upgrade"},{session:s});
-    if(!row)throw fail();if(row.paid||row.upgradeState!=="verified"||!validRef(row.upgradeEvidence?.ref))return publicPending(row);
+    if(!row)throw fail();if(row.paid||row.upgradeState!=="verified"||!validRef(row.upgradeEvidence?.ref))return publicPending(row,runtime.upgradeContext.now());
     const ref=row.upgradeEvidence.ref,at=Number(row.upgradeEvidence.verifiedAt),now=runtime.upgradeContext.now();
     if(!Number.isSafeInteger(at)||at<0||at>now)throw fail();
     const duplicate=await collection().findOne({ref,number:{$ne:number}},{session:s})||await db("purchase_v2_orders").findOne({"payment.confirmation.verificationId":ref},{session:s})||
       await db("purchase_v2_attempts").findOne({"evidence.verificationId":ref},{session:s});
-    if(duplicate){await collection().updateOne({number},{$set:{upgradeState:"review",paymentState:"review"}},{session:s});return publicPending({...row,upgradeState:"review"});}
+    if(duplicate){await collection().updateOne({number},{$set:{upgradeState:"review",paymentState:"review"}},{session:s});return publicPending({...row,upgradeState:"review"},runtime.upgradeContext.now());}
     const active=await activeCycle(row.student,runtime,s,false);
     const apply=!!active&&String(active.base._id)===row.upgradeCycleId&&active.current===row.upgradeFrom&&row.coach===active.base.coach&&
       +active.base.until===row.upgradeEndsAt&&active.v2===(row.purchaseVersion===2)&&isPlanKey(row.tier)&&planRanks[row.tier]>planRanks[active.current]&&
@@ -161,7 +162,7 @@ async function applyUpgrade(number:string,runtime:PurchaseFirstRuntime){
         $unset:{upgradeNextCheck:"",checkingUntil:"",checkoutUrl:"",...(apply?{checkoutStudent:""}:{})}},{session:s,returnDocument:"after",includeResultMetadata:false});
     if(!updated)throw fail();
     if(apply)await db("plan_change_preferences").deleteOne({student:row.student,cycleId:row.upgradeCycleId,targetTier:row.tier},{session:s});
-    return publicPending(updated);
+    return publicPending(updated,runtime.upgradeContext.now());
   });
 }
 export async function checkUpgrade(student:string,number:string,runtime:PurchaseFirstRuntime){

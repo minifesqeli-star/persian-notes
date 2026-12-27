@@ -1,6 +1,6 @@
 import type { StudyField, ServiceTier } from "../orderServiceV2";
 export type PurchaseState = "conflict" | "registered" | "awaiting-payment" | "failed" | "cancelled" | "refund-pending" | "refunded" | "profile-pending" | "advisor-pending" | "active" | "expired";
-export type PurchaseView = { state: PurchaseState; orderId?: string; tier?: ServiceTier; field?: StudyField; amountToman?: number; startsAt?: number; endsAt?: number; paymentRequestState?:"none"|"requesting"|"tracked"|"verifying"|"verified"|"review" };
+export type PurchaseView = { state: PurchaseState; orderId?: string; tier?: ServiceTier; field?: StudyField; amountToman?: number; startsAt?: number; endsAt?: number; linkExpiresAt?:number; paymentRequestState?:"none"|"requesting"|"tracked"|"verifying"|"verified"|"review" };
 export type PurchaseMode = {mode:"legacy"|"v2";newOrdersEnabled:boolean;buyerApproved:boolean;newPurchaseAllowed:boolean;buyerStatus?:"not-requested"|"pending"|"approved"|"declined"|"expired";view:PurchaseView|null};
 export const fieldNames:Record<StudyField,string> = {experimental:"تجربی",math:"ریاضی",humanities:"انسانی"};
 const fields = new Set(Object.keys(fieldNames));
@@ -10,7 +10,7 @@ const num = (v:unknown): v is number => typeof v==="number"&&Number.isSafeIntege
 const id = (v:unknown):v is string=>typeof v==="string"&&!!v.trim()&&v.length<=160;
 export function readPurchaseMode(raw:unknown):PurchaseMode|undefined {
  if(!raw||typeof raw!=="object")return;
- const v=raw as {mode?:unknown;newOrdersEnabled?:unknown;buyerApproved?:unknown;buyerStatus?:PurchaseMode["buyerStatus"];view?:{result?:unknown;newPurchaseAllowed?:unknown;order?:{id?:unknown;tier?:ServiceTier;field?:StudyField;state?:unknown;amountToman?:unknown;startsAt?:unknown;endsAt?:unknown;paymentRequestState?:PurchaseView["paymentRequestState"]}|null;journey?:{state?:PurchaseState}|null}|null};
+ const v=raw as {mode?:unknown;newOrdersEnabled?:unknown;buyerApproved?:unknown;buyerStatus?:PurchaseMode["buyerStatus"];view?:{result?:unknown;newPurchaseAllowed?:unknown;order?:{id?:unknown;tier?:ServiceTier;field?:StudyField;state?:unknown;amountToman?:unknown;startsAt?:unknown;endsAt?:unknown;linkExpiresAt?:unknown;paymentRequestState?:PurchaseView["paymentRequestState"]}|null;journey?:{state?:PurchaseState}|null}|null};
  if(v.mode!=="v2"&&v.mode!=="legacy")return;
  if(typeof v.newOrdersEnabled!=="boolean"||typeof v.buyerApproved!=="boolean")return;
  if(v.mode==="legacy")return {mode:"legacy",newOrdersEnabled:false,buyerApproved:false,newPurchaseAllowed:false,view:null};
@@ -23,7 +23,7 @@ export function readPurchaseMode(raw:unknown):PurchaseMode|undefined {
  if(state==="registered")return o?conflict:{...base,view:{state}};
  if(!o||!id(o.id)||!tiers.has(o.tier||"")||!fields.has(o.field||""))return conflict;
  if(state==="active"&&(!num(o.startsAt)||!num(o.endsAt)||o.endsAt-o.startsAt!==30*86400000))return conflict;
- return {...base,view:{state,orderId:o.id,tier:o.tier,field:o.field,amountToman:num(o.amountToman)?o.amountToman:undefined,startsAt:num(o.startsAt)?o.startsAt:undefined,endsAt:num(o.endsAt)?o.endsAt:undefined,paymentRequestState:["none","requesting","tracked","verifying","verified","review"].includes(o.paymentRequestState||"")?o.paymentRequestState:undefined}};
+ return {...base,view:{state,orderId:o.id,tier:o.tier,field:o.field,amountToman:num(o.amountToman)?o.amountToman:undefined,startsAt:num(o.startsAt)?o.startsAt:undefined,endsAt:num(o.endsAt)?o.endsAt:undefined,linkExpiresAt:num(o.linkExpiresAt)?o.linkExpiresAt:undefined,paymentRequestState:["none","requesting","tracked","verifying","verified","review"].includes(o.paymentRequestState||"")?o.paymentRequestState:undefined}};
 }
 export type QuoteEnvelope={quote:{id:string;tier:ServiceTier;field:StudyField;amountToman:number;listAmountToman:number;discountToman:number;periodDays:30;expiresAt:number;termsVersion:string;termsDigest:string;introductory:boolean};terms:{version:string;content:string;contentDigest:string}};
 export function readPurchaseQuote(raw:unknown,tier:ServiceTier,field:StudyField,now:number):QuoteEnvelope {

@@ -96,10 +96,11 @@ export function zibalClient(config:Config, transport?:typeof fetch) {
 export async function beginZibal(number:string,amount:number){
   const config=zibalConfig();
   if(config?.mode!=="live")throw new ApiError(503,"درگاه فعال نیست.");
+  const paymentLinkStartedAt=new Date();
   const payment=await zibalClient(config).request(number,amount);
   const updated=await db("orders").updateOne(
     {number,amount,paid:false,paymentProvider:"zibal",zibalTrackId:{$exists:false}},
-    {$set:{zibalTrackId:payment.trackId,checkoutUrl:payment.url}});
+    {$set:{zibalTrackId:payment.trackId,checkoutUrl:payment.url,paymentLinkStartedAt}});
   if(!updated.matchedCount)throw new ApiError(409,"سفارش در انتظار بررسی است.");
   return payment.url;
 }

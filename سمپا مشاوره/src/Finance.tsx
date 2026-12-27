@@ -30,8 +30,8 @@ import {
 import "./checkout.css";
 import { remainingDays, type RenewalDue, type SubscriptionSummary } from "../subscriptionRenewal";
 import { RenewalNotice } from "./StudentRenewal";
-import {PaymentRecoveryLink} from "./PaymentRecoveryLink";
-import {recoveryOrderLink} from "../paymentRecovery";
+import {PaymentRecoveryLink,usePaymentLinkAlive} from "./PaymentRecoveryLink";
+import {recoveryOrderLink,paymentLinkLive} from "../paymentRecovery";
 import "./financeStudent.css";
 
 type Pending = {
@@ -42,6 +42,7 @@ type Pending = {
   state: string;
   canCheck: boolean;
   canResume: boolean;
+  linkExpiresAt?:number;
 };
 type Account = {
   offers: (Offer & { firstMonth?: number | null })[];
@@ -123,6 +124,8 @@ export function Finance({
   const requestId = useRef(0),
     locked = useRef(false);
   const pending = account?.pending;
+  const linkAlive=usePaymentLinkAlive(pending?.linkExpiresAt);
+  const canResume=!!pending?.canResume&&(account?.provider!=="zibal"&&pending.linkExpiresAt===undefined||linkAlive);
   const offer = account?.offers.find((o) => o.tier === selection);
   const quoteKey = JSON.stringify([
     selection,
@@ -263,6 +266,7 @@ export function Finance({
         (!allowed || !current || !consent || accepted !== consent)
       )
         return;
+      if(action==="resume"&&!canResume){await refresh();return;}
       const result = await paymentApi(
         "billing/" + action,
         action === "order"
@@ -283,6 +287,7 @@ export function Finance({
         await refresh();
         return;
       }
+      if((account?.provider==="zibal"||result.linkExpiresAt!==undefined)&&!paymentLinkLive(result.linkExpiresAt)){await refresh();return;}
       if (
         typeof result.url !== "string" ||
         new URL(result.url).protocol !== "https:"
@@ -301,7 +306,7 @@ export function Finance({
         link.referrerPolicy = "strict-origin";
       }
       if(keepLink){
-        const issued=recoveryOrderLink(result.url,result.orderId);
+        const issued=recoveryOrderLink(result.url,result.orderId,result.linkExpiresAt);
         if(!issued||account?.provider!=="zibal"||action==="resume"&&issued.orderId!==pending?.id)throw Error("لینک مستقیم این سفارش در دسترس نیست.");
         setRecovery(issued);
         await refresh();
@@ -362,7 +367,7 @@ export function Finance({
         <span className="financeBalanceIcon"><WalletIcon aria-hidden="true" /></span>
       </div>
       <div className="purchaseBody">
-        {recovery&&!account.level&&(!pending||pending.id===recovery.orderId&&pending.canResume)&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url}/>}
+        {recovery&&!account.level&&(!pending||pending.id===recovery.orderId&&canResume)&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url} expiresAt={recovery.expiresAt}/>}
         {error && (
           <div className="payNotice" role="alert">
             {error}{" "}
@@ -381,7 +386,7 @@ export function Finance({
                 ? "در حال آماده‌سازی پرداخت"
                 : ["checking", "verifying"].includes(pending.state)
                   ? "در انتظار تأیید بانک"
-                  : "سفارش باز"}
+                  : (account.provider==="zibal"||pending.linkExpiresAt!==undefined)&&!linkAlive?"مهلت پرداخت پایان یافته":"سفارش باز"}
             </h3>
             <div className="pendingSummary">
               <b>{name(pending.tier)} · {fa(pending.days)} روز</b>
@@ -391,15 +396,16 @@ export function Finance({
               شناسهٔ پیگیری <bdi>{pending.id}</bdi>
             </small>
             {!pending.canCheck &&
-              !pending.canResume &&
+              !canResume &&
               pending.state !== "starting" && (
                 <p>برای بررسی سفارش قبلی، شناسهٔ پیگیری را به پشتیبانی بده.</p>
               )}
             {returned === "pending" && (
               <p>هنوز پاسخ قطعی دریافت نشده است. همین صفحه به‌روز می‌شود.</p>
             )}
+            {(account.provider==="zibal"||pending.linkExpiresAt!==undefined)&&!linkAlive&&pending.state!=="starting"&&<p role="status">اعتبار لینک پرداخت پایان یافته؛ نتیجه هنوز قطعی نیست. استعلام بگیر و تا تعیین تکلیف دوباره پرداخت نکن.</p>}
             <div className="row pendingActions">
-              {pending.canResume && (
+              {canResume && (
                 <button
                   className="primary"
                   disabled={busy}
@@ -408,7 +414,7 @@ export function Finance({
                   ادامهٔ پرداخت <AltArrowLeftIcon />
                 </button>
               )}
-              {pending.canResume&&account.provider==="zibal"&&recovery?.orderId!==pending.id&&<button disabled={busy} type="button" onClick={()=>submit("resume",true)}>دریافت لینک مستقیم</button>}
+              {canResume&&account.provider==="zibal"&&recovery?.orderId!==pending.id&&<button disabled={busy} type="button" onClick={()=>submit("resume",true)}>دریافت لینک مستقیم</button>}
               <button
                 disabled={busy}
                 onClick={() => submit(pending.canCheck ? "recheck" : "refresh")}

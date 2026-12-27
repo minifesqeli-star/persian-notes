@@ -152,6 +152,15 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   assert.equal(resumed.body.url, url);
   assert.equal(resumed.body.orderId,issuedOrderId);
   assert.equal(resumed.headers["cache-control"],"no-store");
+  assert.equal(resumed.body.linkExpiresAt,account.pending.linkExpiresAt);
+  assert.ok(resumed.body.linkExpiresAt>Date.now());
+  await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-4*60_000)}});
+  assert.equal((await billing()).pending.canResume,true);
+  await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-5*60_000)}});
+  const expired=await billing();assert.equal(expired.pending.canResume,false);assert.equal(expired.pending.canCheck,true);assert.equal(expired.pending.id,issuedOrderId);
+  assert.equal((await post("resume",{id:issuedOrderId,expectedAmount:input.expectedAmount}).expect(409)).body.url,undefined);
+  await post("order",input).expect(409);assert.equal(calls.length,5);
+  assert.equal((await orders.findOne({number:orderId}))?.paid,false);
   const callback = async (success = "1", id = trackId, number = orderId) => {
     return http
       .get("/api/payments/zibal")
@@ -197,6 +206,8 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
     assert.equal(await orders.countDocuments({ introStudent: student }), 1);
     await post("order", input).expect(409);
   }
+  await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-6*60_000)}});
+  assert.equal((await billing()).pending.canResume,false);
   mode = "already";
   assert.equal((await callback()).headers.location, "/?payment=pending");
   assert.equal((await billing()).level, 0);

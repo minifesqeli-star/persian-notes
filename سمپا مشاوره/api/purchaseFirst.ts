@@ -1,3 +1,4 @@
+import {paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
 import {legacyUpgradeProvider} from "./zibal";
 import mongoose, {type ClientSession} from "mongoose";
 import {randomUUID} from "node:crypto";
@@ -135,10 +136,10 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const mode=orders.length||gate&&!legacy?"v2":"legacy";
     const view=mode==="v2"?studentView(orders,studentId,now):null;
     const upgradePending=!!await db("orders").findOne({student:studentId,kind:"upgrade",checkoutStudent:studentId},{projection:{_id:1},...options(session)});
-    const attempt=view?.order?await c("attempts").findOne({orderId:view.order.id},{projection:{_id:0,phase:1},...options(session)}):null;
+    const attempt=view?.order?await c("attempts").findOne({orderId:view.order.id},{projection:{_id:0,phase:1,createdAt:1},...options(session)}):null;
     const b=await buyer(studentId,session),buyerApproved=approvedBuyer(b,now);
     const buyerStatus=buyerApproved?"approved":b?.status==="approved"?"expired":b?.status||"not-requested";
-    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,newPurchaseAllowed:view.newPurchaseAllowed&&!upgradePending,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none"}:null}:null};
+    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,newPurchaseAllowed:view.newPurchaseAllowed&&!upgradePending,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none",linkExpiresAt:attempt?paymentLinkExpiry(attempt.createdAt):undefined}:null}:null};
   }
   async function requireNew(studentId:string,s:ClientSession){
     const terms=await released();need(terms,"V2_CLOSED");
@@ -185,14 +186,18 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       await c("attempts").insertOne(fresh,{session:s});return {attempt:fresh,claimed:true,pending:true};
     });
     const attempt=result.attempt;
-    if(!result.claimed)return {state:await state(studentId),...(result.pending&&attempt.phase==="tracked"&&attempt.url?{url:attempt.url}:{})};
+    const linkExpiresAt=paymentLinkExpiry(attempt.createdAt);
+    if(!result.claimed){
+      if(result.pending&&attempt.phase==="tracked"&&!paymentLinkLive(linkExpiresAt,d.now()))return {state:await checkPayment(studentId,orderId),linkExpiresAt};
+      return {state:await state(studentId),...(result.pending&&attempt.phase==="tracked"&&attempt.url&&paymentLinkLive(linkExpiresAt,d.now())?{url:attempt.url}:{}),linkExpiresAt};
+    }
     try{
       const order=await ownOrder(studentId,orderId);
       const issued=await provider.request(orderId,order.quote.amountToman);
       need(/^[1-9][0-9]{0,15}$/.test(issued.trackId)&&issued.url==="https://gateway.zibal.ir/start/"+issued.trackId,"PAYMENT_REVIEW_REQUIRED");
       need(!await db("orders").findOne({upgradeTrackId:issued.trackId}),"PAYMENT_REVIEW_REQUIRED");
       const changed=await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"tracked",trackId:issued.trackId,url:issued.url,updatedAt:d.now()}});
-      need(changed.matchedCount===1,"PAYMENT_REVIEW_REQUIRED");return {state:await state(studentId),url:issued.url};
+      need(changed.matchedCount===1,"PAYMENT_REVIEW_REQUIRED");return {state:await state(studentId),...(paymentLinkLive(linkExpiresAt,d.now())?{url:issued.url}:{}),linkExpiresAt};
     }catch{await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"review",updatedAt:d.now()}}).catch(()=>{});throw Error("PAYMENT_REVIEW_REQUIRED");}
   }
   async function applyVerified(studentId:string,orderId:string,evidence:VerifiedPaymentEvidence){
@@ -210,9 +215,9 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const attempt=await c("attempts").findOne({orderId},{projection:{_id:0}}) as unknown as Attempt|null;
     if(!attempt)return state(studentId);
     if(attempt.phase==="verified"&&attempt.evidence){await applyVerified(studentId,orderId,attempt.evidence);return state(studentId);}
-    need(attempt.phase==="tracked"&&attempt.trackId,"PAYMENT_REVIEW_REQUIRED");
+    need(["tracked","review"].includes(attempt.phase)&&attempt.trackId,"PAYMENT_REVIEW_REQUIRED");
     const provider=d.provider();need(provider,"PAYMENT_REVIEW_REQUIRED");
-    const claim=await c("attempts").updateOne({orderId,id:attempt.id,phase:"tracked"},{$set:{phase:"verifying",updatedAt:d.now()}});
+    const claim=await c("attempts").updateOne({orderId,id:attempt.id,phase:{$in:["tracked","review"]}},{$set:{phase:"verifying",updatedAt:d.now()}});
     need(claim.matchedCount,"PAYMENT_REVIEW_REQUIRED");
     let evidence:VerifiedPaymentEvidence;
     try{

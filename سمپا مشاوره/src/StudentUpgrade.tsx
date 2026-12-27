@@ -1,6 +1,6 @@
 import {useState,useRef,useEffect} from "react";
 import type {UpgradePending,UpgradeProjection,UpgradeQuote} from "../planUpgrade";
-import {PaymentRecoveryLink} from "./PaymentRecoveryLink";
+import {PaymentRecoveryLink,usePaymentLinkAlive} from "./PaymentRecoveryLink";
 import {date,tiers} from "./adminData";
 import {api,fa} from "./ui";
 
@@ -9,13 +9,16 @@ export function StudentUpgrade({projection,refresh}:{projection:UpgradeProjectio
  const locked=useRef(false);
  useEffect(()=>setIssued(undefined),[projection]);
  const pending=projection.pending||issued;
+ const expiry=pending?.linkExpiresAt!==undefined?Math.min(pending.linkExpiresAt,pending.endsAt):undefined;
+ const linkAlive=usePaymentLinkAlive(expiry);
  async function run(f:()=>Promise<void>){if(locked.current)return;locked.current=true;wait(true);setStatus("");try{await f()}catch(e){setStatus((e as Error).message);await refresh().catch(()=>{});}finally{wait(false);locked.current=false;}}
  return <section className="studentPlanChange panel" aria-label="ارتقای فوری">
   <h3>ارتقای فوری طرح</h3>
   {projection.unavailable?<p>درگاه امن ارتقا فعلاً آماده نیست. انتخاب طرح برای تمدید همچنان در دسترس است.</p>:pending?<>
     <b>{tiers[pending.from]} ← {tiers[pending.tier]} · {fa(pending.amount)} تومان</b>
     <p role="status">{pending.state==="applied"?"ارتقا تأیید شد.":pending.state==="review"?"تراکنش نیازمند بررسی پشتیبانی است؛ دوباره پرداخت نکن.":"در انتظار تأیید مستقل پرداخت"}</p>
-    {pending.url&&pending.state==="tracked"&&Date.now()<pending.endsAt&&<PaymentRecoveryLink url={pending.url}/>}
+    {pending.url&&pending.state==="tracked"&&linkAlive&&<PaymentRecoveryLink url={pending.url} expiresAt={expiry}/>}
+    {pending.state==="tracked"&&!linkAlive&&<p role="status">اعتبار لینک ارتقا پایان یافته؛ وضعیت همان تراکنش را بررسی کن.</p>}
     <small>اگر پرداخت لغو شد، لینک منقضی شد یا وجه کسر شد، برای تعیین تکلیف همین سفارش از <a href="/about.html#direct-support">پشتیبانی</a> کمک بگیر.</small>
     {pending.canCheck&&<button type="button" disabled={busy} onClick={()=>void run(async()=>{const r:UpgradePending=await api("billing/upgrade/check",{id:pending.id});setIssued(r.state==="applied"?undefined:r);if(r.state==="applied")setStatus("ارتقا تأیید شد.");await refresh()})}>استعلام پرداخت ارتقا</button>}
   </>:!quote?<div className="planChangeOptions">{projection.options.map(o=><div key={o.tier}><div><b>{tiers[o.tier]}</b><span>مابه‌التفاوت {fa(o.amount)} تومان</span></div><button disabled={busy} onClick={()=>void run(async()=>{const q=await api("billing/upgrade/quote",{cycleId:projection.cycleId,tier:o.tier});setQuote(q);accept(false)})}>بررسی ارتقا</button></div>)}</div>:<>
