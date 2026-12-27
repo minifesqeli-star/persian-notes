@@ -11,7 +11,7 @@ export function receiptDetails(o:Order){
       ["تاریخ ثبت",date(o.at)],["اعتبار تا",o.until?date(o.until):"—"],["کد تخفیف",o.coupon||"—"],...paymentReferences(o)]};
 }
 export async function receiptPdf(o:Order){
-  const [w,h]=PageSizes.A4,s=await pdfSurface(w,h),m=35,cw=w-2*m;
+  const [w,h]=PageSizes.A5,s=await pdfSurface(w,h),m=35,cw=w-2*m;
   const r=receiptDetails(o);
   s.pdf.setTitle("رسید خدمات مشاوره | سمپا");
   let page=0;

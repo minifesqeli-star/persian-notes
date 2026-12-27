@@ -82,7 +82,7 @@ type Day=ReturnType<typeof documentDays>[number];
 
 export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
   const [a4w,a4h]=PageSizes.A4;
-  const mobile=mode===1,landscape=mode===-1;
+  const mobile=mode===1,landscape=mode===3||(mode===-1&&p.weeksCount===2);
   const w=mobile?360:landscape?a4h:a4w,h=mobile?700:landscape?a4w:a4h;
   const s=await pdfSurface(w,h,mode===2);
   s.pdf.setTitle((p.meta.title||"برنامهٔ مطالعاتی")+" | سمپا مشاوره");
@@ -136,11 +136,11 @@ export async function planPdf(p:Plan,onProgress:(i:number)=>void,mode=-1){
       result.push(band([field(check,[],true),field(sw,[...fitText(f.subject,sw,body,true),...fitText(f.activity,sw,small,true,s.accent)]),field(tw,labels(f,tw))]));
       const topic=[...fitText(f.topic,W-check,body),...fitText(location,W-check,small,false,s.muted)];
       if(topic.length)result.push(band([field(check),field(W-check,topic)],false));
-      const data=[{label:"منبع",value:f.source,weight:1.55},{label:"صفحه",value:f.pages,weight:.7},{label:"تست",value:[f.testCount,f.testsRange].filter(Boolean).join("\n"),weight:1}].filter(a=>a.value);
+      const data=[{label:"منبع",value:f.source,weight:1.55},{label:"صفحه",value:f.pages,weight:.7},{label:"تست",value:[f.testCount,f.testsRange].filter(Boolean).join("\n"),weight:1}];
       const sum=data.reduce((a,b)=>a+b.weight,0);
-      if(data.length)result.push(band([field(check),...data.map(d=>{
+      if(data.some(d=>d.value))result.push(band([field(check),...data.map(d=>{
         const ww=(W-check)*d.weight/sum;
-        return field(ww,[...fitText(d.label,ww,small,false,s.muted),...fitText(d.value||"",ww,small,true,s.ink)]);
+        return field(ww,d.value?[...fitText(d.label,ww,small,false,s.muted),...fitText(d.value,ww,small,true,s.ink)]:[]);
       })]));
     }else{
       result.push(band([field(check,[],true),field(timeW,labels(f,timeW)),

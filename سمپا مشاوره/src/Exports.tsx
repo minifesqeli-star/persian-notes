@@ -58,7 +58,7 @@ export function Exports({
         >
           <span className="ptei-format">ICS</span><span><b>{downloadsOnly ? "دانلود فایل تقویم (ICS)" : "تقویم Google و Apple · ICS"}</b><small>افزودن به تقویم</small></span>
         </button>
-        {["عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
+        {["عمودی", "موبایل", "کم‌مصرف", "افقی"].map((t, i) => (
           <button
             className="ptei-export"
             key={i}
@@ -75,7 +75,7 @@ export function Exports({
               }
             }}
           >
-            <span className={"ptei-format ptei-paper ptei-paper-"+i} aria-hidden="true"><i/><i/><i/></span><span><b>PDF {t}</b><small>{["A4 خوانا · صفحه‌بندی خودکار","صفحه باریک و متن درشت","سیاه‌وسفید · A4 چاپ"][i]}</small></span>
+            <span className={"ptei-format ptei-paper ptei-paper-"+i} aria-hidden="true"><i/><i/><i/></span><span><b>PDF {t}</b><small>{["A4 عمودی","مناسب گوشی","چاپ سیاه‌وسفید","A4 افقی"][i]}</small></span>
           </button>
         ))}
       </div>

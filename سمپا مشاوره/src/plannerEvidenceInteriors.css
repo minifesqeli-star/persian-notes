@@ -29,3 +29,5 @@
 .ptei-bank>input{width:100%}.ptei-book>summary{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:48px}.ptei-book summary>span{flex:1}.ptei-book summary>small{white-space:nowrap}.ptei-book form{display:grid;gap:9px}.ptei-bankMeta{display:flex;gap:10px;flex-wrap:wrap}
 .ptei-evidence .planningPrior{border-radius:10px}.ptei-evidence .planningPriorCounts>div{border:0;background:transparent}.ptei-evidence .planningPriorCounts{border-block:1px solid var(--ptei-line);padding:10px 0}.ptei-evidence .planningGoalAction{min-height:44px}
 @media(max-width:600px){.ptei-exportGrid{grid-template-columns:1fr}.ptei-diffRow{gap:6px}.ptei-metrics strong{font-size:1.25rem}.ptei-barRow{grid-template-columns:84px minmax(0,1fr) 32px}.ptei-metrics>div{padding-inline:4px}.ptei-warning{align-items:flex-start}}
+
+.ptei-paper-3{width:45px;height:34px}
