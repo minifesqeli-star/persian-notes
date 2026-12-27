@@ -1,0 +1,117 @@
+name: SAIE priority integration QA
+on:
+  push:
+    branches: ['dot/qa-saie-priority-integrated-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "ebafa9f8900c93dec43433d3b2e51655e17dc6bd"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "ebafa9f8900c93dec43433d3b2e51655e17dc6bd"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - run: cp "qa/سمپا مشاوره/deploy/saie-priority-real-qa.ts" "candidate/سمپا مشاوره/deploy/"
+      - working-directory: candidate/سمپا مشاوره
+        run: |
+          npm run build
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          node deploy/saie-draft-preview.mjs
+          node deploy/saie-priority-scope-qa.mjs
+          node --import tsx deploy/saie-priority-real-qa.ts
+          node --import tsx deploy/planner-rail-motion-qa.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-priority-scope-browser
+          path: |
+            candidate/سمپا مشاوره/build/saie-priority-scope-qa/
+            candidate/سمپا مشاوره/build/saie-priority-real-qa/
+            candidate/سمپا مشاوره/build/planner-rail-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          path: candidate
+          persist-credentials: false
+      - run: test "$(git -C candidate rev-parse HEAD)" = "ebafa9f8900c93dec43433d3b2e51655e17dc6bd"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: candidate
+        run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: candidate/سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - run: cp "qa/سمپا مشاوره/deploy/adaptive-policy-benchmark.ts" "candidate/سمپا مشاوره/deploy/"
+      - working-directory: candidate/سمپا مشاوره
+        env:
+          PRODUCT_SHA: 'ebafa9f8900c93dec43433d3b2e51655e17dc6bd'
+          NODE_ENV: test
+        run: |
+          node --import tsx deploy/adaptive-policy-benchmark.ts
+          node -e "const s=require('./build/saie-policy-benchmark/summary.json');if(s.manifestHash!=='e63f91a82c402207dd4058ffd16c94190e0bde446199cb8db5577bcc1c2463a3'||s.quality||s.violations||s.errors||s.total!==600)process.exit(1);"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saie-priority-frozen-600
+          path: candidate/سمپا مشاوره/build/saie-policy-benchmark/
+          if-no-files-found: error
+          retention-days: 7
