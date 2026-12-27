@@ -12,7 +12,7 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/render.mjs",
 });
-const { home, detailPages, logo, homeSearch, posts, paths, plans } =
+const { home, detailPages, logo, footer, homeSearch, posts, paths, plans } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { pages } from "./pages.mjs";
@@ -217,7 +217,7 @@ for (const p of data) {
     '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#33203f"><link rel="icon" href="/mark.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-180.png">' +
     metadata(p) +
     css +
-    '<script src="/reading-theme.js"></script><link rel="stylesheet" href="/reading.css"><link rel="stylesheet" href="/reading-shell.css"></head><body class="reading" data-page="' + esc(p.slug) + '"' + (compactReading.has(p.slug) ? ' data-reading-compact="true"' : "") + '><header>' +
+    '<script src="/reading-theme.js"></script><link rel="stylesheet" href="/reading.css"><link rel="stylesheet" href="/reading-shell.css"></head><body class="reading" id="page-top" data-page="' + esc(p.slug) + '"' + (compactReading.has(p.slug) ? ' data-reading-compact="true"' : "") + '><header>' +
     logo + '<div class="reading-header-actions">' + themeControl +
     (p.slug === "about" ? '<a class="btn primary" href="/#/login">ورود به پنل</a>' : p.slug === "plans" ? '<a class="btn primary" href="/#plans">مشاهدهٔ قیمت‌ها</a>' : '<a class="btn primary" href="/#/signup">درخواست مشاوره</a>') +
     '</div></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
@@ -243,7 +243,7 @@ for (const p of data) {
         return "<li>" + link(x) + (excerpt?'<details class="guide-summary"><summary>خلاصهٔ راهنما</summary><p>'+esc(excerpt)+'</p></details>':"")+"</li>";
       })
       .join("") + (p.slug === "guides" ? "</ul>" : "") +
-    '</section></main><footer><a href="/">سمپا مشاوره</a><a href="/plans.html">مقایسه طرح‌ها</a><a href="/about.html">پشتیبانی</a><a href="/privacy.html">حریم خصوصی</a><a href="/terms.html">شرایط استفاده</a></footer></body></html>';
+    '</section></main>' + footer + '</body></html>';
   // Never publish unreviewed content simply by deploying the source build.
   await writeFile((p.indexable === false ? "build/editorial-preview" : "dist") + loc(p), html);
 }
