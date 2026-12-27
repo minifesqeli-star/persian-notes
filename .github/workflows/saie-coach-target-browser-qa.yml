@@ -1,0 +1,58 @@
+name: Coach target verified browser QA
+on:
+  push:
+    branches: ['dot/saie-coach-target-qa-20261227']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '7b40a8900bb8ee837f9e1bc589ce48097b59af76'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm ci --no-audit --no-fund
+          npm run qa
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [saie-coach-target-browser-qa, saie-daily-load-browser-qa]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '7b40a8900bb8ee837f9e1bc589ce48097b59af76'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node --import tsx deploy/${{ matrix.script }}.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.script }}
+          path: 'سمپا مشاوره/build/${{ matrix.script }}'
+          if-no-files-found: warn
