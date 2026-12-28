@@ -366,12 +366,10 @@ export function Finance({
           <h2>
             {planNameForLevel(account.level)}
           </h2>
-          {endsAt!==undefined&&daysLeft!==null ? (
+          {account.level&&endsAt!==undefined&&daysLeft!==null ? (
             <div className="subscriptionTime"><span className="remainingDays"><strong>{fa(daysLeft)}</strong> روز باقی‌مانده</span><p><CalendarIcon /> اعتبار تا {date(new Date(endsAt).toISOString())}</p></div>
           ) : account.level ? (
             <p>تاریخ پایان اشتراک مشخص نیست.</p>
-          ) : pending ? (
-            <p>پیش از پرداخت دوباره، وضعیت سفارش را بررسی کن.</p>
           ) : null}
         </div>
         <span className="financeBalanceIcon"><WalletIcon aria-hidden="true" /></span>

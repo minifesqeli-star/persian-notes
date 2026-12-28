@@ -477,7 +477,7 @@ app.post(
     let result;
     if(input.action==="withdraw") {
       if(!input.confirmed) throw new ApiError(400,"تأیید لغو انتشار الزامی است.");
-      result=await db("coaches").updateOne({uid:input.uid},{$unset:{publicProfile:""}});
+      result=await db("coaches").updateOne({uid:input.uid},{$unset:{publicProfile:""},$set:{publicProfileWithdrawnAt:new Date().toISOString()}});
     } else {
       if(!input.draft) throw new ApiError(400,"اطلاعات پیش‌نویس لازم است.");
       if(input.action==="publish"&&!input.confirmed) throw new ApiError(400,"بازبینی اطلاعات عمومی را تأیید کنید.");
@@ -488,7 +488,7 @@ app.post(
       const fields=input.action==="publish"
         ? {publicProfileDraft:input.draft,publicProfile:reviewedCoachProfile(input.draft,input.confirmed,new Date().toISOString())}
         : {publicProfileDraft:input.draft};
-      result=await db("coaches").updateOne({uid:input.uid},{$set:fields});
+      result=await db("coaches").updateOne({uid:input.uid},{$set:fields,...(input.action==="publish"?{$unset:{publicProfileWithdrawnAt:""}}:{})});
     }
     if(!result.matchedCount)throw new ApiError(404,"مشاور پیدا نشد.");
     res.json({ok:true});

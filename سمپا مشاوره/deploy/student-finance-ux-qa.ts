@@ -74,6 +74,7 @@ try{
       assert.equal(await page.locator(".desk > .mobile-tabs").count(),locked?0:1);
       assert.equal(await page.locator(".desk > .body > aside").count(),locked?0:1);
       if(locked){
+        assert.equal(await finance.locator(".balance > div > p, .balance .subscriptionTime").count(),0);
         const bounds=await page.locator(".desk").evaluate((el:HTMLElement)=>{
           const body=el.querySelector(".body")!,main=body.querySelector("main")!;
           return {padding:parseFloat(getComputedStyle(el).paddingBottom),body:body.getBoundingClientRect().width,main:main.getBoundingClientRect().width};

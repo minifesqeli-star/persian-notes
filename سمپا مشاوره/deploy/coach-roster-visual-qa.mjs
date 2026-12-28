@@ -8,7 +8,15 @@ const root=resolve(process.argv[2]||"dist"),out=resolve("build/coach-roster-qa")
 await mkdir(out,{recursive:true});
 const origin="https://roster-fixture.invalid";
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
-const roster=Array.from({length:5},(_,i)=>({uid:String(i+1).padStart(24,"0"),name:"مشاور نمونه "+(i+1),bio:"متن قدیمی تکراری "+(i+1),...(i===0?{publicProfile:{fields:["ریاضی","تجربی"],education:"تحصیلات نمونه",rank:1234,rankContext:"آزمون نمونه",followUp:"پیگیری نمونه",photoPath:"/coaches/missing-fixture.webp",approvedAt:"2026-12-25T00:00:00Z"}}:{})}));
+const fixtureRoster=Array.from({length:5},(_,i)=>({uid:String(i+1).padStart(24,"0"),name:"مشاور نمونه "+(i+1),bio:"متن قدیمی تکراری "+(i+1),...(i===0?{publicProfile:{fields:["ریاضی","تجربی"],education:"تحصیلات نمونه",rank:1234,rankContext:"آزمون نمونه",followUp:"پیگیری نمونه",photoPath:"/coaches/missing-fixture.webp",approvedAt:"2026-12-25T00:00:00Z"}}:{})}));
+const ownerRoster=process.env.OWNER_ROSTER_QA==="1";
+const names=["آرمین کهندل","پرهام حاجی آقا","سینا پیرزاد","مهدیس مالکی","سارا اصولی"];
+const roster=ownerRoster?await (async()=>{
+ const {rosterPublicationCandidates}=await import("../coachRosterPublication.ts");
+ const {APPROVED_ROSTER_UIDS}=await import("../coachRosterPublication.ts");
+ const rows=names.map(name=>({name,uid:APPROVED_ROSTER_UIDS[name],active:true}));
+ return rosterPublicationCandidates(rows,new Set(rows.map(r=>r.uid)),"2026-12-28T13:50:00Z").map(({uid,name,profile})=>({uid,name,profile}));
+})():fixtureRoster;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
 const evidence=[];
 try{
@@ -38,9 +46,23 @@ try{
    if(name==="desktop")assert(geometry.every(r=>Math.abs(r.y-geometry[0].y)<3),"Five desktop cards should be a single row");
    assert(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)),"Roster overflow on "+name);
    assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/متن قدیمی تکراری/);
-   assert.match(await cards.first().innerText(),/رتبه/);
-   assert.match(await cards.last().innerText(),/مشاور تحصیلی/);
-   await page.locator(".sp-coach-avatar img[hidden]").waitFor({state:"attached"});
+   if(!ownerRoster)assert.match(await cards.first().innerText(),/رتبه/);
+   if(ownerRoster){
+    assert.equal(await page.locator(".sp-coach-avatar img").count(),5);
+    for(const card of await cards.all()){await card.scrollIntoViewIfNeeded();await card.locator("img").evaluate(img=>img.decode());}
+    for(let i=0;i<names.length;i++){
+     const card=cards.filter({has:page.getByRole("heading",{name:names[i],exact:true})});
+     assert.equal(await card.count(),1);
+     assert.match(await card.locator(".sp-coach-name").innerText(),i===0?/دانشجوی فقه و حقوق تهران/:/دانشجوی دندان‌پزشکی ارومیه/);
+     assert.equal(await card.locator("img").getAttribute("src"),roster[i].profile.photoPath);
+     assert.equal(await card.getByRole("button",{name:"انتخاب مشاور",exact:true}).count(),1);
+     assert.equal(await card.getByRole("link",{name:"معرفی کامل "+names[i],exact:true}).count(),1);
+    }
+    assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/مشاور تحصیلی|ثبت ترجیح مشاور/);
+   }else{
+    assert.match(await cards.last().innerText(),/مشاور تحصیلی/);
+    await page.locator(".sp-coach-avatar img[hidden]").waitFor({state:"attached"});
+   }
    await page.locator("#coaches").screenshot({path:resolve(out,name+"-roster.png"),animations:"disabled"});
    await page.goto(origin+"/about.html",{waitUntil:"load"});
    assert.equal(await page.locator(".reading-support-contact a").count(),1);

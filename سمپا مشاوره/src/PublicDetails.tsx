@@ -535,24 +535,16 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                 </div>
                 <div className="sp-coach-name">
                   <h3 dir="auto">{c.name}</h3>
-                  {c.profile ? (
-                    <span className="sp-coach-reviewed">معرفی بازبینی‌شده</span>
-                  ) : (
-                    <span className="sp-coach-awaiting">مشاور تحصیلی</span>
-                  )}
+                  <span className="sp-coach-reviewed">{c.profile?.education||"مشاور تحصیلی"}</span>
                 </div>
                 {!!c.serviceFields?.length && <span className="sp-coach-fields">
                   {c.serviceFields.map(field=><span key={field}>{coachFieldLabel(field)}</span>)}
                 </span>}
                 {c.profile ? (
                   <div className="sp-coach-details">
-                    {c.profile.education && (
-                      <small>{c.profile.education}</small>
-                    )}
                     {c.profile.rank && (
                       <small className="sp-coach-rank">
-                        رتبه {fa(c.profile.rank)}{" "}
-                        <span>· {c.profile.rankContext}</span>
+                        رتبه {fa(c.profile.rank)}
                       </small>
                     )}
                     {c.profile.followUp && <small>{c.profile.followUp}</small>}
@@ -582,7 +574,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                     go();
                   }}
                 >
-                  {purchaseFirst ? "ساخت حساب و ادامه" : "ثبت ترجیح مشاور"}
+                  {purchaseFirst ? "ساخت حساب و ادامه" : "انتخاب مشاور"}
                   <LinkArrow />
                 </button>
               </article>

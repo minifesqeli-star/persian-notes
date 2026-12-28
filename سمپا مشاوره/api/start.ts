@@ -1,3 +1,4 @@
+import {publishOwnerApprovedRoster} from "./coachRosterPublication";
 import {verifyFinanceMode} from "./economy/store";
 import {checkUpgradeDues} from "./planUpgrade";
 import { checkDuePayments, isTestMerchant } from "./zibal";
@@ -37,6 +38,7 @@ await mongoose.connect(
 );
 await verifyFinanceMode();
 await init();
+await publishOwnerApprovedRoster().catch(()=>console.warn("Approved coach roster publication delayed"));
 const verifyEconomy = () =>
   inspectDaily().catch(() =>
     console.warn("economy reconciliation unavailable"),

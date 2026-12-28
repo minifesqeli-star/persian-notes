@@ -6,15 +6,15 @@ type RosterEntry = {fields:readonly CoachField[];photoPath?:string;education?:st
 // to publish a biography. Match complete display names, never initials,
 // email addresses, inferred fields, or substrings.
 const roster: Record<string,RosterEntry> = {
-  "آرمین کهندل": {fields:["انسانی"],photoPath:"/coaches/armin-kohandel.webp"},
-  "پرهام حاجی آقا": {fields:["ریاضی","تجربی"],education:"دانشجوی دندان‌پزشکی",declaredRank:1186},
-  "سینا پیرزاد": {fields:["ریاضی","تجربی"],education:"دانشجوی دندان‌پزشکی",declaredRank:597},
-  "مهدیس مالکی": {fields:["ریاضی","تجربی"],education:"دانشجوی دندان‌پزشکی",declaredRank:589},
-  "سارا اصولی": {fields:["ریاضی","تجربی"],education:"دانشجوی دندان‌پزشکی",declaredRank:386},
+  "آرمین کهندل": {fields:["انسانی"],photoPath:"/coaches/armin-kohandel.webp",education:"دانشجوی فقه و حقوق تهران"},
+  "پرهام حاجی آقا": {fields:["ریاضی","تجربی"],photoPath:"/coaches/parham-haji-agha.webp",education:"دانشجوی دندان‌پزشکی ارومیه",declaredRank:1186},
+  "سینا پیرزاد": {fields:["ریاضی","تجربی"],photoPath:"/coaches/sina-pirzad.webp",education:"دانشجوی دندان‌پزشکی ارومیه",declaredRank:597},
+  "مهدیس مالکی": {fields:["ریاضی","تجربی"],photoPath:"/coaches/mahdis-maleki.webp",education:"دانشجوی دندان‌پزشکی ارومیه",declaredRank:589},
+  "سارا اصولی": {fields:["ریاضی","تجربی"],photoPath:"/coaches/sara-osouli.webp",education:"دانشجوی دندان‌پزشکی ارومیه",declaredRank:386},
 };
-const normalize = (name:string) => name.replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d\s]+/g," ").trim();
+export const normalizeCoachRosterName = (name:string) => name.replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200d\s]+/g," ").trim();
 export function confirmedCoachRoster(name:unknown):RosterEntry|undefined {
-  return typeof name==="string"?roster[normalize(name)]:undefined;
+  return typeof name==="string"?roster[normalizeCoachRosterName(name)]:undefined;
 }
 export function coachServiceFields(name:unknown,approved?:readonly CoachField[]):readonly CoachField[]{
   return confirmedCoachRoster(name)?.fields??approved??[];
