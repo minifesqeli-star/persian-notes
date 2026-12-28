@@ -194,8 +194,8 @@ export function Progress({
       const unit=kind==="actual"?"دقیقه":kind==="tests"?"تست":"فعالیت";
       return <section className="subjectOverview mobileHomeDetails mobileSubjects">
       <HomeSectionHead title="عملکرد درس‌ها" back={back??(()=>{})}/>
+      {!subjects.length?<HomeEmpty kind="subjects" action={openPlan}>{data.current?"فعالیت درسی ثبت نشده":undefined}</HomeEmpty>:<>
       <div className="mh-toolbar"><b>برنامه جاری</b><small>{fa(subjects.length)} درس</small></div>
-      {!subjects.length?<HomeEmpty kind="subjects" action={openPlan}/>:<>
       <div className="mh-tabs mh-subject-tabs" role="group" aria-label="شاخص عملکرد">{([["done","اجرا"],["actual","مطالعه"],["tests","تست"]] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>pickKind(k)}>{label}</button>)}</div>
       {!subjects.some(s=>s.reported)&&<HomeEmpty kind="subjects" action={openReport} label="ثبت گزارش">هنوز گزارشی ثبت نشده</HomeEmpty>}
       <div className="mh-subject-list">{subjects.map(s=><button key={s.subject} type="button" className="mh-subject-row" onClick={()=>choose(s.subject)} aria-label={"جزئیات "+s.label}>

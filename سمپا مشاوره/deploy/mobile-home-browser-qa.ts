@@ -175,6 +175,11 @@ try{
         await screen.getByRole("button",{name:"فیلتر درس و وضعیت"}).click();await p.locator("dialog[open]").getByLabel("درس").selectOption("");await p.locator("dialog[open]").getByRole("button",{name:"نمایش نتایج"}).click();await p.locator("dialog[open]").waitFor({state:"hidden"});
        }
       }else if(name==="عملکرد درس‌ها"){
+       if(scenario==="waiting"||scenario==="rest"){
+         assert.equal(await screen.locator(".mh-toolbar").count(),0);
+         assert.equal(await screen.locator(".mh-subject-row").count(),0);
+         assert.match(await screen.locator(".mh-empty").innerText(),scenario==="rest"?/فعالیت درسی ثبت نشده/:/هنوز برنامه‌ای منتشر نشده/);
+       }
        if(scenario==="active"){
          assert.equal(await screen.locator(".mh-subject-row").count(),3);
          await p.screenshot({path:resolve(out,w+"-subjects-"+dark+".png")});
