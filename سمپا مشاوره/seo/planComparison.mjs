@@ -5,7 +5,7 @@ export function planComparison(plans) {
   if (!Array.isArray(plans) || plans.length !== 3 || plans.some(p=>!p.name || p.features?.length !== 3))
     throw new Error("Comparison requires three published plan descriptions");
   const [base, exam, close] = plans;
-  const unspecified = "در توضیحات فعلی طرح ذکر نشده";
+  const unavailable = "ارائه نمی‌شود";
   // The top tier inherits these features only if its curated description expressly says so.
   const inherited = close.features[0] === "همهٔ خدمات همراه آزمون";
   const examInheritsBase = exam.features[0] === "همهٔ امکانات همراه پایه";
@@ -17,8 +17,8 @@ export function planComparison(plans) {
     ["تماس و برنامه",base.features[0],examAt(0),closeAt(0)],
     ["پیگیری و بازبینی",base.features[1],examAt(1),closeAt(1)],
     ["تحلیل آزمون",base.features[2],examAt(2),closeAt(2)],
-    ["آزمون آمادگی",unspecified,"در این طرح ارائه نمی‌شود",close.features[1]],
-    ["جلسات رفع اشکال",unspecified,unspecified,close.features[2]],
+    ["آزمون آمادگی",unavailable,unavailable,close.features[1]],
+    ["جلسات رفع اشکال",unavailable,unavailable,close.features[2]],
   ];
   return '<div class="planCompare" role="region" aria-label="جدول مقایسه طرح‌ها">' +
     '<table role="table"><caption>مقایسه خدمات سه طرح مشاوره</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">ویژگی</th>' +

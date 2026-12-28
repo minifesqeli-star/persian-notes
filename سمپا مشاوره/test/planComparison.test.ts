@@ -12,7 +12,10 @@ test("plan comparison derives known features from published descriptions and lin
   assert.deepEqual(plans[1].features,plans[1].highlights);
   assert.match(html,/پیگیری و بازبینی<\/th><td role="cell">[^<]+<\/td><td role="cell">پیگیری مستمرتر<\/td><td role="cell">پیگیری مستمرتر<\/td>/);
   assert.match(html,/تحلیل آزمون<\/th><td role="cell">[^<]+<\/td><td role="cell">تحلیل تخصصی خطاهای هر مبحث<\/td><td role="cell">تحلیل تخصصی خطاهای هر مبحث<\/td>/);
-  assert.match(html,/در این طرح ارائه نمی‌شود/);
-  assert.match(html,/در توضیحات فعلی طرح ذکر نشده/);
+  assert.doesNotMatch(html,/در توضیحات فعلی طرح ذکر نشده/);
+  for (const label of ["آزمون آمادگی","جلسات رفع اشکال"]) {
+    assert.ok(html.includes(`${label}</th><td role="cell">ارائه نمی‌شود</td><td role="cell">ارائه نمی‌شود</td>`));
+  }
+  assert.equal((html.match(/<td role="cell">ارائه نمی‌شود<\/td>/g)||[]).length,4);
   assert.throws(()=>planComparison([]),/three published/);
 });
