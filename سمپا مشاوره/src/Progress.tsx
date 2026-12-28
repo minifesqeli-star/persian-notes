@@ -9,6 +9,7 @@ import { subjectResponseAccuracy } from "./studentReportCounts";
 import { useRef, useState, type RefObject, type KeyboardEvent } from "react";
 import { BookBookmarkIcon, ChartSquareIcon, ShareIcon, AltArrowLeftIcon } from "@solar-icons/react/bold-duotone";
 import {metrics} from "./studyMetrics";
+import {MobileStudyTrend} from "./MobileStudyTrend";
 export {metrics} from "./studyMetrics";
 // 60 calendar days, today to oldest, in the original RTL block grid. Missing data is never a zero minute report.
 function StudyTrend({ m, target, now, reportRef, share }: {
@@ -125,6 +126,7 @@ export function Progress({
     target = (s.weekly || 0) * 60;
   const ref = useRef<HTMLDivElement>(null);
   const [kind,pickKind]=useState<"done"|"actual"|"tests">("done"),[chosen,choose]=useState<string|null>(null);
+  const [trend,showTrend]=useState(false),trendButton=useRef<HTMLButtonElement>(null);
   async function share() {
     try {
       const { toBlob } = await import("html-to-image");
@@ -187,6 +189,7 @@ export function Progress({
       };
     });
     if(phone){
+      if(trend)return <MobileStudyTrend m={m} now={now} target={target} hasPlan={!!data.current} back={()=>{showTrend(false);requestAnimationFrame(()=>trendButton.current?.focus())}} openPlan={openPlan} openReport={openReport} notify={notify}/>;
       const detail=subjects.find(s=>s.subject===chosen);
       const accuracyText=(a:ReturnType<typeof subjectResponseAccuracy>,has:boolean)=>!has?"بدون گزارش":a.incomplete?"اطلاعات ناقص":a.percent===undefined?"قابل محاسبه نیست":fa(a.percent)+"٪";
       const v=(s:typeof subjects[number])=>kind==="done"?s.done:kind==="actual"?s.actual:s.tests;
@@ -205,7 +208,7 @@ export function Progress({
       <small>دقت: {accuracyText(s.accuracy,!!s.reported)}</small></button>)}</div>
       </>}
       {!!weak.length&&<aside className="mh-review"><b>پیشنهاد مرور</b><small>تسلط ثبت‌شده</small><ul>{weak.slice(0,8).map(topic=><li key={topic}>{topic}</li>)}</ul></aside>}
-      <details className="subjectHistoryFold"><summary><ChartSquareIcon aria-hidden="true"/> روند مطالعه در ۶۰ روز</summary><StudyTrend m={m} target={target} now={now} reportRef={ref} share={share}/></details>
+      <button ref={trendButton} type="button" className="mst-entry" onClick={()=>showTrend(true)}><ChartSquareIcon aria-hidden="true"/> روند مطالعه<AltArrowLeftIcon aria-hidden="true"/></button>
       {detail&&<PlannerDrawer compact title={detail.label} close={()=>choose(null)}><div className="mh-detail-content"><dl className="mh-detail-facts"><div><dt>انجام فعالیت</dt><dd>{detail.reported?fa(detail.done):"—"} از {fa(detail.total)}</dd></div><div><dt>گزارش ثبت‌شده</dt><dd>{fa(detail.reported)} از {fa(detail.total)}</dd></div><div><dt>مطالعه</dt><dd>{detail.reported?fa(detail.actual):"—"} / {fa(detail.planned)}</dd></div><div><dt>تست</dt><dd>{detail.reported?fa(detail.tests):"—"}</dd></div></dl><div className="mh-toolbar"><b>دقت پاسخ‌ها</b><small>{accuracyText(detail.accuracy,!!detail.reported)}</small></div><button className="primary" onClick={()=>{choose(null);openSubject?.(detail.subject)}}>فعالیت‌های این درس</button></div></PlannerDrawer>}
       </section>
     }

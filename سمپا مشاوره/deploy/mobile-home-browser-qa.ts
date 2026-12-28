@@ -48,7 +48,7 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  await context.addInitScript(({dark,zoom}:any)=>{sessionStorage.setItem("sampa.consult.token","fixture-only");if(dark)localStorage.setItem("consult.theme","dark");if(zoom)localStorage.setItem("consult.readable","true");},{dark:extra.dark,zoom:extra.zoom});
  await context.addInitScript("globalThis.__name=function(fn){return fn}");
  const errors:string[]=[],unknown:string[]=[],blocked:string[]=[];let failCount=0,writes=0,refreshFailed=false;let prefs:Record<string,boolean>={messages:true,study:true,meetings:true,exams:true,renewals:true,preview:false};
- const record=structuredClone(scenario==="finished"?{...active,reports:tasks.map((t,i)=>({version:version._id,key:t.key,done:true,minutes:t.duration,tests:t.tests,subject:t.subject,topic:t.topic,note:"",reason:"",at:now}))}:scenario==="no-reports"?{...active,reports:[]}:scenario==="future"?{...active,current:{...version,plan:{...plan,startDate:when(today(),1)}}}:scenario==="expired"?{...active,current:{...version,plan:{...plan,startDate:when(today(),-14)}}}:scenario==="rest"?{...active,current:{...version,plan:{...plan,cells:{},blocked:[0]}}}:scenario==="partial"?{...active,reports:active.reports.map((r,i)=>i===0?{...r,correct:3,wrong:undefined}:r)}:scenario==="active"?active:empty);
+ const record=structuredClone(scenario==="finished"?{...active,reports:tasks.map((t,i)=>({version:version._id,key:t.key,done:true,minutes:t.duration,tests:t.tests,subject:t.subject,topic:t.topic,note:"",reason:"",at:now}))}:scenario==="no-reports"?{...active,reports:[]}:scenario==="future"?{...active,current:{...version,plan:{...plan,startDate:when(today(),1)}}}:scenario==="expired"?{...active,current:{...version,plan:{...plan,startDate:when(today(),-14)}}}:scenario==="rest"?{...active,current:{...version,plan:{...plan,cells:{},blocked:[0]}}}:scenario==="partial"?{...active,reports:active.reports.map((r,i)=>i===0?{...r,correct:3,wrong:undefined}:r)}:scenario==="trend-dense"?{...active,reports:[...active.reports,...Array.from({length:59},(_,i)=>i+1).filter(i=>i%7!==3).map(i=>({...active.reports[0],key:"history-d"+i,at:new Date(Date.parse(now)-i*86400000).toISOString(),minutes:i%8===1?0:60+(i%5)*45,tests:i%8===1?0:i%12+5}))]}:scenario==="active"?active:empty);
  await context.route("**/*",async (route:any)=>{
  const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
  const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
@@ -186,7 +186,12 @@ try{
          await screen.getByRole("button",{name:"مطالعه",exact:true}).click();
          await screen.getByRole("button",{name:"جزئیات زیست‌شناسی"}).click();await p.locator("dialog[open]").waitFor();await p.screenshot({path:resolve(out,w+"-subjects-detail-"+dark+".png")});await p.getByRole("button",{name:"بستن",exact:true}).click();await p.locator("dialog[open]").waitFor({state:"hidden"});
          await screen.getByRole("button",{name:"تست",exact:true}).click();
-         await screen.locator(".subjectHistoryFold summary").click();await screen.locator(".studyTrendBlocks").waitFor();await screen.locator(".subjectHistoryFold summary").click();
+         await screen.locator(".mst-entry").click();const trend=root.locator(".mobileStudyTrend");await trend.waitFor();
+         assert.equal(await trend.locator(".mst-cubes i").count(),30);assert.equal(await trend.locator(".mst-row").count(),5);
+         await trend.getByRole("button",{name:"۶۰ روز",exact:true}).click();
+         assert.equal(await trend.locator(".mst-cubes i").count(),60);
+         assert.deepEqual(await trend.locator(".mst-cubes i").evaluateAll((els:HTMLElement[])=>els.map(e=>Number(e.dataset.offset))),Array.from({length:60},(_,i)=>i));
+         await trend.getByRole("button",{name:"بازگشت",exact:true}).click();await screen.waitFor();
        }
       }else if(name==="تاریخچه برنامه"&&scenario==="active"){
         assert.equal(await screen.locator(".mh-version-list button").count(),2);await p.screenshot({path:resolve(out,w+"-history-"+dark+".png")});
@@ -227,6 +232,50 @@ try{
    else {await journal.locator(".mr-stale").waitFor();assert.equal(await journal.locator(".mr-action button:disabled").count(),3);assert.equal(writes(),1);await journal.getByRole("button",{name:"به‌روزرسانی"}).click();await journal.locator(".mr-stale").waitFor({state:"detached"});assert.equal(writes(),1)}
   }
   assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);assert.deepEqual(blocked,[]);results.push({name,writes:writes()});await context.close();
+ }
+ for(const w of [320,360,390,430]){
+  for(const [scenario,dark,large] of [["trend-dense",false,false],["trend-dense",true,false],["trend-dense",false,true],["waiting",false,false],["no-reports",false,false]] as const){
+   const {context,p,errors,unknown,blocked,writes}=await fixture(scenario,w,844,{dark,textScale:large});
+   const root=p.locator(".phoneStudentHome");await root.getByRole("tab",{name:"گزارش و روند"}).click();await root.getByRole("button",{name:"عملکرد درس‌ها",exact:true}).click();await root.locator(".mst-entry").click();
+   const trend=root.locator(".mobileStudyTrend");await trend.waitFor();
+   if(scenario==="trend-dense"){
+    for(const period of [30,7,60]){
+     await trend.getByRole("button",{name:period.toLocaleString("fa-IR")+" روز",exact:true}).click();
+     const cells=trend.locator(".mst-cubes i");assert.equal(await cells.count(),period);
+     const geometry=await cells.evaluateAll((els:HTMLElement[])=>els.map(e=>{const b=e.getBoundingClientRect();return {offset:Number(e.dataset.offset),x:b.x,y:b.y,w:b.width,h:b.height}}));
+     assert.deepEqual(geometry.map((x:any)=>x.offset),Array.from({length:period},(_,i)=>i));
+     assert(geometry[0].x>geometry[1].x&&Math.abs(geometry[0].y-geometry[1].y)<1,"first day top-right and next day to its left");
+     if(period>7){const secondRow=geometry.findIndex((g:any)=>g.y>geometry[0].y+1);assert(secondRow>0&&geometry[secondRow].x>geometry[secondRow-1].x,"row-major RTL wrap");}
+     assert(geometry.every((r:any)=>Math.abs(r.w-r.h)<1.1));
+     assert.equal(await trend.locator(".mst-cubes i[data-level=zero]").count()>0,true);
+     assert.equal(await trend.locator(".mst-cubes i[data-level=missing]").count()>0,true);
+     assert.equal(await trend.locator(".mst-hero").locator("button").count(),0);
+     assert.equal(await trend.locator(".mst-hero").evaluate((e:HTMLElement)=>e.scrollWidth<=e.clientWidth+1),true);
+     const targets=await trend.locator("button:visible").evaluateAll((els:HTMLElement[])=>els.map(e=>{const b=e.getBoundingClientRect();return [b.width,b.height]}));assert(targets.every(([a,b]:number[])=>a>=44&&b>=44));
+     const legend=await trend.locator(".mst-legend span").evaluateAll((els:HTMLElement[])=>els.map(e=>e.getBoundingClientRect().y));if(!large)assert(Math.max(...legend)-Math.min(...legend)<5,"legend single line");
+     if(!large)await p.screenshot({path:resolve(out,w+"-trend-"+period+"-"+dark+".png")});
+     await trend.locator(".mst-row").first().click();const dialog=p.locator("dialog[open]").last();await dialog.waitFor();
+     if(period!==7){await dialog.locator(".mst-row").nth(1).click();assert.match(await dialog.locator(".mst-sheet-summary").innerText(),/صفر ثبت‌شده/);assert.match(await dialog.locator(".mst-fact").innerText(),/۰/);await dialog.getByRole("button",{name:"بازگشت به بازه"}).click();assert.equal(await dialog.locator(".mst-row").count(),7);}
+     else assert.match(await dialog.locator(".mst-fact").innerText(),/۱۴/);
+     if(!large&&period===30)await p.screenshot({path:resolve(out,w+"-trend-detail-"+dark+".png")});
+     await dialog.getByRole("button",{name:"بستن",exact:true}).click();await dialog.waitFor({state:"hidden"});
+    }
+    await trend.getByRole("button",{name:"۳۰ روز",exact:true}).click();await trend.getByRole("button",{name:"جزئیات آماری"}).click();
+    await trend.getByRole("button",{name:"مشاهدهٔ ۳۰ روز قبل"}).click();assert.equal(await trend.locator(".mst-cubes i").first().getAttribute("data-offset"),"30");
+    await trend.getByRole("button",{name:"بازگشت به ۳۰ روز اخیر"}).click();assert.equal(await trend.locator(".mst-cubes i").first().getAttribute("data-offset"),"0");
+    await trend.getByRole("button",{name:"اشتراک تصویر بدون نام"}).click();const dialog=p.locator("dialog[open]").last();await dialog.waitFor();
+    assert.doesNotMatch(await dialog.locator(".mst-share-card").innerText(),/نیما|fixture|رضایی/);
+    if(w===390&&!dark&&!large){const dl=p.waitForEvent("download",{timeout:15000});await dialog.getByRole("button",{name:"اشتراک تصویر",exact:true}).click();const f=await dl;assert.equal(f.suggestedFilename(),"sampa-study-trend.png");}
+    await dialog.getByRole("button",{name:"بستن",exact:true}).click();
+   }else{
+    assert.equal(await trend.locator(".mst-cubes").count(),0);assert(await trend.locator(".mst-empty img").evaluate((e:HTMLImageElement)=>e.complete&&e.naturalWidth>0));
+    assert.equal(await trend.getByRole("button",{name:scenario==="waiting"?"برنامه‌های من":"ثبت گزارش",exact:true}).count(),1);
+    await p.screenshot({path:resolve(out,w+"-trend-empty-"+scenario+".png")});
+   }
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+   assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);assert.deepEqual(blocked,[]);assert.equal(writes(),0);
+   results.push({name:"trend",w,scenario,dark,large});await context.close();
+  }
  }
  console.log("Mobile Home QA",results.length,"states",JSON.stringify(results));await writeFile(resolve(out,"audit.json"),JSON.stringify(results,null,2))
 }finally{await browser.close()}
