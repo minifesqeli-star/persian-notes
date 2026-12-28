@@ -88,7 +88,7 @@ try{
       await b.waitFor();await b.click();
     };
     await nav("آزمون","آزمون");
-    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examStats").waitFor();
+    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examSections").getByRole("button",{name:"منابع"}).click();
     const importer=exam.locator(".examMetadataImport");
     if(scenario==="active"){
       await importer.waitFor();await importer.locator(":scope > summary").click();
@@ -124,11 +124,13 @@ try{
       await submit.click();await prompt.getByRole("button",{name:"تأیید و ثبت کارنامه",exact:true}).click();
       await importer.getByRole("status").filter({hasText:"کارنامه با منشأ واردشده ثبت شد"}).waitFor();
       assert.equal(reviewWrites,1);assert.equal(detailReads,0);assert.equal(await submit.count(),0);
+      await exam.locator(".examSections").getByRole("button",{name:"کارنامه‌ها"}).click();
       await exam.locator(".studentExamResult").filter({hasText:"کارنامه دقیق ساختگی"}).waitFor();
       await page.screenshot({path:resolve(out,name+"-metadata-committed.png"),fullPage:true,animations:"disabled"});
     }else{
       assert.equal(await importer.count(),0);assert.equal(draftWrites,0);assert.equal(reviewWrites,0);
-      await exam.getByText("ثبت پاسخ‌نامه و کلید یک مبحث",{exact:true}).waitFor();
+      await exam.locator(".examSections").getByRole("button",{name:"پاسخ‌نامه"}).click();
+      await exam.locator(".examSheet").waitFor();
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);assert.equal(mutations,0);

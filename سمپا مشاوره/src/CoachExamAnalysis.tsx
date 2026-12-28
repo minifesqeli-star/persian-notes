@@ -44,26 +44,24 @@ function ReviewSurface({workspace,result,history,serviceLevel,advisor,externalAv
  }).join("\n\n");
  const reviewRows=workspace.rows.filter(r=>r.status!=="درست"&&(filter==="همه"||r.status===filter));
  return <section className="coachAnalysisWorkspace" aria-label="بازبینی تخصصی کارنامه">
-   <div className="coachAnalysisHeader"><div><h4>بازبینی و اقدام اصلاحی</h4></div><ClipboardCheckIcon aria-hidden="true"/></div>
+   <div className="coachAnalysisHeader"><div><h4>بازبینی</h4></div><ClipboardCheckIcon aria-hidden="true"/></div>
    <div className="coachAnalysisMetrics">
-     <div><small>درصد با نمره منفی</small><strong>{fa(workspace.netPercent!)}٪</strong></div>
+     <div><small>درصد خالص</small><strong>{fa(workspace.netPercent!)}٪</strong></div>
      <div><small>پاسخ داده‌شده</small><strong>{fa(workspace.attemptPercent)}٪</strong></div>
-     <div><small>دقت پاسخ‌داده‌ها</small><strong>{workspace.attemptedAccuracy===null?"—":fa(workspace.attemptedAccuracy)+"٪"}</strong></div>
+     <div><small>دقت پاسخ‌ها</small><strong>{workspace.attemptedAccuracy===null?"—":fa(workspace.attemptedAccuracy)+"٪"}</strong></div>
    </div>
    <dl className="coachAnalysisCounts" aria-label="تعداد پاسخ‌ها">
      {([["سؤال",workspace.totals.total],["درست",workspace.totals.correct],["غلط",workspace.totals.wrong],["نزده",workspace.totals.blank]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{fa(value)}</dd></div>)}
    </dl>
    <small className="coachAnalysisSource">{result.source?"منبع: "+result.source:"منبع نامشخص"}{workspace.sourceRule==="legacy-local"?" · قاعده نسخه قدیمی؛ فقط محاسبه محلی":""}</small>
-   <div className="coachAnalysisCompare"><b>مقایسه تاریخی</b>{workspace.comparison?<div className="coachAnalysisComparisonValue"><small>همان نسخهٔ آزمون · {workspace.comparison.title}</small><strong>{fa(workspace.comparison.percent)}٪ → {fa(result.percent)}٪</strong><small>{fa(Math.abs(workspace.comparison.delta))} واحد درصد {workspace.comparison.delta>0?"بیشتر":workspace.comparison.delta<0?"کمتر":"بدون تغییر"}</small></div>:<p>کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده.</p>}</div>
+   {workspace.comparison&&<div className="coachAnalysisCompare"><b>مقایسه</b><div className="coachAnalysisComparisonValue"><small>همان نسخهٔ آزمون · {workspace.comparison.title}</small><strong>{fa(workspace.comparison.percent)}٪ → {fa(result.percent)}٪</strong><small>{fa(Math.abs(workspace.comparison.delta))} واحد درصد {workspace.comparison.delta>0?"بیشتر":workspace.comparison.delta<0?"کمتر":"بدون تغییر"}</small></div></div>}
    <details className="coachAnalysisQuestions"><summary>مرور غلط و نزده ({fa(workspace.totals.wrong+workspace.totals.blank)})</summary>
      <div className="coachAnalysisFilters" aria-label="فیلتر پاسخ‌ها">{(["همه","غلط","نزده"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>
      {reviewRows.length?<div className="coachAnalysisQuestionList">{reviewRows.map(r=><div key={r.number}><span className="coachAnalysisNumber">{fa(r.number)}</span><span><b>{r.subject} · {r.topic}</b></span><strong data-status={r.status}>{r.status}</strong></div>)}</div>:<p role="status">در این فیلتر موردی ثبت نشده است.</p>}
-     <small className="coachAnalysisMeta">علت و زمان پاسخ ثبت نشده است.</small>
    </details>
    {serviceLevel>=2&&<Suspense fallback={<small role="status" className="coachAnalysisMeta">در حال آماده‌سازی تحلیل پیشرفته…</small>}><SaieExamInsights result={result} history={history} workspace={workspace} advisor={advisor} externalAvailable={modelAllowed} onReview={(data,source)=>{setError("");beginDraft(data,source);}}/></Suspense>}
    <div className="coachAnalysisAction">
      <h4><StarsIcon aria-hidden="true"/> پیش‌نویس بازبینی</h4>
-     <small className="coachAnalysisSource">شواهد همین کارنامه · تأیید نهایی با مشاور</small>
      {seed.items.length?<div className="coachAnalysisButtons"><button type="button" disabled={working} onClick={()=>{setError("");beginDraft(seed,"local")}}>ساخت چک‌لیست محلی</button><button type="button" disabled={!modelAllowed||working} onClick={()=>void requestModel()}>{working?"در حال تهیه پیش‌نویس…":"پیشنهاد تحلیل با AI"}</button></div>:<p role="status">در این کارنامه غلط یا نزده ثبت نشده است.</p>}
      {!modelAllowed&&seed.items.length>0&&<small className="coachAnalysisMeta" role="status">{reason||"مدل بیرونی برای این پرونده فعال نیست."}</small>}
      {error&&<p role="alert">{error}</p>}

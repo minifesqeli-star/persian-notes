@@ -1,4 +1,5 @@
 import { coachFieldLabel } from "../coachRoster";
+import { AnswerRow } from "./AnswerRow";
 import { startingSteps } from "./HomeOverview";
 import { PLAN_NAMES } from "../planIdentity";
 import { LinkArrow } from "./LinkArrow";
@@ -190,6 +191,29 @@ const heatLevels = [
   0.16, 0.88, 0.7, 0.92, 0.44, 0.6, 0.84, 0.96, 0.52, 0.76, 0.3, 0.8, 0.94,
   0.66, 0.86, 0.48, 1.0,
 ];
+
+function SampleAnswerSheet() {
+  const [responses, setResponses] = useState([2, 1, 0, 3]);
+  const [keys, setKeys] = useState([2, 4, 1, 3]);
+  const [keyMode, setKeyMode] = useState(false);
+  const values = keyMode ? keys : responses;
+  return (
+    <div className="sp-w-card sp-sample-sheet" data-key={keyMode}>
+      <div role="group" aria-label="پاسخ‌نامه">
+        <button type="button" aria-pressed={!keyMode} onClick={() => setKeyMode(false)}>پاسخ‌های من</button>
+        <button type="button" aria-pressed={keyMode} onClick={() => setKeyMode(true)}>کلید صحیح</button>
+      </div>
+      {values.map((value, i) => (
+        <AnswerRow key={i} index={i} value={value}
+          onChange={(index, choice) => {
+            const update = keyMode ? setKeys : setResponses;
+            update(current => current.map((v, j) => j === index ? choice : v));
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 const examRows: [string, number, string][] = [
   ["زیست‌شناسی", 76, "۳۴ تست • ۲۶ درست"],
@@ -1085,55 +1109,7 @@ function PanelSample() {
                         </div>
                       )}
 
-                      {deskTab === "آزمون" && (
-                        <>
-                          <div className="sp-w-examstats">
-                            <div>
-                              <small>آزمون‌های اخیر</small>
-                              <b>۱۲</b>
-                            </div>
-                            <div>
-                              <small>آخرین درصد</small>
-                              <b>۶۶٪</b>
-                            </div>
-                            <div>
-                              <small>کارنامه‌ها</small>
-                              <b>۴</b>
-                            </div>
-                          </div>
-                          <div className="sp-w-card">
-                            <div className="sp-w-bars">
-                              {examRows.map(([name, pct, meta]) => (
-                                <div className="sp-w-bar-item" key={name}>
-                                  <div className="sp-w-bar-head">
-                                    <b>{name}</b>
-                                    <span>
-                                      {meta} • {fa(pct)}٪
-                                    </span>
-                                  </div>
-                                  <div className="sp-w-progress">
-                                    <i style={{ width: pct + "%" }} />
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                            <div className="sp-w-compose">
-                              <span
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 6,
-                                  color: "var(--sp-accent)",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                <ClipboardCheckIcon />
-                                ثبت پاسخ‌نامه و کلید یک مبحث (نمرهٔ منفی یک‌سوم)
-                              </span>
-                            </div>
-                          </div>
-                        </>
-                      )}
+                      {deskTab === "آزمون" && <SampleAnswerSheet />}
                     </div>
                   </div>
                   <button

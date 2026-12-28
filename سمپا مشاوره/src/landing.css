@@ -921,13 +921,23 @@ body:has(.sp-root) {
   font-size: 0.72rem;
   border-radius: 9px;
 }
-.sp-hero .sp-w-examstats > div {
-  padding: 11px 12px;
-  border-radius: 14px;
+.sp-hero .sp-sample-sheet {
+  --choice:var(--action);justify-content:center;align-items:center;
+  gap:8px;padding:12px;min-height:max-content;
 }
-.sp-hero .sp-w-examstats b {
-  font-size: 1.12rem;
+.sp-hero .sp-sample-sheet[data-key=true] {--choice:#147163;}
+.sp-sample-sheet > div {
+  width:100%;max-width:290px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;gap:6px;
 }
+.sp-sample-sheet > div:first-child {margin-bottom:6px;}
+.sp-sample-sheet .sheetRow {grid-template-columns:24px repeat(4,minmax(0,1fr));justify-items:center;}
+.sp-sample-sheet button {
+  min-width:0;width:100%;min-height:42px;padding:0 2px;background:var(--sp-bg);color:var(--sp-ink);
+  font-size:.86rem;border-radius:10px;border:1px solid var(--sp-line);box-shadow:none;
+}
+.sp-sample-sheet .sheetRow button {aspect-ratio:1;max-width:44px;min-height:0;}
+.sp-sample-sheet button[aria-pressed=true] {color:white;background:var(--choice);border-color:transparent;}
 .sp-hero .sp-w-bars {
   padding: 12px 14px;
   gap: 8px;
@@ -1034,8 +1044,7 @@ body:has(.sp-root) {
   flex: 0 0 auto;
   margin-top: auto;
 }
-.sp-hero .sp-w-studystats,
-.sp-hero .sp-w-examstats {
+.sp-hero .sp-w-studystats {
   flex: 0 0 auto;
 }
 

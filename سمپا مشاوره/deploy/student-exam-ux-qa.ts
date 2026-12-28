@@ -29,18 +29,24 @@ const active:RecordData={current:version,versions:[version],draft:null,events:[
 ],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
 const serviceEndsAt=Date.now()+86400000;
-const browser=await chromium.launch(),results:unknown[]=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:unknown[]=[];
 const check=process.env.STUDENT_EXAM_ASSERT==="1";
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
   for(const [scenario,data] of [["active",active],["waiting",empty]] as const){
-   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block",acceptDownloads:true});const errors:string[]=[],unknown:string[]=[];let mutations=0;
+   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block",acceptDownloads:true});const errors:string[]=[],unknown:string[]=[];let mutations=0,stale=false;const submissions:Record<string,string>[]=[];
    try{
     await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
     await context.route("**/*",async (route:any)=>{
      const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
      const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
      if(u.pathname.startsWith("/api/")){
+      if(method==="POST"&&u.pathname==="/api/exams/"+student.student+"/external"){
+        submissions.push(route.request().postDataJSON());
+        stale=scenario==="waiting";
+        return json({ok:true});
+      }
+      if(stale&&u.pathname==="/api/exams/"+student.student){stale=false;return json({error:"Reload failed"},503);}
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
       if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});
@@ -49,7 +55,7 @@ try{
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname===("/api/advisor/"+student.student+"/availability"))return json({eligible:false,consented:false});
-      if(u.pathname===("/api/exams/"+student.student))return json({results:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:1});
+      if(u.pathname===("/api/exams/"+student.student))return json({results:submissions.length?[{...score1,_id:"new-result",title:submissions[0].title},...(scenario==="active"?[score1,score2]:[])]:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:1});
       if(u.pathname==="/api/exams/"+student.student+"/test/fixture-paper")return json({
         title:"آزمون آمادگی",items:[1,2].map(n=>({prompt:"پرسش "+n,options:["الف","ب","ج","د"]})),
       });
@@ -63,10 +69,10 @@ try{
      if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();
      const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
     });
-    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
+    const page=await context.newPage();page.setDefaultTimeout(7500);page.on("pageerror",(e:Error)=>errors.push(e.message));
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
     const nav=page.getByRole("button",{name:"آزمون",exact:true});await nav.first().waitFor();await nav.first().click();
-    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examStats").waitFor();await page.evaluate(()=>document.fonts.ready);
+    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examSections").waitFor();await page.evaluate(()=>document.fonts.ready);
     const dom=await exam.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText,w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam.png"),fullPage:true,animations:"disabled"});
@@ -75,8 +81,8 @@ try{
       assert.equal(overflow,false);
       assert.equal(await exam.locator(".studentExamResult").count(),scenario==="active"?2:0);
       assert.equal(await exam.locator(".studentExamResults").count(),1);
-      const stats=await exam.locator(".examStats > div").evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
-      assert.equal(stats.length,3);assert(Math.max(...stats.map(x=>x.w))-Math.min(...stats.map(x=>x.w))<2);
+      const stats=await exam.locator(".examSections button").evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
+      assert.equal(stats.length,4);assert(Math.max(...stats.map(x=>x.w))-Math.min(...stats.map(x=>x.w))<2);
       if(scenario==="active"){
         const search=exam.getByRole("searchbox",{name:"جست‌وجو در کارنامه‌ها"});
         await search.fill("قبلي");
@@ -99,7 +105,7 @@ try{
       }
     }
     const sections=exam.locator(".examSections button");
-    assert.equal(await sections.count(),3);
+    assert.equal(await sections.count(),4);
     if(scenario==="active") {
       await exam.locator(".assignedExam").click();
       const task=page.locator(".taskPage");
@@ -132,57 +138,105 @@ try{
       await room.locator(".chatReplyChip").click();
       await room.locator("#composer").fill("سؤال دربارهٔ کارنامه");
       await room.locator(".chatFilter").click();
-      await exam.locator(".examStats").waitFor();
+      await exam.locator(".examSections").waitFor();
       await exam.locator(".examPageHead button").click();
       assert.equal(await room.locator("#composer").inputValue(),"سؤال دربارهٔ کارنامه");
       await room.locator(".chatFilter").click();
-      await exam.locator(".examStats").waitFor();
+      await exam.locator(".examSections").waitFor();
       await earlier.locator(":scope > summary").click();
       await earlier.locator(".discussScore").click();
       const draft = await room.locator("#composer").inputValue();
       assert.ok(draft.startsWith("سؤال دربارهٔ کارنامه"));
       assert.ok(draft.includes(score2.title));
       await room.locator(".chatFilter").click();
-      await exam.locator(".examStats").waitFor();
+      await exam.locator(".examSections").waitFor();
     }
+    await sections.nth(1).click();
     await exam.getByRole("button",{name:"ارسال کارنامه",exact:true}).click();
     await exam.locator("input[type=file]").waitFor();
-    await sections.first().click();
+    await sections.nth(1).click();
     await exam.getByRole("button",{name:"ثبت پاسخ‌نامه",exact:true}).click();
-    await exam.locator("[name=answers]").waitFor();
-    await exam.locator("details:has([name=answers]) > summary").first().click();
-    await sections.nth(2).click();
-    const external=exam.locator("details").filter({hasText:"ثبت پاسخ‌نامه و کلید یک مبحث"}).first();
-    await external.locator(":scope > summary").click();
-    const answers=external.locator("[name=answers]"),key=external.locator("[name=key]");
-    await answers.fill("۱۲۰۰");await key.fill("۱۱۱۱");
-    assert.match(await external.innerText(),/درست/);
-    if(check){
-      assert.equal(await answers.evaluate((e:HTMLElement)=>getComputedStyle(e).textAlign),"right");
-      for(const field of ["title","scaled","rank","subject","topic","answers","key"]){
-        const input=external.locator("[name="+field+"]");
-        assert.ok(await input.getAttribute("placeholder"),field+" placeholder");
-        assert.equal(await input.evaluate((e:HTMLElement)=>getComputedStyle(e).borderRadius),"13px");
-      }
-      assert.match(await external.innerText(),/۱۶[٫٬.،]۶۷/);
-      assert.equal(await external.locator('[name=confirmRule]').isChecked(),false);
+    const sheet=exam.locator(".examSheet");
+    const rows=sheet.locator(".sheetRow");
+    const size=sheet.getByRole("textbox",{name:"تعداد سؤال"});
+    const modes=sheet.locator(".sheetMode button");
+    const pick=(n:number,v:number)=>sheet.locator('[data-index="'+(n-1)+'"] button').nth(v-1);
+    assert.equal(await rows.count(),10);
+    assert.equal(await rows.locator("button").count(),40);
+    assert.equal(await sheet.locator("input[name=answers],input[name=key]").count(),0);
+    const box=await pick(1,1).boundingBox();assert(box&&box.width>=40&&Math.abs(box.width-box.height)<1);
+    await size.fill("۲۰۰");
+    await sheet.getByRole("combobox",{name:"بازهٔ سؤال‌ها"}).selectOption("19");
+    await pick(200,4).click();
+    await sheet.getByRole("button",{name:"سؤال‌های قبلی"}).click();
+    await sheet.getByRole("button",{name:"سؤال‌های بعدی"}).click();
+    assert.equal(await pick(200,4).getAttribute("aria-pressed"),"true");
+    await size.fill("۱۰");
+    await sheet.locator("[name=title]").fill("آزمون زیست‌شناسی");
+    await sheet.locator("[name=subject]").fill("زیست‌شناسی");
+    await sheet.locator("[name=topic]").fill("ژنتیک");
+    for(const [i,n] of [1,2,4,0,3,2,1,3,0,4].entries())if(n)await pick(i+1,n).click();
+    await page.mouse.move(1,1);
+    await page.evaluate(()=>window.scrollTo(0,0));
+    if(name==="phone"&&scenario==="waiting"){
+      await page.setViewportSize({width,height:1460});
+      await page.screenshot({path:resolve(out,"sheet-mobile.png"),animations:"disabled"});
+      await page.setViewportSize({width,height});
     }
-    await page.screenshot({path:resolve(out,scenario+"-"+name+"-external.png"),fullPage:true,animations:"disabled"});
-    await external.locator(":scope > summary").click();
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-sheet.png"),fullPage:true,animations:"disabled"});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    await size.fill("٤");
+    await pick(3,4).click();
+    await pick(2,3).click();
+    await pick(2,2).focus();await page.keyboard.press("Space");
+    assert.equal(await rows.locator('[aria-pressed="true"]').count(),2);
+    await sheet.locator("button[type=submit]").click();
+    assert.equal(await modes.last().getAttribute("aria-pressed"),"true");
+    assert.equal(await sheet.getByRole("alert").count(),0);
+    assert.equal(await rows.locator('[aria-pressed="true"]').count(),0);
+    await pick(1,1).click();
+    await sheet.locator("button[type=submit]").click();
+    await sheet.getByRole("alert").waitFor();
+    assert.equal(await pick(2,1).evaluate((b:HTMLElement)=>document.activeElement===b),true);
+    for(const i of [2,3,4])await pick(i,1).click();
+    assert.match(await sheet.locator(".sheetScore").innerText(),/۱۶[٫٬.،]۷/);
+    await sheet.locator("button[type=submit]").click();
+    assert.equal(submissions.length,0);
+    await sheet.locator("[name=confirmRule]").check();
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-key.png"),fullPage:true,animations:"disabled"});
     if(scenario==="active"){
-      await sections.nth(1).click();
-      const evidence=exam.locator("details").filter({hasText:"تحلیل شواهد آزمون •"}).first();
-      assert.equal(await evidence.evaluate((e:HTMLDetailsElement)=>e.open),true);
-      assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
-      if(check){
-        const filter=evidence.getByRole("combobox",{name:"نمایش مباحث"});
-        await filter.selectOption("review");
-        assert((await evidence.locator(".examEvidenceTopic").count())>0);
-        await filter.selectOption("all");
-      }
+      await sections.nth(2).click();
+      const evidence=exam.locator(".examEvidencePanel");
+      await evidence.waitFor();
+      assert.ok(await evidence.locator(".coachEvidenceSubject").count()>0);
+      const filter=evidence.getByRole("combobox",{name:"نمایش مباحث"});
+      await filter.selectOption("review");
+      assert.ok(await evidence.locator(".examEvidenceTopic").count()>0);
+      await filter.selectOption("all");
       await page.screenshot({path:resolve(out,scenario+"-"+name+"-evidence.png"),fullPage:true,animations:"disabled"});
-      await evidence.locator(":scope > summary").click();
+      await sections.first().click();
+      await sections.nth(1).click();
+      await exam.getByRole("searchbox",{name:"جست‌وجو در کارنامه‌ها"}).fill("قبلی");
+      await sections.first().click();
+      await modes.first().click();
+      assert.equal(await pick(2,2).getAttribute("aria-pressed"),"true");
+      await sheet.locator("details summary").click();
+      await sheet.locator("[name=rank]").fill("15");
+      await sheet.locator("[name=source]").selectOption("ماز");
     }
+    await sheet.locator("button[type=submit]").click();
+    if(scenario==="waiting")await exam.getByRole("button",{name:"دریافت مجدد کارنامه‌ها"}).click();
+    await exam.locator(".studentExamResult").filter({hasText:"آزمون زیست‌شناسی"}).waitFor();
+    await sections.nth(2).click();
+    assert.equal(await exam.locator(".coachEvidencePicker select").inputValue(),"new-result");
+    assert.equal(submissions.length,1);
+    assert.equal(submissions[0].answers,"1200");
+    assert.equal(submissions[0].key,"1111");
+    assert.equal(submissions[0].scoringRule,"four-choice-negative-third-v1");
+    assert.equal(submissions[0].source,scenario==="active"?"ماز":"نامشخص");
+    assert.equal(submissions[0].rank,scenario==="active"?"15":undefined);
+    await sections.first().click();
+    assert.equal(await rows.locator('[aria-pressed="true"]').count(),0);
     const toggle=page.getByRole("button",{name:"پوستهٔ تیره"});
     if(await toggle.count()){await toggle.click();await page.screenshot({path:resolve(out,scenario+"-"+name+"-dark.png"),fullPage:true,animations:"disabled"});}
     assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);

@@ -83,7 +83,8 @@ try{
     const nav=scope.getByRole("button",{name:"آزمون",exact:true});
     if(width<=760&&!(await nav.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
     await nav.click();
-    const evidence=page.locator(".examEvidencePanel");await evidence.locator(":scope > summary").click();
+    await page.locator(".examSections").getByRole("button",{name:"تحلیل"}).click();
+    const evidence=page.locator(".examEvidencePanel");
     await evidence.locator(".coachEvidencePicker select").selectOption(older._id);
     const review=evidence.locator(".coachAnalysisWorkspace");
     await review.getByRole("button",{name:"ساخت چک‌لیست محلی"}).click();

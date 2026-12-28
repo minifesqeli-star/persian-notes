@@ -573,7 +573,7 @@ function Case(props: Props) {
       />
     );
   if (page === "آزمون")
-    return <Exams ctx={ctx} prepareMessage={prepareExamMessage} selected={examSelection} selectResult={selectExam} onChat={() => chat("exam")}
+    return <Exams key={s.student} ctx={ctx} prepareMessage={prepareExamMessage} selected={examSelection} selectResult={selectExam} onChat={() => chat("exam")}
       onPlan={coach ? v => { if (v.student===s.student) {setExamHandoff(v);go("برنامه");} } : undefined} />;
   if (page === "گفت‌وگو")
     return <Conversation {...ctx} entry={entry} target={target} drafts={drafts} setDrafts={setDrafts} openExam={() => go("آزمون")} />;

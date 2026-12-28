@@ -110,13 +110,15 @@ async function view(p:any,kind:string){
  else if(kind.startsWith("chat")){await nav(p,"گفت‌وگو");await p.locator(".conversation").waitFor();
  const ix=["chat","chat-meetings","chat-files"].indexOf(kind);if(ix>0)await p.locator(".conversation .flowNav button").nth(ix).click();
  if(kind==="chat-search"){await p.getByRole("button",{name:"جست‌وجو",exact:true}).click();await p.locator(".chatSearch").fill("عبارت ناموجود آزمایشی");}}
- else if(kind.startsWith("exam")){await nav(p,"آزمون");await p.locator(".examStats").waitFor();
+ else if(kind.startsWith("exam")){await nav(p,"آزمون");const group=p.locator(".examSections");
+ const section=kind==="exam-form"?"پاسخ‌نامه":["exam-library","exam-test","exam-file"].includes(kind)?"منابع":["exam-evidence","exam-ai"].includes(kind)?"تحلیل":"کارنامه‌ها";
+ await group.getByRole("button",{name:section,exact:true}).click();
  if(kind==="exam-file"){const d=p.locator("details").filter({hasText:"فایل کارنامه •"}).first();await d.locator(":scope > summary").click();}
  if(kind==="exam-details"||kind==="exam-questions"||kind==="exam-answer-review"){const el=p.locator(".studentExamResult > summary").first();await el.click();assert(await el.evaluate((e:HTMLElement)=>(e.parentElement as HTMLDetailsElement).open));if(kind==="exam-questions"){const q=p.locator(".studentExamResult[open] .examQuestionFold > summary").first();await q.click();await p.locator(".examQuestionLine").first().waitFor();}if(kind==="exam-answer-review"){await p.locator(".studentExamResult[open] .reviewTrigger").click();await p.locator(".answerReview").first().waitFor();}}
- if(kind==="exam-library"||kind==="exam-test"){const d=p.locator("details").filter({hasText:"منابع، بودجه‌بندی و بانک آزمون"}).first();await d.locator(":scope > summary").click();if(kind==="exam-test"){await d.getByText("آزمون • آزمون تمرینی ساختگی",{exact:true}).click();await d.getByRole("button",{name:"شروع آزمون جامع",exact:true}).click();await p.locator(".taskPage .paperQuestion").first().waitFor();assert.equal(await p.locator(".taskPage .paperQuestion").count(),3);}}
+ if(kind==="exam-library"||kind==="exam-test"){const d=p.locator("details").filter({hasText:"منابع، بودجه‌بندی و بانک آزمون"}).first();assert(await d.evaluate((e:HTMLDetailsElement)=>e.open));if(kind==="exam-test"){await d.getByText("آزمون • آزمون تمرینی ساختگی",{exact:true}).click();await d.getByRole("button",{name:"شروع آزمون جامع",exact:true}).click();await p.locator(".taskPage .paperQuestion").first().waitFor();assert.equal(await p.locator(".taskPage .paperQuestion").count(),3);}}
  if(kind==="exam-ai"){const d=p.locator("details.examAnalysis").first();await d.locator(":scope > summary").click();}
- if(kind==="exam-form"){const d=p.locator("details").filter({hasText:"ثبت پاسخ‌نامه و کلید یک مبحث"}).first();await d.locator(":scope > summary").click();}
- if(kind==="exam-evidence"){const d=p.locator("details").filter({hasText:"تحلیل شواهد آزمون •"}).first();await d.locator(":scope > summary").click();assert(await d.evaluate((e:HTMLDetailsElement)=>e.open));}
+ if(kind==="exam-form")await p.locator(".examSheet").waitFor();
+ if(kind==="exam-evidence")await p.locator(".examEvidencePanel").waitFor();
  }else if(kind==="finance"){await nav(p,"امور مالی");await p.locator(".moneyPage").waitFor();}
  else if(kind.startsWith("profile")||kind.startsWith("service-")){
  await nav(p,"پرونده");await p.locator(".profileForm").waitFor();
@@ -180,13 +182,15 @@ const cases: {id:string;view:string;scenario?:string;check:(p:any,w:number)=>Pro
 {id:"UX-105",view:"exam-file",check:async(p)=>{
   const input=p.locator(".studentExamTools input[type=file]");
   const info=await input.evaluate((e:HTMLInputElement)=>({label:e.labels?.[0]?.textContent?.trim(),hint:document.getElementById(e.getAttribute("aria-describedby")||"")?.textContent?.trim(),accept:e.accept,required:e.required}));
-  assert.equal(info.label,"انتخاب فایل کارنامه");assert.equal(info.hint,"PDF، JPEG یا PNG؛ حداکثر ۵ مگابایت");
+  assert.equal(info.label,"انتخاب فایل کارنامه");assert.equal(info.hint,"PDF، JPEG، PNG · تا ۵ مگابایت");
   assert.equal(info.accept,"image/jpeg,image/png,application/pdf");assert(info.required);
 }},
 {id:"UX-106",view:"exam-form",check:async(p)=>{
-  const label=p.locator(".studentExamTools label:has(input[name=key])");
-  assert.match(await label.innerText(),/کلید پاسخ‌نامه \(۱ تا ۴\)/);
-  assert(await label.locator("input").evaluate((e:HTMLInputElement)=>e.required));
+  const form=p.locator(".examSheet");
+  await form.getByRole("button",{name:"کلید صحیح"}).click();
+  assert.equal(await form.locator(".sheetRow").first().getByRole("button").count(),4);
+  await form.locator("button[type=submit]").click();
+  await form.getByRole("alert").waitFor();
 }},
 {id:"UX-107",view:"profile",check:async(p)=>{
   for (const name of ["grade","goal"]) {

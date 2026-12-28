@@ -1,4 +1,5 @@
 import {build} from "esbuild";
+import {createRequire} from "node:module";
 import express from "express";
 import {mkdir,stat,writeFile} from "node:fs/promises";
 import {resolve} from "node:path";
@@ -19,7 +20,7 @@ app.use("/fonts",express.static(resolve("public/fonts"),{index:false}));
 const server=app.listen(0,"127.0.0.1");await once(server,"listening");
 const address=server.address();assert(address&&typeof address!=="string");
 const origin="http://127.0.0.1:"+address.port;
-const {chromium}=await import("playwright"),browser=await chromium.launch();
+const {chromium}=createRequire(import.meta.url)("playwright"),browser=await chromium.launch();
 const observations:unknown[]=[];
 try{
  for(const d of [{name:"desktop",width:1366,height:900},{name:"phone",width:390,height:844},{name:"compact",width:320,height:720}]){
@@ -27,18 +28,18 @@ try{
   try{
    await ctx.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
    page.on("pageerror",error=>errors.push(error.message));await page.goto(origin+"/",{waitUntil:"load"});
-   await page.locator("summary",{hasText:"تحلیل شواهد آزمون"}).click();
+   await page.locator(".examEvidencePanel").waitFor();
    await page.getByLabel("انتخاب کارنامه").selectOption("previous");
    await page.getByText("درس نمونه · مبحث قبلی",{exact:true}).first().waitFor();
    await page.getByText("درس نمونه · مبحث درست",{exact:true}).waitFor();
    await page.getByLabel("نمایش مباحث").selectOption("review");
    assert.equal(await page.getByText("درس نمونه · مبحث درست",{exact:true}).count(),0);
    await page.locator("summary",{hasText:"چک‌لیست بازبینی مشاور"}).click();
-   await page.getByText("این چک‌لیست علت خطا را حدس نمی‌زند",{exact:false}).waitFor();
+   await page.locator(".coachEvidenceChecklist > div").first().waitFor();
    await page.evaluate(()=>document.fonts.ready);
    await page.screenshot({path:resolve(output,d.name+"-review.png"),fullPage:true,animations:"disabled"});
    await page.getByLabel("انتخاب کارنامه").selectOption("unsupported");
-   await page.getByText("جزئیات پاسخ‌ها موجود نیست",{exact:false}).waitFor();
+   await page.getByText("اطلاعات پاسخ‌ها ناقص یا ناسازگار است",{exact:false}).waitFor();
    assert.equal(await page.locator("summary",{hasText:"چک‌لیست بازبینی مشاور"}).count(),0);
    await page.getByLabel("انتخاب کارنامه").selectOption("latest");
    await page.getByText("درس نمونه · مبحث جدید",{exact:true}).first().waitFor();

@@ -221,21 +221,27 @@ try{
       await modes.first().click();
     }
     await nav("آزمون","آزمون");
-    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examStats").waitFor();
+    const exam=page.locator(".examsPage");await exam.waitFor();await exam.locator(".examSections").waitFor();
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-exam.png"),fullPage:true,animations:"disabled"});
     if(check&&process.env.COACH_EXAM_ASSERT==="1"){
       assert.equal(await exam.locator(".studentExamResult").count(),scenario==="active"?2:0);
-      assert.match(await exam.locator(".studentExamResults h3").innerText(),/دانش‌آموز/);
+      await exam.locator(".examSections").getByRole("button",{name:"پاسخ‌نامه"}).click();
+      await exam.getByRole("button",{name:"پاسخ دانش‌آموز"}).waitFor();
+      const sheet=exam.locator(".examSheet");
+      await sheet.locator(".sheetRow").first().getByRole("button",{name:"گزینه ۲"}).click();
+      await sheet.getByRole("button",{name:"کلید صحیح"}).click();
+      assert.equal(await sheet.locator('.sheetRow [aria-pressed=true]').count(),0);
+      await sheet.locator(".sheetRow").first().getByRole("button",{name:"گزینه ۱"}).click();
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-coach-sheet.png"),fullPage:true,animations:"disabled"});
       assert.equal(await exam.locator("input[type=file]").count(),0,"Only student uploads the exam report");
       await exam.locator(".examPageHead button").click();
       await chat.locator(".compose[data-compose-kind=analysis]").waitFor();
       assert.equal(await chat.getByRole("button",{name:"ارسال تحلیل",exact:true}).count(),1);
       await chat.locator(".chatFilter").click();
-      await exam.locator(".examSections button").nth(1).click();
+      await exam.locator(".examSections").getByRole("button",{name:"تحلیل",exact:true}).click();
       if(scenario==="active"){
         const evidence=exam.locator(".examEvidencePanel");
-        assert.equal(await evidence.evaluate((e:HTMLDetailsElement)=>e.open),true);
-        assert.match(await evidence.innerText(),/جمع‌بندی درس‌ها/);
+        await evidence.locator(".coachEvidenceSubjects").waitFor();
         assert.match(await evidence.innerText(),/نمونه کم/);
         assert.equal(await evidence.locator(".coachEvidenceSubject").count(),2);
         assert.equal(await evidence.locator(".coachEvidenceBar").count(),2);
@@ -244,10 +250,10 @@ try{
         await evidence.getByRole("combobox",{name:"نمایش مباحث"}).selectOption("review");assert.ok(await evidence.locator(".coachEvidenceTopic").count()>0);
         await evidence.locator(".coachEvidencePicker select").selectOption("fixture-old-result");assert.equal(await evidence.getByRole("combobox",{name:"نمایش مباحث"}).inputValue(),"all");
         await evidence.locator(".coachEvidencePicker select").selectOption("fixture-result");
-        const checklist=evidence.locator(".coachEvidenceChecklist");if(await checklist.count()){await checklist.locator(":scope > summary").click();assert.match(await checklist.innerText(),/انتخاب تمرین و انتشار برنامه با مشاور است/);await checklist.locator(":scope > summary").click();}
+        const checklist=evidence.locator(".coachEvidenceChecklist");if(await checklist.count()){await checklist.locator(":scope > summary").click();assert.match(await checklist.innerText(),/سؤال‌های/);await checklist.locator(":scope > summary").click();}
 
         const review=evidence.getByRole("region",{name:"بازبینی تخصصی کارنامه"});
-        await review.waitFor();assert.match(await review.innerText(),/کارنامهٔ هم‌نسخه و قابل مقایسه ثبت نشده/);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await review.locator(".coachAnalysisCounts dd").count(),4);assert.match(await review.locator(".coachAnalysisCounts").innerText(),/غلط/);assert.match(await review.locator(".coachAnalysisSource").first().innerText(),/منبع/);}
+        await review.waitFor();assert.equal(await review.locator(".coachAnalysisCompare").count(),0);if(process.env.PANEL_DENSITY_ASSERT==="1"){assert.equal(await review.locator(".coachAnalysisCounts dd").count(),4);assert.match(await review.locator(".coachAnalysisCounts").innerText(),/غلط/);assert.match(await review.locator(".coachAnalysisSource").first().innerText(),/منبع/);}
         await review.locator(".coachAnalysisQuestions > summary").click();
         await review.getByRole("button",{name:"غلط",exact:true}).click();
         assert.equal(await review.locator(".coachAnalysisQuestionList > div").count(),score1.wrong);
@@ -276,10 +282,9 @@ try{
         assert.equal(await review.locator(".coachAnalysisDraft").count(),0);
         await evidence.locator(".coachEvidencePicker select").selectOption("fixture-result");
         await page.screenshot({path:resolve(out,scenario+"-"+name+"-coach-evidence.png"),fullPage:true,animations:"disabled"});
-        await evidence.locator(":scope > summary").click();
       }
       const assistant=exam.locator(".examAnalysis");await assistant.locator(":scope > summary").click();
-      if(scenario==="waiting")assert.match(await assistant.innerText(),/مدل بیرونی برای این پرونده فعال نیست/);
+      if(scenario==="waiting")assert.match(await assistant.innerText(),/دستیار آنلاین غیرفعال است/);
       await assistant.locator(":scope > summary").click();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     }
