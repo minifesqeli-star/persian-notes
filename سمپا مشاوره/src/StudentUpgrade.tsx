@@ -24,7 +24,7 @@ export function StudentUpgrade({projection,refresh}:{projection:UpgradeProjectio
   </>:!quote?<div className="planChangeOptions">{projection.options.map(o=><div key={o.tier}><div><b>{tiers[o.tier]}</b><span>مابه‌التفاوت {fa(o.amount)} تومان</span></div><button disabled={busy} onClick={()=>void run(async()=>{const q=await api("billing/upgrade/quote",{cycleId:projection.cycleId,tier:o.tier});setQuote(q);accept(false)})}>بررسی ارتقا</button></div>)}</div>:<>
     <b>{tiers[quote.from]} ← {tiers[quote.tier]}</b>
     <small>تعرفهٔ فعلی {fa(quote.sourcePrice)} · مقصد {fa(quote.targetPrice)} تومان</small>
-    <strong>{fa(quote.amount)} تومان پرداخت یکجا</strong>
+    <strong>{fa(quote.amount)} تومان پرداخت یکجا</strong>{!!quote.vat&&<small>ارزش افزوده در پرداخت {fa(quote.vat)} تومان</small>}
     <p>اعتبار بدون تغییر تا {date(new Date(quote.endsAt).toISOString())}</p>
     <p className="planChangeNote">{quote.terms}</p>
     <label className="financeTerms"><input type="checkbox" checked={accepted} onChange={e=>accept(e.target.checked)}/>شرایط ارتقا را خوانده‌ام و می‌پذیرم.</label>

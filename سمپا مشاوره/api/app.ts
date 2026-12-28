@@ -1,3 +1,4 @@
+import {displayedOffers} from "./economy/pricing";
 import {studentServiceEndsAt,workspaceAccess,requireStudentService} from "./studentAccess";
 import {upgradeCallback} from "./planUpgrade";
 import {effectiveCycleTier} from "./upgradeCycle";
@@ -89,6 +90,7 @@ app.use("/api", (_, res, next) => {
   res.set("X-Robots-Tag", "noindex, nofollow");
   next();
 });
+app.use(["/api/economy/f2.expense","/api/economy/f2.contract"],express.json({limit:"9mb"}));
 app.use("/api", express.json({ limit: "1mb" }), publicInput);
 app.use("/api", monitor);
 app.get("/api/health", health);
@@ -130,14 +132,14 @@ app.get(
       )
       .toArray();
     res.json(
-      offers.map((offer) => ({
+      await displayedOffers(offers.map((offer) => ({
         ...offer,
         firstMonth: firstMonthPrice({
           tier: String(offer.tier),
           amount: Number(offer.amount),
           days: Number(offer.days),
         }),
-      })),
+      }))),
     );
   }),
 );

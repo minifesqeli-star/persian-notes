@@ -10,6 +10,7 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import mongoose from "mongoose";
 import { MongoMemoryServer, MongoMemoryReplSet } from "mongodb-memory-server";
 
 const dir = await mkdtemp(join(tmpdir(), "sampa-release-"));
@@ -303,6 +304,16 @@ try {
   const request = { plan, rev: 0, mode: "publish" };
   await api(study + "/plan", 403, request, token);
   await api(study + "/plan", 200, request, coach.token);
+  // Assignment alone must not grant access. Seed only this disposable replica.
+  await api(study, 403, undefined, token);
+  const local = await mongoose.createConnection(mongo.getUri("consult_release")).asPromise();
+  try {
+    await local.db.collection("consult_orders").insertOne({
+      number:randomUUID(),student:user.user.id,coach:coach.user.id,tier:"smart",
+      paid:true,at:new Date(),until:new Date(Date.now()+86400000),
+      ref:"release-test-"+randomUUID(),amount:1190000,payout:0,days:1,
+    });
+  } finally { await local.close(); }
   const studentCopy = await api(study, 200, undefined, token);
   assert.equal(studentCopy.current.plan.cells["0_0"].topic, "محلول");
   await api(
@@ -354,6 +365,22 @@ try {
   assert.equal(review.ok, true);
   assert.equal(review.lines, 0);
   console.log("Economy release passed with payment and SCM disabled");
+  await stop();
+  env.finance_v2_enabled = "true";
+  env.FINANCE_DOCUMENT_KEY = randomBytes(32).toString("base64");
+  env.FINANCE_BACKUP_DIR = dir;
+  await promisify(execFile)(process.execPath, ["api/migrate.mjs", "up"], {cwd, env, timeout:30000});
+  await start();
+  assert.equal((await api("economy",200,undefined,tester.token)).finance2,true);
+  const fiscal = await api("economy/f2.open",200,{
+    input:{year:1403,month:1,due:"2025-01-01T00:00:00.000Z",calls:"pending",refundDays:7},
+    reason:"آزمون بسته مستقل",nonce:randomUUID(),
+  }, tester.token);
+  const report = await fetch(base+"/api/economy/v2/report?scope=month&format=pdf&period="+fiscal.id,{headers:{Authorization:"Bearer "+tester.token}});
+  assert.equal(report.status,200);
+  assert.equal(Buffer.from(await report.arrayBuffer()).subarray(0,4).toString(),"%PDF");
+  console.log("Finance 2 release passed with isolated backup, migration, ledger and PDF");
+
   console.log(
     "Release passed: standalone server, static assets, account creation, authorization, persistent profile, login, scoped password-only admin, revocation, admin factor, assignments, plan publishing, reports, finance access and logout.",
   );

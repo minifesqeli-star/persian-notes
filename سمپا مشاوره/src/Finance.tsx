@@ -286,7 +286,7 @@ export function Finance({
         action === "order"
           ? {
               tier: selection,
-              expectedAmount: current!.amount,
+              expectedAmount: current!.amount,expectedPolicy:current!.policy,
               expectedDays: current!.days,
               code: coupon.trim(),
               installments:1,
@@ -542,7 +542,7 @@ export function Finance({
                         {current.discount > 0 &&
                           " · تخفیف " + fa(current.discount) + "٪"}
                       </span>
-                      <strong>{price(current.amount)}</strong>
+                      <strong>{price(current.amount)}</strong>{!!current.vat&&<small>ارزش افزوده در مبلغ نهایی · {price(current.vat)}</small>}
                     </>
                   ) : quoteError ? (
                     <>

@@ -17,6 +17,7 @@
     "marketing:link": "node --import tsx deploy/marketing-link.ts"
   },
   "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "html-to-image": "1.11.13",
     "jalaali-js": "1.2.8",
     "pdf-lib": "^1.17.1",
@@ -28,7 +29,8 @@
     "@types/jalaali-js": "1.2.0",
     "@types/web-push": "^3.6.4",
     "esbuild": "0.28.2",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "terser": "^5.51.4"
   },
   "overrides": {
     "minimatch": "11.0.13"

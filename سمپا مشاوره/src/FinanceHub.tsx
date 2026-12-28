@@ -1,3 +1,4 @@
+import FinanceConsole from "./FinanceConsole";
 import { useEffect, useRef, useState } from "react";
 import {
   WalletIcon,
@@ -359,6 +360,7 @@ export function FinanceHub({
         : undefined,
     "گزارش دوره": d?.status ? state(d.status) : undefined,
   };
+  if(d?.finance2)return <FinanceConsole d={d} load={load} busy={busy}/>;
   return (
     <section
       className="finHub"

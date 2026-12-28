@@ -98,6 +98,7 @@ async function costs(t: Tx, body: unknown) {
   if (t.op === "cost.create") {
     const c = claim.parse(body);
     const p = await open(t, c.period);
+    check(p.version !== 2);
     const date = new Date(c.date);
     check(date <= t.at && date < p.end);
     if (c.kind !== "reimbursement") permit(t.uid, "money");
@@ -133,6 +134,7 @@ async function costs(t: Tx, body: unknown) {
     };
   }
   const c = await t.need("costs", target.passthrough().parse(body).id);
+  check(c.version !== 2);
   if (t.op === "cost.pay") {
     permit(t.uid, "pay");
     const { receipt } = target.extend({ receipt: proof }).parse(body);
@@ -187,6 +189,8 @@ async function orders(t: Tx, p: Row) {
   const purchases = db("orders").find(
     {
       paid: true,
+      fiscal: { $exists: false },
+      paymentState: { $nin: ["duplicate-review", "review"] },
       amount: { $gt: 0 },
       ref: { $type: "string" },
       at: { $lt: until },
@@ -219,9 +223,12 @@ async function orders(t: Tx, p: Row) {
       ? (BigInt(o.pricing.list) + BigInt(count) - 1n) / BigInt(count)
       : amount;
     check(gross >= amount, "مبلغ ناخالص از وجه وصول‌شده کمتر است.");
-    const earn=(end:Date)=>o.kind==="upgrade"
-      ?amount*BigInt(Math.min(+o.until-+o.at,Math.max(0,+end-+o.at)))/BigInt(+o.until-+o.at)
-      :elapsedRevenue(amount,o.days,o.at,end);
+    const earn = (end: Date) =>
+      o.kind === "upgrade"
+        ? (amount *
+            BigInt(Math.min(+o.until - +o.at, Math.max(0, +end - +o.at)))) /
+          BigInt(+o.until - +o.at)
+        : elapsedRevenue(amount, o.days, o.at, end);
     const before = earn(p.start);
     const earned = earn(until);
     rows.push({
@@ -498,6 +505,7 @@ async function pay(t: Tx, body: unknown) {
   const prior = reverse ? await t.need("payments", data.id) : null;
   const st = await t.need("statements", prior?.statement || data.id);
   const p = await t.need("periods", st.period);
+  check(p.version !== 2);
   check(["payable", "partial", "settled"].includes(p.status));
   t.independent(st.member, p.approvedBy);
   const amount = BigInt(
@@ -595,6 +603,10 @@ export async function finance(t: Tx, body: unknown) {
     return;
   }
   if (t.op === "period.open") {
+    check(
+      !flags().finance2 && process.env.NODE_ENV !== "production",
+      "دوره جدید را از ساختار مالی نسخه دو باز کنید.",
+    );
     permit(t.uid, "lock");
     const input = period.parse(body);
     const start = new Date(input.start),
@@ -622,6 +634,7 @@ export async function finance(t: Tx, body: unknown) {
     };
   }
   const p = await t.need("periods", target.parse(body).id);
+  check(p.version !== 2);
   if (t.op === "period.review") {
     permit(t.uid, "lock");
     check(p.status === "open" && t.at >= p.end);

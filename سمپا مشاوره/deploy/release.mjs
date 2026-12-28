@@ -116,6 +116,9 @@ try {
     )
       throw Error("Preview-only code in " + file);
   }
+  await mkdir(join(dest, "finance-assets"));
+  for (const asset of ["Hasti-Heavy.ttf","Sahel.ttf","brand.svg","LICENSE-Sahel.txt"])
+    await cp(join("native_app/assets",asset),join(dest,"finance-assets",asset));
   await mkdir(join(dest, "economy"));
   for (const file of ["ARCHITECTURE.md", "OPERATIONS.md"]) {
     await cp("economy/" + file, join(dest, "economy", file));
@@ -123,6 +126,7 @@ try {
   await mkdir(join(dest, "deploy"));
   for (const file of [
     "consulting.env.example",
+    "FINANCE-2.fa.md",
     "sampastudy.ir.conf",
     "sampa-consulting-bundle.service",
     "backup.sh",

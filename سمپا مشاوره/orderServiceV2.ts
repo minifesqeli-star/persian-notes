@@ -15,6 +15,7 @@ export type ServerQuote = Readonly<{
   pricingVersion: string;
   termsVersion: string;
   termsDigest: string;
+  fiscal?: import("./economy/taxEngine").Price;
   listAmountToman: number;
   discountToman: number;
   amountToman: number;
@@ -115,7 +116,8 @@ export function openOrderV2(input: {
     typeof quote.introductory === "boolean" &&
     validMoney(quote.listAmountToman) && validMoney(quote.discountToman) &&
     validMoney(quote.amountToman) && quote.amountToman > 0 &&
-    quote.amountToman + quote.discountToman === quote.listAmountToman &&
+    (!quote.fiscal || (quote.fiscal.total===String(quote.amountToman) && quote.fiscal.discount===String(quote.discountToman) && quote.fiscal.list===String(quote.listAmountToman) && quote.fiscal.base===String(quote.listAmountToman-quote.discountToman) && validMoney(Number(quote.fiscal.vat)))) &&
+    quote.amountToman + quote.discountToman === quote.listAmountToman+(quote.fiscal?.mode==="exclusive"?Number(quote.fiscal.vat):0) &&
     validTime(quote.issuedAt) && validTime(quote.expiresAt) &&
     quote.issuedAt <= now && quote.expiresAt > quote.issuedAt,
     "INVALID_QUOTE",

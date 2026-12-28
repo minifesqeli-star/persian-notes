@@ -13,9 +13,12 @@ export function check(
 ): asserts value {
   if (!value) throw new ApiError(status, message);
 }
+export const finance2 = () => process.env.finance_v2_enabled === "true";
 export const flags = () => ({
-  v1: process.env.economy_v1_enabled === "true",
-  contribution: process.env.contribution_engine_enabled === "true",
+  finance2: finance2(),
+  v1: finance2() || process.env.economy_v1_enabled === "true",
+  contribution:
+    finance2() || process.env.contribution_engine_enabled === "true",
   payroll: process.env.payroll_engine_enabled === "true",
   scm: process.env.scm_v2_enabled === "true",
   wallet: process.env.scm_wallet_enabled === "true",
@@ -94,6 +97,13 @@ export function permit(uid: string, right: string) {
 type Table = (typeof tables)[number];
 const tables = [
   "control",
+  "taxPolicies",
+  "contracts",
+  "attachments",
+  "adjustments",
+  "reconciliation",
+  "documents",
+  "valuations",
   "audit",
   "policy",
   "rates",
@@ -192,6 +202,11 @@ export async function migrate() {
       },
     },
   );
+  await table("taxPolicies").createIndex({ effectiveAt: 1 }, { unique: true });
+  await table("reconciliation").createIndex({ order: 1, kind: 1 });
+  await table("contracts").createIndex({ member: 1, start: -1 });
+  await table("adjustments").createIndex({ period: 1, kind: 1 });
+  await table("documents").createIndex({ member: 1, period: 1 });
   await table("tasks").createIndex({ participants: 1, at: -1 });
   await table("journal").createIndex({ asset: 1, member: 1, at: -1 });
   await table("journal").createIndex({ asset: 1, debit: 1 });
@@ -199,9 +214,27 @@ export async function migrate() {
   await table("requests").createIndex({ kind: 1, status: 1 });
   await table("prices").createIndex({ at: -1 });
   await table("audit").createIndex({ at: -1 });
+  if (finance2()) {
+    check(
+      !(await table("periods").findOne({
+        version: { $ne: 2 },
+        status: { $ne: "settled" },
+      })),
+      "ابتدا دوره‌های قبلی را تسویه کنید.",
+    );
+    check(
+      !(await table("requests").findOne({
+        status: { $in: ["reserved", "locked", "approved", "processing"] },
+      })),
+      "ابتدا درخواست‌های قبلی را تعیین تکلیف کنید.",
+    );
+  }
   await table("control").updateOne(
     { _id: "gate" },
-    { $setOnInsert: { sequence: 0, halt: false }, $set: { schema: 1 } },
+    {
+      $setOnInsert: { sequence: 0, halt: false },
+      $set: { schema: 1, ...(finance2() ? { financeVersion: 2 } : {}) },
+    },
     { upsert: true },
   );
 }
@@ -209,6 +242,29 @@ export async function migrate() {
 export async function rollback() {
   check(!enabled(), "ابتدا هر دو نسخه را خاموش کنید.");
   await table("control").updateOne({ _id: "gate" }, { $set: { schema: 0 } });
+}
+export async function verifyFinanceMode() {
+  const gate = await table("control").findOne({ _id: "gate" });
+  if (finance2()) {
+    check(
+      gate?.schema === 1 && gate.financeVersion === 2,
+      "پیش از فعال‌سازی، مهاجرت مالی نسخه دو باید اجرا شود.",
+      503,
+    );
+    check(
+      Buffer.from(process.env.FINANCE_DOCUMENT_KEY ?? "", "base64").length ===
+        32,
+      "کلید حفاظت از اسناد مالی تنظیم نشده است.",
+      503,
+    );
+  } else {
+    check(
+      gate?.financeVersion !== 2 &&
+        !(await table("periods").findOne({ version: 2 })),
+      "بازگشت خودکار از نسخه دوم مالی مجاز نیست.",
+      503,
+    );
+  }
 }
 export class Tx {
   recipients = new Set<string>();
@@ -247,6 +303,12 @@ export class Tx {
       Table,
       | "bank"
       | "audit"
+      | "taxPolicies"
+      | "adjustments"
+      | "reconciliation"
+      | "documents"
+      | "attachments"
+      | "valuations"
       | "journal"
       | "prices"
       | "payments"
@@ -336,7 +398,7 @@ export async function transact(
           fingerprint,
           result,
           sequence: gate.sequence,
-          input,
+          input: op.startsWith("f2.") ? { ref: (input as any)?.id } : input,
         });
         if (affectsMarket) {
           await t.edit("control", "gate", {

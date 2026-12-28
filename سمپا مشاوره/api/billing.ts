@@ -1,3 +1,5 @@
+import {finance2} from "./economy/store";
+import {orderPrice,displayedOffers} from "./economy/pricing";
 import {paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
 import {upgradeIndexes,upgradeFor,quoteUpgrade,startUpgrade,checkUpgrade,upgradeQuoteInput,upgradeStartInput,upgradeCheckInput} from "./planUpgrade";
 import {effectiveCycleTier} from "./upgradeCycle";
@@ -313,12 +315,12 @@ billing.get(
       ...(cycle||{}),
       upgrade,
       planChange,
-      offers: offers.map((o) => ({
+      offers: await displayedOffers(offers.map((o) => ({
         ...o,
         firstMonth: hasPaid
           ? null
           : firstMonthPrice({ tier: o.tier, days: o.days, amount: o.amount }),
-      })),
+      }))),
       orders,
       eligibility,
       pending: pending && pending.kind!=="upgrade" ? {
@@ -454,14 +456,14 @@ async function priceOffer(body: any, student: string) {
     firstPrice !== null &&
     !(await db("orders").findOne({ student, paid: true,kind:{$ne:"upgrade"} }));
   const base = intro ? firstPrice! : offer.amount;
-  const amount = Math.ceil(
-    (base * (100 - (discount?.percent || 0))) / 100,
-  );
+  const discounted = Number((BigInt(base)*BigInt(100-(discount?.percent||0))+99n)/100n);
+  const fiscal = await orderPrice(offer.amount,discounted);
+  const amount = fiscal ? Number(fiscal.total) : discounted;
   if (direct()) rialsFor(amount);
   return {
     offer,
     discount,
-    intro: !!intro,
+    fiscal, intro: !!intro,
     base,
     amount,
   };
@@ -471,9 +473,10 @@ billing.post(
   handle(async (req: Req, res) => {
     if(await db("orders").findOne({student:req.user!.id,kind:"upgrade",checkoutStudent:req.user!.id}))throw new ApiError(409,"ابتدا وضعیت سفارش ارتقا را بررسی کن.");
     if((await purchaseFirstFor(req).state(req.user!.id)).mode==="v2")throw new ApiError(409,"از مسیر خرید جدید پنل استفاده کن.");
-    const { offer, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base, fiscal } =
       await priceOffer(req.body, req.user!.id);
     res.json({
+      ...(fiscal ? {vat:Number(fiscal.vat),policy:fiscal.policy}:{}),
       tier: offer.tier,
       list: offer.amount,
       firstMonth: intro,
@@ -502,7 +505,7 @@ billing.post(
     if (closed) throw new ApiError(409, "پرونده بایگانی شده است.");
     await clearUnsent(student);
     await expireZibalCheckout(student);
-    const { offer, discount, amount, intro, base } =
+    const { offer, discount, amount, intro, base, fiscal } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
     if (await paidLevel(student,Date.now(),true))
@@ -512,6 +515,7 @@ billing.post(
       );
     if (
       req.body.expectedAmount !== amount ||
+      (fiscal && req.body.expectedPolicy!==undefined && req.body.expectedPolicy!==fiscal.policy) ||
       (req.body.expectedDays !== undefined &&
         req.body.expectedDays !== offer.days)
     )
@@ -547,7 +551,8 @@ billing.post(
         coupon: discount?.code,
         days,
         amount,
-        payout: Math.floor((amount * share) / 100),
+        ...(fiscal ? {fiscal}:{}),
+        payout: fiscal ? 0 : Math.floor((amount * share) / 100),
         number,
         paid: false,
       });
@@ -643,6 +648,7 @@ finance.get(
 finance.post(
   "/offer",
   handle(async (req, res) => {
+    if(finance2())throw new ApiError(409,"تعرفه را در امور مالی نسخه دو ثبت کنید.");
     const data = format.parse(req.body);
     await db("offers").updateOne(
       { tier: data.tier },

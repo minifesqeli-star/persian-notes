@@ -1,3 +1,6 @@
+import { finance2 } from "./store";
+import { v2Ops, execute, estimate } from "./operationsV2";
+import { dashboard, fetchFile, exportReport } from "./dashboardV2";
 import { marketGeneration, waitForMarket } from "./market";
 import { simulate } from "./simulation";
 import { reconcile } from "./reconcile";
@@ -44,6 +47,72 @@ economy.use((req: Req, res, next) => {
     next(e);
   }
 });
+economy.use((req: Req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    if (finance2()) {
+      const uid = req.user!.id;
+      check(
+        !rights(uid).includes("advise") || !rights(uid).includes("read"),
+        "نقش مدیریت و مشاور باید با حساب‌های جدا استفاده شود.",
+        403,
+      );
+      check(
+        !/^\/(quote|market|simulation)/.test(req.path),
+        "تبدیل و بازار برای واحدهای عملکرد فعال نیست.",
+        403,
+      );
+    }
+    next();
+  } catch (e) {
+    next(e);
+  }
+});
+economy.post(
+  "/v2/estimate",
+  handle(async (req: Req, res) => {
+    check(finance2());
+    permit(req.user!.id, "simulate");
+    const session = await mongoose.startSession();
+    try {
+      res.json(
+        await estimate(
+          new Tx(session, req.user!.id, "estimate", "", ""),
+          req.body,
+        ),
+      );
+    } finally {
+      await session.endSession();
+    }
+  }),
+);
+economy.get(
+  ["/v2/file/:kind/:id", "/v2/report"],
+  handle(async (req: Req, res) => {
+    check(finance2());
+    const session = await mongoose.startSession();
+    try {
+      const output = await session.withTransaction(
+        async () => {
+          const t = new Tx(session, req.user!.id, "read", "", "");
+          return req.params.kind
+            ? fetchFile(t, String(req.params.kind), req.params.id)
+            : exportReport(t, req.query);
+        },
+        { readConcern: { level: "snapshot" } },
+      );
+      res
+        .set({
+          "Content-Type": output.type,
+          "Content-Disposition": "attachment",
+          "X-Content-Type-Options": "nosniff",
+        })
+        .send(output.bytes);
+    } finally {
+      await session.endSession();
+    }
+  }),
+);
 const marketQuery = z
   .object({
     after: z
@@ -182,7 +251,13 @@ economy.get(
           let summary = p?.summary,
             sales: unknown[] = [],
             estimates: unknown[] = [];
-          if (p && flags().v1 && flags().payroll) {
+          if (
+            !finance2() &&
+            p &&
+            p.version !== 2 &&
+            flags().v1 &&
+            flags().payroll
+          ) {
             if (["open", "review"].includes(p.status)) {
               const estimate = await preview(t, p);
               summary = estimate.summary;
@@ -231,6 +306,23 @@ economy.get(
                   .limit(250)
                   .toArray()
               : [];
+          if (finance2())
+            return wire({
+              uid,
+              perms,
+              people,
+              notices,
+              periods,
+              period: p?._id,
+              status: p?.status,
+              estimates: [],
+              checks: [],
+              sources,
+              rates: active?.rates || rates,
+              books: can("rates") || can("money") ? books : [],
+              published: !!active,
+              ...(await dashboard(t, p)),
+            });
           return wire({
             scm: await balances(t, p?._id),
             marketRevision: control.marketRevision ?? 0,
@@ -343,6 +435,7 @@ const envelope = z
   })
   .strict();
 const operations = [
+  ...v2Ops,
   ...configOps,
   ...workOps,
   ...financeOps,
@@ -358,7 +451,18 @@ economy.post(
     const { nonce, reason, input } = envelope.parse(req.body);
     const uid = req.user!.id;
     permit(uid, "member");
+    if (v2Ops.includes(op)) check(finance2(), "ساختار جدید فعال نیست.", 403);
+    if (finance2())
+      check(
+        v2Ops.includes(op) ||
+          workOps.includes(op) ||
+          op.startsWith("rate.") ||
+          op.startsWith("reconcile"),
+        "عملیات متعلق به ساختار پیشین است.",
+        403,
+      );
     if (
+      (op.startsWith("f2.") && op !== "f2.dispute") ||
       /^(period|payment|policy|rate|scm|reconcile)\.|\.(approve|pay|verify)$/.test(
         op,
       )
@@ -372,15 +476,17 @@ economy.post(
         403,
       );
     }
-    const run = op.startsWith("reconcile")
-      ? reconcile
-      : coinOps.includes(op)
-        ? coins
-        : configOps.includes(op)
-          ? setup
-          : workOps.includes(op)
-            ? work
-            : finance;
+    const run = v2Ops.includes(op)
+      ? execute
+      : op.startsWith("reconcile")
+        ? reconcile
+        : coinOps.includes(op)
+          ? coins
+          : configOps.includes(op)
+            ? setup
+            : workOps.includes(op)
+              ? work
+              : finance;
     const output = await transact(uid, op, nonce, reason, input, (t) =>
       run(t, input),
     );

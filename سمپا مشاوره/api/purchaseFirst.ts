@@ -1,3 +1,5 @@
+import {finance2} from "./economy/store";
+import {orderPrice} from "./economy/pricing";
 import {paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
 import {legacyUpgradeProvider} from "./zibal";
 import mongoose, {type ClientSession} from "mongoose";
@@ -153,10 +155,13 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const offer=await db("offers").findOne({tier:input.tier,enabled:true},{session:s});need(offer&&offer.days===30&&Number.isSafeInteger(offer.amount)&&Number.isSafeInteger(offer.share)&&offer.share>=0&&offer.share<=100,"QUOTE_UNAVAILABLE");
       const priorPaid=orders.some(isConfirmed)||!!await db("orders").findOne({student:studentId,paid:true},{session:s});
       const approval=d.tariffApproval()!;
-      const q=issueReleasedPurchaseQuote({id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision,firstPurchase:{studentId,status:priorPaid?"ineligible":"eligible",reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),releaseEvidence:d.releaseEvidence()});
+      const priced=issueReleasedPurchaseQuote({id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision,firstPurchase:{studentId,status:priorPaid?"ineligible":"eligible",reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),releaseEvidence:d.releaseEvidence()});
+      const fiscal=await orderPrice(priced.listAmountToman,priced.amountToman,now,s);
+      const q:ServerQuote=fiscal?{...priced,fiscal,amountToman:Number(fiscal.total)}:priced;
       const contract={version:terms.version,content:terms.content,contentDigest:terms.contentDigest};
       await c("quotes").insertOne({studentId,quote:q,terms:contract,offerShare:offer.share,buyerDecisionId:b.decisionId},{session:s});
-      const {studentId:privateId,...display}=q;return {quote:display,terms:contract};
+      const {studentId:privateId,fiscal:snapshot,...display}=q;
+      return {quote:{...display,...(snapshot?{vatToman:Number(snapshot.vat),vatAdded:snapshot.mode==="exclusive"}:{})},terms:contract};
     });
   }
   async function checkout(studentId:string,input:z.infer<typeof startSchema>){
@@ -166,7 +171,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       if(existing){need(existing.quote.amountToman===input.displayedAmountToman&&existing.terms.version===input.termsVersion&&existing.terms.contentDigest===input.termsDigest,"TERMS_REQUIRED");return;}
       const {terms,b,now}=await requireNew(studentId,s);
       const row=await c("quotes").findOne({studentId,"quote.id":input.quoteId},{session:s}) as unknown as QuoteRow|null;
-      need(row&&row.buyerDecisionId===b.decisionId,"QUOTE_UNAVAILABLE");need(row.quote.termsDigest===terms.contentDigest,"TERMS_REQUIRED");
+      need(row&&row.buyerDecisionId===b.decisionId&&(!finance2()||row.quote.fiscal?.version===2),"QUOTE_UNAVAILABLE");need(row.quote.termsDigest===terms.contentDigest,"TERMS_REQUIRED");
       const before=await aggregate(d,studentId,s,now),orderId=ids();
       const next=beginPurchase(before,{id:orderId,studentId,quote:row.quote,expectedAmountToman:input.displayedAmountToman,terms:{version:input.termsVersion,contentDigest:input.termsDigest,acceptedAt:now},buyerEligibilityDecisionId:b.decisionId,reservation:{id:ids(),field:row.quote.field,reservedUntil:Math.min(now+600000,row.quote.expiresAt)},now});
       await persist(before,next,s);
@@ -302,7 +307,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const verified=row.payment.confirmation;
       // Existing read/entitlement authority receives its first V2-compatible
       // paid service row only at assignment, atomically with the case.
-      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,payout:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:0},v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
+      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,...(row.quote.fiscal?{fiscal:row.quote.fiscal}:{}),payout:row.quote.fiscal?0:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:0},v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
       await db("cases").updateOne({student:studentId},{$set:{coach:coach.uid,slot,preferred:coach.uid,closed:false,updated:new Date(now),v2AssignmentOrder:row.id}},{session:s});
       await persist(before,next,s);
     });return state(studentId);

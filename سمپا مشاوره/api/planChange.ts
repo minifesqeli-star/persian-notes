@@ -1,3 +1,4 @@
+import {displayedOffers} from "./economy/pricing";
 import {latestBaseCycle} from "./upgradeCycle";
 import {z} from "zod";
 import {ApiError,db} from "./db";
@@ -32,7 +33,7 @@ export async function planChangeFor(student:string,active:number,eligible:boolea
   }
   const cycleId=String(record._id);
   if(!orderId.safeParse(cycleId).success)return null;
-  const offers=await db("offers").find({enabled:true}).toArray();
+  const offers=await displayedOffers((await db("offers").find({enabled:true}).toArray()).map(o=>({...o,tier:o.tier,days:o.days,amount:o.amount})));
   const options=offers.flatMap(o=>isPlanKey(o.tier)&&o.tier!==effective&&knownRenewalOffer(o,o.tier,mode.mode==="v2")
     ?[{tier:o.tier as PlanKey,amountToman:o.amount as number,periodDays:o.days as number}]:[])
     .sort((a,b)=>planRanks[a.tier]-planRanks[b.tier]);

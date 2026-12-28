@@ -1,3 +1,4 @@
+import {verifyFinanceMode} from "./economy/store";
 import {checkUpgradeDues} from "./planUpgrade";
 import { checkDuePayments, isTestMerchant } from "./zibal";
 import { inspectDaily } from "./economy/reconcile";
@@ -34,6 +35,7 @@ if (
 await mongoose.connect(
   process.env.CONSULT_MONGO_URI || "mongodb://127.0.0.1:27017/sampa-consulting",
 );
+await verifyFinanceMode();
 await init();
 const verifyEconomy = () =>
   inspectDaily().catch(() =>

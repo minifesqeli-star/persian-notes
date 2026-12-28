@@ -1,3 +1,6 @@
+import {activePolicy} from "./economy/pricing";
+import {pricing} from "../economy/taxEngine";
+import {finance2} from "./economy/store";
 import {enabled as bridgeEnabled} from "./bridge";
 import {randomUUID,createHash} from "node:crypto";
 import type {ClientSession} from "mongoose";
@@ -67,10 +70,13 @@ async function choices(current:PlanKey,coach:Document,session?:ClientSession){
   const rows=await db("offers").find({enabled:true,days:30},opts(session)).toArray();
   const from=rows.find(o=>knownRenewalOffer(o,current,true));
   if(!from)return [];
+  const at=Date.now(),policy=await activePolicy(at,session);
   return rows.flatMap(target=>{
     const t=target.tier,share=coach.commission??target.share;
     if(!isPlanKey(t)||planRanks[t]<=planRanks[current]||!knownRenewalOffer(target,t,true)||target.amount-from.amount<100||target.amount-from.amount>400_000_000||!Number.isSafeInteger(share)||share<0||share>100)return [];
-    return [{tier:t,amount:target.amount-from.amount,sourcePrice:from.amount as number,targetPrice:target.amount as number,sourceTariff:String(from._id),targetTariff:String(target._id),share}];
+    const diff=BigInt(target.amount)-BigInt(from.amount);
+    const fiscal=finance2()?pricing(diff,diff,at,policy):undefined;
+    return [{tier:t,fiscal,amount:fiscal?Number(fiscal.total):target.amount-from.amount,sourcePrice:from.amount as number,targetPrice:target.amount as number,sourceTariff:String(from._id),targetTariff:String(target._id),share}];
   }).sort((a,b)=>planRanks[a.tier]-planRanks[b.tier]);
 }
 export async function upgradeFor(student:string,runtime:PurchaseFirstRuntime):Promise<UpgradeProjection|null>{
@@ -97,8 +103,8 @@ export async function quoteUpgrade(student:string,input:z.infer<typeof upgradeQu
     const selected=(await choices(active.current,active.coach,s)).find(o=>o.tier===input.tier);
     if(!selected)throw fail("این ارتقا در دسترس نیست.");
     const q={id:randomUUID(),cycleId:input.cycleId,from:active.current,tier:input.tier,amount:selected.amount,sourcePrice:selected.sourcePrice,targetPrice:selected.targetPrice,endsAt:+active.base.until,expiresAt:Math.min(active.now+600_000,+active.base.until),termsVersion:upgradeTermsVersion};
-    const quote:UpgradeQuote={...q,termsDigest:contractDigest(q),terms:upgradeTerms};
-    await db("upgrade_quotes").insertOne({student,quote, id:q.id, expiresAt:new Date(q.expiresAt),sourceTariff:selected.sourceTariff,targetTariff:selected.targetTariff,share:selected.share,coach:active.base.coach,v2:active.v2},{session:s});
+    const quote:UpgradeQuote={...q,...(selected.fiscal?{vat:Number(selected.fiscal.vat)}:{}),termsDigest:contractDigest(q),terms:upgradeTerms};
+    await db("upgrade_quotes").insertOne({student,quote,...(selected.fiscal?{fiscal:selected.fiscal}:{}), id:q.id, expiresAt:new Date(q.expiresAt),sourceTariff:selected.sourceTariff,targetTariff:selected.targetTariff,share:selected.share,coach:active.base.coach,v2:active.v2},{session:s});
     return quote;
   });
 }
@@ -121,10 +127,10 @@ export async function startUpgrade(student:string,input:z.infer<typeof upgradeSt
     if(!runtime.upgradeContext.providerFor(active.v2))throw fail("درگاه امن ارتقا فعلاً آماده نیست.");
     if(await collection().findOne({checkoutStudent:student},{session:s}))throw fail("ابتدا وضعیت سفارش باز را بررسی کن.");
     const fresh=(await choices(active.current,active.coach,s)).find(o=>o.tier===q.tier);
-    if(!fresh||fresh.amount!==q.amount||fresh.sourcePrice!==q.sourcePrice||fresh.targetPrice!==q.targetPrice||fresh.sourceTariff!==saved.sourceTariff||fresh.targetTariff!==saved.targetTariff||fresh.share!==saved.share)throw fail("تعرفه تغییر کرده است؛ دوباره مبلغ را بررسی کن.");
+    if(!fresh||fresh.amount!==q.amount||fresh.sourcePrice!==q.sourcePrice||fresh.targetPrice!==q.targetPrice||fresh.sourceTariff!==saved.sourceTariff||fresh.targetTariff!==saved.targetTariff||fresh.share!==saved.share||fresh.fiscal?.policy!==saved.fiscal?.policy)throw fail("تعرفه تغییر کرده است؛ دوباره مبلغ را بررسی کن.");
     const order={number:randomUUID(),student,coach:active.base.coach,kind:"upgrade",upgradeFrom:q.from,upgradeCycleId:q.cycleId,upgradeEndsAt:q.endsAt,upgradeQuoteId:q.id,
       upgradeState:"requesting",upgradeShare:saved.share,checkoutStudent:student,provider:"zibal-upgrade",paymentProvider:"zibal-upgrade",...(active.v2?{purchaseVersion:2}:{}),
-      tier:q.tier,paid:false,amount:q.amount,payout:0,days:Math.ceil((q.endsAt-active.now)/DAY_MS),installments:1,at:new Date(active.now),paymentState:"starting",
+      ...(saved.fiscal?{fiscal:saved.fiscal}:{}),tier:q.tier,paid:false,amount:q.amount,payout:0,days:Math.ceil((q.endsAt-active.now)/DAY_MS),installments:1,at:new Date(active.now),paymentState:"starting",
       pricing:{list:q.amount,sourcePrice:q.sourcePrice,targetPrice:q.targetPrice,share:saved.share},terms:{version:q.termsVersion,digest:q.termsDigest,acceptedAt:new Date(active.now)}};
     await collection().insertOne(order,{session:s});return {row:order as Document,created:true};
   }).catch(e=>{if((e as {code?:number}).code===11000)throw fail("ابتدا وضعیت سفارش باز را بررسی کن.");throw e;});
@@ -157,7 +163,7 @@ async function applyUpgrade(number:string,runtime:PurchaseFirstRuntime){
       +active.base.until===row.upgradeEndsAt&&active.v2===(row.purchaseVersion===2)&&isPlanKey(row.tier)&&planRanks[row.tier]>planRanks[active.current]&&
       Number.isSafeInteger(at)&&at<=now&&now<row.upgradeEndsAt&&Number.isSafeInteger(row.upgradeShare)&&row.upgradeShare>=0&&row.upgradeShare<=100;
     const updated=await collection().findOneAndUpdate({number,kind:"upgrade",paid:false,upgradeState:"verified"},
-      {$set:{paid:true,ref,at:new Date(at),paymentState:apply?"paid":"review",upgradeState:apply?"applied":"review",payout:apply?Math.floor(row.amount*row.upgradeShare/100):0,
+      {$set:{paid:true,ref,at:new Date(at),paymentState:apply?"paid":"review",upgradeState:apply?"applied":"review",payout:apply&&!row.fiscal?Math.floor(row.amount*row.upgradeShare/100):0,
         ...(apply?{startsAt:new Date(at),until:new Date(row.upgradeEndsAt),days:Math.ceil((row.upgradeEndsAt-at)/DAY_MS)}:{refundPending:true})},
         $unset:{upgradeNextCheck:"",checkingUntil:"",checkoutUrl:"",...(apply?{checkoutStudent:""}:{})}},{session:s,returnDocument:"after",includeResultMetadata:false});
     if(!updated)throw fail();

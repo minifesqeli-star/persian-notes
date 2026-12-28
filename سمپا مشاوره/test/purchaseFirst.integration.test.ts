@@ -44,8 +44,18 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  assert.equal((await api.get("/api/desk").set("Authorization",student.auth).expect(200)).body.purchaseV2.mode,"v2");
  await profile(student).expect(409);await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);
  await approve(student);
+ const {table}=await import("../api/economy/store");
+ process.env.finance_v2_enabled="true";
+ const stamp=new Date(now-60000).toISOString();
+ await table("taxPolicies").insertOne({_id:"tax-example",year:"1405",stage:"آزمایشی",status:"liable",effective:stamp,effectiveAt:new Date(stamp),vatStart:stamp,vatBps:"1000",pricing:"exclusive",brackets:[],evidence:"fixture",exemption:"280000000"});
+ const taxable=(await post(student,"quote",{tier:"base",field:"experimental"}).expect(200)).body.quote;
+ assert.equal(taxable.amountToman,1309000);assert.equal(taxable.vatToman,119000);
+ const stamp2=new Date(now-30000).toISOString();
+ await table("taxPolicies").insertOne({_id:"tax-next",year:"1405",stage:"آزمایشی",status:"liable",effective:stamp2,effectiveAt:new Date(stamp2),vatStart:stamp2,vatBps:"1000",pricing:"inclusive",brackets:[],evidence:"fixture",exemption:"280000000"});
  const q=(await post(student,"quote",{tier:"base",field:"experimental"}).expect(200)).body;
  assert.equal(q.quote.amountToman,1190000);assert.equal(q.quote.periodDays,30);assert.equal(q.terms.contentDigest,q.quote.termsDigest);assert.equal(q.quote.studentId,undefined);
+ assert.equal(q.quote.vatToman,108182);
+ assert.equal((await db("purchase_v2_quotes").findOne({"quote.id":taxable.id}))?.quote.fiscal.total,"1309000");
  const accept={quoteId:q.quote.id,displayedAmountToman:q.quote.amountToman,termsVersion:q.terms.version,termsDigest:q.terms.contentDigest,confirmed:true};
  await post(student,"checkout",{...accept,displayedAmountToman:1}).expect(409);assert.equal(requestCount,0);
  const started=(await post(student,"checkout",accept).expect(200)).body,orderId=started.view.order.id;assert.equal(started.view.journey.state,"awaiting-payment");
@@ -75,6 +85,9 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const assigned=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;
  assert.equal(assigned.view.journey.state,"active");assert.equal(assigned.view.order.endsAt-assigned.view.order.startsAt,30*DAY);assert.equal(await level(student.id),1);
  assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
+ const fiscalOrder=await db("orders").findOne({student:student.id});
+ assert.equal(fiscalOrder?.payout,0);assert.equal(fiscalOrder?.fiscal.policy,"tax-next");assert.equal(fiscalOrder?.fiscal.vat,"108182");
+ delete process.env.finance_v2_enabled;
  // Both HTTP paths use a cycle-specific preference, never a second paid order.
  const planEndpoint="/api/billing/plan-change";
  const billingRead=(a:typeof student)=>api.get("/api/billing").set("Authorization",a.auth);

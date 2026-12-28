@@ -1,7 +1,7 @@
 // Bind an accepted quote to the exact current cart and request generation.
 // Never use a previous server response after cart details or retry change.
 export type CheckoutQuote = {
-  tier: string; installments: 1; amount: number; discount: number;
+  vat?: number; policy?:string; tier: string; installments: 1; amount: number; discount: number;
   days: number; firstMonth?: boolean; list?: number;
 };
 export type CheckoutInput = { tier: string; code: string; attempt: number };
@@ -20,7 +20,7 @@ export function decodeCheckoutQuote(raw: unknown, input: CheckoutInput): Checkou
     (q.firstMonth != null && typeof q.firstMonth !== "boolean") ||
     (q.firstMonth && !integer(q.list, 1, 1_000_000_000))
   ) throw Error("مبلغ یا مدت طرح با انتخاب فعلی سازگار نیست. دوباره محاسبه کن.");
-  return { tier: q.tier, installments: q.installments, amount: q.amount, discount: q.discount,
+  return { ...(integer(q.vat,0,q.amount)&&typeof q.policy==="string"?{vat:q.vat,policy:q.policy}:{}), tier: q.tier, installments: q.installments, amount: q.amount, discount: q.discount,
     days: q.days, firstMonth: q.firstMonth, list: q.list };
 }
 export type QuoteSnapshot = { key: string; quote: CheckoutQuote };
