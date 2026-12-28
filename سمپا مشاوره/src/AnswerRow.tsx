@@ -5,11 +5,13 @@ export function AnswerRow({
   value,
   missing = false,
   onChange,
+  extra,
 }: {
   index: number;
   value: number;
   missing?: boolean;
   onChange: (index: number, value: number) => void;
+  extra?:"key"|"blank";
 }) {
   return (
     <div
@@ -31,6 +33,7 @@ export function AnswerRow({
           {fa(choice)}
         </button>
       ))}
+      {extra==="blank"?<button type="button" aria-label="نزده" aria-pressed={value===0} onClick={()=>onChange(index,0)}>—</button>:extra==="key"?<span aria-label={value?"کلید وارد شده":"کلید وارد نشده"}>{value?"✓":"—"}</span>:null}
     </div>
   );
 }

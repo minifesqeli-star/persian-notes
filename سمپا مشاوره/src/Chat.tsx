@@ -7,6 +7,8 @@ import {
   TrashBinTrashIcon,
   CheckIcon,
   SendSquareIcon,
+  FileTextIcon,
+  DownloadIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState } from "react";
 import { api, token, fa } from "./ui";
@@ -76,7 +78,7 @@ export function useSeen(ctx:Context,events:Activity[]) {
       api(path + "/seen", { ids: unseen }).catch(() => {});
   }, [path, unseen.join()]);
 }
-export function Media({ ctx, onAccessoryOpen }: { ctx: Context; onAccessoryOpen?: () => void }) {
+export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }: { ctx: Context; onAccessoryOpen?: () => void; mobileStudent?:boolean; onRecordingChange?:(recording:boolean)=>void }) {
   const rec = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
   const startingRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
@@ -97,6 +99,7 @@ export function Media({ ctx, onAccessoryOpen }: { ctx: Context; onAccessoryOpen?
   const [mediaStale, markMediaStale] = useState(false);
   const accessoryOpen = !!(mediaStale || draft || fileError || fileDraft || phase !== "idle");
   useEffect(() => { if (accessoryOpen) onAccessoryOpen?.(); }, [accessoryOpen]);
+  useEffect(()=>{if(mobileStudent)onRecordingChange?.(phase!=="idle")},[phase,mobileStudent]);
   function clearTimers() {
     if (tick.current) {
       clearInterval(tick.current);
@@ -419,7 +422,7 @@ export function Media({ ctx, onAccessoryOpen }: { ctx: Context; onAccessoryOpen?
             aria-label="پایان ضبط و بررسی"
             onClick={finish}
           >
-            <CheckIcon aria-hidden="true" />
+            {mobileStudent?<span className="mobileRecordStop" aria-hidden="true"/>:<CheckIcon aria-hidden="true" />}
           </button>
         </section>
       )}
@@ -570,11 +573,12 @@ export function attachmentLabel(mime?: string) {
   return mime === "application/pdf" ? "سند PDF" : "فایل";
 }
 
-export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {
+export function Attachment({ ctx, e, mobileStudent }: { ctx: Context; e: Activity; mobileStudent?:boolean }) {
   const [url, set] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | undefined>(undefined);
-  const Icon = e.mime?.startsWith("audio/") ? MicrophoneIcon : PaperclipIcon;
+  const audio=e.mime?.startsWith("audio/");
+  const Icon = audio ? MicrophoneIcon : mobileStudent && e.mime==="application/pdf" ? FileTextIcon : PaperclipIcon;
   useEffect(() => () => request.current?.abort(), []);
   useEffect(
     () => () => {
@@ -604,14 +608,14 @@ export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {
   return <div className="chatAttachment">
     <span><Icon aria-hidden="true"/>{attachmentLabel(e.mime)}</span>
     {!url ? (
-      <button type="button" onClick={load} disabled={busy}>
-        {busy ? "در حال دریافت…" : "دریافت پیوست"}
+      <button type="button" onClick={load} disabled={busy} title={mobileStudent?"دریافت پیوست":undefined} aria-label={mobileStudent?(busy?"در حال دریافت…":"دریافت پیوست"):undefined}>
+        {busy ? "در حال دریافت…" : mobileStudent?(audio?<PlayIcon aria-hidden="true"/>:<DownloadIcon aria-hidden="true"/>):"دریافت پیوست"}
       </button>
     ) : e.mime?.startsWith("audio/") ? (
       <audio controls src={url} aria-label="پخش پیام صوتی" />
     ) : (
       <>
-        <a download={"sampa." + e.mime?.split("/")[1]} href={url}>ذخیره فایل</a>
+        <a download={"sampa." + e.mime?.split("/")[1]} href={url} title={mobileStudent?"ذخیره فایل":undefined} aria-label={mobileStudent?"ذخیره فایل":undefined}>{mobileStudent?<DownloadIcon aria-hidden="true"/>:"ذخیره فایل"}</a>
         {e.mime?.startsWith("image/") && <img src={url} alt="تصویر پیوست" />}
       </>
     )}

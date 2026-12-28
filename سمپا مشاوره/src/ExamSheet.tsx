@@ -1,3 +1,4 @@
+import {usePhoneLayout} from "./preferences";
 import { useRef, useState, type FormEvent } from "react";
 import {
   AltArrowLeftIcon,
@@ -23,9 +24,11 @@ type Props = {
   path: string;
   coach: boolean;
   refresh: () => Promise<void>;
+  back?:()=>void;
 };
 
-export function ExamSheet({ path, coach, refresh }: Props) {
+export function ExamSheet({ path, coach, refresh,back }: Props) {
+  const phone=usePhoneLayout()&&!coach,[info,showInfo]=useState(false);
   const [size, setSize] = useState("10");
   const [page, setPage] = useState(0);
   const [answers, setAnswers] = useState(emptySheet);
@@ -84,12 +87,14 @@ export function ExamSheet({ path, coach, refresh }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || saved) return;
+    if(phone&&!keyMode){setKeyMode(true);jump(pageOf(Math.max(0,firstMissing)),firstMissing<0?undefined:firstMissing);return;}
     if (!score) {
       setKeyMode(true);
       if (keyMode) markMissing(firstMissing);
       jump(pageOf(firstMissing), firstMissing);
       return;
     }
+    if(phone&&!info){showInfo(true);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".examSheet--phone .sheetInfo input")?.focus({preventScroll:true}));return;}
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const values = Object.fromEntries(new FormData(form));
@@ -139,9 +144,53 @@ export function ExamSheet({ path, coach, refresh }: Props) {
       </div>
     );
 
+  const pager=pages > 1 && (
+          <div className="sheetPages">
+            <button
+              type="button"
+              aria-label="سؤال‌های قبلی"
+              disabled={page === 0}
+              onClick={() => jump(page - 1)}
+            >
+              <AltArrowRightIcon />
+            </button>
+            <select
+              aria-label="بازهٔ سؤال‌ها"
+              value={page}
+              onChange={(e) => jump(+e.target.value)}
+            >
+              {Array.from({ length: pages }, (_, i) => (
+                <option key={i} value={i}>
+                  {fa(i * pageSize + 1)} تا{" "}
+                  {fa(Math.min(count, (i + 1) * pageSize))}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label="سؤال‌های بعدی"
+              disabled={page === pages - 1}
+              onClick={() => jump(page + 1)}
+            >
+              <AltArrowLeftIcon />
+            </button>
+          </div>
+        );
+  const progress=<div className="sheetProgress">
+            <span aria-live="polite">
+              {fa(filled)} از {fa(count)}
+            </span>
+            <progress
+              aria-label={keyMode ? "کلیدهای ثبت‌شده" : "پاسخ‌های ثبت‌شده"}
+              value={filled}
+              max={count}
+            />
+          </div>;
+  const step=info?2:keyMode?1:0;
   return (
-    <form className="examSheet" onSubmit={submit} noValidate>
-      <fieldset disabled={busy} className="sheetPaper" aria-label="پاسخ‌نامه">
+    <form className={"examSheet"+(phone?" examSheet--phone":"")} onSubmit={submit} noValidate>
+      {phone&&<div className="examSheetStage"><div><small>{["پاسخ‌های من","کلید صحیح","مشخصات و مرور"][step]}</small><small>{fa(step+1)} از ۳</small></div><div aria-hidden="true">{[0,1,2].map(n=><i key={n} data-done={n<=step}/>)}</div><div className="sheetStageTitle"><h2>{["پاسخ‌نامهٔ من","کلید صحیح","مشخصات و مرور"][step]}</h2>{back&&<button type="button" aria-label="بازگشت به آزمون‌ها" onClick={back}><AltArrowRightIcon aria-hidden="true"/></button>}</div></div>}
+      <fieldset disabled={busy} className="sheetPaper" hidden={phone&&info} aria-label="پاسخ‌نامه">
         <div className="sheetTop">
           <b>تعداد سؤال</b>
           <div className="sheetSize" dir="ltr">
@@ -175,7 +224,7 @@ export function ExamSheet({ path, coach, refresh }: Props) {
             </button>
           </div>
         </div>
-        <div className="sheetMode" role="group" aria-label="نوع پاسخ">
+        {phone?progress:<div className="sheetMode" role="group" aria-label="نوع پاسخ">
           <button
             type="button"
             aria-pressed={!keyMode}
@@ -193,23 +242,16 @@ export function ExamSheet({ path, coach, refresh }: Props) {
           >
             کلید صحیح
           </button>
-        </div>
+        </div>}
+        {phone&&pager}
         <div ref={grid} tabIndex={-1} className="sheetBoard" data-key={keyMode}>
-          <div className="sheetProgress">
-            <span aria-live="polite">
-              {fa(filled)} از {fa(count)}
-            </span>
-            <progress
-              aria-label={keyMode ? "کلیدهای ثبت‌شده" : "پاسخ‌های ثبت‌شده"}
-              value={filled}
-              max={count}
-            />
-          </div>
+          {!phone&&progress}
           {missing !== undefined && (
             <small role="alert">
               کلید سؤال {fa(missing + 1)} را انتخاب کن.
             </small>
           )}
+          {phone&&<div className="sheetLabels" aria-hidden="true">{["سؤال","۱","۲","۳","۴",keyMode?"وضعیت":"نزده"].map(v=><span key={v}>{v}</span>)}</div>}
           <div
             className="sheetChoices"
             data-split={count - start > 5}
@@ -226,46 +268,18 @@ export function ExamSheet({ path, coach, refresh }: Props) {
                     value={active[index]}
                     missing={missing === index}
                     onChange={choose}
+                    extra={phone?(keyMode?"key":"blank"):undefined}
                   />
                 );
               },
             )}
           </div>
         </div>
-        {pages > 1 && (
-          <div className="sheetPages">
-            <button
-              type="button"
-              aria-label="سؤال‌های قبلی"
-              disabled={page === 0}
-              onClick={() => jump(page - 1)}
-            >
-              <AltArrowRightIcon />
-            </button>
-            <select
-              aria-label="بازهٔ سؤال‌ها"
-              value={page}
-              onChange={(e) => jump(+e.target.value)}
-            >
-              {Array.from({ length: pages }, (_, i) => (
-                <option key={i} value={i}>
-                  {fa(i * pageSize + 1)} تا{" "}
-                  {fa(Math.min(count, (i + 1) * pageSize))}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              aria-label="سؤال‌های بعدی"
-              disabled={page === pages - 1}
-              onClick={() => jump(page + 1)}
-            >
-              <AltArrowLeftIcon />
-            </button>
-          </div>
-        )}
+        {!phone&&pager}
       </fieldset>
-      <fieldset className="sheetInfo" disabled={busy} aria-label="مشخصات آزمون">
+      {phone&&!info&&<div className="sheetStepActions">{keyMode&&<button type="button" onClick={()=>{setKeyMode(false);markMissing(undefined);}}>بازگشت به پاسخ‌ها</button>}<button type="submit" className="primary">{keyMode?"مرور و ثبت کارنامه":"ورود کلید صحیح"}<AltArrowLeftIcon aria-hidden="true"/></button></div>}
+      <fieldset className="sheetInfo" hidden={phone&&!info} disabled={busy} aria-label="مشخصات آزمون">
+        {phone&&<button type="button" onClick={()=>showInfo(false)}>بازگشت به کلید صحیح</button>}
         <label>
           نام آزمون
           <input name="title" maxLength={140} required pattern=".*\S.*" />

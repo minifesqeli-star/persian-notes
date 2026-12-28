@@ -68,10 +68,35 @@ export function compactFontMetrics(): Plugin {
       // It is decompressed only when a PDF font is first used, not on page load.
       const glyphs=[...new Set(packedColumns.flatMap(x=>[...x.names,...x.left,...x.right]))];
       const index=new Map(glyphs.map((name,i)=>[name,i]));
-      const packed=packedColumns.map(({names,left,right,...data})=>({...data,names:names.map(n=>index.get(n)!),left:left.map(n=>index.get(n)!),right:right.map(n=>index.get(n)!)}));
-      const encoded=deflateSync(Buffer.from(JSON.stringify({glyphs,packed}),"latin1"),{level:9}).toString("base64");
-      function unpack(data:{glyphs:string[];packed:typeof packed}){
-        return data.packed.map(({names,left,right,...row})=>({...row,names:names.map(i=>data.glyphs[i]),left:left.map(i=>data.glyphs[i]),right:right.map(i=>data.glyphs[i])}));
+      // Whole-array interning avoids re-encoding identical glyph orders,
+      // widths and kerning columns when they are outside deflate's window.
+      // All references are local to this payload; no approximation or dropped
+      // glyphs, widths, metadata, or kerning pairs.
+      const arrays: number[][] = [];
+      const arrayIndex = new Map<string, number>();
+      function intern(values: number[]) {
+        const key = JSON.stringify(values);
+        const existing = arrayIndex.get(key);
+        if (existing !== undefined) return existing;
+        const id = arrays.length;
+        arrays.push(values);
+        arrayIndex.set(key, id);
+        return id;
+      }
+      const glyphIds = (names: string[]) => names.map(n => index.get(n)!);
+      type Row = [(typeof packedColumns)[number]["metadata"], number, number, number, number, number];
+      // The order of the five references is the original column order.
+      const packed: Row[] = packedColumns.map(({metadata,names,widths,left,right,amount}) => [
+        metadata, intern(glyphIds(names)), intern(widths), intern(glyphIds(left)),
+        intern(glyphIds(right)), intern(amount),
+      ]);
+      const encoded=deflateSync(Buffer.from(JSON.stringify({glyphs,packed,arrays}),"latin1"),{level:9}).toString("base64");
+      function unpack(data:{glyphs:string[];packed:typeof packed;arrays:number[][]}){
+        return data.packed.map(([metadata,n,w,l,r,a]) => ({metadata,
+          names:data.arrays[n].map(i=>data.glyphs[i]), widths:data.arrays[w],
+          left:data.arrays[l].map(i=>data.glyphs[i]), right:data.arrays[r].map(i=>data.glyphs[i]),
+          amount:data.arrays[a],
+        }));
       }
       const verify=unpack(JSON.parse(inflateSync(Buffer.from(encoded,"base64")).toString("latin1")));
       originals.forEach((original,index)=>deepStrictEqual(restore(verify[index]),original));

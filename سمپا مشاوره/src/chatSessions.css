@@ -150,3 +150,37 @@
   .sessionForm legend {margin-bottom:4px;}
   .sessionsList .mobileSessionSuccess {display:none;}
 }
+
+/* 07-C: only the student phone sessions; registration stays coach-only. */
+.desk .studentMobileConversation.studentConversation .chatSessions {padding:14px 12px;background:var(--bg);scrollbar-gutter:auto}
+.desk .studentMobileConversation .sessionsList:has(.sessionRow)>.sessionsHeading {display:none}
+.desk .studentMobileConversation .sessionsList {gap:18px}
+.desk .studentMobileConversation .sessionGroup h4 {font-size:.95rem;color:var(--ink);margin:0 0 9px}
+.desk .studentMobileConversation .sessionGroup h4 span {display:none}
+.desk .studentMobileConversation .sessionGroup .sessionRow {
+  position:relative;align-items:center;min-width:0;gap:8px;padding:11px 9px;background:var(--card);
+  border-inline:1px solid var(--line);border-block-start:1px solid var(--line);
+}
+.desk .studentMobileConversation .sessionGroup .sessionRow:first-of-type {border-radius:14px 14px 0 0}
+.desk .studentMobileConversation .sessionGroup .sessionRow:last-of-type {border-radius:0 0 14px 14px;border-block-end:1px solid var(--line)}
+.desk .studentMobileConversation .sessionGroup .sessionRow:only-of-type {border-radius:14px}
+.desk .studentMobileConversation .sessionGroup .sessionRow.upcoming:first-of-type {
+  background:var(--shade);color:#fff8ff;border-color:transparent;border-radius:14px;padding:13px 10px;
+}
+.desk .studentMobileConversation .sessionGroup .sessionRow.upcoming:first-of-type :is(p,.sessionWhen,.discussSession) {color:#fff8ff}
+.desk .studentMobileConversation .sessionGroup .sessionRow.upcoming:first-of-type .discussSession {color:var(--lime)}
+.desk .studentMobileConversation .sessionGroup .sessionRow.upcoming:first-of-type .sessionRowIcon {background:#ffffff1a;color:white;border:1px solid #ffffff36}
+.desk .studentMobileConversation .sessionGroup .sessionRowIcon {
+  width:max(50px,3.15rem);min-width:max(50px,3.15rem);height:auto;min-height:max(58px,3.65rem);background:var(--soft);color:var(--accent);border-radius:12px;
+}
+.desk .studentMobileConversation .sessionRowIcon strong {font-family:Hasti,Sahel,sans-serif;font-weight:400}
+.desk .studentMobileConversation .sessionRowBody {
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px;align-items:center;
+}
+.desk .studentMobileConversation .sessionRowBody p {grid-column:1;font-size:.92rem;font-weight:700}
+.desk .studentMobileConversation .sessionRowBody .sessionWhen {grid-column:1;font-size:.77rem;line-height:1.65}
+.desk .studentMobileConversation .sessionRowBody .discussSession {
+  grid-column:2;grid-row:1/span 2;display:grid;place-items:center;
+  min-width:44px;min-height:44px;width:44px;padding:0;font-size:0;align-self:center;
+}
+.desk .studentMobileConversation .sessionRowBody .discussSession svg {width:22px;height:22px;}

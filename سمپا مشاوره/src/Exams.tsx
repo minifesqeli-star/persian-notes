@@ -1,3 +1,4 @@
+import {usePhoneLayout} from "./preferences";
 import { PlannerDrawer } from "./PlannerDrawer";
 import "./examStudent.css";
 import "./adminLibrary.css";
@@ -12,7 +13,7 @@ import {
   Tuning2Icon,
   StarsIcon,
   ClipboardCheckIcon,
-  DocumentTextIcon,
+  DocumentTextIcon,AltArrowLeftIcon,AltArrowRightIcon,CheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import {createLatestRequestGate} from "../latestRequestGate";
@@ -256,11 +257,11 @@ export function ExamEvidencePanel({ results,prepareMessage,selectedResult,onSele
     </section>
   );
 }
-function QuestionBreakdown({ rows }: { rows: Result["rows"] }) {
+function QuestionBreakdown({ rows,open }: { rows: Result["rows"];open?:boolean }) {
   const [status, choose] = useState("همه");
   const shown = rows.filter(row => status === "همه" || status === row.status);
   return (
-    <details className="examQuestionFold">
+    <details className="examQuestionFold" open={open}>
       <summary>جزئیات پاسخ‌ها</summary>
       <div className="answerFilters" role="group" aria-label="وضعیت پاسخ‌ها">
         {["همه", "غلط", "نزده", "درست"].map(label =>
@@ -281,11 +282,42 @@ function QuestionBreakdown({ rows }: { rows: Result["rows"] }) {
 }
 
 function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFiles,newSheet}: {openFiles:()=>void;newSheet:()=>void;results:Result[];prepareMessage:(text:string)=>void;analyze:(id:string)=>void;onReview:(r:Result)=>void;coach:boolean}) {
+  const phone=usePhoneLayout()&&!coach,[detail,setDetail]=useState<string>();
   const [query, search] = useState("");
   const term = normalize(query);
   const filtered = !term ? results : results.filter(result =>
     normalize([result.title, result.source, ...(result.rows ?? []).map(row => row.subject + " " + row.topic)].join(" ")).includes(term)
   );
+  const renderBody=(r:Result,full=false)=>{
+    const actions=<div className="resultActions">
+              <button type="button" className="analyzeScore" onClick={()=>{setDetail(undefined);analyze(r._id)}}>
+                <ChartSquareIcon aria-hidden="true"/>{full?"تحلیل کارنامه":"تحلیل"}
+              </button>
+              <button type="button" className="discussScore"
+                onClick={()=>{setDetail(undefined);prepareMessage("دربارهٔ «" + r.title + "» (" + fa(r.percent) + "٪)\n")}}>
+                <ChatSquareIcon aria-hidden="true"/>{full?"گفت‌وگو با مشاور":"گفت‌وگو"}
+              </button>
+            </div>;
+    const reviewButton=r.paper&&<button aria-haspopup="dialog" className="reviewTrigger" onClick={()=>onReview(r)}>پاسخ تشریحی</button>;
+    return <div className={"examResultBody"+(full?" phoneExamResult":"")}>
+      <div className="examResultMetrics">
+      {full&&<><div className="phoneExamFacts"><small>{r.source&&r.source!=="نامشخص"?r.source:""}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small><small>{fa(r.correct+r.wrong+r.blank)} سؤال</small></div><div className="phoneExamScore"><strong><bdi>{fa(r.percent)}٪</bdi></strong><small>درصد خالص</small></div><span className="resultStrip" aria-hidden="true"><span style={{flex:r.correct}}/><span style={{flex:r.wrong}}/><span style={{flex:r.blank}}/></span>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>کلید رسمی تأیید نشده</small>}</>}
+            <dl className="examResultCounts">
+              <div><dt>درست</dt><dd>{fa(r.correct)}</dd></div>
+              <div><dt>غلط</dt><dd>{fa(r.wrong)}</dd></div>
+              <div><dt>نزده</dt><dd>{fa(r.blank)}</dd></div>
+            </dl>
+            {(r.scaled!=null||r.rank!=null)&&<div className="examRankLine">
+              {r.scaled!=null&&<span>تراز <b>{fa(r.scaled)}</b></span>}
+              {r.rank!=null&&<span>رتبه <b>{fa(r.rank)}</b></span>}
+            </div>}
+      </div>
+      {full&&actions}{full&&reviewButton}
+      {Array.isArray(r.rows)&&r.rows.length>0&&<QuestionBreakdown rows={r.rows} open={full||undefined}/>}
+      {!full&&reviewButton}{!full&&actions}
+    </div>;
+  };
+  const current=phone&&results.find(r=>r._id===detail);
   return <section className="studentExamResults">
     <div className="examResultsHeading">
       <button type="button" className="addResult" onClick={newSheet}><ClipboardCheckIcon aria-hidden="true"/>ثبت پاسخ‌نامه</button>
@@ -300,7 +332,7 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
       {!filtered.length && <p role="status">کارنامه‌ای پیدا نشد. <button type="button" onClick={()=>search("")}>پاک کردن جست‌وجو</button></p>}
       <div className="examResultList">
         {filtered.map(r=><details className="studentExamResult" key={r._id}>
-          <summary>
+          <summary onClick={e=>{if(phone){e.preventDefault();setDetail(r._id)}}}>
             <span className="examResultTitle"><b>{r.title}</b><small>{r.source&&r.source!=="نامشخص"?r.source:fa(r.correct+r.wrong+r.blank)+" سؤال"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>کلید رسمی تأیید نشده</small>}</span>
             <span className="scorePreview">
               <strong className="examResultPercent"><bdi>{fa(r.percent)}٪</bdi></strong>
@@ -310,31 +342,11 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
               <small>{r.wrong + r.blank ? fa(r.wrong + r.blank) + " برای مرور" : "بدون خطا"}</small>
             </span>
           </summary>
-          <div className="examResultBody">
-            <dl className="examResultCounts">
-              <div><dt>درست</dt><dd>{fa(r.correct)}</dd></div>
-              <div><dt>غلط</dt><dd>{fa(r.wrong)}</dd></div>
-              <div><dt>نزده</dt><dd>{fa(r.blank)}</dd></div>
-            </dl>
-            {(r.scaled!=null||r.rank!=null)&&<div className="examRankLine">
-              {r.scaled!=null&&<span>تراز <b>{fa(r.scaled)}</b></span>}
-              {r.rank!=null&&<span>رتبه <b>{fa(r.rank)}</b></span>}
-            </div>}
-            {Array.isArray(r.rows) && r.rows.length > 0 && <QuestionBreakdown rows={r.rows} />}
-            {r.paper&&<button aria-haspopup="dialog" className="reviewTrigger" onClick={()=>onReview(r)}>پاسخ تشریحی</button>}
-            <div className="resultActions">
-              <button type="button" className="analyzeScore" onClick={()=>analyze(r._id)}>
-                <ChartSquareIcon aria-hidden="true"/>تحلیل
-              </button>
-              <button type="button" className="discussScore"
-                onClick={()=>prepareMessage("دربارهٔ «" + r.title + "» (" + fa(r.percent) + "٪)\n")}>
-                <ChatSquareIcon aria-hidden="true"/>گفت‌وگو
-              </button>
-            </div>
-          </div>
+          {renderBody(r)}
         </details>)}
       </div>
     </>}
+    {current&&<TaskPage title={current.title} close={()=>setDetail(undefined)}>{renderBody(current,true)}</TaskPage>}
   </section>;
 }
 export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMessage }: {
@@ -364,6 +376,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
   const [section, setTab] = useState("");
   const tab = section || (data?.results.length ? "results" : "sheet");
   const [revision, resetSheet] = useState(0);
+  const phone=usePhoneLayout()&&!coach,[paperIndex,setPaperIndex]=useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const answered = answers.filter(Boolean).length;
   const filesPanel = useRef<HTMLDetailsElement>(null);
@@ -415,6 +428,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
     try {
       const next = await api(path + "/test/" + r._id);
       setAnswers(next.items.map(() => 0));
+      setPaperIndex(0);
       test({ ...next, key: r._id });
     } catch (e) {
       notify(String(e));
@@ -458,7 +472,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
           <button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}><Icon aria-hidden="true"/>{title}</button>)}
       </div>
       <div hidden={tab!=="sheet"} className="examSection">
-        <ExamSheet key={revision} path={path} coach={coach} refresh={async()=>{
+        <ExamSheet key={revision} path={path} coach={coach} back={()=>move("results")} refresh={async()=>{
           await load();
           selectResult(undefined);
           resetSheet(current=>current+1);
@@ -567,14 +581,16 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
           if (!answered || await askUser("خروج از آزمون", "پاسخ‌های ثبت‌نشده از دست می‌روند.", "خروج"))
             test(undefined);
         }}>
-          <div className="answerProgress" role="status">
+          <div className={"answerProgress"+(phone?" phoneExamProgress":"")} >
             <progress aria-label="پیشرفت آزمون" value={answered} max={paper.items.length} />
-            <span>{fa(answered)} از {fa(paper.items.length)} پاسخ داده شده</span>
+            <span role="status">{fa(answered)} از {fa(paper.items.length)} پاسخ داده شده</span>
             <b>{fa(paper.items.length-answered)} نزده</b>
+            {phone&&<div className="paperJump" role="group" aria-label="رفتن به سؤال">{paper.items.map((_,i)=><button type="button" key={i} aria-current={paperIndex===i?"step":undefined} aria-label={"سؤال "+fa(i+1)+(answers[i]?"، پاسخ داده‌شده":"، نزده")} onClick={()=>setPaperIndex(i)}>{fa(i+1)}{!!answers[i]&&<CheckIcon aria-hidden="true"/>}</button>)}</div>}
           </div>
           <Form
-            label="ثبت نهایی پاسخ‌ها"
+            label={phone?"مرور و ثبت پاسخ‌ها":"ثبت نهایی پاسخ‌ها"}
             save={async (v) => {
+              if(phone&&!await askUser("ثبت نهایی پاسخ‌ها",fa(answered)+" پاسخ ثبت‌شده · "+fa(paper.items.length-answered)+" نزده","ثبت نهایی"))return;
               await api(path + "/submit", {
                 paper: paper.key,
                 answers: paper.items.map((_, i) => +v[i]),
@@ -585,9 +601,9 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
             }}
           >
             {paper.items.map((q, i) => (
-              <fieldset key={i} className="paperQuestion">
+              <fieldset key={i} className="paperQuestion" hidden={phone&&i!==paperIndex}>
                 <legend>
-                  <span>{fa(i + 1)}</span> {q.prompt}
+                  <span>{phone?"سؤال ":""}{fa(i + 1)}</span> {q.prompt}
                 </legend>
                 {[...q.options, "بدون پاسخ"].map((o, j) => {
                   const value = j === q.options.length ? 0 : j + 1;
@@ -600,12 +616,13 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
                         checked={answers[i] === value}
                         onChange={() => setAnswers(current => current.map((a, index) => index === i ? value : a))}
                       />
-                      {o}
+                      {phone&&<small>{value?fa(value):"—"}</small>}{o}
                     </label>
                   );
                 })}
               </fieldset>
             ))}
+            {phone&&<div className="paperStep"><button type="button" disabled={paperIndex===0} onClick={()=>setPaperIndex(i=>i-1)}>قبلی<AltArrowRightIcon aria-hidden="true"/></button><button type="button" className="primary" disabled={paperIndex>=paper.items.length-1} onClick={()=>setPaperIndex(i=>i+1)}>بعدی<AltArrowLeftIcon aria-hidden="true"/></button></div>}
           </Form>
         </TaskPage>
       )}

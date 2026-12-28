@@ -39,6 +39,8 @@ import {
   AltArrowLeftIcon,
   CheckIcon,
   CheckReadIcon,
+  ChatSquareReplayIcon,
+  AltArrowRightIcon,
 } from "@solar-icons/react/bold-duotone";
 import { metrics } from "./Progress";
 import { normalize } from "./adminData";
@@ -83,6 +85,7 @@ import { tasksFor, times, when } from "../plan";
 import { Planner } from "./Planner";
 import "./panels.css";
 import "./conversationWorkspace.css";
+import "./studentMobileConversation.css";
 import { conversationFeed, reportId, type Room, type MessageFilter } from "./conversationFeed";
 import type {ExamPlanHandoff} from "../examPlanHandoff";
 const ChatSessions = lazy(() => import("./ChatSessions"));
@@ -1156,6 +1159,7 @@ function Conversation(ctx: Context & {
   openExam: () => void;
 }) {
   const { coach, base, data, reload, drafts, setDrafts } = ctx;
+  const mobileStudent = usePhoneLayout() && !coach;
   const [channel, switchTo] = useState<Room>(ctx.entry);
   const [filter, setFilter] = useState<MessageFilter>("");
   const kind = coach && channel === "private" ? "private"
@@ -1176,6 +1180,7 @@ function Conversation(ctx: Context & {
   const [messageRefreshing, setMessageRefreshing] = useState(false);
   const messageRefreshingRef = useRef(false);
   const [finding, find] = useState(false);
+  const focusedMobile = mobileStudent && (!!filter || finding);
   const list = useMemo(
     () => conversationFeed(data, ctx.s.student, channel, coach, filter),
     [data, ctx.s.student, channel, coach, filter],
@@ -1185,6 +1190,8 @@ function Conversation(ctx: Context & {
   const [pinIndex, setPinIndex] = useState(0);
   const pin = pins.length ? pins[pinIndex % pins.length] : undefined;
   const searchInput = useRef<HTMLInputElement>(null);
+  const conversationRef=useRef<HTMLDivElement>(null);
+  const [recording,setRecording]=useState(false);
   const searchToggle = useRef<HTMLButtonElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const cannedReplies = useRef<HTMLDetailsElement>(null);
@@ -1202,7 +1209,7 @@ function Conversation(ctx: Context & {
   }, [list, query]);
   useSeen(ctx, filtered.filter(e => e.kind !== "report" && e.kind !== "private"));
   const scroll = useChatScroll(
-    channel !== "meeting", (filter || channel) + (query.trim() ? ":search" : ""),
+    channel !== "meeting", mobileStudent && finding ? "mobile-search-"+channel : (filter || channel) + (query.trim() ? ":search" : ""),
     list.map(e=>e._id), filtered.map(e=>e._id),
   );
   const focusComposer = () => requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
@@ -1227,6 +1234,7 @@ function Conversation(ctx: Context & {
     scroll.remember();
     if (id !== channel) respond("");
     switchTo(id);
+    if(id!=="all")setRecording(false);
     setFilter(nextFilter);
     search("");
     find(false);
@@ -1244,10 +1252,20 @@ function Conversation(ctx: Context & {
   useEffect(() => {
     if (ctx.target) locate(ctx.target);
   }, [ctx.target]);
+  const closeFocused = () => {
+    const tool = finding ? "جست‌وجو" : filter === "pinned" ? "سنجاق‌ها" : "فایل‌ها";
+    changeChannel(channel);
+    requestAnimationFrame(() => conversationRef.current?.querySelector<HTMLButtonElement>('.chatTool[aria-label="'+tool+'"]')?.focus({preventScroll:true}));
+  };
   const replyTo = (id: string) => {
     changeChannel(channel === "exam" ? "exam" : "all");
     respond(id);
     focusComposer();
+  };
+  const displayMessage=(value:string)=>{
+    const term=focusedMobile&&finding?query.trim():"";
+    const i=term?value.indexOf(term):-1;
+    return i<0?value:<>{value.slice(0,i)}<mark>{value.slice(i,i+term.length)}</mark>{value.slice(i+term.length)}</>;
   };
   const threadContents = (<>
         {channel === "private" && !query && (
@@ -1280,7 +1298,7 @@ function Conversation(ctx: Context & {
         )}
         {filtered.map((e, i) => (
           <Fragment key={e._id}>
-            {(!i || dayLabel(filtered[i - 1].at) !== dayLabel(e.at)) && (
+            {!focusedMobile && (!i || dayLabel(filtered[i - 1].at) !== dayLabel(e.at)) && (
                 <small className="chatDay">{dayLabel(e.at)}</small>
               )}
             <article
@@ -1303,21 +1321,23 @@ function Conversation(ctx: Context & {
                     ? "جلسهٔ ثبت‌شده"
                     : kinds[e.kind] + " • " + (e.author === ctx.s.student ? "دانش‌آموز" : "مشاور")}
               </b>{" "}
-              <small className="chatTime">{e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
+              <small className="chatTime">{focusedMobile&&dayLabel(e.at)+" · "}{e.kind==="meeting" ? (e.date ? stamp(e.date) : "زمان ثبت نشده") : timeOnly(e.date || e.at)}</small>
               {e.reply && <blockquote><button type="button" onClick={()=>locate(e.reply!)}>{excerpt(e.reply)}</button></blockquote>}
               {e.kind === "private" ? <NoteText body={e.body} /> :
-                !(e.media && ["فایل پیوست", "پیام صوتی"].includes(e.body)) && <p>{e.body}</p>}
-              {e.media && <Attachment e={e} ctx={ctx} />}
-              {filter && <button className="chatSource" onClick={()=>locate(e._id)}>رفتن به پیام</button>}
-              {channel==="all" && e.kind==="meeting" && <button className="chatSource" onClick={()=>changeChannel("meeting")}>دیدن جلسه‌ها</button>}
-              {channel==="all" && (e.kind==="analysis" || e.kind==="exam") &&
+                !(e.media && ["فایل پیوست", "پیام صوتی"].includes(e.body)) && <p>{displayMessage(e.body)}</p>}
+              {e.media && <Attachment e={e} ctx={ctx} mobileStudent={mobileStudent} />}
+              {(filter||focusedMobile) && <button className="chatSource" onClick={()=>locate(e._id)}>رفتن به پیام</button>}
+              {!focusedMobile && channel==="all" && e.kind==="meeting" && <button className="chatSource" onClick={()=>changeChannel("meeting")}>دیدن جلسه‌ها</button>}
+              {!focusedMobile && channel==="all" && (e.kind==="analysis" || e.kind==="exam") &&
                 <button className="chatSource" onClick={()=>changeChannel("exam")}>گفت‌وگوی آزمون</button>}
-              {["message", "exam", "analysis", "meeting"].includes(e.kind) && (
+              {!focusedMobile && ["message", "exam", "analysis", "meeting"].includes(e.kind) && (
                 <div className="row">
                   <button
                     onClick={() => replyTo(e._id)}
+                    aria-label={mobileStudent?"پاسخ":undefined}
+                    className={mobileStudent?"mobileMessageReply":undefined}
                   >
-                    پاسخ
+                    {mobileStudent?<ChatSquareReplayIcon aria-hidden="true"/>:"پاسخ"}
                   </button>
                   {coach && e.kind === "message" ? (
                     <button
@@ -1377,8 +1397,12 @@ function Conversation(ctx: Context & {
       )}
   </>);
   return (
-    <div data-room={channel} className={"coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")}>
-          <div className="flowHead">
+    <div ref={conversationRef} data-room={channel} className={"coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")+(mobileStudent?" studentMobileConversation":"")+(focusedMobile?" mobileChatFocused":"")}>
+          {focusedMobile ? <div className="mobileChatFocusHead">
+            <button type="button" className="chatTool mobileChatBack" aria-label={finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو"} onClick={closeFocused}><AltArrowRightIcon aria-hidden="true"/></button>
+            {finding?<input ref={searchInput} className="chatSearch" type="search" dir="rtl" aria-label={channel==="meeting"?"جست‌وجو در جلسه‌ها":"جست‌وجو در پیام‌ها"} placeholder="جست‌وجو…" value={query} onChange={e=>changeQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();closeFocused();}}}/>:<h3>{filter==="media"?"فایل‌ها":"سنجاق‌ها"}</h3>}
+            {!finding&&<small role="status">{fa(filtered.length)} {filter==="media"?"فایل":"پیام"}</small>}
+          </div> : <div className="flowHead">
             {finding ? (
               <input ref={searchInput} className="chatSearch" type="search" dir="rtl"
                 aria-label={channel === "meeting" ? "جست‌وجو در جلسه‌ها" : channel === "private" ? "جست‌وجو در یادداشت‌ها" : "جست‌وجو در پیام‌ها"}
@@ -1407,19 +1431,20 @@ function Conversation(ctx: Context & {
               onClick={()=>{scroll.remember();find(!finding);search("");}}>
               {finding ? <CloseIcon/> : <MagnifierIcon/>}
             </button>
-          </div>
-          <nav className="flowNav" aria-label="فیلتر پیام‌ها">
+          </div>}
+          {!focusedMobile && <nav className="flowNav" aria-label="فیلتر پیام‌ها">
             {modes.map(([id,title])=>
               <button type="button" key={id} aria-pressed={id===channel} onClick={()=>changeChannel(id)}>
                 {id==="private" && <LockKeyholeIcon aria-hidden="true"/>}{title}
               </button>
             )}
-          </nav>
-      {channel === "all" && !filter && pin && (
+          </nav>}
+      {focusedMobile&&finding&&<small className="mobileChatResultCount" role="status">{fa(filtered.length)} {channel==="meeting"?"جلسه":"پیام"}</small>}
+      {channel === "all" && !filter && !focusedMobile && pin && (
         <div className="pinnedPreview">
-          <button type="button" onClick={() => locate(pin._id)} title="رفتن به پیام سنجاق‌شده">
+          <button type="button" onClick={() => mobileStudent?changeChannel("all","pinned"):locate(pin._id)} title={mobileStudent?"نمایش سنجاق‌ها":"رفتن به پیام سنجاق‌شده"}>
             <PinIcon aria-hidden="true"/>
-            <span><strong>پیام سنجاق‌شده</strong><span>{pin.media ? attachmentLabel(pin.mime) : pin.body}</span></span>
+            <span><strong>{mobileStudent?"سنجاق‌شده":"پیام سنجاق‌شده"}</strong><span>{pin.media ? attachmentLabel(pin.mime) : pin.body}</span></span>{mobileStudent&&<AltArrowLeftIcon aria-hidden="true"/>}
           </button>
           {pins.length > 1 && <button type="button" aria-label="سنجاق بعدی"
             onClick={() => setPinIndex(i => (i + 1) % pins.length)}>
@@ -1427,11 +1452,11 @@ function Conversation(ctx: Context & {
           </button>}
         </div>
       )}
-      {filter && <button className="chatFilter" onClick={()=>changeChannel("all")}>
+      {filter && !focusedMobile && <button className="chatFilter" onClick={()=>changeChannel("all")}>
         <CloseIcon aria-hidden="true"/>{filter==="media" ? "فایل‌ها" : "سنجاق‌ها"} · {fa(filtered.length)}
         <small>نمایش همه</small>
       </button>}
-      {channel==="exam" && <button className="chatFilter" onClick={ctx.openExam}>
+      {channel==="exam" && !focusedMobile && <button className="chatFilter" onClick={ctx.openExam}>
         <ClipboardCheckIcon/>کارنامه و تحلیل آزمون <AltArrowLeftIcon/>
       </button>}
       {sessionVisited && <Suspense fallback={channel === "meeting" ? <div role="status">در حال بارگذاری جلسه‌ها…</div> : null}>
@@ -1457,6 +1482,7 @@ function Conversation(ctx: Context & {
         <article
           className={"panel compose " + (kind === "private" ? "private" : "")}
           data-compose-kind={kind}
+          hidden={focusedMobile&&!recording}
         >
           {kind === "private" && !body && (
             <div className="notePrompts" role="group" aria-label="شروع یادداشت">
@@ -1473,7 +1499,7 @@ function Conversation(ctx: Context & {
                 ? "ذخیرهٔ یادداشت"
                 : kind === "analysis" ? "ارسال تحلیل" : "ارسال"
             }
-            icon={kind === "message" ? <SendSquareIcon /> : undefined}
+            icon={kind === "message" || mobileStudent ? <SendSquareIcon /> : undefined}
             save={async (v) => {
               if (!v.body.trim()) throw Error("متن را وارد کن");
               await api(base + "/event", {
@@ -1539,7 +1565,7 @@ function Conversation(ctx: Context & {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
                     e.currentTarget.form?.requestSubmit();
                 }}
-                rows={kind==="message"?1:2}
+                rows={kind==="message"||mobileStudent?1:2}
                 id="composer"
                 ref={composer}
                 dir="rtl"
@@ -1551,7 +1577,7 @@ function Conversation(ctx: Context & {
                 maxLength={2000}
               />
             </label>
-            {kind === "message" && <Media key={ctx.s.student} ctx={ctx} onAccessoryOpen={()=>{if(cannedReplies.current)cannedReplies.current.open=false;}} />}
+            {kind === "message" && <Media key={ctx.s.student} ctx={ctx} mobileStudent={mobileStudent} onRecordingChange={setRecording} onAccessoryOpen={()=>{if(cannedReplies.current)cannedReplies.current.open=false;}} />}
           </Form>
         </article>
       )}
