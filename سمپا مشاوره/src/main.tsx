@@ -15,15 +15,8 @@ import "./uxApprovedAccessibility.css";
 import "./selectPopup.css";
 import { installThemedSelectFallback } from "./selectPopup";
 import { Recovery, Utilities } from "./Experience";
-for (const key of ["readable", "contrast"])
-  document.documentElement.classList.toggle(
-    key,
-    localStorage.getItem("consult." + key) === "true",
-  );
-document.documentElement.classList.toggle(
-  "dark",
-  localStorage.getItem("consult.theme") === "dark",
-);
+import {installPreferences} from "./preferences";
+installPreferences();
 
 installThemedSelectFallback();
 

@@ -234,3 +234,46 @@
   .desk > .mobile-tabs > button[aria-current] .mobileTabIcon { background: Highlight; color: HighlightText; border: 2px solid HighlightText; }
 }
 @media print { .desk > .mobile-tabs { display: none !important; } }
+
+/* Approved phone capsule, independent of the existing tablet notch. The full tab
+   is the touch target and the active label/icon are one surface. */
+.desk > .mobile-tabs.phoneCapsuleNav {
+  left:max(10px,calc(env(safe-area-inset-left) + 6px));
+  right:max(10px,calc(env(safe-area-inset-right) + 6px));
+  bottom:calc(8px + env(safe-area-inset-bottom));
+  height:66px; padding:4px; max-width:480px; border-radius:24px;
+  align-items:center; transition:none;
+}
+.desk > .mobile-tabs.phoneCapsuleNav::before {
+  inset:0; border-radius:24px; mask:none; -webkit-mask:none;
+  background:var(--card);border:1px solid var(--line);box-shadow:0 5px 16px #28113710;
+}
+.desk > .mobile-tabs.phoneCapsuleNav::after {
+  inset:-9px -16px calc(-14px - env(safe-area-inset-bottom));border-radius:0;
+  background:linear-gradient(to bottom,transparent,var(--bg) 22%,var(--bg));box-shadow:none;
+}
+.desk > .mobile-tabs.phoneCapsuleNav > button {
+  height:58px;min-height:44px;min-width:0;padding:4px 1px 5px;gap:3px;
+  border-radius:19px;justify-content:center;align-items:center;
+  font-size:clamp(11px,3.05vw,12px);font-weight:600;line-height:1.35;
+}
+.desk > .mobile-tabs.phoneCapsuleNav > button .mobileTabIcon {
+  flex:0 0 29px;height:29px;width:42px;margin:0;
+  border-radius:0;transform:none;background:transparent;box-shadow:none;
+}
+.desk > .mobile-tabs.phoneCapsuleNav > button:is(:hover,:active) {transform:none;box-shadow:none;}
+.desk > .mobile-tabs.phoneCapsuleNav > button[aria-current] {
+  background:var(--shade,#281137);color:var(--lime,#ddfa77);font-weight:700;
+}
+.desk > .mobile-tabs.phoneCapsuleNav > button[aria-current] .mobileTabIcon {
+  color:inherit;background:transparent;transform:none;box-shadow:none;
+}
+.desk > .mobile-tabs.phoneCapsuleNav > button[aria-current] .mobileTabText,
+.desk > .mobile-tabs.phoneCapsuleNav > button[aria-current] .mobileTabIcon svg {color:inherit;}
+.dark .desk > .mobile-tabs.phoneCapsuleNav > button[aria-current] {background:#72438e;color:#ddfa77;}
+.desk > .mobile-tabs.phoneCapsuleNav > button:focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
+.desk > .mobile-tabs.phoneCapsuleNav > button[aria-current]:focus-visible {outline-color:var(--ink,#281137);}
+@media (forced-colors:active){
+ .desk > .mobile-tabs.phoneCapsuleNav > button[aria-current]{background:Highlight;color:HighlightText;outline:2px solid HighlightText;}
+ .desk > .mobile-tabs.phoneCapsuleNav > button[aria-current] .mobileTabIcon{background:transparent;color:inherit;border:none}
+}

@@ -40,3 +40,9 @@ export function subjectResponseAccuracy(rows: readonly Counts[]) {
   }
   return { incomplete, percent: !incomplete && answered > 0 ? Math.round(100 * right / answered) : undefined };
 }
+
+export function reportNumber(value:string,max:number):number|undefined {
+ const s=value.trim().replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)-(c<"۰"?1632:1776)));
+ if(!/^\d+$/.test(s))return undefined;
+ const n=Number(s);return Number.isSafeInteger(n)&&n<=max?n:undefined;
+}

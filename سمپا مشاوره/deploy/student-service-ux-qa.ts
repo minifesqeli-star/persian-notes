@@ -57,7 +57,7 @@ try{
      await p.goto(origin+"/#/panel",{waitUntil:"load"});
      if(scenario!=="incomplete"){
        await p.locator("main#content").waitFor();
-       const nav=p.getByRole("button",{name:"پرونده",exact:true});
+       const nav=p.getByRole("button",{name:"پرونده",exact:true}).or(p.locator("#settings-content [data-route='پرونده']")).filter({visible:true});
        const more=p.locator(".mobile-tabs").getByRole("button",{name:"بیشتر",exact:true});
        if(await more.isVisible()&&!(await nav.first().isVisible()))await more.click();
        await nav.first().waitFor();await nav.first().click();

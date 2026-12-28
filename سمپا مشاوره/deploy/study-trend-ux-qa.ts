@@ -62,7 +62,7 @@ try{
      const page=await context.newPage();await page.clock.setFixedTime(new Date(now));page.on("pageerror",(e:Error)=>errors.push(e.message));
      await page.goto(origin+"/#/panel",{waitUntil:"load"});
      if(role==="coach"){const profile=page.locator(".roster .profileLink").first();await profile.waitFor();await profile.click();}
-     const tab=page.locator(".homeTabs button").nth(3);await tab.waitFor();await tab.click();
+     const phone=role==="student"&&width<=480;const tab=page.locator(".homeTabs button").nth(phone?1:3);await tab.waitFor();await tab.click();if(phone)await page.locator(".phoneHubLinks button").nth(2).click();
      const fold=page.locator(".subjectHistoryFold");await fold.waitFor();
      assert.equal(await fold.evaluate((e:HTMLDetailsElement)=>e.open),false);
      await fold.locator(":scope > summary").click();

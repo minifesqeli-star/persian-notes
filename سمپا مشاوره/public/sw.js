@@ -1,11 +1,8 @@
-self.addEventListener("push", (e) =>
-  e.waitUntil(
-    self.registration.showNotification("سمپا مشاوره", {
-      body: "رویداد تازه‌ای داری. پنل را بررسی کن.",
-      icon: "/mentor.webp",
-    }),
-  ),
-);
+self.addEventListener("push", (e) => {
+ let body="رویداد تازه‌ای داری. پنل را بررسی کن.";
+ try {const value=e.data?.json();if(typeof value?.body==="string"&&value.body.trim())body=Array.from(value.body).slice(0,100).join("");}catch{}
+ e.waitUntil(self.registration.showNotification("سمپا مشاوره",{body,icon:"/mentor.webp"}));
+});
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(clients.openWindow("/"));

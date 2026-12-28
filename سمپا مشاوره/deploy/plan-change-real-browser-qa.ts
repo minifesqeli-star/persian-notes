@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Real integrated UI -> Express -> replica-set database -> injected provider.
  * All learners, reviewer, coach and payments are synthetic. Browser navigation
  * to the provider host is fulfilled locally; no external provider requests. */
@@ -46,7 +47,7 @@ try {
    page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)apiFailures.push(r.url()+":"+r.status());});
    await page.goto(origin+"/#/panel",{waitUntil:"load"});
    const main=page.locator("main#content");
-   const nav=async(label:string)=>{const container=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=container.getByRole("button",{name:label,exact:true});if(width<=760&&!(await b.isVisible()))await container.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
+   const nav=async(label:string)=>{const container=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=qaPanelButton(page,container,label,width<=760);if(width<=760&&!(await b.isVisible()))await container.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
    const shot=async(step:string)=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:resolve(out,name+"-"+step+".png"),animations:"disabled",fullPage:true});};
    await main.getByText("پروندهٔ تحصیلی قفل است",{exact:true}).waitFor();assert.equal(await level(student.id),0);assert.equal(await main.locator('input[name="goal"]').count(),0);await shot("01-locked");
    await main.getByRole("button",{name:"خرید اشتراک",exact:true}).click();
@@ -117,7 +118,7 @@ try {
    await context.route("**/*",async(r:any)=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
    const page=await context.newPage();await page.goto(origin+"/#/panel");
    const nav=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");
-   const finance=nav.getByRole("button",{name:"امور مالی",exact:true});
+   const finance=qaPanelButton(page,nav,"امور مالی",width<=760);
    if(width<=760&&!(await finance.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();
    await finance.click();
    const region=page.getByRole("region",{name:"تغییر و ارتقای طرح"});

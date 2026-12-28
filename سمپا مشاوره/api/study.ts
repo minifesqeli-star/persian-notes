@@ -1,3 +1,4 @@
+import {noticeCategoryForEvent} from "../notificationPreferences";
 import { diff } from "../revisions";
 import type { Plan } from "../plan";
 import { signal } from "./live";
@@ -248,7 +249,7 @@ study.post(
       },
       { upsert: true },
     );
-    signal(student,coach,coach);
+    signal(student,coach,coach,"study");
     res.json({ ok: true });
   }),
 );
@@ -288,7 +289,7 @@ study.post(
       ...event,
     });
     if (event.kind !== "private")
-      signal(student, coach, uid === student ? coach : student);
+      signal(student, coach, uid === student ? coach : student,noticeCategoryForEvent(event.kind),event.kind==="message"?event.body:undefined);
     res.json({ ok: true });
   }),
 );
@@ -329,7 +330,7 @@ async function publish(
     inherited,
     changes: changes.map((t) => t.key),
   });
-  signal(student, coach, student);
+  signal(student, coach, student,"study");
 }
 export async function publishDue() {
   const due = await db("drafts")

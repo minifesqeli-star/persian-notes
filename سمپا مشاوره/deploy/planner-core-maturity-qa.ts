@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Fixture-only review of the actual authenticated coach case workspace bundle.
  * No accounts, real reports, messages or writes. */
 import assert from "node:assert/strict";
@@ -73,7 +74,7 @@ try{
      const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
     });
     page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));await page.goto(origin+"/#/panel",{waitUntil:"load"});await page.locator(".roster .profileLink").first().waitFor();await page.locator(".roster .profileLink").first().click();await page.locator(".studyHome").waitFor();
-    const nav=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=nav.getByRole("button",{name:width<=760?"برنامه":"برنامه‌ساز",exact:true});if(width<=760&&!(await b.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
+    const nav=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=qaPanelButton(page,nav,width<=760?"برنامه":"برنامه‌ساز",width<=760);if(width<=760&&!(await b.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
     const drawer=page.locator(".planDrawer[open]");
     const openTool=async(id:string)=>{await planner.getByRole("button",{name:"ابزارها",exact:true}).click();await drawer.waitFor();await drawer.locator('button[data-tool="'+id+'"]').click();await drawer.getByRole("heading",{name:id,exact:true}).waitFor();};
     const close=async()=>{await drawer.getByRole("button",{name:"بستن",exact:true}).click();await drawer.waitFor({state:"detached"});await page.waitForTimeout(200);};

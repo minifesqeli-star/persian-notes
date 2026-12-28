@@ -18,6 +18,19 @@ test("unpaid and expired student workspaces are blocked, finance and privacy rem
  const study="study/"+student.id;
  const profile={grade:"دوازدهم تجربی",goal:"پزشکی",availability:"",resources:"",level:"",consent:true,preferred:""};
  const locked=async()=>{assert.equal((await student.get("desk").expect(200)).body.serviceEndsAt,null);assert.equal((await student.get("student-access").expect(200)).body.endsAt,null);await student.get(study).expect(403);await student.get("exams/"+student.id).expect(403);await student.get("live/"+student.id+"/watch").expect(403);await student.get("catalog").expect(403);await student.get("billing").expect(200);assert.deepEqual((await student.get("pulse").expect(200)).body,[]);};
+ await locked();
+ // Account settings stay scoped and reachable even if service is locked.
+ await api.get("/api/account-notifications").expect(401);
+ const defaults=(await student.get("account-notifications").expect(200)).body;
+ assert.equal(defaults.preview,false);assert.equal(defaults.messages,true);
+ await student.post("account-notifications",{key:"messages",value:false}).expect(200);
+ await student.post("account-notifications",{key:"preview",value:true}).expect(200);
+ const studentPrefs=(await student.get("account-notifications").expect(200)).body;
+ assert.equal(studentPrefs.messages,false);assert.equal(studentPrefs.preview,true);
+ const coachPrefs=(await coach.get("account-notifications").expect(200)).body;
+ assert.equal(coachPrefs.messages,true);assert.equal(coachPrefs.preview,false);
+ await coach.post("account-notifications",{key:"preview",value:true,uid:student.id}).expect(400);
+ await student.post("account-notifications",{key:"messages",value:"false"}).expect(400);
  await locked();await student.post("profile",profile).expect(200);
  await admin.post("admin/coach",{email:"gate-coach@example.org",bio:"تجربی",capacity:2,active:true}).expect(200);
  await admin.post("admin/assign",{student:student.id,coach:coach.id}).expect(200);

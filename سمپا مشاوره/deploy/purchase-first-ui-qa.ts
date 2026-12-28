@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Actual built frontend, entirely synthetic V2 lifecycle. No real gateway / account / network writes. */
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
@@ -68,7 +69,7 @@ try{
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
     if(theme==="dark")await page.getByRole("button",{name:"پوستهٔ تیره"}).click();
     const main=page.locator("main#content");
-    const nav=async(label:string)=>{const container=width<=1119?page.locator(".mobile-tabs"):page.locator(".body aside");const b=container.getByRole("button",{name:label,exact:true});if(width<=1119&&!(await b.isVisible()))await container.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
+    const nav=async(label:string)=>{const container=width<=1119?page.locator(".mobile-tabs"):page.locator(".body aside");const b=qaPanelButton(page,container,label,width<=1119);if(width<=1119&&!(await b.isVisible()))await container.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
     const shot=async(step:string)=>{await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);(document.activeElement as HTMLElement)?.blur();});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:resolve(out,scenario+"-"+theme+"-"+name+"-"+step+".png"),animations:"disabled",fullPage:true});};
     await main.getByText("اطلاعات تحصیلی",{exact:true}).waitFor();await shot("locked");
     await main.getByRole("button",{name:"دوازدهم",exact:true}).click();

@@ -85,11 +85,11 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  return {context,p,errors,unknown,blocked};
 }
 async function nav(p:any,name:string){
- let b=p.getByRole("button",{name,exact:true}).filter({visible:true}).first();
+ let b=p.getByRole("button",{name,exact:true}).or(p.locator("#settings-content [data-route="+JSON.stringify(name)+"]")).filter({visible:true}).first();
  // old Playwright supported visible locator
  if(!(await b.count())){
  const more=p.locator(".mobile-tabs button:visible").filter({hasText:"بیشتر"});if(await more.count())await more.first().click();
- b=p.getByRole("button",{name,exact:true}).filter({visible:true}).first();
+ b=p.getByRole("button",{name,exact:true}).or(p.locator("#settings-content [data-route="+JSON.stringify(name)+"]")).filter({visible:true}).first();
  }
  await b.click();
 }
@@ -99,7 +99,7 @@ async function view(p:any,kind:string){
  if(!kind.startsWith("home-")&&!kind.startsWith("account")&&kind!=="notices"&&!(await p.locator(".homeTabs:visible").count())){await nav(p,"خانه");await p.locator(".homeTabs").waitFor();}
  if(kind.startsWith("home-")){
  await nav(p,"خانه");await p.locator(".homeTabs button").first().waitFor();
- const ix=["day","reports","follow","subjects","history"].indexOf(kind.split("-")[1]);await p.locator(".homeTabs button").nth(ix).click();
+ const ix=["day","reports","follow","subjects","history"].indexOf(kind.split("-")[1]);const phone=await p.locator(".phoneStudentHome").count()>0;await p.locator(".homeTabs button").nth(phone?Math.min(ix,1):ix).click();if(phone&&ix>0)await p.locator(".phoneHubLinks button").nth(ix-1).click();
  await p.locator(".homeTabPanel").waitFor();
  if(kind==="home-history-expanded"){const fold=p.locator(".archiveDay > summary").first();await fold.click();assert(await fold.evaluate((e:HTMLElement)=>(e.parentElement as HTMLDetailsElement).open));}
  if(kind==="home-follow-expanded"){const row=p.locator(".openActivity").first();await row.click();assert.equal(await row.getAttribute("aria-expanded"),"true");}
@@ -137,7 +137,7 @@ async function view(p:any,kind:string){
  await p.locator(".studentServiceNav").getByRole("button",{name:label,exact:true}).click();
  await p.locator("#student-service-"+k).waitFor();}
  }
- else if(kind==="account"||kind==="account-data"){await p.locator("header .account").click();await p.locator(".accountMenu").waitFor();if(kind==="account-data"){await p.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();await p.getByRole("region",{name:"درخواست اطلاعات من"}).waitFor();}}
+ else if(kind==="account"||kind==="account-data"){await p.locator("header .account").click();if(await p.locator(".phoneCapsuleNav").isVisible()){await p.locator("#settings-content").waitFor();if(kind==="account-data"){await p.locator("#settings-content").getByRole("button",{name:"حریم خصوصی",exact:true}).click();await p.locator("#settings-content").getByRole("button",{name:"درخواست حذف اطلاعات",exact:true}).click();await p.locator(".settingsRequest").waitFor();}}else{await p.locator(".accountMenu").waitFor();if(kind==="account-data"){await p.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();await p.getByRole("region",{name:"درخواست اطلاعات من"}).waitFor();}}}
  else if(kind==="notices"){await p.locator('header button[title="رویدادها"]').click();await p.getByRole("region",{name:"رویدادها و یادآوری‌ها"}).waitFor();}
  else throw Error("Unknown view "+kind);
  await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(70);

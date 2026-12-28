@@ -1,3 +1,4 @@
+import {notificationPreferences,notificationPreferenceIndexes} from "./notificationPreferences";
 import { coachServiceFields, coachMatchesGrade, confirmedCoachRoster } from "../coachRoster";
 import {displayedOffers} from "./economy/pricing";
 import {studentServiceEndsAt,workspaceAccess,requireStudentService} from "./studentAccess";
@@ -44,6 +45,7 @@ app.enable("consulting password admin");
 export async function init() {
   await indexes();
   await initAvatarIndexes();
+  await notificationPreferenceIndexes();
   await bridgeIndexes();
   await db("coupons").createIndex({ code: 1 }, { unique: true });
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
@@ -178,6 +180,7 @@ app.post("/api/bridge/login", redeem);
 app.use("/api", requireAuth);
 app.use("/api",requireStudentService);
 app.get("/api/student-access",handle(async(req:Req,res)=>res.json(await workspaceAccess(req))));
+app.use("/api/account-notifications",notificationPreferences);
 app.post("/api/account-avatar",handle(async(req:Req,res)=>res.json(await saveAvatarPreference(req.user!.id,req.body))));
 app.use("/api/purchase-v2",createPurchaseFirstRouter());
 app.get("/api/app/v1/contract", handle(async (req: Req, res) => {

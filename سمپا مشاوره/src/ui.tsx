@@ -1,5 +1,6 @@
 import { useEffect, useRef, useId, ReactNode, FormEvent, useState } from "react";
 import { CloseIcon, SunIcon, MoonIcon } from "@solar-icons/react/bold-duotone";
+import {usePreferences,setThemePreference} from "./preferences";
 import { shouldClearSessionOnUnauthorized } from "../sessionResponse";
 export const fa = (n: number) => n.toLocaleString("fa-IR");
 export const digits = (s: string) =>
@@ -99,20 +100,14 @@ export function Brand() {
   );
 }
 export function Theme() {
-  const [dark, toggle] = useState(
-    typeof window !== "undefined" && localStorage.getItem("consult.theme") === "dark",
-  );
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("consult.theme", dark ? "dark" : "light");
-  }, [dark]);
+  const {dark}=usePreferences();
   return (
     <button
       className="icon"
       aria-label="پوستهٔ تیره"
       aria-pressed={dark}
       title={dark ? "تغییر به حالت روشن" : "تغییر به حالت تیره"}
-      onClick={() => toggle(!dark)}
+      onClick={() => setThemePreference(dark?"light":"dark")}
     >
       {dark ? <SunIcon /> : <MoonIcon />}
     </button>

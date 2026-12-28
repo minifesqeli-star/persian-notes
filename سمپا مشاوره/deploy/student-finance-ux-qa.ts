@@ -60,7 +60,7 @@ try{
     });
     const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
-    const nav=page.getByRole("button",{name:"امور مالی",exact:true});
+    const nav=page.getByRole("button",{name:"امور مالی",exact:true}).or(page.locator("#settings-content [data-route='امور مالی']")).filter({visible:true});
     const more=page.locator(".mobile-tabs").getByRole("button",{name:"بیشتر",exact:true});
     if(scenario==="active"){
       if(width<=1119){await more.waitFor();await more.click();}

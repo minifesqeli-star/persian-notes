@@ -63,7 +63,7 @@ try{
     const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
     if(theme==="dark")await page.getByRole("button",{name:"پوستهٔ تیره"}).click();
-    const nav=page.getByRole("button",{name:"امور مالی",exact:true});
+    const nav=page.getByRole("button",{name:"امور مالی",exact:true}).or(page.locator("#settings-content [data-route='امور مالی']")).filter({visible:true});
     const more=page.locator(".mobile-tabs").getByRole("button",{name:"بیشتر",exact:true});
     if(width<=760){await more.waitFor();await more.click();}
     await nav.first().waitFor();await nav.first().click();

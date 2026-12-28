@@ -1,0 +1,77 @@
+/* One shared settings surface; only the approved phone navigation exposes it.
+   No ornamental heading above the account card. */
+.desk .body > .settingsCenterMain {width:100%;min-width:0;max-width:480px;margin:0 auto;padding:0 2px 14px;min-height:0;}
+.settingsCenter {width:100%;min-width:0;display:block;}
+.settingsCenter button,.settingsCenter a,.settingsCenter input{touch-action:manipulation;}
+.settingsCenter h2,.settingsCenter h3,.settingsCenter p{margin:0;}
+.settingsCenter button:focus-visible,.settingsCenter a:focus-visible,.settingsCenter label:has(input:focus-visible),.settingsCenter summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.settingsIdentity{width:100%;display:flex;align-items:center;gap:12px;padding:13px;border-radius:20px;min-height:84px;position:relative;overflow:hidden;text-align:right;background:#281137;color:#fff8ff;border:0;box-shadow:none;}
+.settingsIdentity:before{content:"";position:absolute;inset:auto auto -100px -65px;width:210px;height:210px;border-radius:50%;border:1px solid #fff2;box-shadow:0 0 0 20px #fff1;pointer-events:none;}
+.dark .settingsIdentity{background:#301844;}
+.settingsIdentity:hover,.settingsIdentity:active{background:#281137;color:#fff8ff;transform:none;box-shadow:none;}
+.dark .settingsIdentity:hover{background:#301844;}
+.settingsAvatar{width:57px;height:57px;flex:none;border-radius:18px;background:#fff2;display:grid;place-items:center;overflow:hidden;font-size:26px;font-weight:700;color:var(--lime);}
+.settingsIdentityText{min-width:0;display:grid;flex:1;gap:2px;}
+.settingsIdentityText strong{font-size:19px;line-height:1.55;overflow-wrap:anywhere;white-space:normal;}
+.settingsIdentityText small{font-size:12px;color:#eddbf6;line-height:1.5;}
+.settingsIdentity>svg{width:20px;height:20px;color:var(--lime);flex:none;position:relative;}
+.settingsCenterGroup{margin:17px 0 0;}
+.settingsCenterGroup>h3{font-size:12px;font-weight:700;color:var(--muted);padding-inline:2px;margin:0 0 6px;}
+.settingsCenterRows{border-block:1px solid var(--line);}
+.settingsCenterRow{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;padding:8px 2px;text-align:right;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;text-decoration:none;box-shadow:none;margin:0;}
+.settingsCenterRow:hover,.settingsCenterRow:active{background:var(--soft);transform:none;box-shadow:none;color:var(--ink);}
+.settingsCenterRow:last-child{border-bottom:0;}
+.settingsCenterIcon{width:30px;height:30px;color:var(--accent);display:grid;place-items:center;flex:none;}
+.settingsCenterIcon svg{width:24px;height:24px;}
+.settingsCenterRow strong{flex:1;min-width:0;font:700 14px/1.5 Sahel;white-space:normal;overflow-wrap:anywhere;}
+.settingsCenterValue{color:var(--muted);font-size:12px;text-align:left;overflow-wrap:anywhere;max-width:37%;}
+.settingsCenterChevron{width:17px;height:17px;flex:none;color:var(--muted);}
+.settingsExit{margin-top:8px;border-bottom:1px solid var(--line);}
+.settingsCenterRow.settingsDanger,.settingsDanger .settingsCenterIcon{color:#a73558;}
+.dark .settingsCenterRow.settingsDanger,.dark .settingsDanger .settingsCenterIcon{color:#ffb1c8;}
+.settingsCenterHeading{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.settingsCenterHeading h2{font-size:23px;margin:0;line-height:1.55;min-width:0;overflow-wrap:anywhere;}
+.settingsCenterHeading button{width:44px;height:44px;min-width:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;color:var(--accent);background:none;box-shadow:none;padding:0;}
+.settingsCenterHeading button svg{width:23px;height:23px;}
+.settingsThemeChoice{display:grid;position:relative;justify-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;text-align:center;padding:8px 3px;border:1px solid var(--line);border-radius:14px;min-width:0;}
+.settingsThemes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px;}
+.settingsThemeChoice:has(input:checked){outline:2px solid var(--accent);outline-offset:-2px;background:var(--soft);color:var(--accent);}
+.settingsThemeChoice input,.settingsCenterSwitch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;}
+.settingsThemePreview{display:grid;gap:4px;width:60px;height:50px;border-radius:7px;background:#fcf9fe;border:1px solid #d5c9e0;padding:7px;}
+.settingsThemePreview i{height:5px;border-radius:4px;background:#a971be;}
+.settingsThemePreview i:first-child{width:28px;background:#54246d;height:8px;}
+.settingsThemePreview i:last-child{width:34px;}
+.settingsThemePreview.dark{background:#281137;border-color:#523560;}
+.settingsThemePreview.dark i{background:#9173a1;}
+.settingsThemePreview.dark i:first-child{background:#ddfa77;}
+.settingsThemePreview.system{background:linear-gradient(90deg,#281137 50%,#fcf9fe 50%);}
+.settingsThemeChoice>span:last-child{display:flex;gap:3px;align-items:center;}
+.settingsThemeChoice svg{width:17px;height:17px;}
+.settingsCenterSwitch,.settingsCenterValueRow,.settingsCenterChoice{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);position:relative;font-size:14px;min-width:0;}
+.settingsCenterSwitch:last-child,.settingsCenterValueRow:last-child,.settingsCenterChoice:last-child{border-bottom:0;}
+.settingsCenterSwitch>span:first-child,.settingsCenterChoice>span:first-child{flex:1;min-width:0;}
+.settingsCenterValueRow bdi{direction:ltr;overflow-wrap:anywhere;min-width:0;text-align:left;}
+.settingsCenterChoice select{min-width:0;max-width:60%;width:auto;min-height:44px;}
+.settingsSwitchVisual{width:46px;height:26px;border-radius:20px;background:var(--line);border:1px solid var(--muted);position:relative;display:block;flex:none;transition:background .18s ease;}
+.settingsSwitchVisual:before{content:'';width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #28113733;position:absolute;top:3px;inset-inline-start:3px;transition:transform .18s ease;}
+.settingsCenterSwitch input:checked+.settingsSwitchVisual{background:var(--action);border-color:var(--action);}
+.settingsCenterSwitch input:checked+.settingsSwitchVisual:before{transform:translateX(-20px);}
+.settingsCenterSwitch input:disabled+.settingsSwitchVisual{opacity:.55;}
+.settingsDevice{display:flex;align-items:flex-start;gap:12px;background:var(--soft);border-radius:15px;padding:13px;margin:8px 0;min-height:78px;}
+.settingsDevice>svg{width:29px;height:29px;color:var(--accent);flex:none;margin-top:3px;}
+.settingsDevice>div{flex:1;min-width:0;display:grid;gap:9px;}
+.settingsDevice button{width:100%;min-height:46px;}
+.settingsDevice small,.settingsPrivacyHint{font-size:12px;color:var(--muted);display:block;}
+.settingsPrivacyHint{padding:10px 0;}
+.settingsError{display:grid;gap:8px;color:#a73558;margin-top:12px;}
+.settingsError button{min-height:44px;display:flex;align-items:center;gap:7px;justify-content:center;}
+.settingsRequest{display:grid;gap:15px;}
+.settingsRequest p{color:var(--muted);font-size:14px;}
+.settingsHelp summary{display:flex;gap:12px;align-items:center;min-height:54px;padding:8px 2px;}
+.settingsHelp summary svg:first-child{width:24px;height:24px;color:var(--accent);}
+.settingsHelp summary svg:last-child{margin-inline-start:auto;width:17px;height:17px;}
+.settingsHelp p{margin:6px 0 12px;font-size:14px;}
+html.readable .settingsCenterRow strong,html.readable .settingsCenterSwitch,html.readable .settingsCenterValueRow{font-size:1.05rem;}
+@media(max-width:350px){.settingsCenterHeading h2{font-size:20px;}.settingsCenterRow{gap:8px;}.settingsCenterValue{font-size:11px;}.settingsCenterRow strong{font-size:13px;}.settingsIdentityText strong{font-size:17px;}.settingsThemes{gap:7px;}}
+@media(prefers-reduced-motion:reduce){.settingsCenter *{transition:none!important;}}
+@media(forced-colors:active){.settingsSwitchVisual{border:2px solid CanvasText;}.settingsCenterSwitch input:checked+.settingsSwitchVisual{background:Highlight;}.settingsIdentity{border:1px solid CanvasText;}}
