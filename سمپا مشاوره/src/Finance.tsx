@@ -368,15 +368,11 @@ export function Finance({
           </h2>
           {endsAt!==undefined&&daysLeft!==null ? (
             <div className="subscriptionTime"><span className="remainingDays"><strong>{fa(daysLeft)}</strong> روز باقی‌مانده</span><p><CalendarIcon /> اعتبار تا {date(new Date(endsAt).toISOString())}</p></div>
-          ) : (
-            account.level ? <p>سطح دسترسی فعال است؛ اعتبار سفارش متناظر مشخص نیست.</p> : (
-              <p>
-                {pending
-                  ? "قبل از پرداخت دوباره، وضعیت همین سفارش را بررسی کن."
-                  : "طرح، دوره و مبلغ نهایی را اینجا بررسی کن."}
-              </p>
-            )
-          )}
+          ) : account.level ? (
+            <p>تاریخ پایان اشتراک مشخص نیست.</p>
+          ) : pending ? (
+            <p>پیش از پرداخت دوباره، وضعیت سفارش را بررسی کن.</p>
+          ) : null}
         </div>
         <span className="financeBalanceIcon"><WalletIcon aria-hidden="true" /></span>
       </div>
@@ -504,8 +500,20 @@ export function Finance({
 
             {offer && !pending && (
               <section className="payCart" aria-label="سبد خرید">
-                <div className="row split">
+                <div className="payFields">
                   <h3>سبد خرید · {name(offer.tier)}</h3>
+                  <input
+                    aria-label="کد تخفیف (اختیاری)"
+                    placeholder="کد تخفیف"
+                    dir="ltr"
+                    value={coupon}
+                    maxLength={30}
+                    disabled={busy}
+                    onChange={(e) => {
+                      code(e.target.value);
+                      fail("");
+                    }}
+                  />
                   <button
                     className="ghost"
                     disabled={busy}
@@ -514,26 +522,6 @@ export function Finance({
                     حذف طرح
                   </button>
                 </div>
-                <div className="payFields">
-                  <div className="payTerm"><strong>پرداخت کامل دوره</strong><small>{fa(offer.days)} روز</small></div>
-                  <label>
-                    کد تخفیف (اختیاری)
-                    <input
-                      placeholder="کد تخفیف"
-                      dir="ltr"
-                      value={coupon}
-                      maxLength={30}
-                      disabled={busy}
-                      onChange={(e) => {
-                        code(e.target.value);
-                        fail("");
-                      }}
-                    />
-                  </label>
-                </div>
-                <small>
-                  هزینهٔ کامل دوره یکجا پرداخت می‌شود. مبلغ نهایی در زمان ثبت سفارش بررسی می‌شود.
-                </small>
                 <div className="payTotal" aria-live="polite">
                   {current ? (
                     <>
@@ -542,7 +530,7 @@ export function Finance({
                         {current.discount > 0 &&
                           " · تخفیف " + fa(current.discount) + "٪"}
                       </span>
-                      <strong>{price(current.amount)}</strong>{!!current.vat&&<small>ارزش افزوده در مبلغ نهایی · {price(current.vat)}</small>}
+                      <strong>{price(current.amount)}</strong>{!!current.vat&&<small>ارزش افزوده · {price(current.vat)}</small>}
                     </>
                   ) : quoteError ? (
                     <>
@@ -574,27 +562,26 @@ export function Finance({
                       را خوانده‌ام و می‌پذیرم.
                     </span>
                   </label>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={
-                      !allowed ||
-                      !!recovery ||
-                      busy ||
-                      !current ||
-                      !consent ||
-                      accepted !== consent
-                    }
-                    onClick={() => submit("order")}
-                  >
-                    <ShieldCheckIcon />
-                    {busy
-                      ? "در حال انتقال…"
-                      : account.provider === "zibal"
-                        ? "پرداخت کامل با زیبال"
-                        : "تأیید و پرداخت کامل"}
-                  </button>
-                  {account.provider==="zibal"&&!recovery&&<button type="button" disabled={!allowed||busy||!current||!consent||accepted!==consent} onClick={()=>submit("order",true)}>دریافت لینک مستقیم</button>}
+                  <div className="payActions">
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={!allowed || !!recovery || busy || !current || !consent || accepted !== consent}
+                      onClick={() => submit("order")}
+                    >
+                      <ShieldCheckIcon aria-hidden="true" />
+                      {busy ? "در حال انتقال…" : "پرداخت"}
+                    </button>
+                    {account.provider === "zibal" && !recovery && (
+                      <button
+                        type="button"
+                        disabled={!allowed || busy || !current || !consent || accepted !== consent}
+                        onClick={() => submit("order", true)}
+                      >
+                        دریافت لینک مستقیم
+                      </button>
+                    )}
+                  </div>
                 </div>
               </section>
             )}

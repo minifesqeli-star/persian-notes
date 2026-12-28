@@ -105,18 +105,18 @@ try {
    await api.post("/api/admin/purchase-v2/buyer-decision").set("Authorization",admin.auth).send({studentId:student.id,decision:"approved",reviewRef:"fixture-approved-by-actual-reviewer",confirmed:true,validUntil:now()+86400000}).expect(200);
    await main.getByRole("button",{name:"بررسی وضعیت تأیید"}).click();
    await main.getByRole("button",{name:"بررسی مبلغ و شرایط خرید"}).click();await main.getByText("شرایط دقیق سفارش").waitFor();await shot("02-quote");
-   assert.equal(await main.getByRole("button",{name:"ثبت سفارش و ادامه پرداخت"}).isDisabled(),true);
-   await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت سفارش و ادامه پرداخت"}).click();
+   assert.equal(await main.getByRole("button",{name:"ثبت سفارش",exact:true}).isDisabled(),true);
+   await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت سفارش",exact:true}).click();
    await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();await shot("03-pending");
    const order=await db("purchase_v2_orders").findOne({studentId:student.id});assert.ok(order);assert.equal(order.payment.state,"pending");assert.equal(await level(student.id),0);
-   await main.getByRole("button",{name:"ورود به درگاه پرداخت"}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
+   await main.getByRole("button",{name:"پرداخت",exact:true}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
    await page.locator("[data-fixture-return]").waitFor();
    const attempt=records.get(order.id);assert.ok(attempt);assert.equal(attempt.amount,1190000);
    // First browser return is NOT proof of payment; server independently checks.
    await page.locator("[data-fixture-return]").click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");
    await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();await nav("پرونده");await main.getByText("پروندهٔ تحصیلی قفل است",{exact:true}).waitFor();assert.equal(await level(student.id),0);
    assert.equal((await db("purchase_v2_orders").findOne({id:order.id}))?.payment.state,"pending");
-   await nav("امور مالی");await main.getByRole("button",{name:"ورود به درگاه پرداخت"}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
+   await nav("امور مالی");await main.getByRole("button",{name:"پرداخت",exact:true}).click();await page.waitForURL("https://gateway.zibal.ir/start/**");assert.equal(requests,startRequests+1);
    // The mock provider is switched only here, independently of browser query.
    attempt.paid=true;
    await page.locator("[data-fixture-return]").click();await page.waitForURL(origin+"/?purchase-v2=return#/panel");

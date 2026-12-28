@@ -23,7 +23,7 @@ const active:RecordData={current:version,versions:[version],draft:null,events:[{
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
 const offers=[{tier:"base",amount:1190000,share:0,days:30,enabled:true},{tier:"smart",amount:1790000,share:0,days:30,enabled:true},{tier:"all",amount:2690000,share:0,days:30,enabled:true}];
 const orders=[{_id:"fixture-order-1",student:student.student,coach:student.coach,number:"fixture-001",tier:"smart",amount:1790000,payout:0,at:now,paid:true,until:new Date(Date.now()+14*86400000).toISOString(),receipt:"fixture-receipt"},{_id:"fixture-order-2",student:student.student,coach:student.coach,number:"fixture-002",tier:"base",amount:1190000,payout:0,at:new Date(Date.now()-86400000).toISOString(),paid:false}];
-const browser=await chromium.launch(),results:unknown[]=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:unknown[]=[];
 const check=process.env.STUDENT_FINANCE_ASSERT==="1";
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
@@ -43,9 +43,11 @@ try{
       if(method!=="GET"){mutations++;return json({error:"Read-only fixture; no payment order"},409);}
       if(u.pathname==="/api/billing")return json({offers,orders:scenario==="active"?orders:[],level:scenario==="active"?2:0,on:scenario!=="waiting",eligibility:"ready",provider:scenario==="waiting"?null:"signed",pending:null});
       if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
-      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
+      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student],serviceEndsAt:scenario==="active"?Date.parse(orders[0].until!):null});
+      if(u.pathname==="/api/student-access")return json({endsAt:scenario==="active"?Date.parse(orders[0].until!):null});
       if(u.pathname===("/api/study/"+student.student))return json(data);
       if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
+      if(u.pathname==="/api/live/"+student.student+"/watch")return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname==="/api/catalog")return json([]);
       if(u.pathname.includes("pulse"))return json([]);
       if(u.pathname.startsWith("/api/exams/"))return json({results:[]});
@@ -60,8 +62,10 @@ try{
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
     const nav=page.getByRole("button",{name:"امور مالی",exact:true});
     const more=page.locator(".mobile-tabs").getByRole("button",{name:"بیشتر",exact:true});
-    if(width<=760){await more.waitFor();await more.click();}
-    await nav.first().waitFor();await nav.first().click();
+    if(scenario==="active"){
+      if(width<=1119){await more.waitFor();await more.click();}
+      await nav.first().waitFor();await nav.first().click();
+    }
     const finance=page.locator(".moneyPage");await finance.waitFor();await page.evaluate(()=>document.fonts.ready);
     const dom=await finance.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText,w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
@@ -79,7 +83,7 @@ try{
     await plans.getByRole("button",{name:/افزودن به سبد|انتخاب طرح/}).first().click();
     const cart=finance.getByRole("region",{name:"سبد خرید"});
     await cart.getByText(/مبلغ قابل پرداخت/).waitFor();
-    const pay=cart.getByRole("button",{name:"تأیید و پرداخت کامل"});
+    const pay=cart.getByRole("button",{name:"پرداخت",exact:true});
     assert.equal(await pay.isDisabled(),true);
     const coupon=cart.getByRole("textbox");await coupon.fill("FIXTURE10");
     await cart.getByText(/تخفیف ۱۰٪/).waitFor();

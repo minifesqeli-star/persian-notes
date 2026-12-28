@@ -17,7 +17,6 @@ export function StudentPlanChange({plan,busy,onSave,onChoose}:{plan:PlanChangePr
     {selected&&<div className="planChangeSaved"><CheckCircleIcon aria-hidden="true"/><div><b>{tiers[selected.tier]} · {planRanks[selected.tier]>planRanks[plan.currentTier]?"ارتقا برای تمدید":"تغییر برای تمدید"}</b><small>تعرفهٔ امروز {fa(selected.amountToman)} تومان</small></div>{onChoose&&<button type="button" className="primary" disabled={busy} onClick={()=>onChoose(selected.tier)}>ادامهٔ خرید</button>}</div>}
     {plan.selectedTier&&!selected&&<p role="status">طرح انتخاب‌شده فعلاً در دسترس نیست؛ می‌توانی انتخابت را تغییر دهی.</p>}
     {expanded&&<>
-      <p className="planChangeNote">انتخاب برای دورهٔ بعد است. اشتراک فعلی بدون تغییر می‌ماند؛ خرید و پرداخت کامل، پس از پایان دوره و با تأیید خودت انجام می‌شود.</p>
       <div className="planChangeOptions">{plan.options.map(o=><div key={o.tier} data-selected={o.tier===plan.selectedTier}>
         <div><b>{tiers[o.tier]}</b><span>{fa(o.periodDays)} روز · {fa(o.amountToman)} تومان</span></div>
         <button type="button" disabled={busy||o.tier===plan.selectedTier} aria-pressed={o.tier===plan.selectedTier} onClick={()=>onSave(o.tier)}>{o.tier===plan.selectedTier?"انتخاب‌شده":planRanks[o.tier]>planRanks[plan.currentTier]?"انتخاب ارتقا":"انتخاب تغییر"}</button>

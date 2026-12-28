@@ -16,12 +16,12 @@ export function usePaymentLinkAlive(expiresAt:unknown){
 }
 export function PaymentRecoveryLink({url,expiresAt}:{url:string;expiresAt?:number}){
  const link=directZibalLink(url),[copied,setCopied]=useState(false),alive=usePaymentLinkAlive(expiresAt);
- if(!link||!alive)return null;
+ if(!link||!alive||expiresAt===undefined)return null;
  return <div className="paymentRecovery" aria-label="لینک مستقیم پرداخت">
-  <div><b>لینک مستقیم زیبال</b><small>لینک همین سفارش را ذخیره کن. در زمان اختلال سایت، این لینک حداکثر پنج دقیقه از زمان صدور اعتبار دارد. اگر وجه کسر شده، دوباره پرداخت نکن.</small></div>
+  <div><b>لینک مستقیم پرداخت</b><small>اعتبار تا {new Date(expiresAt).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</small></div>
   <div className="paymentRecoveryActions"><a href={link} onClick={e=>{if(!paymentLinkLive(expiresAt))e.preventDefault();}} target="_blank" rel="noopener" referrerPolicy="strict-origin">باز کردن درگاه</a><button type="button" onClick={async()=>{if(!paymentLinkLive(expiresAt))return;try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setCopied(false);}}}>{copied?"کپی شد":"کپی لینک"}</button></div>
   <input aria-label="نشانی مستقیم درگاه برای ذخیره" readOnly dir="ltr" value={link} onFocus={e=>e.currentTarget.select()}/>
-  <small role="status">ثبت نهایی و فعال شدن اشتراک پس از تأیید تراکنش در سمپا انجام می‌شود.</small>
+  <small role="status">اگر وجه کسر شده، دوباره پرداخت نکن.</small>
  </div>;
 }
 
