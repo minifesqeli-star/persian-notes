@@ -1,0 +1,45 @@
+/* Purchase-first specific controls; legacy finance and coach workspace are unchanged. */
+.purchaseFirstJourney,.purchaseCoachChoice,.purchaseFirstFinance {min-width:0}
+.purchaseFirstJourney,.purchaseCoachChoice {max-width:760px;margin-inline:auto}
+.purchaseJourneyHeader{display:flex;align-items:center;gap:14px;min-width:0}
+.purchaseJourneyHeader .symbol{flex:none;width:54px;height:54px;border-radius:16px;background:var(--soft);color:var(--accent);display:grid;place-items:center}
+.purchaseJourneyHeader .symbol svg{width:28px;height:28px}
+.purchaseJourneyHeader h2,.purchaseJourneyHeader p,.purchaseFirstFinance h3,.purchaseFirstFinance h4{margin:0}
+.purchaseJourneyHeader p,.purchaseCoachChoice p,.purchaseFirstFinance p{color:var(--muted);line-height:1.85}
+.purchaseSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:4px 0;padding:0;gap:8px}
+.purchaseSteps li{min-width:0;display:grid;justify-items:center;align-content:start;gap:8px;text-align:center;font-size:.85rem;color:var(--muted)}
+.purchaseStepIcon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.purchaseSteps li[data-stage=current] {color:var(--accent);font-weight:800}
+.purchaseSteps li[data-stage=current] .purchaseStepIcon,.purchaseSteps li[data-stage=done] .purchaseStepIcon{color:var(--accent);background:var(--soft);border-color:transparent}
+.purchaseStepIcon svg{width:24px;height:24px}
+.purchaseLockedProfile{position:relative;min-height:180px;display:grid;align-items:center;border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
+.purchaseGhostForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:20px;opacity:.25;filter:blur(2px)}
+.purchaseGhostForm i{height:40px;border:1px solid var(--field);background:var(--card);border-radius:9px}
+.purchaseLock{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent);text-align:center;padding:12px}
+.purchaseLock svg{width:35px;height:35px;color:var(--accent)}
+.purchaseLock small,.purchaseOrderHeader span,.purchaseCoachList small,.purchaseTerms small{color:var(--muted);font-size:.83rem}
+.purchaseSupport{color:var(--accent);font-size:.86rem;justify-self:start}
+.purchaseOrder,.purchaseEligibility,.purchaseTerms,.purchaseRefund,.purchaseCoachChoice{display:grid;gap:12px}
+.purchaseOrderHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.purchaseActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.purchaseField,.purchaseEligibility label{display:grid;gap:6px;min-width:0;font-size:.9rem;font-weight:700}
+.purchaseFirstFinance :is(button,select),.purchaseCoachChoice button,.purchaseFirstJourney button{min-height:44px}
+.purchaseEligibility,.purchaseRefund{border-top:1px solid var(--line);padding-top:12px}
+.purchaseEligibility button:not(.primary){width:100%}
+.purchaseRefund summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-weight:700}
+.purchaseTermsText{white-space:pre-wrap;overflow:auto;max-height:290px;padding:14px;border:1px solid var(--line);border-radius:11px;background:var(--bg);line-height:1.9;overflow-wrap:anywhere;color:var(--ink)}
+.purchaseCoachList{display:grid;gap:0}
+.purchaseCoachList article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.purchaseCoachList article[data-selected=true]{color:var(--accent)}
+.purchaseCoachList article>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.purchaseCoachAvatar{width:54px;height:54px;display:grid;place-items:center;border-radius:14px;background:var(--soft);color:var(--accent);font-weight:800;overflow:hidden}
+.purchaseCoachAvatar img{width:100%;height:100%;object-fit:cover}
+.purchaseNoCoach{padding:14px;border-inline-start:3px solid var(--accent);background:var(--bg)}
+.purchaseError{display:grid;gap:9px}
+.purchaseFirstFinance :is(button,select):focus-visible,.purchaseCoachChoice button:focus-visible,.purchaseFirstJourney button:focus-visible,.purchaseTermsText:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:480px){.purchaseJourneyHeader{gap:10px}.purchaseSteps{gap:2px}.purchaseSteps li{font-size:.73rem}.purchaseStepIcon{width:36px;height:36px;border-radius:11px}.purchaseStepIcon svg{width:20px;height:20px}.purchaseActions{grid-template-columns:1fr}.purchaseCoachList article{gap:8px}.purchaseCoachAvatar{width:42px;height:42px}.purchaseTermsText{max-height:235px}}
+
+.purchaseProfileStatus{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:.86rem;line-height:1.7;margin:0}.purchaseProfileStatus svg{flex:none;width:20px;height:20px}
+
+/* UX-010: the balance card remains dark in both themes. */
+.purchaseFirstFinance .balance p { color: #fff8ff; }

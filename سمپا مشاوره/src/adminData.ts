@@ -1,10 +1,13 @@
 import type { Student, Coach } from "./types";
-import { plans } from "./publicContent";
-export const tiers = {
-  base: plans[0].name,
-  smart: plans[1].name,
-  all: plans[2].name,
+import { PLAN_NAMES } from "../planIdentity";
+import type { RegisteredAccount } from "../studentLifecycle";
+export type AdminStudent = Student & {
+  profileComplete?: boolean;
+  accountPresent?: boolean;
+  accountBlocked?: boolean;
+  registeredAt?: string;
 };
+export const tiers = PLAN_NAMES;
 export type Tier = keyof typeof tiers;
 export type Offer = {
   tier: Tier;
@@ -14,7 +17,12 @@ export type Offer = {
   enabled: boolean;
 };
 export type Order = {
+  kind?:string;
+  upgradeState?:string;
+  upgradeCycleId?:string;
+  upgradeFrom?:Tier;
   paymentState?: string;
+  retryExpiredAt?:string;
   coupon?: string;
   requested?: string;
   installments?: number;
@@ -39,19 +47,22 @@ export function paymentReferences(o: Order): [string, string][] {
   if (o.ref?.startsWith("zibal_"))
     rows.push(["کد پیگیری زیبال", o.ref.slice(6)]);
   const bank =
-    o.bankRef || (o.ref?.startsWith("zp_") ? o.ref.slice(3) : undefined);
+    o.bankRef || (o.ref?.startsWith("zp_") || o.ref?.startsWith("zb_") ? o.ref.slice(3) : undefined);
   if (bank) rows.push(["شمارهٔ مرجع بانک", bank]);
   return rows;
 }
 export type AdminData = {
-  cases: Student[];
+  cases: AdminStudent[];
+  registeredAccounts?: RegisteredAccount[];
+  publishedPlanCases?: number | null;
   coaches: Coach[];
   orders: Order[];
   offers: Offer[];
   stats: number[];
 };
 export const orderState = (o: Order) =>
-  !o.paid
+  o.paymentState==="duplicate-review"?"پرداخت اضافه؛ بررسی بازگشت وجه":(o.paymentState==="expired"||o.retryExpiredAt&&o.paymentState!=="failed")&&!o.paid?"منقضی؛ پرداخت تأیید نشده":
+  o.kind==="upgrade"&&o.upgradeState==="review"?"ارتقا نیازمند بررسی":!o.paid
     ? o.paymentState === "failed"
       ? "ناموفق"
       : o.paymentState === "verifying" || o.paymentState === "checking"
@@ -69,7 +80,7 @@ export function totals(orders: Order[]) {
     payout = 0,
     due = 0;
   for (const o of orders)
-    if (o.paid) {
+    if (o.paid&&o.upgradeState!=="review"&&o.paymentState!=="duplicate-review") {
       income += o.amount;
       payout += o.payout;
       if (!o.settled) due += o.payout;

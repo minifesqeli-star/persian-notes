@@ -1,5 +1,13 @@
+/* A single interpolated value keeps the desktop drawer and editor geometry in
+   phase, even when a user dismisses the drawer mid-animation. */
+@property --planner-dock-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 :root {
-  --drawer-width: clamp(354px, 29vw, 430px);
+  --drawer-width: clamp(300px, 29vw, 430px);
+  --dock-motion-ms: 280ms;
 }
 html:has(dialog.planDrawer[data-dock][open]):not(:has(dialog:modal)) {
   overflow: visible;
@@ -39,26 +47,86 @@ body dialog.planDrawer::backdrop {
 body dialog.planDrawer[data-dock] {
   box-shadow: none;
 }
-@media screen and (min-width: 1120px) {
-  body dialog.workDrawer {
+@media screen and (min-width: 820px) {
+  body { --planner-dock-progress: 0; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) { --planner-dock-progress: 1; }
+  body dialog.workDrawer[data-dock] {
     width: var(--drawer-width);
+    transform: translateX(calc(-100% * (1 - var(--planner-dock-progress))));
   }
-  body:has(.workDrawer[open]) .desk.mentorDesk:has(.planStudio) {
-    width: min(1350px, calc(100% - var(--drawer-width) - 40px));
-    margin-left: max(
-      calc(var(--drawer-width) + 20px),
-      calc((100% - 1350px + var(--drawer-width)) / 2)
-    );
+  .desk.mentorDesk:has(.planStudio) {
+    --desk-cap: 1330px;
+    --desk-closed: min(var(--desk-cap), 94%);
+    --desk-open: min(var(--desk-cap), calc(100% - var(--drawer-width) - 24px));
+    width: calc(var(--desk-closed) * (1 - var(--planner-dock-progress)) + var(--desk-open) * var(--planner-dock-progress));
+    margin-left: calc(max(3%, (100% - var(--desk-cap)) / 2) * (1 - var(--planner-dock-progress)) + max(calc(var(--drawer-width) + 12px), calc((100% - var(--desk-cap) + var(--drawer-width)) / 2)) * var(--planner-dock-progress));
     margin-right: auto;
   }
-  body dialog.workDrawer::backdrop {
-    background: #21112e21;
+  .desk.mentorDesk:has(.planStudio.studioFocus) { --desk-cap: 1350px; }
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+    --rail-width: 184px;
+    --rail-gap: 18px;
+    --rail-inset: 12px;
+    grid-template-columns: calc(var(--rail-width) * (1 - var(--planner-dock-progress)) + 60px * var(--planner-dock-progress)) minmax(0, 1fr);
+    gap: calc(var(--rail-gap) * (1 - var(--planner-dock-progress)) + 10px * var(--planner-dock-progress));
+  }
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
+    padding: calc(var(--rail-inset) * (1 - var(--planner-dock-progress)) + 6px * var(--planner-dock-progress));
+  }
+  body:has(.workDrawer[data-dock][open]) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside {
+    align-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  body:has(.workDrawer[data-dock][open]) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside > button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    place-content: center stretch;
+    padding: 0;
+    width: 100%;
+    min-height: 46px;
+    gap: 0;
+    transform: none;
+  }
+  body:has(.workDrawer[data-dock][open]) .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body > aside .deskNavText { display: none; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .commandLabel { display: none; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorCommands button:has(.commandLabel) { padding-inline: 0; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .editorStudent { flex: 1 1 0; min-width: 0; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .chooseStudent { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 5px; }
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorHeader .studentPickLabel strong { white-space: nowrap; overflow: hidden; overflow-wrap: normal; word-break: normal; text-overflow: ellipsis; }
+  body dialog.workDrawer:not([data-dock])::backdrop { background: #21112e21; }
+}
+@container writer (width < 560px) {
+  /* The analysis remains in Tools and preview in Options. Keep focus and
+     clear together in the narrow docked toolbar, without wrapping identity. */
+  body:has(.workDrawer[data-dock][open]:not([data-leaving])) .desk .planStudio .editorCommands button:is([aria-label="تحلیل"],[aria-label="پیش‌نمایش"]) { display: none; }
+}
+@media (min-width: 820px) and (max-width: 1117px) {
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+    --rail-width: 92px;
+    --rail-gap: 12px;
+    --rail-inset: 6px;
   }
 }
+@media (pointer: coarse) and (min-width: 820px) and (max-width: 980px) and (max-height: 480px) {
+  body .desk.mentorDesk:has(.planStudio:not(.studioFocus)) .body {
+    --rail-width: 84px;
+    --rail-gap: 10px;
+  }
+}
+@media (min-width: 820px) and (prefers-reduced-motion: no-preference) {
+  body { transition: --planner-dock-progress var(--dock-motion-ms) cubic-bezier(.22,.72,.24,1); }
+}
+.planDrawer .plannerToolStale { display: grid; gap: 10px; text-align: start; }
+.planDrawer .plannerToolStale > svg { width: 26px; height: 26px; color: var(--alert); }
+.planDrawer .plannerToolStale p { margin: 0; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   body dialog.planDrawer[open] {
     animation: drawerIn 270ms cubic-bezier(0.16, 0.83, 0.26, 1);
   }
+  body dialog.planDrawer[data-dock][open] { animation: none; }
   body dialog.planDrawer::backdrop {
     animation: dimIn 200ms ease-out;
   }
@@ -444,7 +512,8 @@ body .planDrawer .searchEmpty button {
 .planDrawer .planningEvidence > .row:first-child {
   display: none;
 }
-.planDrawer .planningEvidence .loadDays button {
+.planDrawer .planningEvidence .loadDays button,
+.desk .planStudio .planDrawer .planningEvidence .loadDays button {
   display: grid;
   width: 100%;
   grid-template-columns: 5em minmax(0, 1fr) 3.2em;
@@ -482,6 +551,22 @@ body .planDrawer .searchEmpty button {
 .planDrawer .planningEvidence progress {
   min-width: 0;
 }
+.planDrawer .planningEvidence .loadDays button > :is(span,b) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.planDrawer .planningEvidence .shareLine {
+  grid-template-columns: minmax(0, 1fr) minmax(30px, .75fr) max-content;
+  min-width: 0;
+}
+.planDrawer .planningEvidence .shareLine > span {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.planDrawer .planningEvidence .shareLine > b {
+  white-space: nowrap;
+}
+
 .planDrawer .drawerContent .tableBox :is(td, th) {
   min-width: 60px;
   font-size: 0.82rem;
@@ -833,4 +918,17 @@ body
   button:not(:last-child, :hover, [aria-pressed="true"]) {
   border-bottom: 1px solid var(--line);
   border-radius: 0;
+}
+/* UX-311 — approved UI refinement. */
+dialog.planDrawer:has(.finCoachReceipt) .drawerHead small{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.55}
+
+/* The phone action retains its accessible name and stays next to focus. */
+.planDrawer .phoneFocusActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 4px;
+}
+body .planDrawer .phoneFocusActions .clearWriting {
+  justify-content: center;
+  padding: 0;
 }

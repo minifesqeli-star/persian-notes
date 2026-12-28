@@ -1,6 +1,10 @@
-import { Component, ReactNode, useEffect, useState } from "react";
+import { Component, ReactNode, useEffect, useRef, useState } from "react";
 import {
   AltArrowDownIcon,
+  AltArrowRightIcon,
+  AltArrowLeftIcon,
+  SettingsIcon,
+  PenNewSquareIcon,
   Book2Icon,
   ClockCircleIcon,
   LogoutIcon,
@@ -13,6 +17,10 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { useDisclosure } from "./Navigation";
 import { watchPhoneKeyboard } from "./phoneViewport";
+import { api, Field, Form } from "./ui";
+import { ticketReference } from "./ticketStatus";
+import type {AvatarInfo} from "../avatarKit";
+import {ClayAvatar} from "./ClayAvatar";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -151,15 +159,28 @@ export function Account({
   page,
   logout,
   switchPanel,
+  publicName,
+  avatar,onAvatarChange,customPhoto,
 }: {
   name: string;
   role: string;
   page: string;
+  publicName?: string;
+  avatar?:AvatarInfo;
+  onAvatarChange?:(avatar:AvatarInfo)=>void;
+  customPhoto?:string;
   logout: () => void;
   switchPanel?: () => void;
 }) {
+  const displayName = publicName?.trim() || name;
+  const accountName = name.trim() !== displayName.trim() ? name : undefined;
   const [view, set] = useState("");
+  const [avatarSaving,setAvatarSaving]=useState(false),[avatarError,setAvatarError]=useState("");
+  const picture=customPhoto||avatar?.path;
+  const [dataRequestNotice, setDataRequestNotice] = useState("");
   const menu = useDisclosure(!!view, () => set(""));
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if(view) heading.current?.focus({preventScroll:true}); },[view]);
   const [large, zoom] = useState(
     document.documentElement.classList.contains("readable"),
   );
@@ -179,10 +200,10 @@ export function Account({
         onClick={() => set(view ? "" : "حساب و تنظیمات")}
       >
         <span aria-hidden="true" className="avatar">
-          {name.trim().slice(0, 1) || <UserRoundedIcon />}
+          <ClayAvatar path={picture} name={displayName} fallback={<UserRoundedIcon/>}/>
         </span>
         <span className="identity">
-          {name}
+          {displayName}
           <small>{role}</small>
         </span>
         <span className="sr-only">حساب و تنظیمات</span>
@@ -195,82 +216,78 @@ export function Account({
           aria-label={view}
           className="panel stack deskMenu accountMenu"
         >
+          <header className="accountHeading">
+            {view !== "حساب و تنظیمات" && <button type="button" className="accountBack" aria-label="بازگشت به تنظیمات" onClick={()=>set("حساب و تنظیمات")}><AltArrowRightIcon aria-hidden="true"/></button>}
+            <h3 ref={heading} tabIndex={-1}>{view}</h3>
+          </header>
           {view === "خروج از حساب" ? (
             <>
-              <p>
+              <p className="accountNotice">
                 پیش از خروج مطمئن شو تغییراتت ذخیره شده. برای دسترسی دوباره به
                 پنل باید وارد حسابت بشی.
               </p>
-              <div className="pair">
+              <div className="pair accountExitActions">
                 <button onClick={() => set("حساب و تنظیمات")}>انصراف</button>
                 <button className="primary" onClick={logout}>
                   خروج
                 </button>
               </div>
             </>
+          ) : view === "درخواست اطلاعات من" ? (
+            <section className="stack" aria-label="درخواست اصلاح یا حذف اطلاعات">
+              <p>درخواست به مدیریت ثبت می‌شود، اما ثبت درخواست به معنی اصلاح یا حذف فوری اطلاعات نیست. رسیدگی طبق سیاست مصوب انجام می‌شود.</p>
+              <Form label="ثبت درخواست بررسی" save={async (v, form) => {
+                const result = await api("service/request", { kind:v.kind, reason:v.reason });
+                const reference = ticketReference(result?.reference);
+                setDataRequestNotice(reference ? "درخواست ثبت شد. شماره پیگیری: " + reference : "درخواست ثبت شد.");
+                form.reset();
+              }}>
+                <label>نوع درخواست<select name="kind"><option>اصلاح اطلاعات حساب</option><option>حذف اطلاعات</option></select></label>
+                <Field name="reason" label="توضیح کوتاه درخواست؛ رمز یا مدارک حساس نفرست" type="area" />
+              </Form>
+              {dataRequestNotice && <p role="status">{dataRequestNotice}</p>}
+              <a href="/about.html#direct-support" target="_blank" rel="noopener">پیگیری مستقل از پشتیبانی</a>
+            </section>
           ) : (
             <>
               <div className="accountInfo">
-                <span className="avatar" aria-hidden="true">
-                  {name.trim().slice(0, 1) || <UserRoundedIcon />}
-                </span>
-                <div>
-                  <b>{name}</b>
-                  <small>{role}</small>
+                <span className="avatar" aria-hidden="true"><ClayAvatar path={picture} name="" fallback={<UserRoundedIcon/>}/></span>
+                <div className="accountIdentity">
+                  <strong title={displayName}><bdi>{displayName}</bdi></strong>
+                  {accountName && <small className="accountSecondary" title={accountName}><bdi>{accountName}</bdi></small>}
+                  <span className="accountRole">{role}</span>
                 </div>
               </div>
-              {switchPanel && (
-                <button
-                  onClick={() => {
-                    set("");
-                    switchPanel();
-                  }}
-                >
-                  پنل شخصی
-                </button>
-              )}
-              <label className="aSwitch">
-                نوشته‌های درشت‌تر
-                <input
-                  type="checkbox"
-                  checked={large}
-                  onChange={() => {
-                    change("readable", !large);
-                    zoom(!large);
-                  }}
-                />
-              </label>
-              <label className="aSwitch">
-                کنتراست بیشتر
-                <input
-                  type="checkbox"
-                  checked={contrast}
-                  onChange={() => {
-                    change("contrast", !contrast);
-                    boost(!contrast);
-                  }}
-                />
-              </label>
-              <details className="helpBox">
-                <summary>
-                  <QuestionCircleIcon /> راهنمای {page}
-                </summary>
-                <p>
-                  {helpText[page] || "از منوی پنل بخش مورد نظر را انتخاب کن."}
-                </p>
-              </details>
-              <a
-                className="legal"
-                target="_blank"
-                rel="noopener"
-                href="/privacy.html"
-              >
-                <ShieldCheckIcon /> حریم خصوصی
-              </a>
-              <button className="signOut" onClick={() => set("خروج از حساب")}>
-                <LogoutIcon />
-                خروج از حساب
-              </button>
+              {switchPanel && <button className="accountAction" onClick={()=>{set("");switchPanel();}}><UserRoundedIcon aria-hidden="true"/><span>پنل شخصی</span><AltArrowLeftIcon aria-hidden="true"/></button>}
+              {avatar?.enabled&&!customPhoto&&onAvatarChange&&<>
+                <label className="accountAvatarPreference" title="اختیاری؛ تصویر پیش‌فرض در پنل و گفت‌وگو نمایش داده می‌شود.">
+                  <span>ظاهر آواتار</span>
+                  <select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async event=>{
+                    if(avatarSaving)return;
+                    setAvatarSaving(true);setAvatarError("");
+                    try {onAvatarChange(await api("account-avatar",{preference:event.target.value}));}
+                    catch(error){setAvatarError(error instanceof Error?error.message:"ذخیره نشد.");}
+                    finally{setAvatarSaving(false);}
+                  }}>
+                    <option value="none">بدون انتخاب</option>
+                    <option value="girl">دخترانه</option>
+                    <option value="boy">پسرانه</option>
+                  </select>
+                </label>
+                {avatarError&&<small role="alert">{avatarError}</small>}
+              </>}
+              <section className="accountGroup" aria-label="دسترسی‌پذیری">
+                <h4><SettingsIcon aria-hidden="true"/> دسترسی‌پذیری</h4>
+                <label className="aSwitch"><span>نوشته‌های درشت‌تر</span><input type="checkbox" checked={large} onChange={()=>{change("readable",!large);zoom(!large);}}/></label>
+                <label className="aSwitch"><span>کنتراست بیشتر</span><input type="checkbox" checked={contrast} onChange={()=>{change("contrast",!contrast);boost(!contrast);}}/></label>
+              </section>
+              <section className="accountGroup" aria-label="حریم خصوصی و راهنما">
+                <h4><ShieldCheckIcon aria-hidden="true"/> حریم خصوصی و راهنما</h4>
+                <details className="helpBox"><summary className="accountAction"><QuestionCircleIcon aria-hidden="true"/><span>راهنمای {page}</span><AltArrowDownIcon aria-hidden="true"/></summary><p>{helpText[page] || "از منوی پنل بخش مورد نظر را انتخاب کن."}</p></details>
+                <a className="accountAction legal" target="_blank" rel="noopener" href="/privacy.html"><ShieldCheckIcon aria-hidden="true"/><span>حریم خصوصی</span><AltArrowLeftIcon aria-hidden="true"/></a>
+                <button className="accountAction" type="button" onClick={()=>{setDataRequestNotice("");set("درخواست اطلاعات من");}}><PenNewSquareIcon aria-hidden="true"/><span>درخواست اصلاح یا حذف اطلاعات من</span><AltArrowLeftIcon aria-hidden="true"/></button>
+              </section>
+              <button className="accountAction signOut" onClick={()=>set("خروج از حساب")}><LogoutIcon aria-hidden="true"/><span>خروج از حساب</span></button>
             </>
           )}
         </div>

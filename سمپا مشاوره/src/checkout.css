@@ -1,11 +1,11 @@
-.desk .moneyPage {
+.desk .moneyPage:not(.purchaseFirstFinance) {
   container: purchase / inline-size;
   border: 1px solid var(--line);
   border-radius: 22px;
   overflow: clip;
   background: var(--card);
 }
-.desk .moneyPage .balance {
+.desk .moneyPage:not(.purchaseFirstFinance) .balance {
   border-radius: 0;
   margin: 0;
   padding: 20px clamp(16px, 4cqw, 32px);
@@ -17,11 +17,11 @@
   );
   color: white;
 }
-.moneyPage .balance h2 {
+.moneyPage:not(.purchaseFirstFinance) .balance h2 {
   color: white;
   margin-block: 3px;
 }
-.moneyPage .balance > svg {
+.moneyPage:not(.purchaseFirstFinance) .balance > svg {
   color: var(--lime);
 }
 .purchaseBody,
@@ -66,8 +66,7 @@
 .payNotice span {
   flex: 1 1 190px;
 }
-.payOffers,
-.payFields {
+.payOffers {
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -99,18 +98,28 @@
   font-weight: 900;
 }
 .payFields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.desk .payFields label {
   display: grid;
-  gap: 5px;
-  font-weight: 700;
-  font-size: 0.95rem;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 19rem) auto;
+  align-items: center;
+  gap: 10px 16px;
 }
-.desk .payFields :is(select, input) {
+.desk .payFields h3 {
+  margin: 0;
+}
+.desk .payFields input {
   width: 100%;
-  min-height: 48px;
+  min-width: 0;
+  min-height: 46px;
   font-size: 1rem;
+  text-align: right;
+}
+.payFields input::placeholder {
+  text-align: right;
+}
+.payActions {
+  display: flex;
+  gap: 10px;
+  margin-inline-start: auto;
 }
 .payConfirm a {
   color: var(--accent);
@@ -132,9 +141,10 @@
 }
 .desk .payConfirm button {
   min-height: 48px;
-  min-width: 180px;
+  min-width: 9rem;
+  background-image: none;
 }
-.desk .moneyPage .receipt,
+.desk .moneyPage:not(.purchaseFirstFinance) .receipt,
 .payCart,
 .payPending {
   padding-block: 14px;
@@ -149,8 +159,19 @@
   overflow-wrap: anywhere;
 }
 @container purchase (width < 660px) {
-  .payOffers,
   .payFields {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .payFields input {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .payFields button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .payOffers {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
@@ -167,8 +188,13 @@
     justify-content: start;
     font-size: 0.9rem;
   }
-  .desk .payConfirm button {
+  .payActions {
     width: 100%;
+    flex-wrap: wrap;
+  }
+  .desk .payConfirm button {
+    flex: 1 1 10rem;
+    min-width: 0;
   }
   .payConfirm label {
     align-items: flex-start;

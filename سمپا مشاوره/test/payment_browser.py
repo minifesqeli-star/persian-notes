@@ -1,6 +1,6 @@
 """Mobile purchase with an interrupted first payment, run by payment.browser.ts."""
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 
 with sync_playwright() as pw:
@@ -11,19 +11,23 @@ with sync_playwright() as pw:
     root = "http://127.0.0.1:" + os.environ["TEST_PORT"] + "/"
     bank = "https://gateway.zibal.ir/start/"
     errors, origins = [], []
+    offline = False
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def route_request(route):
         url = route.request.url
         if url.startswith(root):
-            route.continue_()
+            if offline:
+                route.abort()
+            else:
+                route.continue_()
         elif url.startswith(bank):
             origins.append(route.request.headers.get("referer"))
             route.fulfill(status=200, body="Local bank", content_type="text/html")
         else:
             route.abort()
 
-    page.route("**/*", route_request)
+    page.context.route("**/*", route_request)
     page.goto(root)
     q = page.locator
     q(".sp-plan-actions button").click()
@@ -37,7 +41,7 @@ with sync_playwright() as pw:
     login()
     total = q(".payTotal strong")
     assert "۱٬۷۹۰٬۰۰۰" in total.inner_text()
-    pay = q(".payConfirm button")
+    pay = q(".payConfirm button.primary")
     assert pay.is_disabled()
     q(".payConfirm input").check()
     assert pay.is_enabled()
@@ -48,13 +52,41 @@ with sync_playwright() as pw:
         assert q(".payFields input").input_value() == "SALE"
         assert not q(".payConfirm input").is_checked()
         q(".payConfirm input").check()
-        pay.click()
-        page.wait_for_url(bank + "**")
-        page.goto(root + "mock-return")
+        if attempt == 0:
+            page.get_by_role("button", name="دریافت لینک مستقیم").click()
+            recovery = q(".paymentRecovery")
+            recovery.wait_for()
+            target = recovery.locator("input").input_value()
+            assert target.startswith(bank)
+            offline = True
+            with page.context.expect_page() as opened:
+                recovery.get_by_role("link", name="باز کردن درگاه").click()
+            popup = opened.value
+            popup.wait_for_url(target)
+            assert popup.locator("body").inner_text() == "Local bank"
+            popup.close()
+            offline = False
+        else:
+            pay.click()
+            page.wait_for_url(bank + "**")
         if not attempt:
-            q(".payCart").wait_for()
-            assert "پرداخت لغو شد" in q(".moneyPage").inner_text()
-            assert "ناموفق" in q(".receipt").first.inner_text()
+            # Age the original link beyond five minutes without a definitive
+            # bank result, and reload the real app as a returning buyer.
+            page.evaluate("fetch('/mock-expire')")
+            page.reload()
+            q(".payOffers").wait_for()
+            q(".payPending").wait_for(state="hidden")
+            assert "تعیین تکلیف" not in q(".moneyPage").inner_text()
+            assert "منقضی" in q(".receipt").first.inner_text()
+            assert not q(".payCart").count()
+            os.makedirs("build/retry-qa",exist_ok=True)
+            page.screenshot(path="build/retry-qa/expired-reset.png",full_page=True)
+            q(".payOffers button").filter(has_text="همراه آزمون").click()
+            q(".payFields input").fill("SALE")
+            expect(total).to_contain_text("۱٬۴۳۲٬۰۰۰")
+            page.screenshot(path="build/retry-qa/new-checkout.png",full_page=True)
+        else:
+            page.goto(root + "mock-return")
     q(".receipt button").first.wait_for()
     assert "873411" in q(".moneyPage").inner_text()
     assert "15966442233312" in q(".moneyPage").inner_text()
@@ -73,4 +105,4 @@ with sync_playwright() as pw:
     assert origins == [root, root]
     assert not errors, errors
     browser.close()
-    print("Mobile checkout, cancellation, retry and invoice passed")
+    print("Mobile checkout, five-minute expiry without bank result, retry and invoice passed")

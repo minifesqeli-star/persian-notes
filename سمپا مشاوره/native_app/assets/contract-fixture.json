@@ -1,0 +1,14 @@
+{
+  "contractVersion": 1,
+  "serverAt": "2026-12-25T00:00:00.000Z",
+  "language": "fa-IR",
+  "direction": "rtl",
+  "surfaceHints": ["student"],
+  "accountState": "registered",
+  "studentServiceTier": null,
+  "managementRequiresServerFactor": true,
+  "localStudyAnalysis": true,
+  "localPlanSuggestion": true,
+  "externalAiRequiresSeparateEligibility": true,
+  "purchaseFirstV2Live": false
+}

@@ -1,7 +1,9 @@
+import "./plannerEvidenceInteriors.css";
 import { useState } from "react";
-import { Plan, scheduleError } from "../plan";
+import { Plan, scheduleError, dayString } from "../plan";
 import { calendar } from "../calendar";
 import { inform } from "./Prompt";
+import {planPdfFilename} from "./pdfFilename";
 export const programLink = "https://sampastudy.ir/?plan=1#/login";
 export function Exports({
   p,
@@ -23,17 +25,16 @@ export function Exports({
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   const choices = (
-    <>
+    <section className="ptei ptei-exports">
       {!downloadsOnly && (
         <p>
-          کد روی PDF و لینک فقط برنامهٔ منتشرشدهٔ خود دانش‌آموز را پس از ورود باز
-          می‌کند.
+          لینک، برنامهٔ منتشرشدهٔ دانش‌آموز را پس از ورود باز می‌کند.
         </p>
       )}
-      <div className="row">
+      <div className="ptei-exportGrid">
         {inline}
         {!downloadsOnly && (
-          <button
+          <button className="ptei-export ptei-link" 
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(programLink);
@@ -43,10 +44,10 @@ export function Exports({
               }
             }}
           >
-            کپی لینک برنامه
+            <span className="ptei-format">URL</span><span><b>کپی لینک برنامه</b><small>فقط برنامهٔ منتشرشده</small></span>
           </button>
         )}
-        <button
+        <button className="ptei-export" 
           onClick={() => {
             const issue = scheduleError(p);
             if (issue) return void inform(issue);
@@ -56,17 +57,18 @@ export function Exports({
             );
           }}
         >
-          {downloadsOnly ? "دانلود فایل تقویم (ICS)" : "تقویم Google و Apple · ICS"}
+          <span className="ptei-format">ICS</span><span><b>{downloadsOnly ? "دانلود فایل تقویم (ICS)" : "تقویم Google و Apple · ICS"}</b><small>افزودن به تقویم</small></span>
         </button>
-        {["عمودی", "موبایل", "کم‌مصرف"].map((t, i) => (
+        {["عمودی", "موبایل", "کم‌مصرف", "افقی"].map((t, i) => (
           <button
+            className="ptei-export"
             key={i}
             disabled={busy}
             onClick={async () => {
               set(true);
               try {
                 const { dailyPdf } = await import("./dailyPdf");
-                download(await dailyPdf(p, i), "sampa-" + i + ".pdf");
+                download(await dailyPdf(p, i), planPdfFilename(p.meta.student,dayString(p.startDate),t));
               } catch (e) {
                 inform(e instanceof Error ? e.message : "ساخت فایل ممکن نشد");
               } finally {
@@ -74,11 +76,12 @@ export function Exports({
               }
             }}
           >
-            PDF {t}
+            <span className={"ptei-format ptei-paper ptei-paper-"+i} aria-hidden="true"><i/><i/><i/></span><span><b>PDF {t}</b><small>{["A4 عمودی","مناسب گوشی","چاپ سیاه‌وسفید","A4 افقی"][i]}</small></span>
           </button>
         ))}
       </div>
-    </>
+      {busy&&<p role="status">در حال ساخت فایل PDF…</p>}
+    </section>
   );
   return inline || downloadsOnly ? (
     choices

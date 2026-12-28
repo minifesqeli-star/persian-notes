@@ -1,0 +1,36 @@
+/* Role-scoped exam evidence. One surface, factual chart, optional question details. */
+.desk .examsPage .coachExamEvidence {gap:10px;}
+.desk .coachExamEvidence > summary {font-weight:800;}
+.desk .coachExamEvidence .coachEvidencePicker {display:grid;gap:5px;font-size:.81rem;}
+.desk .coachExamEvidence select {min-height:44px;text-align:right;min-width:0;max-width:100%;border-radius:11px;}
+.coachEvidenceMethod {display:block;color:var(--muted);font-size:.77rem;line-height:1.6;}
+.coachExamEvidence h4 {margin:6px 0 0;font-size:.93rem;}
+.coachEvidenceSubjects {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:0 18px;}
+.coachEvidenceSubject {display:grid;gap:8px;min-width:0;padding:12px 0;border-bottom:1px solid var(--line);}
+.coachEvidenceSubjectHead {display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.92rem;}
+.coachEvidenceSubjectHead b {color:var(--accent);white-space:nowrap;font-size:1.02rem;}
+.coachEvidenceBar {display:flex;flex-direction:row;gap:2px;height:7px;overflow:hidden;border-radius:20px;background:var(--line);}
+.coachEvidenceBar i {display:block;min-width:0;border-radius:2px;}
+.coachEvidenceBar i[data-tone=correct] {background:#80b779;}
+.coachEvidenceBar i[data-tone=wrong] {background:#b95783;}
+.coachEvidenceBar i[data-tone=blank] {background:#a9a0b6;}
+.coachEvidenceCounts {display:flex;justify-content:space-between;gap:6px;margin:0;}
+.coachEvidenceCounts > div {display:flex;gap:5px;align-items:baseline;color:var(--muted);font-size:.75rem;min-width:0;}
+.coachEvidenceCounts dd {margin:0;color:var(--ink);font-weight:700;font-size:.85rem;}
+.coachEvidenceTopicTop {display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;}
+.coachEvidenceTopicTop h4 {min-width:0;}
+.desk .coachEvidenceTopicTop select {width:auto;max-width:47%;font-size:.82rem;}
+.coachEvidenceTopicList {display:grid;gap:0;}
+.desk .coachEvidenceTopic,.desk .coachEvidenceChecklist {border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:0;background:transparent;box-shadow:none;}
+.desk .coachEvidenceTopic > summary {display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:44px;cursor:pointer;padding:9px 0;}
+.coachEvidenceTopic summary > span {min-width:0;display:grid;gap:3px;margin-inline-end:auto;}
+.coachEvidenceTopic strong {overflow-wrap:anywhere;font-size:.88rem;}
+.coachEvidenceTopic summary small {font-size:.76rem;line-height:1.6;color:var(--muted);}
+.coachEvidenceSample {white-space:nowrap;color:var(--accent)!important;border-bottom:1px dotted currentColor;font-weight:700;}
+.coachEvidenceTopicBody {padding:4px 0 12px;}
+.coachEvidenceTopicBody p,.coachEvidenceChecklist p {font-size:.83rem;margin:5px 0;line-height:1.7;}
+.coachEvidenceTopicBody small,.coachEvidenceChecklist small {font-size:.76rem;color:var(--muted);}
+.desk .coachEvidenceChecklist > summary {min-height:44px;padding:12px 0;font-size:.87rem;font-weight:700;cursor:pointer;}
+.coachEvidenceChecklist > div {padding:10px 0;border-bottom:1px solid var(--line);}
+.coachEvidenceNotice {margin:0;padding:8px 0;font-size:.84rem;line-height:1.7;color:var(--muted);}
+.coachExamEvidence :is(summary,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}

@@ -1,4 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
+import {ClayAvatar} from "./ClayAvatar";
+import { studentDisplay } from "../studentDisplay";
+import { isWorkingCoachCase } from "../coachServiceState";
 import {
   PlannerDrawer,
   DrawerSearch,
@@ -27,6 +30,7 @@ import {
   MaximizeIcon,
   MinimizeIcon,
   PenNewSquareIcon,
+  TrashBinTrashIcon,
 } from "@solar-icons/react/linear";
 import { useDisclosure } from "./Navigation";
 import { Student } from "./types";
@@ -72,6 +76,8 @@ function saveState(status: string | Error, scheduled?: string) {
     return { state: "failed", Icon: CloudCrossIcon, label: "ذخیره انجام نشد" };
   if (status === "ذخیره نشده" || status === "در حال ذخیره…")
     return { state: "pending", Icon: CloudSyncIcon, label: status };
+  if (status.includes("دریافت نمای تازه"))
+    return { state: "synced", Icon: CloudCheckIcon, label: status };
   if (scheduled)
     return {
       state: "scheduled",
@@ -140,6 +146,8 @@ export function PlannerTop({
   modal,
   compact,
   phone,
+  canClear,
+  toolsOpen,
 }: Picker & {
   children?: React.ReactNode;
   s: Student;
@@ -152,6 +160,8 @@ export function PlannerTop({
   modal: string;
   compact: boolean;
   phone: boolean;
+  canClear: boolean;
+  toolsOpen: boolean;
 }) {
   const focusLabel = focus ? "خروج از تمرکز" : "تمرکز";
   const viewLabel = preview ? "ویرایش" : "پیش‌نمایش";
@@ -185,6 +195,18 @@ export function PlannerTop({
                   {focus ? <MinimizeIcon /> : <MaximizeIcon />}
                 </button>
                 <button
+                  type="button"
+                  className="clearWriting"
+                  data-tip="پاک کردن کل پیش‌نویس"
+                  title="پاک کردن کل پیش‌نویس"
+                  aria-label="پاک کردن نوشته‌های برنامه"
+                  aria-haspopup="dialog"
+                  disabled={!canClear}
+                  onClick={() => run("clear")}
+                >
+                  <TrashBinTrashIcon aria-hidden="true" />
+                </button>
+                <button
                   data-tip="تحلیل و عملکرد"
                   aria-label="تحلیل"
                   aria-expanded={modal === "تحلیل و عملکرد"}
@@ -199,7 +221,7 @@ export function PlannerTop({
               data-tip="ابزارها · Ctrl+K"
               aria-label="ابزارها"
               aria-keyshortcuts="Control+k Meta+k"
-              aria-expanded={modal === "ابزارها"}
+              aria-expanded={toolsOpen}
               aria-haspopup="dialog"
               className="openTools"
               onClick={() => run("ابزارها")}
@@ -256,6 +278,7 @@ export function CompactOptions({
   goals,
   focus,
   phone,
+  canClear,
   run,
   visit,
 }: {
@@ -264,18 +287,20 @@ export function CompactOptions({
   goals: boolean;
   focus: boolean;
   phone: boolean;
+  canClear: boolean;
   run: (id: string) => void;
   visit: (id: string) => void;
 }) {
   return (
-    <div className="dayCommands planCommands">
-      {phone && !preview && (
+    <div className="dayCommands planCommands plannerSettings">
+      {!preview && (
+        <section className="plannerSettingsSection" aria-label="نمای برنامه"><h4>نمای برنامه</h4>
         <button onClick={() => run("preview")}>
           <EyeIcon /> پیش‌نمایش
-        </button>
+        </button></section>
       )}
       {!preview && (
-        <>
+        <section className="plannerSettingsSection" aria-label="ابزار و نگارش"><h4>ابزار و نگارش</h4>
           <button
             onClick={() =>
               p.parts.length ? run("mode") : visit("انتخاب پارت‌بندی")
@@ -300,13 +325,19 @@ export function CompactOptions({
             </button>
           )}
           {phone && (
-            <button onClick={() => run("focus")}>
-              {focus ? <MinimizeIcon /> : <MaximizeIcon />}
-              {focus ? "خروج از تمرکز" : "حالت تمرکز"}
-            </button>
+            <div className="phoneFocusActions">
+              <button onClick={() => run("focus")}>
+                {focus ? <MinimizeIcon /> : <MaximizeIcon />}
+                {focus ? "خروج از تمرکز" : "حالت تمرکز"}
+              </button>
+              <button type="button" className="clearWriting" title="پاک کردن کل پیش‌نویس" aria-label="پاک کردن نوشته‌های برنامه" aria-haspopup="dialog" disabled={!canClear} onClick={() => run("clear")}>
+                <TrashBinTrashIcon aria-hidden="true" />
+              </button>
+            </div>
           )}
-        </>
+        </section>
       )}
+      <section className="plannerSettingsSection" aria-label="خروجی و تنظیمات"><h4>خروجی و تنظیمات</h4>
       <PdfButton plan={p} />
       {preview ? (
         <div className="sheetPair">
@@ -319,7 +350,7 @@ export function CompactOptions({
           تنظیم برنامه
           <AltArrowLeftIcon aria-hidden="true" />
         </button>
-      )}
+      )}</section>
     </div>
   );
 }
@@ -335,29 +366,33 @@ export function StudentPicker({
     filter("");
   }
   const term = normalizeSearch(search);
+  const currentLabel = studentDisplay(s);
   const matches = students.filter((t) =>
-    normalizeSearch(t.name + " " + t.grade).includes(term),
+    normalizeSearch(studentDisplay(t).label).includes(term),
   );
   return (
     <>
       <button
         className="chooseStudent"
-        title={s.name}
-        aria-label={"انتخاب دانش‌آموز، " + s.name}
+        title={currentLabel.label}
+        aria-label={"انتخاب دانش‌آموز، " + currentLabel.label}
         onClick={() => setVisible(true)}
         aria-haspopup="dialog"
       >
         <span className="writerInitial" aria-hidden="true">
-          {s.name.trim().slice(0, 1)}
+          <ClayAvatar path={s.avatarPath} name={s.name}/>
         </span>
-        <strong>{s.name}</strong>
+        <span className="studentPickLabel">
+          <strong>{s.name}</strong>
+          <small>{currentLabel.grade} · <bdi>{currentLabel.reference}</bdi></small>
+        </span>
         <AltArrowDownIcon />
       </button>
       {visible && (
         <Sheet title="دانش‌آموزان" close={close}>
           <DrawerSearch
             label="جست‌وجوی دانش‌آموز"
-            placeholder="نام یا پایه…"
+            placeholder="نام، پایه، رشته یا شناسه نمایشی…"
             query={search}
             search={filter}
           />
@@ -367,17 +402,19 @@ export function StudentPicker({
                 key={t.student}
                 data-tool={t.student}
                 aria-pressed={t.student === s.student}
+                disabled={!isWorkingCoachCase(t.serviceState)}
+                aria-label={studentDisplay(t).label}
                 onClick={() => {
                   close();
                   if (t.student !== s.student) switchStudent(t.student);
                 }}
               >
                 <span className="studentInitial" aria-hidden="true">
-                  {t.name.trim().slice(0, 1)}
+                  <ClayAvatar path={t.avatarPath} name={t.name}/>
                 </span>
                 <span>
                   <strong>{t.name}</strong>
-                  <small>{t.grade}</small>
+                  <small>{studentDisplay(t).grade} · <bdi>{studentDisplay(t).reference}</bdi> · {studentDisplay(t).state}</small>
                 </span>
                 {t.student === s.student && (
                   <CheckCircleIcon aria-hidden="true" />

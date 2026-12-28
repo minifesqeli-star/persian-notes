@@ -321,42 +321,27 @@ export function CoinDonut({
   admin,
   busy,
   load,
+  coachSummary = false,
 }: {
   d: Data;
   admin: boolean;
   busy: boolean;
   load: (period: string) => Promise<void>;
+  coachSummary?: boolean;
 }) {
   const [byPeriod, scope] = useState(false);
   const report = d.scm.distribution;
   const current = byPeriod && report.period;
   const selected: Distribution = current || report.all;
   const names = new Map<string, string>(
-    d.people.map((p: Data) => [p._id, p.name]),
+    admin ? d.people.map((p: Data) => [p._id, p.name]) : [],
   );
   const overall = admin && selected.total !== null;
   const amount = overall ? selected.total! : selected.mine;
-  return (
-    <details className="finFold scmBlock" aria-busy={busy}>
-      <summary>
-        <Comparison data={selected} names={names} admin={admin} preview />
-        <span>
-          {overall ? "کل استخراج" : "استخراج من"}
-          {current ? (
-            <small>
-              {d.periods.find((p: Data) => p._id === d.period)?.title}
-            </small>
-          ) : !overall && BigInt(amount) > 0n ? (
-            <small>
-              رتبهٔ {fa(selected.ahead + 1)} از {fa(selected.members)}
-            </small>
-          ) : null}
-        </span>
-        <bdi>{fixed(amount)} SCM</bdi>
-        <AltArrowDownIcon aria-hidden />
-      </summary>
+  const content = (
+    <>
       <div className="finTitle">
-        <h3>سهم اعضا</h3>
+        <h3>{coachSummary ? "سهم استخراج اعضا" : "سهم اعضا"}</h3>
         {report.period && (
           <select
             aria-label="بازهٔ استخراج"
@@ -385,8 +370,36 @@ export function CoinDonut({
           data={selected}
         />
       ) : (
-        <p role="status">هنوز استخراجی ثبت نشده است.</p>
+        <p role="status" className={coachSummary ? "scmShareEmpty" : undefined}>هنوز استخراجی ثبت نشده است.</p>
       )}
+    </>
+  );
+  if (coachSummary)
+    return (
+      <section className="finFold scmBlock scmCoachExpanded" aria-label="سهم استخراج اعضا" aria-busy={busy}>
+        {content}
+      </section>
+    );
+  return (
+    <details className="finFold scmBlock" aria-busy={busy}>
+      <summary>
+        <Comparison data={selected} names={names} admin={admin} preview />
+        <span>
+          {overall ? "کل استخراج" : "استخراج من"}
+          {current ? (
+            <small>
+              {d.periods.find((p: Data) => p._id === d.period)?.title}
+            </small>
+          ) : !overall && BigInt(amount) > 0n ? (
+            <small>
+              رتبهٔ {fa(selected.ahead + 1)} از {fa(selected.members)}
+            </small>
+          ) : null}
+        </span>
+        <bdi>{fixed(amount)} SCM</bdi>
+        <AltArrowDownIcon aria-hidden />
+      </summary>
+      {content}
     </details>
   );
 }

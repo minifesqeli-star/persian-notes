@@ -1,0 +1,3471 @@
+{
+  "schemaVersion": 1,
+  "version": "1405.0.1",
+  "academicYear": "1405-1406",
+  "retrievedAt": "2026-12-26",
+  "sources": [
+    {
+      "id": "chap-current",
+      "url": "https://chap.sch.ir/",
+      "publisher": "اداره کل نظارت بر نشر و توزیع مواد آموزشی",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "دسترسی جستجو ناموفق؛ درخواست عمومی HTTP 503. نسخه چاپ 1405، کد رسمی و جدول صفحه تأیید نشد."
+    },
+    {
+      "id": "roshd-program-math",
+      "url": "https://www.roshdmag.ir/Roshdmag_content/media/Magazine2/fa/2016/8/1303.pdf#page=28",
+      "publisher": "ماهنامه رشد / مصوبه 926 شورای عالی آموزش و پرورش",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "جدول مواد درسی مصوب 1394/12/10، تاریخی؛ OCR ردیف ریاضی مخدوش است، ردیف ریاضی با صفحات مستقیم رشد تطبیق داده شد. اعتبار 1405 اثبات نشده."
+    },
+    {
+      "id": "roshd-program-humanities",
+      "url": "https://www.roshdmag.ir/Roshdmag_content/media/Magazine2/fa/2016/8/1303.pdf#page=29",
+      "publisher": "ماهنامه رشد / مصوبه 926 شورای عالی آموزش و پرورش",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "جدول تاریخی عناوین دروس و نه فهرست چاپ فعلی کتاب‌ها؛ تطبیق نسخه لازم است."
+    },
+    {
+      "id": "roshd-program-experimental",
+      "url": "https://www.roshdmag.ir/Roshdmag_content/media/Magazine2/fa/2016/8/1303.pdf#page=30",
+      "publisher": "ماهنامه رشد / مصوبه 926 شورای عالی آموزش و پرورش",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "جدول تاریخی عناوین دروس؛ فهرست کتاب‌ چاپ کنونی یا حدود صفحه محسوب نشود."
+    },
+    {
+      "id": "roshd-12-menu",
+      "url": "https://www.roshd.ir/12/%D8%AF%D8%A7%D9%86%D8%B4-%D9%81%D9%86%DB%8C-%D8%AA%D8%AE%D8%B5%D8%B5%DB%8C-%D8%B4%D8%A8%DA%A9%D9%87-%D9%88-%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%B1%D8%A7%DB%8C%D8%A7%D9%86%D9%87",
+      "publisher": "شبکه رشد / سازمان پژوهش",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "منوی کتاب‌های دوازدهم ریاضی در نتیجه نمایه شده قابل مشاهده بود؛ تاریخ چاپ و فهرست کامل نسخه 1405 نامعلوم."
+    },
+    {
+      "id": "sanjesh-books-1406",
+      "url": "https://www.sanjesh.org/_sanjesh/documents/%D9%81%D9%87%D8%B1%D8%B3%D8%AA%20%D8%AF%D8%B1%D9%88%D8%B3%20%D8%A7%D8%B2%D9%85%D9%88%D9%86%20%D8%B3%D8%B1%D8%A7%D8%B3%D8%B1%DB%8C%20%D8%B3%D8%A7%D9%84%2014061406.pdf",
+      "publisher": "سازمان سنجش",
+      "kind": "official",
+      "status": "unavailable",
+      "checkedAt": "2026-12-26",
+      "note": "پیوند PDF رسمی در خبر به منبع اصلی رسید، دریافت/بازخوانی فایل موفق نشد."
+    },
+    {
+      "id": "roshd-book-10-biology",
+      "url": "https://www.roshd.ir/olum/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B2%DB%8C%D8%B3%D8%AA-%D8%B4%D9%86%D8%A7%D8%B3%DB%8C-1-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-biology",
+      "url": "https://www.roshd.ir/olum/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B2%DB%8C%D8%B3%D8%AA-%D8%B4%D9%86%D8%A7%D8%B3%DB%8C-2-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-12-biology",
+      "url": "https://www.roshd.ir/olum/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B2%DB%8C%D8%B3%D8%AA%E2%80%8C%D8%B4%D9%86%D8%A7%D8%B3%DB%8C-%DB%B3-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-chemistry",
+      "url": "https://www.roshd.ir/olum/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B4%DB%8C%D9%85%DB%8C-1-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-geometry",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D9%87%D9%86%D8%AF%D8%B3%D9%87-1-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-geometry",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D9%87%D9%86%D8%AF%D8%B3%D9%87-2-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-calculus",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%AD%D8%B3%D8%A7%D8%A8%D8%A7%D9%86-1-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-12-calculus",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%AD%D8%B3%D8%A7%D8%A8%D8%A7%D9%86-2-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-12-discrete-math",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B1%DB%8C%D8%A7%D8%B6%DB%8C%D8%A7%D8%AA-%DA%AF%D8%B3%D8%B3%D8%AA%D9%87-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-statistics",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%A2%D9%85%D8%A7%D8%B1-%D9%88-%D8%A7%D8%AD%D8%AA%D9%85%D8%A7%D9%84-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85-%D8%B1%D8%B4%D8%AA%D9%87-%D8%B1%DB%8C%D8%A7%D8%B6%DB%8C-%D9%88-%D9%81%DB%8C%D8%B2%DB%8C%DA%A9",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-math",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B1%DB%8C%D8%A7%D8%B6%DB%8C-1-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-math",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B1%DB%8C%D8%A7%D8%B6%DB%8C-2-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-12-math",
+      "url": "https://www.roshd.ir/riazi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B1%DB%8C%D8%A7%D8%B6%DB%8C-%DB%B3-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-logic",
+      "url": "https://www.roshd.ir/hekmat/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D9%85%D9%86%D8%B7%D9%82-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-psychology",
+      "url": "https://www.roshd.ir/ejtemaee/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B1%D9%88%D8%A7%D9%86-%D8%B4%D9%86%D8%A7%D8%B3%DB%8C-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-12-geography",
+      "url": "https://www.roshd.ir/ejtemaee/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%AC%D8%BA%D8%B1%D8%A7%D9%81%DB%8C%D8%A7-%DB%B3-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-literary-arts",
+      "url": "https://www.roshd.ir/farsi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B9%D9%84%D9%88%D9%85-%D9%88-%D9%81%D9%86%D9%88%D9%86-%D8%A7%D8%AF%D8%A8%DB%8C-1-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-arabic-human",
+      "url": "https://www.roshd.ir/quran/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B9%D8%B1%D8%A8%DB%8C-%D8%B2%D8%A8%D8%A7%D9%86-%D9%82%D8%B1%D8%A2%D9%86-1-%D8%B1%D8%B4%D8%AA%D9%87-%D8%B9%D9%84%D9%88%D9%85-%D8%A7%D9%86%D8%B3%D8%A7%D9%86%DB%8C-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-arabic-human",
+      "url": "https://www.roshd.ir/quran/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B9%D8%B1%D8%A8%DB%8C-2-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85-%D8%B1%D8%B4%D8%AA%D9%87-%D8%A7%D8%AF%D8%A8%DB%8C%D8%A7%D8%AA-%D9%88-%D8%B9%D9%84%D9%88%D9%85-%D8%A7%D9%86%D8%B3%D8%A7%D9%86%DB%8C",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-11-arabic-science",
+      "url": "https://www.roshd.ir/quran/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%B9%D8%B1%D8%A8%DB%8C-2-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85-%D8%B1%D8%B4%D8%AA%D9%87-%D9%87%D8%A7%DB%8C-%D8%B1%DB%8C%D8%A7%D8%B6%DB%8C-%D9%88-%D9%81%DB%8C%D8%B2%DB%8C%DA%A9-%D9%88-%D8%B9%D9%84%D9%88%D9%85-%D8%AA%D8%AC%D8%B1%D8%A8%DB%8C",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-10-persian",
+      "url": "https://www.roshd.ir/farsi/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C-1-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "roshd-book-12-philosophy",
+      "url": "https://www.roshd.ir/hekmat/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D9%81%D9%84%D8%B3%D9%81%D9%87-%D8%A2%D8%B4%D9%86%D8%A7%DB%8C%DB%8C-%D8%A8%D8%A7-%D9%81%D9%84%D8%B3%D9%81%D9%87-%D8%A7%D8%B3%D9%84%D8%A7%D9%85%DB%8C-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده ناشر در نمایه جستجو؛ متن PDF و کد/چاپ 1405 در دسترس نیست. "
+    },
+    {
+      "id": "inference-1",
+      "url": "https://www.roshd.ir/riazi",
+      "publisher": "استنباط مهندسی سمپا؛ توالی موضوعات در نمایه‌های رشد",
+      "kind": "inference",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "مرور مجموعه‌ها و زبان نمادین می‌تواند به منطق ریاضی کمک کند؛ الزام رسمی نیست"
+    },
+    {
+      "id": "inference-2",
+      "url": "https://www.roshd.ir/riazi",
+      "publisher": "استنباط مهندسی سمپا؛ توالی موضوعات در نمایه‌های رشد",
+      "kind": "inference",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "مرور حد به فهم تعریف مشتق کمک می‌کند"
+    },
+    {
+      "id": "inference-3",
+      "url": "https://www.roshd.ir/riazi",
+      "publisher": "استنباط مهندسی سمپا؛ توالی موضوعات در نمایه‌های رشد",
+      "kind": "inference",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "کاربرد مشتق معمولاً بر فهم مشتق متکی است"
+    },
+    {
+      "id": "inference-4",
+      "url": "https://www.roshd.ir/riazi",
+      "publisher": "استنباط مهندسی سمپا؛ توالی موضوعات در نمایه‌های رشد",
+      "kind": "inference",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "آشنایی با تابع و نمودار برای حد سودمند است"
+    },
+    {
+      "id": "roshd-book-10-history",
+      "url": "https://www.roshd.ir/ejtemaee/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%AA%D8%A7%D8%B1%DB%8C%D8%AE-1-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%88-%D8%AC%D9%87%D8%A7%D9%86-%D8%A8%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده و شرح ناشر در نمایه جستجو؛ متن PDF، کد و چاپ 1405 قابل بررسی نشد."
+    },
+    {
+      "id": "roshd-book-11-history",
+      "url": "https://www.roshd.ir/ejtemaee/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%AA%D8%A7%D8%B1%DB%8C%D8%AE-2-%D9%BE%D8%A7%DB%8C%D9%87-%DB%8C%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده و شرح ناشر در نمایه جستجو؛ متن PDF، کد و چاپ 1405 قابل بررسی نشد."
+    },
+    {
+      "id": "roshd-book-12-history",
+      "url": "https://www.roshd.ir/ejtemaee/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%AA%D8%A7%D8%B1%DB%8C%D8%AE-3-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%88%D8%A7%D8%B2%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده و شرح ناشر در نمایه جستجو؛ متن PDF، کد و چاپ 1405 قابل بررسی نشد."
+    },
+    {
+      "id": "roshd-book-10-economics",
+      "url": "https://www.roshd.ir/ejtemaee/Content/%DA%A9%D8%AA%D8%A7%D8%A8-%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF-%D9%BE%D8%A7%DB%8C%D9%87-%D8%AF%D9%87%D9%85",
+      "publisher": "شبکه رشد / سازمان پژوهش و برنامه‌ریزی آموزشی",
+      "kind": "official",
+      "status": "partial",
+      "checkedAt": "2026-12-26",
+      "note": "فراداده و شرح ناشر در نمایه جستجو؛ متن PDF، کد و چاپ 1405 قابل بررسی نشد."
+    }
+  ],
+  "profiles": [
+    {
+      "id": "10-experimental",
+      "grade": 10,
+      "field": "experimental",
+      "bookIds": [
+        "10-persian",
+        "10-foreign-language",
+        "10-physical-education",
+        "10-physics-experimental",
+        "10-chemistry",
+        "10-biology",
+        "10-religion-science",
+        "10-arabic-science",
+        "10-defense",
+        "10-elective-group",
+        "10-geography-iran",
+        "10-lab-experimental",
+        "10-math"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-experimental",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "11-experimental",
+      "grade": 11,
+      "field": "experimental",
+      "bookIds": [
+        "11-persian",
+        "11-foreign-language",
+        "11-physical-education",
+        "11-physics-experimental",
+        "11-chemistry",
+        "11-biology",
+        "11-religion-science",
+        "11-arabic-science",
+        "11-environment",
+        "11-elective-group",
+        "11-modern-history",
+        "11-lab-experimental",
+        "11-geology",
+        "11-math"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-experimental",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "12-experimental",
+      "grade": 12,
+      "field": "experimental",
+      "bookIds": [
+        "12-persian",
+        "12-foreign-language",
+        "12-physical-education",
+        "12-physics-experimental",
+        "12-chemistry",
+        "12-biology",
+        "12-religion-science",
+        "12-arabic-science",
+        "12-health",
+        "12-family",
+        "12-social-identity",
+        "12-math"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-experimental",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "graduate-experimental",
+      "grade": "graduate",
+      "field": "experimental",
+      "bookIds": [
+        "10-persian",
+        "10-foreign-language",
+        "10-physical-education",
+        "10-physics-experimental",
+        "10-chemistry",
+        "10-biology",
+        "10-religion-science",
+        "10-arabic-science",
+        "10-defense",
+        "10-elective-group",
+        "10-geography-iran",
+        "10-lab-experimental",
+        "11-persian",
+        "11-foreign-language",
+        "11-physical-education",
+        "11-physics-experimental",
+        "11-chemistry",
+        "11-biology",
+        "11-religion-science",
+        "11-arabic-science",
+        "11-environment",
+        "11-elective-group",
+        "11-modern-history",
+        "11-lab-experimental",
+        "11-geology",
+        "12-persian",
+        "12-foreign-language",
+        "12-physical-education",
+        "12-physics-experimental",
+        "12-chemistry",
+        "12-biology",
+        "12-religion-science",
+        "12-arabic-science",
+        "12-health",
+        "12-family",
+        "12-social-identity",
+        "10-math",
+        "11-math",
+        "12-math"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-experimental",
+        "chap-current"
+      ],
+      "note": "برای فارغ‌التحصیل، سال دیپلم/رشته آزمون و نسخه منابع جداگانه لازم است."
+    },
+    {
+      "id": "10-math",
+      "grade": 10,
+      "field": "math",
+      "bookIds": [
+        "10-persian",
+        "10-foreign-language",
+        "10-physical-education",
+        "10-physics-math",
+        "10-chemistry",
+        "10-religion-science",
+        "10-arabic-science",
+        "10-defense",
+        "10-elective-group",
+        "10-geography-iran",
+        "10-lab-math",
+        "10-math",
+        "10-geometry"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-math",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "11-math",
+      "grade": 11,
+      "field": "math",
+      "bookIds": [
+        "11-persian",
+        "11-foreign-language",
+        "11-physical-education",
+        "11-physics-math",
+        "11-chemistry",
+        "11-religion-science",
+        "11-arabic-science",
+        "11-environment",
+        "11-elective-group",
+        "11-modern-history",
+        "11-lab-math",
+        "11-geology",
+        "11-geometry",
+        "11-calculus",
+        "11-statistics"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-math",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "12-math",
+      "grade": 12,
+      "field": "math",
+      "bookIds": [
+        "12-persian",
+        "12-foreign-language",
+        "12-physical-education",
+        "12-physics-math",
+        "12-chemistry",
+        "12-religion-science",
+        "12-arabic-science",
+        "12-health",
+        "12-family",
+        "12-social-identity",
+        "12-writing",
+        "12-geometry",
+        "12-calculus",
+        "12-discrete-math"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-math",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "graduate-math",
+      "grade": "graduate",
+      "field": "math",
+      "bookIds": [
+        "10-persian",
+        "10-foreign-language",
+        "10-physical-education",
+        "10-physics-math",
+        "10-chemistry",
+        "10-religion-science",
+        "10-arabic-science",
+        "10-defense",
+        "10-elective-group",
+        "10-geography-iran",
+        "10-lab-math",
+        "11-persian",
+        "11-foreign-language",
+        "11-physical-education",
+        "11-physics-math",
+        "11-chemistry",
+        "11-religion-science",
+        "11-arabic-science",
+        "11-environment",
+        "11-elective-group",
+        "11-modern-history",
+        "11-lab-math",
+        "11-geology",
+        "12-persian",
+        "12-foreign-language",
+        "12-physical-education",
+        "12-physics-math",
+        "12-chemistry",
+        "12-religion-science",
+        "12-arabic-science",
+        "12-health",
+        "12-family",
+        "12-social-identity",
+        "12-writing",
+        "10-math",
+        "10-geometry",
+        "11-geometry",
+        "12-geometry",
+        "11-calculus",
+        "12-calculus",
+        "11-statistics",
+        "12-discrete-math"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-math",
+        "chap-current"
+      ],
+      "note": "برای فارغ‌التحصیل، سال دیپلم/رشته آزمون و نسخه منابع جداگانه لازم است."
+    },
+    {
+      "id": "10-humanities",
+      "grade": 10,
+      "field": "humanities",
+      "bookIds": [
+        "10-persian",
+        "10-foreign-language",
+        "10-physical-education",
+        "10-human-math",
+        "10-religion-human",
+        "10-arabic-human",
+        "10-literary-arts",
+        "10-history",
+        "10-sociology",
+        "10-defense",
+        "10-elective-group",
+        "10-geography-iran",
+        "10-logic",
+        "10-economics"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-humanities",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "11-humanities",
+      "grade": 11,
+      "field": "humanities",
+      "bookIds": [
+        "11-persian",
+        "11-foreign-language",
+        "11-physical-education",
+        "11-human-math",
+        "11-religion-human",
+        "11-arabic-human",
+        "11-literary-arts",
+        "11-history",
+        "11-sociology",
+        "11-environment",
+        "11-elective-group",
+        "11-psychology",
+        "11-philosophy",
+        "11-geography"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-humanities",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "12-humanities",
+      "grade": 12,
+      "field": "humanities",
+      "bookIds": [
+        "12-persian",
+        "12-foreign-language",
+        "12-physical-education",
+        "12-human-math",
+        "12-religion-human",
+        "12-arabic-human",
+        "12-literary-arts",
+        "12-history",
+        "12-sociology",
+        "12-health",
+        "12-family",
+        "12-philosophy",
+        "12-geography",
+        "12-cultural-studies"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-humanities",
+        "chap-current"
+      ],
+      "note": "پوشش ساختاری تاریخی؛ فهرست چاپ جاری و انتخابی‌های مدرسه باید تایید شوند."
+    },
+    {
+      "id": "graduate-humanities",
+      "grade": "graduate",
+      "field": "humanities",
+      "bookIds": [
+        "10-persian",
+        "10-foreign-language",
+        "10-physical-education",
+        "10-human-math",
+        "10-religion-human",
+        "10-arabic-human",
+        "10-literary-arts",
+        "10-history",
+        "10-sociology",
+        "10-defense",
+        "10-elective-group",
+        "10-geography-iran",
+        "11-persian",
+        "11-foreign-language",
+        "11-physical-education",
+        "11-human-math",
+        "11-religion-human",
+        "11-arabic-human",
+        "11-literary-arts",
+        "11-history",
+        "11-sociology",
+        "11-environment",
+        "11-elective-group",
+        "12-persian",
+        "12-foreign-language",
+        "12-physical-education",
+        "12-human-math",
+        "12-religion-human",
+        "12-arabic-human",
+        "12-literary-arts",
+        "12-history",
+        "12-sociology",
+        "12-health",
+        "12-family",
+        "10-logic",
+        "10-economics",
+        "11-psychology",
+        "11-philosophy",
+        "12-philosophy",
+        "11-geography",
+        "12-geography",
+        "12-cultural-studies"
+      ],
+      "status": "partial",
+      "sourceIds": [
+        "roshd-program-humanities",
+        "chap-current"
+      ],
+      "note": "برای فارغ‌التحصیل، سال دیپلم/رشته آزمون و نسخه منابع جداگانه لازم است."
+    }
+  ],
+  "books": [
+    {
+      "id": "10-arabic-human",
+      "title": "عربی تخصصی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-10-arabic-human"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-arabic-science",
+      "title": "عربی، زبان قرآن 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-biology",
+      "title": "زیست‌شناسی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-book-10-biology"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "10-biology-cell-to-plant",
+          "title": "ساختار یاخته و گیاه",
+          "kind": "chapter",
+          "ordinal": 6,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-biology"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [
+        "concept",
+        "diagram",
+        "recall"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-chemistry",
+      "title": "شیمی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-book-10-chemistry"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-defense",
+      "title": "آمادگی دفاعی",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-economics",
+      "title": "اقتصاد",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-10-economics"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-elective-group",
+      "title": "درس انتخابی مهارت زندگی",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "elective-group",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-foreign-language",
+      "title": "زبان خارجی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-geography-iran",
+      "title": "جغرافیای ایران و استان‌شناسی",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-geometry",
+      "title": "هندسه 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math",
+        "roshd-book-10-geometry"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-history",
+      "title": "تاریخ 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-10-history"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "10-history-historical-method",
+          "title": "روش و منابع پژوهش تاریخی",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-history"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-history-ancient-iran",
+          "title": "ایران از مهاجرت آریاییان تا هخامنشیان",
+          "kind": "lesson",
+          "ordinal": 9,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-history"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-human-math",
+      "title": "ریاضی و آمار 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-lab-experimental",
+      "title": "آزمایشگاه علوم",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-lab-math",
+      "title": "آزمایشگاه علوم",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-literary-arts",
+      "title": "علوم و فنون ادبی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-10-literary-arts"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "10-literary-arts-literary-history",
+          "title": "تاریخ ادبیات و سبک‌شناسی",
+          "kind": "scope",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-literary-arts"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-literary-arts-prosody",
+          "title": "عروض و موسیقی شعر",
+          "kind": "scope",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-literary-arts"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-literary-arts-rhetoric",
+          "title": "آرایه‌های ادبی",
+          "kind": "scope",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-literary-arts"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-logic",
+      "title": "منطق",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-10-logic"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "10-logic-conditional-argument",
+          "title": "استدلال شرطی و قیاس استثنایی",
+          "kind": "lesson",
+          "ordinal": 9,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-logic"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-math",
+      "title": "ریاضی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-book-10-math"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "10-math-sets-sequences",
+          "title": "مجموعه‌ها، الگوها و دنباله‌ها",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-math"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-persian",
+      "title": "فارسی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities",
+        "roshd-book-10-persian"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "10-persian-didactic",
+          "title": "ادبیات تعلیمی",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-travel",
+          "title": "سفر و زندگی",
+          "kind": "chapter",
+          "ordinal": 2,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-lyric",
+          "title": "ادبیات غنایی",
+          "kind": "chapter",
+          "ordinal": 3,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-resistance",
+          "title": "ادبیات پایداری",
+          "kind": "chapter",
+          "ordinal": 4,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-revolution",
+          "title": "ادبیات انقلاب اسلامی",
+          "kind": "chapter",
+          "ordinal": 5,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-epic",
+          "title": "ادبیات حماسی",
+          "kind": "chapter",
+          "ordinal": 6,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-story",
+          "title": "ادبیات داستانی",
+          "kind": "chapter",
+          "ordinal": 7,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "10-persian-world",
+          "title": "ادبیات جهان",
+          "kind": "chapter",
+          "ordinal": 8,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-10-persian"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-physical-education",
+      "title": "تربیت بدنی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-physics-experimental",
+      "title": "فیزیک 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-physics-math",
+      "title": "فیزیک 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-religion-human",
+      "title": "دین و زندگی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-religion-science",
+      "title": "دین و زندگی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "10-sociology",
+      "title": "جامعه‌شناسی 1",
+      "bookCode": null,
+      "grade": 10,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-arabic-human",
+      "title": "عربی تخصصی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-11-arabic-human"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-arabic-science",
+      "title": "عربی، زبان قرآن 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-book-11-arabic-science"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-biology",
+      "title": "زیست‌شناسی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-book-11-biology"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "11-biology-plant-stimuli",
+          "title": "پاسخ گیاه به محرک",
+          "kind": "chapter",
+          "ordinal": 9,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-biology"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "11-biology-innate-defense",
+          "title": "دفاع عمومی سریع",
+          "kind": "scope",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-biology"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [
+        "concept",
+        "diagram",
+        "recall"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-calculus",
+      "title": "حسابان 1",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math",
+        "roshd-book-11-calculus"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-chemistry",
+      "title": "شیمی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-elective-group",
+      "title": "درس انتخابی مهارت زندگی",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "elective-group",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-environment",
+      "title": "انسان و محیط زیست",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-foreign-language",
+      "title": "زبان خارجی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-geography",
+      "title": "جغرافیا",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-geology",
+      "title": "زمین‌شناسی",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-geometry",
+      "title": "هندسه 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math",
+        "roshd-book-11-geometry"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-history",
+      "title": "تاریخ 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-11-history"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "11-history-early-caliphate",
+          "title": "گسترش اسلام در دوران خلفای اولیه",
+          "kind": "lesson",
+          "ordinal": 5,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-history"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "11-history-medieval-modern-europe",
+          "title": "تحولات اروپا در قرون وسطی و عصر جدید",
+          "kind": "scope",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-history"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-human-math",
+      "title": "ریاضی و آمار 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-lab-experimental",
+      "title": "آزمایشگاه علوم",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-lab-math",
+      "title": "آزمایشگاه علوم",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-literary-arts",
+      "title": "علوم و فنون ادبی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-math",
+      "title": "ریاضی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-book-11-math"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "11-math-geometric-construction",
+          "title": "ترسیم هندسی",
+          "kind": "lesson",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-math"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "11-math-functions",
+          "title": "انواع تابع و تابع وارون",
+          "kind": "scope",
+          "ordinal": null,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-math"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-modern-history",
+      "title": "تاریخ معاصر",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-persian",
+      "title": "فارسی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-philosophy",
+      "title": "فلسفه 1",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-physical-education",
+      "title": "تربیت بدنی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-physics-experimental",
+      "title": "فیزیک 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-physics-math",
+      "title": "فیزیک 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-psychology",
+      "title": "روان‌شناسی",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-11-psychology"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "11-psychology-psychology-method",
+          "title": "تعریف و روش روان‌شناسی",
+          "kind": "lesson",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-psychology"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-religion-human",
+      "title": "دین و زندگی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-religion-science",
+      "title": "دین و زندگی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-sociology",
+      "title": "جامعه‌شناسی 2",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "11-statistics",
+      "title": "آمار و احتمال",
+      "bookCode": null,
+      "grade": 11,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math",
+        "roshd-book-11-statistics"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "11-statistics-logic",
+          "title": "منطق ریاضی",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-11-statistics"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-arabic-human",
+      "title": "عربی تخصصی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-arabic-science",
+      "title": "عربی، زبان قرآن 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-biology",
+      "title": "زیست‌شناسی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-book-12-biology"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "12-biology-info-molecules",
+          "title": "مولکول‌های حامل اطلاعات",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-biology"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [
+        "concept",
+        "diagram",
+        "recall"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-calculus",
+      "title": "حسابان 2",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-12-menu",
+        "roshd-book-12-calculus"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "12-calculus-function",
+          "title": "تبدیل و تحلیل نمودار تابع",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-calculus"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "12-calculus-trigonometry",
+          "title": "توابع و معادلات مثلثاتی",
+          "kind": "chapter",
+          "ordinal": 2,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-calculus"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "12-calculus-limits",
+          "title": "حد در بی‌نهایت و حد نامتناهی",
+          "kind": "chapter",
+          "ordinal": 3,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-calculus"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "12-calculus-derivative",
+          "title": "مشتق و آهنگ تغییر",
+          "kind": "chapter",
+          "ordinal": 4,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-calculus"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        },
+        {
+          "id": "12-calculus-derivative-applications",
+          "title": "کاربرد مشتق در تحلیل نمودار",
+          "kind": "chapter",
+          "ordinal": 5,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-calculus"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-chemistry",
+      "title": "شیمی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-cultural-studies",
+      "title": "مطالعات فرهنگی",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-discrete-math",
+      "title": "ریاضیات گسسته",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-12-menu",
+        "roshd-book-12-discrete-math"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "12-discrete-math-combinatorics",
+          "title": "شمارش و ترکیبیات",
+          "kind": "chapter",
+          "ordinal": 3,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-discrete-math"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-family",
+      "title": "مدیریت خانواده و سبک زندگی",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-foreign-language",
+      "title": "زبان خارجی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-geography",
+      "title": "جغرافیا",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-12-geography"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "12-geography-settlements",
+          "title": "سکونتگاه روستایی و شهری",
+          "kind": "chapter",
+          "ordinal": 1,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-geography"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-geometry",
+      "title": "هندسه 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-12-menu"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-health",
+      "title": "سلامت و بهداشت",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-history",
+      "title": "تاریخ 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-12-history"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "12-history-qajar-government",
+          "title": "حکومت قاجار تا پایان دوره ناصرالدین شاه",
+          "kind": "lesson",
+          "ordinal": 3,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-history"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-human-math",
+      "title": "ریاضی و آمار 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-literary-arts",
+      "title": "علوم و فنون ادبی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-math",
+      "title": "ریاضی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-book-12-math"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [
+        {
+          "id": "12-math-geometry",
+          "title": "هندسه",
+          "kind": "chapter",
+          "ordinal": 6,
+          "pageStart": null,
+          "pageEnd": null,
+          "sourceIds": [
+            "roshd-book-12-math"
+          ],
+          "status": "partial",
+          "objectives": [],
+          "prerequisites": [],
+          "skills": [],
+          "estimatedMinutes": null,
+          "importance": {
+            "school": null,
+            "final": null,
+            "konkur": null
+          }
+        }
+      ],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-persian",
+      "title": "فارسی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-philosophy",
+      "title": "فلسفه 2",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities",
+        "roshd-book-12-philosophy"
+      ],
+      "status": "partial",
+      "recordKind": "textbook-description",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-physical-education",
+      "title": "تربیت بدنی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math",
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-physics-experimental",
+      "title": "فیزیک 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-physics-math",
+      "title": "فیزیک 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [
+        "concept",
+        "calculation"
+      ],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-religion-human",
+      "title": "دین و زندگی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-religion-science",
+      "title": "دین و زندگی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-social-identity",
+      "title": "هویت/علوم اجتماعی",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "experimental",
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-experimental",
+        "roshd-program-math",
+        "roshd-12-menu"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-sociology",
+      "title": "جامعه‌شناسی 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "humanities"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-program-humanities"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    },
+    {
+      "id": "12-writing",
+      "title": "نگارش 3",
+      "bookCode": null,
+      "grade": 12,
+      "fields": [
+        "math"
+      ],
+      "editionYear": null,
+      "sourceIds": [
+        "roshd-12-menu"
+      ],
+      "status": "partial",
+      "recordKind": "subject",
+      "topics": [],
+      "skills": [],
+      "importance": {
+        "school": null,
+        "final": null,
+        "konkur": null
+      },
+      "estimatedMinutes": null
+    }
+  ],
+  "dependencies": [
+    {
+      "fromTopicId": "10-math-sets-sequences",
+      "toTopicId": "11-statistics-logic",
+      "kind": "recommended",
+      "confidence": "medium",
+      "sourceIds": [
+        "inference-1"
+      ],
+      "inferred": true,
+      "status": "partial",
+      "rationale": "مرور مجموعه‌ها و زبان نمادین می‌تواند به منطق ریاضی کمک کند؛ الزام رسمی نیست"
+    },
+    {
+      "fromTopicId": "12-calculus-limits",
+      "toTopicId": "12-calculus-derivative",
+      "kind": "recommended",
+      "confidence": "medium",
+      "sourceIds": [
+        "inference-2"
+      ],
+      "inferred": true,
+      "status": "partial",
+      "rationale": "مرور حد به فهم تعریف مشتق کمک می‌کند"
+    },
+    {
+      "fromTopicId": "12-calculus-derivative",
+      "toTopicId": "12-calculus-derivative-applications",
+      "kind": "recommended",
+      "confidence": "medium",
+      "sourceIds": [
+        "inference-3"
+      ],
+      "inferred": true,
+      "status": "partial",
+      "rationale": "کاربرد مشتق معمولاً بر فهم مشتق متکی است"
+    },
+    {
+      "fromTopicId": "12-calculus-function",
+      "toTopicId": "12-calculus-limits",
+      "kind": "recommended",
+      "confidence": "medium",
+      "sourceIds": [
+        "inference-4"
+      ],
+      "inferred": true,
+      "status": "partial",
+      "rationale": "آشنایی با تابع و نمودار برای حد سودمند است"
+    }
+  ],
+  "releaseStatus": "draft",
+  "coverageStatus": "partial"
+}

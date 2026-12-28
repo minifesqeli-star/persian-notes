@@ -2954,3 +2954,19 @@ header,
 .lp-footer {
   margin-bottom: 0;
 }
+
+.auth-pane .auth-input input[dir="ltr"] { direction: ltr; text-align: right; }
+.auth-pane .auth-input input[dir="rtl"] { direction: rtl; text-align: right; }
+.auth-shell .auth-pane .auth-input input[dir="ltr"]::placeholder { direction: ltr; text-align: right; }
+
+/* React auth fallback uses the same tablet/mobile policy as the public shell. */
+@media (min-width: 761px) and (max-width: 980px) {
+  .auth-box { grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); max-width: 900px; max-height: none; }
+  .auth-aside { display: flex; min-width: 0; padding: 0 16px 22px; }
+  .auth-mascot { height: clamp(180px, 27vw, 225px); max-width: 92%; }
+  .auth-pane { min-width: 0; padding: 26px 20px; overflow-y: visible; }
+}
+.auth-pane .code-boxes input { min-width: 0; flex: 1 1 0; max-width: 52px; }
+@media (max-width: 420px) {
+  .auth-pane .code-boxes input { max-width: 42px; }
+}

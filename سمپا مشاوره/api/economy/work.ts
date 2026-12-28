@@ -1,3 +1,4 @@
+import { allocateRewards } from "./rewards";
 import { z } from "zod";
 import { db, oid, id } from "../db";
 import { serial, tasksFor } from "../../plan";
@@ -131,6 +132,13 @@ async function make(
     people.length <= 50 && people.every((uid) => members()[uid]),
     "عضو معتبر نیست.",
   );
+  if (p.version === 2) {
+    inside(p, at);
+    check(
+      people.every((m) => rights(m).includes("advise")),
+      "این فعالیت فقط برای مشاوران قابل ثبت است.",
+    );
+  }
   const book = await latest(t, "rates", at);
   const rate = book.rates.find((r: Rate) => r.code === code) as
     Rate | undefined;
@@ -291,6 +299,8 @@ export async function sync(t: Tx, p: Row) {
     const order = await db("orders").findOne(
       {
         student: a.student,
+        kind: { $ne: "upgrade" },
+        paymentState: { $ne: "duplicate-review" },
         paid: true,
         amount: { $gt: 0 },
         ref: { $exists: true },
@@ -441,6 +451,8 @@ export async function work(t: Tx, body: unknown) {
   if (["approved", "rejected"].includes(status))
     for (const m of task.participants)
       await t.notify(m, "task." + status, task._id);
+  if (period.version === 2 && status === "approved")
+    await allocateRewards(t, period);
   return { id: args.id, status };
 }
 export async function collect() {

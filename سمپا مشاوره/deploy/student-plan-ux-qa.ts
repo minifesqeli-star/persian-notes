@@ -1,0 +1,98 @@
+/* Fixture-only review of the actual authenticated student plan delivery bundle.
+ * No accounts, real reports, messages or writes. */
+import assert from "node:assert/strict";
+import { readFile,mkdir,writeFile } from "node:fs/promises";
+import {resolve,relative,extname,sep} from "node:path";
+import {createRequire} from "node:module";
+import {cell,newWeek,today,when,tasksFor,dayString} from "../plan";
+import type {RecordData,Report,Student,Version} from "../src/types";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const root=resolve(process.argv[2]||"dist"),out=resolve(process.env.STUDENT_PLAN_QA_OUT||"build/student-plan-qa");
+await mkdir(out,{recursive:true});
+const origin="https://student-plan-fixture.invalid",
+ types:Record<string,string>={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
+const student:Student={student:"fixture-student",coach:"fixture-coach",name:"دانش‌آموز نمونه با نام خانوادگی بلند",grade:"دوازدهم تجربی",goal:"هدف تحصیلی نمونه",level:"متوسط",availability:"عصر",resources:"منابع نمونه",preferred:"",weekly:21,dailyMinutes:180,serviceState:"active"};
+const plan=newWeek(student.name,student.grade,"مشاور نمونه");plan.startDate=today();plan.meta.title="برنامهٔ هفتگی نمونه";
+plan.parts=[{id:"fixture-a",duration:45},{id:"fixture-b",duration:30},{id:"fixture-c",duration:60}];
+plan.cells["0_0"]=cell.parse({subject:"زیست‌شناسی",topic:"مرور مبحث نمونه",categoryId:"study",testCount:10});
+plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تست آموزشی نمونه",categoryId:"study",testCount:15});
+plan.cells["0_2"]=cell.parse({subject:"ریاضی",topic:"مرور خطاها و تمرین",categoryId:"study",testCount:12});
+const now=new Date().toISOString(),version:Version={_id:"fixture-v",plan,at:now};
+const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
+const active:RecordData={current:version,versions:[version],draft:null,events:[{_id:"fixture-msg",kind:"message",author:"fixture-coach",body:"پیام آموزشی نمونه برای بررسی رابط",at:now}],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
+const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
+const browser=await chromium.launch(),results:unknown[]=[];
+const check=process.env.STUDENT_PLAN_ASSERT==="1";
+try{
+ for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
+  for(const [scenario,data] of [["active",active],["waiting",empty]] as const){
+   const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block",acceptDownloads:true});const errors:string[]=[],unknown:string[]=[];let mutations=0;
+   try{
+    await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
+    await context.route("**/*",async (route:any)=>{
+     const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
+     const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
+     if(u.pathname.startsWith("/api/")){
+      if(method!=="GET"){mutations++;return json({error:"Read-only fixture"},409);}
+      if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
+      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases:[student]});
+      if(u.pathname===("/api/study/"+student.student))return json(data);
+      if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
+      if(u.pathname==="/api/catalog")return json([]);
+      if(u.pathname.includes("pulse"))return json([]);
+      if(u.pathname.startsWith("/api/exams/"))return json({results:[]});
+      unknown.push(u.pathname);return json([],200);
+     }
+     if(method!=="GET")return route.abort();
+     const f=resolve(root,u.pathname==="/"? "index.html": "."+decodeURIComponent(u.pathname));
+     if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();
+     const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
+    });
+    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
+    await page.goto(origin+"/#/panel",{waitUntil:"load"});
+    const nav=page.getByRole("button",{name:"برنامه",exact:true});await nav.first().waitFor();await nav.first().click();
+    const delivery=page.locator(".planDelivery");await delivery.waitFor();await page.evaluate(()=>document.fonts.ready);
+    const dom=await delivery.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+    const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText,w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-plan.png"),fullPage:true,animations:"disabled"});
+    await page.screenshot({path:resolve(out,scenario+"-"+name+"-plan-viewport.png"),animations:"disabled"});
+    if(check){
+     assert.equal(overflow,false);assert(buttons.every(x=>x.h>=44&&x.cursor==="pointer"));
+     if(scenario==="active"){
+      const formats=page.locator(".deliveryFormats");
+      assert.equal(await formats.evaluate((e:HTMLDetailsElement)=>e.open),false);
+      assert.equal(await formats.locator("summary svg").count(),0,"One inherited disclosure chevron only");
+      assert.equal(await formats.evaluate((e:HTMLElement)=>getComputedStyle(e).paddingTop),"0px");
+      await formats.locator("summary").focus();await page.keyboard.press("Enter");assert.equal(await formats.evaluate((e:HTMLDetailsElement)=>e.open),true);
+      assert.equal(await formats.getByRole("button").count(),4);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-plan-formats.png"),fullPage:true,animations:"disabled"});
+      const cal=delivery.getByRole("button",{name:/تقویم/});
+      const [ics]=await Promise.all([page.waitForEvent("download"),cal.click()]);
+      const data=await readFile(await ics.path());assert(data.toString().includes("BEGIN:VCALENDAR"));
+      await formats.locator("summary").click();assert.equal(await formats.evaluate((e:HTMLDetailsElement)=>e.open),false);
+      if(name==="desktop"){
+       const pdf=delivery.getByRole("button",{name:"دانلود PDF",exact:true});
+       const [download]=await Promise.all([page.waitForEvent("download",{timeout:90000}),pdf.click()]);
+       const bytes=await readFile(await download.path());assert(bytes.subarray(0,4).toString()==="%PDF");
+      }
+     }else{
+      assert.equal(await delivery.getByRole("button",{name:/دانلود/}).count(),0);
+      assert.match(await delivery.innerText(),/هنوز برنامه‌ای منتشر نشده/);
+     }
+    }
+    if(check){
+     const toggle=page.getByRole("button",{name:"پوستهٔ تیره"});
+     if(await toggle.count()){
+      await toggle.click();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-plan-dark.png"),fullPage:true,animations:"disabled"});
+     }
+    }
+    assert.equal(mutations,0);assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
+    results.push({name,scenario,dom,overflow,buttons,errors,unknown,mutations});
+   }catch(e){results.push({name,scenario,error:String(e),errors,unknown,mutations});throw e;}
+   finally{await context.close();}
+  }
+ }
+}finally{await browser.close();await writeFile(resolve(out,"evidence.json"),JSON.stringify(results,null,2));}
+console.log("Student plan fixture reviewed",JSON.stringify(results));

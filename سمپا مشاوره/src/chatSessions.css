@@ -1,0 +1,152 @@
+.desk .conversation .chatSessions[hidden]{display:none}
+.desk .conversation .chatSessions{flex:1 1 0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:clamp(12px,2vw,24px);background:var(--bg)}
+.sessionsWorkspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:clamp(12px,2vw,24px);max-width:980px;margin-inline:auto;min-width:0}
+.sessionsWorkspace:not(:has(.sessionFormCard)){grid-template-columns:minmax(0,1fr);max-width:720px}
+.sessionsList,.sessionFormCard{min-width:0;display:grid;gap:16px}
+.sessionFormCard{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.sessionsHeading{display:flex;align-items:center;gap:10px}
+.sessionsHeading h3{margin:0;font-size:1.08rem;line-height:1.5}
+.sessionIcon,.sessionRowIcon{display:grid;place-items:center;flex:none;border-radius:12px;background:var(--soft);color:var(--accent);width:42px;height:42px}
+.sessionGroup{display:grid;gap:8px;min-width:0}
+.sessionGroup h4{display:flex;align-items:center;gap:8px;font-size:.95rem;margin:0;color:var(--muted)}
+.sessionGroup h4 span{display:inline-grid;place-items:center;background:var(--soft);color:var(--accent);border-radius:7px;min-width:24px;padding:2px 6px;font-size:.8rem}
+.sessionEmpty{display:flex;align-items:center;gap:12px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--muted);min-width:0}
+.sessionEmpty b,.sessionEmpty small{display:block}
+.sessionEmpty b{color:var(--ink);font-size:.96rem}
+.sessionEmpty small{margin-top:5px;font-size:.8rem}
+.sessionEmpty>svg{color:var(--accent);width:30px;height:30px}
+.sessionRow{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;min-width:0}
+.sessionRow.upcoming{border-inline-start:3px solid var(--accent)}
+.sessionRow.past .sessionRowIcon,.sessionRow.unknown .sessionRowIcon{background:var(--bg);color:var(--muted)}
+.sessionRowBody{min-width:0;flex:1;display:grid;gap:5px}
+.sessionRowBody p{margin:0;font-size:1rem;font-weight:650;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.sessionRowStatus,.sessionRowBody>small{font-size:.75rem;color:var(--muted)}
+.sessionWhen{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:.8rem}
+.sessionWhen>span:last-child{display:inline-flex;align-items:center;gap:3px}
+.sessionWhen svg,.sessionSuccess svg{width:17px;height:17px}
+.sessionForm{display:grid;gap:12px;margin:0}
+.sessionForm fieldset{margin:0;padding:0;border:0;min-width:0}
+.sessionForm legend{color:var(--ink);font-weight:650;font-size:.93rem;margin:0 0 7px;padding:0;display:flex;align-items:center;gap:8px}
+.sessionForm legend small{font-weight:400;color:var(--muted);font-size:.75rem}
+.sessionDateFields,.sessionTimeFields{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1fr);gap:8px;align-items:end}
+.sessionTimeFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sessionForm label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:.78rem}
+.sessionForm :is(input,select,textarea){margin:0;min-height:44px;width:100%;min-width:0;box-sizing:border-box;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.sessionForm select{cursor:pointer}
+.sessionForm input{direction:rtl;text-align:right}
+.sessionForm textarea{resize:vertical;min-height:64px;max-height:160px;direction:rtl;text-align:right}
+.sessionForm :is(input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sessionForm :is(input,select,textarea):disabled{cursor:not-allowed}
+.sessionForm .sessionBodyLabel{font-size:.9rem;font-weight:650;color:var(--ink)}
+.sessionForm .sessionSave{background:var(--action);background-image:none;color:white;min-height:44px;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 13px}
+.sessionForm .sessionSave svg{width:19px;height:19px}
+.sessionError{margin:0;color:var(--ink);border-inline-start:3px solid var(--accent);padding:8px 10px;background:var(--soft);border-radius:6px;font-size:.84rem;overflow-wrap:anywhere}
+.sessionSuccess{display:flex;align-items:center;gap:5px;color:var(--accent)}
+.sessionStatus{display:grid;gap:7px;padding:8px;background:var(--soft);border-radius:8px;font-size:.83rem}
+.sessionStatus button{min-height:44px}
+@media(max-width:1050px){.sessionsWorkspace{grid-template-columns:minmax(0,1fr);max-width:720px}.sessionFormCard{order:-1}}
+@media(max-width:480px){.desk .conversation .chatSessions{padding:8px;scrollbar-gutter:auto}.sessionFormCard{padding:12px;gap:10px;border-radius:14px}.sessionsList{gap:12px}.sessionForm{gap:10px}.sessionDateFields,.sessionTimeFields{gap:5px}.sessionForm :is(input,select){padding-inline:6px}.sessionRow{padding:10px}.sessionEmpty{padding:12px}.sessionIcon,.sessionRowIcon{width:36px;height:36px}}
+.desk .conversation .sessionForm button:hover,.desk .conversation .sessionForm button:active{transform:none}
+
+/* This is not a site header; neutralize the global main-header rules. */
+.desk .conversation header.sessionsHeading{justify-content:flex-start;align-items:center;min-height:0;height:auto;padding:0;margin:0;border:0;background:transparent;box-shadow:none;position:static}
+.mobileSessionToggle,.mobileSessionClose{display:none}
+@media(max-width:1050px){
+  .sessionsWorkspace .sessionFormCard[data-expanded=false]{display:none}
+  .sessionsWorkspace .sessionFormCard[data-expanded=true]{order:-1}
+  .sessionsWorkspace:has(.sessionFormCard[data-expanded=true]) .mobileSessionToggle{display:none}
+  .mobileSessionToggle,.mobileSessionClose{display:inline-flex;margin-inline-start:auto;min-height:44px;transform:none;color:var(--accent);box-shadow:none;white-space:nowrap}
+  .mobileSessionToggle{background:var(--action);color:white;padding:7px 12px}
+  .sessionFormCard .mobileSessionClose{background:var(--soft);padding:7px 10px}
+}
+
+.desk .conversation .chatSessions {background:var(--card);padding:clamp(14px,2.4vw,28px);}
+.sessionsWorkspace .sessionsList {gap:20px;align-content:start;}
+.sessionsWorkspace .sessionFormCard {background:var(--bg);border:0;gap:14px;}
+.sessionsList .sessionsHeading {min-height:44px;}
+.sessionsList .sessionGroup {gap:0;}
+.sessionGroup h4 {margin-bottom:10px;}
+.sessionGroup .sessionRow {
+  border:0;border-radius:0;padding:16px 0;align-items:center;
+  gap:14px;background:none;box-shadow:none;
+}
+.sessionGroup .sessionRow + .sessionRow {border-block-start:1px solid var(--line);}
+.sessionGroup .sessionRow.upcoming:first-of-type {
+  padding:18px;border-radius:17px;background:var(--soft);
+}
+.sessionGroup .sessionRow.upcoming:first-of-type + .sessionRow {border:0;}
+.sessionGroup .sessionRowIcon {
+  min-width:56px;width:auto;height:64px;gap:0;align-content:center;
+  padding-inline:5px;border-radius:14px;font-size:.84rem;
+}
+.sessionRowIcon strong {font-size:1.36rem;line-height:1.15;}
+.sessionRowIcon small {font-size:.77rem;line-height:1.7;color:inherit;}
+.sessionGroup .upcoming:first-of-type .sessionRowIcon {background:var(--action);color:white;}
+.sessionGroup .sessionWhen {gap:4px 12px;line-height:1.8;font-size:.82rem;}
+.sessionGroup .sessionRowBody p {font-size:.96rem;}
+.sessionGroup .sessionEmpty {border:0;background:var(--bg);padding:22px;border-radius:16px;}
+.sessionGroup .sessionEmpty>svg {display:none;}
+.sessionPresets {display:flex;gap:6px;margin-block:0 12px;}
+.sessionForm .sessionPresets button {
+  flex:1;min-width:0;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  color:var(--ink);box-shadow:none;padding:6px;font-size:.84rem;
+}
+.sessionForm .sessionPresets button[aria-pressed=true] {border-color:var(--accent);color:var(--accent);background:var(--soft);}
+@media(max-width:1050px) {
+  .sessionsWorkspace .sessionFormCard {padding:14px;max-width:570px;width:100%;margin-inline:auto;}
+  .sessionsWorkspace:has(.sessionFormCard[data-expanded=true]) .sessionsList {display:none;}
+  .mobileSessionToggle,.mobileSessionClose {padding:6px 12px;min-height:44px;}
+}
+@media(max-width:480px) {
+  .desk .conversation .chatSessions {padding:12px;}
+  .sessionsWorkspace .sessionFormCard {padding:4px;background:var(--card);}
+  .sessionGroup .sessionRow.upcoming:first-of-type {padding:14px 12px;gap:10px;}
+  .sessionGroup .sessionRowIcon {min-width:50px;height:58px;}
+  .sessionGroup .sessionWhen {font-size:.77rem;}
+  .sessionsList .sessionsHeading h3 {font-size:.95rem;}
+  .sessionsList .sessionIcon {display:none;}
+  .sessionFormCard .sessionForm :is(input,textarea,select) {background:var(--bg);}
+  .sessionFormCard .sessionForm :is(input,select) {padding-inline:6px;}
+}
+.sessionForm .sessionTimes {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+}
+.sessionForm .sessionTimes button {
+  min-height:44px;background:var(--card);border:1px solid var(--line);box-shadow:none;
+  color:var(--ink);font-size:.87rem;font-variant-numeric:tabular-nums;padding:3px;
+}
+.sessionForm .sessionTimes button[aria-pressed=true] {
+  background:var(--soft);border-color:var(--accent);color:var(--accent);
+}
+.sessionForm .sessionSummary {
+  display:grid;gap:4px;padding:10px 12px;border-radius:12px;
+  color:var(--accent);background:var(--soft);font-size:.91rem;
+}
+.sessionSummary small {font-size:.82rem;color:var(--ink);}
+.desk .sessionRowBody .discussSession {
+  justify-self:start;display:flex;align-items:center;gap:6px;min-height:44px;
+  padding:4px 0;color:var(--accent);background:none;box-shadow:none;font-size:.81rem;
+}
+.discussSession svg {width:18px;height:18px;}
+@media(max-width:480px) {
+  .sessionFormCard .sessionForm {gap:8px;}
+  .desk .conversation .chatSessions:has(.sessionFormCard[data-expanded=true]) {padding-block:6px 12px;}
+  .desk .conversation[data-room=meeting]:has(.sessionFormCard[data-expanded=true]) .flowHead:not(:has(.chatSearch)) {display:none;}
+  .sessionsWorkspace .sessionFormCard {gap:8px;}
+  .sessionForm .sessionPresets {margin-bottom:6px;}
+  .sessionForm .sessionDateFields,.sessionForm .sessionTimeFields {gap:6px;}
+  .sessionForm legend {margin-bottom:4px;}
+  .desk .sessionForm label {gap:2px;line-height:1.55;}
+  .sessionFormCard .sessionsHeading .sessionIcon {display:none;}
+  .sessionFormCard .sessionsHeading h3 {font-size:1rem;}
+  .desk .sessionRowBody .discussSession {font-size:.77rem;gap:3px;}
+}
+
+@media (min-width:1051px) {
+  .desk .conversation .chatSessions {padding-block:16px;}
+  .sessionsWorkspace .sessionFormCard {gap:8px;padding:14px;}
+  .sessionForm {gap:8px;}
+  .sessionForm .sessionPresets {margin-bottom:6px;}
+  .sessionForm legend {margin-bottom:4px;}
+  .sessionsList .mobileSessionSuccess {display:none;}
+}

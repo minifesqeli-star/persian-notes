@@ -1,9 +1,11 @@
 import { Push } from "./Chat";
 import { useEffect, useState } from "react";
-import { BellIcon } from "@solar-icons/react/bold-duotone";
+import { BellIcon, CalendarIcon, ClipboardCheckIcon, ChatRoundDotsIcon, GraphUpIcon, BookIcon, CheckCircleIcon, RefreshIcon } from "@solar-icons/react/bold-duotone";
 import { useDisclosure } from "./Navigation";
 import { api, fa } from "./ui";
 import { Report } from "./types";
+import { buildNotices, type Notice } from "../noticeModel";
+import "./notificationCenter.css";
 export type Pulse = {
   tag?: string;
   unanswered?: boolean;
@@ -27,27 +29,43 @@ const date = (d: string) =>
     timeStyle: "short",
     timeZone: "Asia/Tehran",
   });
+export type PulseStatus = "loading" | "ready" | "stale" | "error";
 export function usePulse(uid?: string, revision = 0) {
-  const [rows, set] = useState<Pulse[]>([]);
+  const [snapshot, set] = useState<{uid:string;rows:Pulse[];status:PulseStatus}>();
+  const [attempt,retry] = useState(0);
   useEffect(() => {
     if (!uid) return;
-    let valid = true;
+    let valid = true, generation = 0;
     const load = () => {
-      if (!document.hidden)
-        api("pulse")
-          .then((v) => {
-            if (valid) set(v);
-          })
-          .catch(() => {});
+      if (document.hidden) return;
+      const ticket = ++generation;
+      api("pulse")
+        .then((v) => {
+          if (!Array.isArray(v)) throw Error("Invalid pulse");
+          if (valid && ticket === generation) set({uid,rows:v,status:"ready"});
+        })
+        .catch(() => {
+          if (valid && ticket === generation) set(previous => previous?.uid===uid &&
+            (previous.status==="ready"||previous.status==="stale")
+            ? {...previous,status:"stale"}
+            : {uid,rows:[],status:"error"});
+        });
     };
     load();
-    const timer = setInterval(load, 45000);
+    const timer=setInterval(load,45000);
+    const onVisible=()=>{ if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange",onVisible);
     return () => {
-      valid = false;
+      valid=false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange",onVisible);
     };
-  }, [uid, revision]);
-  return rows;
+  },[uid,revision,attempt]);
+  return {
+    rows:snapshot && snapshot.uid===uid ? snapshot.rows : [],
+    status:snapshot && snapshot.uid===uid ? snapshot.status : "loading" as PulseStatus,
+    retry:()=>retry(a=>a+1),
+  };
 }
 export function Summary({ v }: { v?: Pulse }) {
   if (!v) return null;
@@ -76,60 +94,38 @@ export function Summary({ v }: { v?: Pulse }) {
 export function Alerts({
   rows,
   coach,
+  status,
+  retry,
   visit,
 }: {
   rows: Pulse[];
   coach: boolean;
+  status: PulseStatus;
+  retry: () => void;
   visit: (s: string, p: string) => void;
 }) {
   const [visible, open] = useState(false);
+  const [onlyUnread, filterUnread] = useState(false);
   const menu = useDisclosure(visible, () => open(false));
-  const notices = rows
-    .flatMap((r) => {
-      const events: Array<{
-        at: string;
-        label: string;
-        page: string;
-        id: string;
-      }> = [];
-      function add(at: string | undefined, label: string, page: string) {
-        if (at)
-          events.push({
-            at,
-            label: r.name + " • " + label,
-            page,
-            id: r.student,
-          });
-      }
-      if (r.event)
-        add(
-          r.event.at,
-          ["analysis", "exam"].includes(r.event.kind)
-            ? "پیام آزمون"
-            : "پیام یا جلسه",
-          ["analysis", "exam"].includes(r.event.kind) ? "آزمون" : "گفت‌وگو",
-        );
-      if (coach) {
-        add(r.latest, "گزارش مطالعه", "گزارش‌ها");
-        add(r.score?.at, "نتیجه آزمون", "آزمون");
-      } else add(r.published, "انتشار برنامه", "برنامه");
-      add(r.meeting, "جلسه پیش رو", "گفت‌وگو");
-      return events;
-    })
-    .sort((a, b) => b.at.localeCompare(a.at));
+  const notices=buildNotices(rows,coach);
+  const [read,markRead]=useState<ReadonlySet<string>>(new Set());
+  const unread=notices.filter(n=>!read.has(n.key)).length;
+  function mark(key:string) { markRead(old=>new Set([...old,key])); }
+  const iconFor=(kind:Notice['kind'])=>kind==='message'?ChatRoundDotsIcon:kind==='exam'||kind==='score'?GraphUpIcon:kind==='report'?ClipboardCheckIcon:kind==='published'?BookIcon:CalendarIcon;
+  const shown=onlyUnread?notices.filter(n=>!read.has(n.key)):notices;
   return (
     <>
       <button
         className="icon"
         {...menu.button}
         title="رویدادها"
-        aria-label="رویدادها"
+        aria-label={"رویدادها · " + fa(unread) + " خوانده نشده در این نشست"}
         onClick={() => open(!visible)}
       >
         <BellIcon />
-        {notices.length > 0 && (
+        {unread > 0 && (
           <span className="eventCount" aria-hidden="true">
-            {fa(notices.length)}
+            {fa(unread)}
           </span>
         )}
       </button>
@@ -138,24 +134,18 @@ export function Alerts({
           {...menu.panel}
           role="region"
           aria-label="رویدادها و یادآوری‌ها"
-          className="panel stack deskMenu"
+          className="panel stack deskMenu noticeCenter"
         >
-          <b>رویدادها و یادآوری‌ها</b>
-          <Push />
-          {!notices.length && <p>رویدادی ثبت نشده.</p>}
-          {notices.map((e, i) => (
-            <button
-              key={i}
-              className="row split"
-              onClick={() => {
-                open(false);
-                visit(e.id, e.page);
-              }}
-            >
-              {e.label}
-              <small>{date(e.at)}</small>
-            </button>
-          ))}
+          <div className="noticeHead"><div><h3>رویدادها و یادآوری‌ها</h3><span>{fa(unread)} خوانده‌نشده در این نشست</span></div><BellIcon aria-hidden="true"/></div>
+          {notices.length>0&&<div className="noticeFilters" role="group" aria-label="فیلتر رویدادها"><button type="button" aria-pressed={!onlyUnread} onClick={()=>filterUnread(false)}>همه</button><button type="button" aria-pressed={onlyUnread} onClick={()=>filterUnread(true)}>خوانده‌نشده</button>{unread>0&&<button className="noticeMarkAll" type="button" aria-label="علامت همه به‌عنوان خوانده‌شده در این نشست" title="علامت همه به‌عنوان خوانده‌شده در این نشست" onClick={()=>markRead(old=>new Set([...old,...notices.map(e=>e.key)]))}><CheckCircleIcon aria-hidden="true"/><span>خواندن همه</span></button>}</div>}
+          {status === "loading" && <p className="noticeStatus" role="status">در حال دریافت رویدادها…</p>}
+          {(status === "stale" || status === "error") && <div role="status" className="noticeStatus">
+            <small>{status === "stale" ? "نمایش آخرین رویدادهای دریافت‌شده؛ به‌روزرسانی ناموفق بود." : "دریافت رویدادها ناموفق بود."}</small>
+            <button type="button" onClick={retry}><RefreshIcon aria-hidden="true"/> تلاش دوباره</button>
+          </div>}
+          {status==="ready"&&!shown.length&&<div className="noticeEmpty"><span><BellIcon aria-hidden="true"/></span><strong>{notices.length?"همه رویدادها خوانده شدند":"هنوز رویدادی نداری"}</strong><p>{notices.length?"برای مرور رویدادها، همه را انتخاب کن.":"پیام‌ها، یادآوری جلسه و رویدادهای برنامه اینجا نمایش داده می‌شوند."}</p></div>}
+          {shown.length>0&&<div className="noticeList" aria-label="فهرست رویدادها">{shown.map(e=>{const Icon=iconFor(e.kind);const isUnread=!read.has(e.key);return <button type="button" key={e.key} className="noticeItem" data-unread={isUnread} onClick={()=>{mark(e.key);open(false);visit(e.id,e.page);}}><span className="noticeType"><Icon aria-hidden="true"/></span><span className="noticeText"><strong>{e.label}</strong><time dateTime={e.at}>{date(e.at)}</time></span>{isUnread&&<span className="noticeDot" aria-label="خوانده‌نشده"/>}</button>;})}</div>}
+          <div className="noticeDevice"><Push/></div>
         </div>
       )}
     </>

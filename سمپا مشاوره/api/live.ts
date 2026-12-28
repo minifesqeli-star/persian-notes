@@ -2,7 +2,7 @@ import { Router, raw } from "express";
 import { EventEmitter } from "node:events";
 import { sendNotification } from "web-push";
 import { z } from "zod";
-import { access, ApiError, db, handle, Req, oid, id } from "./db";
+import { access, activeAccess, ApiError, db, handle, Req, oid, id } from "./db";
 export const live = Router();
 const bus = new EventEmitter();
 const keys = () => ({
@@ -45,7 +45,7 @@ export async function reminders() {
     .limit(500)
     .toArray();
   for (const m of meetings) {
-    if (!(await db("cases").findOne({ coach: m.coach, student: m.student })))
+    if (!(await db("cases").findOne({ coach: m.coach, student: m.student,closed:{$ne:true} })))
       continue;
     if (
       (
@@ -150,7 +150,7 @@ live.post(
 live.post(
   "/:sid/pin",
   handle(async (req: Req, res) => {
-    const { student, coach } = await access(
+    const { student, coach } = await activeAccess(
       req.user!.id,
       req.params.sid,
       "coach",
@@ -178,7 +178,7 @@ live.post(
   }),
   handle(async (req: Req, res) => {
     const uid = req.user!.id,
-      { student, coach } = await access(uid, req.params.sid);
+      { student, coach } = await activeAccess(uid, req.params.sid);
     const bytes = req.body,
       mime = req.get("content-type")?.split(";")[0] || "";
     const magic: Record<string, string> = {

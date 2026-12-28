@@ -1,0 +1,9 @@
+.qa-exam-shell{max-width:780px;margin:auto;padding:16px;display:grid;gap:14px}
+.qa-exam-shell .panel{border-radius:18px;padding:16px;min-width:0}
+.qa-exam-shell :is(h1,h4,summary){font-family:Sahel,Vazir,Arial,sans-serif;font-weight:700;line-height:1.75}
+.qa-exam-shell h1{font-size:23px}
+.qa-exam-shell label{display:grid;gap:5px;margin:6px 0}
+.qa-exam-shell select{min-height:44px;width:100%;margin:0;padding:10px}
+.qa-exam-shell :is(p,small,b,summary){overflow-wrap:anywhere;line-height:1.85}
+.qa-exam-shell .row{flex-wrap:wrap;gap:8px}
+@media(max-width:500px){.qa-exam-shell{padding:10px}.qa-exam-shell .panel{padding:11px}}

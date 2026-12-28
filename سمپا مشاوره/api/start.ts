@@ -1,3 +1,5 @@
+import {verifyFinanceMode} from "./economy/store";
+import {checkUpgradeDues} from "./planUpgrade";
 import { checkDuePayments, isTestMerchant } from "./zibal";
 import { inspectDaily } from "./economy/reconcile";
 import { collect } from "./economy/work";
@@ -5,7 +7,10 @@ import { publishDue } from "./study";
 import { reminders } from "./live";
 import mongoose from "mongoose";
 import { app, init } from "./app";
+import { collectRenewalDues } from "./billing";
+import { zibalConfig } from "./zibal";
 import { env } from "../../server/src/config/env.js";
+zibalConfig(); // Reject invalid or mixed payment config before database connect.
 if (env.nodeEnv === "production") {
   if (
     isTestMerchant() ||
@@ -30,14 +35,19 @@ if (
 await mongoose.connect(
   process.env.CONSULT_MONGO_URI || "mongodb://127.0.0.1:27017/sampa-consulting",
 );
+await verifyFinanceMode();
 await init();
 const verifyEconomy = () =>
   inspectDaily().catch(() =>
     console.warn("economy reconciliation unavailable"),
   );
 await verifyEconomy();
+const collectRenewals=()=>collectRenewalDues(app.locals.purchaseFirst).catch(()=>console.warn("Renewal notice sweep delayed"));
+void collectRenewals();
+setInterval(collectRenewals,15*60_000).unref();
 setInterval(() => {
   void checkDuePayments().catch(() => console.warn("Payment checks delayed"));
+  void checkUpgradeDues(app.locals.purchaseFirst).catch(()=>console.warn("Upgrade checks delayed"));
 }, 30_000).unref();
 setInterval(verifyEconomy, 3600000).unref();
 setInterval(() => {

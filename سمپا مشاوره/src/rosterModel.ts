@@ -1,5 +1,6 @@
 import type { Pulse } from "./Insights";
 import type { Student } from "./types";
+import { isWorkingCoachCase } from "../coachServiceState";
 
 export type Person = { s: Student; p?: Pulse; flags: string[] };
 const tehranDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran" });
@@ -16,7 +17,7 @@ const conditions: Record<string, (p: Pulse, now: number) => boolean> = {
     tehranDay.format(new Date(p.meeting)) === tehranDay.format(now),
 };
 export const issuesList = Object.keys(conditions);
-export const categories = ["همه", "نیاز به برنامه", "فعالیت باز", "جلسه‌ها"];
+export const categories = ["دوره فعال", "نیاز به برنامه", "فعالیت باز", "جلسه‌ها", "سابقه و بررسی"];
 export const orders = [
   "پیش‌فرض",
   "نام دانش‌آموز",
@@ -41,11 +42,13 @@ export function rosterGroups(
       flags: p ? issuesList.filter((label) => conditions[label](p, now)) : [],
     };
   });
+  const working = people.filter(({ s }) => isWorkingCoachCase(s.serviceState));
   return [
-    people,
-    people.filter(({ p }) => p && (p.remaining === null || p.remaining <= 2)),
-    people.filter(({ p }) => !!p?.pending),
-    people.filter(({ p }) => !!p?.meeting),
+    working,
+    working.filter(({ p }) => p && (p.remaining === null || p.remaining <= 2)),
+    working.filter(({ p }) => !!p?.pending),
+    working.filter(({ p }) => !!p?.meeting),
+    people.filter(({ s }) => !isWorkingCoachCase(s.serviceState)).map((person) => ({ ...person, flags: [] })),
   ];
 }
 

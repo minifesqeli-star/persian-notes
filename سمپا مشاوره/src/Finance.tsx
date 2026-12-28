@@ -1,3 +1,9 @@
+import {StudentUpgrade} from "./StudentUpgrade";
+import type {UpgradeProjection} from "../planUpgrade";
+import {selectedPlanChange,type PlanChangeProjection} from "../planChange";
+import {StudentPlanChange} from "./StudentPlanChange";
+import { planNameForLevel, orderMatchingLevel } from "../planIdentity";
+import { decodeCheckoutQuote, type CheckoutQuote } from "./checkoutQuoteState";
 import { Feedback } from "./Experience";
 import {
   WalletIcon,
@@ -22,6 +28,11 @@ import {
 } from "./adminData";
 
 import "./checkout.css";
+import { remainingDays, type RenewalDue, type SubscriptionSummary } from "../subscriptionRenewal";
+import { RenewalNotice } from "./StudentRenewal";
+import {PaymentRecoveryLink,usePaymentLinkAlive,useExpiredPaymentCheck} from "./PaymentRecoveryLink";
+import {recoveryOrderLink,paymentLinkLive} from "../paymentRecovery";
+import "./financeStudent.css";
 
 type Pending = {
   id: string;
@@ -31,6 +42,7 @@ type Pending = {
   state: string;
   canCheck: boolean;
   canResume: boolean;
+  linkExpiresAt?:number;
 };
 type Account = {
   offers: (Offer & { firstMonth?: number | null })[];
@@ -40,15 +52,12 @@ type Account = {
   provider: "zibal" | "signed" | null;
   eligibility: "ready" | "profile" | "coach" | "closed";
   pending?: Pending | null;
+  subscription?: SubscriptionSummary|null;
+  renewalDue?: RenewalDue|null;
+  planChange?: PlanChangeProjection|null;
+  upgrade?: UpgradeProjection|null;
 };
-type Quote = {
-  amount: number;
-  days: number;
-  firstMonth: boolean;
-  list: number;
-  discount: number;
-  key: string;
-};
+type Quote = CheckoutQuote & { key:string };
 const key = "sampa.selectedOffer";
 const draftKey = "sampa.paymentDraft";
 
@@ -58,11 +67,11 @@ function readDraft(owner: string) {
     if (
       saved?.owner === owner &&
       saved.tier === sessionStorage.getItem(key) &&
-      [1, 2, 3].includes(saved.installments) &&
+      saved.installments === 1 &&
       typeof saved.coupon === "string"
     )
       return {
-        installments: Number(saved.installments),
+        installments: 1,
         coupon: saved.coupon.slice(0, 30) as string,
       };
   } catch {
@@ -101,7 +110,6 @@ export function Finance({
   const [account, set] = useState<Account>(),
     [error, fail] = useState(""),
     [selection, select] = useState(() => sessionStorage.getItem(key) || ""),
-    [installments, period] = useState(draft.installments),
     [coupon, code] = useState(draft.coupon),
     [accepted, agree] = useState(""),
     [busy, wait] = useState(false),
@@ -111,35 +119,40 @@ export function Finance({
     [returned, setReturn] = useState(() =>
       new URLSearchParams(location.search).get("payment"),
     );
+  const [now,setNow]=useState(Date.now());
+  const [recovery,setRecovery]=useState<ReturnType<typeof recoveryOrderLink>>();
   const requestId = useRef(0),
     locked = useRef(false);
   const pending = account?.pending;
+  const linkAlive=usePaymentLinkAlive(pending?.linkExpiresAt);
+  const canResume=!!pending?.canResume&&(account?.provider!=="zibal"&&pending.linkExpiresAt===undefined||linkAlive);
+  const expired=!!pending&&pending.canCheck&&pending.linkExpiresAt!==undefined&&!linkAlive&&pending.state!=="starting";
+  const [autoChecking,setAutoChecking]=useState(false);
   const offer = account?.offers.find((o) => o.tier === selection);
   const quoteKey = JSON.stringify([
     selection,
     coupon.trim(),
-    installments,
+    1,
     attempt,
   ]);
   const current = quote?.key === quoteKey ? quote : undefined;
   const consent = current
     ? JSON.stringify([quoteKey, current.amount, current.days])
     : "";
-  const cart = !!(offer && !account?.level && !pending);
+  const cart = !!(offer && !account?.level && !pending&&!account?.upgrade?.pending);
   const allowed =
-    account?.eligibility === "ready" && account.on && !account.level;
+    account?.eligibility === "ready" && account.on && !account.level&&!pending&&!account.upgrade?.pending;
   async function refresh() {
     const id = ++requestId.current;
     try {
       const data: Account = await paymentApi("billing");
       if (id !== requestId.current) return;
       set(data);
-      const plan = data.offers.find((o) => o.tier === selection);
-      if (
-        plan &&
-        (plan.days % installments !== 0 || plan.amount < installments)
-      )
-        period(1);
+      if(!data.pending&&!data.level&&(expired||pending&&data.orders.some(o=>o._id===pending.id&&(o.paymentState==="expired"||o.retryExpiredAt))||!account&&(data.orders[0]?.paymentState==="expired"||data.orders[0]?.retryExpiredAt&&!data.orders[0]?.paid&&data.orders[0]?.paymentState!=="failed"))){
+        select("");code("");agree("");setQuote(undefined);quoteFail("");setReturn(null);fail("");
+        sessionStorage.removeItem(key);sessionStorage.removeItem(draftKey);
+      }else if(!data.pending&&!data.level&&returned==="pending")setReturn(null);
+      setRecovery(link=>link&&data.pending?.id===link.orderId&&data.pending.canResume?link:undefined);
       if (
         data.level ||
         (selection && !data.offers.some((o) => o.tier === selection))
@@ -148,14 +161,19 @@ export function Finance({
         sessionStorage.removeItem(key);
         sessionStorage.removeItem(draftKey);
         code("");
-        period(1);
       }
     } catch (e) {
       if (id === requestId.current) fail((e as Error).message);
     }
   }
+  useExpiredPaymentCheck(expired?pending?.id:undefined,async()=>{
+    if(locked.current||!pending)return;
+    locked.current=true;setAutoChecking(true);
+    try{await refresh();}
+    catch{/* retry the local refresh; no bank-dependent block */}finally{locked.current=false;setAutoChecking(false);}
+  });
   useEffect(() => {
-    if (returned) history.replaceState(history.state, "", "/");
+    if (returned) history.replaceState(history.state, "", "/#/panel");
     void refresh();
     const back = (e: PageTransitionEvent) => {
       if (e.persisted) {
@@ -172,22 +190,29 @@ export function Finance({
       window.removeEventListener("pageshow", back);
     };
   }, []);
+  useEffect(()=>{
+    if(!account?.level)return;
+    const tick=window.setInterval(()=>{setNow(Date.now());if(!document.hidden&&!locked.current)void refresh();},60_000);
+    return ()=>window.clearInterval(tick);
+  },[account?.level]);
   useEffect(() => {
     if (!pending) return;
     let count = 0;
     const timer = setInterval(() => {
-      if (++count >= 12) clearInterval(timer);
+      if (++count >= 72) clearInterval(timer);
       if (!document.hidden && !locked.current) void refresh();
     }, 5000);
-    return () => clearInterval(timer);
+    const visible=()=>{if(!document.hidden&&!locked.current)void refresh();};
+    document.addEventListener("visibilitychange",visible);
+    return () => {clearInterval(timer);document.removeEventListener("visibilitychange",visible);};
   }, [pending?.id]);
   useEffect(() => {
     if (selection && cart)
       sessionStorage.setItem(
         draftKey,
-        JSON.stringify({ owner, tier: selection, installments, coupon }),
+        JSON.stringify({ owner, tier: selection, installments:1, coupon }),
       );
-  }, [cart, selection, owner, installments, coupon]);
+  }, [cart, selection, owner, coupon]);
   useEffect(() => {
     agree("");
     quoteFail("");
@@ -198,11 +223,11 @@ export function Finance({
       () => {
         paymentApi(
           "billing/quote",
-          { tier: selection, code: coupon.trim(), installments },
+          { tier: selection, code: coupon.trim(), installments:1 },
           12000,
         )
           .then((q) => {
-            if (active) setQuote({ ...q, key: quoteKey });
+            if (active) setQuote({ ...decodeCheckoutQuote(q,{tier:selection,code:coupon.trim(),attempt}), key: quoteKey });
           })
           .catch((e) => {
             if (active) quoteFail(e.message);
@@ -223,12 +248,22 @@ export function Finance({
       code("");
     }
     select(tier);
-    period(1);
     agree("");
     fail("");
     setReturn(null);
   }
-  async function submit(action: "order" | "resume" | "recheck" | "refresh") {
+  async function saveChange(tier: Tier|null) {
+    if(locked.current||!account?.planChange)return;
+    const cycleId=account.planChange.cycleId;
+    locked.current=true;wait(true);fail("");
+    try{
+      const data=await paymentApi("billing/plan-change",{cycleId,targetTier:tier});
+      set(previous=>previous?{...previous,planChange:data.planChange}:previous);
+      await refresh();
+    }catch(e){fail((e as Error).message);await refresh();}
+    finally{wait(false);locked.current=false;}
+  }
+  async function submit(action: "order" | "resume" | "recheck" | "refresh",keepLink=false) {
     if (locked.current) return;
     locked.current = true;
     wait(true);
@@ -245,15 +280,16 @@ export function Finance({
         (!allowed || !current || !consent || accepted !== consent)
       )
         return;
+      if(action==="resume"&&!canResume){await refresh();return;}
       const result = await paymentApi(
         "billing/" + action,
         action === "order"
           ? {
               tier: selection,
-              expectedAmount: current!.amount,
+              expectedAmount: current!.amount,expectedPolicy:current!.policy,
               expectedDays: current!.days,
               code: coupon.trim(),
-              installments,
+              installments:1,
               acceptTerms: true,
               termsVersion: "2026-12-21-v2",
             }
@@ -265,6 +301,7 @@ export function Finance({
         await refresh();
         return;
       }
+      if((account?.provider==="zibal"||result.linkExpiresAt!==undefined)&&!paymentLinkLive(result.linkExpiresAt)){await refresh();return;}
       if (
         typeof result.url !== "string" ||
         new URL(result.url).protocol !== "https:"
@@ -281,6 +318,13 @@ export function Finance({
         )
           throw Error("لینک پرداخت زیبال معتبر نیست. وضعیت سفارش را بررسی کن.");
         link.referrerPolicy = "strict-origin";
+      }
+      if(keepLink){
+        const issued=recoveryOrderLink(result.url,result.orderId,result.linkExpiresAt);
+        if(!issued||account?.provider!=="zibal"||action==="resume"&&issued.orderId!==pending?.id)throw Error("لینک مستقیم این سفارش در دسترس نیست.");
+        setRecovery(issued);
+        await refresh();
+        return;
       }
       link.click();
       leaving = true;
@@ -306,45 +350,34 @@ export function Finance({
     ) : (
       <p role="status">دریافت اطلاعات…</p>
     );
-  const active = account.orders
-    .filter((o) => o.paid && o.until && Date.parse(o.until) > Date.now())
-    .sort((a, b) => Date.parse(b.until!) - Date.parse(a.until!))[0];
+  const active = orderMatchingLevel(account.orders, account.level, now);
+  const endsAt = account.subscription===undefined?(active?.until?Date.parse(active.until):undefined):account.subscription?.endsAt;
+  const daysLeft=endsAt===undefined?null:remainingDays(endsAt,now);
   const blocker =
     blockers[account.eligibility] ||
     (!account.on
       ? "پرداخت آنلاین فعلاً در دسترس نیست. سبد خریدت محفوظ است."
       : "");
   return (
-    <section className="moneyPage" aria-label="اشتراک من" aria-busy={busy}>
+    <section className="moneyPage legacyFinance" aria-label="اشتراک من" aria-busy={busy}>
       <div className="balance">
         <div>
           <small>اشتراک من</small>
           <h2>
-            {active
-              ? name(active.tier)
-              : account.level
-                ? "اشتراک حساب متصل"
-                : pending
-                  ? "پیگیری پرداخت"
-                  : "انتخاب طرح مشاوره"}
+            {planNameForLevel(account.level)}
           </h2>
-          {active ? (
-            <p>
-              <CalendarIcon /> اعتبار تا {date(active.until!)}
-            </p>
-          ) : (
-            !account.level && (
-              <p>
-                {pending
-                  ? "قبل از پرداخت دوباره، وضعیت همین سفارش را بررسی کن."
-                  : "طرح، دوره و مبلغ نهایی را اینجا بررسی کن."}
-              </p>
-            )
-          )}
+          {endsAt!==undefined&&daysLeft!==null ? (
+            <div className="subscriptionTime"><span className="remainingDays"><strong>{fa(daysLeft)}</strong> روز باقی‌مانده</span><p><CalendarIcon /> اعتبار تا {date(new Date(endsAt).toISOString())}</p></div>
+          ) : account.level ? (
+            <p>تاریخ پایان اشتراک مشخص نیست.</p>
+          ) : pending ? (
+            <p>پیش از پرداخت دوباره، وضعیت سفارش را بررسی کن.</p>
+          ) : null}
         </div>
-        <WalletIcon aria-hidden="true" />
+        <span className="financeBalanceIcon"><WalletIcon aria-hidden="true" /></span>
       </div>
       <div className="purchaseBody">
+        {recovery&&!account.level&&(!pending||pending.id===recovery.orderId&&canResume)&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url} expiresAt={recovery.expiresAt}/>}
         {error && (
           <div className="payNotice" role="alert">
             {error}{" "}
@@ -353,7 +386,9 @@ export function Finance({
             </button>
           </div>
         )}
-        {pending ? (
+        {account.upgrade&&<StudentUpgrade projection={account.upgrade} refresh={refresh}/>}
+        {!pending&&account.planChange&&<StudentPlanChange key={account.planChange.cycleId} plan={account.planChange} busy={busy} onSave={saveChange} onChoose={!account.level&&account.eligibility==="ready"&&account.on?choose:undefined}/>}
+        {pending && (
           <section className="payPending" aria-live="polite">
             <h3>
               <ClockCircleIcon />
@@ -361,27 +396,26 @@ export function Finance({
                 ? "در حال آماده‌سازی پرداخت"
                 : ["checking", "verifying"].includes(pending.state)
                   ? "در انتظار تأیید بانک"
-                  : "سفارش باز"}
+                  : (account.provider==="zibal"||pending.linkExpiresAt!==undefined)&&!linkAlive?"مهلت پرداخت پایان یافته":"سفارش باز"}
             </h3>
-            <div className="row split">
-              <b>
-                {name(pending.tier)} · {fa(pending.days)} روز
-              </b>
+            <div className="pendingSummary">
+              <b>{name(pending.tier)} · {fa(pending.days)} روز</b>
               <strong>{price(pending.amount)}</strong>
             </div>
             <small>
               شناسهٔ پیگیری <bdi>{pending.id}</bdi>
             </small>
             {!pending.canCheck &&
-              !pending.canResume &&
+              !canResume &&
               pending.state !== "starting" && (
                 <p>برای بررسی سفارش قبلی، شناسهٔ پیگیری را به پشتیبانی بده.</p>
               )}
-            {returned === "pending" && (
+            {!expired&&returned === "pending" && (
               <p>هنوز پاسخ قطعی دریافت نشده است. همین صفحه به‌روز می‌شود.</p>
             )}
-            <div className="row">
-              {pending.canResume && (
+
+            <div className="row pendingActions">
+              {canResume && (
                 <button
                   className="primary"
                   disabled={busy}
@@ -390,12 +424,13 @@ export function Finance({
                   ادامهٔ پرداخت <AltArrowLeftIcon />
                 </button>
               )}
+              {canResume&&account.provider==="zibal"&&recovery?.orderId!==pending.id&&<button disabled={busy} type="button" onClick={()=>submit("resume",true)}>دریافت لینک مستقیم</button>}
               <button
-                disabled={busy}
+                disabled={busy||autoChecking}
                 onClick={() => submit(pending.canCheck ? "recheck" : "refresh")}
               >
                 <RefreshIcon />
-                {busy
+                {busy||autoChecking
                   ? "در حال بررسی…"
                   : pending.canCheck
                     ? "استعلام از بانک"
@@ -403,20 +438,24 @@ export function Finance({
               </button>
             </div>
           </section>
-        ) : account.level ? (
-          <p className="payNotice" role="status">
+        )}
+
+        {!pending&&(account.upgrade?.pending ? null : account.level ? (
+          account.renewalDue?<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>:<p className="payNotice" role="status">
             <CheckCircleIcon />
-            <span>اشتراک فعال است. پس از پایان اعتبار می‌توانی تمدید کنی.</span>
+            <span>اشتراک فعال است.</span>
           </p>
         ) : (
           <>
-            {returned && (
+            {account.renewalDue&&<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)} onChoose={()=>choose(selectedPlanChange(account.planChange)?.tier||account.renewalDue!.tier)}/>}
+            {!pending&&returned && (
               <p className="payNotice" role="status">
-                {returned === "cancelled"
-                  ? "پرداخت لغو شد. برای تلاش دوباره، مبلغ نهایی را بررسی کن."
+                {returned==="review"?"پرداخت اضافه برای بررسی استرداد ثبت شد.": ["cancelled","failed"].includes(returned)
+                  ? "پرداخت قبلی ناموفق بود. اکنون می‌توانی طرح را انتخاب و سفارش جدید ثبت کنی."
                   : "پرداخت تأییدشده‌ای برای اشتراک فعال پیدا نشد. اگر وجه کسر شده، پیش از تلاش دوباره سوابق مالی را بررسی کن."}
               </p>
             )}
+            {account.orders.some(o=>(o.paymentState==="expired"||o.retryExpiredAt&&o.paymentState!=="failed")&&!o.paid)&&<p className="payNotice" role="status">اگر از حساب بانکی‌ات مبلغی کسر شده، قبل از پرداخت دوباره با پشتیبانی تماس بگیر.</p>}
             {blocker && (
               <div className="payNotice" role="status">
                 <span>{blocker}</span>
@@ -430,7 +469,7 @@ export function Finance({
                 )}
               </div>
             )}
-            <div className="payOffers" role="group" aria-label="انتخاب طرح">
+            <section className="payOffers" aria-label="انتخاب طرح">
               {names.map((t) => {
                 const o = account.offers.find((x) => x.tier === t);
                 return (
@@ -438,6 +477,7 @@ export function Finance({
                     <button
                       key={t}
                       aria-pressed={t === selection}
+                      aria-label={"انتخاب طرح " + name(t)}
                       disabled={busy}
                       onClick={() => choose(t)}
                     >
@@ -455,12 +495,25 @@ export function Finance({
                   )
                 );
               })}
-            </div>
+            </section>
             {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
-            {offer && (
+
+            {offer && !pending && (
               <section className="payCart" aria-label="سبد خرید">
-                <div className="row split">
+                <div className="payFields">
                   <h3>سبد خرید · {name(offer.tier)}</h3>
+                  <input
+                    aria-label="کد تخفیف (اختیاری)"
+                    placeholder="کد تخفیف"
+                    dir="ltr"
+                    value={coupon}
+                    maxLength={30}
+                    disabled={busy}
+                    onChange={(e) => {
+                      code(e.target.value);
+                      fail("");
+                    }}
+                  />
                   <button
                     className="ghost"
                     disabled={busy}
@@ -469,61 +522,15 @@ export function Finance({
                     حذف طرح
                   </button>
                 </div>
-                <div className="payFields">
-                  <label>
-                    دورهٔ پرداخت
-                    <select
-                      value={installments}
-                      disabled={busy}
-                      onChange={(e) => {
-                        period(+e.target.value);
-                        fail("");
-                      }}
-                    >
-                      {[1, 2, 3]
-                        .filter(
-                          (n) => offer.days % n === 0 && offer.amount >= n,
-                        )
-                        .map((n) => (
-                          <option key={n} value={n}>
-                            {n === 1 ? "کامل" : "مرحله‌ای"} ·{" "}
-                            {fa(offer.days / n)} روز ·{" "}
-                            {price(
-                              n === 1
-                                ? (offer.firstMonth ?? offer.amount)
-                                : Math.ceil(offer.amount / n),
-                            )}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label>
-                    کد تخفیف (اختیاری)
-                    <input
-                      placeholder="کد را وارد کن"
-                      value={coupon}
-                      maxLength={30}
-                      disabled={busy}
-                      onChange={(e) => {
-                        code(e.target.value);
-                        fail("");
-                      }}
-                    />
-                  </label>
-                </div>
-                <small>
-                  هر پرداخت فقط دورهٔ انتخابی را فعال می‌کند. قیمت ماه اول برای
-                  پرداخت کامل است.
-                </small>
                 <div className="payTotal" aria-live="polite">
                   {current ? (
                     <>
                       <span>
                         مبلغ قابل پرداخت · {fa(current.days)} روز
                         {current.discount > 0 &&
-                          " · " + fa(current.discount) + "٪ تخفیف"}
+                          " · تخفیف " + fa(current.discount) + "٪"}
                       </span>
-                      <strong>{price(current.amount)}</strong>
+                      <strong>{price(current.amount)}</strong>{!!current.vat&&<small>ارزش افزوده · {price(current.vat)}</small>}
                     </>
                   ) : quoteError ? (
                     <>
@@ -555,53 +562,49 @@ export function Finance({
                       را خوانده‌ام و می‌پذیرم.
                     </span>
                   </label>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={
-                      !allowed ||
-                      busy ||
-                      !current ||
-                      !consent ||
-                      accepted !== consent
-                    }
-                    onClick={() => submit("order")}
-                  >
-                    <ShieldCheckIcon />
-                    {busy
-                      ? "در حال انتقال…"
-                      : account.provider === "zibal"
-                        ? "پرداخت با زیبال"
-                        : "تأیید و پرداخت"}
-                  </button>
+                  <div className="payActions">
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={!allowed || !!recovery || busy || !current || !consent || accepted !== consent}
+                      onClick={() => submit("order")}
+                    >
+                      <ShieldCheckIcon aria-hidden="true" />
+                      {busy ? "در حال انتقال…" : "پرداخت"}
+                    </button>
+                    {account.provider === "zibal" && !recovery && (
+                      <button
+                        type="button"
+                        disabled={!allowed || busy || !current || !consent || accepted !== consent}
+                        onClick={() => submit("order", true)}
+                      >
+                        دریافت لینک مستقیم
+                      </button>
+                    )}
+                  </div>
                 </div>
               </section>
             )}
           </>
-        )}
-        <h3>سوابق مالی</h3>
+        ))}
+        <section className="payHistory" aria-label="سوابق مالی"><h3>سوابق مالی</h3>
         {!account.orders.length && <p>هنوز تراکنشی ثبت نشده است.</p>}
         {account.orders.map((o) => (
           <article key={o._id} className="receipt">
-            <div>
+            <div className="receiptMain">
               <small>{date(o.at)}</small>
-              <b>
-                {name(o.tier)} · {price(o.amount)}
-              </b>
-              <p>
-                {o.paid && o.until
-                  ? "اعتبار تا " + date(o.until)
-                  : orderState(o)}
-              </p>
+              <b>{o.kind==="upgrade"?"ارتقا به ":""}{name(o.tier)}</b>
+              <strong>{price(o.amount)}</strong>
+              {o.paid&&o.until&&<p>اعتبار تا {date(o.until)}</p>}
               {paymentReferences(o).map(([label, value]) => (
                 <small key={label}>
                   {label} <bdi>{value}</bdi>
                 </small>
               ))}
             </div>
-            {o.paid && <Invoice order={o} />}
+            <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid&&o.paymentState!=="duplicate-review"}>{o.paid&&o.upgradeState!=="review"&&o.paymentState!=="duplicate-review"?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
           </article>
-        ))}
+        ))}</section>
       </div>
     </section>
   );

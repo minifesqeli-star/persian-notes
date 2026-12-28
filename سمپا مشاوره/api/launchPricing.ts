@@ -16,3 +16,15 @@ export function firstMonthPrice(offer: {
     ? price.first
     : null;
 }
+
+/** Read-only admin view of the saved legacy offer. This never alters a quote. */
+export function savedOfferPricing(offer?: {
+  tier: string; amount: number; days: number; enabled: boolean;
+}) {
+  if (!offer || !Number.isSafeInteger(offer.amount) || offer.amount <= 0 ||
+      !Number.isSafeInteger(offer.days) || offer.days <= 0)
+    return { status: "unavailable" as const, regular: null, first: null };
+  if (!offer.enabled)
+    return { status: "disabled" as const, regular: offer.amount, first: null };
+  return { status: "enabled" as const, regular: offer.amount, first: firstMonthPrice(offer) };
+}

@@ -1,0 +1,41 @@
+@font-face{font-family:QA-Hasti;src:url('/fonts/Hasti-Heavy.ttf') format('truetype');font-display:swap}
+@font-face{font-family:QA-Sahel;src:url('/fonts/sahel/Sahel.woff2') format('woff2');font-display:swap}
+.qa-stage{min-height:100vh;background:#f7f3fa;color:#281137;font-family:QA-Sahel,Arial,sans-serif;--bg:#fff;--ink:#281137;--muted:#715e7b;--line:#e4d8ec;--action:#8e2c72;--accent:#8e2c72;--soft:#f4e8f4;--card:#fff}
+.qa-header{display:flex;align-items:center;gap:12px;padding:20px max(24px,calc((100vw - 980px)/2));background:white;border-bottom:1px solid var(--line);font-size:18px;font-weight:bold}
+.qa-header img{object-fit:contain;flex-shrink:0}.qa-header small{margin-inline-start:auto;color:var(--muted);font-size:12px;line-height:1.55}
+.qa-content{max-width:760px;margin:32px auto;padding:0 20px;display:grid;gap:16px}
+.qa-stage h2,.qa-stage h3{font-family:QA-Hasti,QA-Sahel,sans-serif;line-height:1.65}
+.qa-stage h2{font-size:28px}.qa-stage h3{font-size:22px}
+.qa-stage .panel{border:1px solid var(--line);border-radius:16px;background:white;padding:24px;min-width:0}
+.qa-stage .profileSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;gap:10px}
+.qa-stage .profileSteps li{font-size:14px;min-width:0;text-align:center}.qa-stage .profileSteps li span{flex:none}
+.qa-stage .primary{min-height:48px;background:#752c88;color:white;border:0;border-radius:12px;padding:10px 16px;font-weight:bold}
+.qa-stage button:disabled{opacity:.5;cursor:not-allowed}
+.qa-stage .qa-price{font-size:26px;font-weight:bold;color:#8e2c72;margin:0}
+.qa-stage .qa-price small{display:block;color:var(--muted);font-size:14px;font-weight:normal}
+.qa-stage .qa-check,.qa-stage .qa-coach{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.qa-stage .qa-check input,.qa-stage .qa-coach input{flex:0 0 20px;width:20px;height:20px;accent-color:#8e2c72}
+.qa-coach small{display:block;color:var(--muted);font-size:13px}
+.qa-field{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line)}
+.qa-alert{padding:16px;background:#fff2f5;border:1px solid #e8bbc9;border-radius:14px;display:grid;gap:8px;color:#712343}
+@media(max-width:600px){.qa-header{padding:14px 16px;flex-wrap:wrap;font-size:16px}.qa-header img{width:44px;height:44px}.qa-header small{width:100%;margin:0}.qa-content{margin:18px auto;padding:0 12px}.qa-stage .panel{padding:16px}.qa-stage .profileSteps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.qa-stage h2{font-size:24px}}
+/* Actual Chromium review found inherited header display and Hasti paragraph
+   rules squeezed the stage title on compact screens. Keep the existing
+   component but give its header a clean vertical reading order. */
+.qa-stage .qa-header{height:auto;min-height:76px;position:static;align-items:center;justify-content:flex-start;line-height:1.75;font-family:QA-Sahel,Arial,sans-serif}
+.qa-stage .qa-header>span{font-family:QA-Hasti,QA-Sahel,sans-serif;font-size:18px}
+.qa-stage .qa-header small{font-family:QA-Sahel,Arial,sans-serif;font-weight:400;line-height:1.75}
+.qa-stage .purchaseJourney>header{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;justify-items:stretch;min-height:0;height:auto;position:static;padding:0 0 16px;margin:0;border-bottom:1px solid var(--line);background:transparent}
+.qa-stage .purchaseJourney>header h2{font-size:27px;line-height:1.7;margin:0;text-align:right;white-space:normal;overflow-wrap:normal}
+.qa-stage .purchaseJourney>header p{font-family:QA-Sahel,Arial,sans-serif;font-size:15px;line-height:1.9;letter-spacing:normal;color:var(--muted);font-weight:400;margin:0;text-align:right;min-width:0}
+.qa-stage .purchaseJourney .row{display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:center;gap:8px;min-width:0}
+.qa-stage .purchaseJourney .row>small{flex:1;min-width:0;font-family:QA-Sahel,Arial,sans-serif;line-height:1.8;text-align:right}
+.qa-stage .qa-detail h3{margin:0;line-height:1.7}
+@media(max-width:600px){
+ .qa-stage .qa-header{min-height:0;padding:12px 16px;gap:8px;flex-wrap:wrap}
+ .qa-stage .qa-header>span{font-size:16px}
+ .qa-stage .qa-header>small{width:100%;margin:0;text-align:right;font-size:12px}
+ .qa-stage .purchaseJourney>header h2{font-size:23px}
+ .qa-stage .purchaseJourney>header p{font-size:14px}
+ .qa-stage .qa-detail h3{font-size:20px}
+}

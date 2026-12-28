@@ -199,3 +199,10 @@
     transform: translateY(-1px) rotate(45deg);
   }
 }
+
+/* Roster filter dialog, not the planner or other role workspaces. */
+.planDrawer:has(.rosterFields) .rosterContinue button { min-height:44px;cursor:pointer; }
+.planDrawer:has(.rosterFields) .rosterContinue .primary { background:var(--action);background-image:none;color:white;border-color:var(--action); }
+.planDrawer:has(.rosterFields) .rosterContinue .primary:hover:not(:disabled) { filter:brightness(.96);transform:none; }
+.planDrawer:has(.rosterFields) .rosterContinue button:disabled { cursor:not-allowed; }
+.planDrawer:has(.rosterFields) .rosterContinue button:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }

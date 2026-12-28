@@ -1,0 +1,400 @@
+{
+  "version": "1.0.0",
+  "status": "research-review-required",
+  "checkedOn": "2026-12-26",
+  "scope": "Iran secondary education planning; research evidence is not Iran-specific validation",
+  "releasePolicy": "Coach review required; cannot auto-publish. All design rules are educational engineering heuristics, not proven product outcomes.",
+  "privacyPolicy": "Use only minimal student-specific planning data, voluntary self-reports; no clinical diagnosis, private device monitoring or cross-student ranking.",
+  "phaseSelectionPolicy": "Verified calendar event or explicit coach selection required; overlapping phases may coexist, priority by confirmed target and capacity. If unknown, conservative normal plan and request coach verification. Never infer country-specific dates.",
+  "phases": [
+    {
+      "id": "summer-preview",
+      "titleFa": "تابستان و پیش‌خوانی",
+      "objective": "آشنایی با مطالب، ترمیم پیش‌نیاز و شکل‌دادن عادت",
+      "activationSignals": "تأیید بازه تابستان/پیش‌خوانی توسط تقویم یا مشاور؛ هدف و پایه مشخص",
+      "exitSignals": "پایان بازه یا شروع مدرسه، با ثبت پیش‌نیازهای حل‌شده و باقی‌مانده",
+      "priorityActivityTypes": [
+        "diagnostic",
+        "catchup",
+        "learn",
+        "review",
+        "test"
+      ],
+      "ratioPolicy": "آموزش پایه اگر پیش‌نیاز نقص دارد؛ مرور بازیابی برای آموخته‌ها؛ آزمون آزمایشی فقط در سطح و با هدف تشخیص",
+      "backlogPolicy": "نقص‌های زنجیره‌ای و ضروری را اولویت بده؛ سایر مطالب را در صف",
+      "flexibility": "روزهای آزاد و خانواده محترم؛ جبران با فشار اضافه ممنوع",
+      "levelAdjustments": "ضعیف: نمونه حل‌شده و پیش‌نیاز؛ متوسط: ترکیب یادگیری و تمرین؛ قوی: پیشروی محدود و انتقال",
+      "studentStatusAdjustments": "محصل: برنامه تابستان واقعی و تکالیف مدرسه؛ فارغ‌التحصیل: برنامه منعطف فقط با ظرفیت تأییدشده",
+      "sourceIds": [
+        "sweller-cooper-1985",
+        "cepeda-2006",
+        "dignath-buttner-2008"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "school-start",
+      "titleFa": "شروع سال تحصیلی",
+      "objective": "تطبیق عادت و برنامه با مدرسه، منابع و تکالیف",
+      "activationSignals": "شروع مدرسه با تقویم رسمی یا تأیید مشاور؛ ساعات حضور قطعی",
+      "exitSignals": "الگوی حضور/تکلیف/زمان واقعی ثبت شد و مشاور توافق دارد",
+      "priorityActivityTypes": [
+        "learn",
+        "review",
+        "diagnostic",
+        "written",
+        "catchup"
+      ],
+      "ratioPolicy": "اول آموزش جاری مدرسه؛ مرور مطالب قبلی؛ تمرین مستقل پس از یادگیری؛ بدون آزمون زمان‌دار اجباری",
+      "backlogPolicy": "عقب‌ماندگی شناخته‌شده را فقط در پنجره واقعی، بدون اختلال تکلیف جاری",
+      "flexibility": "بافر برای تغییر تکالیف و رفت‌وآمد",
+      "levelAdjustments": "ضعیف: تثبیت پیش‌نیاز؛ متوسط: یادگیری جاری و سنجش؛ قوی: انتقال و مرور",
+      "studentStatusAdjustments": "محصل: ساعات مدرسه ثابت؛ فارغ‌التحصیل: فقط در صورت هدف هم‌تراز از الگو استفاده کند",
+      "sourceIds": [
+        "dignath-2023",
+        "harkin-2016",
+        "sweller-1988"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "habit-stabilization",
+      "titleFa": "تثبیت عادت مطالعه",
+      "objective": "افزایش امکان انجام برنامه و کاهش تفاوت زمان واقعی و پیشنهادی",
+      "activationSignals": "فاصله برنامه‌ریزی/انجام، الگوی نامطمئن یا درخواست مشاور مستند",
+      "exitSignals": "برنامه متناسب با ظرفیت و بازبینی مشترک تأیید شده؛ نه آستانه ثابت",
+      "priorityActivityTypes": [
+        "diagnostic",
+        "review",
+        "learn",
+        "catchup",
+        "test"
+      ],
+      "ratioPolicy": "به جای افزایش حجم، فعالیت کوتاه و قابل ارزیابی؛ مرور/تمرین براساس آموزش",
+      "backlogPolicy": "فقط عقب‌ماندگی اولویت‌دار و تکلیف شدنی؛ باقی در صف",
+      "flexibility": "زمان آزاد واقعی، حق استراحت و بازبینی",
+      "levelAdjustments": "ضعیف: تکلیف کوچک؛ متوسط: برنامه پایدار؛ قوی: جلوگیری از اشباع مصنوعی",
+      "studentStatusAdjustments": "هر دو گروه: از زمان واقعی و گزارش داوطلبانه استفاده شود؛ ساعات مدرسه صفر فرض نشود",
+      "sourceIds": [
+        "dignath-2023",
+        "dignath-buttner-2008",
+        "harkin-2016"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "autumn-progress",
+      "titleFa": "پیشروی پاییز",
+      "objective": "پوشش مطالب جاری با مرور فاصله‌دار و تمرین متنوع",
+      "activationSignals": "بازه آموزشی تأییدشده؛ بودجه جاری و مهلت‌های شناخته‌شده",
+      "exitSignals": "تغییر دوره یا نزدیکی موعد امتحان تاییدشده؛ پوشش و ضعف‌های باقی‌مانده ثبت",
+      "priorityActivityTypes": [
+        "learn",
+        "review",
+        "test",
+        "written",
+        "catchup"
+      ],
+      "ratioPolicy": "مطالب جدید از بودجه جاری؛ تمرین آموخته‌ها و مرور بدهی؛ سهم آزمون به هدف و آمادگی بستگی دارد",
+      "backlogPolicy": "اولویت مباحث پیش‌نیاز و اشتباه تکرارشده؛ نه جبران همه عقب‌ماندگی یک‌باره",
+      "flexibility": "برای تغییر مدرسه یا آزمون، بازچینی بدون حذف مرورهای مهم",
+      "levelAdjustments": "ضعیف: راهنمایی و بلوکی؛ متوسط: تمرین ترکیبی؛ قوی: انتقال و آزمون هدفمند",
+      "studentStatusAdjustments": "محصل: همگام با مدرسه؛ فارغ‌التحصیل: بودجه آزمون یا برنامه مشاور معتبر",
+      "sourceIds": [
+        "cepeda-2006",
+        "brunmair-richter-2019",
+        "kulik-mastery-1990"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "first-term-prep",
+      "titleFa": "آمادگی امتحانات نوبت اول",
+      "objective": "آمادگی پاسخ مستقل و تشریحی با پوشش اهداف امتحان",
+      "activationSignals": "موعد و محدوده امتحان نوبت اول تأیید شده",
+      "exitSignals": "آغاز امتحان یا تغییر برنامه رسمی؛ موضوعات باقیمانده ثبت شود",
+      "priorityActivityTypes": [
+        "written",
+        "review",
+        "diagnostic",
+        "catchup",
+        "test"
+      ],
+      "ratioPolicy": "مرور فعال و پاسخ تشریحی برای اهداف آزمون؛ آموزش نقص ضروری؛ تست فقط در صورت هدف کنکور موازی",
+      "backlogPolicy": "نقص‌های اثرگذار بر امتحان نزدیک؛ تعویق غیرضروری مطالب دور",
+      "flexibility": "زمان مدرسه، امتحان و خواب محفوظ",
+      "levelAdjustments": "ضعیف: مثال و پاسخ مستقل کوتاه؛ متوسط: پاسخ کامل؛ قوی: نمونه جدید و تصحیح",
+      "studentStatusAdjustments": "محصل: برنامه امتحان واقعی؛ فارغ‌التحصیل: تنها اگر امتحان مربوط دارد",
+      "sourceIds": [
+        "chi-1994",
+        "pan-rickard-2018",
+        "wisniewski-2020"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "exam-period",
+      "titleFa": "دوران امتحانات",
+      "objective": "حفظ عملکرد روز امتحان و استفاده هدفمند از فاصله امتحان‌ها",
+      "activationSignals": "بازه امتحان و زمان واقعی هر امتحان معلوم",
+      "exitSignals": "پایان امتحانات تأیید یا تغییر رسمی بازه",
+      "priorityActivityTypes": [
+        "review",
+        "written",
+        "diagnostic",
+        "catchup"
+      ],
+      "ratioPolicy": "اول مرور نزدیک و پاسخ مستقل؛ آزمون کامل فقط اگر ظرفیت و هدف روشن؛ یادگیری جدید ضروری فقط",
+      "backlogPolicy": "عقب‌ماندگی مربوط به امتحان بعدی؛ سایر مطالب مستقل به بعد موکول",
+      "flexibility": "خواب، رفت‌وآمد و استراحت غیرقابل حذف",
+      "levelAdjustments": "ضعیف: اصلاح سؤال‌های پایه؛ متوسط: تمرین هدفمند؛ قوی: کالیبراسیون و مرور سبک",
+      "studentStatusAdjustments": "محصل: پنجره بین امتحان؛ فارغ‌التحصیل: فقط تقویم امتحان شخصی",
+      "sourceIds": [
+        "newbury-2021",
+        "kulik-1988",
+        "roediger-karpicke-2006"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "winter-catchup",
+      "titleFa": "جبران عقب‌ماندگی زمستان",
+      "objective": "ترمیم ضعف‌های ثبت‌شده، بازگشت به روند پایدار",
+      "activationSignals": "پس از پایان امتحانات یا بازه تأییدشده جبران؛ بدهی مستند",
+      "exitSignals": "رفع پیش‌نیازهای بحرانی یا انتقال توافقی بدهی و شروع پیشروی",
+      "priorityActivityTypes": [
+        "catchup",
+        "diagnostic",
+        "learn",
+        "review",
+        "test"
+      ],
+      "ratioPolicy": "ترمیم پیش‌نیاز و خطا با آموزش/تمرین؛ مرور مطالب سالم حذف نشود؛ آزمون برای تأیید اصلاح",
+      "backlogPolicy": "نوع، حجم، اثر زنجیره‌ای و موعد هر بدهی را ثبت و مرتب کن؛ نامعلوم را تخمین قطعی نزن",
+      "flexibility": "در ظرفیت واقعی و بدون بار تنبیهی",
+      "levelAdjustments": "ضعیف: نمونه حل‌شده؛ متوسط: تمرین خطامحور؛ قوی: آزمون انتقال ضعف خاص",
+      "studentStatusAdjustments": "محصل: بازگشت مدرسه؛ فارغ‌التحصیل: تنها بدهی و ظرفیت واقعی",
+      "sourceIds": [
+        "kulik-mastery-1990",
+        "renkl-2002",
+        "wisniewski-2020"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "second-term-progress",
+      "titleFa": "پیشروی نیم‌سال دوم",
+      "objective": "پیشروی مطالب با مرور انباشته و سنجش قابل اعتماد",
+      "activationSignals": "آغاز نیم‌سال دوم یا بودجه هم‌تراز تأییدشده",
+      "exitSignals": "نزدیکی بازه نوروز/تکمیل یا موعد هدف تأییدشده",
+      "priorityActivityTypes": [
+        "learn",
+        "review",
+        "test",
+        "written",
+        "catchup"
+      ],
+      "ratioPolicy": "آموزش جاری با مرور منظم؛ موقع نزدیک شدن هدف، آزمون زمان‌دار فقط برای مطالب آموخته و هدف مناسب",
+      "backlogPolicy": "پیش‌نیاز مؤثر و اشتباه مکرر را در اولویت؛ حفظ فعالیت جاری",
+      "flexibility": "تغییر اولویت طبق موعد واقعی و زمان آزاد",
+      "levelAdjustments": "ضعیف: آموزش/ترمیم؛ متوسط: آزمون ترکیبی؛ قوی: مسائل جدید/زمان‌دار",
+      "studentStatusAdjustments": "محصل: حضور و امتحان مدرسه؛ فارغ‌التحصیل: بودجه راهبردی معتبر",
+      "sourceIds": [
+        "cepeda-2006",
+        "taylor-rohrer-2010",
+        "pan-rickard-2018"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "nowruz",
+      "titleFa": "دوران نوروز",
+      "objective": "مرور انباشته، تقویت نقاط ضعف و حفظ استراحت",
+      "activationSignals": "بازه نوروز از تقویم معتبر/مشاور و ظرفیت خاص خانواده تایید شده",
+      "exitSignals": "پایان بازه یا تغییر توافقی؛ ثبت پیشرفت و نواقص",
+      "priorityActivityTypes": [
+        "review",
+        "catchup",
+        "test",
+        "learn",
+        "written",
+        "diagnostic"
+      ],
+      "ratioPolicy": "با توجه به سفر و استراحت، مرور آموخته‌ها؛ جبران گزینشی؛ آموزش جدید فقط اگر مناسب هدف",
+      "backlogPolicy": "بدهی مهم و شدنی نه وعده پوشش کل مطالب",
+      "flexibility": "روزهای خانوادگی/سفر، بافر و خواب محافظت‌شده",
+      "levelAdjustments": "ضعیف: ترمیم گزینشی؛ متوسط: مرور ترکیبی؛ قوی: نمونه جامع متناسب",
+      "studentStatusAdjustments": "محصل: تکلیف نوروز و حضور؛ فارغ‌التحصیل: ظرفیت واقعی نه فرض تمام‌وقت",
+      "sourceIds": [
+        "cepeda-2006",
+        "albulescu-2022",
+        "kulik-mastery-1990"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "syllabus-completion",
+      "titleFa": "تکمیل مباحث",
+      "objective": "تکمیل آموزش ضروری و ثبت عدم پوشش واقعی تا موعد هدف",
+      "activationSignals": "مشاور هدف تکمیل را تعیین کرده؛ فهرست پوشش از منبع معتبر و وضعیت واقعی معلوم",
+      "exitSignals": "مباحث ضروری پوشش یا به‌عنوان عدم پوشش صریح ثبت شوند؛ تصمیم مشاور",
+      "priorityActivityTypes": [
+        "learn",
+        "catchup",
+        "test",
+        "review",
+        "written"
+      ],
+      "ratioPolicy": "آموزش مبحث ضروری جدید با پیش‌نیاز، سپس سنجش؛ مرور آموخته بدون فشار تکمیل ظاهری",
+      "backlogPolicy": "بدهی را بر اساس وابستگی، موعد، پوشش و ظرفیت مرتب کن؛ ناموفق را پنهان نکن",
+      "flexibility": "حذف هدف غیرشدنی با تأیید مشاور؛ عدم ادعای تکمیل جعلی",
+      "levelAdjustments": "ضعیف: اولویت پیش‌نیاز؛ متوسط: پوشش و اصلاح؛ قوی: انتقال و مرور",
+      "studentStatusAdjustments": "محصل: تقویم مدرسه/نهایی؛ فارغ‌التحصیل: هدف و پوشش مستند خودش",
+      "sourceIds": [
+        "kulik-mastery-1990",
+        "sweller-1988",
+        "pan-rickard-2018"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "finals-prep",
+      "titleFa": "آمادگی امتحانات نهایی",
+      "objective": "آمادگی پاسخ تشریحی، هدف کتاب رسمی و تصحیح",
+      "activationSignals": "هدف امتحان نهایی و محدوده/تاریخ معتبر موجود",
+      "exitSignals": "شروع امتحان یا تغییر رسمی؛ نتیجه سنجش نمونه ثبت",
+      "priorityActivityTypes": [
+        "written",
+        "review",
+        "diagnostic",
+        "catchup",
+        "learn"
+      ],
+      "ratioPolicy": "تمرکز بر پاسخ مستقل، معیار رسمی قابل استفاده، مرور؛ تمرین تستی تنها برای هدف موازی",
+      "backlogPolicy": "اولویت نزدیک‌ترین موعد و نقص ضروری؛ نه درصدهای تخمینی رتبه",
+      "flexibility": "بافر برای تغییر تقویم و زمان مدرسه",
+      "levelAdjustments": "ضعیف: مثال/شکل و پاسخ قدمی؛ متوسط: پاسخ کامل و بازخورد؛ قوی: نمونه نو با زمان مناسب",
+      "studentStatusAdjustments": "محصل و فارغ‌التحصیل فقط در صورت مشمول بودن؛ تقویم فردی",
+      "sourceIds": [
+        "pan-rickard-2018",
+        "wisniewski-2020",
+        "roediger-karpicke-2006"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "konkur-synthesis",
+      "titleFa": "جمع‌بندی کنکور",
+      "objective": "مرور پیوندها، تشخیص راهبرد و مدیریت نقاط ضعف واقعی",
+      "activationSignals": "هدف کنکور تأییدشده، موعد معتبر و پیشرفت پوشش/سنجه مستند",
+      "exitSignals": "ورود به جامع یا هفته‌های نهایی با تصمیم مشاور؛ بدهی بحرانی صریح",
+      "priorityActivityTypes": [
+        "review",
+        "test",
+        "catchup",
+        "diagnostic",
+        "timed"
+      ],
+      "ratioPolicy": "مرور فاصله‌دار و حل ترکیبی؛ تحلیل اشتباه؛ آزمون زمان‌دار براساس آمادگی، نه حذف آموزش لازم",
+      "backlogPolicy": "مباحث ضروری و خطای پرتکرار؛ موارد کم‌اولویت فقط در ظرفیت باقیمانده",
+      "flexibility": "هدف نهایی موازی، سلامت، استراحت و موعد واقعی",
+      "levelAdjustments": "ضعیف: جبران محدود؛ متوسط: مرور ترکیبی؛ قوی: انتقال و شبیه‌سازی",
+      "studentStatusAdjustments": "محصل: تداخل امتحان نهایی/مدرسه؛ فارغ‌التحصیل: پنجره واقعی",
+      "sourceIds": [
+        "brunmair-richter-2019",
+        "cepeda-2006",
+        "wisniewski-2020"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "comprehensive-tests",
+      "titleFa": "آزمون‌های جامع",
+      "objective": "سنجش عملکرد مستقل در شرایط معتبر و تحلیل بعدی",
+      "activationSignals": "آزمون جامع معتبر/مجوز استفاده و ظرفیت آزمون+تحلیل؛ موافقت مشاور",
+      "exitSignals": "نتیجه مستقل، تحلیل و اقدامات بعدی ثبت شده یا بازه پایان یافته",
+      "priorityActivityTypes": [
+        "timed",
+        "diagnostic",
+        "catchup",
+        "review",
+        "test"
+      ],
+      "ratioPolicy": "آزمون زمان‌دار با قاعده معتبر، تحلیل بعد از آن، ترمیم خطا و مرور؛ تعداد جامع نسبت جهان‌شمول ندارد",
+      "backlogPolicy": "اقدام اصلاحی از خطای مستند؛ ضعف ناشناخته را برای بررسی نگه دار",
+      "flexibility": "بدون تجاوز به ظرفیت؛ حذف جامع اضافی پیش از حذف خواب/استراحت",
+      "levelAdjustments": "ضعیف: نمونه کوچک‌تر در صورت عدم آمادگی؛ متوسط: جامع و تحلیل؛ قوی: شبیه‌سازی و راهبرد",
+      "studentStatusAdjustments": "برای هر دو گروه موعد واقعی و آمادگی لحاظ شود؛ مدرسه محفوظ",
+      "sourceIds": [
+        "roediger-karpicke-2006",
+        "kulik-1988",
+        "pan-rickard-2018"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "final-weeks",
+      "titleFa": "هفته‌های پایانی",
+      "objective": "حفظ آمادگی و جلوگیری از افزایش بار غیرقابل انجام",
+      "activationSignals": "موعد رسمی نزدیک و تصمیم صریح مشاور؛ نه تشخیص تاریخ خودکار",
+      "exitSignals": "روز هدف گذشته یا تغییر موعد تأییدشده",
+      "priorityActivityTypes": [
+        "review",
+        "diagnostic",
+        "test",
+        "written",
+        "catchup"
+      ],
+      "ratioPolicy": "مرور فعال و ترمیم محدود؛ یادگیری جدید فقط با توجیه موعد/پیش‌نیاز؛ آزمون جامع اضافه نیاز به ظرفیت واقعی",
+      "backlogPolicy": "انتقال بدهی غیرضروری به بعد هدف با توضیح؛ بحرانی‌ها تصمیم مشاور",
+      "flexibility": "خواب و استراحت محافظت‌شده؛ برنامه سبک جایگزین در فشار",
+      "levelAdjustments": "ضعیف: مرور پایه و اصلاح کوچک؛ متوسط: مرور هدفمند؛ قوی: حفظ آمادگی بدون اضافه‌کاری",
+      "studentStatusAdjustments": "برای محصل و فارغ‌التحصیل موارد تداخل یا موعد پیش‌رو متفاوت",
+      "sourceIds": [
+        "newbury-2021",
+        "albulescu-2022",
+        "cepeda-2006"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    },
+    {
+      "id": "recovery-adjustment",
+      "titleFa": "دوران بازیابی و اصلاح عملکرد",
+      "objective": "بازبینی اجرای برنامه، استراحت و جبران مستند پس از فشار/اختلال",
+      "activationSignals": "گزارش عدم امکان انجام یا پایان بازه پرفشار، درخواست فرد/مشاور؛ بدون تشخیص",
+      "exitSignals": "ظرفیت جدید و برنامه قابل انجام با مشاور تأیید شده، نه تعداد روز ثابت",
+      "priorityActivityTypes": [
+        "diagnostic",
+        "review",
+        "catchup",
+        "learn"
+      ],
+      "ratioPolicy": "بازتنظیم بار و اولویت؛ مراجعات سبک به آموخته‌ها؛ افزایش تدریجی مطابق ظرفیت واقعی",
+      "backlogPolicy": "صف بدهی قابل توضیح، فقط اقدام ضروری بعد از توافق؛ نه جبران تنبیهی",
+      "flexibility": "استراحت قید سخت، پنجره توافقی؛ سلامت به متخصص ارجاع داده شود اگر فرد نیاز دارد",
+      "levelAdjustments": "همه: شخصی‌سازی براساس شواهد و انتخاب فرد، نه برچسب",
+      "studentStatusAdjustments": "هر دو گروه: ظرفیت و تعهدهای واقعی دوباره ثبت؛ مدرسه فرض صفر نیست",
+      "sourceIds": [
+        "albulescu-2022",
+        "dignath-2023",
+        "harkin-2016"
+      ],
+      "engineeringHeuristic": true,
+      "coachReview": "required"
+    }
+  ]
+}

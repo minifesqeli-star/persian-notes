@@ -32,3 +32,13 @@ test("lesson links only target Sampa Note editor pages", () => {
     false,
   );
 });
+test("missing and reported-zero days retain different evidence", () => {
+  const now = Date.parse("2026-03-03T20:31:00Z");
+  const report = {at: new Date(now).toISOString(), minutes: 0, key: "", topic: "", subject: "", tests: 0, version: "", note: "", done: false};
+  const stats = metrics([report, {...report,at: new Date(now-2*86400000).toISOString(),minutes: 35}],now);
+  assert.deepEqual(stats.reported.slice(0,4),[true,false,true,false]);
+  assert.deepEqual(stats.totals.slice(0,4),[0,0,35,0]);
+  assert.equal(stats.reportedWeek,2);
+  assert.equal(stats.week,35);
+  assert.equal(stats.streak,0);
+});

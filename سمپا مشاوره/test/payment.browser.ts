@@ -81,7 +81,7 @@ try {
       return Response.json({
         result: 100,
         orderId,
-        status: 3,
+        status: -1,
         amount: 14320000,
         refNumber: null,
       });
@@ -94,7 +94,11 @@ try {
       refNumber: 873411,
     });
   };
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
+    if(req.url==="/mock-expire"&&callback){
+      await db("orders").updateOne({number:callback.searchParams.get("orderId")},{$set:{paymentLinkStartedAt:new Date(Date.now()-300001)}});
+      res.writeHead(204);res.end();return;
+    }
     if (req.url === "/mock-return" && callback) {
       res.writeHead(302, { Location: callback.pathname + callback.search });
       res.end();
@@ -116,6 +120,7 @@ try {
     const [exit] = await once(runner, "exit");
     assert.equal(exit, 0);
     assert.equal(calls, 2);
+    assert.equal(await db("orders").countDocuments({student,paid:false,paymentState:"expired"}),1);
     assert.equal(
       await db("orders").countDocuments({
         student,

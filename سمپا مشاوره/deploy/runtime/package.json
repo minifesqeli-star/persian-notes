@@ -9,6 +9,7 @@
     "start": "node api/start.mjs"
   },
   "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "bcryptjs": "2.4.3",
     "dotenv": "16.6.1",
     "express": "4.22.3",
@@ -17,6 +18,7 @@
     "jsonwebtoken": "9.0.3",
     "mongoose": "9.13.6",
     "otpauth": "9.6.0",
+    "pdf-lib": "1.17.1",
     "sanitize-html": "2.18.2",
     "web-push": "4.0.0",
     "ws": "8.23.3",

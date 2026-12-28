@@ -1,3 +1,4 @@
+import "./plannerEvidenceInteriors.css";
 import { useState } from "react";
 import { Plan, sessions, when, cell } from "../plan";
 import { diff, remaining, reportFor } from "../revisions";
@@ -8,15 +9,13 @@ import { StudioProps } from "./Distribution";
 export function Changes({ before, after }: { before: Plan; after: Plan }) {
   const rows = diff(before, after);
   return (
-    <details>
+    <details className="ptei ptei-diff" open>
       <summary>مقایسه · {fa(rows.length)} تغییر در پارت‌ها</summary>
       {rows.map((t) => (
-        <p key={t.key}>
-          <del>{t.before}</del>
-          <br />
-          {t.after}
-          {t.after === t.before && " · جزئیات تغییر کرده"}
-        </p>
+        <article className="ptei-diffRow" key={t.key}>
+          <div><small>قبل</small><del>{t.before||"—"}</del></div>
+          <div><small>بعد</small><strong>{t.after||"—"}</strong>{t.after === t.before && <small>جزئیات تغییر کرده</small>}</div>
+        </article>
       ))}
     </details>
   );
@@ -39,14 +38,16 @@ export function Revisions({
     [msg, tell] = useState("");
   const prev = data.current;
   return (
-    <>
-      <details open>
-        <summary>بازیابی و مقایسه نسخه‌ها</summary>
+    <section className="ptei ptei-revisions">
+      <details open className="ptei-fold">
+        <summary>بازیابی و مقایسه نسخه‌ها <small>{fa(data.versions.length)} نسخه</small></summary>
+        <p className="ptei-muted">نسخه‌ای را برای مقایسه انتخاب کن؛ تا زمان تأیید، برنامه تغییر نمی‌کند.</p>
         {!data.versions.length && (
           <p>هنوز نسخه‌ای برای بازیابی ثبت نشده است.</p>
         )}
         {data.versions.map((v) => (
           <button
+            className="ptei-version"
             key={v._id}
             onClick={async () => {
               try {
@@ -57,12 +58,12 @@ export function Revisions({
               }
             }}
           >
-            {v.plan.meta.title} · {new Date(v.at).toLocaleString("fa-IR")}
+            <span><b>{v.plan.meta.title}</b><small>{new Date(v.at).toLocaleString("fa-IR")}</small></span><span aria-hidden="true">‹</span>
           </button>
         ))}
       </details>
       {prev && !!backlog.length && (
-        <details>
+        <details className="ptei-fold">
           <summary>جبران کارهای ناتمام · {fa(backlog.length)}</summary>
           <Form
             label="پیش‌نمایش جبران"
@@ -93,11 +94,9 @@ export function Revisions({
             {backlog.map((t) => {
               const c = remaining(t, reportFor(data.reports, prev, t.key));
               return (
-                <label key={t.key}>
+                <label className="ptei-choice" key={t.key}>
                   <input type="checkbox" name="task" value={t.key} />
-                  {when(prev.plan.startDate, t.day).caption} · {c.subject}{" "}
-                  {c.topic} · {c.testCount || "۰"} تست · {fa(c.duration || 0)}{" "}
-                  دقیقه
+                  <span><b>{c.subject} · {c.topic}</b><small>{when(prev.plan.startDate, t.day).caption} · {c.testCount || "۰"} تست · {fa(c.duration || 0)} دقیقه</small></span>
                 </label>
               );
             })}
@@ -114,16 +113,16 @@ export function Revisions({
           </Form>
         </details>
       )}
-      <small role="status">{msg}</small>
+      {msg&&<p role="status" className="ptei-muted">{msg}</p>}
       {candidate && (
         <>
           <Changes before={p} after={candidate} />
-          <button onClick={() => apply(candidate)}>
+          <div className="ptei-actions"><button className="primary" onClick={() => apply(candidate)}>
             اعمال نسخه در پیش‌نویس
           </button>
-          <button onClick={() => set(undefined)}>انصراف</button>
+          <button onClick={() => set(undefined)}>انصراف</button></div>
         </>
       )}
-    </>
+    </section>
   );
 }

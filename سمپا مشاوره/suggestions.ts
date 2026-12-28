@@ -24,7 +24,7 @@ export const proposals = z
   .min(1)
   .max(30);
 export type Suggestion = z.infer<typeof proposals>[number];
-export function propose(p: Plan, items: Suggestion[], capacity: number) {
+export function propose(p: Plan, items: Suggestion[], capacity: number, fixedStarts?:ReadonlyMap<string,string>) {
   const next = structuredClone(p),
     used = new Set<string>();
   const check = (key: string) => {
@@ -46,6 +46,7 @@ export function propose(p: Plan, items: Suggestion[], capacity: number) {
     if (item.op === "add") {
       if (c) throw Error("مقصد پر است");
       next.cells[key] = cell.parse({
+        ...(fixedStarts?.has(key)?{fixed:fixedStarts.get(key)}:{}),
         subject: item.subject,
         topic: item.topic,
         duration: item.duration,

@@ -4,7 +4,7 @@ import { signal } from "./live";
 import { feature } from "./billing";
 import { Router } from "express";
 import { z } from "zod";
-import { db, access, oid, Req, handle, ApiError, line, text } from "./db";
+import { db, access, activeAccess, oid, Req, handle, ApiError, line, text } from "./db";
 import { publishable, schema, scheduleError, tasksFor } from "../plan";
 export const study = Router();
 export async function indexes() {
@@ -32,7 +32,7 @@ study.get(
           : null,
         owner
           ? db("orders").findOne(
-              { student, paid: true, until: { $gt: new Date() } },
+              { student, kind:{$ne:"upgrade"}, paid: true, until: { $gt: new Date() } },
               { sort: { until: -1 }, projection: { until: 1 } },
             )
           : null,
@@ -110,7 +110,7 @@ study.get(
 study.post(
   "/:sid/plan",
   handle(async (req: Req, res) => {
-    const { student, coach } = await access(
+    const { student, coach } = await activeAccess(
       req.user!.id,
       req.params.sid,
       "coach",
@@ -192,7 +192,7 @@ study.post(
 study.post(
   "/:sid/report",
   handle(async (req: Req, res) => {
-    const { student, coach } = await access(
+    const { student, coach } = await activeAccess(
       req.user!.id,
       req.params.sid,
       "student",
@@ -248,6 +248,7 @@ study.post(
       },
       { upsert: true },
     );
+    signal(student,coach,coach);
     res.json({ ok: true });
   }),
 );
@@ -255,7 +256,7 @@ study.post(
   "/:sid/event",
   handle(async (req: Req, res) => {
     const uid = req.user!.id,
-      { student, coach } = await access(uid, req.params.sid);
+      { student, coach } = await activeAccess(uid, req.params.sid);
     if (!coach) throw new ApiError(409, "هنوز مشاور تعیین نشده.");
     const event = z
       .object({
@@ -275,7 +276,7 @@ study.post(
         student,
         coach,
         _id: oid(event.reply),
-        kind: "message",
+        kind: { $in: ["message", "exam", "analysis", "meeting"] },
       }))
     )
       throw new ApiError(400, "پیام معتبر نیست.");
@@ -340,7 +341,7 @@ export async function publishDue() {
     const { student, coach, rev } = job;
     const filter = { _id: job._id, rev, due: job.due };
     try {
-      await access(coach, student, "coach");
+      await activeAccess(coach, student, "coach");
       if (await db("coaches").findOne({ uid: coach, limited: true }))
         throw new ApiError(403, "محدودیت انتشار");
       if (process.env.CONSULT_REQUIRE_BASE_SUBSCRIPTION === "true")

@@ -1,0 +1,1118 @@
+{
+  "schemaVersion": "1.0",
+  "title": "SamPa: Owner-approved UI/UX corrections implementation crosswalk",
+  "auditRegistryCommit": "670483c132ba60062ce005d97fe2c7af2381d92d",
+  "historicalRegistryBlob": "b2a7d52b006b2c279ff0d6a9f071b513da3a0f8a",
+  "auditProductBaseline": "4959c3abb434e8afeb11b29d634e48378cfc8537",
+  "approval": {
+    "date": "2026-12-26",
+    "scope": "All 61 numbered audit proposals",
+    "ownerInstruction": "ماموریت دوم تغییرات رو تایید میکنم اعمال کن",
+    "approvedIDs": [
+      "UX-001",
+      "UX-002",
+      "UX-003",
+      "UX-005",
+      "UX-006",
+      "UX-007",
+      "UX-008",
+      "UX-009",
+      "UX-010",
+      "UX-011",
+      "UX-100",
+      "UX-101",
+      "UX-102",
+      "UX-103",
+      "UX-104",
+      "UX-105",
+      "UX-106",
+      "UX-107",
+      "UX-108",
+      "UX-109",
+      "UX-110",
+      "UX-111",
+      "UX-112",
+      "UX-113",
+      "UX-114",
+      "UX-200",
+      "UX-201",
+      "UX-202",
+      "UX-203",
+      "UX-204",
+      "UX-206",
+      "UX-207",
+      "UX-208",
+      "UX-209",
+      "UX-210",
+      "UX-211",
+      "UX-212",
+      "UX-213",
+      "UX-214",
+      "UX-300",
+      "UX-301",
+      "UX-302",
+      "UX-303",
+      "UX-304",
+      "UX-305",
+      "UX-306",
+      "UX-307",
+      "UX-308",
+      "UX-309",
+      "UX-310",
+      "UX-311",
+      "UX-312",
+      "UX-313",
+      "UX-400",
+      "UX-401",
+      "UX-402",
+      "UX-403",
+      "UX-404",
+      "UX-405",
+      "UX-407",
+      "UX-500"
+    ]
+  },
+  "status": "Development candidate only; integrated regression and release verification are separate gates",
+  "exclusions": {
+    "reserved": [
+      "UX-004",
+      "UX-205",
+      "UX-406"
+    ],
+    "functionalObservationSeparate": "COACH-FUNCTIONAL-P1-EXAM-PRIORITY",
+    "mainOrProductionWrite": false,
+    "realPayments": false,
+    "externalAIActivation": false,
+    "realStudentData": false
+  },
+  "counts": {
+    "total": 61,
+    "priority": {
+      "P1": 19,
+      "P3": 9,
+      "P2": 33
+    }
+  },
+  "lanes": {
+    "public": {
+      "commit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "run": 51932475148,
+      "check": "518 unit/integration tests; 110 targeted browser checks; 3 local purchase journeys + legacy; prior auth geometry pass",
+      "artifacts": [
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932475148/artifacts/17906515269",
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932475148/artifacts/17906345792",
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932475148/artifacts/17906525330"
+      ],
+      "files": [
+        "api/app.ts",
+        "deploy/ux-approved-journey.ts",
+        "deploy/ux-approved-public.mjs",
+        "public/auth-v2.css",
+        "public/reading.css",
+        "publicCoachPage.ts",
+        "src/landing.css",
+        "src/purchaseFirst.css",
+        "test/publicCoachPage.integration.test.ts",
+        "test/publicCoachPage.test.ts"
+      ],
+      "ciUrl": "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932475148",
+      "laneVerification": "passed"
+    },
+    "student": {
+      "commit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "run": 51932697319,
+      "check": "75/75 actual browser assertions plus 3 pure report-count test groups; whitespace-normalized chip and actual same-row span geometry verified",
+      "artifacts": [
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932697319/artifacts/17905413826"
+      ],
+      "files": [
+        "deploy/ux-approved-student.ts",
+        "src/Desk.tsx",
+        "src/Exams.tsx",
+        "src/Focus.tsx",
+        "src/Profile.tsx",
+        "src/Progress.tsx",
+        "src/StudentServiceViews.tsx",
+        "src/studentApprovedUx.css",
+        "src/studentReportCounts.ts",
+        "test/studentReportCounts.test.ts"
+      ],
+      "ciUrl": "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932697319",
+      "laneVerification": "passed"
+    },
+    "coach": {
+      "commit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "run": 51932263534,
+      "check": "211 actual DOM/CSS checks, 242 rendered states",
+      "artifacts": [
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932263534/artifacts/17905309364"
+      ],
+      "files": [
+        "deploy/ux-approved-coach.ts",
+        "src/SaieStrategy.tsx",
+        "src/planAssistant.css",
+        "src/plannerToolbar.css",
+        "src/roster.css",
+        "src/saieExam.css",
+        "src/saieStrategy.css",
+        "src/studyHome.css"
+      ],
+      "ciUrl": "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932263534",
+      "laneVerification": "passed"
+    },
+    "admin": {
+      "commit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "run": 51932021927,
+      "check": "14 IDs, 812 rendered states, 108 fixture contexts",
+      "artifacts": [
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932021927/artifacts/17905378970",
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932021927/artifacts/17905034110"
+      ],
+      "files": [
+        "src/Admin.tsx",
+        "src/admin.css",
+        "src/adminLibrary.css",
+        "src/adminPurchaseReview.css",
+        "src/financeHub.css",
+        "src/plannerDrawer.css",
+        "src/saieAdmin.css",
+        "src/scmMarket.css"
+      ],
+      "ciUrl": "https://github.com/minifesqeli-star/persian-notes/actions/runs/51932021927",
+      "laneVerification": "passed"
+    },
+    "accessibility": {
+      "commit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "run": 51931915492,
+      "check": "3/3 jobs, 24 readable comparisons, contrast and target geometry",
+      "artifacts": [
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51931915492/artifacts/17906400478",
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51931915492/artifacts/17905777449",
+        "https://github.com/minifesqeli-star/persian-notes/actions/runs/51931915492/artifacts/17906031278"
+      ],
+      "files": [
+        "src/main.tsx",
+        "src/uxApprovedAccessibility.css"
+      ],
+      "ciUrl": "https://github.com/minifesqeli-star/persian-notes/actions/runs/51931915492",
+      "laneVerification": "passed"
+    }
+  },
+  "proposals": [
+    {
+      "id": "UX-001",
+      "component": "رنگ Placeholder",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 11,
+        "pdfDetailPages": [
+          12
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-002",
+      "component": "خوانایی مرحله ثبت‌نام",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 13,
+        "pdfDetailPages": [
+          14
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-003",
+      "component": "پیوندهای ثابت پایین فرم",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 15,
+        "pdfDetailPages": [
+          16
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-005",
+      "component": "آیکون منو و پوسته",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 17,
+        "pdfDetailPages": [
+          18
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-006",
+      "component": "بستن پنجره",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 19,
+        "pdfDetailPages": [
+          20
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-007",
+      "component": "پیوندهای حقوقی طرح",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 21,
+        "pdfDetailPages": [
+          22
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-008",
+      "component": "خطای ورودی شماره",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 23,
+        "pdfDetailPages": [
+          24
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-009",
+      "component": "جدول سه طرح",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 25,
+        "pdfDetailPages": [
+          26
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-010",
+      "component": "توضیح زمان آغاز دوره روی کارت وضعیت",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 28,
+        "pdfDetailPages": [
+          29
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-011",
+      "component": "عمل اصلی انتخاب مشاور",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "public",
+      "implementationCommit": "1666afffe66cc0346cd9d86404de82d75a77ff76",
+      "sourceEvidence": {
+        "pdfPage": 30,
+        "pdfDetailPages": [
+          31
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-100",
+      "component": "پنجره ثبت گزارش فعالیت؛ تعداد نزده",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 33,
+        "pdfDetailPages": [
+          34
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-101",
+      "component": "شبکهٔ قابل انتخاب روزها",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 35,
+        "pdfDetailPages": [
+          36
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-102",
+      "component": "نام روزهای نمودار هفتگی",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 37,
+        "pdfDetailPages": [
+          38
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-103",
+      "component": "منوی دریافت فایل‌های برنامه",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 39,
+        "pdfDetailPages": [
+          40
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-104",
+      "component": "زیرعنوان شمارش فعالیت‌های هر روز",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 41,
+        "pdfDetailPages": [
+          42
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-105",
+      "component": "فیلد انتخاب فایل",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 43,
+        "pdfDetailPages": [
+          44
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-106",
+      "component": "برچسب کلید پاسخ",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 45,
+        "pdfDetailPages": [
+          46
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-107",
+      "component": "برچسب فیلدهای الزامی پایه و هدف",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 47,
+        "pdfDetailPages": [
+          48
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-108",
+      "component": "معنی امتیاز انتخاب‌شده",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 49,
+        "pdfDetailPages": [
+          50
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-109",
+      "component": "راهنمای حریم خصوصی توضیحات درخواست",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 51,
+        "pdfDetailPages": [
+          52
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-110",
+      "component": "چیپ پاسخ به پیام / لغو",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 53,
+        "pdfDetailPages": [
+          54
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-111",
+      "component": "برچسب‌های سه شاخص مرور هفته",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 55,
+        "pdfDetailPages": [
+          56
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-112",
+      "component": "دقت پاسخ‌های ثبت‌شده برای درس با اطلاعات ناقص",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 57,
+        "pdfDetailPages": [
+          58
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-113",
+      "component": "جزئیات گزارش ثبت‌شده با شمارش ناقص",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 59,
+        "pdfDetailPages": [
+          60
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-114",
+      "component": "عرض کارت و فرم پرونده در موبایل",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "student",
+      "implementationCommit": "2bc872c990ffc568d622e2b0e1820425dc306603",
+      "sourceEvidence": {
+        "pdfPage": 61,
+        "pdfDetailPages": [
+          62
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-200",
+      "component": "تب‌های فیلتر موبایل",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 64,
+        "pdfDetailPages": [
+          65
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-201",
+      "component": "وضعیت کوتاه هر پرونده",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 66,
+        "pdfDetailPages": [
+          67
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-202",
+      "component": "عنوان شاخص‌های هر درس",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 68,
+        "pdfDetailPages": [
+          69
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-203",
+      "component": "برچسب شمارندهٔ فعالیت روز",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 70,
+        "pdfDetailPages": [
+          71
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-204",
+      "component": "شناسهٔ دانش‌آموز در نوار ابزار",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 72,
+        "pdfDetailPages": [
+          73
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-206",
+      "component": "برچسب شاخص‌های پیش‌نویس",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 74,
+        "pdfDetailPages": [
+          75
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-207",
+      "component": "نوار پارت‌های تقویم فشرده",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 76,
+        "pdfDetailPages": [
+          77
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-208",
+      "component": "چیدمان آیکون، تیتر و نشان حالت",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 78,
+        "pdfDetailPages": [
+          79
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-209",
+      "component": "دلیل غیرفعال بودن ساخت پیشنهاد",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 80,
+        "pdfDetailPages": [
+          81
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-210",
+      "component": "ناحیهٔ لمس هدف رقابتی",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 82,
+        "pdfDetailPages": [
+          83
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-211",
+      "component": "Placeholder تعداد تست (مقدار نامشخص)",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 84,
+        "pdfDetailPages": [
+          85
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-212",
+      "component": "تگ منشأ فعالیت",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 86,
+        "pdfDetailPages": [
+          87
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-213",
+      "component": "نشان اولویت هر اقدام",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 88,
+        "pdfDetailPages": [
+          89
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-214",
+      "component": "معیار ارزیابی اقدام (جدا از دلیل)",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "coach",
+      "implementationCommit": "790a22180ad90dda12af727bde34f65bb00996be",
+      "sourceEvidence": {
+        "pdfPage": 90,
+        "pdfDetailPages": [
+          91
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-300",
+      "component": "ناوبری ۵ بخشی",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 93,
+        "pdfDetailPages": [
+          94
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-301",
+      "component": "واحد تومان در شاخص مالی",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 95,
+        "pdfDetailPages": [
+          96
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-302",
+      "component": "چهار فیلتر چرخه عضویت",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 97,
+        "pdfDetailPages": [
+          98
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-303",
+      "component": "نشان وضعیت واقعی عضویت",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 99,
+        "pdfDetailPages": [
+          100
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-304",
+      "component": "عنوان شاخص عملکرد مشاور",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 101,
+        "pdfDetailPages": [
+          102
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-305",
+      "component": "فیلترهای سفارش",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 103,
+        "pdfDetailPages": [
+          104
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-306",
+      "component": "سربرگ ورود نسخه و پیش‌نمایش پایگاه دانش",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 105,
+        "pdfDetailPages": [
+          106
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-307",
+      "component": "پیش‌نمایش JSON نسخه",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 107,
+        "pdfDetailPages": [
+          108
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-308",
+      "component": "نشان وضعیت انتشار منابع",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 109,
+        "pdfDetailPages": [
+          110
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-309",
+      "component": "محور عددی نمودار قیمت SCM",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 118,
+        "pdfDetailPages": [
+          119
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-310",
+      "component": "نوار ناوبری مالی",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 111,
+        "pdfDetailPages": [
+          112
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-311",
+      "component": "نام دانش‌آموز در سربرگ رسید",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 120,
+        "pdfDetailPages": [
+          121
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-312",
+      "component": "هدف لمسی سربرگ درخواست‌های باز",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 113,
+        "pdfDetailPages": [
+          114
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-313",
+      "component": "راهنمای وضعیت چرخه خرید",
+      "priority": "P3",
+      "approval": "owner-approved",
+      "lane": "admin",
+      "implementationCommit": "05d65dffe4283586e57e5196205965576cd10ce2",
+      "sourceEvidence": {
+        "pdfPage": 115,
+        "pdfDetailPages": [
+          116
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-400",
+      "component": "ردیف تسویه‌نشده (برچسب و مبلغ)",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 123,
+        "pdfDetailPages": [
+          124
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-401",
+      "component": "دکمه دریافت CSV",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 125,
+        "pdfDetailPages": [
+          126
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-402",
+      "component": "نشان وضعیت قابل درخواست",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 127,
+        "pdfDetailPages": [
+          128
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-403",
+      "component": "عدد تعداد پاسخ درست در پوسته تیره",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 129,
+        "pdfDetailPages": [
+          130
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-404",
+      "component": "برچسب وضعیت غلط در هر دو theme",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 131,
+        "pdfDetailPages": [
+          132
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-405",
+      "component": "چک‌باکس انتخاب پارت",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 133,
+        "pdfDetailPages": [
+          134
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-407",
+      "component": "تب فعال خلاصه در پوسته تیره",
+      "priority": "P1",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 135,
+        "pdfDetailPages": [
+          136
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    },
+    {
+      "id": "UX-500",
+      "component": "Auth v2 field label and input typography",
+      "priority": "P2",
+      "approval": "owner-approved",
+      "lane": "accessibility",
+      "implementationCommit": "36a3dbaab1b5811bf432fb23b11bdfdeba56fa6b",
+      "sourceEvidence": {
+        "pdfPage": 138,
+        "pdfDetailPages": [
+          139
+        ]
+      },
+      "verification": "lane evidence + integrated exact-candidate CI"
+    }
+  ]
+}

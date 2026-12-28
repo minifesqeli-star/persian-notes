@@ -1,5 +1,6 @@
-import { useEffect, useRef, ReactNode, FormEvent, useState } from "react";
+import { useEffect, useRef, useId, ReactNode, FormEvent, useState } from "react";
 import { CloseIcon, SunIcon, MoonIcon } from "@solar-icons/react/bold-duotone";
+import { shouldClearSessionOnUnauthorized } from "../sessionResponse";
 export const fa = (n: number) => n.toLocaleString("fa-IR");
 export const digits = (s: string) =>
   s.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
@@ -24,9 +25,7 @@ export async function api(path: string, body?: object, signal?: AbortSignal) {
   });
   if (!r.ok) {
     if (
-      r.status === 401 &&
-      t &&
-      (path === "auth/me" || !path.startsWith("auth/"))
+      shouldClearSessionOnUnauthorized({status:r.status,path,requestToken:t,currentToken:sessionStorage.getItem(token),aborted:signal?.aborted})
     ) {
       sessionStorage.removeItem(token);
       location.reload();
@@ -129,6 +128,7 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const el = ref.current!;
     const trigger = document.activeElement;
@@ -142,16 +142,17 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
-      aria-label={title}
+      onCancel={(event) => { event.preventDefault(); close(); }}
+      aria-modal="true"
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
     >
       <section className="stack">
         <div className="row split modalTitle">
-          <h2>{title}</h2>
-          <button className="icon" onClick={close} aria-label="بستن">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="icon" onClick={close} aria-label="بستن">
             <CloseIcon />
           </button>
         </div>
@@ -165,17 +166,21 @@ export function Form({
   save,
   label = "ذخیره",
   icon,
+  scrollError = true,
 }: {
   children: ReactNode;
   save: (v: Record<string, string>, form: HTMLFormElement) => Promise<unknown>;
   label?: string;
   icon?: ReactNode;
+  scrollError?: boolean;
 }) {
   const [pending, set] = useState(false),
     [error, err] = useState("");
+  const pendingRef = useRef(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending) return;
+    if (pendingRef.current) return;
+    pendingRef.current = true;
     const f = e.currentTarget;
     set(true);
     err("");
@@ -187,6 +192,7 @@ export function Form({
     } catch (x) {
       err((x as Error).message);
     } finally {
+      pendingRef.current = false;
       set(false);
     }
   }
@@ -197,7 +203,7 @@ export function Form({
         <small
           role="alert"
           ref={(el) => {
-            if (el) el.scrollIntoView({ block: "nearest" });
+            if (el && scrollError) el.scrollIntoView({ block: "nearest" });
           }}
         >
           {error}
@@ -230,6 +236,7 @@ export function Field({
   value = "",
   optional = false,
   max = 140,
+  placeholder,
 }: {
   name: string;
   label: string;
@@ -237,6 +244,7 @@ export function Field({
   value?: string | number;
   optional?: boolean;
   max?: number;
+  placeholder?: string;
 }) {
   return (
     <label>
@@ -244,6 +252,7 @@ export function Field({
       {type === "area" ? (
         <textarea
           name={name}
+          placeholder={placeholder}
           defaultValue={value}
           maxLength={2000}
           required={!optional}
@@ -251,6 +260,7 @@ export function Field({
       ) : (
         <input
           name={name}
+          placeholder={placeholder}
           defaultValue={value}
           type={type}
           required={!optional}

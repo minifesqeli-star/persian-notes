@@ -11,10 +11,12 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { api, token, fa } from "./ui";
 import { Activity, Context } from "./types";
+import { attachmentDraftError } from "../attachmentDraft";
+import {VOICE_CAPTURE,VOICE_MAX_MS,isVoiceMime,voiceRecorder} from "./voiceRecording";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
 });
-const MAX_RECORD_MS = 120000;
+const MAX_RECORD_MS = VOICE_MAX_MS;
 const clock = (ms: number) => {
   const total = Math.floor(ms / 1000);
   return (
@@ -23,9 +25,10 @@ const clock = (ms: number) => {
     String(total % 60).padStart(2, "0")
   );
 };
-export function useLive(ctx: Context, events: Activity[]) {
-  const path = "live/" + ctx.s.student;
+export function useCaseLive(student:string,coach:string|undefined,closed:boolean|undefined,reload:()=>Promise<void>) {
+  const path = "live/" + student;
   useEffect(() => {
+    if (!coach || closed) return;
     const stop = new AbortController();
     let timer: number;
     async function watch() {
@@ -41,17 +44,17 @@ export function useLive(ctx: Context, events: Activity[]) {
           throw Error();
         const reader = r.body!.getReader();
         while (!stop.signal.aborted && !(await reader.read()).done) {
-          if (!document.hidden) await ctx.reload();
+          if (!document.hidden) await reload();
         }
       } catch {
         if (!stop.signal.aborted && !document.hidden)
-          await ctx.reload().catch(() => {});
+          await reload().catch(() => {});
       }
       if (!stop.signal.aborted) timer = window.setTimeout(watch, 4000);
     }
     watch();
     const refresh = () => {
-      if (!document.hidden) ctx.reload().catch(() => {});
+      if (!document.hidden) reload().catch(() => {});
     };
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -59,7 +62,10 @@ export function useLive(ctx: Context, events: Activity[]) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [path]);
+  }, [path,coach,closed]);
+}
+export function useSeen(ctx:Context,events:Activity[]) {
+  const path = "live/" + ctx.s.student;
   const unseen = events
     .filter(
       (e) => !e.seen && e.author === (ctx.coach ? ctx.s.student : ctx.s.coach),
@@ -70,8 +76,9 @@ export function useLive(ctx: Context, events: Activity[]) {
       api(path + "/seen", { ids: unseen }).catch(() => {});
   }, [path, unseen.join()]);
 }
-export function Media({ ctx }: { ctx: Context }) {
+export function Media({ ctx, onAccessoryOpen }: { ctx: Context; onAccessoryOpen?: () => void }) {
   const rec = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
+  const startingRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const discard = useRef(false);
   const mounted = useRef(true);
@@ -81,9 +88,15 @@ export function Media({ ctx }: { ctx: Context }) {
   const acc = useRef(0);
   const elapsedRef = useRef(0);
   const [draft, preview] = useState<{ blob: Blob; seconds: number }>();
+  const [fileDraft, setFileDraft] = useState<File>();
+  const [fileError, setFileError] = useState("");
   const [phase, setPhase] = useState<"idle" | "recording" | "paused">("idle");
   const [elapsed, setElapsed] = useState(0);
   const [busy, wait] = useState(false);
+  const sendingRef = useRef(false);
+  const [mediaStale, markMediaStale] = useState(false);
+  const accessoryOpen = !!(mediaStale || draft || fileError || fileDraft || phase !== "idle");
+  useEffect(() => { if (accessoryOpen) onAccessoryOpen?.(); }, [accessoryOpen]);
   function clearTimers() {
     if (tick.current) {
       clearInterval(tick.current);
@@ -155,30 +168,23 @@ export function Media({ ctx }: { ctx: Context }) {
       ctx.notify("ضبط صدا در این مرورگر ممکن نیست.");
       return;
     }
-    if (phase !== "idle" || rec.current) return;
+    if (phase !== "idle" || rec.current || startingRef.current) return;
+    startingRef.current = true;
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({audio: VOICE_CAPTURE});
+      } catch (e) {
+        // Ideal preferences should be safe, but older capture stacks may reject them.
+        // Never repeat permission-denied requests.
+        if (!(e instanceof TypeError) && (!(e instanceof DOMException) || e.name !== "OverconstrainedError")) throw e;
+        stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      }
       if (!mounted.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
-      const mime = [
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/mp4;codecs=mp4a.40.2",
-        "audio/mp4",
-        "audio/ogg;codecs=opus",
-      ].find((t) => MediaRecorder.isTypeSupported?.(t));
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
+      const recorder = voiceRecorder(stream);
       const r = { recorder, chunks: [] as Blob[] };
       streamRef.current = stream;
       rec.current = r;
@@ -200,13 +206,17 @@ export function Media({ ctx }: { ctx: Context }) {
         holdClock();
         const ms = elapsedRef.current;
         const chunks = r.chunks;
-        const type = recorder.mimeType || "audio/webm";
+        const type = recorder.mimeType || chunks.find(c=>c.type)?.type || "";
         cleanupMedia();
         if (!mounted.current) return;
         setPhase("idle");
         resetClock();
         if (discard.current) {
           discard.current = false;
+          return;
+        }
+        if (!isVoiceMime(type)) {
+          ctx.notify("فرمت ضبط این مرورگر برای ارسال پشتیبانی نمی‌شود.");
           return;
         }
         const blob = new Blob(chunks, { type });
@@ -240,6 +250,8 @@ export function Media({ ctx }: { ctx: Context }) {
       else if (name === "NotReadableError")
         ctx.notify("میکروفن در اختیار برنامهٔ دیگری است.");
       else ctx.notify("میکروفن در دسترس نیست.");
+    } finally {
+      startingRef.current = false;
     }
   }
   function pause() {
@@ -298,6 +310,8 @@ export function Media({ ctx }: { ctx: Context }) {
     }
   }
   async function send(b: Blob) {
+    if (sendingRef.current) return false;
+    sendingRef.current = true;
     try {
       if (b.size > 5242880) throw Error("حجم فایل بیشتر از ۵ مگابایت است.");
       wait(true);
@@ -313,17 +327,34 @@ export function Media({ ctx }: { ctx: Context }) {
         const j = await res.json().catch(() => ({}));
         throw Error(j.error || "ارسال ناموفق بود");
       }
-      await ctx.reload();
+      ctx.notify("پیوست ارسال شد.");
+      try { await ctx.reload(); markMediaStale(false); }
+      catch { markMediaStale(true); }
       return true;
     } catch (e) {
-      ctx.notify(e instanceof Error ? e.message : String(e));
+      ctx.notify((e instanceof Error ? e.message : String(e)) + " پیش از ارسال مجدد، وضعیت پیام را بررسی کن.");
       return false;
     } finally {
+      sendingRef.current = false;
       wait(false);
     }
   }
   return (
     <>
+      {accessoryOpen && <div className="mediaAccessory">
+      {mediaStale && (
+        <div className="stack" role="status" aria-busy={busy}>
+          <small>ارسال پیوست تأیید شد؛ برای دیدن آن پیام‌ها را به‌روزرسانی کن.</small>
+          <button type="button" disabled={busy} onClick={async () => {
+            if (sendingRef.current) return;
+            sendingRef.current = true;
+            wait(true);
+            try { await ctx.reload(); markMediaStale(false); }
+            catch { ctx.notify("دریافت پیام‌ها هنوز انجام نشد."); }
+            finally { sendingRef.current = false; wait(false); }
+          }}>به‌روزرسانی</button>
+        </div>
+      )}
       {draft && (
         <VoicePreview
           clip={draft.blob}
@@ -334,6 +365,11 @@ export function Media({ ctx }: { ctx: Context }) {
             if (await send(draft.blob)) preview(undefined);
           }}
         />
+      )}
+      {fileError && <p role="alert" className="attachmentDraftError">{fileError}</p>}
+      {fileDraft && (
+        <FilePreview file={fileDraft} busy={busy} cancel={() => setFileDraft(undefined)}
+          post={async () => { if (await send(fileDraft)) setFileDraft(undefined); }}/>
       )}
       {phase !== "idle" && (
         <section
@@ -387,6 +423,7 @@ export function Media({ ctx }: { ctx: Context }) {
           </button>
         </section>
       )}
+      </div>}
       <div className="mediaTools" role="group" aria-label="پیوست">
         <label className="attach" title="ارسال تصویر یا PDF، حداکثر ۵ مگابایت">
           <PaperclipIcon aria-hidden="true" />
@@ -394,12 +431,16 @@ export function Media({ ctx }: { ctx: Context }) {
             ارسال تصویر یا PDF، حداکثر ۵ مگابایت
           </span>
           <input
-            disabled={busy || phase !== "idle" || !!draft}
+            disabled={busy || phase !== "idle" || !!draft || !!fileDraft}
             type="file"
             accept="image/png,image/jpeg,application/pdf"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void send(f);
+              if (f) {
+                const error = attachmentDraftError(f);
+                setFileError(error || "");
+                if (!error) setFileDraft(f);
+              }
               e.target.value = "";
             }}
           />
@@ -409,7 +450,7 @@ export function Media({ ctx }: { ctx: Context }) {
             <button
               type="button"
               className="voiceButton"
-              disabled={busy || !!draft || phase === "paused"}
+              disabled={busy || !!draft || !!fileDraft || phase === "paused"}
               title={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
               aria-label={phase === "recording" ? "پایان ضبط" : "ضبط صدا"}
               aria-pressed={phase !== "idle"}
@@ -427,6 +468,29 @@ export function Media({ ctx }: { ctx: Context }) {
       </div>
     </>
   );
+}
+function FilePreview({ file, busy, cancel, post }: {
+  file: File; busy: boolean; cancel: () => void; post: () => Promise<void>;
+}) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!file.type.startsWith("image/")) return;
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  return <section className="attachmentDraft" aria-label="بررسی پیوست قبل از ارسال">
+    {url && <img src={url} alt="پیش‌نمایش تصویر انتخاب‌شده"/>}
+    <div className="attachmentDraftInfo">
+      <strong dir="auto">{file.name}</strong>
+      <small>{file.type === "application/pdf" ? "سند PDF" : "تصویر"} · {fa(Math.max(1, Math.ceil(file.size / 1024)))} کیلوبایت</small>
+      <small>تا تأیید شما فایل ارسال نمی‌شود.</small>
+    </div>
+    <div className="promptActions">
+      <button type="button" disabled={busy} onClick={cancel}>حذف</button>
+      <button type="button" className="primary" disabled={busy} onClick={() => void post()}>{busy ? "در حال ارسال…" : "ارسال پیوست"}</button>
+    </div>
+  </section>;
 }
 function VoicePreview({
   clip,
@@ -500,47 +564,71 @@ function VoicePreview({
     </section>
   );
 }
+export function attachmentLabel(mime?: string) {
+  if (mime?.startsWith("audio/")) return "پیام صوتی";
+  if (mime?.startsWith("image/")) return "تصویر";
+  return mime === "application/pdf" ? "سند PDF" : "فایل";
+}
+
 export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {
   const [url, set] = useState("");
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | undefined>(undefined);
+  const Icon = e.mime?.startsWith("audio/") ? MicrophoneIcon : PaperclipIcon;
+  useEffect(() => () => request.current?.abort(), []);
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url);
     },
     [url],
   );
-  return !url ? (
-    <button
-      onClick={async () => {
-        try {
-          const r = await fetch(
-            "/api/live/" + ctx.s.student + "/media/" + e.media,
-            { headers: headers() },
-          );
-          if (!r.ok) throw Error();
-          set(URL.createObjectURL(await r.blob()));
-        } catch {
-          ctx.notify("دریافت فایل انجام نشد");
-        }
-      }}
-    >
-      دریافت پیوست
-    </button>
-  ) : e.mime?.startsWith("audio") ? (
-    <audio controls src={url} style={{ maxWidth: "100%" }} />
-  ) : (
-    <a download={"sampa." + e.mime?.split("/")[1]} href={url}>
-      ذخیره فایل
-    </a>
-  );
+  async function load() {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/live/" + ctx.s.student + "/media/" + e.media, {
+        headers: headers(), signal: controller.signal,
+      });
+      if (!r.ok) throw Error();
+      const blob = await r.blob();
+      if (!controller.signal.aborted) set(URL.createObjectURL(blob));
+    } catch {
+      if (!controller.signal.aborted) ctx.notify("دریافت فایل انجام نشد");
+    } finally {
+      request.current = undefined;
+      setBusy(false);
+    }
+  }
+  return <div className="chatAttachment">
+    <span><Icon aria-hidden="true"/>{attachmentLabel(e.mime)}</span>
+    {!url ? (
+      <button type="button" onClick={load} disabled={busy}>
+        {busy ? "در حال دریافت…" : "دریافت پیوست"}
+      </button>
+    ) : e.mime?.startsWith("audio/") ? (
+      <audio controls src={url} aria-label="پخش پیام صوتی" />
+    ) : (
+      <>
+        <a download={"sampa." + e.mime?.split("/")[1]} href={url}>ذخیره فایل</a>
+        {e.mime?.startsWith("image/") && <img src={url} alt="تصویر پیوست" />}
+      </>
+    )}
+  </div>;
 }
 export function Push() {
-  const [status, set] = useState("");
-  if (!("serviceWorker" in navigator) || !("PushManager" in window))
-    return null;
+  const [status,set]=useState("");
+  const [subscribed,setSubscribed]=useState<boolean|null>(null);
+  const [busy,setBusy]=useState(false);
+  const supported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  useEffect(()=>{if(!supported)return;let live=true;navigator.serviceWorker.getRegistration().then(async sw=>{const sub=await sw?.pushManager.getSubscription();if(live)setSubscribed(!!sub);}).catch(()=>{if(live)setSubscribed(null);});return()=>{live=false;};},[supported]);
+  if(!supported)return <small>اعلان دستگاه در این مرورگر در دسترس نیست.</small>;
+  const denied=Notification.permission==="denied";
   return (
     <>
-      <button
-        onClick={async () => {
+      <button type="button" disabled={busy||(denied&&!subscribed)}
+        onClick={async () => {setBusy(true);set("");
           try {
             const { key } = await api("live/push");
             if (!key) throw Error("ارسال اعلان روی سرور فعال نیست.");
@@ -561,7 +649,7 @@ export function Push() {
                   endpoint: old.endpoint,
                 });
                 await old.unsubscribe();
-                set("غیرفعال شد");
+                setSubscribed(false);set("غیرفعال شد");
               }
               return;
             }
@@ -571,19 +659,19 @@ export function Push() {
             });
             try {
               await api("live/push", sub.toJSON());
-              set("اعلان‌ها فعال شدند");
+              setSubscribed(true);set("اعلان‌ها فعال شدند");
             } catch (e) {
               await sub.unsubscribe();
               throw e;
             }
           } catch (e) {
-            set(String(e));
-          }
+            set(e instanceof Error?e.message:"تغییر اعلان ممکن نشد.");
+          } finally {setBusy(false);}
         }}
       >
-        اعلان این دستگاه
+        {busy?"در حال بررسی…":subscribed?"غیرفعال کردن اعلان دستگاه":"فعال کردن اعلان دستگاه"}
       </button>
-      <small>{status}</small>
+      <small role="status">{status||(denied?"اجازهٔ اعلان در تنظیمات مرورگر مسدود است.":subscribed?"اعلان روی این دستگاه مشترک شده است.":subscribed===false?"اعلان روی این دستگاه فعال نیست.":"وضعیت اعلان دستگاه مشخص نیست.")}</small>
     </>
   );
 }

@@ -10,7 +10,7 @@ import {
   hash,
 } from "./store";
 import { decode } from "./treasury";
-import { sum, supply } from "../../economy/math";
+import { distribute, sum, supply } from "../../economy/math";
 import { target } from "./setup";
 import { z } from "zod";
 export async function inspect(t: Tx) {
@@ -85,10 +85,16 @@ export async function inspect(t: Tx) {
     const byKind = (kind: string) =>
       sum(pending.filter((q) => q.kind === kind).map((q) => BigInt(q.tokens)));
     verify(
-      byKind("conversion") === v.reserved && byKind("redemption") === v.locked,
+      byKind("conversion") + BigInt(r.performance ?? 0) === v.reserved &&
+        byKind("redemption") === v.locked,
       "reservations",
     );
     const wallets = await t.list("wallets");
+    verify(
+      sum(wallets.map((w) => BigInt(w.performance ?? 0))) ===
+        BigInt(r.performance ?? 0),
+      "performance supply",
+    );
     for (const w of wallets) {
       const active = BigInt(w.active),
         locked = BigInt(w.locked);
@@ -172,8 +178,11 @@ export async function inspect(t: Tx) {
         paid === (settlements.get(s._id) || 0n),
       "statement:" + s._id,
     );
-    payroll.set(s.period, (payroll.get(s.period) || 0n) + BigInt(s.activity));
-    if (s.status !== "locked")
+    payroll.set(
+      s.period,
+      (payroll.get(s.period) || 0n) + BigInt(s.gross ?? s.activity),
+    );
+    if (!["locked", "calculation", "approved"].includes(s.status))
       liability.set(s.member, (liability.get(s.member) || 0n) + remaining);
   }
   for (const [member, owed] of liability)
@@ -191,6 +200,22 @@ export async function inspect(t: Tx) {
     t.opts(),
   )) {
     const s = p.summary;
+    if (p.version === 2) {
+      const amounts = distribute(BigInt(s.net), {
+        management: 3000n,
+        operations: 500n,
+        advisors: 6500n,
+      });
+      verify(
+        ["management", "operations", "advisors"].every(
+          (k) => BigInt(s[k]) === amounts[k],
+        ) &&
+          (payroll.get(p._id) ?? 0n) + BigInt(s.unallocated) ===
+            amounts.advisors + BigInt(s.carry),
+        "allocation:" + p._id,
+      );
+      continue;
+    }
     verify(
       (payroll.get(p._id) || 0n) + BigInt(s.unallocated) ===
         BigInt(s.payroll) &&

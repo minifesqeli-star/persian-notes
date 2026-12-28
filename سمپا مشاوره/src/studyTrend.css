@@ -1,0 +1,180 @@
+/* Study trend only: 60 reported calendar days, a flat RTL reading surface and actual data. */
+.studyHome .studyTrend {
+  gap: 15px;
+  padding: 4px 0 16px;
+  min-width: 0;
+  color: var(--ink);
+}
+.studyHome .studyTrendRecap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 14px 0 15px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.studyTrendRecap > div, .studyTrendRecord {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  align-content: start;
+}
+.studyHome .studyTrendRecap h3 {
+  font: 800 clamp(1.55rem, 3.5cqw, 2.2rem)/1.55 Vazir, sans-serif;
+  color: var(--accent);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.studyTrendRecap h3 small {
+  font-size: .88rem;
+  font-weight: 500;
+}
+.studyTrendRecap p { font-size: .84rem; color: var(--muted); }
+.studyTrendRecord {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: clamp(10px, 2.5cqw, 24px);
+}
+.studyTrendRecord b { font-size: 1.1rem; }
+.studyTrendPeriods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+}
+.studyTrendPeriods > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding-inline: clamp(5px, 1.8cqw, 14px);
+}
+.studyTrendPeriods > div:first-child { padding-inline-start: 0; }
+.studyTrendPeriods > div + div { border-inline-start: 1px solid var(--line); }
+.studyTrendPeriods small { color: var(--muted); font-size: .75rem; }
+.studyTrendPeriods b { font-variant-numeric: tabular-nums; font-size: clamp(.91rem, 2.25cqw, 1.12rem); line-height: 1.6; }
+.studyTrendPeriods b small { font-weight: 400; }
+.studyTrendFigure {
+  min-width: 0;
+  margin: 2px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 9px;
+}
+.studyTrendFigureHead,
+.studyTrendSelected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+  flex-wrap: wrap;
+}
+.studyTrendFigureHead span { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+.studyTrendFigureHead svg { width: 19px; height: 19px; color: var(--accent); flex: none; }
+.studyTrendFigureHead small { color: var(--muted); font-size: .75rem; }
+.studyTrendSelected {
+  background: var(--bg);
+  padding: 9px 11px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.studyTrendSelected strong { color: var(--accent); font-size: .92rem; font-weight: 750; }
+.studyTrendSelected strong[data-state="missing"] { color: var(--muted); }
+/* Original block-style 60-day sequence, with an actual relative intensity scale. */
+.studyTrendPlot {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  max-width: 580px;
+  gap: 8px;
+}
+.studyTrendDates { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: .75rem; }
+.studyTrendDates span { white-space: nowrap; }
+.studyHome .studyTrend .studyTrendBlocks {
+  display: grid;
+  width: 100%;
+  max-width: 580px;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 5px;
+  padding: 2px;
+}
+.desk .studyTrendBlocks button.studyTrendCell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  box-shadow: none;
+  background: var(--card);
+  transform: none;
+  position: relative;
+}
+.desk .studyTrendBlocks .studyTrendCell[data-state="missing"] {
+  border: 1px dashed color-mix(in srgb, var(--muted) 65%, var(--card));
+  background: transparent;
+}
+.desk .studyTrendBlocks .studyTrendCell[data-state="zero"] {
+  border-color: var(--accent);
+  background: var(--card);
+}
+.desk .studyTrendBlocks .studyTrendCell[data-state="zero"]::after {
+  content: "";
+  position: absolute;
+  inset: 42%;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.studyTrendCell[data-level="1"], .studyTrendScale i[data-level="1"] { --level: 28%; }
+.studyTrendCell[data-level="2"], .studyTrendScale i[data-level="2"] { --level: 49%; }
+.studyTrendCell[data-level="3"], .studyTrendScale i[data-level="3"] { --level: 73%; }
+.studyTrendCell[data-level="4"], .studyTrendScale i[data-level="4"] { --level: 100%; }
+.desk .studyTrendBlocks .studyTrendCell[data-state="positive"],
+.studyTrendLegend .studyTrendScale i[data-state="positive"] {
+  background: color-mix(in srgb, var(--accent) var(--level), var(--card));
+}
+.desk .studyTrendBlocks .studyTrendCell[data-selected="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.desk .studyTrendBlocks .studyTrendCell:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 2;
+}
+.desk .studyTrendBlocks .studyTrendCell:hover { filter: brightness(1.06); }
+.studyTrendLegend .studyTrendScale { gap: 5px; }
+.studyTrendLegend .studyTrendScale i { width: 12px; height: 12px; border-radius: 3px; }
+@container study (width < 600px) {
+  .studyHome .studyTrend .studyTrendBlocks { grid-template-columns: repeat(12,minmax(0,1fr)); gap: 4px; }
+}
+@container study (width < 365px) {
+  .studyHome .studyTrend .studyTrendBlocks { grid-template-columns: repeat(10,minmax(0,1fr)); }
+}
+.studyTrendLegend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: .75rem; }
+.studyTrendLegend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.studyTrendLegend i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.studyTrendLegend i[data-state="positive"] { background: var(--accent); }
+.studyTrendLegend i[data-state="zero"] { border: 1px solid var(--accent); background: var(--card); }
+.studyTrendLegend i[data-state="missing"] { border: 1px dashed var(--muted); background: transparent; }
+.studyTrendEmpty { margin: 0; color: var(--muted); font-size: .82rem; }
+@container study (width < 460px) {
+  .studyHome .studyTrendRecap { gap: 10px; }
+  .studyTrendRecord { padding-inline-start: 8px; }
+  .studyTrendRecord b { font-size: .93rem; }
+  .studyTrendRecap > div > small { font-size: .73rem; }
+  .studyTrendRecap h3 small { font-size: .72rem; }
+  .studyTrendRecap p { font-size: .74rem; }
+  .studyTrendPeriods { gap: 0; }
+  .studyTrendPeriods small { font-size: .69rem; }
+  .studyTrendPeriods b small { display: block; }
+  .studyTrendSelected { align-items: baseline; font-size: .76rem; }
+  .studyTrendPlot { gap: 6px; }
+  .studyTrendDates { font-size: .7rem; }
+  .studyTrendLegend { gap: 7px 10px; font-size: .69rem; }
+}

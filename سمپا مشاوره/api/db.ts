@@ -31,3 +31,11 @@ export async function access(
     throw new ApiError(403, "پرونده در دسترس نیست.");
   return record;
 }
+
+// Archived files remain readable by their authorised parties. New service
+// activity must not be written once the case is closed.
+export async function activeAccess(uid:string,sid:unknown,only?:"student"|"coach"){
+  const record=await access(uid,sid,only);
+  if(record.closed===true)throw new ApiError(409,"پرونده بایگانی شده است؛ ثبت فعالیت جدید ممکن نیست.");
+  return record;
+}

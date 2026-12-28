@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from "react";
 import { Field, fa } from "./ui";
 import { Report } from "./types";
+import { countInput, reportBlank } from "./studentReportCounts";
 type Clock = { slot: string; started: number; seconds: number };
 const empty = { slot: "", started: 0, seconds: 0 };
 export function useClock(uid: string) {
@@ -89,9 +90,10 @@ export function ReportFields({
   const [tests, total] = useState(String(r?.tests ?? 0));
   const [correct, right] = useState(String(r?.correct ?? ""));
   const [wrong, miss] = useState(String(r?.wrong ?? ""));
-  const remaining = Number(tests) - Number(correct) - Number(wrong);
-  const issue =
-    remaining < 0 ? "جمع درست و غلط از تعداد تست‌ها بیشتر است." : "";
+  const testCount = countInput(tests), correctCount = countInput(correct), wrongCount = countInput(wrong);
+  const remaining = reportBlank({ tests: testCount, correct: correctCount, wrong: wrongCount });
+  const issue = testCount !== undefined && (correctCount ?? 0) + (wrongCount ?? 0) > testCount
+    ? "جمع درست و غلط از تعداد تست‌ها بیشتر است." : "";
   return (
     <div className="activityReport">
       {topic && <p>{topic}</p>}
@@ -160,9 +162,11 @@ export function ReportFields({
             <small role="alert">{issue}</small>
           ) : (
             <small role="status">
-              {correct || wrong
+              {remaining !== undefined
                 ? fa(remaining) + " تست نزده"
-                : "تعداد کل شامل تست‌های نزده هم می‌شود."}
+                : correctCount === undefined || wrongCount === undefined
+                  ? "برای محاسبهٔ تعداد نزده، هر دو مقدار درست و غلط را وارد کن."
+                  : "برای محاسبهٔ تعداد نزده، تعداد کل تست‌ها را وارد کن."}
             </small>
           )}
         </>

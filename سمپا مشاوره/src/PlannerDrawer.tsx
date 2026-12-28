@@ -1,5 +1,6 @@
 import {
   ReactNode,
+  type MutableRefObject,
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
@@ -35,15 +36,15 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import "./plannerDrawer.css";
 
-const wide = "(min-width:1120px)";
+const wide = "(min-width:820px)";
 function listen(resize: () => void) {
   const media = window.matchMedia(wide);
   media.addEventListener("change", resize);
   return () => media.removeEventListener("change", resize);
 }
 
-// Only reference panels can stay open while the plan changes. Transactional
-// forms operate on one selection and must not silently switch their target.
+// Planner-owned reference panels and tool descendants share one responsive dock.
+// The planner guards transactional descendants against stale draft/target changes.
 export function PlannerDrawer({
   title,
   subtitle,
@@ -53,6 +54,8 @@ export function PlannerDrawer({
   pending = false,
   reference = false,
   compact = false,
+  confirmDismiss,
+  dismissRef,
   children,
 }: {
   title: string;
@@ -63,6 +66,8 @@ export function PlannerDrawer({
   pending?: boolean;
   reference?: boolean;
   compact?: boolean;
+  confirmDismiss?: () => boolean | Promise<boolean>;
+  dismissRef?: MutableRefObject<(() => void) | null>;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -132,6 +137,9 @@ export function PlannerDrawer({
     delete el.dataset.leaving;
     const body = content.current!;
     if (previousTitle.current !== title) {
+      // Restart the short content transition even for consecutive forward steps.
+      delete body.dataset.direction;
+      if (!matchMedia("(prefers-reduced-motion:reduce)").matches) void body.offsetWidth;
       body.dataset.direction = returning.current ? "back" : "forward";
       previousTitle.current = title;
     }
@@ -156,13 +164,28 @@ export function PlannerDrawer({
         previous.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }, [title]);
-  function dismiss(action: () => void) {
+  const confirming = useRef(false);
+  async function dismiss(action: () => void) {
     const el = ref.current;
-    if (!el || leave.current || pending) return;
+    if (!el || leave.current || pending || confirming.current) return;
+    confirming.current=true;
+    try { if(confirmDismiss && !(await confirmDismiss()))return; }
+    finally {confirming.current=false;}
+    if(!el.isConnected)return;
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || !el.animate)
       return action();
-    const position = getComputedStyle(el).transform;
+    const style = getComputedStyle(el);
+    const position = style.transform;
     el.dataset.leaving = "";
+    // Dock geometry follows the shared CSS progress, not an independent slide.
+    // Wait for that transition before unmounting; reduced motion exits above.
+    if (dock) {
+      const duration = Number.parseFloat(style.getPropertyValue("--dock-motion-ms")) || 280;
+      const motion = el.animate([{}, {}], { duration });
+      leave.current = motion;
+      motion.onfinish = action;
+      return;
+    }
     const motion = el.animate(
       [
         { transform: position },
@@ -177,6 +200,13 @@ export function PlannerDrawer({
     leave.current = motion;
     motion.onfinish = action;
   }
+  // The dock toolbar is a second close trigger. Route it through the same
+  // dismissal path so the sheet is not removed before its transition ends.
+  useLayoutEffect(() => {
+    if (!dismissRef) return;
+    dismissRef.current = () => { void dismiss(close); };
+    return () => { dismissRef.current = null; };
+  });
   function escape() {
     if (leave.current || pending) return;
     if (back) {
@@ -211,6 +241,7 @@ export function PlannerDrawer({
     <dialog
       dir="rtl"
       aria-label={title}
+      aria-modal={!dock}
       ref={ref}
       className={"planDrawer" + (compact ? " phoneSheet" : " workDrawer")}
       data-dock={dock || undefined}
@@ -321,7 +352,7 @@ const groups = [
         ClockCircleIcon,
         "parts",
       ],
-      ["دستیار برنامه‌ساز", "پیشنهاد و بازبینی برنامه", StarsIcon, "parts"],
+      ["دستیار برنامه‌ساز", "پیشنهاد و بازبینی برنامه", StarsIcon],
       [
         "ویرایش گروهی",
         "تغییر چند پارت یا جست‌وجو و جایگزینی",

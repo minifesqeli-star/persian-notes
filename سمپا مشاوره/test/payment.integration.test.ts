@@ -5,7 +5,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import request from "supertest";
 
-test("checkout recovery keeps one payable order until the provider confirms a final state", async (t) => {
+test("checkout recovery releases expired links but verifies late callbacks independently", async (t) => {
   const mongo = await MongoMemoryServer.create();
   const original = globalThis.fetch;
   t.after(async () => {
@@ -16,6 +16,7 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   const { app, init } = await import("../api/app");
   const { db } = await import("../api/db");
   const { checkDuePayments } = await import("../api/zibal");
+  const {level}=await import("../api/billing");
   await mongoose.connect(mongo.getUri());
   await init();
   const http = request(app);
@@ -67,6 +68,15 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   assert.equal((await billing()).eligibility, "coach");
   await db("coaches").insertOne({ uid: coach, active: true });
   assert.equal((await billing()).offers[0].firstMonth, 1790000);
+  process.env.SAMPA_BRIDGE_SECRET=randomUUID()+randomUUID();
+  await db("links").insertOne({uid:student,sub:new mongoose.Types.ObjectId().toHexString(),until:new Date(Date.now()+86400000)});
+  // Linked Note access is not a paid consultation subscription and must not
+  // block the student's explicit purchase or change the financial receipt.
+  assert.equal(await level(student),2);assert.equal((await billing()).level,0);
+  const future=await orders.insertOne({student,coach,number:randomUUID(),paid:true,tier:"all",amount:3490000,days:30,at:new Date(),startsAt:new Date(Date.now()+300000),until:new Date(Date.now()+86400000)});
+  assert.equal((await billing()).level,0);await post("order",input).expect(409);await orders.deleteOne({_id:future.insertedId});
+  const supplement=await orders.insertOne({student,coach,number:randomUUID(),paid:true,tier:"smart",kind:"upgrade",amount:500000,days:30,at:new Date(),until:new Date(Date.now()+86400000)});
+  assert.equal((await billing()).level,0);assert.equal((await billing()).offers[0].firstMonth,1790000);await orders.deleteOne({_id:supplement.insertedId});
   await post("order", { ...input, expectedDays: 15 }).expect(409);
   const calls: string[] = [];
   // An interrupted process must not retain an unsent order forever.
@@ -133,13 +143,14 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   }
   mode = "ok";
   const {
-    body: { url },
+    body: { url,orderId:issuedOrderId },
   } = await post("order", input).expect(200);
   assert.equal(url, "https://gateway.zibal.ir/start/" + trackId);
   assert.equal((await post("order", input).expect(200)).body.url, url);
   assert.equal(calls.length, 5);
   const account = await billing();
   assert.ok(account.pending.canResume && account.pending.canCheck);
+  assert.equal(issuedOrderId,account.pending.id);
   assert.ok(!JSON.stringify(account).includes(String(trackId)));
   await post("resume", { id: account.pending.id, expectedAmount: 123 }).expect(
     409,
@@ -149,6 +160,17 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
     expectedAmount: input.expectedAmount,
   }).expect(200);
   assert.equal(resumed.body.url, url);
+  assert.equal(resumed.body.orderId,issuedOrderId);
+  assert.equal(resumed.headers["cache-control"],"no-store");
+  assert.equal(resumed.body.linkExpiresAt,account.pending.linkExpiresAt);
+  assert.ok(resumed.body.linkExpiresAt>Date.now());
+  await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-4*60_000)}});
+  assert.equal((await billing()).pending.canResume,true);
+  await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-5*60_000)}});
+  const expired=await billing();assert.equal(expired.pending,null);assert.equal(expired.orders.find((o:any)=>o._id===issuedOrderId).paymentState,"expired");
+  assert.equal((await post("resume",{id:issuedOrderId,expectedAmount:input.expectedAmount}).expect(409)).body.url,undefined);
+  assert.equal(calls.length,5);
+  assert.equal((await orders.findOne({number:orderId}))?.paid,false);
   const callback = async (success = "1", id = trackId, number = orderId) => {
     return http
       .get("/api/payments/zibal")
@@ -194,6 +216,8 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
     assert.equal(await orders.countDocuments({ introStudent: student }), 1);
     await post("order", input).expect(409);
   }
+  await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-6*60_000)}});
+  assert.equal((await billing()).pending,null);
   mode = "already";
   assert.equal((await callback()).headers.location, "/?payment=pending");
   assert.equal((await billing()).level, 0);
@@ -209,7 +233,7 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   assert.equal(receipt.ref, "zibal_" + trackId);
   assert.equal(receipt.bankRef, "873411");
   assert.equal(await orders.countDocuments({ student, paid: true }), 1);
-  assert.equal(await orders.countDocuments({ introStudent: student }), 1);
+  assert.equal(await orders.countDocuments({ introStudent: student }), 0);
 
   // Lost callback: status 2 requires verify. The Zibal sandbox returns a
   // null bank reference even on success. Never synthesize one.

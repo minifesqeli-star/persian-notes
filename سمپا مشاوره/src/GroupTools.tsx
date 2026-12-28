@@ -1,5 +1,5 @@
 import "./rosterTools.css";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import {
   DrawerSearch,
   PlannerDrawer,
@@ -15,6 +15,7 @@ import {
   ChatSquareIcon,
   ClipboardCheckIcon,
   WidgetIcon,
+  MenuDotsIcon,
 } from "@solar-icons/react/bold-duotone";
 import type { Person } from "./rosterModel";
 import { api, fa } from "./ui";
@@ -82,17 +83,21 @@ export function GroupTools({
 }) {
   const [panel, open] = useState<Panel>();
   const [status, say] = useState("");
+  const [moreActions,setMoreActions]=useState(false);
+  const actionId=useId();
   return (
     <div className="toolsGroup">
-      <div className="rosterBar">
+      <div className="rosterBar" data-actions-open={moreActions}>
         {toolbar}
-        <div className="rosterActions">
+        <button type="button" className="rosterMoreActions" aria-label="عملیات بیشتر فهرست" aria-expanded={moreActions} aria-controls={actionId} title="عملیات بیشتر" onClick={()=>setMoreActions(v=>!v)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();setMoreActions(false);}}}><MenuDotsIcon aria-hidden="true"/></button>
+        <div className="rosterActions" id={actionId}>
           <button
             aria-label="عملیات گروهی"
             aria-haspopup="dialog"
             disabled={limited || !people.length}
             onClick={() => {
               say("");
+              setMoreActions(false);
               open("group");
             }}
           >
@@ -107,6 +112,7 @@ export function GroupTools({
             disabled={!people.length}
             onClick={() => {
               say("");
+              setMoreActions(false);
               open("excel");
             }}
           >
