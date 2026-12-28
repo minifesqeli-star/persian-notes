@@ -52,7 +52,8 @@ try{
     const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));
     await page.goto(origin+"/#/panel",{waitUntil:"load"});
     const tabs=page.locator(".homeTabs button");await tabs.first().waitFor();await page.evaluate(()=>document.fonts.ready);
-    assert.equal(await tabs.count(),5);
+    const phone=width<=480;
+    assert.equal(await tabs.count(),phone?2:5);
     assert.equal(await page.locator(".homeTabs").getAttribute("role"),"tablist");
     await tabs.first().focus();
     await tabs.first().press("ArrowLeft");
@@ -64,15 +65,18 @@ try{
     const tabsReports=[];
     for(const [index,label] of ["today","reports","follow","subjects","history"].entries()){
      
-     await tabs.nth(index).click();
-     const activeAttr=await tabs.nth(index).getAttribute("aria-selected");
+     const mainTab=tabs.nth(phone?Math.min(index,1):index);await mainTab.click();
+     if(phone&&index>0)await page.locator(".phoneHubLinks button").nth(index-1).click();
+     const activeAttr=await mainTab.getAttribute("aria-selected");
      assert.equal(activeAttr,"true");
-     assert.equal(await page.locator(".homeTabPanel").getAttribute("aria-labelledby"),await tabs.nth(index).getAttribute("id"));
-     assert.equal(await page.locator(".studentCover").count(),1,"One contextual cover in every tab");
+     assert.equal(await page.locator(".homeTabPanel").getAttribute("aria-labelledby"),await mainTab.getAttribute("id"));
+     assert.equal(await page.locator(".studentCover").count(),phone?0:1,"Contextual cover only outside compact phone home");
+     if(!phone){
      assert.match(await page.locator(".studentCover h2").innerText(),[/سلام/,/گزارش‌های مطالعه/,/پیگیری برنامه/,/عملکرد در درس‌ها/,/تاریخچهٔ برنامه/][index]);
      assert.equal(await page.locator(".studentCover button").count(),index===0?1:0);
      if(polish&&index===0&&width>=1100){const g=await page.locator(".studentCover").evaluate((e:HTMLElement)=>{const a=e.querySelector("h2")!.getBoundingClientRect(),b=e.querySelector("button")!.getBoundingClientRect(),p=e.querySelector("p")!.getBoundingClientRect();return {heading:a.toJSON(),button:b.toJSON(),copy:p.toJSON()};});assert.ok(g.button.top<=g.copy.bottom&&g.button.bottom>=g.heading.top,"Day CTA must share the greeting copy line "+JSON.stringify(g));assert.ok(g.button.right<=Math.min(g.heading.left,g.copy.left)+1,"CTA must not overlap text "+JSON.stringify(g));}
      if(index>0)assert.doesNotMatch(await page.locator(".studentCover").innerText(),/سلام|هدف تحصیلی نمونه/);
+     }
      if(index>0)assert.equal(await page.locator("main button").filter({hasText:"آخرین پیام"}).count(),0,"No duplicated day-only notice");
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
      assert.equal(overflow,false);
@@ -83,8 +87,8 @@ try{
      await page.screenshot({path:resolve(out,scenario+"-"+name+"-"+label+"-viewport.png"),animations:"disabled"});
      if(index===1&&scenario==="active"){
       const stats=page.locator(".studyStats button");assert.equal(await stats.count(),3);
-      await stats.last().click();assert.equal(await tabs.nth(2).getAttribute("aria-selected"),"true");
-      await tabs.nth(1).click();
+      await stats.last().click();assert.equal(await tabs.nth(phone?1:2).getAttribute("aria-selected"),"true");
+      await tabs.nth(1).click();if(phone)await page.locator(".phoneHubLinks button").first().click();
       const lastWeek=page.getByRole("button",{name:"هفته قبل"});await lastWeek.click();
       const thisWeek=page.getByRole("button",{name:"این هفته"});assert.equal(await thisWeek.isDisabled(),false);
       await thisWeek.click();assert.equal(await thisWeek.isDisabled(),true);

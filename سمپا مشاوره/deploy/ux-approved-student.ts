@@ -99,7 +99,7 @@ async function view(p:any,kind:string){
  if(!kind.startsWith("home-")&&!kind.startsWith("account")&&kind!=="notices"&&!(await p.locator(".homeTabs:visible").count())){await nav(p,"خانه");await p.locator(".homeTabs").waitFor();}
  if(kind.startsWith("home-")){
  await nav(p,"خانه");await p.locator(".homeTabs button").first().waitFor();
- const ix=["day","reports","follow","subjects","history"].indexOf(kind.split("-")[1]);await p.locator(".homeTabs button").nth(ix).click();
+ const ix=["day","reports","follow","subjects","history"].indexOf(kind.split("-")[1]);const phone=await p.locator(".phoneStudentHome").count()>0;await p.locator(".homeTabs button").nth(phone?Math.min(ix,1):ix).click();if(phone&&ix>0)await p.locator(".phoneHubLinks button").nth(ix-1).click();
  await p.locator(".homeTabPanel").waitFor();
  if(kind==="home-history-expanded"){const fold=p.locator(".archiveDay > summary").first();await fold.click();assert(await fold.evaluate((e:HTMLElement)=>(e.parentElement as HTMLDetailsElement).open));}
  if(kind==="home-follow-expanded"){const row=p.locator(".openActivity").first();await row.click();assert.equal(await row.getAttribute("aria-expanded"),"true");}

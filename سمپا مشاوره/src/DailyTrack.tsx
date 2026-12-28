@@ -11,6 +11,9 @@ import {
   FlagCheckeredIcon,
   MedalStarIcon,
   ListCheckIcon,
+  FilterIcon,
+  PlayCircleIcon,
+  CheckCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import { serial, today, when, type tasksFor } from "../plan";
 import { studyTrack, todayTrack } from "../studyTrack";
@@ -28,6 +31,8 @@ type Props = {
   coach: boolean;
   detail: (task: Activity) => ReactNode;
   clockSlot: string;
+  phoneHome?: boolean;
+  openPlan?:()=>void;
 };
 const digits = (s: string) => s.replace(/[0-9]/g, (n) => fa(+n));
 
@@ -76,11 +81,11 @@ function Today(props: DatedProps) {
   );
   const start = version.plan.startDate;
   return (
-    <section className="dailyTrack" aria-label="مسیر امروز">
-      <div className="trackDate" aria-live="polite">
+    <section className={"dailyTrack"+(props.phoneHome?" dailyTrack--phone":"")} aria-label="مسیر امروز">
+      {(!props.phoneHome||!current?.count)&&<div className="trackDate" aria-live="polite">
         <strong>امروز، {dateCaption(when(date))}</strong>
         {version.plan.meta.title && <small>{version.plan.meta.title}</small>}
-      </div>
+      </div>}
       {current ? (
         <TrackBody key={serial(date)} {...props} current={current} />
       ) : (
@@ -91,6 +96,7 @@ function Today(props: DatedProps) {
               ? "برنامه از " + dateCaption(when(start)) + " شروع می‌شود."
               : "برنامهٔ قبلی به پایان رسیده و برای امروز برنامه‌ای منتشر نشده."}
           </p>
+          {props.phoneHome&&props.openPlan&&<button className="phoneOpenPlan" onClick={props.openPlan}>مشاهدهٔ برنامه</button>}
         </div>
       )}
     </section>
@@ -199,6 +205,7 @@ function TrackBody({
   coach,
   detail,
   clockSlot,
+  phoneHome,
 }: Props & { current: ReturnType<typeof studyTrack>[number] }) {
   const p = version.plan;
   const hasNotes = !!(
@@ -240,7 +247,8 @@ function TrackBody({
   );
   return (
     <div ref={path} className="trackBody">
-      {current.count > 0 && (
+      {phoneHome && current.count > 0 && <div className="phoneDaySummary"><div><small>{dateCaption(current.date)}</small><h2><bdi>{fa(current.done)} از {fa(current.count)}</bdi> <span>فعالیت تکمیل شده</span></h2><div className="phoneDayMetrics">{[[current.minutes,"دقیقه مطالعه"],[current.tests,"تست ثبت‌شده"],[current.left,"تست باقی‌مانده"]].map(([value,label])=><div key={label}><b>{fa(Number(value))}</b><small>{label}</small></div>)}</div></div><CompletionRing done={current.done} count={current.count} label="پیشرفت روز"/></div>}
+      {!phoneHome && current.count > 0 && (
         <div className="trackOverview">
           <CompletionRing
             done={current.done}
@@ -301,6 +309,7 @@ function TrackBody({
           )}
         </div>
       )}
+      {phoneHome&&<div className="phoneDayHeading"><h2>فعالیت‌ها</h2>{canHide&&<button className="trackFilter" aria-pressed={hideDone} onClick={()=>hide(!hideDone)}><FilterIcon aria-hidden="true"/>{hideDone?"نمایش همه":"فقط ناتمام‌ها"}</button>}</div>}
       <div className="trackActivities">
         {current.finished && (
           <div className="trackWin" role="status" tabIndex={-1}>
@@ -353,8 +362,8 @@ function TrackBody({
                     {rest ? (
                       <CupHotIcon />
                     ) : r?.done ? (
-                      <CheckIcon />
-                    ) : (
+                      phoneHome ? <CheckCircleIcon/> : <CheckIcon />
+                    ) : phoneHome ? (active?<PlayCircleIcon/>:<ClockCircleIcon/>) : (
                       fa(number)
                     )}
                   </span>
@@ -362,14 +371,14 @@ function TrackBody({
                     <strong>{title}</strong>
                     {t.part >= 0 && t.topic && <span>{t.topic}</span>}
                     <small>
-                      {t.part < 0 ? (
+                      {phoneHome ? ([t.tests>0?fa(t.tests)+" تست":"", t.duration>0?fa(t.duration)+" دقیقه":"",t.part<0?"هدف روزانه":""].filter(Boolean).join(" · ")) : t.part < 0 ? (
                         "هدف روزانه"
                       ) : (
                         <bdi dir={t.floating ? "rtl" : "ltr"}>
                           {digits(range)}
                         </bdi>
                       )}
-                      {t.tests > 0 && " · " + fa(t.tests) + " تست"}
+                      {!phoneHome && t.tests > 0 && " · " + fa(t.tests) + " تست"}
                     </small>
                   </span>
                   {!rest && (
@@ -391,7 +400,7 @@ function TrackBody({
               </li>
             );
           })}
-          {current.count > 0 && (
+          {!phoneHome && current.count > 0 && (
             <li className="trackEnd">
               <FlagCheckeredIcon />{" "}
               {current.finished

@@ -490,6 +490,7 @@ type Props = Picker &
     homeVisit: number;
   };
 function Case(props: Props) {
+  const phoneStudent = usePhoneLayout() && !props.coach;
   const { coach, s, page, go, notify, revision } = props,
     base = "study/" + s.student;
   const [data, set] = useState<RecordData>(),
@@ -604,7 +605,13 @@ function Case(props: Props) {
     (e) => ["message", "exam", "analysis"].includes(e.kind),
   );
   const homeState = studentHomeState(data);
-  const dayExtras = <>
+  const dayExtras = phoneStudent ? <>
+    {(next||latest)&&<section className="phoneHomeFollow"><h2>پیگیری مشاور</h2>
+      {next&&<button onClick={()=>chat("meeting")}><CalendarDateIcon aria-hidden="true"/><span><b>{next.body||"جلسه بعدی"}</b><small>{stamp(next.date!)}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>}
+      {latest&&<button onClick={()=>chat(latest.kind==="message"?"all":"exam")}><ChatSquareIcon aria-hidden="true"/><span><b>آخرین پیام</b><small>{latest.body.slice(0,90)}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>}
+    </section>}
+    <Countdown open={()=>go("آزمون")}/>
+  </> : <>
     {next && <button onClick={() => chat("meeting")}>جلسه بعدی • {stamp(next.date!)} • {next.body}</button>}
     {latest && <button className="row split" onClick={() => chat(latest.kind === "message" ? "all" : "exam")}>
       آخرین پیام • {latest.body.slice(0, 90)}<small>{stamp(latest.at)}</small>
@@ -672,6 +679,8 @@ function Case(props: Props) {
             {...ctx}
             version={data.current}
             track={task ?? "today"}
+            phoneHome={phoneStudent && !task}
+            openPlan={()=>go("برنامه")}
           />
         )}
       >
@@ -848,7 +857,9 @@ function Timeline({
   reload,
   base,
   notify,
+  phoneHome=false,openPlan,
 }: Context & {
+  phoneHome?:boolean;openPlan?:()=>void;
   version: Version | null;
   archive?: boolean;
   track?: "today" | ReturnType<typeof tasksFor>[number];
@@ -861,7 +872,7 @@ function Timeline({
   const timer = useClock(base);
 
   if (!p || !version)
-    return archive ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
+    return phoneHome ? <section className="phoneHomeWaiting"><img src="/mentor-waiting.webp" alt="" width="136" height="136"/><h2>{studentHomeState(data).status}</h2><button onClick={openPlan}><CalendarDateIcon aria-hidden="true"/> برنامه‌های من</button></section> : archive ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
       <Feedback
         title="هنوز برنامه‌ای منتشر نشده"
         body={
@@ -891,7 +902,7 @@ function Timeline({
       )
     );
   };
-  const extras = (t: Activity) => {
+  const extras = (t: Activity, omitReport=false) => {
     const r = report(t.key);
     return (
       <>
@@ -903,7 +914,8 @@ function Timeline({
         {t.exercise && <p>تمرین جزوه · {t.exercise}</p>}
         {(t.noteUrl || (!coach && t.categoryId !== "rest")) && (
           <details className="lessonNotes">
-            <summary>جزوه‌های این فعالیت</summary>
+            <summary>{phoneHome&&<Book2Icon aria-hidden="true"/>}{phoneHome?"جزوه‌ها":"جزوه‌های این فعالیت"}</summary>
+            {phoneHome&&t.part>=0&&!t.floating&&<small>بازه برنامه‌ریزی‌شده: <bdi dir="ltr">{times(version.plan,t.day)[t.part].range.replace(/[0-9]/g,n=>fa(+n))}</bdi></small>}
             {t.noteUrl && (
               <a href={t.noteUrl} target="_blank" rel="noopener noreferrer">
                 باز کردن جزوه در سمپا نوت ↗
@@ -923,7 +935,7 @@ function Timeline({
             )}
           </details>
         )}
-        {r && (
+        {r && !omitReport && (
           <p>
             {r.done ? "تکمیل شد" : "ناتمام"} • {fa(r.minutes)} دقیقه •{" "}
             {fa(r.tests)} تست{" "}
@@ -994,10 +1006,11 @@ function Timeline({
     const detail = (t: Activity) => {
       const rest = t.categoryId === "rest";
       const r = report(t.key);
+      const counts=r&&(r.correct!=null||r.wrong!=null)?reportCountsText(r,fa):"";
       return (
         <div className="trackDetail lesson">
           <small>
-            {typeof track === "object" && t.part >= 0 && (
+            {(typeof track === "object" || (phoneHome&&rest)) && t.part >= 0 && (
               <bdi dir={t.floating ? "rtl" : "ltr"}>
                 {times(p, t.day)[t.part].range.replace(/[0-9]/g, (n) => fa(+n))}
               </bdi>
@@ -1012,14 +1025,15 @@ function Timeline({
               t.priority,
               t.difficulty,
               !rest && p.categories.find((c) => c.id === t.categoryId)?.label,
-              t.duration > 0 && fa(t.duration) + " دقیقه",
+              !phoneHome && t.duration > 0 && fa(t.duration) + " دقیقه",
             ]
               .filter(Boolean)
               .join(" · ")}
           </small>
           {t.instruction && <p>{t.instruction}</p>}
+          {phoneHome&&r&&<div className="phoneActual"><span>{fa(r.minutes)} دقیقه انجام‌شده</span><span>{fa(r.tests)} تست انجام‌شده</span>{(counts||r.mastery||r.focus||r.reason||r.note)&&<small>{[counts,r.mastery&&"تسلط "+fa(r.mastery)+"/۵",r.focus&&"تمرکز "+fa(r.focus)+"/۵",r.reason,r.note].filter(Boolean).join(" · ")}</small>}</div>}
           {actions(t)}
-          {extras(t)}
+          {extras(t,phoneHome)}
           {coach && !r && !rest && (
             <small>هنوز گزارشی برای این فعالیت ثبت نشده.</small>
           )}
@@ -1043,6 +1057,8 @@ function Timeline({
         coach={coach}
         detail={detail}
         clockSlot={timer.slot}
+        phoneHome={phoneHome}
+        openPlan={openPlan}
       />
     );
     return (
