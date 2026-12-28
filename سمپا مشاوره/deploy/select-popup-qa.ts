@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Test actual generated planner UI using synthetic read-only fixture routes. */
 import assert from "node:assert/strict";
 import { readFile,mkdir,writeFile } from "node:fs/promises";
@@ -29,7 +30,7 @@ for(const [name,width,height,theme,touch,mode] of variants){
    if(u.pathname.startsWith("/api/")){
     if(method!=="GET"){writes.push(u.pathname);return json({error:"Read-only fixture"},409);}
     if(u.pathname==="/api/auth/me")return json({user:{id:student.coach,name:"مشاور نمونه",role:"coach"}});
-    if(u.pathname==="/api/desk")return json({coach:{uid:student.coach,name:"مشاور نمونه",bio:"نمونه",capacity:10,active:true,email:"fixture@example.invalid"},economy:false,cases:[student]});
+    if(u.pathname==="/api/desk")return json({coach:{uid:student.coach,name:"مشاور نمونه",bio:"نمونه",capacity:10,active:true,email:"fixture@example.invalid"},economy:false,cases:[student],avatar:{enabled:true,preference:"boy",path:"/avatars/clay-boy-01.webp"}});
     if(u.pathname==="/api/study/"+student.student)return json(data);
     if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(version);
     if(u.pathname==="/api/live/"+student.student+"/watch")return route.fulfill({status:200,contentType:"text/event-stream",body:""});
@@ -43,7 +44,7 @@ for(const [name,width,height,theme,touch,mode] of variants){
   });
   page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));await page.goto(origin+"/#/panel",{waitUntil:"load"});
   const roster=page.locator(".roster .profileLink").first();await roster.waitFor();await roster.click();await page.locator(".studyHome").waitFor();
-  const mobile=width<=760, menu=mobile?page.locator(".mobile-tabs"):page.locator(".body aside");const nav=menu.getByRole("button",{name:mobile?"برنامه":"برنامه‌ساز",exact:true});
+  const mobile=width<=760, menu=mobile?page.locator(".mobile-tabs"):page.locator(".body aside");const nav=qaPanelButton(page,menu,mobile?"برنامه":"برنامه‌ساز",mobile);
   if(mobile&&!(await nav.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();
   await nav.click();const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
   const part=planner.getByRole("tab",{name:"پارت‌بندی",exact:true}), partText=planner.getByText("پارت‌بندی",{exact:true}).first();
@@ -103,11 +104,16 @@ for(const [name,width,height,theme,touch,mode] of variants){
   await drawer.getByRole("button",{name:"بستن",exact:true}).click();await drawer.waitFor({state:"detached"});
   // Account disclosure owns outside-press handling. A picker opened in the
   // account request must remain inside that DOM disclosure when selected.
-  await page.locator(".account").first().click();const menuRegion=page.locator(".accountMenu");
-  await menuRegion.waitFor();await menuRegion.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();
-  const kind=menuRegion.locator('select[name="kind"]');await kind.waitFor();await kind.click();await popup.waitFor();assert(await popup.evaluate((e:HTMLElement)=>!!e.closest(".accountMenu")));
-  await popup.getByRole("option",{name:"حذف اطلاعات",exact:true}).click();await popup.waitFor({state:"detached"});assert(await menuRegion.isVisible());assert.equal(await kind.inputValue(),"حذف اطلاعات");
-  await shot("05-account-selection");await page.keyboard.press("Escape");
+  await page.locator(".account").first().click();
+  if(await page.locator(".phoneCapsuleNav").isVisible()){
+    const settings=page.locator("#settings-content");await settings.waitFor();const kind=settings.getByRole("combobox",{name:"ظاهر آواتار"});await kind.waitFor();await kind.click();await popup.waitFor();
+    assert.equal(await kind.getAttribute("aria-controls"),await popup.getAttribute("id"));await page.keyboard.press("Escape");await popup.waitFor({state:"detached"});assert.equal(await kind.inputValue(),"boy");await shot("05-account-selection");
+  }else{
+    const menuRegion=page.locator(".accountMenu");await menuRegion.waitFor();await menuRegion.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();
+    const kind=menuRegion.locator('select[name="kind"]');await kind.waitFor();await kind.click();await popup.waitFor();assert(await popup.evaluate((e:HTMLElement)=>!!e.closest(".accountMenu")));
+    await popup.getByRole("option",{name:"حذف اطلاعات",exact:true}).click();await popup.waitFor({state:"detached"});assert(await menuRegion.isVisible());assert.equal(await kind.inputValue(),"حذف اطلاعات");
+    await shot("05-account-selection");await page.keyboard.press("Escape");
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
   results.push({name,supports,geometry,selectedLabel,nativeForm:true,disabled:true,required:true,tab:true,escapeParentRetained:true,removedAnchor:true,plannerSettings:true,accountDisclosure:true,changeEvents:1,errors,writes});
  }finally{if(page)await page.screenshot({path:resolve(out,name+"-last.png"),animations:"disabled"}).catch(()=>{});await context.close().catch(()=>{});await browser.close().catch(()=>{});}

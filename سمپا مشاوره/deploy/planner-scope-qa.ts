@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Fixture-only review of the actual authenticated coach case workspace bundle.
  * No accounts, real reports, messages or writes. */
 import assert from "node:assert/strict";
@@ -69,7 +70,7 @@ try{
     const profile=page.locator(".roster .profileLink").first();await profile.waitFor();await profile.click();
     const home=page.locator(".studyHome .reportDesk");await home.waitFor();await page.evaluate(()=>document.fonts.ready);
     const scopeNav=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");
-    const nav=scopeNav.getByRole("button",{name:width<=760?"برنامه":"برنامه‌ساز",exact:true});
+    const nav=qaPanelButton(page,scopeNav,width<=760?"برنامه":"برنامه‌ساز",width<=760);
     if(width<=760&&!(await nav.isVisible()))await scopeNav.getByRole("button",{name:"بیشتر",exact:true}).click();
     await nav.click();const planner=page.locator(".planStudio");await planner.waitFor();
     await planner.getByRole("button",{name:"ابزارها",exact:true}).click();

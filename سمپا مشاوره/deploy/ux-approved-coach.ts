@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Approved coach UX regression against the actual compiled app.
  * No accounts, real reports, messages or writes. */
 import assert from "node:assert/strict";
@@ -143,7 +144,7 @@ try{
     for(const [index,stage] of ["caseDay","caseReports","caseFollow","caseSubjects","caseHistory"].entries()){
       await tabs.nth(index).click();await capture(stage,".studyHome");
     }
-    const nav=async(desktop:string,mobile:string)=>{const n=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=n.getByRole("button",{name:width<=760?mobile:desktop,exact:true});if(width<=760&&!(await b.isVisible()))await n.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
+    const nav=async(desktop:string,mobile:string)=>{const n=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=qaPanelButton(page,n,width<=760?mobile:desktop,width<=760);if(width<=760&&!(await b.isVisible()))await n.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
     await nav("برنامه‌ساز","برنامه");const planner=page.locator(".planStudio");await planner.waitFor();await capture("planner",".planStudio");
     const tools=planner.getByRole("button",{name:"ابزارها",exact:true});await tools.click();let drawer=page.locator(".planDrawer[open]");await drawer.waitFor();await capture("tools",".planDrawer[open]");
     const evidenceButton=drawer.getByRole("button",{name:/تحلیل و عملکرد/});if(await evidenceButton.count()){await evidenceButton.click();await capture("evidence",".planDrawer[open]");await page.keyboard.press("Escape");if(await drawer.isVisible())await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});await tools.click();drawer=page.locator(".planDrawer[open]");await drawer.waitFor();}

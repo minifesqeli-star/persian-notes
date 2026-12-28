@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Fixture-only review of the actual authenticated coach case workspace bundle.
  * No accounts, real reports, messages or writes. */
 import assert from "node:assert/strict";
@@ -77,7 +78,7 @@ for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["pho
     });
   page=await context.newPage();await page.clock.setFixedTime(new Date("2026-12-25T20:29:59Z"));page.on("pageerror",(e:Error)=>errors.push(e.message));
   await page.goto(origin+"/#/panel",{waitUntil:"load"});const roster=page.locator(".roster .profileLink").first();await roster.waitFor();await roster.click();await page.locator(".studyHome").waitFor();
-  const nav=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const navButton=nav.getByRole("button",{name:width<=760?"برنامه":"برنامه‌ساز",exact:true});if(width<=760&&!(await navButton.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();await navButton.click();
+  const nav=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const navButton=qaPanelButton(page,nav,width<=760?"برنامه":"برنامه‌ساز",width<=760);if(width<=760&&!(await navButton.isVisible()))await nav.getByRole("button",{name:"بیشتر",exact:true}).click();await navButton.click();
   const planner=page.locator(".planStudio");await planner.waitFor();await page.evaluate(()=>document.fonts.ready);
   const geometry:unknown[]=[];
   const snap=async(stage:string)=>{

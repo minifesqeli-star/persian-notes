@@ -1,3 +1,5 @@
+import {readNotificationPreferences} from "./notificationPreferences";
+import {pushNoticeBody,type NoticeCategory} from "../notificationPreferences";
 import { Router, raw } from "express";
 import { EventEmitter } from "node:events";
 import { sendNotification } from "web-push";
@@ -10,14 +12,16 @@ const keys = () => ({
   privateKey: process.env.CONSULT_PUSH_PRIVATE || "",
   subject: process.env.CONSULT_PUSH_CONTACT || "",
 });
-async function push(uid: string) {
+export async function push(uid:string,category?:NoticeCategory,preview?:string) {
   const vapidDetails = keys();
   if (!vapidDetails.privateKey) return;
+  const body=pushNoticeBody(await readNotificationPreferences(uid),category,preview);
+  if(body===null)return;
   for (const s of await db("push").find({ uid }).limit(5).toArray()) {
     try {
       await sendNotification(
         { endpoint: s.endpoint, keys: s.keys },
-        "رویداد تازه در سمپا مشاوره",
+        JSON.stringify({body}),
         { vapidDetails, TTL: 900, timeout: 5000 },
       );
     } catch (e) {
@@ -26,10 +30,10 @@ async function push(uid: string) {
     }
   }
 }
-export function signal(student: string, coach: string, recipient?: string) {
+export function signal(student: string, coach: string, recipient?: string,category?:NoticeCategory,preview?:string) {
   bus.emit(student + coach);
   if (recipient)
-    void push(recipient).catch(() => console.warn("push delivery unavailable"));
+    void push(recipient,category,preview).catch(() => console.warn("push delivery unavailable"));
 }
 export async function reminders() {
   const date = new Date();
@@ -55,8 +59,8 @@ export async function reminders() {
         )
       ).modifiedCount
     ) {
-      signal(m.student, m.coach, m.student);
-      void push(m.coach).catch(() => {});
+      signal(m.student, m.coach, m.student,"meetings");
+      void push(m.coach,"meetings").catch(() => {});
     }
   }
 }
@@ -216,7 +220,7 @@ live.post(
       mime,
       body: mime.startsWith("audio") ? "پیام صوتی" : "فایل پیوست",
     });
-    signal(student, coach, uid === coach ? student : coach);
+    signal(student, coach, uid === coach ? student : coach,"messages");
     res.json({ ok: true });
   }),
 );

@@ -118,7 +118,7 @@ groups.post(
       );
     }
     if (kind !== "tag")
-      ids.forEach((student) => signal(student, coach, student));
+      ids.forEach((student) => signal(student, coach, student,kind==="exam"?"exams":"messages"));
     res.json({ count: ids.length });
   }),
 );

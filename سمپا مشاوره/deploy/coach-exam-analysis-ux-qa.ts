@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Fixture-only review of the actual authenticated coach case workspace bundle.
  * No accounts, real reports, messages or writes. */
 import assert from "node:assert/strict";
@@ -106,7 +107,7 @@ try{
     const nav=async(desktop:string,mobile:string)=>{
       const compact=await page.locator(".mobile-tabs").isVisible();
       const scope=compact?page.locator(".mobile-tabs"):page.locator(".body aside");
-      const b=scope.getByRole("button",{name:compact?mobile:desktop,exact:true});
+      const b=qaPanelButton(page,scope,compact?mobile:desktop,compact);
       if(compact&&!(await b.isVisible()))await scope.getByRole("button",{name:"بیشتر",exact:true}).click();
       await b.waitFor();await b.click();
     };

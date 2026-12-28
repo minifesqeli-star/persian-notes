@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Actual authenticated browser -> Express -> ephemeral Mongo.
  * Synthetic educational data only, no provider network or live account. */
 import assert from "node:assert/strict";
@@ -47,7 +48,7 @@ try{
    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)failed.push(r.url()+":"+r.status());});
    await page.goto(origin+"/#/panel",{waitUntil:"load"});
    const roster=page.locator(".roster .profileLink").first();await roster.waitFor();await roster.click();await page.locator(".studyHome .reportDesk").waitFor();
-   const nav=async(desktop:string,mobile=desktop)=>{const menu=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=menu.getByRole("button",{name:width<=760?mobile:desktop,exact:true});if(width<=760&&!(await b.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
+   const nav=async(desktop:string,mobile=desktop)=>{const menu=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const b=qaPanelButton(page,menu,width<=760?mobile:desktop,width<=760);if(width<=760&&!(await b.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await b.click();};
    const shot=async(step:string)=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:resolve(out,name+"-"+step+".png"),animations:"disabled",fullPage:true});};
    await nav("برنامه‌ساز","برنامه");const planner=page.locator(".planStudio"),drawer=page.locator(".planDrawer[open]");await planner.waitFor();
    await planner.getByRole("button",{name:"ابزارها",exact:true}).click();await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();

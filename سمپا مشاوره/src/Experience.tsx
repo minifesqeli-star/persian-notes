@@ -1,3 +1,4 @@
+import {usePreferences,setAccessibility} from "./preferences";
 import { Component, ReactNode, useEffect, useRef, useState } from "react";
 import {
   AltArrowDownIcon,
@@ -132,7 +133,7 @@ export function Utilities() {
     </>
   );
 }
-const helpText: Record<string, string> = {
+export const helpText: Record<string, string> = {
   دانش‌آموزان:
     "نام، پایه یا برچسب را جست‌وجو کن. با انتخاب نام، پرونده باز می‌شود. برای ارسال پیام به چند نفر از عملیات گروهی استفاده کن.",
   برنامه‌ساز:
@@ -160,7 +161,7 @@ export function Account({
   logout,
   switchPanel,
   publicName,
-  avatar,onAvatarChange,customPhoto,
+  avatar,onAvatarChange,customPhoto,openSettings,
 }: {
   name: string;
   role: string;
@@ -171,6 +172,7 @@ export function Account({
   customPhoto?:string;
   logout: () => void;
   switchPanel?: () => void;
+  openSettings?:()=>void;
 }) {
   const displayName = publicName?.trim() || name;
   const accountName = name.trim() !== displayName.trim() ? name : undefined;
@@ -181,23 +183,14 @@ export function Account({
   const menu = useDisclosure(!!view, () => set(""));
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if(view) heading.current?.focus({preventScroll:true}); },[view]);
-  const [large, zoom] = useState(
-    document.documentElement.classList.contains("readable"),
-  );
-  const [contrast, boost] = useState(
-    document.documentElement.classList.contains("contrast"),
-  );
-  const change = (key: string, value: boolean) => {
-    document.documentElement.classList.toggle(key, value);
-    localStorage.setItem("consult." + key, String(value));
-  };
+  const {readable:large,contrast}=usePreferences();
   return (
     <>
       <button
         className="account"
         title="حساب و تنظیمات"
-        {...menu.button}
-        onClick={() => set(view ? "" : "حساب و تنظیمات")}
+        {...(openSettings?{}:menu.button)}
+        onClick={() => {if(openSettings){set("");openSettings();}else set(view ? "" : "حساب و تنظیمات");}}
       >
         <span aria-hidden="true" className="avatar">
           <ClayAvatar path={picture} name={displayName} fallback={<UserRoundedIcon/>}/>
@@ -278,8 +271,8 @@ export function Account({
               </>}
               <section className="accountGroup" aria-label="دسترسی‌پذیری">
                 <h4><SettingsIcon aria-hidden="true"/> دسترسی‌پذیری</h4>
-                <label className="aSwitch"><span>نوشته‌های درشت‌تر</span><input type="checkbox" checked={large} onChange={()=>{change("readable",!large);zoom(!large);}}/></label>
-                <label className="aSwitch"><span>کنتراست بیشتر</span><input type="checkbox" checked={contrast} onChange={()=>{change("contrast",!contrast);boost(!contrast);}}/></label>
+                <label className="aSwitch"><span>نوشته‌های درشت‌تر</span><input type="checkbox" checked={large} onChange={()=>setAccessibility("readable",!large)}/></label>
+                <label className="aSwitch"><span>کنتراست بیشتر</span><input type="checkbox" checked={contrast} onChange={()=>setAccessibility("contrast",!contrast)}/></label>
               </section>
               <section className="accountGroup" aria-label="حریم خصوصی و راهنما">
                 <h4><ShieldCheckIcon aria-hidden="true"/> حریم خصوصی و راهنما</h4>

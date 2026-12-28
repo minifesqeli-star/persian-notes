@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /* Real advisor browser -> local Express -> disposable Mongo. Synthetic accounts only. */
 import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
@@ -35,7 +36,7 @@ try {
    await context.route("**/*",async(r:any)=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname.endsWith("/plan")&&r.request().method()==="POST")posts.push(r.request().postDataJSON());else if(u.pathname.startsWith("/api/")&&r.request().method()!=="GET")nonPlanMutations++;return r.continue();});
    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)failed.push(r.url()+":"+r.status());});
    await page.goto(origin+"/#/panel",{waitUntil:"load"});const roster=page.locator(".roster .profileLink").first();await roster.waitFor();await roster.click();await page.locator(".studyHome .reportDesk").waitFor();
-   const menu=mobile?page.locator(".mobile-tabs"):page.locator(".body aside");const nav=menu.getByRole("button",{name:mobile?"برنامه":"برنامه‌ساز",exact:true});if(mobile&&!(await nav.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await nav.click();
+   const menu=mobile?page.locator(".mobile-tabs"):page.locator(".body aside");const nav=qaPanelButton(page,menu,mobile?"برنامه":"برنامه‌ساز",mobile);if(mobile&&!(await nav.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await nav.click();
    const planner=page.locator(".planStudio"),drawer=page.locator(".planDrawer[open]"),goal=planner.locator(`textarea[data-goal="${goalId}"]`);await planner.waitFor();await goal.waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains("dark")),theme==="dark");
    const shot=async(step:string)=>{await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,"Document overflow "+name+"/"+step);await page.screenshot({path:resolve(out,name+"-"+step+".png"),animations:"disabled",fullPage:true});};

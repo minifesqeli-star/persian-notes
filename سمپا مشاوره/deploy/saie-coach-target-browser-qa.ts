@@ -1,3 +1,4 @@
+import {qaPanelButton} from "./qa-panel-destination";
 /** Real coach panel -> local planner -> explicit draft save -> ephemeral Mongo. */
 import assert from "node:assert/strict";
 import { mkdir,writeFile } from "node:fs/promises";
@@ -40,7 +41,7 @@ try{
    await context.route("**/*",async (r:any)=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname.endsWith("/plan")&&r.request().method()==="POST")posts.push(r.request().postDataJSON());return r.continue();});
    const page=await context.newPage();page.on("pageerror",(e:Error)=>errors.push(e.message));page.on("response",(r:any)=>{if(r.url().startsWith(origin+"/api/")&&r.status()>=500)failed.push(r.url()+":"+r.status());});
    await page.goto(origin+"/#/panel");await page.locator(".roster .profileLink").first().click();await page.locator(".studyHome .reportDesk").waitFor();
-   const menu=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const tab=menu.getByRole("button",{name:width<=760?"برنامه":"برنامه‌ساز",exact:true});if(width<=760&&!(await tab.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await tab.click();
+   const menu=width<=760?page.locator(".mobile-tabs"):page.locator(".body aside");const tab=qaPanelButton(page,menu,width<=760?"برنامه":"برنامه‌ساز",width<=760);if(width<=760&&!(await tab.isVisible()))await menu.getByRole("button",{name:"بیشتر",exact:true}).click();await tab.click();
    const planner=page.locator(".planStudio"),drawer=page.locator(".planDrawer[open]");await planner.getByRole("button",{name:"ابزارها",exact:true}).click();await drawer.getByRole("button",{name:/دستیار برنامه‌ساز/}).click();
    await drawer.locator(".saieGenerate:enabled").waitFor({timeout:20000});
    const level=drawer.getByLabel("سطح راهبرد");

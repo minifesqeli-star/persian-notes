@@ -1,3 +1,6 @@
+import {SettingsCenter} from "./SettingsCenter";
+import {isSettingsRoute} from "../settingsRoutes";
+import {usePhoneLayout} from "./preferences";
 import "./accountSettings.css";
 import {createLatestRequestGate} from "../latestRequestGate";
 import type {AvatarInfo} from "../avatarKit";
@@ -118,6 +121,11 @@ export default function Desk() {
   const lockedStudent=student&&!paidSetup&&expiredService(info?.serviceEndsAt,clock);
   const page=lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
+  const phone=usePhoneLayout();
+  const settingsOpen=isSettingsRoute(page);
+  const underlyingPage=useRef("خانه");
+  if(!settingsOpen)underlyingPage.current=page;
+  const workspacePage=settingsOpen?underlyingPage.current:page;
   // Expiry is enforced even on an already-open panel; focus/visibility and a
   // periodic server read also pick up confirmed payments, refunds and renewals.
   useEffect(()=>{
@@ -135,7 +143,7 @@ export default function Desk() {
       revisitHome((n) => n + 1);
     go(destination);
   }
-  const navPage = page === "گزارش‌ها" ? "خانه" : page;
+  const navPage = settingsOpen?"بیشتر":page === "گزارش‌ها" ? "خانه" : page;
   const displayName =
     info?.coach && page === "برنامه"
       ? "برنامه‌ساز"
@@ -165,7 +173,7 @@ export default function Desk() {
     if (!user) return;
     const id = requestAnimationFrame(() => {
       window.scrollTo({ top: 0, behavior: "instant" });
-      document.getElementById("content")?.focus({ preventScroll: true });
+      document.getElementById(settingsOpen?"settings-content":"content")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(id);
   }, [user?.id, page, sid, homeVisit]);
@@ -343,13 +351,14 @@ export default function Desk() {
               coach ? "مشاور" : user.role === "admin" ? "مدیر" : "دانش‌آموز"
             }
             page={displayName}
+            openSettings={phone&&!lockedStudent&&!focusedIntake?()=>navigate("تنظیمات حساب"):undefined}
             logout={logout}
           />
         </div>
       </header>
       {!lockedStudent&&!focusedIntake && <MobileNav items={items} page={navPage} go={navigate} />}
       <div className="body">
-        {!lockedStudent&&!focusedIntake && <aside aria-label="منوی پنل">
+        {!lockedStudent&&!focusedIntake && <aside aria-label="منوی پنل" style={settingsOpen?{display:"none"}:undefined}>
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach &&
             s &&
@@ -394,14 +403,14 @@ export default function Desk() {
             </button>;
           })}
         </aside>}
-        <main id="content" tabIndex={-1} aria-label={displayName}>
+        <main id="content" tabIndex={-1} aria-label={displayName} style={settingsOpen?{display:"none"}:undefined}>
           <h1 className="sr-only">{displayName}</h1>
           {focusedIntake&&page==="پرونده"&&<div className="intakeReceiptRow"><button type="button" className="intakeReceiptLink" onClick={()=>navigate("امور مالی")}><WalletIcon aria-hidden="true"/> رسید خرید</button></div>}
           {info.coach?.limited && (
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
           )}
           {error && <p role="alert">{error}</p>}
-          {v2Invalid ? <Feedback title="وضعیت خرید قابل تأیید نیست" body="برای بررسی دوباره تلاش کن." onClick={()=>load().catch(e=>fail(e.message))}/> : page === "امور مالی" ? (
+          {v2Invalid ? <Feedback title="وضعیت خرید قابل تأیید نیست" body="برای بررسی دوباره تلاش کن." onClick={()=>load().catch(e=>fail(e.message))}/> : workspacePage === "امور مالی" ? (
             coach || info.economy ? (
               <Suspense
                 fallback={<p role="status">در حال دریافت امور مالی…</p>}
@@ -417,7 +426,7 @@ export default function Desk() {
             ) : (
               v2?<PurchaseFirstFinance mode={v2} onRefresh={load} go={go}/>:lockedStudent&&legacySetup?<><button type="button" onClick={()=>setLegacySetup(false)}>انتخاب اشتراک</button><Profile s={s} completingPurchase saved={async()=>{await load();setLegacySetup(false);}}/></>:<Finance key={lockedStudent?0:1} owner={user.id} openProfile={()=>setLegacySetup(true)} />
             )
-          ) : page === "دانش‌آموزان" || (coach && !s) ? (
+          ) : workspacePage === "دانش‌آموزان" || (coach && !s) ? (
             <Roster
               plan={(id) => {
                 select(id);
@@ -434,7 +443,7 @@ export default function Desk() {
             v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?(v2.view.grade?<StudentIntake key={v2.view.orderId} view={v2.view} student={s} accountName={user.name} saved={async()=>{await load();go("پرونده");}}/>:<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>):
             v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();if(currentPage.current==="پرونده")go("خانه");}}/>:
             v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<Feedback title="وضعیت خرید نیاز به بررسی دارد" body="وضعیت اشتراک را در امور مالی بررسی کن." onClick={()=>go("امور مالی")}/>
-          ) : page === "پرونده" || !s ? (
+          ) : workspacePage === "پرونده" || !s ? (
             <Profile
               s={s}
               purchaseField={v2ServiceActive?v2?.view?.field:undefined}
@@ -454,11 +463,16 @@ export default function Desk() {
               students={info.cases}
               switchStudent={select}
               key={s.student}
-              {...{ s, coach, page, go, notify, revision, homeVisit }}
+              {...{ s, coach, page:workspacePage, go, notify, revision, homeVisit }}
               name={user.name}
             />
           )}
         </main>
+        {settingsOpen&&isSettingsRoute(page)&&<main className="settingsCenterMain" id="settings-content" tabIndex={-1} aria-label="تنظیمات سراسری">
+          <h1 className="sr-only">تنظیمات سراسری</h1>
+          <SettingsCenter page={page} go={navigate} name={coach?(info.coach?.name||user.name):(s?.name||user.name)} accountName={user.name} role={coach?"مشاور":"دانش‌آموز"} grade={coach?undefined:s?.grade} coach={coach} selectedStudent={coach?s?.name:undefined} allowed={items.map(([name])=>name)} avatar={info.avatar} customPhoto={info.coach?.publicProfile?.photoPath} onAvatarChange={updateAvatar} logout={logout} previousPage={workspacePage} uid={user.id}/>
+        </main>}
+
       </div>
       {notice && (
         <div className="toast" role="status">

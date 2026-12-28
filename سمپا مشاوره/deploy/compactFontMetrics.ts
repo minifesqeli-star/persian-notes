@@ -49,37 +49,30 @@ export function compactFontMetrics(): Plugin {
         return;
       const read = "JSON.parse(json)";
       if (!code.includes(read)) return;
-      let count = 0;
+      const originals: Metrics[] = [];
+      const packedColumns: ReturnType<typeof columns>[] = [];
       const source = code.replace(
         /import (\w+) from '\.\/([\w-]+\.compressed\.json)';/g,
         (_, name, file) => {
-          const packed = JSON.parse(
-            readFileSync(join(dirname(id), file), "utf8"),
-          );
-          const original = JSON.parse(
-            inflateSync(Buffer.from(packed, "base64")).toString("latin1"),
-          );
-          const encoded = deflateSync(
-            Buffer.from(JSON.stringify(columns(original)), "latin1"),
-          ).toString("base64");
-          deepStrictEqual(
-            restore(
-              JSON.parse(
-                inflateSync(Buffer.from(encoded, "base64")).toString("latin1"),
-              ),
-            ),
-            original,
-          );
-          count++;
-          return "const " + name + '="' + encoded + '";';
+          const packed = JSON.parse(readFileSync(join(dirname(id), file), "utf8"));
+          const original = JSON.parse(inflateSync(Buffer.from(packed, "base64")).toString("latin1"));
+          const index = originals.length;
+          originals.push(original);
+          packedColumns.push(columns(original));
+          return "const " + name + "=" + index + ";";
         },
       );
-      if (count !== 14) return;
+      const load = "var json = decompressJson(compressedJsonForFontName[fontName]);";
+      if (originals.length !== 14 || !source.includes(load)) return;
+      // Use one lossless dictionary for the closely related font metric arrays.
+      // It is decompressed only when a PDF font is first used, not on page load.
+      const encoded=deflateSync(Buffer.from(JSON.stringify(packedColumns),"latin1"),{level:9}).toString("base64");
+      const verify=JSON.parse(inflateSync(Buffer.from(encoded,"base64")).toString("latin1"));
+      originals.forEach((original,index)=>deepStrictEqual(restore(verify[index]),original));
       return {
-        code: source.replace(
-          read,
-          "(" + restore.toString() + ")(JSON.parse(json))",
-        ),
+        code: source.replace(load,"fontColumns ||= JSON.parse(decompressJson(fontColumnsPacked));\nvar json = fontColumns[compressedJsonForFontName[fontName]];")
+          .replace(read,"("+restore.toString()+")(json)")
+          .replace("var fontCache = {};","var fontCache = {};\nconst fontColumnsPacked="+JSON.stringify(encoded)+";\nlet fontColumns;"),
         map: null,
       };
     },

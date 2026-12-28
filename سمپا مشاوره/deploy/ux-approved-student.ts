@@ -85,11 +85,11 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  return {context,p,errors,unknown,blocked};
 }
 async function nav(p:any,name:string){
- let b=p.getByRole("button",{name,exact:true}).filter({visible:true}).first();
+ let b=p.getByRole("button",{name,exact:true}).or(p.locator("#settings-content [data-route="+JSON.stringify(name)+"]")).filter({visible:true}).first();
  // old Playwright supported visible locator
  if(!(await b.count())){
  const more=p.locator(".mobile-tabs button:visible").filter({hasText:"بیشتر"});if(await more.count())await more.first().click();
- b=p.getByRole("button",{name,exact:true}).filter({visible:true}).first();
+ b=p.getByRole("button",{name,exact:true}).or(p.locator("#settings-content [data-route="+JSON.stringify(name)+"]")).filter({visible:true}).first();
  }
  await b.click();
 }
@@ -137,7 +137,7 @@ async function view(p:any,kind:string){
  await p.locator(".studentServiceNav").getByRole("button",{name:label,exact:true}).click();
  await p.locator("#student-service-"+k).waitFor();}
  }
- else if(kind==="account"||kind==="account-data"){await p.locator("header .account").click();await p.locator(".accountMenu").waitFor();if(kind==="account-data"){await p.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();await p.getByRole("region",{name:"درخواست اطلاعات من"}).waitFor();}}
+ else if(kind==="account"||kind==="account-data"){await p.locator("header .account").click();if(await p.locator(".phoneCapsuleNav").isVisible()){await p.locator("#settings-content").waitFor();if(kind==="account-data"){await p.locator("#settings-content").getByRole("button",{name:"حریم خصوصی",exact:true}).click();await p.locator("#settings-content").getByRole("button",{name:"درخواست حذف اطلاعات",exact:true}).click();await p.locator(".settingsRequest").waitFor();}}else{await p.locator(".accountMenu").waitFor();if(kind==="account-data"){await p.getByRole("button",{name:"درخواست اصلاح یا حذف اطلاعات من",exact:true}).click();await p.getByRole("region",{name:"درخواست اطلاعات من"}).waitFor();}}}
  else if(kind==="notices"){await p.locator('header button[title="رویدادها"]').click();await p.getByRole("region",{name:"رویدادها و یادآوری‌ها"}).waitFor();}
  else throw Error("Unknown view "+kind);
  await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(70);

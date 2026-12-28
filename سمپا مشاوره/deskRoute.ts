@@ -1,3 +1,4 @@
+import {isSettingsRoute} from "./settingsRoutes";
 import type {CoachServiceState} from "./coachServiceState";
 type DeskCase={student:string;coach:string;closed?:boolean;serviceState?:CoachServiceState};
 /** Active cases take priority when no explicit student was selected. A deliberate
@@ -30,6 +31,7 @@ export function resolveDeskDestination(input:{
     if(savedPage==="مدیریت"&&admin) return {page:savedPage,sid:""};
     if(savedPage==="دانش‌آموزان"&&coach) return {page:savedPage,sid:""};
     if(savedPage==="پرونده"&&!coach) return {page:savedPage,sid:selected?.student||""};
+    if(isSettingsRoute(savedPage))return {page:savedPage,sid:selected?.student||""};
     if(savedPage==="امور مالی") return {page:savedPage,sid:selected?.student||""};
     if(typeof savedPage==="string"&&casePages.has(savedPage)&&selected) {
       if(savedPage==="خانه"|| (!!selected.coach&&!selected.closed))
