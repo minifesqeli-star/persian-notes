@@ -1,0 +1,205 @@
+/* Approved 09.3-A scope: only renders for an account presentation on phones. */
+.accountFinanceMobile {--accountGreen:#286c4e;--accountGreenBg:#a9cbb9;--accountPurple:var(--accent);--accountWarn:#f4e7ca;--accountWarnInk:#92570e;gap:14px!important;direction:rtl}
+.dark .accountFinanceMobile {--accountGreen:#b7e9cc;--accountGreenBg:#28533e;--accountWarn:#493920;--accountWarnInk:#eec58a}
+.accountFinanceMobile :is(.accountFinanceSummary,.accountFinanceReceipts,.accountFinanceGroups,.accountRenewal,.accountFinanceOffers){min-width:0;border:1px solid var(--line);border-radius:16px;box-shadow:none;background:var(--card)}
+.accountFinanceMobile .accountFinanceSummary{display:grid;gap:12px;padding:17px;background:var(--soft)}
+.accountFinanceSummaryTop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.accountFinanceSummaryTop>small,.accountFinanceSummaryTop>span{display:flex;align-items:center;gap:7px;font-size:.79rem}
+.accountFinanceSummaryTop>small{color:var(--muted)}
+.accountFinanceSummaryTop>small svg{color:var(--accent)}
+.accountFinanceSummaryTop>span{color:var(--accountGreen);font-weight:700}
+.accountFinanceSummaryTop>span svg{width:20px;height:20px}
+.accountFinanceMobile h2:is(.accountFinanceNone,.accountFinanceExpired h2),.accountFinanceSummary h2{font-family:Hasti,Sahel,sans-serif;font-size:clamp(1.65rem,6vw,2.1rem);line-height:1.55;margin:0;color:var(--ink);overflow-wrap:anywhere}
+.accountFinanceSummary h2{font-weight:900}
+.accountFinanceTime{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.accountFinanceTime>div{display:flex;align-items:baseline;gap:6px;min-width:0}
+.accountFinanceTime>div:nth-child(2){display:grid;gap:2px;text-align:right}
+.accountFinanceTime small{color:var(--muted);font-size:.77rem}
+.accountFinanceTime strong{font-family:Hasti,Sahel,sans-serif;font-size:2.1rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.accountFinanceTime b{font-size:.9rem;overflow-wrap:anywhere}
+.accountFinanceMeter{height:5px;border-radius:20px;background:var(--line);overflow:hidden;margin-top:3px}
+.accountFinanceMeter i{display:block;height:100%;border-radius:20px;background:var(--accountPurple)}
+.accountFinanceNone{padding:9px 0 7px;text-align:right}
+.accountFinanceExpired{display:grid;justify-items:center;text-align:center;gap:10px;padding:18px 4px 8px}
+.accountFinanceExpired>span{display:grid;place-items:center;width:68px;height:68px;background:var(--accountWarn);color:var(--accountWarnInk);border-radius:22px}
+.accountFinanceExpired>span svg{width:34px;height:34px}.accountFinanceExpired>small{color:var(--muted)}
+.accountFinanceGroups{display:grid;padding:3px 12px}
+.desk .accountFinanceMobile .accountFinanceGroups .accountEntry{border:0;border-radius:0;background:transparent;box-shadow:none;padding:0;gap:10px;margin:0;min-width:0}
+.accountFinanceGroups .accountEntry+.accountEntry{border-top:1px solid var(--line)!important}
+.desk .accountFinanceMobile .accountEntryButton{display:grid;grid-template-columns:30px minmax(0,1fr) 24px;align-items:center;gap:10px;text-align:right;border:0;background:transparent;box-shadow:none;color:var(--ink);padding:11px 0;min-height:64px;width:100%}
+.accountEntryButton>span:first-child{width:28px;height:28px;background:var(--soft);border-radius:50%;display:grid;place-items:center;color:var(--accent)}
+.accountEntryButton>span:first-child svg{width:18px;height:18px}
+.accountEntryButton>span:nth-child(2){display:grid;gap:1px;min-width:0}
+.accountEntryButton small{font-weight:400;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+.accountEntryButton>svg:last-child{color:var(--muted);width:20px;height:20px;transition:transform .18s ease}
+.accountEntryButton[aria-expanded=true]>svg:last-child{transform:rotate(-90deg)}
+.accountEntry .planChangeOptions,.accountEntry .planChangeSaved{margin-bottom:10px}
+.accountFinanceMobile .accountRenewal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px;border-inline-start:1px solid var(--line);align-items:baseline}
+.accountRenewal>.renewalIcon{display:none}.accountRenewal h3{margin:0}
+.accountFinanceMobile .accountRenewal .renewalAmount{grid-column:auto;border:0;padding:0;align-items:end;justify-items:end;text-align:end;max-width:none;min-width:0}
+.accountRenewal .renewalAmount strong{font-family:Hasti,Sahel,sans-serif;font-size:1.1rem;overflow-wrap:anywhere}
+.accountRenewal:has(.primary) .renewalAmount{display:contents}
+.accountRenewal:has(.primary) .renewalAmount strong{grid-row:1;grid-column:2;align-self:start}
+.accountRenewal:has(.primary) .renewalAmount .primary{grid-column:1/-1;width:100%;min-height:48px}
+.accountRenewal .renewalState{font-size:.72rem;max-width:180px;flex-wrap:wrap;justify-content:end}
+.accountRenewal .renewalState svg{display:none}
+.accountFinanceHistory{min-width:0;display:grid;gap:9px}
+.accountFinanceHistory h3{font-size:1.02rem;margin:5px 0 0;font-weight:700}
+.accountFinanceReceipts{padding:0 12px}
+.accountFinanceReceipt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) auto;align-items:center;gap:8px;min-width:0;padding:13px 0;border-bottom:1px solid var(--line)}
+.accountFinanceReceipt:last-child{border-bottom:0}
+.accountFinanceReceiptMain,.accountFinanceReceiptPrice{display:grid;gap:3px;min-width:0}
+.accountFinanceReceiptMain b{font-size:.94rem;overflow-wrap:anywhere}
+.accountFinanceReceiptMain small,.accountFinanceReceiptPrice small{font-size:.74rem;color:var(--muted);overflow-wrap:anywhere}
+.accountFinanceReceiptPrice{text-align:left}
+.accountFinanceReceiptPrice strong{font-family:Hasti,Sahel,sans-serif;font-size:.98rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.accountFinanceStatus{font-size:.74rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.accountFinanceStatus[data-paid=true]{color:var(--accountGreen)}
+.accountFinanceStatus svg{width:19px;height:19px;flex:none}
+.desk .accountFinanceMobile .accountFinanceInvoice{display:grid;place-items:center;min-height:44px;width:44px;padding:0;background:var(--soft);color:var(--accent);box-shadow:none;border:0;border-radius:13px}
+.accountFinanceInvoice svg{width:24px;height:24px}
+.accountFinanceEmpty{display:flex;align-items:center;gap:10px;padding:18px 4px;color:var(--muted);font-size:.8rem}
+.accountFinanceEmpty svg{height:24px;width:24px;color:var(--accent);flex:none}.accountFinanceEmpty p{margin:0}
+.accountFinanceSupport,.accountFinanceCompare{display:flex;align-items:center;min-height:44px;gap:8px;color:var(--accent);font-weight:700;text-decoration:none}
+.accountFinanceSupport{justify-content:center;margin:10px 0}
+.accountFinanceCompare{justify-content:flex-start;text-align:right}
+.accountFinanceSupport svg,.accountFinanceCompare svg{width:20px;height:20px}
+.accountFinanceMobile .accountFinanceOffers{display:grid!important;grid-template-columns:1fr!important;gap:0!important;padding:0 12px!important;margin:0}
+.desk .accountFinanceMobile .accountFinanceOffers button{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;position:relative;background:transparent;box-shadow:none;color:var(--ink);border:0;border-radius:0;padding:14px 0;text-align:right;min-height:92px;margin:0}
+.desk .accountFinanceMobile .accountFinanceOffers button+button{border-top:1px solid var(--line)}
+.accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]:after{content:"";position:absolute;inset-block:14px;inset-inline-start:-6px;width:3px;background:var(--accent);border-radius:4px}
+.accountFinanceMobile .accountFinanceOffers button>b{font-size:.91rem;display:flex;gap:6px;align-items:center;min-width:0;grid-column:1;grid-row:1}
+.accountFinanceMobile .accountFinanceOffers button>b:before{content:"";width:20px;height:20px;flex:none;border:1px solid var(--muted);border-radius:50%}
+.accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]>b{color:var(--accent)}
+.accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]>b:before{border:5px double var(--accent)}
+.accountFinanceMobile .accountFinanceOffers button>b svg{display:none}
+.accountOfferNormal{grid-column:1;display:grid;gap:1px;padding-inline-start:26px;min-width:0;color:var(--muted);font-size:.75rem;overflow-wrap:anywhere}
+.accountOfferNormal small{font-size:.7rem}.accountOfferNormal del{font-size:.76rem}
+.accountOfferPrice{grid-column:2;grid-row:1/3;text-align:left;display:grid;align-content:center;gap:1px;min-width:0}
+.accountOfferPrice strong{font-family:Hasti,Sahel,sans-serif;font-size:1.18rem;line-height:1.4;overflow-wrap:anywhere}
+.accountOfferPrice small{font-size:.73rem;color:var(--muted)}
+.desk .accountFinanceMobile .accountFinanceContinue{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;background:var(--action);color:white;box-shadow:none}
+.accountFinanceContinue svg{width:20px;height:20px;flex:none}
+.accountFinanceContinue:disabled{opacity:.5}
+.accountFinanceMobile :is(button,a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (max-width:360px){.accountFinanceReceipts{padding-inline:9px}.accountFinanceReceipt{gap:6px}.accountFinanceMobile .accountRenewal{gap:5px;padding:12px}.accountRenewal .renewalAmount strong{font-size:.97rem}}
+@media(prefers-reduced-motion:reduce){.accountEntryButton>svg:last-child{transition:none}}
+.desk .accountFinanceMobile .accountFinanceOffers button{justify-items:stretch}
+.desk .accountFinanceMobile .accountFinanceOffers button>b{justify-content:flex-start;flex-wrap:wrap}
+.accountFinanceMobile .accountRenewal .renewalAmount strong{display:flex;align-items:baseline;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.accountFinanceMobile .accountRenewal .renewalAmount strong small{font-family:Sahel,sans-serif;font-size:.73rem}
+.desk .accountFinanceMobile :is(.accountRenewal .primary,.accountFinanceContinue){background:#281137;color:#fff8ff;box-shadow:none}
+.dark .desk .accountFinanceMobile :is(.accountRenewal .primary,.accountFinanceContinue){background:#4a2d62}
+.desk .accountFinanceMobile .accountRenewal .primary{display:flex;align-items:center;justify-content:space-between}
+.accountRenewalClosed :is(.accountFinanceOffers,.accountFinanceCompare,.accountFinanceContinue){display:none!important}
+.desk .accountFinanceMobile .receipt.accountFinanceReceipt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) auto;align-items:center;gap:8px;padding:13px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.desk .accountFinanceMobile .receipt.accountFinanceReceipt:last-child{border-bottom:0}
+/* Approved 09.3-B–F: focused account views, not checkout/auth shells. */
+.accountFinanceMobile .accountFinanceNone{margin-block:0 6px}
+.desk .accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]:after{inset-inline-start:0;inset-block:9px;width:3px}
+.desk .accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]{background:color-mix(in srgb,var(--soft) 55%,var(--card));border-radius:11px;box-shadow:none;padding-inline:8px}
+.accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]+button{border-top-color:transparent}
+.accountFinanceMobile .accountFinanceOffers button{padding-inline:8px!important}
+.accountFinanceMobile .accountFinanceCompare{margin-top:5px}
+.accountFinanceMobile .accountFinanceContinue{margin-top:4px}
+.accountFinanceMobile[data-finance-focus] :is(.accountFinanceSummary,.accountRenewal,.accountFinanceHistory,.accountFinanceSupport,.accountFinanceGroups .accountEntry:not([data-open=true])){display:none}
+.accountFinanceMobile[data-finance-focus] .accountFinanceGroups{border:0;background:transparent;padding:0}
+.accountFinanceMobile[data-finance-focus] .accountFinanceGroups .studentPlanChange{border:0;background:transparent;padding:0;box-shadow:none;margin:0}
+.accountFinanceMobile[data-finance-focus="upgrade"] [aria-label="تغییر و ارتقای طرح"],.accountFinanceMobile[data-finance-focus="next"] [aria-label="ارتقای فوری"]{display:none}
+.accountDetailHeading{display:flex;align-items:center;gap:8px;min-width:0;margin:6px 0 12px}
+.accountDetailHeading h2,.accountStatusHeading h2{font-family:Hasti,Sahel,sans-serif;font-size:clamp(1.7rem,6vw,2.1rem);line-height:1.55;color:var(--ink);margin:0;overflow-wrap:anywhere}
+.desk .accountDetailHeading button{display:grid;place-items:center;box-shadow:none;flex:none;width:44px;min-height:44px;padding:0;background:var(--card);color:var(--accent);border:1px solid var(--line);border-radius:50%}
+.accountStatusHeading{display:grid;justify-items:center;gap:11px;text-align:center;padding:18px 4px 8px;min-width:0}
+.accountStatusHeading>span{display:grid;place-items:center;width:68px;height:68px;border-radius:22px;background:var(--accountWarn);color:var(--accountWarnInk)}
+.accountStatusHeading[data-kind=error]>span{background:#fbe2e8;color:#ad4465}.dark .accountStatusHeading[data-kind=error]>span{background:#5b2b3c;color:#f8a9bf}
+.accountStatusHeading>span svg{width:32px;height:32px}
+.accountStatusHeading>p{color:var(--muted);font-size:.84rem;margin:0;max-width:290px}
+.accountFacts,.accountOrderAmount,.accountLinkClock,.accountPlanChoices{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:4px 14px;min-width:0}
+.accountFacts>div,.accountOrderAmount>div,.accountLinkClock{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.accountFacts>div{padding:10px 0;border-bottom:1px solid var(--line)}
+.accountFacts>div:last-child{border:0}
+.accountFacts small,.accountOrderAmount small,.accountLinkClock small{color:var(--muted);font-size:.8rem}
+.accountFacts b{overflow-wrap:anywhere;text-align:left;min-width:0}
+.accountOrderAmount{padding:13px 14px;display:grid;gap:10px}
+.accountOrderAmount>div{border-bottom:1px solid var(--line);padding-bottom:10px}
+.accountOrderAmount strong{font-family:Hasti,Sahel,sans-serif;font-size:1.18rem;overflow-wrap:anywhere}
+.accountOrderAmount strong small{font-family:Sahel,sans-serif}
+.accountLinkClock{padding:12px 14px;font-variant-numeric:tabular-nums}.accountLinkClock bdi{color:var(--accent);font-weight:700}
+.accountPlanChoices{display:grid;gap:0;padding:4px 12px}
+.desk .accountPlanChoices button{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:9px;min-height:76px;text-align:right;padding:10px 7px;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.desk .accountPlanChoices button:last-child{border-bottom:0}
+.accountPlanChoices button>span{display:grid;gap:3px;min-width:0}
+.accountPlanChoices button>span:first-child{padding-inline-start:28px;position:relative}
+.accountPlanChoices button>span:first-child:before{content:"";position:absolute;inset-inline-start:1px;top:3px;width:19px;height:19px;border:1px solid var(--muted);border-radius:50%}
+.accountPlanChoices button[aria-pressed=true]{background:var(--soft);border-radius:10px;box-shadow:inset -3px 0 var(--accent)}
+.accountPlanChoices button[aria-pressed=true]>span:first-child:before{border:5px double var(--accent)}
+.accountPlanChoices button>span:nth-child(2){text-align:left}
+.accountPlanChoices small{font-size:.75rem;color:var(--muted);font-weight:400}
+.accountPlanChoices strong{font-family:Hasti,Sahel,sans-serif;font-size:1.12rem;overflow-wrap:anywhere}
+.accountNotice{padding:12px 14px;background:var(--accountWarn);color:var(--accountWarnInk);border-radius:12px;font-size:.81rem;line-height:1.85;margin:0}
+.accountNotice.info{background:var(--soft);color:var(--ink)}
+.accountPaymentMobile .purchaseOrder,.desk .accountPaymentMobile .payPending{border:0;background:transparent;padding:0;box-shadow:none;gap:13px;display:grid;grid-template-columns:minmax(0,1fr)}
+.accountPaymentMobile .purchaseOrderHeader,.accountPaymentMobile .pendingSummary{display:none}
+.accountPaymentMobile .purchaseOrder>b,.accountPaymentMobile .payPending>h3{display:none}
+.accountPaymentMobile .purchaseOrder .purchaseActions,.accountPaymentMobile .payPending .pendingActions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;grid-column:auto;grid-row:auto}
+.accountPaymentMobile :is(.purchaseActions,.pendingActions) button{width:100%;min-height:48px;justify-content:center;box-shadow:none}
+.desk .accountPaymentMobile :is(.purchaseActions,.pendingActions) button:not(.primary){background:var(--card);border:1px solid var(--line);color:var(--accent)}
+.desk .accountPaymentMobile :is(.purchaseActions,.pendingActions) button.primary,.desk .accountFinanceMobile .accountFocused .primary{background:#281137;color:white;box-shadow:none}
+.dark .desk .accountPaymentMobile :is(.purchaseActions,.pendingActions) button.primary,.dark .desk .accountFinanceMobile .accountFocused .primary{background:#4a2d62}
+.accountPaymentMobile .paymentRecovery{margin:0;border-radius:14px;box-shadow:none}
+.accountPaymentMobile .paymentRecovery input{min-width:0;width:100%;overflow:hidden}
+.accountFinanceMobile .accountFocused{display:grid;gap:14px;min-width:0}
+.accountFocused .primary{width:100%;min-height:48px}
+.accountFocused .financeTerms{margin:0}
+.accountFocused details{border-block:1px solid var(--line);padding:9px 0}
+.accountFocused details summary{min-height:44px;cursor:pointer;color:var(--accent)}
+.accountFocused details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.accountUpgradeTotal{display:flex;align-items:center;justify-content:space-between;padding:15px 13px;border-radius:12px;background:var(--soft);flex-wrap:wrap;gap:8px}
+.accountUpgradeTotal strong{font-family:Hasti,Sahel,sans-serif;font-size:1.25rem}
+.accountUpgradeTotal small{color:var(--muted)}
+.accountFinanceStatus[data-paid=false]{color:var(--accountWarnInk)}
+@media(max-width:360px){.accountFinanceMobile{gap:12px!important}.accountFinanceMobile .purchaseBody{gap:12px!important}.accountFinanceMobile .accountFinanceSummary{padding:13px}.accountFinanceMobile :is(.accountFinanceReceipts,.accountFinanceGroups,.accountFinanceOffers,.accountFacts,.accountPlanChoices,.accountOrderAmount){padding-inline:10px!important}.accountFinanceMobile .accountFinanceReceipt{grid-template-columns:minmax(0,1fr) minmax(0,max-content) 44px}.accountFinanceMobile .accountFinanceOffers button>b:before,.accountPlanChoices button>span:first-child:before{width:18px;height:18px}.accountFinanceMobile .accountRenewal{padding:12px}.accountFinanceMobile .accountFinanceOffers button{gap:3px 6px}.accountFinanceMobile .accountOfferNormal{padding-inline-start:23px}}
+.desk .accountFinanceMobile .accountFinanceOffers{padding:7px!important}
+.desk .accountFinanceMobile .accountFinanceOffers button[aria-pressed=true]:after{display:none}
+.desk .accountFinanceMobile .accountFinanceOffers button[aria-pressed=true],.desk .accountPlanChoices button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:11px;background:var(--soft)}
+@media(max-width:360px){.desk .accountFinanceMobile .accountFinanceOffers{padding:5px!important}.desk .accountFinanceMobile .accountFinanceOffers button{padding:13px 8px!important}.accountFinanceMobile .accountFinanceContinue{margin-top:5px}}
+.accountPaymentMobile .purchaseOrder .purchaseActions button:disabled:not(.primary){opacity:.5}
+.accountPaymentMobile:has(.paymentRecovery) .purchaseActions button.primary{display:none}
+.accountFinanceMobile:has(.accountStatusHeading) .purchaseOrderHeader{display:none}
+.accountFinanceMobile:has(.accountDetailHeading) .purchaseOrder{border:0;background:transparent;box-shadow:none;padding:0}
+.accountFinanceMobile:has(.accountDetailHeading) .purchaseOrderHeader{display:none}
+.accountFinanceMobile[data-finance-focus] .accountFinanceSupport{display:none}
+.accountFinanceMobile[data-finance-focus] .accountFocused .accountFinanceSupport{display:flex}
+.accountFinanceNoneHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;margin-bottom:5px}
+.accountFinanceNoneHead .accountFinanceNone{flex:1;min-width:0;line-height:1.55}
+.accountFinanceNoneHead img{width:85px;height:85px;object-fit:contain;flex:0 0 85px}
+.accountFinanceEmpty{justify-content:space-between;gap:14px;padding-block:12px}
+.accountFinanceEmpty img{width:88px;height:88px;object-fit:contain;flex:0 0 88px}
+.accountFinanceEmpty p{flex:1;min-width:0;line-height:1.75}
+@media(max-width:350px){.accountFinanceNoneHead img{width:65px;height:65px;flex-basis:65px}.accountFinanceNoneHead .accountFinanceNone{font-size:1.36rem}.accountFinanceEmpty img{width:70px;height:70px;flex-basis:70px}.accountFinanceEmpty{gap:9px}}
+.accountFinanceMobile[data-finance-focus] .accountFocused .accountFinanceSupport{display:flex!important}
+.accountOrderAmount strong,.accountUpgradeTotal strong{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.accountUpgradeTotal strong small{font:400 .8rem Sahel,sans-serif}
+.desk .accountPaymentMobile .purchaseActions:has(button.primary) button:last-child,.desk .accountPaymentMobile .pendingActions:has(button.primary) button:last-child{background:transparent;border-color:transparent}
+.desk .accountPaymentMobile .paymentRecovery{padding:14px;border:1px solid var(--line);background:var(--card)}
+.accountFinanceMobile .accountFacts b{font-weight:700}
+/* Reflow financial values rather than squeezing columns at enlarged text.
+   Container thresholds are rem-based, so 200% root text also triggers these. */
+.accountFinanceReceipts{container-type:inline-size;container-name:account-receipts}
+.accountFinanceOffers,.accountPlanChoices{container-type:inline-size;container-name:account-plans}
+@container account-receipts (max-width:16.5rem){
+ .desk .accountFinanceMobile .receipt.accountFinanceReceipt{grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+ .accountFinanceReceiptMain{grid-column:1/-1}
+ .accountFinanceReceiptPrice{text-align:right}
+ .accountFinanceInvoice{grid-column:2}
+ .accountFinanceReceiptMain small bdi{overflow-wrap:anywhere}
+}
+@container account-plans (max-width:16.5rem){
+ .desk .accountFinanceMobile .accountFinanceOffers button,.desk .accountPlanChoices button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:5px;text-align:right}
+ .accountFinanceMobile .accountFinanceOffers button>b{grid-column:1;grid-row:auto}
+ .accountOfferNormal{grid-column:1;grid-row:3;padding-inline-start:26px}
+ .accountOfferPrice{grid-column:1;grid-row:2;text-align:right;padding-inline-start:26px}
+ .accountPlanChoices button>span:nth-child(2){text-align:right;padding-inline-start:28px}
+}
+:root:has(.accountFinanceMobile){scroll-padding-block-end:94px}
+.accountFinanceMobile :is(button,a,summary,input){scroll-margin-block-end:94px}

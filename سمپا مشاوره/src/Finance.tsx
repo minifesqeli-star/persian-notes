@@ -1,3 +1,5 @@
+import {usePhoneLayout} from "./preferences";
+import {AccountFinanceSummary,AccountFinanceGroups,AccountFinanceHistory,AccountFinanceSupport,AccountFinanceCompare,AccountStatusHeading,AccountOrderAmount,AccountLinkClock} from "./AccountFinanceMobile";
 import {StudentUpgrade} from "./StudentUpgrade";
 import type {UpgradeProjection} from "../planUpgrade";
 import {selectedPlanChange,type PlanChangeProjection} from "../planChange";
@@ -106,6 +108,7 @@ export function Finance({
   openProfile?: () => void;
   owner: string;
 }) {
+  const phone=usePhoneLayout(),[detail,setDetail]=useState<"upgrade"|"next"|undefined>();
   const [draft] = useState(() => readDraft(owner));
   const [account, set] = useState<Account>(),
     [error, fail] = useState(""),
@@ -358,9 +361,21 @@ export function Finance({
     (!account.on
       ? "پرداخت آنلاین فعلاً در دسترس نیست. سبد خریدت محفوظ است."
       : "");
+  const accountActive=phone&&!!account.level&&!pending;
+  const accountSelector=phone&&!account.level&&!pending&&!account.upgrade?.pending&&!blocker&&!error&&!recovery&&!returned;
+  const accountExpired=accountSelector&&!!account.renewalDue&&account.renewalDue.status==="available";
+  const accountPayment=phone&&!!pending;
+  const accountBlocked=phone&&!account.level&&!pending&&!account.upgrade?.pending&&!recovery&&!!blocker&&!error;
+  const planPresentation=accountSelector||accountBlocked;
+  const accountPresentation=accountActive||planPresentation||accountPayment;
+  const focus=accountActive?(account.upgrade?.pending?"upgrade":detail):undefined;
+  const gatewayOff=accountBlocked&&account.eligibility==="ready"&&!account.on;
+  const pendingTitle=pending?.state==="starting"?"در حال آماده‌سازی پرداخت":["checking","verifying"].includes(pending?.state||"")?"در انتظار تأیید بانک":expired?"مهلت لینک پایان یافت":"سفارش باز";
+  const upgradeControl=account.upgrade&&<StudentUpgrade projection={account.upgrade} accountEntry={accountActive} focused={focus==="upgrade"} onOpen={()=>setDetail("upgrade")} onBack={()=>setDetail(undefined)} refresh={refresh}/>;
+  const changeControl=!pending&&account.planChange&&<StudentPlanChange key={account.planChange.cycleId} plan={account.planChange} accountEntry={accountActive} focused={focus==="next"} onOpen={()=>setDetail("next")} onBack={()=>setDetail(undefined)} busy={busy} onSave={saveChange} onChoose={!account.level&&account.eligibility==="ready"&&account.on?choose:undefined}/>;
   return (
-    <section className="moneyPage legacyFinance" aria-label="اشتراک من" aria-busy={busy}>
-      <div className="balance">
+    <section className={"moneyPage legacyFinance"+(accountPresentation?" accountFinanceMobile":"")+(accountExpired&&!selection?" accountRenewalClosed":"")+(accountPayment?" accountPaymentMobile":"")} data-finance-focus={focus} aria-label="اشتراک من" aria-busy={busy}>
+      {accountPayment?<AccountStatusHeading title={pendingTitle}/>:accountPresentation?<AccountFinanceSummary state={accountActive?"active":accountExpired?"expired":"none"} name={gatewayOff?"انتخاب طرح":accountExpired&&account.renewalDue?name(account.renewalDue.tier):planNameForLevel(account.level)} endsAt={accountExpired?account.renewalDue?.dueAt:endsAt} remaining={daysLeft} emptyArt={accountSelector&&!accountExpired} period={active?.until&&active.at?Math.ceil((Date.parse(active.until)-Date.parse(active.at))/86400000):undefined}/>:<div className="balance">
         <div>
           <small>اشتراک من</small>
           <h2>
@@ -373,9 +388,9 @@ export function Finance({
           ) : null}
         </div>
         <span className="financeBalanceIcon"><WalletIcon aria-hidden="true" /></span>
-      </div>
+      </div>}
       <div className="purchaseBody">
-        {recovery&&!account.level&&(!pending||pending.id===recovery.orderId&&canResume)&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url} expiresAt={recovery.expiresAt}/>}
+        {!accountPayment&&recovery&&!account.level&&(!pending||pending.id===recovery.orderId&&canResume)&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url} expiresAt={recovery.expiresAt}/>}
         {error && (
           <div className="payNotice" role="alert">
             {error}{" "}
@@ -384,8 +399,8 @@ export function Finance({
             </button>
           </div>
         )}
-        {account.upgrade&&<StudentUpgrade projection={account.upgrade} refresh={refresh}/>}
-        {!pending&&account.planChange&&<StudentPlanChange key={account.planChange.cycleId} plan={account.planChange} busy={busy} onSave={saveChange} onChoose={!account.level&&account.eligibility==="ready"&&account.on?choose:undefined}/>}
+        {accountActive?<>{account.renewalDue&&<RenewalNotice accountEntry due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>}
+        {(upgradeControl||changeControl)&&<AccountFinanceGroups>{upgradeControl}{changeControl}</AccountFinanceGroups>}</>:<>{upgradeControl}{changeControl}</>}
         {pending && (
           <section className="payPending" aria-live="polite">
             <h3>
@@ -396,6 +411,7 @@ export function Finance({
                   ? "در انتظار تأیید بانک"
                   : (account.provider==="zibal"||pending.linkExpiresAt!==undefined)&&!linkAlive?"مهلت پرداخت پایان یافته":"سفارش باز"}
             </h3>
+            {accountPayment&&<><AccountOrderAmount amount={pending.amount} tier={name(pending.tier)} days={pending.days}/>{canResume&&pending.linkExpiresAt&&linkAlive&&<AccountLinkClock expiry={pending.linkExpiresAt}/>}</>}
             <div className="pendingSummary">
               <b>{name(pending.tier)} · {fa(pending.days)} روز</b>
               <strong>{price(pending.amount)}</strong>
@@ -408,12 +424,12 @@ export function Finance({
               pending.state !== "starting" && (
                 <p>برای بررسی سفارش قبلی، شناسهٔ پیگیری را به پشتیبانی بده.</p>
               )}
-            {!expired&&returned === "pending" && (
+            {!accountPayment&&!expired&&returned === "pending" && (
               <p>هنوز پاسخ قطعی دریافت نشده است. همین صفحه به‌روز می‌شود.</p>
             )}
 
             <div className="row pendingActions">
-              {canResume && (
+              {canResume && (!accountPayment||!recovery) && (
                 <button
                   className="primary"
                   disabled={busy}
@@ -431,21 +447,23 @@ export function Finance({
                 {busy||autoChecking
                   ? "در حال بررسی…"
                   : pending.canCheck
-                    ? "استعلام از بانک"
+                    ? accountPayment?"بررسی وضعیت پرداخت":"استعلام از بانک"
                     : "به‌روزرسانی"}
               </button>
             </div>
+            {accountPayment&&recovery&&pending.id===recovery.orderId&&canResume&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url} expiresAt={recovery.expiresAt}/>}
+            {accountPayment&&!recovery&&pending.state!=="starting"&&<p className="accountNotice">اگر از حساب مبلغی کم شده، دوباره پرداخت نکن.</p>}
           </section>
         )}
 
         {!pending&&(account.upgrade?.pending ? null : account.level ? (
-          account.renewalDue?<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>:<p className="payNotice" role="status">
+          accountActive?null:account.renewalDue?<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>:<p className="payNotice" role="status">
             <CheckCircleIcon />
             <span>اشتراک فعال است.</span>
           </p>
         ) : (
           <>
-            {account.renewalDue&&<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)} onChoose={()=>choose(selectedPlanChange(account.planChange)?.tier||account.renewalDue!.tier)}/>}
+            {account.renewalDue&&<RenewalNotice accountEntry={accountExpired} due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)} onChoose={()=>choose(selectedPlanChange(account.planChange)?.tier||account.renewalDue!.tier)}/>}
             {!pending&&returned && (
               <p className="payNotice" role="status">
                 {returned==="review"?"پرداخت اضافه برای بررسی استرداد ثبت شد.": ["cancelled","failed"].includes(returned)
@@ -454,7 +472,7 @@ export function Finance({
               </p>
             )}
             {account.orders.some(o=>(o.paymentState==="expired"||o.retryExpiredAt&&o.paymentState!=="failed")&&!o.paid)&&<p className="payNotice" role="status">اگر از حساب بانکی‌ات مبلغی کسر شده، قبل از پرداخت دوباره با پشتیبانی تماس بگیر.</p>}
-            {blocker && (
+            {accountBlocked?<><p className="accountNotice" role="status">{blocker}</p>{!gatewayOff&&<button type="button" className="primary accountFinanceContinue" disabled={busy} onClick={account.eligibility==="profile"&&openProfile?openProfile:()=>submit("refresh")}>{account.eligibility==="profile"&&openProfile?"تکمیل پرونده":"بررسی وضعیت"}</button>}</>:blocker && (
               <div className="payNotice" role="status">
                 <span>{blocker}</span>
                 {account.eligibility === "profile" && openProfile ? (
@@ -467,7 +485,7 @@ export function Finance({
                 )}
               </div>
             )}
-            <section className="payOffers" aria-label="انتخاب طرح">
+            <section className={"payOffers"+(planPresentation?" accountFinanceOffers":"")} aria-label="انتخاب طرح">
               {names.map((t) => {
                 const o = account.offers.find((x) => x.tier === t);
                 return (
@@ -483,20 +501,17 @@ export function Finance({
                         {name(t)}
                         {t === selection && <CheckCircleIcon />}
                       </b>
-                      <strong>{price(o.firstMonth ?? o.amount)}</strong>
-                      <small>
-                        {o.firstMonth
-                          ? "ماه اول · تمدید " + price(o.amount)
-                          : fa(o.days) + " روز"}
-                      </small>
+                      {planPresentation?<><span className="accountOfferNormal">{o.firstMonth?<><small>قیمت عادی</small><del>{price(o.amount)}</del></>:<small>{fa(o.days)} روز</small>}</span><span className="accountOfferPrice"><strong>{fa(o.firstMonth??o.amount)}</strong><small>تومان{o.firstMonth?" · ماه اول":""}</small></span></>:<><strong>{price(o.firstMonth ?? o.amount)}</strong><small>{o.firstMonth?"ماه اول · تمدید " + price(o.amount):fa(o.days) + " روز"}</small></>}
                     </button>
                   )
                 );
               })}
             </section>
+            {accountSelector&&!!account.offers.length&&<><AccountFinanceCompare/><button type="button" className="primary accountFinanceContinue" disabled={!offer||busy} onClick={()=>{const cart=document.querySelector<HTMLElement>(".payCart");cart?.scrollIntoView({block:"start"});cart?.querySelector("input")?.focus({preventScroll:true});}}>انتخاب طرح <AltArrowLeftIcon aria-hidden="true"/></button></>}
+            {gatewayOff&&<button type="button" className="primary accountFinanceContinue" disabled={busy} onClick={()=>submit("refresh")}>بررسی وضعیت <RefreshIcon aria-hidden="true"/></button>}
             {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
 
-            {offer && !pending && (
+            {offer && !pending && !accountBlocked && (
               <section className="payCart" aria-label="سبد خرید">
                 <div className="payFields">
                   <h3>سبد خرید · {name(offer.tier)}</h3>
@@ -585,7 +600,7 @@ export function Finance({
             )}
           </>
         ))}
-        <section className="payHistory" aria-label="سوابق مالی"><h3>سوابق مالی</h3>
+        {accountPresentation?<>{(!accountPayment||account.orders.length>0)&&<AccountFinanceHistory orders={account.orders}/>}<AccountFinanceSupport/></>:<section className="payHistory" aria-label="سوابق مالی"><h3>سوابق مالی</h3>
         {!account.orders.length && <p>هنوز تراکنشی ثبت نشده است.</p>}
         {account.orders.map((o) => (
           <article key={o._id} className="receipt">
@@ -602,7 +617,7 @@ export function Finance({
             </div>
             <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid&&o.paymentState!=="duplicate-review"}>{o.paid&&o.upgradeState!=="review"&&o.paymentState!=="duplicate-review"?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
           </article>
-        ))}</section>
+        ))}</section>}
       </div>
     </section>
   );
