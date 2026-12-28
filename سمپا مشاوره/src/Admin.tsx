@@ -579,7 +579,7 @@ function Console({
                       <span>
                         <b>
                           {fa(
-                            orders.filter((o) => o.paid && o.amount > 0 && o.kind!=="upgrade").length,
+                            orders.filter((o) => o.paid && o.amount > 0 && o.kind!=="upgrade" && o.paymentState!=="duplicate-review").length,
                           )}
                         </b>
                         خرید

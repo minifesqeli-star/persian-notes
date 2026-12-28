@@ -217,7 +217,7 @@ billing.get(
       throw new ApiError(403, "دسترسی به درآمد مشاور فعال نیست.");
     const rows = await db("orders")
       .find(
-        { coach, paid: true, ...(before ? { _id: { $lt: oid(before) } } : {}) },
+        { coach, paid: true, paymentState:{$ne:"duplicate-review"}, ...(before ? { _id: { $lt: oid(before) } } : {}) },
         {
           projection: {
             student: 1,

@@ -1,6 +1,6 @@
 """Mobile purchase with an interrupted first payment, run by payment.browser.ts."""
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 
 with sync_playwright() as pw:
@@ -79,9 +79,12 @@ with sync_playwright() as pw:
             assert "تعیین تکلیف" not in q(".moneyPage").inner_text()
             assert "منقضی" in q(".receipt").first.inner_text()
             assert not q(".payCart").count()
+            os.makedirs("build/retry-qa",exist_ok=True)
+            page.screenshot(path="build/retry-qa/expired-reset.png",full_page=True)
             q(".payOffers button").filter(has_text="همراه آزمون").click()
             q(".payFields input").fill("SALE")
-            page.wait_for_function("document.querySelector('.payTotal strong')?.textContent.includes('۱٬۴۳۲٬۰۰۰')")
+            expect(total).to_contain_text("۱٬۴۳۲٬۰۰۰")
+            page.screenshot(path="build/retry-qa/new-checkout.png",full_page=True)
         else:
             page.goto(root + "mock-return")
     q(".receipt button").first.wait_for()

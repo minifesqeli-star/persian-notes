@@ -199,10 +199,12 @@ export function Finance({
     if (!pending) return;
     let count = 0;
     const timer = setInterval(() => {
-      if (++count >= 12) clearInterval(timer);
+      if (++count >= 72) clearInterval(timer);
       if (!document.hidden && !locked.current) void refresh();
     }, 5000);
-    return () => clearInterval(timer);
+    const visible=()=>{if(!document.hidden&&!locked.current)void refresh();};
+    document.addEventListener("visibilitychange",visible);
+    return () => {clearInterval(timer);document.removeEventListener("visibilitychange",visible);};
   }, [pending?.id]);
   useEffect(() => {
     if (selection && cart)
@@ -452,7 +454,7 @@ export function Finance({
             {account.renewalDue&&<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)} onChoose={()=>choose(selectedPlanChange(account.planChange)?.tier||account.renewalDue!.tier)}/>}
             {!pending&&returned && (
               <p className="payNotice" role="status">
-                {["cancelled","failed"].includes(returned)
+                {returned==="review"?"پرداخت اضافه برای بررسی استرداد ثبت شد.": ["cancelled","failed"].includes(returned)
                   ? "پرداخت قبلی ناموفق بود. اکنون می‌توانی طرح را انتخاب و سفارش جدید ثبت کنی."
                   : "پرداخت تأییدشده‌ای برای اشتراک فعال پیدا نشد. اگر وجه کسر شده، پیش از تلاش دوباره سوابق مالی را بررسی کن."}
               </p>

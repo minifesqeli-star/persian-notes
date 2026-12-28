@@ -82,3 +82,10 @@ test("settlement queue and filters keep pending requests out of available income
   assert.deepEqual(ids("تسویه‌نشده"), ["a", "b"]);
   assert.deepEqual(ids("", "", 30), ["a", "b"]);
 });
+
+test("late duplicate debit is recorded for review, not counted as service income",()=>{
+ const row:Order={student:"1",coach:"2",number:"1",tier:"base",_id:"a",amount:110,payout:40,paid:true,at:"2026-01-02"};
+ const duplicate:Order={...row,_id:"b",number:"2",payout:0,paymentState:"duplicate-review",ref:"zibal_123"};
+ assert.deepEqual(totals([row,duplicate]),{income:110,payout:40,due:40,net:70});
+ assert.equal(summarize([row,duplicate]).count,1);
+});

@@ -327,7 +327,7 @@ export function FinanceHub({
         <span
           className="finState"
           data-kind={
-            awaiting(o)
+            o.paymentState==="duplicate-review"?"waiting":awaiting(o)
               ? o.requested
                 ? "waiting"
                 : "available"
