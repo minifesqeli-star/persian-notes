@@ -18,8 +18,10 @@ import {CompletionRing} from "./PlanOverview";
 import { Context, Report } from "./types";
 import { fa } from "./ui";
 import { tasksFor, when, today, serial, saturday } from "../plan";
+import {reportAnalytics} from "./reportAnalytics";
 import { reportFor } from "../revisions";
 import { MobileReport } from "./MobileReport";
+import {MobileFollow} from "./MobileHomeDetails";
 import { Progress } from "./Progress";
 import { excel } from "./GroupTools";
 const sections = [
@@ -43,6 +45,7 @@ export function ReportDesk({
   discuss,
   dayExtras,
   children,
+  phoneHistory,openPlan,
 }: {
   ctx: Context;
   startOnReports: boolean;
@@ -52,6 +55,8 @@ export function ReportDesk({
   track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
   highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
+  phoneHistory?: (back:()=>void)=>ReactNode;
+  openPlan?:()=>void;
 }) {
   const { data, s, coach } = ctx,
     version = data.current;
@@ -65,6 +70,8 @@ export function ReportDesk({
     [subject, choose] = useState(""),
     [date, set] = useState(-1);
   useEffect(()=>{if(!phone && tab==="hub")go("reports")},[phone,tab]);
+  const subpage=phone&&tab!=="day"&&tab!=="hub";
+  const back=()=>{expand("");go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())};
   const menu = phone ? phoneSections : sections;
   const active = phone && tab !== "day" ? "hub" : tab==="hub" ? "reports" : tab;
   const currentDay = phone && version ? todayTrack(version,data.reports,today()) : undefined;
@@ -114,9 +121,7 @@ export function ReportDesk({
   const need = entries.filter((a) => needsReview(a.status));
   const days = Array.from({ length: tab === "reports" ? 7 : 0 }, (_, i) => {
     const d = when(start, i),
-      rows = data.reports.filter(
-        (r) => dayNumber(r.recorded || r.at) === weekStart + i,
-      );
+      rows = reportAnalytics(data).filter(a=>a.recordedAt&&dayNumber(a.recordedAt)===weekStart+i).map(a=>a.report);
     return {
       d,
       rows,
@@ -139,7 +144,7 @@ export function ReportDesk({
           dayView.current?.scrollIntoView({ block: "start", behavior: "instant" });
         });
       }, tab==="hub"?"reports":tab)}
-      {!(phone&&tab === "reports")&&<div className="homeTabs" role="tablist" aria-label="برنامه و گزارش‌ها">
+      {!subpage&&<div className="homeTabs" role="tablist" aria-label="برنامه و گزارش‌ها">
         {menu.map(({ id, title, icon: Icon }, index) => (
           <button
             key={title}
@@ -164,13 +169,12 @@ export function ReportDesk({
           </button>
         ))}
       </div>}
-      <div id={tabBase + "-panel"} role={phone&&tab==="reports"?undefined:"tabpanel"} aria-labelledby={phone&&tab==="reports"?undefined:tabBase + "-" + active} className="homeTabPanel">
+      <div id={tabBase + "-panel"} role={subpage?undefined:"tabpanel"} aria-labelledby={subpage?undefined:tabBase + "-" + active} className="homeTabPanel">
       {tab === "day" && <div ref={dayView} tabIndex={-1} aria-label="برنامهٔ امروز">{track()}</div>}
       {phone && tab === "hub" && <div className="phoneHomeHub">
         <section className="phoneHubSummary"><div><small>{when(today()).caption.split(" ")[0]} {stamp(when(today()))}</small><h2>{currentDay?.count ? fa(currentDay.minutes)+" دقیقه" : "—"}</h2><p>{currentDay?.count ? fa(currentDay.tests)+" تست · "+fa(currentDay.done)+" فعالیت تکمیل شده" : "برنامه‌ای برای امروز ثبت نشده"}</p></div>{!!currentDay?.count&&<CompletionRing done={currentDay.done} count={currentDay.count} label="پیشرفت روز"/>}</section>
         <div className="phoneHubLinks">{sections.slice(1).map(({id,icon:Icon})=><button key={id} onClick={()=>{expand("");go(id)}}><Icon aria-hidden="true"/><strong>{({reports:"گزارش‌ها",follow:"پیگیری فعالیت‌ها",subjects:"عملکرد درس‌ها",history:"تاریخچه برنامه"} as Record<string,string>)[id]}</strong><AltArrowLeftIcon aria-hidden="true"/></button>)}</div>
       </div>}
-      {phone && tab !== "day" && tab !== "hub" && tab !== "reports" && <div className="phoneHubBack"><h2>{sections.find(s=>s.id===tab)?.title}</h2><button onClick={()=>{expand("");go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())}}>بازگشت <AltArrowLeftIcon aria-hidden="true"/></button></div>}
       {phone&&tab==="reports"&&<MobileReport ctx={ctx} discuss={discuss} back={()=>{go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())}} follow={()=>{choose("");pick("نیاز به پیگیری");go("follow")}}/>}
       {tab === "reports" && !phone && (
         <div className="flowBody">
@@ -297,7 +301,8 @@ export function ReportDesk({
           )}
         </div>
       )}
-      {tab === "follow" && (
+      {phone&&tab==="follow"&&<MobileFollow ctx={ctx} entries={entries} filter={filter} subject={subject} pick={pick} choose={choose} track={track} back={back} openPlan={openPlan}/>}
+      {tab === "follow" && !phone && (
         <div className="flowBody">
           <div className="row split">
             <h3>پیگیری فعالیت‌ها</h3>
@@ -390,10 +395,10 @@ export function ReportDesk({
       )}
       {tab === "subjects" && (
         <div className="flowBody">
-          <Progress ctx={ctx} />
+          <Progress ctx={ctx} phone={phone} back={back} openPlan={openPlan} openReport={()=>go("reports")} openSubject={subject=>{choose(subject);pick("همه");go("follow")}} />
         </div>
       )}
-      {tab === "history" && <div className="flowBody">{children}</div>}
+      {tab === "history" && (phone&&phoneHistory?phoneHistory(back):<div className="flowBody">{children}</div>)}
       </div>
     </div>
     {(tab === "day" || (phone&&tab==="hub")) && dayExtras}

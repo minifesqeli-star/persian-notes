@@ -7,12 +7,14 @@ import type {AvatarInfo} from "../avatarKit";
 import {ClayAvatar} from "./ClayAvatar";
 import type { Picker } from "./PhonePlanner";
 import { QuickReport } from "./MobileReport";
+import { MobileHistory } from "./MobileHomeDetails";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
 import { studentDisplay } from "../studentDisplay";
 import { resolveDeskDestination, normalizeAdminSection, selectDeskCase } from "../deskRoute";
 import { serviceDeliveryEvidence } from "../serviceDeliveryEvidence";
 import { Exports } from "./Exports";
+import {analyticsMetricRows} from "./reportAnalytics";
 import { reportFor } from "../revisions";
 import { PlannerDrawer } from "./PlannerDrawer";
 
@@ -637,6 +639,8 @@ function Case(props: Props) {
         startOnReports={page === "گزارش‌ها"}
         discuss={report => chat("all", reportId(report))}
         dayExtras={dayExtras}
+        openPlan={()=>go("برنامه")}
+        phoneHistory={back=><MobileHistory ctx={ctx} back={back} openPlan={()=>go("برنامه")} render={version=><Timeline {...ctx} key={version._id} version={version} archive/>}/>}
         header={(openToday, section) => {
           const sectionCopy = {
             reports: { title: "گزارش‌های مطالعه", body: "زمان مطالعه و عملکرد ثبت‌شده‌ات" },
@@ -729,7 +733,7 @@ function Highlights({
   openTab: (tab: "follow" | "subjects") => void;
 }) {
   const { reports, current } = ctx.data,
-    m = metrics(reports),
+    m = metrics(analyticsMetricRows(ctx.data)),
     total = current
       ? tasksFor(current.plan).filter((t) => t.categoryId !== "rest")
       : [];

@@ -1,3 +1,4 @@
+import {analyticsMetricRows,reportAnalytics} from "./reportAnalytics";
 import "./plannerEvidenceInteriors.css";
 import { reportFor } from "../revisions";
 import { useEffect, useState } from "react";
@@ -101,10 +102,10 @@ export function Evidence({
       });
     return () => stop.abort();
   }, [s.student, attempt]);
-  const rows = data.reports.filter((r) => r.subject === subject),
+  const rows = reportAnalytics(data).map(a=>a.report).filter(r=>r.subject===subject).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)),
     review = s.subjects?.find((r) => r.subject === subject);
   const scores=subjectQualityEvidence(results||[],subject);
-  const observed = metrics(data.reports);
+  const observed = metrics(analyticsMetricRows(data));
   const summarize = (days: number) => {
     const count = observed.reported.slice(0, days).filter(Boolean).length;
     const total = observed.totals.slice(0, days).reduce((a, n) => a + n, 0);

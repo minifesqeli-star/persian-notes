@@ -41,7 +41,7 @@ const syntheticPaperItems=Array.from({length:3},(_,i)=>({prompt:"تمرین سا
 
 const widths=[320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560];
 const height=(w:number)=>w<=430?844:w<1024?1024:900;
-const browser=await chromium.launch({executablePath:"/tmp/chromium",args:["--no-sandbox"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||"/tmp/chromium",args:["--no-sandbox"]});
 
 async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:boolean;zoom?:boolean;fail?:string;delay?:string;motion?:boolean;textScale?:boolean;coach?:boolean;locked?:boolean;reportFailure?:boolean;refreshFailure?:boolean}={}){
  const context=await browser.newContext({viewport:{width,height:h},reducedMotion:extra.motion?"no-preference":"reduce",serviceWorkers:"block",hasTouch:width<768});
@@ -129,7 +129,7 @@ try{
    assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
    assert.equal(await root.locator(".phoneHubLinks button").count(),4);
    if(scenario==="active")await p.screenshot({path:resolve(out,w+"-hub-"+dark+".png")});
-   for(const [name,selector] of [["گزارش‌ها",".mobileReportJournal"],["پیگیری فعالیت‌ها",".flowBody"],["عملکرد درس‌ها",".subjectOverview"],["تاریخچه برنامه",".flowBody"]]){
+   for(const [name,selector] of [["گزارش‌ها",".mobileReportJournal"],["پیگیری فعالیت‌ها",".mobileFollow"],["عملکرد درس‌ها",".subjectOverview"],["تاریخچه برنامه",".mobileHistory"]]){
     await root.getByRole("button",{name,exact:true}).click();
     await root.locator(selector).first().waitFor();
     if(name==="گزارش‌ها"){
@@ -161,7 +161,36 @@ try{
       const bounds=await journal.evaluate(el=>({overflow:document.documentElement.scrollWidth>innerWidth+1,targets:[...el.querySelectorAll("button:not(:disabled)")].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})}));assert(!bounds.overflow);assert(bounds.targets.every(([w,h])=>w>=24&&h>=44));
       await journal.getByRole("button",{name:"بازگشت به گزارش و روند"}).click();
     }else{
-      assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
+      assert.equal(await tabs.count(),0);
+      const screen=root.locator(selector).first();
+      if(name==="پیگیری فعالیت‌ها"){
+       if(scenario==="active"){
+        assert.equal(await screen.locator(".mh-follow-row").count(),3);
+        await p.locator(".toast").waitFor({state:"hidden",timeout:10000});
+        await p.screenshot({path:resolve(out,w+"-follow-"+dark+".png")});
+        await screen.getByRole("button",{name:"فیلتر درس و وضعیت"}).click();
+        const dialog=p.locator("dialog[open]").last();await dialog.getByLabel("درس").selectOption("شیمی");
+        await dialog.getByRole("button",{name:"نمایش نتایج"}).click();await dialog.waitFor({state:"hidden"});assert.equal(await screen.locator(".mh-follow-row").count(),1);
+        await screen.locator(".mh-follow-action button").first().click();await p.locator("dialog[open]").waitFor();await p.screenshot({path:resolve(out,w+"-follow-detail-"+dark+".png")});await p.getByRole("button",{name:"بستن",exact:true}).click();await p.locator("dialog[open]").waitFor({state:"hidden"});
+        await screen.getByRole("button",{name:"فیلتر درس و وضعیت"}).click();await p.locator("dialog[open]").getByLabel("درس").selectOption("");await p.locator("dialog[open]").getByRole("button",{name:"نمایش نتایج"}).click();await p.locator("dialog[open]").waitFor({state:"hidden"});
+       }
+      }else if(name==="عملکرد درس‌ها"){
+       if(scenario==="active"){
+         assert.equal(await screen.locator(".mh-subject-row").count(),3);
+         await p.screenshot({path:resolve(out,w+"-subjects-"+dark+".png")});
+         await screen.getByRole("button",{name:"مطالعه",exact:true}).click();
+         await screen.getByRole("button",{name:"جزئیات زیست‌شناسی"}).click();await p.locator("dialog[open]").waitFor();await p.screenshot({path:resolve(out,w+"-subjects-detail-"+dark+".png")});await p.getByRole("button",{name:"بستن",exact:true}).click();await p.locator("dialog[open]").waitFor({state:"hidden"});
+         await screen.getByRole("button",{name:"تست",exact:true}).click();
+         await screen.locator(".subjectHistoryFold summary").click();await screen.locator(".studyTrendBlocks").waitFor();await screen.locator(".subjectHistoryFold summary").click();
+       }
+      }else if(name==="تاریخچه برنامه"&&scenario==="active"){
+        assert.equal(await screen.locator(".mh-version-list button").count(),2);await p.screenshot({path:resolve(out,w+"-history-"+dark+".png")});
+        await screen.locator(".mh-version-list button").last().click();await screen.locator(".archiveOverview").waitFor();assert.match(await screen.locator(".archiveOverview").innerText(),/برنامهٔ قبلی نمونه/);await screen.getByRole("button",{name:"بازگشت",exact:true}).click();
+        await screen.locator(".mh-version-list button").first().click();await screen.locator(".archiveOverview").waitFor();await p.screenshot({path:resolve(out,w+"-history-detail-"+dark+".png")});assert.equal(await screen.getByRole("button",{name:"ویرایش گزارش",exact:true}).count(),0);
+        await screen.getByRole("button",{name:"بازگشت",exact:true}).click();
+      }
+      if(scenario==="waiting"){const img=screen.locator(".mh-empty img").first();await img.waitFor();assert(await img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0));await p.screenshot({path:resolve(out,w+"-"+name+"-empty.png")});}
+      const overflow=await screen.evaluate(el=>document.documentElement.scrollWidth>innerWidth+1);assert(!overflow);
       await root.getByRole("button",{name:"بازگشت",exact:true}).click();
     }
    }

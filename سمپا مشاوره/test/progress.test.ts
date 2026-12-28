@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { metrics } from "../src/Progress";
+import { metrics } from "../src/studyMetrics";
 import { cell } from "../plan";
 test("Tehran day boundaries and report edits do not inflate study streak", () => {
   const now = Date.parse("2026-03-03T20:31:00Z");

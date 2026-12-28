@@ -1,37 +1,15 @@
+import {analyticsMetricRows,reportAnalytics} from "./reportAnalytics";
 import { reportFor } from "../revisions";
 import { Report, Context } from "./types";
 import { tasksFor as sessions } from "../plan";
 import { fa } from "./ui";
+import {HomeSectionHead,HomeEmpty} from "./MobileHomeDetails";
+import {PlannerDrawer} from "./PlannerDrawer";
 import { subjectResponseAccuracy } from "./studentReportCounts";
 import { useRef, useState, type RefObject, type KeyboardEvent } from "react";
-import { BookBookmarkIcon, ChartSquareIcon, ShareIcon } from "@solar-icons/react/bold-duotone";
-export function metrics(rows: Report[], now = Date.now()) {
-  const days = (t: number) => Math.floor((t + 12600000) / 86400000);
-  const totals = Array.from({ length: 60 }, () => 0);
-  const reported = Array.from({ length: 60 }, () => false);
-  for (const r of rows) {
-    const d = days(now) - days(Date.parse(r.recorded || r.at));
-    if (d >= 0 && d < 60) {
-      reported[d] = true;
-      totals[d] += r.minutes;
-    }
-  }
-  const sum = (i: number, n: number) =>
-    totals.slice(i, i + n).reduce((a, t) => a + t, 0);
-  let streak = 0;
-  for (let i = totals[0] ? 0 : 1; totals[i]; i++) streak++;
-  return {
-    week: sum(0, 7),
-    before: sum(7, 7),
-    month: sum(0, 30),
-    previous: sum(30, 30),
-    best: Math.max(...totals),
-    streak,
-    totals,
-    reported,
-    reportedWeek: reported.slice(0, 7).filter(Boolean).length,
-  };
-}
+import { BookBookmarkIcon, ChartSquareIcon, ShareIcon, AltArrowLeftIcon } from "@solar-icons/react/bold-duotone";
+import {metrics} from "./studyMetrics";
+export {metrics} from "./studyMetrics";
 // 60 calendar days, today to oldest, in the original RTL block grid. Missing data is never a zero minute report.
 function StudyTrend({ m, target, now, reportRef, share }: {
   m: ReturnType<typeof metrics>;
@@ -135,16 +113,18 @@ function StudyTrend({ m, target, now, reportRef, share }: {
 }
 export function Progress({
   ctx,
-  mini = false,
+  mini = false,phone=false,back,openSubject,openPlan,openReport,
 }: {
   ctx: Context;
   mini?: boolean;
+  phone?:boolean;back?:()=>void;openSubject?:(subject:string)=>void;openPlan?:()=>void;openReport?:()=>void;
 }) {
   const { data, s, notify } = ctx,
     rows = data.reports;
-  const now = Date.now(), m = metrics(rows, now),
+  const now = Date.now(), m = metrics(analyticsMetricRows(data), now),
     target = (s.weekly || 0) * 60;
   const ref = useRef<HTMLDivElement>(null);
+  const [kind,pickKind]=useState<"done"|"actual"|"tests">("done"),[chosen,choose]=useState<string|null>(null);
   async function share() {
     try {
       const { toBlob } = await import("html-to-image");
@@ -170,15 +150,16 @@ export function Progress({
   const bySubject = [...new Set(active.map((a) => a.subject))];
   const match = (k: string) =>
     data.current ? reportFor(rows, data.current, k) : undefined;
+  const currentReports=reportAnalytics(data).map(a=>a.report).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   const weak = Array.from(
     new Set(
-      rows
+      currentReports
         .filter(
           (r) =>
             r.mastery &&
             r.mastery < 3 &&
             r.topic &&
-            rows.find((v) => v.topic === r.topic && v.subject === r.subject) ===
+            currentReports.find((v) => v.topic === r.topic && v.subject === r.subject) ===
               r,
         )
         .map((r) => r.subject + " • " + r.topic),
@@ -199,12 +180,35 @@ export function Progress({
       const done = reports.filter(r => r.done).length;
       const accuracy = subjectResponseAccuracy(reports);
       return {
-        label:subject || "سایر", total:tasks.length, done,
+        label:subject || "سایر", subject, total:tasks.length, done, reported:reports.length, plannedTests:tasks.reduce((n,t)=>n+t.tests,0),
         planned:tasks.reduce((n,t) => n + t.duration,0),
         actual:reports.reduce((n,r) => n + r.minutes,0),
         tests:reports.reduce((n,r) => n + r.tests,0), accuracy
       };
     });
+    if(phone){
+      const detail=subjects.find(s=>s.subject===chosen);
+      const accuracyText=(a:ReturnType<typeof subjectResponseAccuracy>,has:boolean)=>!has?"بدون گزارش":a.incomplete?"اطلاعات ناقص":a.percent===undefined?"قابل محاسبه نیست":fa(a.percent)+"٪";
+      const v=(s:typeof subjects[number])=>kind==="done"?s.done:kind==="actual"?s.actual:s.tests;
+      const limit=(s:typeof subjects[number])=>kind==="done"?s.total:kind==="actual"?s.planned:s.plannedTests;
+      const unit=kind==="actual"?"دقیقه":kind==="tests"?"تست":"فعالیت";
+      return <section className="subjectOverview mobileHomeDetails mobileSubjects">
+      <HomeSectionHead title="عملکرد درس‌ها" back={back??(()=>{})}/>
+      <div className="mh-toolbar"><b>برنامه جاری</b><small>{fa(subjects.length)} درس</small></div>
+      {!subjects.length?<HomeEmpty kind="subjects" action={openPlan}/>:<>
+      <div className="mh-tabs mh-subject-tabs" role="group" aria-label="شاخص عملکرد">{([["done","اجرا"],["actual","مطالعه"],["tests","تست"]] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>pickKind(k)}>{label}</button>)}</div>
+      {!subjects.some(s=>s.reported)&&<HomeEmpty kind="subjects" action={openReport} label="ثبت گزارش">هنوز گزارشی ثبت نشده</HomeEmpty>}
+      <div className="mh-subject-list">{subjects.map(s=><button key={s.subject} type="button" className="mh-subject-row" onClick={()=>choose(s.subject)} aria-label={"جزئیات "+s.label}>
+      <div className="mh-subject-head"><span className="mh-state"><BookBookmarkIcon/></span><b>{s.label}</b><AltArrowLeftIcon/></div>
+      <div className="mh-subject-values"><span><strong>{s.reported?fa(v(s)):"—"}</strong> از {fa(kind==="tests"?s.plannedTests:limit(s))} {unit}</span><small>{s.reported?fa(s.reported)+"/"+fa(s.total)+" گزارش":"بدون گزارش"}</small></div>
+      {s.reported?<progress aria-label={unit+" "+s.label} max={Math.max(1,limit(s),v(s))} value={v(s)} aria-valuetext={fa(v(s))+" از "+fa(limit(s))+" "+unit}/>:<span className="mh-progress-missing"/>}
+      <small>دقت: {accuracyText(s.accuracy,!!s.reported)}</small></button>)}</div>
+      </>}
+      {!!weak.length&&<aside className="mh-review"><b>پیشنهاد مرور</b><small>تسلط ثبت‌شده</small><ul>{weak.slice(0,8).map(topic=><li key={topic}>{topic}</li>)}</ul></aside>}
+      <details className="subjectHistoryFold"><summary><ChartSquareIcon aria-hidden="true"/> روند مطالعه در ۶۰ روز</summary><StudyTrend m={m} target={target} now={now} reportRef={ref} share={share}/></details>
+      {detail&&<PlannerDrawer compact title={detail.label} close={()=>choose(null)}><div className="mh-detail-content"><dl className="mh-detail-facts"><div><dt>انجام فعالیت</dt><dd>{detail.reported?fa(detail.done):"—"} از {fa(detail.total)}</dd></div><div><dt>گزارش ثبت‌شده</dt><dd>{fa(detail.reported)} از {fa(detail.total)}</dd></div><div><dt>مطالعه</dt><dd>{detail.reported?fa(detail.actual):"—"} / {fa(detail.planned)}</dd></div><div><dt>تست</dt><dd>{detail.reported?fa(detail.tests):"—"}</dd></div></dl><div className="mh-toolbar"><b>دقت پاسخ‌ها</b><small>{accuracyText(detail.accuracy,!!detail.reported)}</small></div><button className="primary" onClick={()=>{choose(null);openSubject?.(detail.subject)}}>فعالیت‌های این درس</button></div></PlannerDrawer>}
+      </section>
+    }
     return (
       <section className="subjectOverview">
         <div className="subjectSectionHead">

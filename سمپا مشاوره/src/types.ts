@@ -1,3 +1,4 @@
+import type {ReportLineageVersion,ReportOrigin} from "./reportAnalytics";
 import type {StudentIntake} from "../studentIntake";
 import { Plan } from "../plan";
 import type { CoachServiceState } from "../coachServiceState";
@@ -104,6 +105,8 @@ export type RecordData = {
   current: Version | null;
   events: Activity[];
   reports: Report[];
+  reportLineage?: ReportLineageVersion[];
+  reportOrigins?: ReportOrigin[];
   templates: { _id: string; title: string }[];
 };
 export type Context = {

@@ -67,6 +67,29 @@ study.get(
     const current = versions.length
       ? await db("versions").findOne({ ...scope, _id: versions[0]._id })
       : null;
+    // Report-bearing versions can be older than the history picker cap.
+    // Read only case-scoped provenance for analytics; keep raw report/history intact.
+    const pairId=(v:string,k:string)=>JSON.stringify([v,k]);
+    const seenPairs=new Set<string>(),requestedVersions=new Set<string>();
+    const lineage=new Map<string,{_id:string;at:Date;inherited?:Record<string,string>}>();
+    const origins=new Map<string,{version:string;key:string;at:Date;recorded?:Date}>();
+    let frontier=reports.map(r=>({version:String(r.version),key:String(r.key)}));
+    const returned=new Set(frontier.map(r=>pairId(r.version,r.key)));
+    for(let depth=0;frontier.length&&depth<100&&seenPairs.size<10000;depth++){
+      const pairs=frontier.filter(r=>!seenPairs.has(pairId(r.version,r.key))).slice(0,10000-seenPairs.size);
+      if(!pairs.length)break;
+      pairs.forEach(r=>seenPairs.add(pairId(r.version,r.key)));
+      const ids=[...new Set(pairs.map(r=>r.version).filter(v=>/^[a-f0-9]{24}$/.test(v)&&!requestedVersions.has(v)))];
+      ids.forEach(v=>requestedVersions.add(v));
+      if(ids.length){const docs=await db("versions").find({...scope,_id:{$in:ids.map(oid)}},{projection:{at:1,inherited:1}}).toArray();for(const d of docs)lineage.set(String(d._id),{_id:String(d._id),at:d.at,inherited:d.inherited});}
+      const need=new Map<string,{version:string;key:string}>();
+      for(const r of pairs){const source=lineage.get(r.version)?.inherited?.[r.key];if(source){const key=pairId(source,r.key);if(!seenPairs.has(key))need.set(key,{version:source,key:r.key});}}
+      frontier=[...need.values()];
+      const missing=frontier.filter(r=>!returned.has(pairId(r.version,r.key))&&!origins.has(pairId(r.version,r.key)));
+      for(let i=0;i<missing.length;i+=200){const docs=await db("reports").find({...scope,$or:missing.slice(i,i+200)},{projection:{_id:0,version:1,key:1,recorded:1,at:1}}).toArray();for(const d of docs)origins.set(pairId(String(d.version),String(d.key)),{version:String(d.version),key:String(d.key),recorded:d.recorded,at:d.at});}
+    }
+    const reportLineage=[...lineage.values()],reportOrigins=[...origins.values()];
+
     res.json({
       noteEdits: linked?.edits,
       noteSync: linked?.at,
@@ -78,6 +101,7 @@ study.get(
         : draft.due ? "scheduled" : "writing",
       events,
       reports,
+      reportLineage,reportOrigins,
       templates,
       current,
     });

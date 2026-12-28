@@ -2,6 +2,7 @@ import {useEffect,useId,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {AltArrowLeftIcon,AltArrowRightIcon,CalendarDateIcon,ChartSquareIcon,CheckCircleIcon,ClockCircleIcon,CloseCircleIcon,ListCheckIcon,PenNewSquareIcon,AddCircleIcon,TuningIcon,AltArrowDownIcon,ChatSquareIcon} from "@solar-icons/react/bold-duotone";
 import {tasksFor, today, when, saturday, serial, dayString} from "../plan";
+import {reportAnalytics} from "./reportAnalytics";
 import {reportFor} from "../revisions";
 import {api,fa} from "./ui";
 import {askUser} from "./Prompt";
@@ -63,7 +64,7 @@ export function MobileReport({ctx,back,follow,discuss}:{ctx:Context;back:()=>voi
  const entries=all.filter(t=>serial(when(version!.plan.startDate,t.day))===serial(day)).map(t=>({t,r:reportFor(ctx.data.reports,version!,t.key)}));
  const sum=(k:"minutes"|"tests")=>entries.reduce((a,{r})=>a+(r?.[k]??0),0),plan=(k:"duration"|"tests")=>entries.reduce((a,{t})=>a+t[k],0);
  const totalReports=entries.filter(a=>a.r).length,done=entries.filter(a=>a.r?.done).length,pendingEntries=entries.filter(a=>!a.r?.done);
- const recordDays=ctx.data.reports.map(r=>({r,date:Date.parse(r.recorded||r.at)})).filter(a=>Number.isFinite(a.date)).map(a=>({r:a.r,day:serial(today(new Date(a.date)))}));
+ const recordDays=reportAnalytics(ctx.data).map(({report:r,recordedAt})=>({r,date:Date.parse(recordedAt??"")})).filter(a=>Number.isFinite(a.date)).map(a=>({r:a.r,day:serial(today(new Date(a.date)))}));
  const records=ds.map(d=>{const rows=recordDays.filter(a=>a.day===serial(d)).map(a=>a.r);return {d,rows,minutes:rows.reduce((n,r)=>n+r.minutes,0),tests:rows.reduce((n,r)=>n+r.tests,0)}});
  const target=metric==="minutes"?ctx.s.dailyMinutes||0:0,max=Math.max(1,target,...records.map(r=>r[metric]));
  const changeWeek=(n:number)=>{shift(n);const d=when(saturday(),n*7);pick(n===0?now:serial(d));select(null)};
