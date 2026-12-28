@@ -1,0 +1,62 @@
+name: Sampa expired payment retry QA
+on:
+  push:
+    branches: ['dot/qa-zibal-retry-20261228']
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: npm ci --no-audit --no-fund
+      - working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: npm run qa
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - working-directory: سمپا مشاوره
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Real mobile app and synthetic bank retry
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx test/payment.browser.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zibal-retry-mobile
+          path: سمپا مشاوره/build/retry-qa/
+          if-no-files-found: warn
+          retention-days: 7
