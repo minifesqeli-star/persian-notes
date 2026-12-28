@@ -43,11 +43,11 @@ const widths=[320,360,375,390,414,430,768,820,1024,1280,1366,1440,1920,2560];
 const height=(w:number)=>w<=430?844:w<1024?1024:900;
 const browser=await chromium.launch({executablePath:"/tmp/chromium",args:["--no-sandbox"]});
 
-async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:boolean;zoom?:boolean;fail?:string;delay?:string;motion?:boolean;textScale?:boolean;coach?:boolean;locked?:boolean}={}){
+async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:boolean;zoom?:boolean;fail?:string;delay?:string;motion?:boolean;textScale?:boolean;coach?:boolean;locked?:boolean;reportFailure?:boolean;refreshFailure?:boolean}={}){
  const context=await browser.newContext({viewport:{width,height:h},reducedMotion:extra.motion?"no-preference":"reduce",serviceWorkers:"block",hasTouch:width<768});
  await context.addInitScript(({dark,zoom}:any)=>{sessionStorage.setItem("sampa.consult.token","fixture-only");if(dark)localStorage.setItem("consult.theme","dark");if(zoom)localStorage.setItem("consult.readable","true");},{dark:extra.dark,zoom:extra.zoom});
  await context.addInitScript("globalThis.__name=function(fn){return fn}");
- const errors:string[]=[],unknown:string[]=[],blocked:string[]=[];let failCount=0;let prefs:Record<string,boolean>={messages:true,study:true,meetings:true,exams:true,renewals:true,preview:false};
+ const errors:string[]=[],unknown:string[]=[],blocked:string[]=[];let failCount=0,writes=0,refreshFailed=false;let prefs:Record<string,boolean>={messages:true,study:true,meetings:true,exams:true,renewals:true,preview:false};
  const record=structuredClone(scenario==="finished"?{...active,reports:tasks.map((t,i)=>({version:version._id,key:t.key,done:true,minutes:t.duration,tests:t.tests,subject:t.subject,topic:t.topic,note:"",reason:"",at:now}))}:scenario==="no-reports"?{...active,reports:[]}:scenario==="future"?{...active,current:{...version,plan:{...plan,startDate:when(today(),1)}}}:scenario==="expired"?{...active,current:{...version,plan:{...plan,startDate:when(today(),-14)}}}:scenario==="rest"?{...active,current:{...version,plan:{...plan,cells:{},blocked:[0]}}}:scenario==="partial"?{...active,reports:active.reports.map((r,i)=>i===0?{...r,correct:3,wrong:undefined}:r)}:scenario==="active"?active:empty);
  await context.route("**/*",async (route:any)=>{
  const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
@@ -55,7 +55,7 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  if(u.pathname.startsWith("/api/")){
  if(u.pathname==="/api/account-notifications"){if(method==="POST"){const body=route.request().postDataJSON();if(!Object.hasOwn(prefs,body.key)||typeof body.value!=="boolean")throw Error("unexpected notification request");prefs[body.key]=body.value;}return json(prefs);}
  if(method==="POST"&&u.pathname===("/api/study/"+student.student+"/report")){
- const v=route.request().postDataJSON(); assert.equal(v.version,version._id);
+ const v=route.request().postDataJSON(); assert.equal(v.version,version._id);writes++;if(extra.reportFailure&&writes===1)return json({error:"ثبت نمونه ناموفق بود"},503);
  const t=tasks.find(t=>t.key===v.key);assert(t); const r={...v,subject:t.subject,topic:t.topic,at:now};
  record.reports=record.reports.filter(x=>x.key!==v.key).concat(r);return json({ok:true});
  }
@@ -65,7 +65,7 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  if(u.pathname==="/api/auth/me")return json({user:{id:extra.coach?student.coach:student.student,name:extra.coach?"مشاور نمونه":student.name,role:"user"}});
  if(u.pathname==="/api/desk")return json({coach:extra.coach?{uid:student.coach,name:"مشاور نمونه",active:true}:null,economy:false,cases:[student],avatar:{enabled:true,preference:"boy",path:extra.coach?"/avatars/clay-boy-03.webp":"/avatars/clay-boy-01.webp"},serviceEndsAt:extra.locked?null:Date.now()+14*86400000});
  if(u.pathname==="/api/student-access")return json({endsAt:extra.locked?null:Date.now()+14*86400000});
- if(u.pathname===("/api/study/"+student.student))return json(record);
+ if(u.pathname===("/api/study/"+student.student)){if(extra.refreshFailure&&writes&&!refreshFailed){refreshFailed=true;return json({error:"دریافت نمونه ناموفق بود"},503)}return json(record);}
  if(u.pathname.startsWith("/api/study/"+student.student+"/history/"))return json(u.pathname.endsWith("/"+older._id)?older:version);
  if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
  if(u.pathname===("/api/live/"+student.student+"/media/fixture-file"))return route.fulfill({status:200,contentType:"application/pdf",body:"%PDF-1.4 fixture only"});
@@ -89,7 +89,7 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  const p=await context.newPage();p.on("pageerror",(e:Error)=>errors.push(e.message));p.setDefaultTimeout(4500);
  await p.goto(origin+"/#/panel",{waitUntil:"load"});
  await p.locator("main#content").waitFor();await p.evaluate(()=>document.fonts.ready);if(extra.textScale)await p.addStyleTag({content:"html{font-size:200%!important}"});
- return {context,p,errors,unknown,blocked};
+ return {context,p,errors,unknown,blocked,writes:()=>writes};
 }
 try{
  const results=[];
@@ -114,7 +114,7 @@ try{
     assert.equal(await p.locator('[name=minutes]').inputValue(),"15");
     assert.equal(await p.locator('[name=tests]').inputValue(),"4");
     if(w===390&&!dark){
-      await p.locator('[name=correct]').fill("4");await p.locator('[name=wrong]').fill("3");assert.equal(await p.locator('[name=tests]').getAttribute("aria-invalid"),"true");
+      await p.locator(".qr-more").click();await p.locator('[name=correct]').fill("4");await p.locator('[name=wrong]').fill("3");await p.getByRole("button",{name:"ذخیرهٔ تغییرات"}).click();await p.locator(".qr-error").waitFor();
       await p.locator('[name=correct]').fill("3");await p.locator('[name=wrong]').fill("1");await p.locator('[name=done][value=yes]').check();await p.getByRole("button",{name:"ذخیرهٔ تغییرات"}).click();
       await p.locator("dialog[open]").waitFor({state:"hidden"});await p.waitForFunction(()=>document.querySelector(".phoneDaySummary")?.textContent?.includes("۲ از ۳"));
     }else await p.keyboard.press("Escape");
@@ -129,12 +129,41 @@ try{
    assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
    assert.equal(await root.locator(".phoneHubLinks button").count(),4);
    if(scenario==="active")await p.screenshot({path:resolve(out,w+"-hub-"+dark+".png")});
-   for(const [name,selector] of [["گزارش‌ها",".studyPlot"],["پیگیری فعالیت‌ها",".flowBody"],["عملکرد درس‌ها",".subjectOverview"],["تاریخچه برنامه",".flowBody"]]){
+   for(const [name,selector] of [["گزارش‌ها",".mobileReportJournal"],["پیگیری فعالیت‌ها",".flowBody"],["عملکرد درس‌ها",".subjectOverview"],["تاریخچه برنامه",".flowBody"]]){
     await root.getByRole("button",{name,exact:true}).click();
     await root.locator(selector).first().waitFor();
-    assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
-    if(name==="گزارش‌ها"){await root.getByRole("button",{name:"هفته قبل"}).click();await root.getByRole("button",{name:"این هفته"}).click()}
-    await root.getByRole("button",{name:"بازگشت",exact:true}).click();
+    if(name==="گزارش‌ها"){
+      const journal=root.locator(".mobileReportJournal");
+      assert.equal(await root.locator(".homeTabs").count(),0);
+      if(scenario==="active"){
+        assert.equal(await journal.locator(".mr-row").count(),3);
+        await p.locator(".toast").waitFor({state:"hidden",timeout:10000});await p.screenshot({path:resolve(out,w+"-daily-"+dark+".png")});
+        if(w===390&&!dark){
+          await journal.locator(".mr-action button").first().click();
+          await p.locator(".quickStudyReport[open]").waitFor();
+          await p.screenshot({path:resolve(out,w+"-quick.png")});
+          await p.locator('[name=minutes]').fill("۴۵");await p.locator('[name=tests]').fill("۱۰");
+          await p.getByRole("button",{name:"ذخیره و گزارش بعدی"}).click();
+          await p.locator(".quickStudyReport[open]").waitFor();await p.locator(".quickStudyReport h2").waitFor();
+          await p.waitForFunction(()=>document.querySelector(".quickStudyReport header")?.textContent?.includes("ریاضی"));
+          await p.locator('[name=minutes]').fill("٠");await p.locator('[name=tests]').fill("۰");
+          await p.locator('[name=done][value=no]').check();
+          await p.getByRole("button",{name:"ثبت گزارش",exact:true}).click();
+          await p.locator(".quickStudyReport").waitFor({state:"detached"});
+        }
+      }
+      await journal.getByRole("tab",{name:"روند هفتگی"}).click();assert.equal(await journal.locator(".mr-bar").count(),7);
+      await p.screenshot({path:resolve(out,w+"-weekly-"+scenario+"-"+dark+".png")});
+      await journal.getByRole("button",{name:"هفته قبل"}).click();assert.equal(await journal.locator(".mr-bar .missing").count(),7);
+      await journal.getByRole("button",{name:"هفته بعد"}).click();
+      await journal.locator(".mr-metrics button").last().click();
+      await journal.locator(".mr-bar").first().click();await journal.locator(".mr-record").waitFor();
+      const bounds=await journal.evaluate(el=>({overflow:document.documentElement.scrollWidth>innerWidth+1,targets:[...el.querySelectorAll("button:not(:disabled)")].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})}));assert(!bounds.overflow);assert(bounds.targets.every(([w,h])=>w>=24&&h>=44));
+      await journal.getByRole("button",{name:"بازگشت به گزارش و روند"}).click();
+    }else{
+      assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
+      await root.getByRole("button",{name:"بازگشت",exact:true}).click();
+    }
    }
    await tabs.first().click();
    const geometry=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,targets:[...document.querySelectorAll(".phoneStudentHome .homeTabs button,.phoneStudentHome .trackStep,.phoneStudentHome .trackFilter,.phoneStudentHome .lessonActions button")].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]})}));
@@ -151,6 +180,19 @@ try{
    assert.equal(await p.locator(".homeTabs button").count(),5);
    assert.equal(await p.locator(".studentCover").count(),1);
    assert.deepEqual(errors,[]);results.push({w,coach,unchanged:true});await context.close();
+ }
+ for(const [name,extra] of [["write-error",{reportFailure:true}],["refresh-error",{refreshFailure:true}],["discard",{}]] as const){
+  const {context,p,errors,unknown,blocked,writes}=await fixture("active",390,844,extra);
+  const root=p.locator(".phoneStudentHome");await root.getByRole("tab",{name:"گزارش و روند"}).click();await root.getByRole("button",{name:"گزارش‌ها",exact:true}).click();
+  const journal=root.locator(".mobileReportJournal");await journal.locator(".mr-action button").last().click();await p.locator(".quickStudyReport").waitFor();
+  await p.locator('[name=minutes]').fill("۲۵");await p.locator('[name=tests]').fill("۵");await p.locator('[name=done][value=no]').check();
+  if(name==="discard"){await p.getByRole("button",{name:"بستن",exact:true}).click();await p.getByRole("button",{name:"انصراف",exact:true}).click();assert.equal(await p.locator('[name=minutes]').inputValue(),"۲۵");await p.getByRole("button",{name:"بستن",exact:true}).click();await p.getByRole("button",{name:"خروج بدون ذخیره"}).click();await p.locator(".quickStudyReport").waitFor({state:"detached"});assert.equal(writes(),0)}
+  else{
+   await p.getByRole("button",{name:"ثبت گزارش",exact:true}).click();
+   if(name==="write-error"){await p.locator(".qr-error").waitFor();assert.equal(await p.locator('[name=minutes]').inputValue(),"۲۵");assert.equal(writes(),1);await p.getByRole("button",{name:"ثبت گزارش",exact:true}).click();await p.locator(".quickStudyReport").waitFor({state:"detached"});assert.equal(writes(),2)}
+   else {await journal.locator(".mr-stale").waitFor();assert.equal(await journal.locator(".mr-action button:disabled").count(),3);assert.equal(writes(),1);await journal.getByRole("button",{name:"به‌روزرسانی"}).click();await journal.locator(".mr-stale").waitFor({state:"detached"});assert.equal(writes(),1)}
+  }
+  assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);assert.deepEqual(blocked,[]);results.push({name,writes:writes()});await context.close();
  }
  console.log("Mobile Home QA",results.length,"states",JSON.stringify(results));await writeFile(resolve(out,"audit.json"),JSON.stringify(results,null,2))
 }finally{await browser.close()}

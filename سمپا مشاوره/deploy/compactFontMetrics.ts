@@ -66,11 +66,17 @@ export function compactFontMetrics(): Plugin {
       if (originals.length !== 14 || !source.includes(load)) return;
       // Use one lossless dictionary for the closely related font metric arrays.
       // It is decompressed only when a PDF font is first used, not on page load.
-      const encoded=deflateSync(Buffer.from(JSON.stringify(packedColumns),"latin1"),{level:9}).toString("base64");
-      const verify=JSON.parse(inflateSync(Buffer.from(encoded,"base64")).toString("latin1"));
+      const glyphs=[...new Set(packedColumns.flatMap(x=>[...x.names,...x.left,...x.right]))];
+      const index=new Map(glyphs.map((name,i)=>[name,i]));
+      const packed=packedColumns.map(({names,left,right,...data})=>({...data,names:names.map(n=>index.get(n)!),left:left.map(n=>index.get(n)!),right:right.map(n=>index.get(n)!)}));
+      const encoded=deflateSync(Buffer.from(JSON.stringify({glyphs,packed}),"latin1"),{level:9}).toString("base64");
+      function unpack(data:{glyphs:string[];packed:typeof packed}){
+        return data.packed.map(({names,left,right,...row})=>({...row,names:names.map(i=>data.glyphs[i]),left:left.map(i=>data.glyphs[i]),right:right.map(i=>data.glyphs[i])}));
+      }
+      const verify=unpack(JSON.parse(inflateSync(Buffer.from(encoded,"base64")).toString("latin1")));
       originals.forEach((original,index)=>deepStrictEqual(restore(verify[index]),original));
       return {
-        code: source.replace(load,"fontColumns ||= JSON.parse(decompressJson(fontColumnsPacked));\nvar json = fontColumns[compressedJsonForFontName[fontName]];")
+        code: source.replace(load,"fontColumns ||= ("+unpack.toString()+")(JSON.parse(decompressJson(fontColumnsPacked)));\nvar json = fontColumns[compressedJsonForFontName[fontName]];")
           .replace(read,"("+restore.toString()+")(json)")
           .replace("var fontCache = {};","var fontCache = {};\nconst fontColumnsPacked="+JSON.stringify(encoded)+";\nlet fontColumns;"),
         map: null,

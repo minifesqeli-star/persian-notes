@@ -32,3 +32,11 @@ test("UX-112 accuracy is unknown for partial or inconsistent evidence, valid for
  assert.deepEqual(subjectResponseAccuracy([{tests:10,correct:0,wrong:0}]),{incomplete:false,percent:undefined});
  assert.deepEqual(subjectResponseAccuracy([]),{incomplete:false,percent:undefined});
 });
+
+test("mobile report numbers accept explicit zero and Persian/Arabic digits but reject unsafe input", async () => {
+ const {reportNumber}=await import("../src/studentReportCounts");
+ for(const v of ["0","۰","٠"])assert.equal(reportNumber(v,1440),0);
+ for(const v of ["۴۵","٤٥","45"])assert.equal(reportNumber(v,1440),45);
+ for(const v of ["","-5","1.5","1e2","۱۴۴۱","∞","2 5"])assert.equal(reportNumber(v,1440),undefined);
+ assert.equal(reportNumber("9999",9999),9999);
+});

@@ -6,6 +6,7 @@ import {createLatestRequestGate} from "../latestRequestGate";
 import type {AvatarInfo} from "../avatarKit";
 import {ClayAvatar} from "./ClayAvatar";
 import type { Picker } from "./PhonePlanner";
+import { QuickReport } from "./MobileReport";
 import { ReportDesk } from "./ReportDesk";
 import { studentHomeState } from "../studentHomeState";
 import { studentDisplay } from "../studentDisplay";
@@ -870,6 +871,7 @@ function Timeline({
   const [refreshing, setRefreshing] = useState(false);
   const refreshingRef = useRef(false);
   const timer = useClock(base);
+  const mobileReport = usePhoneLayout()&&!coach&&!archive;
 
   if (!p || !version)
     return phoneHome ? <section className="phoneHomeWaiting"><img src="/mentor-waiting.webp" alt="" width="136" height="136"/><h2>{studentHomeState(data).status}</h2><button onClick={openPlan}><CalendarDateIcon aria-hidden="true"/> برنامه‌های من</button></section> : archive ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
@@ -949,7 +951,7 @@ function Timeline({
     );
   };
   const activity = key && tasksFor(p).find((t) => t.key === key);
-  const editor = activity && (
+  const editor = activity && (mobileReport ? <QuickReport key={version._id+activity.key} activity={activity} version={version} ctx={{data,base,reload,notify}} minutes={timer.minutes(version._id+key)} close={()=>edit("")} reset={()=>timer.reset(version._id+key)} saved={outcome=>{markStale(outcome==="stale");edit("")}}/> : (
     <PlannerDrawer
       title={r ? "ویرایش گزارش" : "ثبت گزارش"}
       subtitle={activity.subject + " · " + when(p.startDate, activity.day).caption}
@@ -987,7 +989,7 @@ function Timeline({
         />
       </Form>
     </PlannerDrawer>
-  );
+  ));
   if (!archive) {
     const staleNotice = stale && (
       <div className="panel stack" role="status" aria-busy={refreshing}>

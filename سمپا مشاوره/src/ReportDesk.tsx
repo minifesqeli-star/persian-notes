@@ -19,6 +19,7 @@ import { Context, Report } from "./types";
 import { fa } from "./ui";
 import { tasksFor, when, today, serial, saturday } from "../plan";
 import { reportFor } from "../revisions";
+import { MobileReport } from "./MobileReport";
 import { Progress } from "./Progress";
 import { excel } from "./GroupTools";
 const sections = [
@@ -138,7 +139,7 @@ export function ReportDesk({
           dayView.current?.scrollIntoView({ block: "start", behavior: "instant" });
         });
       }, tab==="hub"?"reports":tab)}
-      <div className="homeTabs" role="tablist" aria-label="برنامه و گزارش‌ها">
+      {!(phone&&tab === "reports")&&<div className="homeTabs" role="tablist" aria-label="برنامه و گزارش‌ها">
         {menu.map(({ id, title, icon: Icon }, index) => (
           <button
             key={title}
@@ -162,15 +163,16 @@ export function ReportDesk({
             {title}
           </button>
         ))}
-      </div>
-      <div id={tabBase + "-panel"} role="tabpanel" aria-labelledby={tabBase + "-" + active} className="homeTabPanel">
+      </div>}
+      <div id={tabBase + "-panel"} role={phone&&tab==="reports"?undefined:"tabpanel"} aria-labelledby={phone&&tab==="reports"?undefined:tabBase + "-" + active} className="homeTabPanel">
       {tab === "day" && <div ref={dayView} tabIndex={-1} aria-label="برنامهٔ امروز">{track()}</div>}
       {phone && tab === "hub" && <div className="phoneHomeHub">
         <section className="phoneHubSummary"><div><small>{when(today()).caption.split(" ")[0]} {stamp(when(today()))}</small><h2>{currentDay?.count ? fa(currentDay.minutes)+" دقیقه" : "—"}</h2><p>{currentDay?.count ? fa(currentDay.tests)+" تست · "+fa(currentDay.done)+" فعالیت تکمیل شده" : "برنامه‌ای برای امروز ثبت نشده"}</p></div>{!!currentDay?.count&&<CompletionRing done={currentDay.done} count={currentDay.count} label="پیشرفت روز"/>}</section>
         <div className="phoneHubLinks">{sections.slice(1).map(({id,icon:Icon})=><button key={id} onClick={()=>{expand("");go(id)}}><Icon aria-hidden="true"/><strong>{({reports:"گزارش‌ها",follow:"پیگیری فعالیت‌ها",subjects:"عملکرد درس‌ها",history:"تاریخچه برنامه"} as Record<string,string>)[id]}</strong><AltArrowLeftIcon aria-hidden="true"/></button>)}</div>
       </div>}
-      {phone && tab !== "day" && tab !== "hub" && <div className="phoneHubBack"><h2>{sections.find(s=>s.id===tab)?.title}</h2><button onClick={()=>{expand("");go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())}}>بازگشت <AltArrowLeftIcon aria-hidden="true"/></button></div>}
-      {tab === "reports" && (
+      {phone && tab !== "day" && tab !== "hub" && tab !== "reports" && <div className="phoneHubBack"><h2>{sections.find(s=>s.id===tab)?.title}</h2><button onClick={()=>{expand("");go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())}}>بازگشت <AltArrowLeftIcon aria-hidden="true"/></button></div>}
+      {phone&&tab==="reports"&&<MobileReport ctx={ctx} discuss={discuss} back={()=>{go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())}} follow={()=>{choose("");pick("نیاز به پیگیری");go("follow")}}/>}
+      {tab === "reports" && !phone && (
         <div className="flowBody">
           {highlights(go)}
           {need.length > 0 && (
