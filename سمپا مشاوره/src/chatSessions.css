@@ -108,3 +108,45 @@
   .sessionFormCard .sessionForm :is(input,textarea,select) {background:var(--bg);}
   .sessionFormCard .sessionForm :is(input,select) {padding-inline:6px;}
 }
+.sessionForm .sessionTimes {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+}
+.sessionForm .sessionTimes button {
+  min-height:44px;background:var(--card);border:1px solid var(--line);box-shadow:none;
+  color:var(--ink);font-size:.87rem;font-variant-numeric:tabular-nums;padding:3px;
+}
+.sessionForm .sessionTimes button[aria-pressed=true] {
+  background:var(--soft);border-color:var(--accent);color:var(--accent);
+}
+.sessionForm .sessionSummary {
+  display:grid;gap:4px;padding:10px 12px;border-radius:12px;
+  color:var(--accent);background:var(--soft);font-size:.91rem;
+}
+.sessionSummary small {font-size:.82rem;color:var(--ink);}
+.desk .sessionRowBody .discussSession {
+  justify-self:start;display:flex;align-items:center;gap:6px;min-height:44px;
+  padding:4px 0;color:var(--accent);background:none;box-shadow:none;font-size:.81rem;
+}
+.discussSession svg {width:18px;height:18px;}
+@media(max-width:480px) {
+  .sessionFormCard .sessionForm {gap:8px;}
+  .desk .conversation .chatSessions:has(.sessionFormCard[data-expanded=true]) {padding-block:6px 12px;}
+  .desk .conversation[data-room=meeting]:has(.sessionFormCard[data-expanded=true]) .flowHead:not(:has(.chatSearch)) {display:none;}
+  .sessionsWorkspace .sessionFormCard {gap:8px;}
+  .sessionForm .sessionPresets {margin-bottom:6px;}
+  .sessionForm .sessionDateFields,.sessionForm .sessionTimeFields {gap:6px;}
+  .sessionForm legend {margin-bottom:4px;}
+  .desk .sessionForm label {gap:2px;line-height:1.55;}
+  .sessionFormCard .sessionsHeading .sessionIcon {display:none;}
+  .sessionFormCard .sessionsHeading h3 {font-size:1rem;}
+  .desk .sessionRowBody .discussSession {font-size:.77rem;gap:3px;}
+}
+
+@media (min-width:1051px) {
+  .desk .conversation .chatSessions {padding-block:16px;}
+  .sessionsWorkspace .sessionFormCard {gap:8px;padding:14px;}
+  .sessionForm {gap:8px;}
+  .sessionForm .sessionPresets {margin-bottom:6px;}
+  .sessionForm legend {margin-bottom:4px;}
+  .sessionsList .mobileSessionSuccess {display:none;}
+}

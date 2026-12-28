@@ -21,6 +21,29 @@ function visible(kind: string, room: Room, coach: boolean) {
   }
 }
 
+export function reportId(report: Pick<RecordData["reports"][number], "version" | "key">) {
+  return "report:" + report.version + ":" + report.key;
+}
+
+// Replies created from the shared timeline were saved as ordinary messages.
+// Follow the chain independently of the order in which the API delivered it.
+function examDiscussion(events: Activity[]) {
+  const members = new Set<string>();
+  const children = new Map<string, string[]>();
+  for (const event of events) {
+    if (event.kind === "analysis" || event.kind === "exam") members.add(event._id);
+    if (event.kind === "message" && event.reply) {
+      const replies = children.get(event.reply) ?? [];
+      replies.push(event._id);
+      children.set(event.reply, replies);
+    }
+  }
+  for (const id of members) {
+    for (const child of children.get(id) ?? []) members.add(child);
+  }
+  return members;
+}
+
 export function conversationFeed(
   data: Pick<RecordData, "events" | "reports">,
   student: string,
@@ -28,7 +51,9 @@ export function conversationFeed(
   coach: boolean,
   filter: MessageFilter = "",
 ) {
-  const events = data.events.filter(e => visible(e.kind, room, coach) &&
+  const discussion = room === "exam" ? examDiscussion(data.events) : null;
+  const events = data.events.filter(e =>
+    (discussion ? discussion.has(e._id) : visible(e.kind, room, coach)) &&
     (!filter || (e.kind === "message" && !!e[filter])));
   // Shared study notes are read-only context. Their composite IDs must
   // never go to the server as seen, pinned or replied-to event IDs.
@@ -36,7 +61,7 @@ export function conversationFeed(
     for (const r of data.reports) {
       if (!r.note?.trim() || !r.at) continue;
       events.push({
-        _id: "report:" + r.version + ":" + r.key,
+        _id: reportId(r),
         author: student,
         kind: "report",
         at: r.at,

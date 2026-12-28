@@ -229,13 +229,25 @@ const showcaseTabs: [ShowcaseTab, string][] = [
 ];
 
 const services = [
-  [CalendarDateIcon, "برنامهٔ هفتگی", "مشاور زمان کلاس، آزمون و ساعت‌های آزادت را در برنامه لحاظ می‌کند. نسخهٔ منتشرشده را از پنل به‌صورت PDF بگیر."],
-  [ListCheckIcon, "مسیر امروز", "هدف‌ها و پارت‌های امروز را به‌ترتیب ببین. بعد از هر کار، زمان مطالعه، تعداد تست و میزان تسلطت را ثبت کن."],
-  [ChartSquareIcon, "روند مطالعه", "ساعت مطالعه و تعداد تست‌ها را با برنامه مقایسه کن و برای کارهای نیمه‌تمام، دلیل یا یادداشت بگذار."],
-  [ChatSquareIcon, "ارتباط با مشاور", "پیام، صدا و فایل بفرست. زمان جلسه‌ها، سنجاق‌ها و گفت‌وگوی آزمون را در همان صفحه پیدا کن."],
-  [ClipboardCheckIcon, "کارنامه و تحلیل", "پاسخ‌نامه و کلید را ثبت کن. تعداد پاسخ‌های درست، غلط و نزده را ببین و درس‌های نیازمند مرور را پیدا کن."],
-  [StarsIcon, "تمرین هدفمند", `در طرح‌های «${PLAN_NAMES.smart}» و «${PLAN_NAMES.all}» برای خطاهای هر مبحث تمرین بگیر و نتیجه را با مشاورت بررسی کن.`],
+  [CalendarDateIcon, "برنامهٔ هفتگی", "زمان‌بندی درس‌ها و دریافت PDF",
+    "برنامهٔ هر روز را با ساعت کلاس‌ها و آزمون‌هایت تطبیق بده. نسخهٔ منتشرشده را دانلود کن و برنامه‌های قبلی را در تاریخچه ببین."],
+  [ListCheckIcon, "مسیر امروز", "ثبت ساعت مطالعه، تست و تسلط",
+    "هر بخش از برنامه را که تمام کردی، زمان واقعی مطالعه و تعداد تست‌ها را ثبت کن. برای بخش‌های نیمه‌تمام می‌توانی دلیل بنویسی."],
+  [ChartSquareIcon, "روند مطالعه", "مقایسهٔ برنامه با عملکرد هر درس",
+    "از گزارش‌های روزانه ببین برای هر درس چقدر وقت گذاشتی و چند تست زدی. یادداشت گزارش را هم در گفت‌وگو با مشاور می‌بینی."],
+  [ChatSquareIcon, "گفت‌وگو و جلسه‌ها", "پیام صوتی، فایل و تقویم شمسی",
+    "از بالای گفت‌وگو به فایل‌ها و پیام‌های سنجاق‌شده برگرد. زمان جلسه‌ها را به وقت ایران ببین و سؤال‌های آزمون را در همان پرونده بپرس."],
+  [ClipboardCheckIcon, "آزمون و کارنامه", "ثبت پاسخ‌نامه و بررسی خطاها",
+    "فایل کارنامه را برای مشاور بفرست یا پاسخ‌ها و کلید را وارد کن. برای آزمون با نمرهٔ منفی یک‌سوم، درصد و سؤال‌های غلط و نزده را جدا ببین."],
+  [TargetIcon, "مرور هدفمند", "انتخاب مبحث برای تمرین بعدی",
+    "با مشاورت مشخص کن کدام اشتباه‌ها نیاز به مرور دارند. در طرح‌های «" + PLAN_NAMES.smart + "» و «" + PLAN_NAMES.all + "» برای هر مبحث تمرین متناسب با خطاها می‌گیری."],
 ] as const;
+
+const planScope = [
+  [PLAN_NAMES.base, "برنامه و تماس هفتگی، مرور کارنامه"],
+  [PLAN_NAMES.smart, "خدمات پایه، تحلیل تخصصی و تمرین"],
+  [PLAN_NAMES.all, "تحلیل، آزمون آمادگی و رفع اشکال"],
+];
 
 const outcomes = [
   [
@@ -356,27 +368,42 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
   return (
     <>
       <section className="sp-container sp-services" id="services" aria-labelledby="services-title">
-        <header className="sp-service-head">
+        <div className="sp-service-head">
           <div>
             <span>امکانات سمپا مشاوره</span>
             <h1 id="services-title">از برنامه تا کارنامه</h1>
-            <p>برنامه‌ات را بگیر، پیشرفتت را ثبت کن و با مشاورت برای هفتهٔ بعد تصمیم بگیر.</p>
+            <p>برنامه، گزارش و تحلیل را یک‌جا ببین.</p>
             <a className="sp-btn sp-btn-lime" href="/student-panel.html">دیدن نمونهٔ پنل <LinkArrow /></a>
           </div>
           <img src="/mentor.webp" alt="" decoding="async" />
-        </header>
+        </div>
         <div className="sp-service-list">
-          {services.map(([Icon, title, body]) => (
+          {services.map(([Icon, title, hint, body]) => (
             <article key={title}>
-              <Icon aria-hidden="true" />
-              <div><h2>{title}</h2><p>{body}</p></div>
+              <details>
+                <summary>
+                  <Icon aria-hidden="true" />
+                  <span><strong>{title}</strong><small>{hint}</small></span>
+                  <AltArrowDownIcon aria-hidden="true" />
+                </summary>
+                <p>{body}</p>
+              </details>
             </article>
           ))}
         </div>
+        <section className="sp-service-plans" aria-labelledby="plan-scope">
+          <div>
+            <h2 id="plan-scope">هر طرح چه خدماتی دارد؟</h2>
+            <a href="/#plans">مقایسهٔ قیمت‌ها <LinkArrow /></a>
+          </div>
+          <dl>{planScope.map(([name, text]) => (
+            <div key={name}><dt>{name}</dt><dd>{text}</dd></div>
+          ))}</dl>
+        </section>
       </section>
       <section className="sp-container sp-service-start" id="how">
         <h2>چطور شروع کنم؟</h2>
-        <p>پذیرش بر اساس ظرفیت رشته است. در دورهٔ فعال پس از تخصیص مشاور، برنامه و پیگیری دریافت می‌کنی.</p>
+        <p>پذیرش بر اساس ظرفیت رشته است. در دورهٔ فعال پس از تخصیص مشاور برنامه می‌گیری.</p>
         <ol>
           {startingSteps(purchaseFirst).map(([title, body], i) => (
             <li key={title}>
@@ -451,9 +478,9 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                 ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
                 : coaches.length
                   ? purchaseFirst
-                    ? "پس از خرید و تکمیل پرونده، مشاور دارای ظرفیت را انتخاب کن."
-                    : "مشاور دلخواهت را معرفی کن. تخصیص به ظرفیت بستگی دارد."
-                  : "در حال حاضر فهرست مشاور فعالی دریافت نشده است."}
+                    ? "انتخاب مشاور پس از خرید و تکمیل پرونده"
+                    : "انتخاب مشاور به ظرفیت بستگی دارد."
+                  : "فعلاً مشاور فعالی در فهرست نیست."}
           </p>
         </div>
 
@@ -533,7 +560,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                   </div>
                 ) : (
                   <p className="sp-coach-placeholder">
-                    درخواست مشاوره پس از بررسی ظرفیت نهایی می‌شود.
+                    پذیرش بر اساس ظرفیت
                   </p>
                 )}
                 {!loading && !unavailable && publicCoachProfileHref(c) && (
@@ -656,7 +683,7 @@ function PanelSample() {
               </span>
               <h1 className="sp-preview-title">نمونهٔ <span className="sp-hero-mark">پنل دانش‌آموز</span></h1>
               <p className="sp-hero-lead">
-                برنامه، گزارش و آزمون را با داده‌های نمونه امتحان کن.
+                پنل را با داده‌های نمونه امتحان کن.
               </p>
               <div className="sp-hero-ctas">
                 <a className="sp-btn sp-btn-primary" href="/#plans">
@@ -1147,11 +1174,9 @@ function PanelSample() {
               <DocumentTextIcon />
               آشنایی با پنل دانش‌آموز
             </span>
-            <h2 className="sp-dark-title">هر سه نمای اصلی پنل دانش‌آموز</h2>
+            <h2 className="sp-dark-title">سه نمای پنل دانش‌آموز</h2>
             <p>
-              برنامهٔ هفتگی، کارنامهٔ آزمون و گزارش مطالعه را در بخش‌های پنل ببین.
-              اعداد و تاریخ‌ها نمونه‌اند و به پروندهٔ واقعی دانش‌آموزان تعلق
-              ندارند.
+              اعداد و تاریخ‌ها نمونه‌اند و به پروندهٔ واقعی دانش‌آموزان تعلق ندارند.
             </p>
           </div>
 

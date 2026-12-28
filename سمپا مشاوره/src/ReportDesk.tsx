@@ -1,5 +1,6 @@
 import { ReactNode, useState, useRef, Fragment, useId } from "react";
 import {
+  ChatSquareIcon,
   CalendarDateIcon,
   GraphUpIcon,
   ListCheckIcon,
@@ -9,7 +10,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import "./studyHome.css";
 import "./studyTrend.css";
-import { Context } from "./types";
+import { Context, Report } from "./types";
 import { fa } from "./ui";
 import { tasksFor, when, today, serial, saturday } from "../plan";
 import { reportFor } from "../revisions";
@@ -31,11 +32,13 @@ export function ReportDesk({
   track,
   highlights,
   startOnReports,
+  discuss,
   dayExtras,
   children,
 }: {
   ctx: Context;
   startOnReports: boolean;
+  discuss: (report: Report) => void;
   dayExtras?: ReactNode;
   header: (openToday: () => void, section: Section) => ReactNode;
   track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
@@ -235,6 +238,11 @@ export function ReportDesk({
                   <span>
                     {r.subject} · {r.topic}
                     <small>{r.note || r.reason}</small>
+                    {r.note?.trim() && r.at && (
+                      <button type="button" className="discussReport" onClick={() => discuss(r)}>
+                        <ChatSquareIcon aria-hidden="true" /> دیدن در گفت‌وگو
+                      </button>
+                    )}
                   </span>
                   {fa(r.minutes)} دقیقه · {fa(r.tests)} تست
                 </div>

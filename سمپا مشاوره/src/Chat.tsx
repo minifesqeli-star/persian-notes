@@ -564,38 +564,58 @@ function VoicePreview({
     </section>
   );
 }
+export function attachmentLabel(mime?: string) {
+  if (mime?.startsWith("audio/")) return "پیام صوتی";
+  if (mime?.startsWith("image/")) return "تصویر";
+  return mime === "application/pdf" ? "سند PDF" : "فایل";
+}
+
 export function Attachment({ ctx, e }: { ctx: Context; e: Activity }) {
   const [url, set] = useState("");
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | undefined>(undefined);
+  const Icon = e.mime?.startsWith("audio/") ? MicrophoneIcon : PaperclipIcon;
+  useEffect(() => () => request.current?.abort(), []);
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url);
     },
     [url],
   );
-  return !url ? (
-    <button
-      onClick={async () => {
-        try {
-          const r = await fetch(
-            "/api/live/" + ctx.s.student + "/media/" + e.media,
-            { headers: headers() },
-          );
-          if (!r.ok) throw Error();
-          set(URL.createObjectURL(await r.blob()));
-        } catch {
-          ctx.notify("دریافت فایل انجام نشد");
-        }
-      }}
-    >
-      دریافت پیوست
-    </button>
-  ) : e.mime?.startsWith("audio") ? (
-    <audio controls src={url} style={{ maxWidth: "100%" }} />
-  ) : (
-    <a download={"sampa." + e.mime?.split("/")[1]} href={url}>
-      ذخیره فایل
-    </a>
-  );
+  async function load() {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/live/" + ctx.s.student + "/media/" + e.media, {
+        headers: headers(), signal: controller.signal,
+      });
+      if (!r.ok) throw Error();
+      const blob = await r.blob();
+      if (!controller.signal.aborted) set(URL.createObjectURL(blob));
+    } catch {
+      if (!controller.signal.aborted) ctx.notify("دریافت فایل انجام نشد");
+    } finally {
+      request.current = undefined;
+      setBusy(false);
+    }
+  }
+  return <div className="chatAttachment">
+    <span><Icon aria-hidden="true"/>{attachmentLabel(e.mime)}</span>
+    {!url ? (
+      <button type="button" onClick={load} disabled={busy}>
+        {busy ? "در حال دریافت…" : "دریافت پیوست"}
+      </button>
+    ) : e.mime?.startsWith("audio/") ? (
+      <audio controls src={url} aria-label="پخش پیام صوتی" />
+    ) : (
+      <>
+        <a download={"sampa." + e.mime?.split("/")[1]} href={url}>ذخیره فایل</a>
+        {e.mime?.startsWith("image/") && <img src={url} alt="تصویر پیوست" />}
+      </>
+    )}
+  </div>;
 }
 export function Push() {
   const [status,set]=useState("");

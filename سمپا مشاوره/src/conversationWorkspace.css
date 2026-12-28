@@ -128,10 +128,80 @@
 }
 @media(prefers-reduced-motion:no-preference) {
   @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
-    :is(.examsPage .studentExamResult,.examsPage .examQuestionFold,.conversation .canned)::details-content {
+    :is(.examsPage .studentExamResult,.examsPage .examQuestionFold,.examsPage .studentExamTools > details,.conversation .noteText,.conversation .canned)::details-content {
       interpolate-size:allow-keywords;overflow:clip;block-size:0;opacity:0;
       transition:block-size .2s ease,opacity .18s ease,content-visibility .2s allow-discrete;
     }
-    :is(.examsPage .studentExamResult,.examsPage .examQuestionFold,.conversation .canned)[open]::details-content {block-size:auto;opacity:1;}
+    :is(.examsPage .studentExamResult,.examsPage .examQuestionFold,.examsPage .studentExamTools > details,.conversation .noteText,.conversation .canned)[open]::details-content {block-size:auto;opacity:1;}
   }
+}
+
+.desk .pinnedPreview {
+  display:flex;flex:none;align-items:center;min-width:0;gap:5px;
+  border-block-end:1px solid var(--line);background:var(--card);padding:3px 12px;
+}
+.desk .conversation .pinnedPreview button,.desk .discussReport {
+  display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 6px;
+  box-shadow:none;border:0;background:transparent;color:var(--accent);
+  font-size:.8rem;transform:none;
+}
+.desk .pinnedPreview button:first-child {flex:1;min-width:0;text-align:start;justify-content:start;}
+.desk .pinnedPreview button:first-child > span {
+  display:grid;gap:2px;min-width:0;padding-inline-start:10px;
+  border-inline-start:3px solid currentColor;line-height:1.55;
+}
+.pinnedPreview span span {color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.desk .pinnedPreview button:hover,.desk .discussReport:hover {background:var(--soft);}
+.pinnedPreview svg,.discussReport svg {width:18px;height:18px;flex:none;}
+:root[data-keyboard] .desk .conversation .pinnedPreview {display:none;}
+.desk .conversation .chatAttachment {
+  display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-top:8px;
+  border-radius:12px;padding:5px 10px;background:color-mix(in srgb,currentColor 7%,transparent);
+}
+.chatAttachment > span,.desk .conversation .chatAttachment :is(a,button) {
+  display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.86rem;
+  color:inherit;
+}
+.chatAttachment > span svg {width:20px;height:20px;}
+.desk .conversation .chatAttachment :is(a,button) {
+  min-height:44px;margin-inline-start:auto;text-decoration:underline;text-underline-offset:4px;
+  padding:0 4px;box-shadow:none;background:none;border:0;
+}
+.chatAttachment img {display:block;width:100%;max-height:300px;object-fit:contain;border-radius:8px;}
+.chatAttachment audio {max-width:100%;min-width:0;}
+.desk .conversation .notebookTitle {
+  display:flex;align-items:center;gap:12px;margin:6px 0 2px;padding:14px;
+  background:var(--soft);border-radius:16px;
+}
+.notebookTitle > svg {color:var(--accent);width:26px;height:26px;flex:none;}
+.notebookTitle h4 {font-size:1rem;color:var(--ink);margin:0;}
+.notebookTitle small {font-size:.82rem;color:var(--muted);}
+.desk .conversation .chatItems .noteText {border:0;padding:0;min-width:0;}
+.desk .conversation .noteText summary {
+  font-size:1rem;min-height:44px;color:var(--accent);overflow-wrap:anywhere;text-align:start;
+}
+.desk .conversation .chatItems .bubbleMsg.private {border-inline-start:4px solid var(--accent);}
+.desk .conversation .compose.private .notePrompts {
+  display:flex;gap:6px;max-width:800px;margin:0 auto 8px;flex-wrap:wrap;
+}
+.desk .conversation .notePrompts button {
+  min-height:44px;min-width:0;padding:4px 12px;
+  background:var(--soft);box-shadow:none;color:var(--accent);font-size:.85rem;
+}
+.desk .conversation[data-room=exam] .compose .composeTop:not(:empty) {
+  grid-column:1/-1;grid-row:auto;min-width:0;overflow:hidden;
+}
+.desk .conversation[data-room=exam] .compose .chatReplyChip {
+  display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;
+}
+.desk .conversation[data-room=exam] .chatReplyChip span:last-child {
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:480px) {
+  .desk .conversation .notePrompts button {padding:4px;flex:1;font-size:.77rem;}
+  .desk .conversation .compose.private small {line-height:1.5;}
+  .desk .conversation .pinnedPreview {padding:2px 6px;}
+}
+@media(max-height:600px) {
+  .desk .conversation .compose.private .notePrompts {display:none;}
 }

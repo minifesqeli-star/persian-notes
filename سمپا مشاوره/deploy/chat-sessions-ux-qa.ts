@@ -77,6 +77,9 @@ try{
       await chat.getByLabel("سال جلسه").fill("۱۴۰۵");
       await chat.getByLabel("ماه جلسه").selectOption("10");
       await chat.getByLabel("روز جلسه").selectOption("21");
+      await chat.locator(".sessionTimes button").first().click();
+      assert.equal(await chat.getByLabel("ساعت جلسه").inputValue(),"14");
+      assert.equal(await chat.getByLabel("دقیقه جلسه").inputValue(),"0");
       await chat.getByLabel("ساعت جلسه").selectOption("15");
       await chat.getByLabel("دقیقه جلسه").selectOption("30");
       await chat.getByLabel("موضوع یا توضیح جلسه").fill("جلسه بررسی عملکرد");
@@ -94,12 +97,12 @@ try{
         await snap("stale");mode="normal";
         await chat.getByRole("button",{name:"به‌روزرسانی فهرست"}).click();
       }
-      await chat.getByText("جلسه ثبت شد.",{exact:true}).waitFor();
+      await chat.getByText("جلسه ثبت شد.",{exact:true}).filter({visible:true}).first().waitFor();
       await chat.locator(".sessionRow").waitFor({state:"attached"});
       assert.equal(mutations.length,2);
       assert.equal(await chat.getByLabel("موضوع یا توضیح جلسه").inputValue(),"");
       await snap("registered");
-      if(width<=1050){await chat.locator(".mobileSessionClose").click();assert.equal(await chat.locator(".sessionFormCard").isVisible(),false);await snap("registration-list");}
+      if(width<=1050){await chat.locator(".mobileSessionToggle").waitFor();assert.equal(await chat.locator(".sessionFormCard").isVisible(),false);await snap("registration-list");}
       assert.equal(await chat.locator(".sessionRow").isVisible(),true);
     }else{
       assert.equal(await chat.locator("form").count(),0);
@@ -128,10 +131,16 @@ try{
     await chat.waitFor();
     const room=page.locator(".conversation");
     const modes=room.locator(".flowNav button");
+    await chat.locator(".sessionRow.upcoming .discussSession").first().click();
+    await room.locator(".chatReplyChip").waitFor();
+    assert.match(await room.locator(".chatReplyChip").innerText(),/جلسه بعدی اول/);
+    await room.locator(".chatReplyChip").click();
     await modes.first().click();
     await room.locator("#composer").fill("پیش‌نویس پیام");
     if (role==="coach") {
       await modes.last().click();
+      await room.getByRole("button",{name:"هدف هفته",exact:true}).click();
+      assert.match(await room.locator("#composer").inputValue(),/هدف هفته/);
       await room.locator(".compose.private #composer").fill("یادداشت محرمانهٔ نمونه");
       const field=await room.locator("#composer").boundingBox(), form=await room.locator(".compose form").boundingBox();
       assert(field && form && field.width>form.width*.9,"Private note fills the composer");

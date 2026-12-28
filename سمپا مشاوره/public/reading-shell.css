@@ -98,3 +98,23 @@ body.reading[data-page="guides"] .reading-directory li > a {line-height:1.85;tex
     body.reading .guide-summary[open]::details-content {block-size:auto;opacity:1;}
   }
 }
+body.reading[data-page="guides"] .reading-directory li {
+  border-block-end:1px solid var(--line);
+}
+body.reading[data-page="guides"] .reading-directory li > a {
+  border:0;font-size:clamp(.88rem,3.8vw,1.03rem);gap:6px;
+}
+@media(min-width:19rem) {
+  body.reading[data-page="guides"] .reading-directory li:has(details) {position:relative;}
+  body.reading[data-page="guides"] .reading-directory li:has(details) > a {
+    min-height:60px;margin-inline-end:5rem;box-sizing:border-box;
+  }
+  body.reading[data-page="guides"] .guide-summary {padding:0;}
+  body.reading[data-page="guides"] .guide-summary summary {
+    position:absolute;inset-inline-end:0;top:8px;
+    background:var(--soft);border-radius:12px;padding-inline:8px;
+  }
+}
+@media(max-width:359px) {
+  body.reading[data-page="guides"] .reading-directory li:has(details) > a::after {display:none;}
+}

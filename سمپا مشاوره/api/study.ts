@@ -276,7 +276,7 @@ study.post(
         student,
         coach,
         _id: oid(event.reply),
-        kind: { $in:["message","exam","analysis"] },
+        kind: { $in: ["message", "exam", "analysis", "meeting"] },
       }))
     )
       throw new ApiError(400, "پیام معتبر نیست.");

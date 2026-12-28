@@ -2,6 +2,7 @@ import { PlannerDrawer } from "./PlannerDrawer";
 import "./examStudent.css";
 import "./adminLibrary.css";
 import "./coachExamEvidence.css";
+import { normalize } from "./adminData";
 import { TaskPage } from "./Navigation";
 import { askUser } from "./Prompt";
 import {
@@ -209,7 +210,7 @@ const evidenceSuggestion: Record<EvidenceTopic["suggestion"], string> = {
   "practice-unanswered": "سؤال‌های نزده بررسی و تمرین مشابه انتخاب شود.",
   "maintain": "برای حفظ یادگیری، مرور و تمرین متناسب در نظر گرفته شود.",
 };
-export function ExamEvidencePanel({ results,selectedResult,onSelect,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];selectedResult?:string;onSelect?:(id:string)=>void;coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
+export function ExamEvidencePanel({ results,prepareMessage,selectedResult,onSelect,coach=false,advisor,externalAvailable=false,disabledReason="",onPlan,serviceLevel=0 }: { results: Result[];prepareMessage?:(text:string)=>void;selectedResult?:string;onSelect?:(id:string)=>void;coach?:boolean;advisor?:string;externalAvailable?:boolean;disabledReason?:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void }) {
   const [local,select]=useState<string>(),[focus,filter]=useState<"all"|"review">("all");
   const result=results.find(r=>r._id===(selectedResult ?? local))||results[0];
   if(!result)return null;
@@ -255,7 +256,7 @@ export function ExamEvidencePanel({ results,selectedResult,onSelect,coach=false,
           <small>انتخاب تمرین و انتشار برنامه با مشاور است.</small>
         </details>}
       </>}
-      {advisor&&<CoachExamAnalysis result={result} history={results} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>}
+      {advisor&&<CoachExamAnalysis prepareMessage={prepareMessage} result={result} history={results} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>}
     </details>
   );
   return (
@@ -298,22 +299,59 @@ export function ExamEvidencePanel({ results,selectedResult,onSelect,coach=false,
     </details>
   );
 }
-function CaseExamResults({results,analyze,onReview,coach}: {results:Result[];analyze:(id:string)=>void;onReview:(r:Result)=>void;coach:boolean}) {
+function QuestionBreakdown({ rows }: { rows: Result["rows"] }) {
+  const [status, choose] = useState("همه");
+  const shown = rows.filter(row => status === "همه" || status === row.status);
+  return (
+    <details className="examQuestionFold">
+      <summary>جزئیات پاسخ‌ها</summary>
+      <div className="answerFilters" role="group" aria-label="وضعیت پاسخ‌ها">
+        {["همه", "غلط", "نزده", "درست"].map(label =>
+          <button type="button" key={label} aria-pressed={status === label}
+            onClick={() => choose(label)}>{label}</button>
+        )}
+      </div>
+      <div className="examQuestionList">
+        {!shown.length && <small role="status">پاسخ {status} ثبت نشده است.</small>}
+        {shown.map(row => <div key={row.number} className="examQuestionLine">
+          <span className="examQuestionNumber">{fa(row.number)}</span>
+          <span><b>{row.subject} · {row.topic}</b><small>{row.difficulty}</small></span>
+          <strong data-status={row.status}>{row.status}</strong>
+        </div>)}
+      </div>
+    </details>
+  );
+}
+
+function CaseExamResults({results,analyze,onReview,coach,prepareMessage}: {results:Result[];prepareMessage:(text:string)=>void;analyze:(id:string)=>void;onReview:(r:Result)=>void;coach:boolean}) {
+  const [query, search] = useState("");
+  const term = normalize(query);
+  const filtered = !term ? results : results.filter(result =>
+    normalize([result.title, result.source, ...(result.rows ?? []).map(row => row.subject + " " + row.topic)].join(" ")).includes(term)
+  );
   return <section className="studentExamResults">
     <div className="examResultsHeading"><h3>{coach?"کارنامه‌های دانش‌آموز":"کارنامه‌های من"}</h3><small>{fa(results.length)} آزمون</small></div>
     {!results.length && <div className="examEmpty"><ClipboardCheckIcon aria-hidden="true"/><p>هنوز کارنامه‌ای ثبت نشده.</p></div>}
     {!!results.length && <>
-      <small className="examScoreCaution">درصد آزمون‌ها با مباحث یا روش نمره‌دهی متفاوت مستقیماً قابل مقایسه نیست.</small>
+      {results.length > 1 && <>
+        <input type="search" className="findResult" value={query} onChange={event => search(event.target.value)}
+          aria-label="جست‌وجو در کارنامه‌ها" placeholder="نام آزمون، درس یا مبحث" />
+        <small className="examScoreCaution">فقط درصد آزمون‌های هم‌مبحث با نمره‌دهی یکسان را مقایسه کن.</small>
+      </>}
+      {!filtered.length && <p role="status">کارنامه‌ای پیدا نشد. <button type="button" onClick={()=>search("")}>پاک کردن جست‌وجو</button></p>}
       <div className="examResultList">
-        {results.map(r=><details className="studentExamResult" key={r._id}>
+        {filtered.map(r=><details className="studentExamResult" key={r._id}>
           <summary>
             <span className="examResultTitle"><b>{r.title}</b><small>{r.source||"منبع نامشخص"}{r.examDate?" · "+new Date(r.examDate+"T12:00:00Z").toLocaleDateString("fa-IR"):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>وضعیت پاسخ واردشده؛ کلید رسمی تأیید نشده</small>}</span>
-            <strong className="examResultPercent">{fa(r.percent)}٪</strong>
+            <span className="scorePreview">
+              <strong className="examResultPercent"><bdi>{fa(r.percent)}٪</bdi></strong>
+              <span className="resultStrip" aria-hidden="true">
+                <span style={{flex:r.correct}}/><span style={{flex:r.wrong}}/><span style={{flex:r.blank}}/>
+              </span>
+              <small>{r.wrong + r.blank ? fa(r.wrong + r.blank) + " برای مرور" : "بدون خطا"}</small>
+            </span>
           </summary>
           <div className="examResultBody">
-            <div className="resultStrip" aria-hidden="true">
-              <span style={{flex:r.correct}}/><span style={{flex:r.wrong}}/><span style={{flex:r.blank}}/>
-            </div>
             <dl className="examResultCounts">
               <div><dt>درست</dt><dd>{fa(r.correct)}</dd></div>
               <div><dt>غلط</dt><dd>{fa(r.wrong)}</dd></div>
@@ -323,21 +361,31 @@ function CaseExamResults({results,analyze,onReview,coach}: {results:Result[];ana
               {r.scaled!=null&&<span>تراز <b>{fa(r.scaled)}</b></span>}
               {r.rank!=null&&<span>رتبه <b>{fa(r.rank)}</b></span>}
             </div>}
-            {(Array.isArray(r.rows)?r.rows:[]).length>0&&<details className="examQuestionFold">
-              <summary>جزئیات پاسخ‌ها</summary>
-              <div className="examQuestionList">{r.rows.map(row=><div key={row.number} className="examQuestionLine"><span className="examQuestionNumber">{fa(row.number)}</span><span><b>{row.subject} · {row.topic}</b><small>{row.difficulty}</small></span><strong data-status={row.status}>{row.status}</strong></div>)}</div>
-            </details>}
+            {Array.isArray(r.rows) && r.rows.length > 0 && <QuestionBreakdown rows={r.rows} />}
             {r.paper&&<button aria-haspopup="dialog" className="reviewTrigger" onClick={()=>onReview(r)}>پاسخ تشریحی</button>}
-            <button type="button" className="analyzeScore" onClick={()=>analyze(r._id)}>
-              <ChartSquareIcon/>تحلیل این کارنامه
-            </button>
+            <div className="resultActions">
+              <button type="button" className="analyzeScore" onClick={()=>analyze(r._id)}>
+                <ChartSquareIcon aria-hidden="true"/>تحلیل این کارنامه
+              </button>
+              <button type="button" className="discussScore"
+                onClick={()=>prepareMessage("دربارهٔ «" + r.title + "» (" + fa(r.percent) + "٪)\n")}>
+                <ChatSquareIcon aria-hidden="true"/>گفت‌وگو دربارهٔ کارنامه
+              </button>
+            </div>
           </div>
         </details>)}
       </div>
     </>}
   </section>;
 }
-export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPlan?:(v:ExamPlanHandoff)=>void }) {
+export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMessage }: {
+  ctx: Context;
+  prepareMessage: (text: string) => void;
+  onChat: () => void;
+  onPlan?: (v:ExamPlanHandoff) => void;
+  selected?: string;
+  selectResult: (id: string) => void;
+}) {
   const { s, coach, base, reload, notify } = ctx,
     path = "exams/" + s.student,
     advisor = "advisor/" + s.student;
@@ -355,7 +403,20 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
     }>(),
     [review, show] = useState<Review>();
   const [tab, setTab] = useState("results");
-  const [selected, selectResult] = useState<string>();
+  const [answers, setAnswers] = useState<number[]>([]);
+  const answered = answers.filter(Boolean).length;
+  const externalPanel = useRef<HTMLDetailsElement>(null);
+  const filesPanel = useRef<HTMLDetailsElement>(null);
+  const openTool = (panel: HTMLDetailsElement | null) => {
+    if (!panel) return;
+    setTab("tools");
+    panel.open = true;
+    requestAnimationFrame(() => {
+      const summary = panel.querySelector("summary");
+      summary?.focus({preventScroll:true});
+      summary?.scrollIntoView({block:"start"});
+    });
+  };
   const top = useRef<HTMLDivElement>(null);
   const move = (next: string) => {
     setTab(next);
@@ -402,7 +463,9 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
   ) : <p role="status">دریافت آزمون‌ها…</p>;
   async function start(r: Resource) {
     try {
-      test({ ...(await api(path + "/test/" + r._id)), key: r._id });
+      const next = await api(path + "/test/" + r._id);
+      setAnswers(next.items.map(() => 0));
+      test({ ...next, key: r._id });
     } catch (e) {
       notify(String(e));
     }
@@ -457,8 +520,15 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
           <button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{title}</button>)}
       </div>
       <div hidden={tab!=="results"} className="examSection">
-        <CaseExamResults analyze={id=>{selectResult(id);move("analysis");}} results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
-        <button type="button" className="addResult" onClick={()=>move("tools")}>ثبت کارنامه و مشاهدهٔ منابع</button>
+        <CaseExamResults prepareMessage={prepareMessage} analyze={id=>{selectResult(id);move("analysis");}} results={data.results} coach={coach} onReview={async r=>{try{show(await api(path+"/review/"+r._id));}catch(e){notify(String(e));}}}/>
+        <div className="examShortcuts">
+          <button type="button" className="addResult" onClick={()=>openTool(externalPanel.current)}>
+            <ClipboardCheckIcon aria-hidden="true"/> ثبت پاسخ‌نامه
+          </button>
+          <button type="button" className="addResult" onClick={()=>openTool(filesPanel.current)}>
+            <DocumentTextIcon aria-hidden="true"/> {coach ? "فایل‌های کارنامه" : "ارسال کارنامه"}
+          </button>
+        </div>
       </div>
       <div hidden={tab!=="tools"} className="examSection">
       <div className="studentExamTools">
@@ -466,7 +536,15 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
       <Library start={coach ? undefined : start} />
       {coach&&data.level>=2&&<Suspense fallback={<small role="status">در حال آماده‌سازی ورود فراداده…</small>}><ExamMetadataImport key={s.student} student={s.student} onCommitted={load}/></Suspense>}
       {paper && (
-        <TaskPage title={paper.title} close={() => test(undefined)}>
+        <TaskPage title={paper.title} close={async () => {
+          if (!answered || await askUser("خروج از آزمون", "پاسخ‌های ثبت‌نشده از دست می‌روند.", "خروج"))
+            test(undefined);
+        }}>
+          <div className="answerProgress" role="status">
+            <progress aria-label="پیشرفت آزمون" value={answered} max={paper.items.length} />
+            <span>{fa(answered)} از {fa(paper.items.length)} پاسخ داده شده</span>
+            <b>{fa(paper.items.length-answered)} نزده</b>
+          </div>
           <Form
             label="ثبت نهایی پاسخ‌ها"
             save={async (v) => {
@@ -492,7 +570,8 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
                         type="radio"
                         name={String(i)}
                         value={value}
-                        defaultChecked={value === 0}
+                        checked={answers[i] === value}
+                        onChange={() => setAnswers(current => current.map((a, index) => index === i ? value : a))}
                       />
                       {o}
                     </label>
@@ -504,7 +583,7 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
         </TaskPage>
       )}
       {review && <AnswerReview review={review} close={() => show(undefined)} />}
-      <details className="panel">
+      <details className="panel" ref={externalPanel}>
         <summary>
           <ClipboardCheckIcon />
           ثبت پاسخ‌نامه و کلید یک مبحث
@@ -575,14 +654,14 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
           <button type="button" onClick={async()=>{try{await load();setExternalStale(false);}catch{notify("دریافت اطلاعات ناموفق بود.");}}}>دریافت مجدد کارنامه‌ها</button>
         </div>}
       </details>
-      <details className="panel">
+      <details className="panel" ref={filesPanel}>
         <summary>
           <DocumentTextIcon />
           فایل کارنامه • {fa(data.files.length)}
         </summary>
         <p>
-          فایل برای بررسی مشاور نگهداری می‌شود. برای تحلیل عددی، پاسخ‌ها را هم
-          ثبت کن.
+          {coach ? data.files.length ? "فایل‌ها را برای بررسی دریافت کن." : "هنوز فایلی ارسال نشده است."
+            : "برای تحلیل عددی، پاسخ‌نامه و کلید را هم ثبت کن."}
         </p>
         {!coach && (
           <Form
@@ -669,10 +748,10 @@ export function Exams({ ctx,onChat,onPlan }: { ctx: Context;onChat:()=>void;onPl
       </div>
       </div>
       <div hidden={tab!=="analysis"} className="examSection">
-      {!!data.results.length&&<ExamEvidencePanel key={s.student} selectedResult={selected} onSelect={selectResult} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
+      {!!data.results.length&&<ExamEvidencePanel prepareMessage={prepareMessage} key={s.student} selectedResult={selected} onSelect={selectResult} results={data.results} serviceLevel={data.level} coach={coach} advisor={coach?advisor:undefined} externalAvailable={externalEligible&&externalConsent&&data.level>=2} onPlan={coach?onPlan:undefined} disabledReason={!externalEligible||!externalConsent?"مدل بیرونی برای این پرونده فعال نیست.":data.level<2?"سطح دسترسی لازم برای مدل بیرونی فعال نیست.":""}/>}
         {!data.results.length && <div className="examEmpty">
           <p>برای تحلیل، اول پاسخ‌نامه و کلید را ثبت کن.</p>
-          <button type="button" onClick={()=>move("tools")}>ثبت آزمون</button>
+          <button type="button" onClick={()=>openTool(externalPanel.current)}>ثبت آزمون</button>
         </div>}
       <details className="panel examAnalysis">
         <summary>

@@ -27,3 +27,15 @@ test("coach notes and unpublished analyses stay out of shared views and filters"
 test("blank report notes are not copied to the thread", () => {
   assert.deepEqual(conversationFeed({events:[], reports:[{...reports[0], note:"  "}]}, "student", "all",true),[]);
 });
+
+test("exam view includes nested replies from the shared timeline for both participants", () => {
+  const reply = { ...events[0], _id:"reply", reply:"analysis", at:new Date(7000).toISOString() };
+  const followUp = { ...reply, _id:"next", reply:"reply", at:new Date(8000).toISOString() };
+  const unrelated = { ...reply, _id:"other", reply:"message" };
+  const hidden = { ...events[2], reply:"analysis" };
+  const data = { events:[followUp, unrelated, reply, hidden, events[0], events[3]], reports:[] };
+  for (const coach of [false,true]) {
+    assert.deepEqual(conversationFeed(data,"student","exam",coach).map(e=>e._id), ["analysis","reply","next"]);
+    assert.equal(conversationFeed(data,"student","all",coach).filter(e=>e._id==="reply").length, 1);
+  }
+});

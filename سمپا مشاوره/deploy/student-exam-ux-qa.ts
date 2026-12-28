@@ -25,7 +25,7 @@ const score1:Result={...score(questions,[1,1,2,0,1,0]),title:"آزمون هفت�
 const score2:Result={...score(questions,[1,2,2,2,0,0]),title:"آزمون قبلی نمونه",_id:"fixture-old-result",at:new Date(Date.now()-86400000*7).toISOString(),source:"سایر",scoringRule:"four-choice-negative-third-v1"};
 const active:RecordData={current:version,versions:[version],draft:null,events:[
   {_id:"fixture-exam",kind:"exam",author:student.student,body:"کارنامه برای بررسی",at:now,seen:now},
-  {_id:"fixture-analysis",kind:"analysis",author:student.coach,body:"تحلیل نمونه: پاسخ‌های غلط را مرور کن.",at:now,seen:now},
+  {_id:"fixture-analysis",kind:"analysis",author:student.coach,paper:"fixture-paper",body:"تحلیل نمونه: پاسخ‌های غلط را مرور کن.",at:now,seen:now},
 ],reports,templates:[],planStatus:"published",expires:new Date(Date.now()+14*86400000).toISOString()};
 const empty:RecordData={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
 const serviceEndsAt=Date.now()+86400000;
@@ -50,6 +50,9 @@ try{
       if(u.pathname===("/api/live/"+student.student+"/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
       if(u.pathname===("/api/advisor/"+student.student+"/availability"))return json({eligible:false,consented:false});
       if(u.pathname===("/api/exams/"+student.student))return json({results:scenario==="active"?[score1,score2]:[],files:scenario==="active"?[{_id:"fixture-file",at:now}]:[],level:1});
+      if(u.pathname==="/api/exams/"+student.student+"/test/fixture-paper")return json({
+        title:"آزمون آمادگی",items:[1,2].map(n=>({prompt:"پرسش "+n,options:["الف","ب","ج","د"]})),
+      });
       if(u.pathname==="/api/catalog")return json(scenario==="active"?[{_id:"fixture-resource",kind:"منبع",title:"منبع آموزشی نمونه",date:"",body:"محتوای نمونه برای بررسی رابط"}]:[]);
       if(u.pathname.includes("pulse"))return json([]);
       if(u.pathname.startsWith("/api/exams/"))return json({results:[]});
@@ -75,6 +78,11 @@ try{
       const stats=await exam.locator(".examStats > div").evaluateAll((els:HTMLElement[])=>els.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
       assert.equal(stats.length,3);assert(Math.max(...stats.map(x=>x.w))-Math.min(...stats.map(x=>x.w))<2);
       if(scenario==="active"){
+        const search=exam.getByRole("searchbox",{name:"جست‌وجو در کارنامه‌ها"});
+        await search.fill("قبلي");
+        assert.equal(await exam.locator(".studentExamResult").count(),1);
+        assert.match(await exam.locator(".studentExamResult summary").first().innerText(),/قبلی/);
+        await search.fill("");
         const result=exam.locator(".studentExamResult").first();
         await result.locator(":scope > summary").focus();await page.keyboard.press("Enter");
         assert.equal(await result.evaluate((e:HTMLDetailsElement)=>e.open),true);
@@ -82,6 +90,10 @@ try{
         assert.match(await result.innerText(),/تراز/);
         const fold=result.locator(".examQuestionFold");await fold.locator("summary").click();
         assert.equal(await fold.locator(".examQuestionLine").count(),6);
+        for (const [label,count] of [["غلط",score1.wrong],["نزده",score1.blank],["همه",6]] as const) {
+          await fold.getByRole("button",{name:label,exact:true}).click();
+          assert.equal(await fold.locator(".examQuestionLine").count(),count);
+        }
         await page.screenshot({path:resolve(out,scenario+"-"+name+"-result-expanded.png"),fullPage:true,animations:"disabled"});
         await result.locator(":scope > summary").click();
       }
@@ -89,6 +101,21 @@ try{
     const sections=exam.locator(".examSections button");
     assert.equal(await sections.count(),3);
     if(scenario==="active") {
+      await exam.locator(".assignedExam").click();
+      const task=page.locator(".taskPage");
+      const progress=task.getByRole("progressbar",{name:"پیشرفت آزمون"});
+      await progress.waitFor();
+      assert.equal(await progress.getAttribute("value"),"0");
+      const question=task.locator(".paperQuestion").first();
+      await question.getByRole("radio",{name:"الف",exact:true}).check();
+      assert.equal(await progress.getAttribute("value"),"1");
+      await task.locator(".taskHeading button").click();
+      await page.locator(".promptActions button").first().click();
+      assert.equal(await question.getByRole("radio",{name:"الف",exact:true}).isChecked(),true);
+      await question.getByRole("radio",{name:"بدون پاسخ"}).check();
+      assert.equal(await progress.getAttribute("value"),"0");
+      await task.locator(".taskHeading button").click();
+      await task.waitFor({state:"detached"});
       const earlier=exam.locator(".studentExamResult").nth(1);
       await earlier.locator(":scope > summary").click();
       await earlier.locator(".analyzeScore").click();
@@ -99,6 +126,10 @@ try{
       const room=page.locator('.conversation[data-room="exam"]');
       await room.waitFor();
       assert.equal(await room.locator(".bubbleMsg").count(),2);
+      await room.locator(".analysis").getByRole("button",{name:"پاسخ",exact:true}).click();
+      assert.equal(await room.isVisible(),true);
+      assert.match(await room.locator(".chatReplyChip").innerText(), /تحلیل نمونه/);
+      await room.locator(".chatReplyChip").click();
       await room.locator("#composer").fill("سؤال دربارهٔ کارنامه");
       await room.locator(".chatFilter").click();
       await exam.locator(".examStats").waitFor();
@@ -106,7 +137,20 @@ try{
       assert.equal(await room.locator("#composer").inputValue(),"سؤال دربارهٔ کارنامه");
       await room.locator(".chatFilter").click();
       await exam.locator(".examStats").waitFor();
+      await earlier.locator(":scope > summary").click();
+      await earlier.locator(".discussScore").click();
+      const draft = await room.locator("#composer").inputValue();
+      assert.ok(draft.startsWith("سؤال دربارهٔ کارنامه"));
+      assert.ok(draft.includes(score2.title));
+      await room.locator(".chatFilter").click();
+      await exam.locator(".examStats").waitFor();
     }
+    await exam.getByRole("button",{name:"ارسال کارنامه",exact:true}).click();
+    await exam.locator("input[type=file]").waitFor();
+    await sections.first().click();
+    await exam.getByRole("button",{name:"ثبت پاسخ‌نامه",exact:true}).click();
+    await exam.locator("[name=answers]").waitFor();
+    await exam.locator("details:has([name=answers]) > summary").first().click();
     await sections.nth(2).click();
     const external=exam.locator("details").filter({hasText:"ثبت پاسخ‌نامه و کلید یک مبحث"}).first();
     await external.locator(":scope > summary").click();

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import jalali from "jalaali-js";
-import { CalendarDateIcon, ClockCircleIcon, CheckCircleIcon } from "@solar-icons/react/bold-duotone";
+import { CalendarDateIcon, ChatSquareIcon, ClockCircleIcon, CheckCircleIcon } from "@solar-icons/react/bold-duotone";
 import {sessionInstant,sessionMonths,tehranJalaliDay,normalizeSessionDigits,sessionGroups} from "../sessionCalendar";
 import {api,fa} from "./ui";
 import type {Activity,Context} from "./types";
@@ -11,7 +11,16 @@ const dayName=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehra
 const timeName=new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const selectNumber=(n:number)=>fa(n).padStart(2,"۰");
 
-export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;events:Activity[];query:string;visible:boolean}) {
+type SessionProps = {
+  ctx: Context;
+  events: Activity[];
+  query: string;
+  visible: boolean;
+  reply: (id: string) => void;
+  resetSearch: () => void;
+};
+
+export default function ChatSessions({ctx,events,query,visible,reply,resetSearch}: SessionProps) {
   const initial=tehranJalaliDay();
   const [year,setYear]=useState(String(initial.jy)),[month,setMonth]=useState(String(initial.jm)),[day,setDay]=useState(String(initial.jd));
   const [hour,setHour]=useState(""),[minute,setMinute]=useState(""),[body,setBody]=useState("");
@@ -21,7 +30,7 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
   const [expanded,setExpanded]=useState(false);
   const workspace=useRef<HTMLElement>(null),mobileOpen=useRef<HTMLButtonElement>(null),formTitle=useRef<HTMLHeadingElement>(null);
   const visibleRef=useRef(visible);visibleRef.current=visible;
-  function openForm(){setExpanded(true);requestAnimationFrame(()=>{if(workspace.current)workspace.current.scrollTop=0;formTitle.current?.focus({preventScroll:true});});}
+  function openForm(){if(!stale)setSuccess("");setExpanded(true);requestAnimationFrame(()=>{if(workspace.current)workspace.current.scrollTop=0;formTitle.current?.focus({preventScroll:true});});}
   function closeForm(){
     setExpanded(false);
     requestAnimationFrame(()=>{
@@ -30,6 +39,9 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
     });
   }
   useEffect(()=>{ if(query.trim())setExpanded(false); },[query]);
+  useEffect(() => {
+    if (visible && workspace.current) workspace.current.scrollTop = 0;
+  }, [visible, query]);
   useEffect(()=>{
     if(!visible)return;
     setNow(Date.now());
@@ -47,6 +59,19 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
   const shortcuts=["امروز","فردا","پس‌فردا"].map((label,offset)=>({
     label,...tehranJalaliDay(now + offset * 86400000),
   }));
+  let selectedTime: number | undefined;
+  if (hour && minute && day && year) {
+    try { selectedTime = Date.parse(sessionInstant(year,month,day,hour,minute)); }
+    catch { /* Show the validation error on submit, not during typing. */ }
+  }
+  const timeConflict = selectedTime !== undefined && ctx.data.events.some(
+    event => event.kind === "meeting" && event.date && Date.parse(event.date) === selectedTime,
+  );
+  function showSavedSession() {
+    if (!visibleRef.current) return;
+    resetSearch();
+    if (window.matchMedia("(max-width:1050px)").matches) closeForm();
+  }
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if(busy.current||stale||!ctx.coach)return;
@@ -58,7 +83,11 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
       await api(ctx.base+"/event",{kind:"meeting",body:body.trim(),date});
       setBody("");setHour("");setMinute("");setNow(Date.now());setSuccess("جلسه ثبت شد.");
       if(!visibleRef.current)ctx.notify("جلسه ثبت شد.");
-      try { await ctx.reload();setStale(false); }
+      try {
+        await ctx.reload();
+        setStale(false);
+        showSavedSession();
+      }
       catch { setStale(true); }
     } catch (x) {setError((x as Error).message);}
     finally {busy.current=false;setPending(false);}
@@ -66,26 +95,38 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
   async function refresh() {
     if(busy.current)return;
     busy.current=true;setPending(true);setError("");
-    try{await ctx.reload();setStale(false);setSuccess("جلسه ثبت شد.");}
+    try{
+      await ctx.reload();setStale(false);setSuccess("جلسه ثبت شد.");
+      showSavedSession();
+    }
     catch{setError("دریافت جلسه انجام نشد. دوباره تلاش کن.");}
     finally{busy.current=false;setPending(false);}
   }
-  return <section className="chatSessions" ref={workspace} hidden={!visible} dir="rtl" aria-label="جلسه‌ها">
+  return <section className="chatSessions" ref={workspace} hidden={!visible}
+    onKeyDown={e => {
+      if (expanded && e.key === "Escape" && !e.defaultPrevented && mobileOpen.current &&
+          window.matchMedia("(max-width:1050px)").matches) {
+        e.preventDefault();
+        closeForm();
+      }
+    }} dir="rtl" aria-label="جلسه‌ها">
     <div className="sessionsWorkspace">
       <div className="sessionsList">
         <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>تقویم جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
         {query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.</div>:<>
+          {success && !stale && !expanded && !query &&
+            <small className="mobileSessionSuccess sessionSuccess" role="status"><CheckCircleIcon aria-hidden="true"/>{success}</small>}
           <section aria-label="جلسه‌های پیش رو" className="sessionGroup">
             <h4>پیش رو <span>{fa(groups.upcoming.length)}</span></h4>
-            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} type="upcoming"/>):<div className="sessionEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><div><b>جلسه‌ای در پیش نیست</b>{!query.trim()&&<small>{ctx.coach?"برای جلسهٔ بعدی زمان و موضوع انتخاب کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
+            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} reply={reply} type="upcoming"/>):<div className="sessionEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><div><b>جلسه‌ای در پیش نیست</b>{!query.trim()&&<small>{ctx.coach?"برای جلسهٔ بعدی زمان و موضوع انتخاب کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
           </section>
           {!!groups.past.length&&<section aria-label="جلسه‌های گذشته" className="sessionGroup">
             <h4>گذشته <span>{fa(groups.past.length)}</span></h4>
-            {groups.past.map(e=><SessionRow key={e._id} event={e} type="past"/>)}
+            {groups.past.map(e=><SessionRow key={e._id} event={e} reply={reply} type="past"/>)}
           </section>}
           {!!groups.unknown.length&&<section aria-label="جلسه‌های بدون زمان مشخص" className="sessionGroup">
             <h4>زمان نامشخص <span>{fa(groups.unknown.length)}</span></h4>
-            {groups.unknown.map(e=><SessionRow key={e._id} event={e} type="unknown"/>)}
+            {groups.unknown.map(e=><SessionRow key={e._id} event={e} reply={reply} type="unknown"/>)}
           </section>}
         </>}
       </div>
@@ -114,7 +155,20 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
               <label>دقیقه<select aria-label="دقیقه جلسه" required value={minute} onChange={e=>setMinute(e.target.value)}><option value="">انتخاب</option>{range(60).map(n=><option key={n} value={n}>{selectNumber(n)}</option>)}</select></label>
             </div>
           </fieldset>
+          <div className="sessionTimes" role="group" aria-label="ساعت‌های پیشنهادی">
+            {[14,16,18,20].map(h =>
+              <button type="button" disabled={pending||stale} key={h}
+                aria-pressed={hour===String(h) && minute==="0"}
+                onClick={() => {setHour(String(h));setMinute("0");setSuccess("");setError("");}}>
+                <bdi>{selectNumber(h)}:۰۰</bdi>
+              </button>)}
+          </div>
           <label className="sessionBodyLabel">موضوع یا توضیح جلسه<textarea aria-label="موضوع یا توضیح جلسه" value={body} onChange={e=>{setBody(e.target.value);if(!stale)setSuccess("");}} placeholder="مثلاً بررسی عملکرد هفته" required maxLength={2000} rows={2} disabled={pending||stale}/></label>
+          {selectedTime !== undefined && <div role="status" className="sessionSummary">
+            <span>{dayName.format(selectedTime)} · <bdi>{timeName.format(selectedTime)}</bdi></span>
+            {selectedTime < now ? <small>این زمان گذشته است و جلسه در سوابق ثبت می‌شود.</small>
+              : timeConflict && <small>جلسه‌ای با همین زمان در این پرونده ثبت شده است.</small>}
+          </div>}
           {error&&<p className="sessionError" role="alert">{error}</p>}
           {stale?<div role="status" className="sessionStatus"><b>جلسه ثبت شد؛ فهرست هنوز به‌روز نیست.</b><button type="button" onClick={refresh} disabled={pending}>{pending?"در حال دریافت…":"به‌روزرسانی فهرست"}</button></div>:success&&<small role="status" className="sessionSuccess"><CheckCircleIcon aria-hidden="true"/>{success}</small>}
           <button type="submit" className="primary sessionSave" disabled={pending||stale}><CalendarDateIcon aria-hidden="true"/>{pending?"در حال ثبت…":"ثبت جلسه"}</button>
@@ -123,7 +177,7 @@ export default function ChatSessions({ctx,events,query,visible}:{ctx:Context;eve
     </div>
   </section>;
 }
-function SessionRow({event,type}:{event:Activity;type:"upcoming"|"past"|"unknown"}) {
+function SessionRow({event,type,reply}:{event:Activity;type:"upcoming"|"past"|"unknown";reply:(id:string)=>void}) {
   const d=event.date?Date.parse(event.date):NaN;
   const date=Number.isFinite(d)?tehranJalaliDay(d):null;
   return <article className={"sessionRow "+type} data-session-id={event._id}>
@@ -132,6 +186,9 @@ function SessionRow({event,type}:{event:Activity;type:"upcoming"|"past"|"unknown
     </span>
     <div className="sessionRowBody"><small className="sessionRowStatus sr-only">جلسهٔ ثبت‌شده</small><p>{event.body}</p>
       {Number.isFinite(d)?<time dateTime={event.date} className="sessionWhen"><span>{dayName.format(d)}</span><span><ClockCircleIcon aria-hidden="true"/><bdi>{timeName.format(d)}</bdi></span></time>:<small>زمان ثبت نشده</small>}
+      <button type="button" className="discussSession" onClick={()=>reply(event._id)}>
+        <ChatSquareIcon aria-hidden="true"/> گفت‌وگو دربارهٔ جلسه
+      </button>
     </div>
   </article>;
 }

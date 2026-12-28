@@ -146,6 +146,18 @@ try{
     await service.screenshot({path:resolve(out,label+"-"+name+"-services.png"),animations:"disabled"});
 
      assert.equal(await service.locator(".sp-service-list article").count(),6);
+     assert(await service.locator(".sp-service-head").evaluate(head=>{
+       const bounds=head.getBoundingClientRect();
+       return [...head.querySelectorAll("h1,p,a")].every(child=>{
+         const box=child.getBoundingClientRect();
+         return box.top>=bounds.top && box.bottom<=bounds.bottom;
+       });
+     }),"Feature headline and demo link must fit inside the banner");
+     const item=service.locator(".sp-service-list details").first();
+     await item.locator("summary").click();
+     await item.locator("p").waitFor();
+     await item.locator("summary").click();
+     assert.equal(await service.locator(".sp-service-plans dt").count(),3);
      assert.equal(await service.locator('a[href="/student-panel.html"]').count(),1);
      assert.equal(await page.locator("#how li").count(),3);
      assert.equal(await footer.locator(".sp-foot-brand p").count(),0);

@@ -59,6 +59,18 @@ data.push({
   body: privacy.slice(privacy.indexOf("<p>"), privacy.indexOf('<a href="/">')),
 });
 const loc = (p) => (p.slug ? "/" + p.slug + ".html" : "/");
+const guideLabels = {
+  "math-books": "انتخاب کتاب ریاضی کنکور",
+  "exam-analysis": "تحلیل اشتباهات آزمون",
+  "study-plan": "نمونه برنامهٔ هفتگی کنکور",
+  "daily-test-count": "روزی چند تست بزنیم؟",
+  "finals-konkur-plan": "برنامهٔ کنکور و امتحان نهایی",
+  "study-report": "نمونه گزارش روزانهٔ مطالعه",
+  "exam-percentage": "محاسبهٔ درصد با نمرهٔ منفی",
+  "daily-study": "روزی چند ساعت درس بخوانیم؟",
+  "parent-checklist": "چک‌لیست مشاوره برای والدین",
+  consulting: "مراحل ثبت‌نام مشاوره",
+};
 const link = (p) => '<a href="' + loc(p) + '">' + p.title + "</a>";
 const esc = (s) =>
   s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
@@ -227,7 +239,7 @@ for (const p of data) {
     "</nav><article><h1>" +
     (p.slug === "about" ? "درباره و پشتیبانی سمپا مشاوره" : p.slug === "guides" ? "مجلهٔ سمپا" : p.title) +
     '</h1><p class="lead">' +
-    (p.slug === "guides" ? "راهنمای مطالعه، برنامه‌ریزی و تحلیل آزمون" : p.lead) +
+    (p.slug === "guides" ? "راهنمای مطالعه و تحلیل آزمون" : p.lead) +
     "</p>" +
     (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
     readingEditorial(p) + legalVersionNotice(p.slug) +
@@ -240,7 +252,7 @@ for (const p of data) {
       .map(x => {
         if(p.slug!=="guides")return link(x);
         const excerpt=posts[paths.indexOf(x.slug)]?.[1] || (x.originalExample ? x.description : "");
-        return "<li>" + link(x) + (excerpt?'<details class="guide-summary"><summary>خلاصهٔ راهنما</summary><p>'+esc(excerpt)+'</p></details>':"")+"</li>";
+        return "<li>" + link({...x, title:guideLabels[x.slug] ?? x.title}) + (excerpt?'<details class="guide-summary"><summary aria-label="خلاصهٔ '+esc(guideLabels[x.slug] ?? x.title)+'">خلاصه</summary><p>'+esc(excerpt)+'</p></details>':"")+"</li>";
       })
       .join("") + (p.slug === "guides" ? "</ul>" : "") +
     '</section></main>' + footer + '</body></html>';

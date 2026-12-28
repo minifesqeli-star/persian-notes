@@ -95,7 +95,7 @@ export function CheckoutModal({
             type="button"
             className="sp-co-close"
             aria-label="بستن پنجره"
-            onClick={onClose}
+            onClick={dismiss}
           >
             <CloseCircleIcon />
           </button>
@@ -122,7 +122,7 @@ export function CheckoutModal({
             })}
           </div>
 
-          <div className="sp-co-field">
+          <div key={tier} className="sp-co-field">
             <span>{plan.name} — {plan.desc}</span>
             <ul className="sp-co-preview-features">
               {plan.features.map((feature) => (
@@ -164,12 +164,12 @@ export function CheckoutModal({
             >
               حساب دارم؛ وارد شو
             </button>
-            <p className="sp-co-note">
+            <nav className="sp-co-note" aria-label="راهنمای خرید">
               <a href="/plans.html" target="_blank" rel="noopener">جزئیات طرح‌ها</a>
               <a href="/terms.html" target="_blank" rel="noopener" aria-label="شرایط استفاده و پرداخت">شرایط خرید</a>
               <a href="/privacy.html" target="_blank" rel="noopener">حریم خصوصی</a>
               <a href="/about.html#direct-support" target="_blank" rel="noopener" aria-label="راهنمای پشتیبانی">پشتیبانی</a>
-            </p>
+            </nav>
           </div>
         </div>
       </div>

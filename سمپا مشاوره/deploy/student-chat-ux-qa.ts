@@ -18,7 +18,7 @@ plan.cells["0_0"]=cell.parse({subject:"زیست‌شناسی",topic:"مرور م
 plan.cells["0_1"]=cell.parse({subject:"شیمی",topic:"تست آموزشی نمونه",categoryId:"study",testCount:15});
 plan.cells["0_2"]=cell.parse({subject:"ریاضی",topic:"مرور خطاها و تمرین",categoryId:"study",testCount:12});
 const now=new Date().toISOString(),version:Version={_id:"fixture-v",plan,at:now};
-const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:"",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
+const tasks=tasksFor(plan).filter(t=>t.categoryId!=="rest"),reports:Report[]=tasks.slice(0,2).map((t,i)=>({version:version._id,key:t.key,done:i===0,minutes:i===0?45:15,tests:i===0?10:4,subject:t.subject,topic:t.topic,note:i?"":"مرور نکات گزارش",reason:i?"نیاز به ادامهٔ تمرین":"",at:now}));
 const active:RecordData={current:version,versions:[version],draft:null,events:[
   {_id:"private-sample",kind:"private",body:"فقط برای مشاور",author:student.coach,at:now,seen:now},
   {_id:"analysis-draft",kind:"analysisDraft",body:"متن ارسال نشده",author:student.coach,at:now,seen:now},
@@ -83,6 +83,15 @@ try{
     const dom=await chat.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText||el.getAttribute("aria-label"),w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
     assert.equal(await chat.locator(".bubbleMsg.private,.bubbleMsg.analysisDraft").count(),0);
+    if (scenario==="active") {
+      const pin=chat.locator(".pinnedPreview button").first();
+      assert.match(await pin.innerText(),/گزارش مطالعه/);
+      await pin.click();
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("data-chat-id")==="fixture-msg1");
+      const report=chat.locator('[data-chat-id^="report:"]');
+      assert.match(await report.innerText(),/مرور نکات گزارش/);
+      assert.equal(await report.getByRole("button",{name:"پاسخ",exact:true}).count(),0);
+    }
     const tabs=chat.locator(".flowNav button");
     assert.equal(await tabs.count(),3);
     const triggers=[tabs.first(),tabs.nth(1),

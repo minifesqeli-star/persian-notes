@@ -634,6 +634,18 @@ test("registration, counselor assignment and isolation", async (t) => {
   const incoming = (await student.get(base)).body.events.find(
     (e: { kind: string }) => e.kind === "message",
   );
+  await coach.post(base + "/event", {
+    kind: "meeting", body: "بررسی گزارش", date: new Date(Date.now()+3600000).toISOString(),
+  }).expect(200);
+  const caseEvents = (await coach.get(base)).body.events;
+  const meeting = caseEvents.find((e: {kind: string}) => e.kind === "meeting");
+  const privateNote = caseEvents.find((e: {kind: string}) => e.kind === "private");
+  await student.post(base + "/event", {
+    kind: "message", body: "زمان جلسه مناسب است", reply: meeting._id,
+  }).expect(200);
+  await student.post(base + "/event", {
+    kind: "message", body: "پاسخ", reply: privateNote._id,
+  }).expect(400);
   const live = "live/" + student.id;
   await student.post(live + "/seen", { ids: [incoming._id] }).expect(200);
   await student
@@ -643,7 +655,7 @@ test("registration, counselor assignment and isolation", async (t) => {
     .post(live + "/pin", { key: incoming._id, pinned: true })
     .expect(200);
   const received = (await coach.get(base)).body.events.find(
-    (e: { kind: string }) => e.kind === "message",
+    (e: { _id: string }) => e._id === incoming._id,
   );
   assert.ok(received.seen && received.pinned);
   await student
