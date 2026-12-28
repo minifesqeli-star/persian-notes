@@ -1,3 +1,4 @@
+import { coachServiceFields } from "../coachRoster";
 import {finance2} from "./economy/store";
 import {orderPrice} from "./economy/pricing";
 import {paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
@@ -104,7 +105,7 @@ async function capacitySnapshot(d:RuntimeDependencies,studentId:string,orders:Or
     if(!approved||!idsAllowed.has(String(row.uid))||!Number.isSafeInteger(row.capacity)||row.capacity<1||row.capacity>500)continue;
     // A previous counselor is preserved on renewal; changes use separate
     // reviewed reassignment, avoiding automatic exposure of private history.
-    const allowedFields=(Object.keys(fieldNames) as StudyField[]).filter(f=>approved.fields.includes(fieldNames[f])&&(f!=="humanities"||row.uid===d.humanitiesCoach()));
+    const allowedFields=(Object.keys(fieldNames) as StudyField[]).filter(f=>approved.fields.includes(fieldNames[f])&&coachServiceFields(row.name,approved.fields).includes(fieldNames[f])&&(f!=="humanities"||row.uid===d.humanitiesCoach()));
     if(!allowedFields.length||ownPreviousCoach&&row.uid!==ownPreviousCoach)continue;
     const occupied=await db("cases").countDocuments({coach:row.uid,...(ownPreviousCoach===row.uid?{student:{$ne:studentId}}:{})},{session});
     coaches.push({id:String(row.uid),eligible:true,approvedFields:allowedFields,approvedLimit:Math.max(0,row.capacity-occupied)});

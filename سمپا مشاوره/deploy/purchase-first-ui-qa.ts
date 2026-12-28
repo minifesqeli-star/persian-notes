@@ -46,7 +46,7 @@ try{
       if(path==="desk")return json({coach:null,economy:false,cases:profile?[profile]:[],purchaseV2:summary(),serviceEndsAt:endsAt??null});
       if(path==="student-access")return json({endsAt:endsAt??null});
       if(path==="billing")return json({offers:offer,orders:state==="active"?[{_id:"fixture-mirror",v2OrderId:"fixture-order",tier:"base",amount:1190000,at:new Date().toISOString(),until:new Date(endsAt!).toISOString(),paid:true}]:[],level:state==="active"?1:0,on:true});
-      if(path==="purchase-v2/coaches"){assert.equal(state,"advisor-pending");return json({coaches:quota?[{uid:coachId,name:"مشاور نمونه",bio:""}]:[]});}
+      if(path==="purchase-v2/coaches"){assert.equal(state,"advisor-pending");return json({coaches:quota?[{uid:coachId,name:"سینا پیرزاد",bio:""}]:[]});}
       if(path==="purchase-v2/public")return json({available:gate});
       if(path==="offers")return json(offer);
       if(path==="coaches")return json([]);
@@ -91,7 +91,7 @@ try{
      for(let i=0;i<3;i++)await main.getByRole("button",{name:"ادامه",exact:true}).click();
      assert.equal(await main.locator('select[name="preferred"]').count(),0);await main.locator('input[name="consent"]').check();
      quota=false;await main.getByRole("button",{name:"ثبت پرونده و ادامه"}).click();await main.getByText("فعلاً مشاور دارای ظرفیت نیست.").waitFor();assert.equal(startsAt,undefined);await shot("no-coach");
-     quota=true;await main.getByRole("button",{name:"بررسی دوبارهٔ ظرفیت"}).click();await main.getByRole("button",{name:"انتخاب",exact:true}).click();await shot("coach");
+     quota=true;await main.getByRole("button",{name:"بررسی دوبارهٔ ظرفیت"}).click();await main.getByRole("button",{name:"انتخاب",exact:true}).click();assert.match(await main.locator(".purchaseCoachFields").innerText(),/ریاضی‌فیزیک، تجربی/);await shot("coach");
      const submit=main.getByRole("button",{name:"تأیید انتخاب و آغاز دوره"});assert.equal(await submit.isDisabled(),true);await main.getByRole("checkbox").check();await submit.click();
      await page.locator("main#content[aria-label=خانه]").waitFor();await nav("امور مالی");await main.getByText("طرح فعال",{exact:true}).waitFor();await main.getByRole("button",{name:"صورتحساب PDF"}).waitFor();assert.equal(await main.getByRole("button",{name:"صورتحساب PDF"}).count(),1);assert.equal(await main.locator(".financeHistory .financeReceipt").count(),0);await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);
     }

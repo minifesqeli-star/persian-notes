@@ -14,9 +14,10 @@ const empty={current:null,versions:[],draft:null,events:[],reports:[],templates:
 const variants=[{label:"after-light",root,dark:false},{label:"after-dark",root,dark:true}];
 if(baseline)variants.unshift({label:"before-light",root:baseline,dark:false});
 const sizes=[["compact",320,720],["phone",390,844],["tablet",820,1180],["desktop",1366,900]] as const;
-const browser=await chromium.launch(),report:unknown[]=[];
+const rosterOnly=process.env.COACH_ROSTER_QA_ONLY==="1";
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),report:unknown[]=[];
 try{
- for(const v of variants)for(const [size,width,height] of sizes)for(const scenario of ["active","incomplete"]){
+ for(const v of variants)for(const [size,width,height] of sizes)for(const scenario of rosterOnly?["active"]:["active","incomplete"]){
   const current=v.label.startsWith("after"),context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
   let cases:any[]=scenario==="active"?[structuredClone(basic)]:[],writes:any[]=[],errors:string[]=[],unknown:string[]=[],coachCalls=0;
   let failedCoach=current&&scenario==="active"&&width===390&&v.dark;let p:any;
@@ -35,9 +36,9 @@ try{
         return json({ok:true});
       }
       if(u.pathname==="/api/auth/me")return json({user:{id:basic.student,name:basic.name,role:"user"}});
-      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases});
+      if(u.pathname==="/api/desk")return json({coach:null,economy:false,cases,serviceEndsAt:scenario==="active"?Date.now()+86400000:null});
       if(u.pathname==="/api/study/"+basic.student)return json(empty);
-      if(u.pathname==="/api/coaches"){coachCalls++;return failedCoach&&coachCalls===1?json({error:"Synthetic unavailable"},503):json([{uid:basic.preferred,name:"مشاور نمونه",bio:"نمونه",profile:{approvedAt:"2026-12-25T00:00:00Z",fields:["تجربی"],education:"",rankContext:"",followUp:""}},{uid:"0123456789abcdef01234568",name:"مشاور معرفی‌نشده",bio:"نمونه"}]);}
+      if(u.pathname==="/api/coaches"){coachCalls++;return failedCoach&&coachCalls===1?json({error:"Synthetic unavailable"},503):json([{uid:basic.preferred,name:"مشاور نمونه",bio:"نمونه",profile:{approvedAt:"2026-12-25T00:00:00Z",fields:["تجربی"],education:"",rankContext:"",followUp:""}},{uid:"0123456789abcdef01234568",name:"سینا پیرزاد",bio:"نمونه"},{uid:"0123456789abcdef01234569",name:"آرمین کهندل",bio:"نمونه"},{uid:"0123456789abcdef01234570",name:"مشاور معرفی‌نشده",bio:"نمونه"}]);}
       if(u.pathname==="/api/bridge/status")return json({enabled:false,linked:false});
       if(u.pathname==="/api/service")return json([]);
       if(u.pathname==="/api/catalog"||u.pathname.includes("pulse"))return json([]);
@@ -58,6 +59,31 @@ try{
      await nav.first().waitFor();await nav.first().click();
    }
    const profile=p.locator(".profileForm"),form=profile.locator(":scope > form"),submit=form.locator("button[type=submit]");
+   if(rosterOnly){
+     await profile.waitFor();
+     for(const grade of ["دوازدهم تجربی","یازدهم ریاضی","دهم انسانی"]){
+       await profile.locator(".profileSteps button").first().click();
+       await form.locator('[name=grade]').fill(grade);
+       for(let i=0;i<3;i++)await submit.click();
+       const select=form.locator('[name=preferred]');
+       if(await form.getByRole("button",{name:"تلاش مجدد"}).count())await form.getByRole("button",{name:"تلاش مجدد"}).click();
+       await select.waitFor();
+       await p.waitForFunction(()=>!document.querySelector<HTMLSelectElement>('[name=preferred]')?.disabled);
+       const labels=await select.locator("option").allTextContents();
+       if(grade.includes("انسانی")){
+         assert.ok(labels.some((x:string)=>x.includes("آرمین کهندل")&&x.includes("انسانی")));
+         assert.ok(!labels.some((x:string)=>x.includes("سینا پیرزاد")));
+       }else{
+         assert.ok(labels.some((x:string)=>x.includes("سینا پیرزاد")&&x.includes("ریاضی‌فیزیک، تجربی")));
+         assert.ok(!labels.some((x:string)=>x.includes("آرمین کهندل")));
+       }
+       assert.ok(!labels.some((x:string)=>x.includes("مشاور معرفی‌نشده")));
+       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+     }
+     assert.deepEqual(errors,[]);assert.equal(writes.length,0);
+     report.push({variant:v.label,size,scenario,fieldChecks:3});
+     continue;
+   }
    await profile.waitFor();await p.evaluate(()=>document.fonts.ready);
    if(current)assert.equal(await p.locator("html").evaluate((e:HTMLElement)=>e.classList.contains("dark")),v.dark);
    const file=(stage:string)=>resolve(out,v.label+"-"+size+"-"+scenario+"-"+stage+".png");
@@ -109,6 +135,9 @@ try{
      await preferred.selectOption(basic.preferred);const publicLink=form.locator(".profileCoachPublicLink");
      assert.equal(await publicLink.getAttribute("href"),"/coach/"+basic.preferred);assert.equal(await publicLink.getAttribute("target"),"_blank");
      await snap("04a-reviewed-coach-profile-link");
+     assert.equal(await preferred.locator('option[value="0123456789abcdef01234569"]').count(),0);
+     assert.equal(await preferred.locator('option[value="0123456789abcdef01234570"]').count(),0);
+     assert.match(await preferred.locator('option[value="0123456789abcdef01234568"]').innerText(),/ریاضی‌فیزیک، تجربی/);
      await preferred.selectOption("0123456789abcdef01234568");assert.equal(await publicLink.count(),0);
      await preferred.selectOption(originalPreference);
      await submit.click();const consent=form.locator('[name=consent]');await form.locator('[name="consent"][aria-invalid="true"]').waitFor();assert.equal(writes.length,0);await snap("04-consent-required");

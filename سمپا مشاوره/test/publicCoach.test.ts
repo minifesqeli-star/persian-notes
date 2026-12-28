@@ -39,3 +39,14 @@ test("failed response shape is distinct from an empty public roster", () => {
   assert.throws(() => readPublicCoaches({ error: "unavailable" }));
   assert.deepEqual(readPublicCoaches([]), []);
 });
+
+test("owner-confirmed roster preserves field scope and does not invent public biographies",()=>{
+  const roster=readPublicCoaches([
+    {uid,name:"آرمین کهندل",bio:""},
+    {uid:other,name:"پرهام حاجی‌آقا",bio:""},
+  ]);
+  assert.deepEqual(roster[0].serviceFields,["انسانی"]);
+  assert.deepEqual(roster[1].serviceFields,["ریاضی","تجربی"]);
+  assert.equal(roster[0].profile,undefined);
+  assert.equal(roster[1].profile,undefined);
+});

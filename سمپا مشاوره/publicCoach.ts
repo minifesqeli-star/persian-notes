@@ -1,3 +1,4 @@
+import { coachServiceFields } from "./coachRoster";
 import { readApprovedCoachProfile, type ApprovedCoachProfile, type CoachProfileDraft } from "./coachPublicProfile";
 function publicName(raw:unknown):string|undefined {
   if(typeof raw!=="string")return undefined;
@@ -10,6 +11,7 @@ export type PublicCoach = {
   name: string;
   bio: string;
   profile?: ApprovedCoachProfile;
+  serviceFields?: ReturnType<typeof coachServiceFields>;
 };
 
 // The coach's displayed name is public, but login identifiers are not.
@@ -31,7 +33,8 @@ export function readPublicCoaches(raw: unknown): PublicCoach[] {
     ) continue;
     seen.add(uid);
     const reviewed=readApprovedCoachProfile(publicProfile??profile);
-    result.push({ uid, name: displayName, bio: typeof bio === "string" ? bio : "", ...(reviewed?{profile:reviewed}:{}) });
+    const serviceFields=coachServiceFields(displayName,reviewed?.fields);
+    result.push({ uid, name: displayName, bio: typeof bio === "string" ? bio : "", ...(reviewed?{profile:reviewed}:{}), ...(serviceFields.length?{serviceFields}:{}) });
   }
   return result;
 }
@@ -45,7 +48,7 @@ export function readPublishedCoach(raw: unknown): PublishedCoachProfile | undefi
   if (!coach?.profile) return undefined;
   const name=coach.name;
   const {fields,education,photoPath,rank,rankContext,followUp}=coach.profile;
-  return {uid:coach.uid,name,profile:{fields,education,...(photoPath?{photoPath}:{}),...(rank!==undefined?{rank}:{}),rankContext,followUp}};
+  return {uid:coach.uid,name,profile:{fields:coachServiceFields(name,fields).slice(),education,...(photoPath?{photoPath}:{}),...(rank!==undefined?{rank}:{}),rankContext,followUp}};
 }
 export function publicCoachProfileHref(coach: unknown): string | undefined {
   const published=readPublishedCoach(coach);

@@ -1,3 +1,4 @@
+import { coachFieldLabel } from "../coachRoster";
 import { startingSteps } from "./HomeOverview";
 import { PLAN_NAMES } from "../planIdentity";
 import { LinkArrow } from "./LinkArrow";
@@ -540,13 +541,11 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                     <span className="sp-coach-awaiting">مشاور تحصیلی</span>
                   )}
                 </div>
+                {!!c.serviceFields?.length && <span className="sp-coach-fields">
+                  {c.serviceFields.map(field=><span key={field}>{coachFieldLabel(field)}</span>)}
+                </span>}
                 {c.profile ? (
                   <div className="sp-coach-details">
-                    <span className="sp-coach-fields">
-                      {c.profile.fields.map((field) => (
-                        <span key={field}>{field}</span>
-                      ))}
-                    </span>
                     {c.profile.education && (
                       <small>{c.profile.education}</small>
                     )}

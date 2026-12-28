@@ -1,3 +1,4 @@
+import { coachFieldText, coachMatchesGrade } from "../coachRoster";
 import { useEffect, useRef, useState } from "react";
 import {
   UserRoundedIcon,
@@ -148,6 +149,7 @@ export function Profile({
     });
     return () => { active = false; controller.abort(); };
   }, [coachAttempt,purchaseField]);
+  const eligibleCoaches=coaches.filter(c=>coachMatchesGrade(c.serviceFields??[],data.grade));
   function go(n: number, focusField?: string) {
     fail("");
     setInvalid([]);
@@ -441,12 +443,12 @@ export function Profile({
               >
                 <option value="">انتخاب توسط مجموعه</option>
                 {data.preferred &&
-                  !coaches.some((c) => c.uid === data.preferred) && (
-                    <option value={data.preferred}>ترجیح قبلی (قابل معرفی بودن تأیید نشده)</option>
+                  !eligibleCoaches.some((c) => c.uid === data.preferred) && (
+                    <option value={data.preferred}>ترجیح قبلی (نیازمند بازبینی رشته و ظرفیت)</option>
                   )}
-                {coaches.map((c) => (
+                {eligibleCoaches.map((c) => (
                   <option key={c.uid} value={c.uid}>
-                    {c.name}
+                    {c.name}{c.serviceFields?.length?" · "+coachFieldText(c.serviceFields):""}
                   </option>
                 ))}
               </select>
@@ -461,7 +463,7 @@ export function Profile({
                 <button type="button" disabled={busy || saveConfirmed} onClick={() => { setCoachState("loading"); retryCoaches(n => n+1); }}>تلاش مجدد</button>
               </div>
             )}
-            {coachState === "ready" && !coaches.length && <small role="status">فعلاً مشاور قابل معرفی در فهرست نیست؛ مجموعه درخواست را بررسی می‌کند.</small>}
+            {coachState === "ready" && !eligibleCoaches.length && <small role="status">فعلاً مشاور قابل معرفی در فهرست نیست؛ مجموعه درخواست را بررسی می‌کند.</small>}
             {data.preferred && coachState !== "ready" && <button type="button" disabled={busy || saveConfirmed} onClick={() => set({ ...data, preferred:"" })}>حذف ترجیح قبلی (انتخاب توسط مجموعه)</button>}
             </>}
             <label className="profileConsent">

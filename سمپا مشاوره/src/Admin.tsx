@@ -1,3 +1,4 @@
+import { confirmedCoachRoster } from "../coachRoster";
 import { TaskPage } from "./Navigation";
 import { RefreshIcon, ClockCircleIcon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
@@ -904,14 +905,15 @@ function Console({
                   <fieldset>
                     <legend>رشته‌های دارای تخصص</legend>
                     {COACH_FIELDS.map((field,i)=><label className="row" key={field}>
-                      <input type="checkbox" name={"field"+i} defaultChecked={(action.c!.publicProfileDraft??action.c!.publicProfile)?.fields.includes(field)} />{field}
+                      <input type="checkbox" name={"field"+i} defaultChecked={(confirmedCoachRoster(action.c!.name)?.fields??(action.c!.publicProfileDraft??action.c!.publicProfile)?.fields)?.includes(field)} />{field}
                     </label>)}
                   </fieldset>
-                  <Field name="education" label="تحصیلات (در صورت بازبینی)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.education}/>
+                  <Field name="education" label="تحصیلات (در صورت بازبینی)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.education||confirmedCoachRoster(action.c.name)?.education}/>
                   <Field name="rank" label="رتبه (اختیاری و فقط مستند)" type="number" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rank??""}/>
+                  {confirmedCoachRoster(action.c.name)?.declaredRank!==undefined&&!(action.c.publicProfileDraft??action.c.publicProfile)?.rank&&<small>رتبهٔ اعلام‌شده توسط مدیریت: {fa(confirmedCoachRoster(action.c.name)!.declaredRank!)}. پیش از درج رتبه، سال و دامنهٔ آن را ثبت و بررسی کن.</small>}
                   <Field name="rankContext" label="سال، رشته یا دامنهٔ رتبه" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.rankContext}/>
                   <Field name="followUp" label="سبک پیگیری و مشاوره" optional max={240} value={(action.c.publicProfileDraft??action.c.publicProfile)?.followUp}/>
-                  <Field name="photoPath" label="مسیر عکس تأییدشده (اختیاری)" optional value={(action.c.publicProfileDraft??action.c.publicProfile)?.photoPath}/>
+                  <Field name="photoPath" label="مسیر عکس تأییدشده (اختیاری)" optional value={confirmedCoachRoster(action.c.name)?.photoPath??(action.c.publicProfileDraft??action.c.publicProfile)?.photoPath}/>
                   <small>فقط عکس دارای رضایت انتشار و مسیر محلی مانند /coaches/approved-photo.webp؛ از لینک بیرونی استفاده نکن.</small>
                   <label>نوع ذخیره<select name="action"><option value="draft">پیش‌نویس خصوصی مدیریت</option><option value="publish">انتشار اطلاعات بازبینی‌شده</option></select></label>
                   <label className="row"><input type="checkbox" name="confirmed"/>من مدارک و رضایت انتشار این اطلاعات عمومی را بررسی کرده‌ام.</label>

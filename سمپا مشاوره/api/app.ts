@@ -1,3 +1,4 @@
+import { coachServiceFields, coachMatchesGrade, confirmedCoachRoster } from "../coachRoster";
 import {displayedOffers} from "./economy/pricing";
 import {studentServiceEndsAt,workspaceAccess,requireStudentService} from "./studentAccess";
 import {upgradeCallback} from "./planUpgrade";
@@ -304,6 +305,12 @@ app.post(
       throw new ApiError(409, "حساب مشاور است.");
     const user = await User.findById(student).select("name");
     try {if(await purchaseFirstFor(req).saveProfile(student,p,user!.name)){res.json({ok:true});return;}} catch(e){throw purchaseProfileError(e);}
+    if(p.preferred) {
+      const preferred=await db("coaches").findOne({uid:p.preferred,active:true},{projection:{name:1,publicProfile:1}});
+      const fields=preferred?coachServiceFields(preferred.name,readApprovedCoachProfile(preferred.publicProfile)?.fields):[];
+      if(fields.length&&!coachMatchesGrade(fields,p.grade))
+        throw new ApiError(400,"رشتهٔ این مشاور با رشتهٔ تحصیلی شما مطابقت ندارد.");
+    }
     await db("cases").updateOne(
       { student },
       {
@@ -474,6 +481,10 @@ app.post(
     } else {
       if(!input.draft) throw new ApiError(400,"اطلاعات پیش‌نویس لازم است.");
       if(input.action==="publish"&&!input.confirmed) throw new ApiError(400,"بازبینی اطلاعات عمومی را تأیید کنید.");
+      const coachRecord=await db("coaches").findOne({uid:input.uid},{projection:{name:1}});
+      const declared=confirmedCoachRoster(coachRecord?.name);
+      if(declared&&(input.draft.fields.length!==declared.fields.length||!declared.fields.every(field=>input.draft!.fields.includes(field))))
+        throw new ApiError(400,"رشته‌های مشاور باید با تقسیم‌بندی تأییدشدهٔ مجموعه تطابق داشته باشند.");
       const fields=input.action==="publish"
         ? {publicProfileDraft:input.draft,publicProfile:reviewedCoachProfile(input.draft,input.confirmed,new Date().toISOString())}
         : {publicProfileDraft:input.draft};
@@ -517,6 +528,9 @@ app.post(
         const occupied = new Set(await db("cases").distinct("slot", { coach },opt));
         if (!c || (await db("cases").countDocuments({coach},opt))+(await runtime.reservedSeats(coach,session)) >= c.capacity)
           throw new ApiError(409, "ظرفیت تکمیل شده یا مشاور در دسترس نیست.");
+        const supported=coachServiceFields(c.name,readApprovedCoachProfile(c.publicProfile)?.fields);
+        if(supported.length&&previous.coach!==coach&&!coachMatchesGrade(supported,previous.grade??""))
+          throw new ApiError(400,"رشتهٔ مشاور با رشتهٔ دانش‌آموز مطابقت ندارد.");
         slot = 0;
         while (occupied.has(slot)) slot++;
       }
