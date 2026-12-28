@@ -5,7 +5,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import request from "supertest";
 
-test("checkout recovery keeps one payable order until the provider confirms a final state", async (t) => {
+test("checkout recovery releases expired links but verifies late callbacks independently", async (t) => {
   const mongo = await MongoMemoryServer.create();
   const original = globalThis.fetch;
   t.after(async () => {
@@ -167,9 +167,9 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-4*60_000)}});
   assert.equal((await billing()).pending.canResume,true);
   await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-5*60_000)}});
-  const expired=await billing();assert.equal(expired.pending.canResume,false);assert.equal(expired.pending.canCheck,true);assert.equal(expired.pending.id,issuedOrderId);
+  const expired=await billing();assert.equal(expired.pending,null);assert.equal(expired.orders.find((o:any)=>o._id===issuedOrderId).paymentState,"expired");
   assert.equal((await post("resume",{id:issuedOrderId,expectedAmount:input.expectedAmount}).expect(409)).body.url,undefined);
-  await post("order",input).expect(409);assert.equal(calls.length,5);
+  assert.equal(calls.length,5);
   assert.equal((await orders.findOne({number:orderId}))?.paid,false);
   const callback = async (success = "1", id = trackId, number = orderId) => {
     return http
@@ -217,7 +217,7 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
     await post("order", input).expect(409);
   }
   await orders.updateOne({number:orderId},{$set:{paymentLinkStartedAt:new Date(Date.now()-6*60_000)}});
-  assert.equal((await billing()).pending.canResume,false);
+  assert.equal((await billing()).pending,null);
   mode = "already";
   assert.equal((await callback()).headers.location, "/?payment=pending");
   assert.equal((await billing()).level, 0);
@@ -233,7 +233,7 @@ test("checkout recovery keeps one payable order until the provider confirms a fi
   assert.equal(receipt.ref, "zibal_" + trackId);
   assert.equal(receipt.bankRef, "873411");
   assert.equal(await orders.countDocuments({ student, paid: true }), 1);
-  assert.equal(await orders.countDocuments({ introStudent: student }), 1);
+  assert.equal(await orders.countDocuments({ introStudent: student }), 0);
 
   // Lost callback: status 2 requires verify. The Zibal sandbox returns a
   // null bank reference even on success. Never synthesize one.

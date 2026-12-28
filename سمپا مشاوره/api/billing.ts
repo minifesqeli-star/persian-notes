@@ -12,6 +12,7 @@ import {
   direct,
   begin,
   clearUnsent,
+  expireZibalCheckout,
   paymentLink,
   rialsFor,
   reconcile,
@@ -55,6 +56,7 @@ export async function financeIndexes() {
   );
   await db("orders").createIndex({ zibalTrackId: 1 }, { unique: true, sparse: true });
   await db("orders").createIndex({ student: 1, paid: 1, until: -1 });
+  await db("orders").createIndex({zibalSettlementStudent:1},{unique:true,partialFilterExpression:{zibalSettlementStudent:{$type:"string"}}});
   await db("orders").createIndex(
     { checkoutStudent: 1 },
     {
@@ -254,6 +256,7 @@ billing.get(
   handle(async (req: Req, res) => {
     const uid = req.user!.id;
     await clearUnsent(uid);
+    await expireZibalCheckout(uid);
     const [offers, orders, hasPaid, eligibility, active, pending] =
       await Promise.all([
         db("offers")
@@ -281,6 +284,7 @@ billing.get(
                 student: 1,
                 coach: 1,
                 paymentState: 1,
+                retryExpiredAt:1,
                 v2OrderId:1,
                 purchaseVersion:1,
                 startsAt:1,
@@ -356,13 +360,14 @@ billing.post("/plan-change",handle(async(req:Req,res)=>{
 billing.post(
   "/recheck",
   handle(async (req: Req, res) => {
+    await expireZibalCheckout(req.user!.id);
     const pending = await db("orders").findOne({
       _id: oid(req.body.id),
       student: req.user!.id,
       kind:{$ne:"upgrade"},
     });
     if (!pending) throw new ApiError(404, "سفارش پیدا نشد.");
-    if (pending.paid) return res.json({ status: "verified" });
+    if (pending.paid) return res.json({ status: pending.paymentState==="duplicate-review"?"review":"verified" });
     if (pending.paymentState === "failed")
       return res.json({ status: "failed" });
     if (
@@ -496,6 +501,7 @@ billing.post(
       { coach, closed } = await access(student, student, "student");
     if (closed) throw new ApiError(409, "پرونده بایگانی شده است.");
     await clearUnsent(student);
+    await expireZibalCheckout(student);
     const { offer, discount, amount, intro, base } =
       await priceOffer(req.body, req.user!.id);
     if (!coach) throw new ApiError(400, "ابتدا مشاور اختصاص داده شود.");
@@ -595,6 +601,10 @@ billing.post(
       });
       if (!ready.matchedCount)
         throw new ApiError(409, "وضعیت سفارش تغییر کرده است. دوباره بررسی کن.");
+      if ("paymentLinkStartedAt" in link&&await paidLevel(student,Date.now(),true)){
+        await db("orders").updateOne({number,paid:false,checkoutStudent:student},{$set:{paymentState:"expired",retryExpiredAt:new Date(),expiryRechecks:0,nextCheck:new Date()},$unset:{checkoutStudent:"",introStudent:"",checkoutUrl:""}});
+        throw new ApiError(409,"اشتراک تأیید شد. نیازی به پرداخت دوباره نیست.");
+      }
       const expiry="paymentLinkStartedAt" in link?paymentLinkExpiry(paymentLinkStartedAt):undefined;
       res.set("Cache-Control","no-store").json({ ...(expiry===undefined||paymentLinkLive(expiry)?{url:link.checkoutUrl}:{}),orderId:issuedOrderId,linkExpiresAt:expiry });
     } catch (error) {

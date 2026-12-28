@@ -126,7 +126,7 @@ export function Finance({
   const pending = account?.pending;
   const linkAlive=usePaymentLinkAlive(pending?.linkExpiresAt);
   const canResume=!!pending?.canResume&&(account?.provider!=="zibal"&&pending.linkExpiresAt===undefined||linkAlive);
-  const expired=!!pending&&(account?.provider==="zibal"||pending.linkExpiresAt!==undefined)&&!linkAlive&&pending.state!=="starting";
+  const expired=!!pending&&pending.canCheck&&pending.linkExpiresAt!==undefined&&!linkAlive&&pending.state!=="starting";
   const [autoChecking,setAutoChecking]=useState(false);
   const offer = account?.offers.find((o) => o.tier === selection);
   const quoteKey = JSON.stringify([
@@ -148,6 +148,10 @@ export function Finance({
       const data: Account = await paymentApi("billing");
       if (id !== requestId.current) return;
       set(data);
+      if(!data.pending&&!data.level&&(expired||pending&&data.orders.some(o=>o._id===pending.id&&(o.paymentState==="expired"||o.retryExpiredAt))||!account&&(data.orders[0]?.paymentState==="expired"||data.orders[0]?.retryExpiredAt&&!data.orders[0]?.paid&&data.orders[0]?.paymentState!=="failed"))){
+        select("");code("");agree("");setQuote(undefined);quoteFail("");setReturn(null);fail("");
+        sessionStorage.removeItem(key);sessionStorage.removeItem(draftKey);
+      }else if(!data.pending&&!data.level&&returned==="pending")setReturn(null);
       setRecovery(link=>link&&data.pending?.id===link.orderId&&data.pending.canResume?link:undefined);
       if (
         data.level ||
@@ -162,11 +166,11 @@ export function Finance({
       if (id === requestId.current) fail((e as Error).message);
     }
   }
-  useExpiredPaymentCheck(expired&&pending?.canCheck?pending.id:undefined,async()=>{
+  useExpiredPaymentCheck(expired?pending?.id:undefined,async()=>{
     if(locked.current||!pending)return;
     locked.current=true;setAutoChecking(true);
-    try{const result=await paymentApi("billing/recheck",{id:pending.id,expectedAmount:pending.amount},32000);setReturn(result.status);await refresh();}
-    catch{/* retain pending and allow manual check */}finally{locked.current=false;setAutoChecking(false);}
+    try{await refresh();}
+    catch{/* retry the local refresh; no bank-dependent block */}finally{locked.current=false;setAutoChecking(false);}
   });
   useEffect(() => {
     if (returned) history.replaceState(history.state, "", "/#/panel");
@@ -408,10 +412,10 @@ export function Finance({
               pending.state !== "starting" && (
                 <p>برای بررسی سفارش قبلی، شناسهٔ پیگیری را به پشتیبانی بده.</p>
               )}
-            {returned === "pending" && (
+            {!expired&&returned === "pending" && (
               <p>هنوز پاسخ قطعی دریافت نشده است. همین صفحه به‌روز می‌شود.</p>
             )}
-            {expired&&<p role="status">{autoChecking?"در حال استعلام خودکار از بانک…":"اعتبار لینک قبلی پایان یافته؛ طرح جدیدت را انتخاب کن. پرداخت پس از نتیجه قطعی بانک فعال می‌شود."}</p>}
+
             <div className="row pendingActions">
               {canResume && (
                 <button
@@ -437,7 +441,8 @@ export function Finance({
             </div>
           </section>
         )}
-        {(!pending||expired)&&(account.upgrade?.pending ? null : account.level ? (
+
+        {!pending&&(account.upgrade?.pending ? null : account.level ? (
           account.renewalDue?<RenewalNotice due={account.renewalDue} selectedPlan={selectedPlanChange(account.planChange)}/>:<p className="payNotice" role="status">
             <CheckCircleIcon />
             <span>اشتراک فعال است.</span>
@@ -452,6 +457,7 @@ export function Finance({
                   : "پرداخت تأییدشده‌ای برای اشتراک فعال پیدا نشد. اگر وجه کسر شده، پیش از تلاش دوباره سوابق مالی را بررسی کن."}
               </p>
             )}
+            {account.orders.some(o=>(o.paymentState==="expired"||o.retryExpiredAt&&o.paymentState!=="failed")&&!o.paid)&&<p className="payNotice" role="status">اگر از حساب بانکی‌ات مبلغی کسر شده، قبل از پرداخت دوباره با پشتیبانی تماس بگیر.</p>}
             {blocker && (
               <div className="payNotice" role="status">
                 <span>{blocker}</span>
@@ -493,7 +499,7 @@ export function Finance({
               })}
             </section>
             {!account.offers.length && <p>در حال حاضر طرح فعالی وجود ندارد.</p>}
-            {offer&&expired&&<div className="payNotice" role="status"><span>طرح انتخاب شد؛ ادامه خرید پس از تعیین تکلیف پرداخت قبلی.</span><button type="button" disabled>پرداخت کامل با زیبال</button></div>}
+
             {offer && !pending && (
               <section className="payCart" aria-label="سبد خرید">
                 <div className="row split">
@@ -607,7 +613,7 @@ export function Finance({
                 </small>
               ))}
             </div>
-            <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid}>{o.paid&&o.upgradeState!=="review"?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
+            <div className="receiptActions"><span className="studentPaymentStatus" data-paid={o.paid&&o.paymentState!=="duplicate-review"}>{o.paid&&o.upgradeState!=="review"&&o.paymentState!=="duplicate-review"?"پرداخت‌شده":orderState(o)}</span>{o.paid && <Invoice order={o} />}</div>
           </article>
         ))}</section>
       </div>

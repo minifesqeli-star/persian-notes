@@ -3,9 +3,9 @@ import {Order,tiers,date,paymentReferences} from "./adminData";
 import {pdfSurface,faPdf as fa} from "./pdfCanvas";
 
 export function receiptDetails(o:Order){
-  const review=o.upgradeState==="review";
+  const duplicate=o.paymentState==="duplicate-review",review=o.upgradeState==="review"||duplicate;
   const paid=o.paid&&!review;
-  return {status:review?"پرداخت در انتظار بررسی":paid?(o.amount?"پرداخت‌شده":"هدیهٔ مجموعه"):"پرداخت تأیید نشده",
+  return {status:duplicate?"پرداخت اضافه؛ بررسی استرداد":review?"پرداخت در انتظار بررسی":paid?(o.amount?"پرداخت‌شده":"هدیهٔ مجموعه"):"پرداخت تأیید نشده",
     amountLabel:paid?"مبلغ پرداختی":"مبلغ ثبت‌شده",paid,
     rows:[["شناسهٔ رسید",o._id],["طرح",(o.kind==="upgrade"?"ارتقا به ":"")+(tiers[o.tier]||"نامشخص")],
       ["تاریخ ثبت",date(o.at)],["اعتبار تا",o.until?date(o.until):"—"],["کد تخفیف",o.coupon||"—"],...paymentReferences(o)]};

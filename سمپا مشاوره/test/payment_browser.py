@@ -69,11 +69,21 @@ with sync_playwright() as pw:
         else:
             pay.click()
             page.wait_for_url(bank + "**")
-        page.goto(root + "mock-return")
         if not attempt:
-            q(".payCart").wait_for()
-            assert "پرداخت لغو شد" in q(".moneyPage").inner_text()
-            assert "ناموفق" in q(".receipt").first.inner_text()
+            # Age the original link beyond five minutes without a definitive
+            # bank result, and reload the real app as a returning buyer.
+            page.evaluate("fetch('/mock-expire')")
+            page.reload()
+            q(".payOffers").wait_for()
+            q(".payPending").wait_for(state="hidden")
+            assert "تعیین تکلیف" not in q(".moneyPage").inner_text()
+            assert "منقضی" in q(".receipt").first.inner_text()
+            assert not q(".payCart").count()
+            q(".payOffers button").filter(has_text="همراه آزمون").click()
+            q(".payFields input").fill("SALE")
+            page.wait_for_function("document.querySelector('.payTotal strong')?.textContent.includes('۱٬۴۳۲٬۰۰۰')")
+        else:
+            page.goto(root + "mock-return")
     q(".receipt button").first.wait_for()
     assert "873411" in q(".moneyPage").inner_text()
     assert "15966442233312" in q(".moneyPage").inner_text()
@@ -92,4 +102,4 @@ with sync_playwright() as pw:
     assert origins == [root, root]
     assert not errors, errors
     browser.close()
-    print("Mobile checkout, cancellation, retry and invoice passed")
+    print("Mobile checkout, five-minute expiry without bank result, retry and invoice passed")

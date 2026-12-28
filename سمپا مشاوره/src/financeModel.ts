@@ -16,7 +16,7 @@ export function summarize(rows: Order[]) {
     available: sums.due - pending,
     pending,
     requests: queue.length,
-    count: rows.filter((o) => o.paid && o.amount > 0&&o.upgradeState!=="review").length,
+    count: rows.filter((o) => o.paid && o.amount > 0&&o.upgradeState!=="review"&&o.paymentState!=="duplicate-review").length,
   };
 }
 export function filterOrders(

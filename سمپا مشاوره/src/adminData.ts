@@ -22,6 +22,7 @@ export type Order = {
   upgradeCycleId?:string;
   upgradeFrom?:Tier;
   paymentState?: string;
+  retryExpiredAt?:string;
   coupon?: string;
   requested?: string;
   installments?: number;
@@ -60,6 +61,7 @@ export type AdminData = {
   stats: number[];
 };
 export const orderState = (o: Order) =>
+  o.paymentState==="duplicate-review"?"پرداخت اضافه؛ بررسی بازگشت وجه":(o.paymentState==="expired"||o.retryExpiredAt&&o.paymentState!=="failed")&&!o.paid?"منقضی؛ پرداخت تأیید نشده":
   o.kind==="upgrade"&&o.upgradeState==="review"?"ارتقا نیازمند بررسی":!o.paid
     ? o.paymentState === "failed"
       ? "ناموفق"
@@ -78,7 +80,7 @@ export function totals(orders: Order[]) {
     payout = 0,
     due = 0;
   for (const o of orders)
-    if (o.paid&&o.upgradeState!=="review") {
+    if (o.paid&&o.upgradeState!=="review"&&o.paymentState!=="duplicate-review") {
       income += o.amount;
       payout += o.payout;
       if (!o.settled) due += o.payout;

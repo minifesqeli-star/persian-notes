@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAYMENT_LINK_MS } from "../paymentRecovery";
 import { handle, ApiError, db } from "./db";
 
 // https://help.zibal.ir/ipg/ (standard, non-lazy IPG)
@@ -149,7 +150,7 @@ export async function clearUnsent(student: string) {
   );
 }
 
-type Status = "verified" | "pending" | "failed" | "cancelled" | "unknown";
+type Status = "verified" | "pending" | "failed" | "cancelled" | "unknown" | "review";
 const terminal = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 21]);
 
 const historicalZibalFilter={paymentProvider:"zibal",trackId:null,zibalTrackId:{$type:"string"},authority:null,kind:{$ne:"upgrade"}};
@@ -159,6 +160,64 @@ export function historicalZibalOrder(row:Record<string,unknown>){
 }
 export function canReconcileZibal(row:Record<string,unknown>){
   return direct()&&(row.provider==="zibal"&&typeof row.trackId==="string"&&row.zibalTrackId==null&&row.authority==null&&row.kind!=="upgrade"||historicalZibalOrder(row));
+}
+// Expiration releases only the exclusive checkout/intro reservation. It is
+// NOT a bank failure: the original track, amount, order and verification
+// state remain available for independent callback and scheduled inquiry.
+export async function expireZibalCheckout(student:string,now=Date.now()){
+  const cutoff=now-PAYMENT_LINK_MS,at=new Date(now),expired={$lte:new Date(cutoff)};
+  const filter={
+    student,checkoutStudent:student,paid:false,
+    $and:[
+      {$or:[{...directZibalFilter,trackId:{$regex:/^[1-9]\d{0,18}$/}},{...historicalZibalFilter,zibalTrackId:{$regex:/^[1-9]\d{0,18}$/}}]},
+      {$or:[{paymentLinkStartedAt:expired},{paymentLinkStartedAt:{$type:"number",$lte:cutoff}},
+        {paymentLinkStartedAt:null,at:expired},{paymentLinkStartedAt:null,at:{$type:"number",$lte:cutoff}}]}
+    ]
+  };
+  const existing=await db("orders").findOne(filter);
+  if(!existing)return;
+  const track=String(existing.trackId??existing.zibalTrackId);
+  // A malformed/ambiguous provider mapping is not a normal expiry.
+  if(await db("orders").findOne({_id:{$ne:existing._id},$or:[{trackId:track},{zibalTrackId:track},{upgradeTrackId:track}]})||await db("purchase_v2_attempts").findOne({trackId:track}))return;
+  await db("orders").updateOne({...filter,_id:existing._id},{$set:{paymentState:"expired",retryExpiredAt:at,expiryRechecks:0,nextCheck:at},
+    $unset:{checkoutStudent:"",introStudent:"",checkoutUrl:""}});
+
+}
+const paidResult=(row:Record<string,unknown>|null|undefined):Status=>row?.paid?row.paymentState==="duplicate-review"?"review":"verified":row?.paymentState==="failed"?"failed":"pending";
+
+// A paid retry can arrive out of order. An exclusive, partial unique
+// settlement key is set in the same update as the first paid cycle, not in
+// a separate lock which could be left orphaned after a crash. A second
+// verified debit stays in accounting history as a refund-review liability;
+// it cannot create a second subscription or advisor payout.
+async function settleZibal(order:Record<string,any>,match:Record<string,unknown>,result:Reply,trackId:string,historical:boolean):Promise<Status>{
+  const student=String(order.student),now=new Date();
+  const receipts=db("orders");
+  await receipts.updateMany({zibalSettlementStudent:student,paid:true,until:{$lte:now}},{$unset:{zibalSettlementStudent:""}});
+  const evidence={paid:true,ref:historical?"zb_"+result.refNumber:"zibal_"+trackId,...(result.refNumber?{bankRef:result.refNumber}:{}),at:now};
+  const unset={checkoutStudent:"",checkoutUrl:"",checkingUntil:"",nextCheck:""};
+  const current=await receipts.findOne({_id:order._id},{projection:{retryExpiredAt:1}});
+  const expiredAt=current?.retryExpiredAt;
+  const other=await receipts.findOne({student,_id:{$ne:order._id},kind:{$ne:"upgrade"},paid:true,paymentState:{$ne:"duplicate-review"},
+    $or:[{until:{$gt:now}},...(expiredAt instanceof Date?[{at:{$gte:expiredAt}}]:[])]});
+  const review=async()=>{
+    const saved=await receipts.updateOne(match,{$set:{...evidence,paymentState:"duplicate-review",payout:0,refundReviewRequired:true},
+      $unset:{...unset,introStudent:"",until:"",zibalSettlementStudent:""}});
+    return saved.matchedCount?"review":"pending";
+  };
+  if(other)return review();
+  try{
+    const saved=await receipts.updateOne(match,{$set:{...evidence,paymentState:"paid",zibalSettlementStudent:student,until:new Date(+now+order.days*86400000)},$unset:unset});
+    if(!saved.matchedCount)return "pending";
+    // A newer ready link might already have been handed to the buyer.
+    // Hide it and continue independent verification; never mark it unpaid.
+    await receipts.updateMany({student,checkoutStudent:student,paid:false,_id:{$ne:order._id},$or:[directZibalFilter,historicalZibalFilter]},
+      {$set:{paymentState:"expired",retryExpiredAt:now,expiryRechecks:0,nextCheck:now},$unset:{checkoutStudent:"",introStudent:"",checkoutUrl:""}}).catch(()=>console.warn("Zibal retry cleanup pending"));
+    return "verified";
+  }catch(error){
+    if((error as {code?:number}).code===11000&&await receipts.findOne({zibalSettlementStudent:student,_id:{$ne:order._id},paid:true,until:{$gt:now}}))return review();
+    throw error; // a duplicate bank ref or other unique field is NOT proof
+  }
 }
 export async function reconcile(
   number: string,
@@ -185,17 +244,13 @@ export async function reconcile(
         nextCheck: new Date(+now + 60_000),
         ...(fromBank ? { paymentState: "verifying" } : {}),
       },
-      $inc: { checks: 1 },
+      $inc: { checks: 1,expiryRechecks:1 },
     },
     { returnDocument: "after", includeResultMetadata: false },
   );
   if (!order) {
     const row = await db("orders").findOne({ number,...format });
-    return row?.paid
-      ? "verified"
-      : row?.paymentState === "failed"
-        ? "failed"
-        : "pending";
+    return paidResult(row);
   }
   const match = {
     number,
@@ -250,31 +305,16 @@ export async function reconcile(
     if (!matches(result) || result.status !== 1 || historical&&!result.refNumber) return "pending";
     // Zibal returns refNumber: null for successful sandbox payments.
     // The session trackId is the stable unique reference across retries.
-    const paid = await db("orders").updateOne(match, {
-      $set: {
-        paid: true,
-        paymentState: "paid",
-        ref: historical?"zb_"+result.refNumber:"zibal_" + trackId,
-        ...(result.refNumber ? { bankRef: result.refNumber } : {}),
-        at: new Date(),
-        until: new Date(Date.now() + order.days * 86400000),
-      },
-      $unset: {
-        checkoutStudent: "",
-        checkoutUrl: "",
-        checkingUntil: "",
-        nextCheck: "",
-      },
-    });
-    return paid.matchedCount ? "verified" : "pending";
+    return await settleZibal(order,match,result,trackId,historical);
   } catch {
     console.warn("Zibal confirmation pending");
     return "pending";
   } finally {
-    const delay = Math.min(60, 2 ** Math.min(6, order.checks - 1));
+    const checks=order.retryExpiredAt?order.expiryRechecks:order.checks;
+    const delay = Math.min(60, 2 ** Math.min(6, checks - 1));
     await db("orders").updateOne(
       match,
-      order.checks < 12
+      checks < 12
         ? {
             $unset: { checkingUntil: "" },
             $set: { nextCheck: new Date(Date.now() + delay * 60_000) },
@@ -319,7 +359,7 @@ export const verify = handle(async (req, res) => {
         trackId,
         provider: "zibal",
       });
-      if (row?.paid) status = "verified";
+      if (row?.paid) status = paidResult(row);
       else if (row) status = await reconcile(number, success === "1");
     } catch {
       status = "pending";
