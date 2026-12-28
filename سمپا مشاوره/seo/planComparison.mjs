@@ -8,13 +8,15 @@ export function planComparison(plans) {
   const unspecified = "در توضیحات فعلی طرح ذکر نشده";
   // The top tier inherits these features only if its curated description expressly says so.
   const inherited = close.features[0] === "همهٔ خدمات همراه آزمون";
-  const closeAt = i => inherited
-    ? (i === 2 ? exam.features[i].replace(/، بدون آزمون آمادگی$/, "") : exam.features[i])
-    : close.features[0];
+  const examInheritsBase = exam.features[0] === "همهٔ امکانات همراه پایه";
+  const examAt = i => examInheritsBase
+    ? [base.features[0], exam.features[2], exam.features[1]][i]
+    : exam.features[i];
+  const closeAt = i => inherited ? examAt(i) : close.features[0];
   const rows = [
-    ["تماس و برنامه",base.features[0],exam.features[0],closeAt(0)],
-    ["پیگیری و بازبینی",base.features[1],exam.features[1],closeAt(1)],
-    ["تحلیل آزمون",base.features[2],exam.features[2],closeAt(2)],
+    ["تماس و برنامه",base.features[0],examAt(0),closeAt(0)],
+    ["پیگیری و بازبینی",base.features[1],examAt(1),closeAt(1)],
+    ["تحلیل آزمون",base.features[2],examAt(2),closeAt(2)],
     ["آزمون آمادگی",unspecified,"در این طرح ارائه نمی‌شود",close.features[1]],
     ["جلسات رفع اشکال",unspecified,unspecified,close.features[2]],
   ];
