@@ -68,6 +68,28 @@ try{
     }
     const finance=page.locator(".moneyPage");await finance.waitFor();await page.evaluate(()=>document.fonts.ready);
     const dom=await finance.boundingBox(),overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+    if(process.env.STUDENT_FINANCE_NAV_ONLY==="1"){
+      const locked=scenario!=="active";
+      assert.equal(await page.locator(".subscriptionLocked").count(),locked?1:0);
+      assert.equal(await page.locator(".desk > .mobile-tabs").count(),locked?0:1);
+      assert.equal(await page.locator(".desk > .body > aside").count(),locked?0:1);
+      if(locked){
+        const bounds=await page.locator(".desk").evaluate((el:HTMLElement)=>{
+          const body=el.querySelector(".body")!,main=body.querySelector("main")!;
+          return {padding:parseFloat(getComputedStyle(el).paddingBottom),body:body.getBoundingClientRect().width,main:main.getBoundingClientRect().width};
+        });
+        assert.ok(bounds.padding<=20,JSON.stringify(bounds));
+        assert.ok(Math.abs(bounds.main-bounds.body)<=1,JSON.stringify(bounds));
+      }else{
+        assert.equal(await page.locator(width<=1119?".mobile-tabs:visible":".body aside:visible").count(),1);
+      }
+      assert.equal(overflow,false);
+      assert.deepEqual(errors,[]);
+      assert.equal(mutations,0);
+      await page.screenshot({path:resolve(out,scenario+"-"+name+"-navigation.png"),fullPage:true,animations:"disabled"});
+      results.push({name,scenario,navHidden:locked,overflow,errors});
+      continue;
+    }
     const buttons=await page.locator("main button:visible").evaluateAll((els:HTMLElement[])=>els.map(el=>{const r=el.getBoundingClientRect();return {text:el.innerText,w:r.width,h:r.height,cursor:getComputedStyle(el).cursor};}));
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-finance.png"),fullPage:true,animations:"disabled"});
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-finance-viewport.png"),animations:"disabled"});

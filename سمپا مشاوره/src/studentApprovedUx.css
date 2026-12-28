@@ -70,3 +70,12 @@
     grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:start;margin:0;white-space:nowrap;
   }
 }
+
+/* A subscription-locked student has just one destination: checkout.
+   No bottom notch or desktop rail, and no space reserved for either. */
+body .wrap.desk.subscriptionLocked {padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+body .wrap.desk.subscriptionLocked>.body {grid-template-columns:minmax(0,1fr);gap:0;}
+body .wrap.desk.subscriptionLocked>.body>main {grid-column:1 / -1;width:100%;min-width:0;}
+@media (max-width:1119px), (max-width:1366px) and (pointer:coarse) {
+  body .wrap.desk.subscriptionLocked .toast {bottom:calc(16px + env(safe-area-inset-bottom));}
+}

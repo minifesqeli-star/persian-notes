@@ -311,7 +311,7 @@ export default function Desk() {
     go("خانه");
   };
   return (
-    <div className={"wrap desk " + (coach ? "mentorDesk" : "")}>
+    <div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent ? "subscriptionLocked" : "")}>
       <header>
         <div className="row brandLine">
           <Brand />
@@ -343,9 +343,9 @@ export default function Desk() {
           />
         </div>
       </header>
-      <MobileNav items={items} page={navPage} go={navigate} />
+      {!lockedStudent && <MobileNav items={items} page={navPage} go={navigate} />}
       <div className="body">
-        <aside aria-label="منوی پنل">
+        {!lockedStudent && <aside aria-label="منوی پنل">
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach &&
             s &&
@@ -389,7 +389,7 @@ export default function Desk() {
               <span className="deskNavText">{label}</span>
             </button>;
           })}
-        </aside>
+        </aside>}
         <main id="content" tabIndex={-1} aria-label={displayName}>
           <h1 className="sr-only">{displayName}</h1>
           {info.coach?.limited && (
