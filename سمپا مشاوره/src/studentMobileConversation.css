@@ -197,3 +197,20 @@
  .desk .studentMobileConversation.studentConversation[data-room=exam] .compose form:not(:has(.chatReplyChip)){grid-template-areas:"message message message" ". . send"}
  .desk .studentMobileConversation.studentConversation[data-room=exam] .compose form:has(.chatReplyChip){grid-template-areas:"reply reply reply" "message message message" ". . send"}
 }
+/* R2 secondary states, scoped to approved student phone view. */
+.desk .studentMobileConversation .mobileChatTrueEmpty{display:grid;place-items:center;align-content:center;gap:12px;min-height:210px;padding:24px;text-align:center;background:transparent;border:0;box-shadow:none;font-size:.95rem;color:var(--ink)}
+.desk .studentMobileConversation .mobileChatTrueEmpty img{display:block;width:140px;height:140px;object-fit:contain}
+.desk .studentMobileConversation .mobileChatEmptySearch{display:grid;justify-items:center;gap:8px;text-align:center;padding:20px;color:var(--muted)}
+.desk .studentMobileConversation .mobileChatEmptySearch button{min-height:44px;color:var(--accent);background:transparent}
+.desk .studentMobileConversation .chatUnknownNotice{border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--soft);color:var(--ink);font-size:.84rem}
+.desk .studentMobileConversation .chatUnknownNotice button{min-height:44px}
+.desk .studentMobileConversation .mediaAccessory{padding:0;min-width:0}
+.desk .studentMobileConversation .mediaAccessory .attachmentDraft{border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--card);box-shadow:none}
+.desk .studentMobileConversation .attachmentDraftInfo{min-width:0;overflow-wrap:anywhere}
+.desk .studentMobileConversation .attachmentDraft .promptActions{display:flex;justify-content:space-between;gap:8px}
+.desk .studentMobileConversation .mediaAccessory button{min-height:44px}
+.desk .studentMobileConversation .mediaAccessory .attachmentDraftError{border-radius:11px;padding:10px;background:var(--soft);line-height:1.7}
+.desk .studentMobileConversation .phoneSessionSecondary .sessionsHeading[hidden]{display:none}
+.desk .studentMobileConversation .phoneSessionSecondary .sessionsWorkspace,.desk .studentMobileConversation .phoneSessionSecondary .sessionsList{background:transparent;box-shadow:none;border:0;padding:0}
+.desk .studentMobileConversation .phoneSessionSecondary .sessionEmpty{min-height:auto;padding:12px;border-radius:11px;color:var(--muted)}
+.desk .studentMobileConversation .mobileChatFocusHead h3{font-size:clamp(1.25rem,8vw,1.5rem);overflow-wrap:anywhere}

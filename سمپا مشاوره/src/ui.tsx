@@ -31,7 +31,7 @@ export async function api(path: string, body?: object, signal?: AbortSignal) {
       sessionStorage.removeItem(token);
       location.reload();
     }
-    throw Error(j.error || "عملیات انجام نشد");
+    throw Object.assign(Error(j.error || "عملیات انجام نشد"),{status:r.status});
   }
   return j;
 }
@@ -162,19 +162,21 @@ export function Form({
   label = "ذخیره",
   icon,
   scrollError = true,
+  disabled=false,
 }: {
   children: ReactNode;
   save: (v: Record<string, string>, form: HTMLFormElement) => Promise<unknown>;
   label?: string;
   icon?: ReactNode;
   scrollError?: boolean;
+  disabled?:boolean;
 }) {
   const [pending, set] = useState(false),
     [error, err] = useState("");
   const pendingRef = useRef(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pendingRef.current) return;
+    if (disabled||pendingRef.current) return;
     pendingRef.current = true;
     const f = e.currentTarget;
     set(true);
@@ -205,7 +207,7 @@ export function Form({
         </small>
       )}
       <button
-        disabled={pending}
+        disabled={pending||disabled}
         className="primary"
         aria-label={icon ? label : undefined}
       >

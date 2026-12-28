@@ -1,3 +1,4 @@
+import {askUser} from "./Prompt";
 import {SettingsCenter} from "./SettingsCenter";
 import {isSettingsRoute} from "../settingsRoutes";
 import {usePhoneLayout} from "./preferences";
@@ -1193,6 +1194,8 @@ function Conversation(ctx: Context & {
   const [query, search] = useState(""),
     [reply, respond] = useState("");
   const [messageStale, markMessageStale] = useState(false);
+  const [sendUnknown,setSendUnknown]=useState(false),[sendPending,setSendPending]=useState(false);
+  const attempted=useRef<{kind:string;body:string;reply?:string;ids:Set<string>} | undefined>(undefined);
   const [messageRefreshing, setMessageRefreshing] = useState(false);
   const messageRefreshingRef = useRef(false);
   const [finding, find] = useState(false);
@@ -1234,7 +1237,7 @@ function Conversation(ctx: Context & {
   }, [finding]);
   const changeQuery = (value: string) => { scroll.remember(); search(value); };
   const dayLabel = (s: string) =>
-    new Date(s).toLocaleDateString("fa-IR", {
+    new Date(s).toLocaleDateString("fa-IR-u-ca-persian", {
       timeZone: "Asia/Tehran",
       day: "numeric",
       month: "long",
@@ -1283,6 +1286,9 @@ function Conversation(ctx: Context & {
     const i=term?value.indexOf(term):-1;
     return i<0?value:<>{value.slice(0,i)}<mark>{value.slice(i,i+term.length)}</mark>{value.slice(i+term.length)}</>;
   };
+  const checkUnknown=async()=>{if(messageRefreshingRef.current)return;messageRefreshingRef.current=true;setMessageRefreshing(true);try{await reload()}catch{ctx.notify("دریافت پیام‌ها هنوز انجام نشد.")}finally{messageRefreshingRef.current=false;setMessageRefreshing(false)}};
+  useEffect(()=>{const a=attempted.current;if(!sendUnknown||!a)return;const found=data.events.some(e=>!a.ids.has(e._id)&&e.kind===a.kind&&e.body===a.body&&e.author===ctx.s.student&&(e.reply||undefined)===a.reply);if(found){setDrafts(current=>current[a.kind]===a.body?{...current,[a.kind]:""}:current);attempted.current=undefined;setSendUnknown(false);respond("");}},[data,sendUnknown]);
+  const emptyArt=filter==="pinned"?"pins":filter==="media"?"files":channel==="exam"?"exam":"messages";
   const threadContents = (<>
         {channel === "private" && !query && (
           <div className="notebookTitle">
@@ -1293,8 +1299,8 @@ function Conversation(ctx: Context & {
             </div>
           </div>
         )}
-        {filtered.length === 0 && (channel !== "private" || query) && (
-          <Feedback
+        {mobileStudent&&focusedMobile&&finding&&!query.trim()?null:filtered.length === 0 && (channel !== "private" || query) && (
+          mobileStudent?(query.trim()?<div className="mobileChatEmptySearch" role="status"><p>پیامی پیدا نشد.</p><button type="button" onClick={()=>changeQuery("")}>پاک کردن جست‌وجو</button></div>:<div className="mobileChatTrueEmpty"><img alt="" src={"/chat-empty-"+emptyArt+".webp"}/><b>{filter==="pinned"?"هنوز پیامی سنجاق نشده":filter==="media"?"فایلی ارسال نشده":channel==="exam"?"گفت‌وگوی آزمون هنوز شروع نشده":"هنوز گفت‌وگویی شروع نشده"}</b></div>):<Feedback
             title={
               query
                 ? "پیامی پیدا نشد"
@@ -1312,7 +1318,7 @@ function Conversation(ctx: Context & {
             }
           />
         )}
-        {filtered.map((e, i) => (
+        {(mobileStudent&&finding&&!query.trim()?[]:filtered).map((e, i) => (
           <Fragment key={e._id}>
             {!focusedMobile && (!i || dayLabel(filtered[i - 1].at) !== dayLabel(e.at)) && (
                 <small className="chatDay">{dayLabel(e.at)}</small>
@@ -1397,6 +1403,8 @@ function Conversation(ctx: Context & {
           پیام‌های جدید ↓
         </button>
       )}
+      {mobileStudent&&sendPending&&<div className="chatRefreshNotice" role="status">در حال ارسال پیام…</div>}
+      {mobileStudent&&sendUnknown&&<div className="chatRefreshNotice chatUnknownNotice" role="alert"><p>ارسال پیام تأیید نشد. پیش از ارسال مجدد، وضعیت گفت‌وگو را بررسی کن.</p><button type="button" disabled={messageRefreshing} onClick={checkUnknown}>به‌روزرسانی گفت‌وگو</button><button type="button" disabled={messageRefreshing} onClick={async()=>{if(await askUser("کنار گذاشتن پیش‌نویس","نتیجه ارسال هنوز تأیید نشده است. متن پیش‌نویس پاک می‌شود.","پاک کردن پیش‌نویس")){if(attempted.current){const a=attempted.current;setDrafts(current=>current[a.kind]===a.body?{...current,[a.kind]:""}:current)}attempted.current=undefined;setSendUnknown(false)}}}>کنار گذاشتن پیش‌نویس</button></div>}
       {messageStale && (
         <div className="panel stack chatRefreshNotice" role="status" aria-busy={messageRefreshing}>
           <strong>ارسال تأیید شد؛ نمایش پیام‌ها هنوز به‌روز نیست.</strong>
@@ -1455,7 +1463,7 @@ function Conversation(ctx: Context & {
               </button>
             )}
           </nav>}
-      {focusedMobile&&finding&&<small className="mobileChatResultCount" role="status">{fa(filtered.length)} {channel==="meeting"?"جلسه":"پیام"}</small>}
+      {focusedMobile&&finding&&query.trim()&&filtered.length>0&&<small className="mobileChatResultCount" role="status">{fa(filtered.length)} {channel==="meeting"?"جلسه":"پیام"}</small>}
       {channel === "all" && !filter && !focusedMobile && pin && (
         <div className="pinnedPreview">
           <button type="button" onClick={() => mobileStudent?changeChannel("all","pinned"):locate(pin._id)} title={mobileStudent?"نمایش سنجاق‌ها":"رفتن به پیام سنجاق‌شده"}>
@@ -1477,7 +1485,7 @@ function Conversation(ctx: Context & {
       </button>}
       {sessionVisited && <Suspense fallback={channel === "meeting" ? <div role="status">در حال بارگذاری جلسه‌ها…</div> : null}>
         <ChatSessions key={ctx.s.student} ctx={ctx} events={channel==="meeting" ? filtered : data.events.filter(e=>e.kind==="meeting")}
-          query={channel==="meeting" ? query : ""} visible={channel==="meeting"} reply={replyTo}
+          query={channel==="meeting" ? query : ""} visible={channel==="meeting"} reply={replyTo} mobileStudent={mobileStudent}
           resetSearch={() => { search(""); find(false); }} />
       </Suspense>}
       {channel !== "meeting" && (
@@ -1509,7 +1517,7 @@ function Conversation(ctx: Context & {
           )}
           <Form
             key={kind}
-            scrollError={false}
+            scrollError={false} disabled={mobileStudent&&(sendPending||sendUnknown)}
             label={
               kind === "private"
                 ? "ذخیرهٔ یادداشت"
@@ -1518,11 +1526,11 @@ function Conversation(ctx: Context & {
             icon={kind === "message" || mobileStudent ? <SendSquareIcon /> : undefined}
             save={async (v) => {
               if (!v.body.trim()) throw Error("متن را وارد کن");
-              await api(base + "/event", {
-                kind,
-                body: v.body,
-                reply: kind !== "private" && reply ? reply : undefined,
-              });
+              if(mobileStudent&&sendUnknown)return;
+              const payload={kind,body:v.body,reply:kind!=="private"&&reply?reply:undefined};
+              if(mobileStudent){attempted.current={...payload,ids:new Set(data.events.map(e=>e._id))};setSendPending(true)}
+              try{await api(base+"/event",payload)}catch(e){if(!mobileStudent||((e as {status?:number}).status||0)>=400&&((e as {status?:number}).status||0)<500){attempted.current=undefined;throw e;}setSendUnknown(true);return}finally{setSendPending(false)}
+              attempted.current=undefined;
               scroll.remember();
               ctx.notify(
                 kind === "private" ? "یادداشت خصوصی ذخیره شد" : "ارسال شد",

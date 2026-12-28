@@ -369,3 +369,158 @@
    columns become stacked before numbers and long labels can collide. */
 .examSheet--phone .sheetBoard,.phoneExamResult,.taskPage:has(.phoneExamProgress){container-type:inline-size}
 @container(max-width:16.5rem){.examSheet--phone .sheetLabels{display:none}.examSheet--phone .sheetRow{grid-template-columns:repeat(5,minmax(0,1fr))}.examSheet--phone .sheetRow b{grid-column:1/-1;justify-items:start;padding-block:5px}.phoneExamResult .resultActions,.phoneExamResult .answerFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.phoneExamResult .examResultCounts{grid-template-columns:1fr;text-align:start}.phoneExamResult .examResultCounts>div{display:flex;justify-content:space-between;align-items:baseline;border:0;border-bottom:1px solid var(--line);padding:6px 0}.phoneExamResult .examResultCounts>div:last-child{border:0}.phoneExamResult .examQuestionLine{display:grid;grid-template-columns:36px minmax(0,1fr)}.phoneExamResult .examQuestionLine strong{grid-column:2}.paperJump{grid-template-columns:repeat(3,minmax(0,1fr))}.paperStep{grid-template-columns:1fr}.desk .phoneExamResult .resultActions{grid-template-columns:1fr}}
+/* Approved R2 secondary student-phone surfaces only. */
+.phoneExamSecondary{position:relative;min-width:0}
+.phoneExamSecondary .examPageHead{position:absolute;inset-block-start:0;inset-inline-end:0;margin:0}
+.desk .phoneExamSecondary .examPageHead button{width:44px;min-width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.phoneExamSecondary .examSections{order:-1;margin-inline-end:52px;gap:3px;padding:3px;background:var(--soft);border:0;border-radius:12px}
+.desk .phoneExamSecondary .examSections button{min-height:44px;padding:4px 2px;background:transparent;border:0;border-radius:9px;font-size:.78rem;color:var(--muted);box-shadow:none}
+.phoneExamSecondary .examSections button>svg{display:none}
+.phoneExamSecondary .examSections button:nth-child(2){order:-1}
+.desk .phoneExamSecondary .examSections button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 3px #0001}
+.desk .phoneExamSecondary .assignedExam{background:var(--soft);border-radius:14px;padding:12px;gap:10px;overflow-wrap:anywhere}
+.phoneExamSecondary .assignedExam>span{display:grid;gap:2px;min-width:0}
+.phoneExamSecondary .assignedExam small{font-size:.73rem;color:var(--muted)}
+.desk .phoneExamSecondary .assignedExam b{padding:9px 13px;background:#281137;color:white;border-radius:10px;min-height:44px;display:grid;place-items:center}
+.dark .desk .phoneExamSecondary .assignedExam b{background:#4a2d62}
+.phoneExamSecondary .studentExamResults,.phoneExamSecondary .studentExamTools{gap:12px}
+.phoneExamSecondary .examResultsHeading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk .phoneExamSecondary .studentExamResults .addResult,.desk .phoneExamSecondary .studentExamResults .discussScore{min-height:48px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--accent);background:var(--card);color:var(--accent);padding:8px;font-size:.85rem;line-height:1.55;border-radius:12px;box-shadow:none}
+.desk .phoneExamSecondary .studentExamResults .addResult{background:#281137;color:white;border-color:transparent}
+.dark .desk .phoneExamSecondary .studentExamResults .addResult{background:#4a2d62}
+.phoneResultSearch{display:block}
+.phoneExamSecondary .phoneResultSearch{position:relative}
+.phoneExamSecondary .phoneResultSearch svg{position:absolute;inset-inline-start:11px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.desk .phoneExamSecondary .phoneResultSearch .findResult{padding-inline-start:38px}
+.desk .phoneExamSecondary .examResultList{display:grid;gap:0;border:1px solid var(--line);border-radius:15px;background:var(--card);padding-inline:12px;overflow:hidden}
+.desk .phoneExamSecondary .examResultList .studentExamResult{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;margin:0}
+.desk .phoneExamSecondary .examResultList .studentExamResult:last-child{border-bottom:0}
+.desk .phoneExamSecondary .examResultList .studentExamResult>summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,auto);grid-template-areas:"title score" "counts score";gap:6px;padding:13px 0;min-height:100px;list-style:none}
+.phoneExamSecondary .studentExamResult>summary::after{display:none}
+.phoneExamSecondary .studentExamResult>summary::-webkit-details-marker{display:none}
+.phoneExamSecondary .examResultTitle{grid-area:title}
+.phoneExamSecondary .phoneResultCounts{grid-area:counts;display:flex;gap:5px;flex-wrap:wrap;font-size:.71rem;font-weight:600;color:var(--muted)}
+.phoneExamSecondary .phoneResultCounts span:first-child{color:#287747}
+.dark .phoneExamSecondary .phoneResultCounts span:first-child{color:#9edba7}
+.phoneExamSecondary .phoneResultCounts span:nth-child(2){color:var(--alert)}
+.phoneExamSecondary .scorePreview{grid-area:score;justify-self:end;align-self:start;justify-items:end;min-width:0;gap:3px}
+.phoneExamSecondary .scorePreview .resultStrip{display:none}
+.phoneExamSecondary .examResultPercent{font-family:Hasti,Sahel,sans-serif;font-size:1.65rem;line-height:1.3;color:var(--ink)}
+.phoneExamSecondary .scorePreview svg{width:15px;height:15px;color:var(--accent)}
+.examTrueEmpty,.mobileChatTrueEmpty{display:grid;place-items:center;text-align:center;align-content:center;gap:14px;padding:28px 12px;color:var(--ink);min-width:0}
+.examTrueEmpty img,.mobileChatTrueEmpty img{width:140px;height:140px;object-fit:contain;display:block}
+.phoneExamSecondary .examEmpty:has(.examTrueEmpty){display:grid;gap:12px;padding:0}
+.desk .phoneExamSecondary .examEmpty>button{min-height:48px;background:#281137;color:white;border-radius:12px}
+.dark .desk .phoneExamSecondary .examEmpty>button{background:#4a2d62}
+.desk .phoneExamSecondary .phoneResourceList,.desk .phoneExamSecondary .examEvidencePanel{padding:0;background:transparent;border:0;box-shadow:none}
+.phoneExamSecondary .phoneResourceList:has(details){border:1px solid var(--line);border-radius:14px;background:var(--card);padding-inline:12px}
+.desk .phoneExamSecondary .phoneResourceList details{padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0}
+.desk .phoneExamSecondary .phoneResourceList details:last-child{border:0}
+.desk .phoneExamSecondary .phoneResourceList summary{display:grid;grid-template-columns:34px minmax(0,1fr) 22px;gap:9px;min-height:68px;align-items:center;padding:11px 12px 11px 0}
+.phoneExamSecondary .phoneResourceList summary>span{display:grid;min-width:0;gap:3px}
+.phoneExamSecondary .phoneResourceList summary>span b{overflow-wrap:anywhere}
+.phoneExamSecondary .phoneResourceList summary>span small{color:var(--muted);font-size:.76rem}
+.phoneExamSecondary .phoneResourceList summary>svg{color:var(--accent)}
+.phoneExamSecondary .phoneResourceList summary:after{display:none}
+.phoneExamSecondary .phoneResourceList summary>svg:last-child{width:18px;height:18px;justify-self:end}
+.phoneEvidenceHeading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.phoneEvidenceHeading small{color:var(--muted);font-size:.78rem}
+.desk .phoneExamSecondary .coachEvidenceSubject{background:transparent;border:0;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line)}
+.desk .phoneExamSecondary .coachEvidenceSubject:last-child{border-bottom:0}
+.phoneExamSecondary .coachEvidenceSubjects,.phoneExamSecondary .coachEvidenceTopicList{border:1px solid var(--line);border-radius:14px;background:var(--card);padding-inline:12px;gap:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.desk .phoneExamSecondary .coachEvidenceTopic{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;margin:0}
+.desk .phoneExamSecondary .coachEvidenceTopic:last-child{border-bottom:0}
+.desk .phoneExamSecondary :is(.coachEvidenceTopic,.examAnalysis) summary,.desk .examSheet--phone .sheetInfo summary{padding-inline-end:16px;min-height:48px}
+.desk .phoneExamSecondary .coachEvidenceTopic summary{min-height:62px;padding-block:10px;gap:8px}
+.desk .phoneExamSecondary .examAnalysis{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:0 12px}
+.phoneExamSecondary .examAnalysis>summary{color:var(--accent)}
+.phoneExamSecondary .examAnalysis>summary>svg{width:22px;height:22px}
+.phoneExamSecondary .emptyExamFiles{padding:12px;border:1px solid var(--line);background:var(--card);border-radius:12px;color:var(--muted);text-align:center}
+.desk .phoneExamSecondary .sendExamFile{min-height:44px;background:var(--soft);color:var(--accent);display:flex;align-items:center;gap:7px;box-shadow:none}
+.examReportUpload{display:grid;gap:12px;min-width:0}
+.examReportUpload.phoneUpload .studentExamUploadField{position:relative;display:grid;place-items:center;min-height:170px;text-align:center;padding:20px 12px;gap:10px;background:var(--soft);border:1px dashed var(--accent);border-radius:15px;overflow-wrap:anywhere}
+.examReportUpload.phoneUpload .studentExamUploadField svg{width:25px;height:25px;color:var(--accent)}
+.examReportUpload.phoneUpload .studentExamUploadField small{color:var(--muted);line-height:1.7}
+.examReportUpload.phoneUpload .studentExamUploadField input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.examFilePicker{border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px;background:var(--card);color:var(--accent);font-weight:700}
+.studentExamUploadField:focus-within .examFilePicker{outline:2px solid var(--accent);outline-offset:3px}
+.examReportUpload button{min-height:48px}
+.examFileNotice{padding:12px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+.examDateFields{min-width:0;display:grid;gap:8px;border:0}
+.examDateFields>div{display:grid;grid-template-columns:1fr 1.4fr 1.1fr;gap:6px;min-width:0}
+.desk .examSheet .examDateFields select{width:100%;padding-inline:6px;max-width:100%;min-height:44px}
+.desk .examSheet .examDateClear{justify-self:end;min-height:44px;color:var(--accent);font-size:.85rem}
+.desk .examSheet--phone .sheetInfo{padding:0;border:0;background:transparent;gap:14px;box-shadow:none}
+.desk .examSheet--phone .sheetInfo details{border:1px solid var(--line);padding:0 12px;border-radius:14px;background:var(--card)}
+.desk .examSheet--phone .sheetInfo details summary{color:var(--accent)}
+.sheetFinalReview{display:grid;gap:14px;min-width:0}
+.reviewMeta{margin:0;border:1px solid var(--line);background:var(--card);padding-inline:12px;border-radius:14px}
+.reviewMeta>div{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--line)}
+.reviewMeta>div:last-child{border:0}
+.reviewMeta dt{font-size:.78rem;color:var(--muted)}.reviewMeta dd{margin:0;font-size:.86rem;font-weight:700;overflow-wrap:anywhere}
+.sheetFinalReview .sheetScore{display:grid;gap:12px;min-width:0;padding:14px;background:var(--soft);border:1px solid var(--line)}
+.sheetFinalReview .sheetScore>strong{font-family:Hasti,Sahel,sans-serif;font-size:2rem;color:var(--ink);display:flex;align-items:end;gap:7px}
+.sheetFinalReview .sheetScore>strong small{font-family:Sahel,sans-serif;font-weight:400;font-size:.78rem;color:var(--muted)}
+.sheetFinalReview .sheetScore .examResultCounts{background:none;padding:0}
+.desk .examSheet--phone .sheetFinalReview>button{min-height:48px}
+.desk .examSheet--phone .sheetFinalReview .primary{background:#281137;color:white;border:0}
+.dark .desk .examSheet--phone .sheetFinalReview .primary{background:#4a2d62}
+.paperReviewList{display:grid;gap:0;border:1px solid var(--line);background:var(--card);border-radius:14px;padding-inline:12px}
+.desk .paperReviewList>button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink)}
+.paperReviewList>button svg{width:18px;height:18px;color:var(--accent)}
+.paperReviewList>p{font-size:.83rem;color:var(--muted)}
+@media(max-width:350px){.phoneExamSecondary .examSections button{font-size:.68rem}.phoneExamSecondary .scorePreview{font-size:.72rem}.phoneExamSecondary .examResultPercent{font-size:1.4rem}}
+.readable .phoneExamSecondary .examSections{grid-template-columns:repeat(2,minmax(0,1fr))}
+.readable .examDateFields>div{grid-template-columns:minmax(0,1fr)}
+.readable .phoneExamSecondary .examResultsHeading,.readable .phoneExamSecondary .studentExamResult>summary{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "counts" "score"}
+.readable .phoneExamSecondary .scorePreview{justify-self:start;justify-items:start}
+.taskPage:has(.examReportUpload){padding:0!important;border:0!important;box-shadow:none;background:transparent}
+.desk .taskPage:has(.examReportUpload) .taskHeading{display:flex;gap:12px;align-items:center}
+.desk .taskPage:has(.examReportUpload) .taskHeading h2{font-family:Hasti,Sahel,sans-serif;font-size:1.9rem;margin:0}
+.desk .taskPage:has(.examReportUpload) .taskHeading button{font-size:0;width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;padding:0}
+.desk .taskPage:has(.examReportUpload) .taskHeading button svg{width:24px;height:24px}
+.desk .phoneExamSecondary .phoneResourceList:has(details){border:1px solid var(--line);border-radius:14px;background:var(--card);padding-inline:12px}
+.desk .phoneExamSecondary .phoneResourceList summary{padding-inline-start:0;padding-inline-end:12px}
+.phoneExamSecondary .phoneExamFiles{display:grid;gap:12px;min-width:0}
+.phoneFileHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.desk .phoneExamSecondary .phoneFileHead button{background:transparent;color:var(--accent);box-shadow:none;padding-inline:5px}
+.phoneFileRows:has(.phoneFileRow){border:1px solid var(--line);border-radius:14px;background:var(--card);padding-inline:12px}
+.phoneFileRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.phoneFileRow:last-child{border:0}
+.desk .phoneExamSecondary .phoneFileRow button{background:transparent;color:var(--accent);box-shadow:none;border:0;min-width:0;min-height:44px;padding:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.phoneFileRow button>span{display:grid;gap:4px;color:var(--ink);text-align:start;overflow-wrap:anywhere;min-width:0}.phoneFileRow button>span small{color:var(--muted);font-size:.76rem}
+.desk .phoneExamSecondary .phoneFileRow button:last-child{color:var(--alert);justify-content:center}
+.sheetFinalReview .sheetScore{grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:stretch}
+.desk .sheetFinalReview .sheetRule{display:flex;align-items:center;gap:8px;min-height:44px}
+.desk .sheetFinalReview .sheetRule input{min-width:20px;min-height:20px;width:20px;height:20px}
+.desk .taskPage:has(.paperReviewList) form>.primary{background:#281137;color:white;border:0;min-height:48px;display:flex;justify-content:center}
+.dark .desk .taskPage:has(.paperReviewList) form>.primary{background:#4a2d62}
+.paperReviewWarning{padding:10px 12px;border-radius:11px;color:var(--muted);background:var(--soft);font-size:.83rem}
+.desk .paperReviewBack{background:transparent;color:var(--accent);box-shadow:none;min-height:44px}
+.answerReviewSummary{display:grid;gap:7px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.answerReviewSummary small{color:var(--muted);font-size:.82rem}
+/* Text scaling must trigger reflow even without application readability toggles. */
+.phoneExamSecondary,.examSheet--phone,.sheetFinalReview{container-type:inline-size}
+@container(max-width:17rem){
+ .phoneExamSecondary .examSections{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .phoneExamSecondary .examResultsHeading{grid-template-columns:minmax(0,1fr)}
+ .desk .phoneExamSecondary .examResultList .studentExamResult>summary{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "counts" "score"}
+ .phoneExamSecondary .scorePreview{justify-self:start;justify-items:start}
+ .examDateFields>div,.sheetPair{grid-template-columns:minmax(0,1fr)}
+ .sheetFinalReview .reviewMeta>div{flex-wrap:wrap}
+}
+
+.examReportUpload.phoneUpload .studentExamUploadField:has(b)>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phoneExamLoading{display:grid;gap:12px;min-width:0}
+.phoneExamLoading>p{margin:0;padding:13px;border-radius:12px;color:var(--ink);background:var(--soft)}
+.phoneExamLoading button{min-height:48px}
+.phoneExamSkel{display:grid;gap:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px}
+.phoneExamSkel i{height:42px;width:100%;border-radius:8px;background:var(--soft)}
+.taskPage:has(.phoneAnswerReview){padding:0!important;border:0!important;box-shadow:none;background:transparent!important}
+.desk .taskPage:has(.phoneAnswerReview) .reviewMistakes{display:flex;align-items:center;gap:8px;min-height:44px}
+.phoneAnswerReview{background:var(--card);border:1px solid var(--line)!important;border-radius:14px;padding:12px;overflow-wrap:anywhere}
+.phoneAnswerReview small{font-weight:700;color:var(--muted)}
+.phoneAnswerReview[data-status="غلط"] small{color:var(--alert)}
+.phoneAnswerReview[data-status="درست"] small{color:#287747}
+.dark .phoneAnswerReview[data-status="درست"] small{color:#9edba7}
+.phoneAnswerReview p:has(b){padding:9px 10px;background:color-mix(in srgb,#287747 12%,var(--card));border-radius:8px}

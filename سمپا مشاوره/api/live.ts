@@ -1,6 +1,8 @@
 import {readNotificationPreferences} from "./notificationPreferences";
 import {pushNoticeBody,type NoticeCategory} from "../notificationPreferences";
 import { Router, raw } from "express";
+import { createHash } from "node:crypto";
+import { CHAT_UPLOAD_BYTES,requestMime,requestFileName,servedName,validatePhoto,validateMagic,allowedPhotoMime } from "./attachmentValidation";
 import { EventEmitter } from "node:events";
 import { sendNotification } from "web-push";
 import { z } from "zod";
@@ -167,63 +169,76 @@ live.post(
     res.json({ ok: true });
   }),
 );
+// Idempotency is scoped to the sender and case. A durable media record is
+// the recovery anchor; the same attempt may publish its missing message only once.
+export async function mediaUploadIndexes(){
+  await db("media").createIndex({student:1,coach:1,author:1,uploadId:1},{unique:true,partialFilterExpression:{uploadId:{$type:"string"}}});
+  await db("events").createIndex({student:1,coach:1,author:1,uploadId:1},{unique:true,partialFilterExpression:{uploadId:{$type:"string"}}});
+}
+function mediaAttempt(req:Req){
+  const value=req.get("x-upload-id");
+  if(value&&!/^[a-zA-Z0-9_-]{16,100}$/.test(value))throw new ApiError(400,"شناسه بارگذاری معتبر نیست.");
+  return value;
+}
 live.post(
   "/:sid/media",
-  raw({
-    type: [
-      "image/png",
-      "image/jpeg",
-      "application/pdf",
-      "audio/webm",
-      "audio/mp4",
-      "audio/ogg",
-    ],
-    limit: "5mb",
+  handle(async(req:Req,_res,next)=>{
+    await activeAccess(req.user!.id,req.params.sid);
+    if(req.get("content-encoding")&&!/^identity$/i.test(req.get("content-encoding")!))throw new ApiError(415,"فایل را بدون فشرده‌سازی درخواست ارسال کن.");
+    next();
   }),
+  raw({type:["image/png","image/jpeg","image/heic","image/heif","application/octet-stream","application/pdf","audio/webm","audio/mp4","audio/ogg"],limit:CHAT_UPLOAD_BYTES,inflate:false}),
   handle(async (req: Req, res) => {
-    const uid = req.user!.id,
-      { student, coach } = await activeAccess(uid, req.params.sid);
-    const bytes = req.body,
-      mime = req.get("content-type")?.split(";")[0] || "";
-    const magic: Record<string, string> = {
-      "image/png": "89504e470d0a1a0a",
-      "image/jpeg": "ffd8ff",
-      "application/pdf": "255044462d",
-      "audio/webm": "1a45dfa3",
-      "audio/ogg": "4f676753",
-      "audio/mp4": "66747970",
-    };
-    if (
-      !coach ||
-      !Buffer.isBuffer(bytes) ||
-      !magic[mime] ||
-      !bytes
-        .subarray(mime === "audio/mp4" ? 4 : 0, 12)
-        .toString("hex")
-        .startsWith(magic[mime])
-    )
-      throw new ApiError(400, "نوع یا محتوای فایل معتبر نیست.");
-    const at = new Date();
-    if (
-      (await db("media").countDocuments({
-        author: uid,
-        at: { $gt: new Date(+at - 86400000) },
-      })) >= 20
-    )
-      throw new ApiError(429, "سقف روزانه فایل پر شده است.");
-    const scope = { student, coach, at, author: uid };
-    const file = await db("media").insertOne({ ...scope, bytes, mime });
-    await db("events").insertOne({
-      ...scope,
-      kind: "message",
-      media: file.insertedId,
-      mime,
-      body: mime.startsWith("audio") ? "پیام صوتی" : "فایل پیوست",
-    });
-    signal(student, coach, uid === coach ? student : coach,"messages");
-    res.json({ ok: true });
+    const uid = req.user!.id;
+    const { student, coach } = await activeAccess(uid, req.params.sid);
+    const bytes = req.body,declared=requestMime(req),name=requestFileName(req);
+    if(!coach||!Buffer.isBuffer(bytes)||bytes.length===0)throw new ApiError(400,"نوع یا محتوای فایل معتبر نیست.");
+    let mime=declared;
+    if(allowedPhotoMime(declared,name))mime=await validatePhoto(declared,name,bytes);
+    else validateMagic(declared,bytes,true);
+    const uploadId=mime.startsWith("audio/")?undefined:mediaAttempt(req);
+    const scope={student,coach,author:uid};
+    const digest=uploadId?createHash("sha256").update(bytes).digest("hex"):undefined;
+    let file=uploadId?await db("media").findOne({...scope,uploadId},{projection:{bytes:0}}):null;
+    const at=new Date();
+    if(!file){
+      if(await db("media").countDocuments({author:uid,at:{$gt:new Date(+at-86400000)}})>=20)throw new ApiError(429,"سقف روزانه فایل پر شده است.");
+      try{
+        const inserted=await db("media").insertOne({...scope,at,bytes,mime,...(name?{name}:{}),...(uploadId?{uploadId,digest}:{})});
+        file={_id:inserted.insertedId,...scope,at,mime,name,uploadId,digest};
+      }catch(e){
+        if(!uploadId||(e as {code?:number}).code!==11000)throw e;
+        file=await db("media").findOne({...scope,uploadId},{projection:{bytes:0}});
+        if(!file)throw e;
+      }
+    }
+    if(uploadId&&(file.digest!==digest||file.mime!==mime))throw new ApiError(409,"شناسه بارگذاری برای فایل دیگری استفاده شده است.",{code:"upload_conflict"});
+    const current=await activeAccess(uid,req.params.sid);
+    if(current.coach!==coach)throw new ApiError(409,"مشاور تغییر کرده است.");
+    const event={...scope,at:file.at,kind:"message",media:file._id,mime,body:mime.startsWith("audio")?"پیام صوتی":"فایل پیوست",...(file.name?{fileName:file.name}:{})};
+    let sent=true;
+    if(uploadId){
+      try{
+        const result=await db("events").updateOne({...scope,uploadId},{$setOnInsert:{...event,uploadId}},{upsert:true});
+        sent=!!result.upsertedCount;
+      }catch(e){
+        if((e as {code?:number}).code!==11000)throw e;
+        sent=false;
+      }
+    }else await db("events").insertOne(event);
+    if(sent)signal(student,coach,uid===coach?student:coach,"messages");
+    res.json({ok:true,...(uploadId?{key:String(file._id)}:{})});
   }),
 );
+live.get("/:sid/media-status/:uploadId",handle(async(req:Req,res)=>{
+  const {student,coach}=await access(req.user!.id,req.params.sid);
+  const uploadId=String(req.params.uploadId),scope={student,coach,author:req.user!.id,uploadId};
+  if(!/^[a-zA-Z0-9_-]{16,100}$/.test(uploadId))throw new ApiError(400,"شناسه بارگذاری معتبر نیست.");
+  const file=await db("media").findOne(scope,{projection:{_id:1}});
+  if(!file){res.json({status:"missing"});return;}
+  const event=await db("events").findOne({...scope,media:file._id},{projection:{_id:1}});
+  res.json(event?{status:"ready",key:String(file._id)}:{status:"pending"});
+}));
 live.get(
   "/:sid/media/:key",
   handle(async (req: Req, res) => {
@@ -236,7 +251,7 @@ live.get(
     if (!file) throw new ApiError(404, "فایل یافت نشد");
     res
       .set("Content-Security-Policy", "sandbox; default-src 'none'")
-      .attachment("sampa." + file.mime.split("/")[1])
+      .attachment(servedName(file.mime,file.name,"sampa"))
       .type(file.mime)
       .send(Buffer.from(file.bytes.buffer));
   }),

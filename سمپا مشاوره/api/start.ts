@@ -6,6 +6,7 @@ import { inspectDaily } from "./economy/reconcile";
 import { collect } from "./economy/work";
 import { publishDue } from "./study";
 import { reminders } from "./live";
+import {reconcileExamFiles} from "./examFiles";
 import mongoose from "mongoose";
 import { app, init } from "./app";
 import { collectRenewalDues } from "./billing";
@@ -38,6 +39,9 @@ await mongoose.connect(
 );
 await verifyFinanceMode();
 await init();
+const reconcileFiles=()=>reconcileExamFiles().catch(()=>console.warn("exam file reconciliation pending"));
+void reconcileFiles();
+setInterval(reconcileFiles,60_000).unref();
 await publishOwnerApprovedRoster().catch(()=>console.warn("Approved coach roster publication delayed"));
 const verifyEconomy = () =>
   inspectDaily().catch(() =>

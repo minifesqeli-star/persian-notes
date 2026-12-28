@@ -1,3 +1,4 @@
+import {pdfCompression} from "./deploy/pdfCompression";
 import {compactFontMetrics} from "./deploy/compactFontMetrics";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -12,7 +13,7 @@ export default defineConfig({
     if(!file)return;
     const value=saieBrowserProjection(file+".json",JSON.parse(code));
     if(value)return JSON.stringify(value);
-  }},react(),compactFontMetrics(),{name:"consulting-preview-boundary",apply:"build",generateBundle(_options,bundle){
+  }},react(),compactFontMetrics(),pdfCompression(),{name:"consulting-preview-boundary",apply:"build",generateBundle(_options,bundle){
     const modules=Object.values(bundle).flatMap(chunk=>chunk.type==="chunk"?Object.keys(chunk.modules):[]);
     assertNoPreviewModules(modules);
   }}],

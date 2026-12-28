@@ -18,9 +18,10 @@ type SessionProps = {
   visible: boolean;
   reply: (id: string) => void;
   resetSearch: () => void;
+  mobileStudent?:boolean;
 };
 
-export default function ChatSessions({ctx,events,query,visible,reply,resetSearch}: SessionProps) {
+export default function ChatSessions({ctx,events,query,visible,reply,resetSearch,mobileStudent=false}: SessionProps) {
   const initial=tehranJalaliDay();
   const [year,setYear]=useState(String(initial.jy)),[month,setMonth]=useState(String(initial.jm)),[day,setDay]=useState(String(initial.jd));
   const [hour,setHour]=useState(""),[minute,setMinute]=useState(""),[body,setBody]=useState("");
@@ -102,7 +103,7 @@ export default function ChatSessions({ctx,events,query,visible,reply,resetSearch
     catch{setError("دریافت جلسه انجام نشد. دوباره تلاش کن.");}
     finally{busy.current=false;setPending(false);}
   }
-  return <section className="chatSessions" ref={workspace} hidden={!visible}
+  return <section className={"chatSessions"+(mobileStudent?" phoneSessionSecondary":"")} ref={workspace} hidden={!visible}
     onKeyDown={e => {
       if (expanded && e.key === "Escape" && !e.defaultPrevented && mobileOpen.current &&
           window.matchMedia("(max-width:1050px)").matches) {
@@ -112,16 +113,16 @@ export default function ChatSessions({ctx,events,query,visible,reply,resetSearch
     }} dir="rtl" aria-label="جلسه‌ها">
     <div className="sessionsWorkspace">
       <div className="sessionsList">
-        <header className="sessionsHeading"><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>تقویم جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
-        {query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.</div>:<>
+        <header className="sessionsHeading" hidden={mobileStudent}><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>تقویم جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
+        {mobileStudent&&!query.trim()&&!events.length?<div className="mobileChatTrueEmpty"><img src="/chat-empty-sessions.webp" alt=""/><b>جلسه‌ای ثبت نشده</b></div>:query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.{mobileStudent&&<button type="button" onClick={resetSearch}>پاک کردن جست‌وجو</button>}</div>:<>
           {success && !stale && !expanded && !query &&
             <small className="mobileSessionSuccess sessionSuccess" role="status"><CheckCircleIcon aria-hidden="true"/>{success}</small>}
           <section aria-label="جلسه‌های پیش رو" className="sessionGroup">
-            <h4>پیش رو <span>{fa(groups.upcoming.length)}</span></h4>
-            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} reply={reply} type="upcoming"/>):<div className="sessionEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><div><b>جلسه‌ای در پیش نیست</b>{!query.trim()&&<small>{ctx.coach?"برای جلسهٔ بعدی زمان و موضوع انتخاب کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
+            <h4>پیش رو {!mobileStudent&&<span>{fa(groups.upcoming.length)}</span>}</h4>
+            {groups.upcoming.length?groups.upcoming.map(e=><SessionRow key={e._id} event={e} reply={reply} type="upcoming"/>):<div className="sessionEmpty" role="status">{!mobileStudent&&<CalendarDateIcon aria-hidden="true"/>}<div><b>جلسه‌ای در پیش نیست</b>{!mobileStudent&&!query.trim()&&<small>{ctx.coach?"برای جلسهٔ بعدی زمان و موضوع انتخاب کن.":"زمان جلسه بعد از ثبت توسط مشاور اینجا نمایش داده می‌شود."}</small>}</div></div>}
           </section>
           {!!groups.past.length&&<section aria-label="جلسه‌های گذشته" className="sessionGroup">
-            <h4>گذشته <span>{fa(groups.past.length)}</span></h4>
+            <h4>{mobileStudent?"جلسه‌های گذشته":"گذشته"} {!mobileStudent&&<span>{fa(groups.past.length)}</span>}</h4>
             {groups.past.map(e=><SessionRow key={e._id} event={e} reply={reply} type="past"/>)}
           </section>}
           {!!groups.unknown.length&&<section aria-label="جلسه‌های بدون زمان مشخص" className="sessionGroup">

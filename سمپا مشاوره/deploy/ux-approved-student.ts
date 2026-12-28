@@ -113,7 +113,7 @@ async function view(p:any,kind:string){
  else if(kind.startsWith("exam")){await nav(p,"آزمون");const group=p.locator(".examSections");
  const section=kind==="exam-form"?"پاسخ‌نامه":["exam-library","exam-test","exam-file"].includes(kind)?"منابع":["exam-evidence","exam-ai"].includes(kind)?"تحلیل":"کارنامه‌ها";
  await group.getByRole("button",{name:section,exact:true}).click();
- if(kind==="exam-file"){const d=p.locator("details").filter({hasText:"فایل کارنامه •"}).first();await d.locator(":scope > summary").click();}
+ if(kind==="exam-file"){const mobile=p.locator(".phoneExamFiles .sendExamFile");if(await mobile.count())await mobile.click();else{const d=p.locator("details").filter({hasText:"فایل کارنامه •"}).first();await d.locator(":scope > summary").click();}}
  if(kind==="exam-details"||kind==="exam-questions"||kind==="exam-answer-review"){const el=p.locator(".studentExamResult > summary").first();await el.click();assert(await el.evaluate((e:HTMLElement)=>(e.parentElement as HTMLDetailsElement).open));if(kind==="exam-questions"){const q=p.locator(".studentExamResult[open] .examQuestionFold > summary").first();await q.click();await p.locator(".examQuestionLine").first().waitFor();}if(kind==="exam-answer-review"){await p.locator(".studentExamResult[open] .reviewTrigger").click();await p.locator(".answerReview").first().waitFor();}}
  if(kind==="exam-library"||kind==="exam-test"){const d=p.locator("details").filter({hasText:"منابع، بودجه‌بندی و بانک آزمون"}).first();assert(await d.evaluate((e:HTMLDetailsElement)=>e.open));if(kind==="exam-test"){await d.getByText("آزمون • آزمون تمرینی ساختگی",{exact:true}).click();await d.getByRole("button",{name:"شروع آزمون جامع",exact:true}).click();await p.locator(".taskPage .paperQuestion").first().waitFor();assert.equal(await p.locator(".taskPage .paperQuestion").count(),3);}}
  if(kind==="exam-ai"){const d=p.locator("details.examAnalysis").first();await d.locator(":scope > summary").click();}
@@ -180,10 +180,10 @@ const cases: {id:string;view:string;scenario?:string;check:(p:any,w:number)=>Pro
   if(w<=430)assert.equal(await label.evaluate((e:HTMLElement)=>getComputedStyle(e).fontSize),"12px");
 }},
 {id:"UX-105",view:"exam-file",check:async(p)=>{
-  const input=p.locator(".studentExamTools input[type=file]");
+  const input=p.locator(".examReportUpload input[type=file]:visible");
   const info=await input.evaluate((e:HTMLInputElement)=>({label:e.labels?.[0]?.textContent?.trim(),hint:document.getElementById(e.getAttribute("aria-describedby")||"")?.textContent?.trim(),accept:e.accept,required:e.required}));
-  assert.equal(info.label,"انتخاب فایل کارنامه");assert.equal(info.hint,"PDF، JPEG، PNG · تا ۵ مگابایت");
-  assert.equal(info.accept,"image/jpeg,image/png,application/pdf");assert(info.required);
+  assert.equal(info.label,"انتخاب فایل کارنامه");assert.equal(info.hint,"PDF، JPEG، PNG، HEIC/HEIF · تا ۲۵ مگابایت");
+  assert(info.accept.includes("image/heic")&&info.accept.includes("image/heif")&&info.accept.includes("application/pdf")&&info.accept.includes("image/jpeg")&&info.accept.includes("image/png"));assert(info.required);
 }},
 {id:"UX-106",view:"exam-form",check:async(p)=>{
   const form=p.locator(".examSheet");

@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, token, fa } from "./ui";
 import { Activity, Context } from "./types";
 import { attachmentDraftError } from "../attachmentDraft";
+import {photoAccept,photoDraftType,isHeif} from "../photoDraft";
 import {VOICE_CAPTURE,VOICE_MAX_MS,isVoiceMime,voiceRecorder} from "./voiceRecording";
 const headers = () => ({
   Authorization: "Bearer " + sessionStorage.getItem(token),
@@ -92,12 +93,14 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
   const [draft, preview] = useState<{ blob: Blob; seconds: number }>();
   const [fileDraft, setFileDraft] = useState<File>();
   const [fileError, setFileError] = useState("");
+  const [voiceError,setVoiceError]=useState(""),[mediaUnknown,setMediaUnknown]=useState(false);const attempt=useRef("");
+  const voiceNotice=(text:string)=>mobileStudent?setVoiceError(text):ctx.notify(text);
   const [phase, setPhase] = useState<"idle" | "recording" | "paused">("idle");
   const [elapsed, setElapsed] = useState(0);
   const [busy, wait] = useState(false);
   const sendingRef = useRef(false);
   const [mediaStale, markMediaStale] = useState(false);
-  const accessoryOpen = !!(mediaStale || draft || fileError || fileDraft || phase !== "idle");
+  const accessoryOpen = !!(mediaStale || mediaUnknown || voiceError || draft || fileError || fileDraft || phase !== "idle");
   useEffect(() => { if (accessoryOpen) onAccessoryOpen?.(); }, [accessoryOpen]);
   useEffect(()=>{if(mobileStudent)onRecordingChange?.(phase!=="idle")},[phase,mobileStudent]);
   function clearTimers() {
@@ -164,11 +167,12 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
     [],
   );
   async function start() {
+    setVoiceError("");
     if (
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      ctx.notify("ضبط صدا در این مرورگر ممکن نیست.");
+      voiceNotice("ضبط صدا در این مرورگر ممکن نیست.");
       return;
     }
     if (phase !== "idle" || rec.current || startingRef.current) return;
@@ -198,7 +202,7 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
       recorder.onerror = () => {
         if (!mounted.current) return;
         discard.current = true;
-        ctx.notify("ضبط صدا قطع شد. دوباره تلاش کن.");
+        voiceNotice("ضبط صدا قطع شد. دوباره تلاش کن.");
         try {
           if (recorder.state !== "inactive") recorder.stop();
         } catch {
@@ -219,12 +223,12 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
           return;
         }
         if (!isVoiceMime(type)) {
-          ctx.notify("فرمت ضبط این مرورگر برای ارسال پشتیبانی نمی‌شود.");
+          voiceNotice("فرمت ضبط این مرورگر برای ارسال پشتیبانی نمی‌شود.");
           return;
         }
         const blob = new Blob(chunks, { type });
         if (blob.size < 512 || ms < 700) {
-          ctx.notify("ضبط خیلی کوتاه بود. دوباره ضبط کن.");
+          voiceNotice("ضبط خیلی کوتاه بود. دوباره ضبط کن.");
           return;
         }
         preview({ blob, seconds: ms / 1000 });
@@ -247,12 +251,12 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
       resetClock();
       const name = e instanceof DOMException ? e.name : "";
       if (name === "NotAllowedError" || name === "SecurityError")
-        ctx.notify("اجازهٔ میکروفن داده نشد. از تنظیمات مرورگر اجازه بده.");
+        voiceNotice("اجازهٔ میکروفن داده نشد. از تنظیمات مرورگر اجازه بده.");
       else if (name === "NotFoundError" || name === "DevicesNotFoundError")
-        ctx.notify("میکروفنی روی این دستگاه پیدا نشد.");
+        voiceNotice("میکروفنی روی این دستگاه پیدا نشد.");
       else if (name === "NotReadableError")
-        ctx.notify("میکروفن در اختیار برنامهٔ دیگری است.");
-      else ctx.notify("میکروفن در دسترس نیست.");
+        voiceNotice("میکروفن در اختیار برنامهٔ دیگری است.");
+      else voiceNotice("میکروفن در دسترس نیست.");
     } finally {
       startingRef.current = false;
     }
@@ -313,7 +317,7 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
     }
   }
   async function send(b: Blob) {
-    if (sendingRef.current) return false;
+    if (sendingRef.current||mediaUnknown) return false;
     sendingRef.current = true;
     try {
       if (b.size > 5242880) throw Error("حجم فایل بیشتر از ۵ مگابایت است.");
@@ -323,11 +327,13 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
         headers: {
           ...headers(),
           "Content-Type": b.type.split(";")[0] || "application/octet-stream",
+          ...(b instanceof File?{"X-Upload-Id":attempt.current,"X-File-Name":encodeURIComponent(b.name)}:{}),
         },
         body: b,
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
+        if(res.status===400||res.status===413||res.status===415){setFileError(j.error||"ارسال ناموفق بود.");return false;}
         throw Error(j.error || "ارسال ناموفق بود");
       }
       ctx.notify("پیوست ارسال شد.");
@@ -335,7 +341,7 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
       catch { markMediaStale(true); }
       return true;
     } catch (e) {
-      ctx.notify((e instanceof Error ? e.message : String(e)) + " پیش از ارسال مجدد، وضعیت پیام را بررسی کن.");
+      if(mobileStudent){setMediaUnknown(true);setFileError("ارسال پیوست تأیید نشد. پیش از ارسال مجدد، وضعیت پیام را بررسی کن.")}else ctx.notify((e instanceof Error ? e.message : String(e)) + " پیش از ارسال مجدد، وضعیت پیام را بررسی کن.");
       return false;
     } finally {
       sendingRef.current = false;
@@ -362,16 +368,18 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
         <VoicePreview
           clip={draft.blob}
           seconds={draft.seconds}
-          busy={busy}
-          cancel={() => preview(undefined)}
+          busy={busy} blocked={mediaUnknown}
+          cancel={() => {preview(undefined);setMediaUnknown(false);setFileError("")}}
           post={async () => {
             if (await send(draft.blob)) preview(undefined);
           }}
         />
       )}
+      {voiceError&&<p role="alert" className="attachmentDraftError">{voiceError}</p>}
       {fileError && <p role="alert" className="attachmentDraftError">{fileError}</p>}
+      {mediaUnknown&&<button type="button" disabled={busy} onClick={async()=>{if(sendingRef.current)return;sendingRef.current=true;wait(true);try{if(fileDraft){const r=await api("live/"+ctx.s.student+"/media-status/"+attempt.current);if(r.status==="ready"){setFileDraft(undefined);setMediaUnknown(false);setFileError("");try{await ctx.reload()}catch{markMediaStale(true)}}else if(r.status==="missing"||r.status==="pending"){setMediaUnknown(false);setFileError(r.status==="pending"?"پیوست ذخیره شد؛ برای تکمیل ارسال دوباره تأیید کن.":"پیوست ثبت نشده؛ می‌توانی دوباره ارسال کنی.")}else setFileError("نتیجه ارسال هنوز مشخص نیست.")}else{await ctx.reload();setFileError("گفت‌وگو به‌روز شد؛ نتیجهٔ این ضبط هنوز تأیید نشده است.")}}catch{setFileError("بررسی وضعیت پیام انجام نشد.")}finally{sendingRef.current=false;wait(false)}}}>به‌روزرسانی</button>}
       {fileDraft && (
-        <FilePreview file={fileDraft} busy={busy} cancel={() => setFileDraft(undefined)}
+        <FilePreview mobileStudent={mobileStudent} file={fileDraft} busy={busy||mediaUnknown} cancel={() => setFileDraft(undefined)}
           post={async () => { if (await send(fileDraft)) setFileDraft(undefined); }}/>
       )}
       {phase !== "idle" && (
@@ -436,20 +444,14 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
           <input
             disabled={busy || phase !== "idle" || !!draft || !!fileDraft}
             type="file"
-            accept="image/png,image/jpeg,application/pdf"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                const error = attachmentDraftError(f);
-                setFileError(error || "");
-                if (!error) setFileDraft(f);
-              }
-              e.target.value = "";
+            accept={photoAccept}
+            onChange={async (e) => {
+              const f=e.target.files?.[0];e.target.value="";if(!f)return;setVoiceError("");
+              const mime=await photoDraftType(f);const error=attachmentDraftError({size:f.size,type:isHeif(mime)?"image/jpeg":mime});setFileError(error&&(f.size>0&&f.size<=5242880&&!mime)?"فرمت فایل پشتیبانی نمی‌شود. PDF، JPEG، PNG یا HEIC/HEIF انتخاب کن.":error||"");if(!error){attempt.current=crypto.randomUUID();setFileDraft(f.type===mime?f:new File([f],f.name,{type:mime,lastModified:f.lastModified}));}
             }}
           />
         </label>
-        {typeof MediaRecorder !== "undefined" &&
-          !!navigator.mediaDevices?.getUserMedia && (
+        {(mobileStudent||typeof MediaRecorder !== "undefined"&&!!navigator.mediaDevices?.getUserMedia) && (
             <button
               type="button"
               className="voiceButton"
@@ -472,22 +474,23 @@ export function Media({ ctx, onAccessoryOpen, mobileStudent, onRecordingChange }
     </>
   );
 }
-function FilePreview({ file, busy, cancel, post }: {
-  file: File; busy: boolean; cancel: () => void; post: () => Promise<void>;
+function FilePreview({ file, busy, cancel, post,mobileStudent }: {
+  mobileStudent?:boolean; file: File; busy: boolean; cancel: () => void; post: () => Promise<void>;
 }) {
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(""),[unavailable,setUnavailable]=useState(false);
   useEffect(() => {
+    setUnavailable(false);
     if (!file.type.startsWith("image/")) return;
     const src = URL.createObjectURL(file);
     setUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [file]);
   return <section className="attachmentDraft" aria-label="بررسی پیوست قبل از ارسال">
-    {url && <img src={url} alt="پیش‌نمایش تصویر انتخاب‌شده"/>}
+    {url&&!unavailable&&<img src={url} alt="پیش‌نمایش تصویر انتخاب‌شده" onError={()=>setUnavailable(true)}/>}
     <div className="attachmentDraftInfo">
       <strong dir="auto">{file.name}</strong>
-      <small>{file.type === "application/pdf" ? "سند PDF" : "تصویر"} · {fa(Math.max(1, Math.ceil(file.size / 1024)))} کیلوبایت</small>
-      <small>تا تأیید شما فایل ارسال نمی‌شود.</small>
+      <small>{file.type === "application/pdf" ? "سند PDF" : isHeif(file.type)?"HEIC/HEIF":"تصویر"} · {fa(Math.max(1, Math.ceil(file.size / 1024)))} کیلوبایت</small>
+      {isHeif(file.type)&&unavailable?<small>اصل تصویر محفوظ است؛ پیش‌نمایش در این مرورگر در دسترس نیست.</small>:!mobileStudent?<small>تا تأیید شما فایل ارسال نمی‌شود.</small>:null}
     </div>
     <div className="promptActions">
       <button type="button" disabled={busy} onClick={cancel}>حذف</button>
@@ -498,13 +501,14 @@ function FilePreview({ file, busy, cancel, post }: {
 function VoicePreview({
   clip,
   seconds,
-  busy,
+  busy,blocked=false,
   cancel,
   post,
 }: {
   clip: Blob;
   seconds: number;
   busy: boolean;
+  blocked?:boolean;
   cancel: () => void;
   post: () => Promise<void>;
 }) {
@@ -545,7 +549,7 @@ function VoicePreview({
         <button
           type="button"
           className="primary"
-          disabled={active}
+          disabled={active||blocked}
           title="ارسال صدا"
           aria-label="ارسال صدا"
           onClick={async () => {
@@ -574,7 +578,7 @@ export function attachmentLabel(mime?: string) {
 }
 
 export function Attachment({ ctx, e, mobileStudent }: { ctx: Context; e: Activity; mobileStudent?:boolean }) {
-  const [url, set] = useState("");
+  const [url, set] = useState(""),[unavailable,setUnavailable]=useState(false);
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | undefined>(undefined);
   const audio=e.mime?.startsWith("audio/");
@@ -606,7 +610,7 @@ export function Attachment({ ctx, e, mobileStudent }: { ctx: Context; e: Activit
     }
   }
   return <div className="chatAttachment">
-    <span><Icon aria-hidden="true"/>{attachmentLabel(e.mime)}</span>
+    <span><Icon aria-hidden="true"/>{(e as Activity&{fileName?:string}).fileName||attachmentLabel(e.mime)}</span>
     {!url ? (
       <button type="button" onClick={load} disabled={busy} title={mobileStudent?"دریافت پیوست":undefined} aria-label={mobileStudent?(busy?"در حال دریافت…":"دریافت پیوست"):undefined}>
         {busy ? "در حال دریافت…" : mobileStudent?(audio?<PlayIcon aria-hidden="true"/>:<DownloadIcon aria-hidden="true"/>):"دریافت پیوست"}
@@ -615,8 +619,9 @@ export function Attachment({ ctx, e, mobileStudent }: { ctx: Context; e: Activit
       <audio controls src={url} aria-label="پخش پیام صوتی" />
     ) : (
       <>
-        <a download={"sampa." + e.mime?.split("/")[1]} href={url} title={mobileStudent?"ذخیره فایل":undefined} aria-label={mobileStudent?"ذخیره فایل":undefined}>{mobileStudent?<DownloadIcon aria-hidden="true"/>:"ذخیره فایل"}</a>
-        {e.mime?.startsWith("image/") && <img src={url} alt="تصویر پیوست" />}
+        <a download={(e as Activity&{fileName?:string}).fileName||"sampa." + e.mime?.split("/")[1]} href={url} title={mobileStudent?"ذخیره فایل":undefined} aria-label={mobileStudent?"ذخیره فایل":undefined}>{mobileStudent?<DownloadIcon aria-hidden="true"/>:"ذخیره فایل"}</a>
+        {e.mime?.startsWith("image/")&&!unavailable&&<img src={url} alt="تصویر پیوست" onError={()=>setUnavailable(true)}/>}
+        {unavailable&&<small>پیش‌نمایش در دسترس نیست؛ فایل اصلی را دریافت کن.</small>}
       </>
     )}
   </div>;

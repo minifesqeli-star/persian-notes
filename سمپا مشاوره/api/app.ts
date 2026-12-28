@@ -20,7 +20,7 @@ import { monitor, health } from "./health";
 import { redeem, enabled, bridgeIndexes, unlink } from "./bridge";
 import { verify, verifyZibal } from "./zibal";
 import { office, service, audit } from "./office";
-import { live } from "./live";
+import { live,mediaUploadIndexes } from "./live";
 import { groups, addTemplate } from "./groups";
 import { pulse, insights } from "./insights";
 import { advisor, advisorIndexes } from "./advisor";
@@ -51,6 +51,7 @@ export async function init() {
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
   await db("push").createIndex({ endpoint: 1 }, { unique: true });
   await db("media").createIndex({ author: 1, at: -1 });
+  await mediaUploadIndexes();
   await db("events").createIndex({ student: 1, coach: 1, kind: 1, at: -1 });
   await db("events").createIndex({ kind: 1, date: 1 });
   await db("tags").createIndex({ coach: 1, student: 1 }, { unique: true });

@@ -1,4 +1,4 @@
-import { Router, raw } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { access, activeAccess, ApiError, db, handle, line, oid, Req, text } from "./db";
 import { feature, level } from "./billing";
@@ -6,6 +6,7 @@ import { score, sheet } from "../academic";
 import { EXAM_SOURCES, EXAM_DIFFICULTIES, EXTERNAL_SCORE_RULE, isExamDate } from "../externalExamInput";
 import { approvedResourceFields, draftResourceFields, visibleResourceFilter } from "../resourcePublication";
 import { examMetadataIndexes, registerExamMetadataRoutes } from "./examMetadataRoutes";
+import { examFileIndexes,examFilesReady,examFileProjection,uploadExamFile,downloadExamFile,deleteExamFile,examFileStatus } from "./examFiles";
 export const exams = Router(),
   library = Router();
 export async function examIndexes() {
@@ -16,6 +17,7 @@ export async function examIndexes() {
     { unique: true, partialFilterExpression: { paper: { $type: "objectId" } } },
   );
   await db("files").createIndex({ student: 1, coach: 1, at: -1 });
+  await examFileIndexes();
 }
 const resource = z.object({
   kind: z.enum(["منبع", "بودجه‌بندی", "آزمون"]),
@@ -111,7 +113,7 @@ exams.get(
       .limit(30)
       .toArray();
     const files = await db("files")
-      .find(query, { projection: { bytes: 0 } })
+      .find({...query,...examFilesReady}, { projection: examFileProjection })
       .sort({ at: -1 })
       .limit(20)
       .toArray();
@@ -224,64 +226,9 @@ exams.post(
     res.json(result);
   }),
 );
-exams.post(
-  "/:sid/file",
-  raw({ limit: "5mb", type: ["application/pdf", "image/jpeg", "image/png"] }),
-  handle(async (req: Req, res) => {
-    const { student, coach } = await activeAccess(
-      req.user!.id,
-      req.params.sid,
-      "student",
-    );
-    const bytes = req.body,
-      mime = req.get("Content-Type");
-    if (
-      !Buffer.isBuffer(bytes) ||
-      !(
-        (mime === "application/pdf" &&
-          bytes.subarray(0, 5).toString() === "%PDF-") ||
-        (mime === "image/png" &&
-          bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") ||
-        (mime === "image/jpeg" &&
-          bytes.subarray(0, 3).toString("hex") === "ffd8ff")
-      )
-    )
-      throw new ApiError(400, "فایل کارنامه معتبر نیست.");
-    if (!coach || (await db("files").countDocuments({ student })) >= 20)
-      throw new ApiError(409, "سقف کارنامه‌ها پر شده یا مشاور مشخص نیست.");
-    await db("files").insertOne({
-      student,
-      coach,
-      at: new Date(),
-      bytes,
-      mime,
-    });
-    res.json({ ok: true });
-  }),
-);
-exams.get(
-  "/:sid/file/:key",
-  handle(async (req: Req, res) => {
-    const { student, coach } = await access(req.user!.id, req.params.sid);
-    const f = await db("files").findOne({
-      _id: oid(req.params.key),
-      student,
-      coach,
-    });
-    if (!f) throw new ApiError(404, "کارنامه در دسترس نیست.");
-    res
-      .set("Content-Security-Policy", "sandbox; default-src 'none'")
-      .attachment("report." + f.mime.split("/")[1])
-      .send(Buffer.from(f.bytes.buffer));
-  }),
-);
-exams.post(
-  "/:sid/remove",
-  handle(async (req: Req, res) => {
-    const { student } = await access(req.user!.id, req.params.sid, "student");
-    await db("files").deleteOne({ _id: oid(req.body.key), student });
-    res.json({ ok: true });
-  }),
-);
+exams.post("/:sid/file",handle(uploadExamFile));
+exams.get("/:sid/file-status/:uploadId",handle(examFileStatus));
+exams.get("/:sid/file/:key",handle(downloadExamFile));
+exams.post("/:sid/remove",handle(deleteExamFile));
 
 registerExamMetadataRoutes(exams);
