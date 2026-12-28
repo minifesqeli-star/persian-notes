@@ -1,3 +1,4 @@
+import type {StudentIntake} from "../studentIntake";
 import { Plan } from "../plan";
 import type { CoachServiceState } from "../coachServiceState";
 import type { CoachProfileDraft, ApprovedCoachProfile } from "../coachPublicProfile";
@@ -28,6 +29,8 @@ export type SubjectReview = {
   weak: string;
 };
 export type Student = {
+  intake?: StudentIntake;
+  studyCapacity?: Record<string,number|null>;
   avatarPath?:string;
   coachAvatarPath?:string;
   serviceState?: CoachServiceState;

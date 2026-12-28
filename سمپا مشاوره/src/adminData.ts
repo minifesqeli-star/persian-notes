@@ -12,6 +12,7 @@ export type Tier = keyof typeof tiers;
 export type Offer = {
   tier: Tier;
   amount: number;
+  firstMonth?: number|null;
   share: number;
   days: number;
   enabled: boolean;

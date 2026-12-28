@@ -11,6 +11,8 @@ export type ServerQuote = Readonly<{
   studentId: string;
   tier: ServiceTier;
   field: StudyField;
+  grade?: import("./studentIntake").IntakeGrade;
+  coupon?: {code:string;percent:number};
   periodDays: 30;
   pricingVersion: string;
   termsVersion: string;

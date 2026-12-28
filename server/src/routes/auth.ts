@@ -132,7 +132,10 @@ function publicUser(user: { _id: unknown; name: string; email: string; phone?: s
 router.post(
   '/register',
   asyncHandler(async (req, res) => {
-    const data = registerSchema.parse(req.body);
+    const deferred = req.body?.deferName === true;
+    if(deferred && (res.locals.consultDeferredName !== true || req.body?.name !== undefined))
+      throw new ApiError(409, 'مسیر ثبت‌نام تغییر کرده است. صفحه را دوباره بارگیری کنید.');
+    const data = registerSchema.parse(deferred ? {...req.body,name:'کاربر سمپا'} : req.body);
     /* a ticked «accept» is required by the UI; a client that sends false is
        refused rather than silently registered without consent */
     if (data.acceptTerms === false) {
@@ -144,6 +147,8 @@ router.post(
     if (phone && !PHONE_RE.test(phone)) {
       throw new ApiError(400, 'شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.');
     }
+    if(deferred && (data.acceptTerms!==true || email&&!featureEnabled() || !email&&!phone))
+      throw new ApiError(400,'شماره موبایل یا ایمیل تأییدشده برای ساخت حساب لازم است.');
     /* every supplied identity needs its own verified proof */
     if (env.mail.verificationEnabled && email && !featureEnabled()) {
       throw new ApiError(503, 'سرویس تأیید ایمیل در دسترس نیست. لطفاً بعداً تلاش کنید.');
@@ -433,6 +438,7 @@ router.get('/features', (_req, res) => {
   res.json({
     emailVerification: featureEnabled(),
     phoneVerification: phoneFeatureEnabled(),
+    ...(res.locals.consultDeferredName===true?{consultDeferredName:true}:{}),
             /* public by nature (it is printed in every Google button); null → the
        client does not draw the button at all. The secret stays here. */
     googleClientId: googleConfigured() ? env.google.clientId : null,

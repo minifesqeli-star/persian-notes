@@ -38,6 +38,7 @@ import { metrics } from "./Progress";
 import { normalize } from "./adminData";
 import { Countdown } from "./Countdown";
 import { Profile, StudyDetails, dailyLabel } from "./Profile";
+import {StudentIntake} from "./StudentIntake";
 import { useCaseLive, useSeen, Attachment, attachmentLabel, Media } from "./Chat";
 import { useChatScroll } from "./useChatScroll";
 import { DailyTrack } from "./DailyTrack";
@@ -112,6 +113,7 @@ export default function Desk() {
     [revision, refresh] = useState(0);
   const modeForGate=readPurchaseMode(info?.purchaseV2);
   const paidSetup=setupPending(modeForGate);
+  const focusedIntake=paidSetup&&!!modeForGate?.view?.grade;
   const student=!!user&&!!info&&!info.coach&&user.role!=="admin";
   const lockedStudent=student&&!paidSetup&&expiredService(info?.serviceEndsAt,clock);
   const page=lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
@@ -189,7 +191,7 @@ export default function Desk() {
       offerSelected:!info&&!!sessionStorage.getItem("sampa.selectedOffer"),
     });
     if(!overview.coach&&user.role!=="admin"&&setupPending(mode)){
-      if(!info&&(query.has("payment")||sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
+      if(!info&&(query.has("payment")||query.has("purchase-v2")||!requested&&sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
       else if(destination.page!=="امور مالی")destination.page="پرونده";
     }
     if(!info||currentPage.current===pageAtStart){select(destination.sid);go(destination.page);}
@@ -210,7 +212,7 @@ export default function Desk() {
       return () => clearTimeout(t);
     }
   }, [notice]);
-  const pulseState = usePulse(lockedStudent?undefined:user?.id, revision);
+  const pulseState = usePulse(lockedStudent||focusedIntake?undefined:user?.id, revision);
   const pulse = pulseState.rows;
   async function logout() {
     try {
@@ -230,6 +232,8 @@ export default function Desk() {
       sessionStorage.removeItem("preferred");
       sessionStorage.removeItem("sampa.selectedOffer");
       sessionStorage.removeItem("sampa.grade");
+      sessionStorage.removeItem("sampa.purchaseGrade");
+      sessionStorage.removeItem("sampa.purchaseField");
       sessionStorage.removeItem("sampa.paymentDraft");
       location.href = "/";
     }
@@ -311,14 +315,14 @@ export default function Desk() {
     go("خانه");
   };
   return (
-    <div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent ? "subscriptionLocked" : "")}>
+    <div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")}>
       <header>
         <div className="row brandLine">
           <Brand />
           <span>{displayName}</span>
         </div>
         <div className="row">
-          {!lockedStudent&&<Alerts
+          {!lockedStudent&&!focusedIntake&&<Alerts
             key={user.id}
             rows={pulse}
             coach={coach}
@@ -343,9 +347,9 @@ export default function Desk() {
           />
         </div>
       </header>
-      {!lockedStudent && <MobileNav items={items} page={navPage} go={navigate} />}
+      {!lockedStudent&&!focusedIntake && <MobileNav items={items} page={navPage} go={navigate} />}
       <div className="body">
-        {!lockedStudent && <aside aria-label="منوی پنل">
+        {!lockedStudent&&!focusedIntake && <aside aria-label="منوی پنل">
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach &&
             s &&
@@ -392,6 +396,7 @@ export default function Desk() {
         </aside>}
         <main id="content" tabIndex={-1} aria-label={displayName}>
           <h1 className="sr-only">{displayName}</h1>
+          {focusedIntake&&page==="پرونده"&&<div className="intakeReceiptRow"><button type="button" className="intakeReceiptLink" onClick={()=>navigate("امور مالی")}><WalletIcon aria-hidden="true"/> رسید خرید</button></div>}
           {info.coach?.limited && (
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
           )}
@@ -426,13 +431,14 @@ export default function Desk() {
               load={load}
             />
           ) : v2&&!v2ServiceActive ? (
-            v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>:
+            v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?(v2.view.grade?<StudentIntake key={v2.view.orderId} view={v2.view} student={s} accountName={user.name} saved={async()=>{await load();go("پرونده");}}/>:<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>):
             v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();if(currentPage.current==="پرونده")go("خانه");}}/>:
             v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<Feedback title="وضعیت خرید نیاز به بررسی دارد" body="وضعیت اشتراک را در امور مالی بررسی کن." onClick={()=>go("امور مالی")}/>
           ) : page === "پرونده" || !s ? (
             <Profile
               s={s}
               purchaseField={v2ServiceActive?v2?.view?.field:undefined}
+              intakeView={v2ServiceActive?v2?.view??undefined:undefined}
               saved={async () => {
                 await load();
                 sessionStorage.removeItem("sampa.grade");
@@ -593,14 +599,11 @@ function Case(props: Props) {
     {coach && (
       <details className="panel coachCaseDetails">
           <summary>مشخصات و محدودیت‌ها</summary>
-          <p>
-            {s.school} • معدل {s.average || "ثبت نشده"} • هدف روزانه{" "}
-            {dailyLabel(s)}
-          </p>
+          {s.intake?<p>{s.grade} · {s.goal}</p>:<p>{s.school} • معدل {s.average || "ثبت نشده"} • هدف روزانه {dailyLabel(s)}</p>}
           <StudyDetails data={s} />
           <p>اشتراک • {data.expires ? stamp(data.expires) : "بدون اشتراک مالی فعال"}</p>
           {data.noteEdits != null && <p>سمپا نوت • {fa(data.noteEdits)} جزوه به‌روزشده در هفت روز منتهی به {stamp(data.noteSync!)}</p>}
-          <p>زمان آزاد • {s.availability}</p>
+          {!s.intake&&<p>زمان آزاد • {s.availability}</p>}
       </details>
     )}
   </>;

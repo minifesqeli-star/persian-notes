@@ -8,8 +8,9 @@ import {createPurchaseFirstRuntime} from "../api/purchaseFirst";
 import {assembleV2Contract,ownerPolicyV2Digest,type LegalReleaseEvidence} from "../api/legalReleasePolicy";
 import {reviewedCoachProfile} from "../coachPublicProfile";
 import {db} from "../api/db";
+import {emptyIntake,intakeSubjects} from "../studentIntake";
 test("actual purchase-first HTTP journey with independent mock provider, replica transactions and legacy coexistence",async t=>{
- const replica=await MongoMemoryReplSet.create({replSet:{count:1}});t.after(async()=>{await mongoose.disconnect();await replica.stop();});await mongoose.connect(replica.getUri());
+ const replica=await MongoMemoryReplSet.create({replSet:{count:1,args:["--nounixsocket","--setParameter","diagnosticDataCollectionEnabled=false"]}});t.after(async()=>{await mongoose.disconnect();await replica.stop();});await mongoose.connect(replica.getUri());
  const {app,init}=await import("../api/app");const {User}=await import("../../server/src/models/User.js");const {level,collectRenewalDues}=await import("../api/billing");const {renewalFor}=await import("../api/renewalDue");
  await init();const api=request(app);
  assert.equal((await api.get("/api/purchase-v2/public").expect(200)).body.available,false);
@@ -38,21 +39,39 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
    const review=await api.post("/api/admin/purchase-v2/buyer-decision").set("Authorization",admin.auth).send({studentId:a.id,decision:"approved",reviewRef:"fixture-review",confirmed:true,validUntil:now+DAY}).expect(200);assert.equal(review.body.ok,true);
  }
  const DAY=86400000;
+ const form=(field:"experimental"|"humanities")=>({...emptyIntake(),firstName:"آزمایشی",lastName:"نمونه",goal:"کنکور و نهایی",levels:Object.fromEntries(intakeSubjects[field].map(x=>[x,"متوسط"])),capacity:[120,150,180,210,240,270,300],fixed:"yes",blocks:[{title:"مدرسه",days:[0,1,2,3,4],start:"07:30",end:"14:00"}],exam:"ماز",challenges:["تمرکز","مرور"]});
  const publicGate=await api.get("/api/purchase-v2/public").expect(200);assert.equal(publicGate.body.available,true);
+ const {env}=await import("../../server/src/config/env.js");
+ const jwt=(await import("jsonwebtoken")).default, priorDebug=env.sms.debug;
+ env.sms.debug=true;
+ try{
+  assert.equal((await api.get("/api/auth/features").expect(200)).body.consultDeferredName,true);
+  await api.post("/api/auth/register").send({deferName:true,phone:"09120000000",password:"Fixture-pass123",acceptTerms:true}).expect(400);
+  const proof=jwt.sign({purpose:"phone-proof",phone:"09120000000"},env.jwtSecret,{algorithm:"HS256",expiresIn:"30m"});
+  const deferred=(await api.post("/api/auth/register").send({deferName:true,phone:"09120000000",phoneProof:proof,password:"Fixture-pass123",acceptTerms:true}).expect(201)).body;
+  assert.equal(deferred.user.name,"کاربر سمپا");
+  assert.equal(await db("cases").countDocuments({student:deferred.user.id}),0);
+ }finally{env.sms.debug=priorDebug;}
+
  const publicTerms=await api.get("/terms.html").expect(200);assert.match(publicTerms.text,/data-terms-version=/);assert.doesNotMatch(publicTerms.text,/ارائه‌دهنده آزمایشی|contact@example.invalid/);
  const initial=await get(student,"state").expect(200);assert.equal(initial.body.mode,"v2");assert.equal(initial.body.view.journey.state,"registered");assert.equal(initial.body.buyerApproved,false);
  assert.equal((await api.get("/api/desk").set("Authorization",student.auth).expect(200)).body.purchaseV2.mode,"v2");
- await profile(student).expect(409);await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);
+ await profile(student).expect(409);await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم"}).expect(409);
  await approve(student);
+ await post(student,"eligibility",{field:"experimental"}).expect(200).expect(r=>assert.equal(r.body.available,true));
+ await db("coupons").insertOne({code:"TEST10",percent:10,expires:new Date(now+DAY)});
+ const discount=(await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم",code:"test10"}).expect(200)).body.quote;
+ assert.equal(discount.amountToman,1071000);assert.equal(discount.discountToman,919000);assert.equal(discount.coupon.code,"TEST10");
+ await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم",code:"UNKNOWN"}).expect(409);
  const {table}=await import("../api/economy/store");
  process.env.finance_v2_enabled="true";
  const stamp=new Date(now-60000).toISOString();
  await table("taxPolicies").insertOne({_id:"tax-example",year:"1405",stage:"آزمایشی",status:"liable",effective:stamp,effectiveAt:new Date(stamp),vatStart:stamp,vatBps:"1000",pricing:"exclusive",brackets:[],evidence:"fixture",exemption:"280000000"});
- const taxable=(await post(student,"quote",{tier:"base",field:"experimental"}).expect(200)).body.quote;
+ const taxable=(await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم"}).expect(200)).body.quote;
  assert.equal(taxable.amountToman,1309000);assert.equal(taxable.vatToman,119000);
  const stamp2=new Date(now-30000).toISOString();
  await table("taxPolicies").insertOne({_id:"tax-next",year:"1405",stage:"آزمایشی",status:"liable",effective:stamp2,effectiveAt:new Date(stamp2),vatStart:stamp2,vatBps:"1000",pricing:"inclusive",brackets:[],evidence:"fixture",exemption:"280000000"});
- const q=(await post(student,"quote",{tier:"base",field:"experimental"}).expect(200)).body;
+ const q=(await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم"}).expect(200)).body;
  assert.equal(q.quote.amountToman,1190000);assert.equal(q.quote.periodDays,30);assert.equal(q.terms.contentDigest,q.quote.termsDigest);assert.equal(q.quote.studentId,undefined);
  assert.equal(q.quote.vatToman,108182);
  assert.equal((await db("purchase_v2_quotes").findOne({"quote.id":taxable.id}))?.quote.fiscal.total,"1309000");
@@ -61,6 +80,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const started=(await post(student,"checkout",accept).expect(200)).body,orderId=started.view.order.id;assert.equal(started.view.journey.state,"awaiting-payment");
  assert.equal((await post(student,"checkout",accept).expect(200)).body.view.order.id,orderId);
  await post(second,"payment/request",{orderId}).expect(404);
+ await post(student,"profile/draft",{orderId,draft:form("experimental"),step:0}).expect(409);
  const issued=(await post(student,"payment/request",{orderId}).expect(200)).body;
  assert.equal(requestCount,1);assert.ok(issued.url.startsWith("https://gateway.zibal.ir/start/"));
  assert.equal((await post(student,"payment/request",{orderId}).expect(200)).body.url,issued.url);assert.equal(requestCount,1);
@@ -70,15 +90,25 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  now=deadline-1;assert.equal((await post(student,"payment/request",{orderId}).expect(200)).body.url,issued.url);assert.equal(requestCount,1);
  now=deadline;const expired=(await post(student,"payment/request",{orderId}).expect(200)).body;assert.equal(expired.url,undefined);assert.equal(expired.state.view.order.linkExpiresAt,deadline);assert.equal(expired.state.view.journey.state,"awaiting-payment");
  now=deadline+1;assert.equal((await post(student,"payment/request",{orderId}).expect(200)).body.url,undefined);assert.equal(requestCount,1);assert.equal(verifyCount,3);
- await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);await post(student,"payment/cancel",{orderId}).expect(409);
+ await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم"}).expect(409);await post(student,"payment/cancel",{orderId}).expect(409);
  await approve(second);
- await post(second,"quote",{tier:"base",field:"math"}).expect(409);
+ await post(second,"quote",{tier:"base",field:"math",grade:"دوازدهم"}).expect(409);
  const pay=providerRecords.get(orderId)!;pay.paid=true;
  await api.get("/api/payments/zibal-v2").query({trackId:pay.trackId,success:"0"}).expect(302);
  const paid=(await get(student,"state").expect(200)).body;assert.equal(paid.view.journey.state,"profile-pending");assert.equal(await level(student.id),0);assert.equal(await db("orders").countDocuments({student:student.id}),0);
  await api.get("/api/payments/zibal-v2").query({trackId:pay.trackId,success:"1"}).expect(302);assert.equal(verifyCount,4);
  await get(student,"coaches").expect(409);await profile(student,"دوازدهم انسانی").expect(409);
- await profile(student).expect(200);assert.equal((await post(student,"profile/complete",{orderId}).expect(200)).body.view.journey.state,"advisor-pending");
+ await profile(student).expect(409);
+ await post(second,"profile/draft",{orderId,draft:form("experimental"),step:0}).expect(404);
+ const draft=form("experimental");await post(student,"profile/draft",{orderId,draft,step:3}).expect(200);
+ assert.equal((await get(student,"profile/draft?orderId="+orderId).expect(200)).body.step,3);
+ assert.equal(await db("cases").countDocuments({student:student.id}),0);
+ await post(student,"profile/intake",{orderId,draft:{...draft,levels:{}},consent:true}).expect(409);
+ await post(student,"profile/intake",{orderId,draft:{...draft,challenges:["تمرکز","موردی ندارم"]},consent:true}).expect(409);
+ await post(student,"profile/intake",{orderId,draft,consent:true}).expect(200);
+ assert.equal(await db("purchase_v2_intake_drafts").countDocuments({studentId:student.id}),0);
+ const stored=await db("cases").findOne({student:student.id});assert.deepEqual(stored?.intake.capacity,draft.capacity);assert.equal(stored?.name,"آزمایشی نمونه");assert.equal(stored?.weekly,24.5);assert.deepEqual(stored?.intake.challenges,["تمرکز","مرور"]);
+ assert.equal((await post(student,"profile/complete",{orderId}).expect(200)).body.view.journey.state,"advisor-pending");
  const allowed=(await get(student,"coaches").expect(200)).body.coaches;assert.deepEqual(allowed.map((x:any)=>x.uid),[mc.id]);
  await post(student,"coach/select",{orderId,coachId:hc.id,startServiceConfirmed:true}).expect(409);
  await post(student,"coach/select",{orderId,coachId:mc.id}).expect(400);
@@ -113,14 +143,14 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  await change(student,{cycleId:initialChoice.cycleId,targetTier:"smart"}).expect(200);
  const again=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;assert.equal(again.view.order.startsAt,assigned.view.order.startsAt);assert.equal(again.view.order.endsAt,assigned.view.order.endsAt);
  // Late independently confirmed payment after the original field seat becomes unavailable.
- const q2=(await post(second,"quote",{tier:"base",field:"humanities"}).expect(200)).body;
+ const q2=(await post(second,"quote",{tier:"base",field:"humanities",grade:"دوازدهم"}).expect(200)).body;
  const o2=(await post(second,"checkout",{quoteId:q2.quote.id,displayedAmountToman:q2.quote.amountToman,termsVersion:q2.terms.version,termsDigest:q2.terms.contentDigest,confirmed:true}).expect(200)).body.view.order.id;
  await post(second,"payment/request",{orderId:o2}).expect(200);now+=11*60000;
  await db("coaches").updateOne({uid:hc.id},{$set:{active:false}});providerRecords.get(o2)!.paid=true;
  gate=false;assert.equal((await api.get("/api/purchase-v2/public").expect(200)).body.available,false);assert.doesNotMatch((await api.get("/terms.html").expect(200)).text,/data-terms-version=/);assert.equal((await get(second,"state").expect(200)).body.mode,"v2");assert.equal((await get(second,"state").expect(200)).body.newOrdersEnabled,false);
  await post(second,"payment/check",{orderId:o2}).expect(200);
  assert.equal((await get(second,"state").expect(200)).body.view.journey.state,"profile-pending");assert.equal(await level(second.id),0);
- await profile(second,"دوازدهم انسانی").expect(200);assert.deepEqual((await get(second,"coaches").expect(200)).body.coaches,[]);
+ await post(second,"profile/intake",{orderId:o2,draft:form("humanities"),consent:true}).expect(200);assert.deepEqual((await get(second,"coaches").expect(200)).body.coaches,[]);
  await post(second,"coach/select",{orderId:o2,coachId:hc.id,startServiceConfirmed:true}).expect(409);
  const refund=(await post(second,"refund/request",{orderId:o2}).expect(200)).body;assert.equal(refund.view.journey.state,"refund-pending");assert.equal(await db("orders").countDocuments({student:second.id}),0);
  const management=await api.get("/api/admin/purchase-v2/review").set("Authorization",admin.auth).expect(200);assert.equal(management.body.orders.find((o:any)=>o.orderId===o2).state,"refund-pending");assert.equal(management.body.requests.find((r:any)=>r.studentId===student.id).status,"approved");
@@ -149,7 +179,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  assert.equal(await db("purchase_v2_orders").countDocuments({studentId:student.id}),1);
  assert.equal(await db("orders").countDocuments({student:student.id}),1);
  assert.equal(requestCount,requestsBefore);
- await post(student,"quote",{tier:"base",field:"experimental"}).expect(409);
+ await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم"}).expect(409);
  assert.equal((await db("orders").findOne({student:student.id}))?.until.getTime(),assigned.view.order.endsAt);
  // Immediate upgrade uses exact difference and retained cycle with independently bound confirmation.
  const originalReceipt=await db("orders").findOne({student:student.id});
@@ -178,8 +208,8 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const secondUpgrade=(await upgradeEndpoint("quote",{cycleId:String(originalReceipt!._id),tier:"all"}).expect(200)).body;
  const secondOrder=(await upgradeEndpoint("start",{quoteId:secondUpgrade.id,amount:secondUpgrade.amount,termsVersion:secondUpgrade.termsVersion,termsDigest:secondUpgrade.termsDigest,confirmed:true}).expect(200)).body;
  now=assigned.view.order.endsAt+1;evidence.expiresAt=now+DAY;await db("purchase_v2_buyers").updateOne({studentId:student.id},{$set:{validUntil:now+DAY}});
- await post(student,"quote",{tier:"all",field:"experimental"}).expect(409);
+ await post(student,"quote",{tier:"all",field:"experimental",grade:"دوازدهم"}).expect(409);
  providerRecords.get(secondOrder.id)!.paid=true;const lateReview=(await upgradeEndpoint("check",{id:secondOrder.id}).expect(200)).body;
  assert.equal(lateReview.state,"review");assert.equal(await level(student.id,now),0);
- await post(student,"quote",{tier:"all",field:"experimental"}).expect(409);
+ await post(student,"quote",{tier:"all",field:"experimental",grade:"دوازدهم"}).expect(409);
 });

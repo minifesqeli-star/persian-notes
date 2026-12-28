@@ -95,6 +95,13 @@ app.use(["/api/economy/f2.expense","/api/economy/f2.contract"],express.json({lim
 app.use("/api", express.json({ limit: "1mb" }), publicInput);
 app.use("/api", monitor);
 app.get("/api/health", health);
+// Shared Notes authentication retains its original required-name contract.
+app.use("/api/auth",handle(async(req,res,next)=>{
+  if(req.path==="/features"||req.path==="/register"&&req.body?.deferName===true){
+    res.locals.consultDeferredName=!!await purchaseFirstFor(req).released();
+  }
+  next();
+}));
 app.use("/api/auth", auth);
 // A single eligibility projection governs the public roster and individual profile.
 async function eligiblePublicCoaches(uid?: string) {

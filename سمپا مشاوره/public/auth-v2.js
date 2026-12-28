@@ -50,6 +50,7 @@
     emailVerification: "unavailable",
     phoneVerification: false,
     loaded: false,
+    deferName: false,
   };
   var appTitle = document.title;
 
@@ -486,7 +487,7 @@
       "</bdi></span></span>" +
       '<button type="button" class="av-link-btn" data-action="edit-contact">ویرایش</button>' +
       "</div>" +
-      fieldHtml({
+      (features.deferName ? "" : fieldHtml({
         id: "av-signup-name",
         label: "نام و نام خانوادگی",
         state: "signup",
@@ -498,7 +499,7 @@
         dir: "rtl",
         icon: ICONS.user,
         errors: s.errors,
-      }) +
+      })) +
       fieldHtml({
         id: "av-signup-password",
         label: "رمز عبور",
@@ -1212,7 +1213,7 @@
       if (first) {
         if (features.emailVerification === "disabled" && s.method === "email") {
           s.stage = "details";
-          render({ focus: "#av-signup-name", scrollTop: true });
+          render({ focus: features.deferName ? "#av-signup-password" : "#av-signup-name", scrollTop: true });
         } else {
           s.stage = "verify";
           render({ otpFocus: true, scrollTop: true });
@@ -1270,7 +1271,7 @@
       s.busy = false;
       s.code = "";
       s.stage = "details";
-      render({ focus: "#av-signup-name", scrollTop: true });
+      render({ focus: features.deferName ? "#av-signup-password" : "#av-signup-name", scrollTop: true });
     }).catch(function (err) {
       s.busy = false;
       s.code = "";
@@ -1283,7 +1284,7 @@
     var s = S.signup;
     if (s.busy) return;
     var errs = {};
-    if (s.name.trim().length < 2) errs.name = "نام باید حداقل ۲ حرف باشد.";
+    if (!features.deferName && s.name.trim().length < 2) errs.name = "نام باید حداقل ۲ حرف باشد.";
     if (s.password.length < PASSWORD_MIN)
       errs.password = "رمز عبور باید حداقل ۸ کاراکتر باشد.";
     if (s.confirm !== s.password)
@@ -1309,11 +1310,12 @@
     s.banner = null;
     render();
     var payload = {
-      name: s.name.trim(),
       password: s.password,
       acceptTerms: true,
       marketingOptIn: false,
     };
+    if(features.deferName) payload.deferName=true;
+    else payload.name=s.name.trim();
     if (s.method === "phone") {
       payload.phone = normalizePhone(s.phone);
       payload.phoneProof = s.phoneProof;
@@ -1555,7 +1557,8 @@
     if (active && S.route === "signup" && S.signup.stage === "contact") render();
     api("auth/features")
       .then(function (f) {
-        features.emailVerification = f.emailVerification ? "required" : "disabled";
+        features.deferName = f.consultDeferredName === true;
+        features.emailVerification = f.emailVerification ? "required" : features.deferName ? "unavailable" : "disabled";
         features.phoneVerification = f.phoneVerification === true;
         features.loaded = true;
         if (active && S.route === "signup" && S.signup.stage === "contact") {
@@ -1567,6 +1570,7 @@
       })
       .catch(function () {
         features.emailVerification = "unavailable";
+        features.deferName = false;
         features.phoneVerification = false;
         features.loaded = true;
         if (active && S.route === "signup" && S.signup.stage === "contact") render();

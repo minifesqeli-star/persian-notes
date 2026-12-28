@@ -1,3 +1,5 @@
+import {confirmedIntake,intakeDraftSchema,intakeGradeSchema} from "./studentIntake";
+import {intakeGradeText,type IntakeGrade,type StudentIntake} from "../studentIntake";
 import { coachServiceFields } from "../coachRoster";
 import {finance2} from "./economy/store";
 import {orderPrice} from "./economy/pricing";
@@ -39,7 +41,7 @@ const ids=()=>randomUUID();
 function need(v:unknown,code:string):asserts v{if(!v)throw Error(code);}
 const c=(name:string)=>db("purchase_v2_"+name);
 const options=(session?:ClientSession)=>session?{session}:{};
-function publicOrder(order:OrderServiceV2|undefined){return order?{id:order.id,tier:order.quote.tier,field:order.quote.field,amountToman:order.quote.amountToman,createdAt:order.createdAt,...(order.activation?{startsAt:order.activation.startsAt,endsAt:order.activation.endsAt}:{})}:null;}
+function publicOrder(order:OrderServiceV2|undefined){return order?{id:order.id,tier:order.quote.tier,field:order.quote.field,...(order.quote.grade?{grade:order.quote.grade}:{}),amountToman:order.quote.amountToman,createdAt:order.createdAt,...(order.activation?{startsAt:order.activation.startsAt,endsAt:order.activation.endsAt}:{})}:null;}
 function studentView(orders:OrderServiceV2[],studentId:string,now:number) {
   const v=readStudentPurchase({version:0,orders,capacity:createCapacityState("view",[])},studentId,now);
   return {...v,order:v.order?{...v.order,...publicOrder(orders.find(o=>o.id===v.order?.id))}:null};
@@ -71,6 +73,8 @@ export async function initPurchaseFirstIndexes(){
   await c("holds").createIndex({coachId:1,status:1,expiresAt:1});
   await c("quotes").createIndex({"quote.id":1},{unique:true});
   await c("quotes").createIndex({studentId:1});
+  await c("intake_drafts").createIndex({studentId:1,orderId:1},{unique:true});
+  await c("intake_drafts").createIndex({expiresAt:1},{expireAfterSeconds:0});
   await c("buyers").createIndex({studentId:1},{unique:true});
   await c("buyer_decisions").createIndex({decisionId:1},{unique:true});
   await c("attempts").createIndex({orderId:1},{unique:true});
@@ -123,7 +127,7 @@ async function persist(before:PurchaseAggregateV2,after:PurchaseAggregateV2,s:Cl
   for(const hold of after.capacity.holds){if(before.capacity.holds.find(h=>h.id===hold.id)===hold)continue;await c("holds").replaceOne({id:hold.id},hold as any,{upsert:true,session:s});}
 }
 function message(e:unknown){const code=e instanceof Error?e.message:"";const messages:Record<string,string>={
-  ORDER_NOT_FOUND:"سفارش در دسترس نیست.",QUOTE_UNAVAILABLE:"پیشنهاد را دوباره دریافت کن.",QUOTE_EXPIRED:"مهلت پیشنهاد پایان یافته.",PRICE_CHANGED:"مبلغ تغییر کرده؛ پیشنهاد را دوباره بررسی کن.",TERMS_REQUIRED:"نسخه شرایط را بررسی و تأیید کن.",BUYER_NOT_CONFIRMED:"تأیید خریدار یا سرپرست هنوز ثبت نشده.",CAPACITY_UNAVAILABLE:"ظرفیت مناسب فعلاً قابل رزرو نیست.",SELECTED_COACH_UNAVAILABLE:"مشاور انتخابی فعلاً ظرفیت ندارد.",STUDENT_PURCHASE_UNRESOLVED:"سفارش قبلی هنوز تعیین تکلیف نشده است.",PAYMENT_REQUIRED:"پرداخت هنوز تأیید نشده است.",PROFILE_REQUIRED:"پرونده تحصیلی را تکمیل کن.",PROFILE_EVIDENCE_REQUIRED:"پرونده کامل و رشته منطبق ثبت نشده است.",FIELD_MISMATCH:"رشته پرونده باید با رشته سفارش یکسان باشد.",PAYMENT_REVIEW_REQUIRED:"تراکنش در انتظار بررسی است؛ سفارش تکراری ثبت نکن.",PAYMENT_ALREADY_REQUESTED:"درخواست پرداخت ثبت شده و لغو خودکار ممکن نیست.",ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی پشتیبانی است.",LEGACY_EXISTING:"حساب از مسیر اشتراک فعلی استفاده می‌کند.",V2_CLOSED:"خرید از مسیر جدید هنوز فعال نیست.",ORDER_NOT_AWAITING_PAYMENT:"سفارش در انتظار پرداخت نیست.",BUYER_REQUEST_REQUIRED:"درخواست بررسی خریدار ثبت نشده.",ASSIGNMENT_CONFLICT:"تغییر مشاور نیازمند بررسی جداگانه است.",RENEWAL_REVIEW_REQUIRED:"تمدید با مشاور دیگر نیازمند بررسی جداگانه است.",PAYMENT_REFERENCE_ALREADY_RECORDED:"مرجع پرداخت قبلاً ثبت شده است.",
+  ORDER_NOT_FOUND:"سفارش در دسترس نیست.",QUOTE_UNAVAILABLE:"پیشنهاد را دوباره دریافت کن.",QUOTE_EXPIRED:"مهلت پیشنهاد پایان یافته.",PRICE_CHANGED:"مبلغ تغییر کرده؛ پیشنهاد را دوباره بررسی کن.",TERMS_REQUIRED:"نسخه شرایط را بررسی و تأیید کن.",BUYER_NOT_CONFIRMED:"تأیید خریدار یا سرپرست هنوز ثبت نشده.",CAPACITY_UNAVAILABLE:"ظرفیت مناسب فعلاً قابل رزرو نیست.",SELECTED_COACH_UNAVAILABLE:"مشاور انتخابی فعلاً ظرفیت ندارد.",STUDENT_PURCHASE_UNRESOLVED:"سفارش قبلی هنوز تعیین تکلیف نشده است.",PAYMENT_REQUIRED:"پرداخت هنوز تأیید نشده است.",PROFILE_REQUIRED:"پرونده تحصیلی را تکمیل کن.",PROFILE_EVIDENCE_REQUIRED:"پرونده کامل و رشته منطبق ثبت نشده است.",FIELD_MISMATCH:"پایه و رشته پرونده باید با سفارش یکسان باشد.",COUPON_INVALID:"کد تخفیف معتبر نیست یا اعتبارش پایان یافته است.",PAYMENT_REVIEW_REQUIRED:"تراکنش در انتظار بررسی است؛ سفارش تکراری ثبت نکن.",PAYMENT_ALREADY_REQUESTED:"درخواست پرداخت ثبت شده و لغو خودکار ممکن نیست.",ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی پشتیبانی است.",LEGACY_EXISTING:"حساب از مسیر اشتراک فعلی استفاده می‌کند.",V2_CLOSED:"خرید از مسیر جدید هنوز فعال نیست.",ORDER_NOT_AWAITING_PAYMENT:"سفارش در انتظار پرداخت نیست.",BUYER_REQUEST_REQUIRED:"درخواست بررسی خریدار ثبت نشده.",ASSIGNMENT_CONFLICT:"تغییر مشاور نیازمند بررسی جداگانه است.",RENEWAL_REVIEW_REQUIRED:"تمدید با مشاور دیگر نیازمند بررسی جداگانه است.",PAYMENT_REFERENCE_ALREADY_RECORDED:"مرجع پرداخت قبلاً ثبت شده است.",
 };return {code:Object.hasOwn(messages,code)?code:"PURCHASE_REVIEW_REQUIRED",message:messages[code]||"وضعیت نیازمند بررسی است؛ خرید تکراری ثبت نکن."};}
 export function purchaseProfileError(e:unknown){return new ApiError(409,message(e).message);}
 function response(res:Response,e:unknown){if(e instanceof z.ZodError)return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات را دوباره بررسی کن.",error:"اطلاعات را دوباره بررسی کن."});const m=message(e);return res.status(m.code==="ORDER_NOT_FOUND"?404:m.code==="PURCHASE_REVIEW_REQUIRED"?503:409).json({...m,error:m.message});}
@@ -150,15 +154,27 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const b=await buyer(studentId,s);need(approvedBuyer(b,now),"BUYER_NOT_CONFIRMED");
     return {terms,b,orders,now};
   }
-  async function quote(studentId:string,input:{tier:ServiceTier;field:StudyField}){
+  async function eligibility(studentId:string,field:StudyField){
+    return transaction(async s=>{
+      need(await released(),"V2_CLOSED");
+      const now=d.now(),orders=await ownOrders(studentId,s);
+      need(!await legacyConflict(studentId,orders,s),"LEGACY_EXISTING");
+      return {field,available:availableForField(await capacitySnapshot(d,studentId,orders,s,now),field,now)>0};
+    });
+  }
+  async function quote(studentId:string,input:{tier:ServiceTier;field:StudyField;grade:IntakeGrade;code?:string}){
     return transaction(async s=>{
       const {terms,b,orders,now}=await requireNew(studentId,s);
       const offer=await db("offers").findOne({tier:input.tier,enabled:true},{session:s});need(offer&&offer.days===30&&Number.isSafeInteger(offer.amount)&&Number.isSafeInteger(offer.share)&&offer.share>=0&&offer.share<=100,"QUOTE_UNAVAILABLE");
       const priorPaid=orders.some(isConfirmed)||!!await db("orders").findOne({student:studentId,paid:true},{session:s});
       const approval=d.tariffApproval()!;
       const priced=issueReleasedPurchaseQuote({id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision,firstPurchase:{studentId,status:priorPaid?"ineligible":"eligible",reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),releaseEvidence:d.releaseEvidence()});
-      const fiscal=await orderPrice(priced.listAmountToman,priced.amountToman,now,s);
-      const q:ServerQuote=fiscal?{...priced,fiscal,amountToman:Number(fiscal.total)}:priced;
+      const coupon=input.code?await db("coupons").findOne({code:input.code,expires:{$gt:new Date(now)}},{session:s}):null;
+      if(input.code)need(coupon&&Number.isInteger(coupon.percent)&&coupon.percent>=1&&coupon.percent<=95,"COUPON_INVALID");
+      const discounted=coupon?Number((BigInt(priced.amountToman)*BigInt(100-coupon.percent)+99n)/100n):priced.amountToman;
+      const pricedGrade:ServerQuote={...priced,grade:input.grade,amountToman:discounted,discountToman:priced.listAmountToman-discounted,...(coupon?{coupon:{code:input.code!,percent:coupon.percent}}:{})};
+      const fiscal=await orderPrice(pricedGrade.listAmountToman,pricedGrade.amountToman,now,s);
+      const q:ServerQuote=fiscal?{...pricedGrade,fiscal,amountToman:Number(fiscal.total)}:pricedGrade;
       const contract={version:terms.version,content:terms.content,contentDigest:terms.contentDigest};
       await c("quotes").insertOne({studentId,quote:q,terms:contract,offerShare:offer.share,buyerDecisionId:b.decisionId},{session:s});
       const {studentId:privateId,fiscal:snapshot,...display}=q;
@@ -173,6 +189,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const {terms,b,now}=await requireNew(studentId,s);
       const row=await c("quotes").findOne({studentId,"quote.id":input.quoteId},{session:s}) as unknown as QuoteRow|null;
       need(row&&row.buyerDecisionId===b.decisionId&&(!finance2()||row.quote.fiscal?.version===2),"QUOTE_UNAVAILABLE");need(row.quote.termsDigest===terms.contentDigest,"TERMS_REQUIRED");
+      if(row.quote.coupon){const cp=await db("coupons").findOne({code:row.quote.coupon.code,expires:{$gt:new Date(now)}},{session:s});need(cp&&cp.percent===row.quote.coupon.percent,"COUPON_INVALID");}
       const before=await aggregate(d,studentId,s,now),orderId=ids();
       const next=beginPurchase(before,{id:orderId,studentId,quote:row.quote,expectedAmountToman:input.displayedAmountToman,terms:{version:input.termsVersion,contentDigest:input.termsDigest,acceptedAt:now},buyerEligibilityDecisionId:b.decisionId,reservation:{id:ids(),field:row.quote.field,reservedUntil:Math.min(now+600000,row.quote.expiresAt)},now});
       await persist(before,next,s);
@@ -257,6 +274,8 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const orders=await ownOrders(studentId,s),order=openOrder(orders,d.now());
       need(order?.payment.state==="verified","PAYMENT_REQUIRED");
       need(gradeField(p.grade)===order.quote.field,"FIELD_MISMATCH");
+      need(!order.quote.grade,"PROFILE_EVIDENCE_REQUIRED");
+      if(order.quote.grade)need(p.grade===intakeGradeText(order.quote.grade,order.quote.field),"FIELD_MISMATCH");
       need(hasCompleteProfile({grade:p.grade,goal:p.goal,consent:p.consent}),"PROFILE_EVIDENCE_REQUIRED");
       const row=await caseFor(studentId,s);
       const revision=order.profile?.revisionId||ids(), completedAt=order.profile?.completedAt||d.now();
@@ -264,6 +283,38 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       await db("cases").updateOne({student:studentId},{$set:updated,$setOnInsert:{coach:"",created:new Date(d.now())}},{upsert:true,session:s});
       if(!order.profile){const before=await aggregate(d,studentId,s,d.now());await persist(before,completePurchaseProfile(before,order.id,{studentId,revisionId:revision,completedAt}),s);}
     });return true;
+  }
+  async function intakeDraft(studentId:string,orderId:string){
+    const order=await ownOrder(studentId,orderId);
+    need(order.payment.state==="verified"&&order.quote.grade,"PAYMENT_REQUIRED");
+    need(!order.profile,"PROFILE_EVIDENCE_REQUIRED");
+    const result=await c("intake_drafts").findOne({studentId,orderId},{projection:{_id:0,draft:1,step:1}});
+    return {draft:result?.draft??null,step:result?.step??0};
+  }
+  async function saveIntakeDraft(studentId:string,input:{orderId:string;draft:StudentIntake;step:number}){
+    const order=await ownOrder(studentId,input.orderId);
+    need(order.payment.state==="verified"&&order.quote.grade&&!order.profile,"PAYMENT_REQUIRED");
+    // Draft is separate from case and entitlement evidence, never readable by counselors.
+    const expiry=new Date(d.now()+30*DAY);
+    await c("intake_drafts").updateOne({studentId,orderId:input.orderId},{$set:{draft:input.draft,step:input.step,expiresAt:expiry}},{upsert:true});
+    return {ok:true};
+  }
+  async function saveIntake(studentId:string,input:{orderId:string;draft:StudentIntake;consent:true}){
+    await transaction(async s=>{
+      const order=await ownOrder(studentId,input.orderId,s),now=d.now();
+      need(order.payment.state==="verified"&&order.quote.grade,"PAYMENT_REQUIRED");
+      need(openOrder(await ownOrders(studentId,s),now)?.id===order.id,"ORDER_NOT_FOUND");
+      const p=confirmedIntake(input.draft,order.quote.field,order.quote.grade);
+      const row=await caseFor(studentId,s);
+      const revision=order.profile?.revisionId||ids(),completedAt=order.profile?.completedAt||now;
+      const updated={...p,preferred:order.activation?row?.preferred||order.activation.coachId:"",updated:new Date(now),v2ProfileOrder:order.id,v2ProfileRevision:revision,v2ProfileCompletedAt:completedAt};
+      await db("cases").updateOne({student:studentId},{$set:updated,$setOnInsert:{coach:"",created:new Date(now),level:"",resources:""}},{upsert:true,session:s});
+      // An existing shared Note identity is never renamed; only the deferred consultation identity is filled.
+      await User.updateOne({_id:studentId,name:"کاربر سمپا"},{$set:{name:p.name}},{session:s});
+      if(!order.profile){const before=await aggregate(d,studentId,s,now);await persist(before,completePurchaseProfile(before,order.id,{studentId,revisionId:revision,completedAt}),s);}
+      await c("intake_drafts").deleteOne({studentId,orderId:order.id},{session:s});
+    });
+    return state(studentId);
   }
   async function completeProfile(studentId:string,orderId:string){
     const order=await ownOrder(studentId,orderId),row=await caseFor(studentId);
@@ -308,7 +359,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const verified=row.payment.confirmation;
       // Existing read/entitlement authority receives its first V2-compatible
       // paid service row only at assignment, atomically with the case.
-      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,...(row.quote.fiscal?{fiscal:row.quote.fiscal}:{}),payout:row.quote.fiscal?0:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:0},v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
+      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,...(row.quote.fiscal?{fiscal:row.quote.fiscal}:{}),payout:row.quote.fiscal?0:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:row.quote.coupon?.percent||0},...(row.quote.coupon?{coupon:row.quote.coupon.code}:{}),v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
       await db("cases").updateOne({student:studentId},{$set:{coach:coach.uid,slot,preferred:coach.uid,closed:false,updated:new Date(now),v2AssignmentOrder:row.id}},{session:s});
       await persist(before,next,s);
     });return state(studentId);
@@ -351,7 +402,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     if(!await released()&&!await c("holds").findOne({status:{$in:["held","paid","paid-waiting"]}},{projection:{_id:1}}))return run();
     return transaction(run);
   }
-  return {state,released,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
+  return {state,released,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},eligibility,quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,intakeDraft,saveIntakeDraft,saveIntake,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
 }
 export type PurchaseFirstRuntime=ReturnType<typeof createPurchaseFirstRuntime>;
 export function purchaseFirstFor(req:Request):PurchaseFirstRuntime{return req.app.locals.purchaseFirst as PurchaseFirstRuntime;}
@@ -366,7 +417,11 @@ export function createPurchaseFirstRouter(){
     }catch(e){response(res,e);}
   };
   router.get("/state",handle((r,s)=>r.state(s)));
-  router.post("/quote",handle((r,s,req)=>r.quote(s,z.object({tier:tiers,field:fields}).strict().parse(req.body))));
+  router.post("/eligibility",handle((r,s,req)=>r.eligibility(s,z.object({field:fields}).strict().parse(req.body).field)));
+  router.post("/quote",handle((r,s,req)=>r.quote(s,z.object({tier:tiers,field:fields,grade:intakeGradeSchema,code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,30}$/).optional()}).strict().parse(req.body))));
+  router.get("/profile/draft",handle((r,s,req)=>r.intakeDraft(s,rid.parse(req.query.orderId))));
+  router.post("/profile/draft",handle((r,s,req)=>r.saveIntakeDraft(s,z.object({orderId:rid,draft:intakeDraftSchema,step:z.number().int().min(0).max(5)}).strict().parse(req.body))));
+  router.post("/profile/intake",handle((r,s,req)=>r.saveIntake(s,z.object({orderId:rid,draft:intakeDraftSchema,consent:z.literal(true)}).strict().parse(req.body))));
   router.post("/checkout",handle((r,s,req)=>r.checkout(s,startSchema.parse(req.body))));
   router.post("/payment/request",handle((r,s,req)=>r.requestPayment(s,orderInput.parse(req.body).orderId)));
   router.post("/payment/check",handle((r,s,req)=>r.checkPayment(s,orderInput.parse(req.body).orderId)));

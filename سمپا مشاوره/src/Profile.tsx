@@ -1,3 +1,4 @@
+import {intakeDays,intakeMinutes} from "../studentIntake";
 import { coachFieldText, coachMatchesGrade } from "../coachRoster";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -14,7 +15,8 @@ import { StudentServiceViews, type StudentServiceView } from "./StudentServiceVi
 import { Student } from "./types";
 import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../publicCoach";
 import "./profile.css";
-import {fieldNames} from "./purchaseFirstState";
+import {fieldNames,type PurchaseView} from "./purchaseFirstState";
+import {StudentIntake} from "./StudentIntake";
 import type { StudyField } from "../orderServiceV2";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
@@ -64,6 +66,16 @@ export function StudyDetails({ data }: { data: Partial<Student> }) {
           {row.weak && <div>نیاز به تمرین · {row.weak}</div>}
         </div>
       ))}
+      {data.intake&&<div className="intakeCoachSummary">
+        <b>وضعیت مطالعه</b>
+        {data.intake.actualMinutes!==null&&<div>میانگین واقعی: {intakeMinutes(data.intake.actualMinutes)}</div>}
+        {data.intake.actualTests!==null&&<div>تست روزانه: {fa(data.intake.actualTests)}</div>}
+        {!!data.intake.challenges.length&&<div>چالش‌ها: {data.intake.challenges.join("، ")}</div>}
+        <b>ظرفیت مطالعه هفتگی</b><div className="intakeCoachCapacity">{intakeDays.map((day,i)=><span key={day}>{day} · {data.intake!.capacity[i]===null?"نامشخص":intakeMinutes(data.intake!.capacity[i]!)}</span>)}</div>
+        {data.intake.fixed==="yes"?data.intake.blocks.map((block,i)=><div key={i}>{block.title} · {block.days.map(x=>intakeDays[x]).join("، ")} · <bdi dir="ltr">{block.start}–{block.end}</bdi></div>):<div>محدودیت ثابت ندارد</div>}
+        {data.intake.callTime&&<div>زمان ترجیحی تماس: {data.intake.callTime}</div>}
+        {data.intake.notes&&<div>توضیحات: {data.intake.notes}</div>}
+      </div>}
       {data.level && <div>توضیحات درسی · {data.level}</div>}
       {data.books && <div>کتاب‌ها و جزوه‌ها · {data.books}</div>}
       {resources.map(
@@ -85,11 +97,13 @@ export function Profile({
   saved,
   purchaseField,
   completingPurchase = false,
+  intakeView,
 }: {
   s?: Student;
   saved: () => Promise<void>;
   purchaseField?: StudyField;
   completingPurchase?: boolean;
+  intakeView?: PurchaseView;
 }) {
   const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
   const [step, setStep] = useState(0),
@@ -235,6 +249,7 @@ export function Profile({
         <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
       </div>
       {completingPurchase&&purchaseField&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
+      {intakeView?.grade&&s?.intake?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={saved} active/>:<>
       <nav className="profileSteps" aria-label="مراحل پرونده">
         {steps.map((label, i) => (
           <button
@@ -510,7 +525,7 @@ export function Profile({
             {step < 3 && <AltArrowLeftIcon />}
           </button>
         </div>
-      </form>
+      </form></>}
       {!completingPurchase&&<Bridge />}
     </div>
       {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
