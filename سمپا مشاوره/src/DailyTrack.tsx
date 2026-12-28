@@ -36,7 +36,7 @@ type Props = {
 };
 const digits = (s: string) => s.replace(/[0-9]/g, (n) => fa(+n));
 
-function useStudyDate() {
+export function useStudyDate() {
   const [date, setDate] = useState(today);
   useEffect(() => {
     let timer: number;

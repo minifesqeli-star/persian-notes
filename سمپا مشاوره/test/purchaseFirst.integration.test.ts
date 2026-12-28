@@ -115,6 +115,23 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const assigned=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;
  assert.equal(assigned.view.journey.state,"active");assert.equal(assigned.view.order.endsAt-assigned.view.order.startsAt,30*DAY);assert.equal(await level(student.id),1);
  assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
+ // An active, section-only edit submits the full intake atomically. No new
+ // order, activation, assignment, profile revision or entitlement is created.
+ const beforeActive=await db("cases").findOne({student:student.id}),beforeOrder=await db("purchase_v2_orders").findOne({studentId:student.id}),beforeReceipt=await db("orders").findOne({student:student.id});
+ const sectionEdit={...draft,challenges:["استمرار"]};
+ await post(second,"profile/intake",{orderId,draft:sectionEdit,consent:true}).expect(404);
+ await post(student,"profile/intake",{orderId,draft:sectionEdit,consent:false}).expect(400);
+ await post(student,"profile/intake",{orderId,draft:{...sectionEdit,challenges:["استمرار","موردی ندارم"]},consent:true}).expect(409);
+ const edited=(await post(student,"profile/intake",{orderId,draft:sectionEdit,consent:true}).expect(200)).body;
+ assert.equal(edited.view.journey.state,"active");
+ const afterActive=await db("cases").findOne({student:student.id});
+ assert.deepEqual(afterActive?.intake,{...beforeActive?.intake,challenges:["استمرار"]});
+ for(const key of ["coach","preferred","v2ProfileOrder","v2ProfileRevision","v2ProfileCompletedAt"] as const)assert.deepEqual(afterActive?.[key],beforeActive?.[key]);
+ assert.deepEqual(await db("purchase_v2_orders").findOne({studentId:student.id}),beforeOrder);
+ assert.deepEqual(await db("orders").findOne({student:student.id}),beforeReceipt);
+ assert.equal(await level(student.id),1);
+ await post(student,"profile/draft",{orderId,draft:sectionEdit,step:2}).expect(409);
+ assert.equal(await db("purchase_v2_intake_drafts").countDocuments({studentId:student.id}),0);
  const fiscalOrder=await db("orders").findOne({student:student.id});
  assert.equal(fiscalOrder?.payout,0);assert.equal(fiscalOrder?.fiscal.policy,"tax-next");assert.equal(fiscalOrder?.fiscal.vat,"108182");
  delete process.env.finance_v2_enabled;

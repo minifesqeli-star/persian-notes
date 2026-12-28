@@ -41,6 +41,7 @@ import {
   CheckReadIcon,
   ChatSquareReplayIcon,
   AltArrowRightIcon,
+  FileTextIcon,HistoryIcon,QuestionCircleIcon,
 } from "@solar-icons/react/bold-duotone";
 import { metrics } from "./Progress";
 import { normalize } from "./adminData";
@@ -57,6 +58,7 @@ import { saveReportAndRefresh } from "./reportSaveState";
 import { Roster } from "./Roster";
 import "./workspace.css";
 import { PdfButton } from "./PdfButton";
+import { StudentPlan } from "./StudentPlan";
 import { Admin } from "./Admin";
 import "./coach.css";
 import "./coachFlow.css";
@@ -127,6 +129,7 @@ export default function Desk() {
   const lockedStudent=student&&!paidSetup&&expiredService(info?.serviceEndsAt,clock);
   const page=lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
+  const profileExit=useRef<(()=>Promise<boolean>)|undefined>(),profileNavPending=useRef(false);
   const phone=usePhoneLayout();
   const settingsOpen=isSettingsRoute(page);
   const underlyingPage=useRef("خانه");
@@ -144,10 +147,16 @@ export default function Desk() {
     return()=>{clearInterval(timer);clearTimeout(expiry);window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",sync);};
   },[student,info?.serviceEndsAt]);
   // Older history entries and report notifications open the reports tab of Home.
+  function afterProfileExit(action:()=>void,cancel?:()=>void){
+    const guard=profileExit.current;
+    if(page!=="پرونده"||!guard){action();return;}
+    if(profileNavPending.current)return;
+    profileNavPending.current=true;
+    void guard().then(ok=>{if(ok)action();else cancel?.();}).finally(()=>{profileNavPending.current=false;});
+  }
   function navigate(destination: string) {
-    if (destination === "خانه" && page === destination)
-      revisitHome((n) => n + 1);
-    go(destination);
+    const next=()=>{if (destination === "خانه" && page === destination)revisitHome((n) => n + 1);go(destination);};
+    if(destination!=="پرونده")afterProfileExit(next);else next();
   }
   const navPage = settingsOpen?"بیشتر":page === "گزارش‌ها" ? "خانه" : page;
   const displayName =
@@ -168,8 +177,8 @@ export default function Desk() {
     const back = (e: PopStateEvent) => {
       if (e.state?.desk === user.id) {
         const destination=resolveDeskDestination({role:user.role,coach:!!info.coach,cases:info.cases,requested:e.state,subscriptionLocked:lockedStudent});
-        select(destination.sid);
-        go(destination.page);
+        const next=()=>{select(destination.sid);go(destination.page);};
+        if(destination.page!=="پرونده")afterProfileExit(next,()=>history.pushState({desk:user.id,page,sid},"","/#/panel"));else next();
       }
     };
     window.addEventListener("popstate", back);
@@ -454,6 +463,9 @@ export default function Desk() {
               s={s}
               purchaseField={v2ServiceActive?v2?.view?.field:undefined}
               intakeView={v2ServiceActive?v2?.view??undefined:undefined}
+              refreshProfile={load}
+              accountAvatarPath={info.avatar?.path}
+              registerExit={guard=>{profileExit.current=guard;}}
               saved={async () => {
                 await load();
                 sessionStorage.removeItem("sampa.grade");
@@ -543,6 +555,8 @@ function Case(props: Props) {
   }, [page, revision]);
   useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
   useCaseLive(s.student,s.coach,s.closed,reload);
+  if(phoneStudent&&page==="برنامه"&&error)return <section className="student-plan sp-load-error" role="alert"><div className="sp-empty"><span><QuestionCircleIcon aria-hidden="true"/></span><h2>برنامه بارگذاری نشد</h2><button className="primary" onClick={()=>reload().catch(e=>fail(e.message))}>تلاش دوباره</button></div></section>;
+  if(phoneStudent&&page==="برنامه"&&!data)return <section className="student-plan sp-loading" role="status" aria-label="در حال بارگذاری"><i/><i/><i/></section>;
   if (error)
     return (
       <Feedback
@@ -598,6 +612,7 @@ function Case(props: Props) {
       onPlan={coach ? v => { if (v.student===s.student) {setExamHandoff(v);go("برنامه");} } : undefined} />;
   if (page === "گفت‌وگو")
     return <Conversation {...ctx} entry={entry} target={target} drafts={drafts} setDrafts={setDrafts} openExam={() => go("آزمون")} />;
+  if (page === "برنامه" && phoneStudent) return <StudentPlan key={data.current?._id||"waiting"} data={data} services={<ServiceEvidence data={data} coachId={s.coach} phone/>} openToday={()=>go("خانه")}/>;
   if (page === "برنامه") return (
     <div className="panel studentDeliveryPage">
       <PlanDelivery data={data} />
@@ -785,11 +800,12 @@ function Highlights({
     </div>
   );
 }
-function ServiceEvidence({ data, coachId }: { data: RecordData; coachId: string }) {
+function ServiceEvidence({ data, coachId,phone }: { data: RecordData; coachId: string;phone?:boolean }) {
   const evidence = serviceDeliveryEvidence(data, coachId);
   const date = (value: string) => new Date(value).toLocaleString("fa-IR", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran",
   });
+  if(phone)return <section className="sp-service" aria-label="سوابق خدمات"><h2>سوابق خدمات</h2>{([[CalendarDateIcon,"جلسهٔ بعدی ثبت‌شده",evidence.upcomingMeetingAt],[FileTextIcon,"آخرین تحلیل ثبت‌شدهٔ مشاور",evidence.latestAnalysisAt],[HistoryIcon,"آخرین زمان جلسهٔ گذشته",evidence.previousScheduledMeetingAt]] as const).map(([Icon,label,value],i)=>i===2&&!value?null:<div className="sp-service-row" key={i}><Icon aria-hidden="true"/><span><b>{label}</b><small>{value?date(value):"ثبت نشده"}</small>{i===2&&<small>برگزاری جلسه تأیید نشده است.</small>}</span></div>)}<a className="sp-action" href="/about.html"><QuestionCircleIcon aria-hidden="true"/><span>پیگیری پشتیبانی</span><AltArrowLeftIcon aria-hidden="true"/></a></section>;
   return (
     <section className="serviceHistory" aria-label="شواهد تحویل خدمت">
       <h3>سوابق خدمات</h3>

@@ -64,44 +64,66 @@ export function compactFontMetrics(): Plugin {
       );
       const load = "var json = decompressJson(compressedJsonForFontName[fontName]);";
       if (originals.length !== 14 || !source.includes(load)) return;
-      // Use one lossless dictionary for the closely related font metric arrays.
-      // It is decompressed only when a PDF font is first used, not on page load.
-      const glyphs=[...new Set(packedColumns.flatMap(x=>[...x.names,...x.left,...x.right]))];
-      const index=new Map(glyphs.map((name,i)=>[name,i]));
-      // Whole-array interning avoids re-encoding identical glyph orders,
-      // widths and kerning columns when they are outside deflate's window.
-      // All references are local to this payload; no approximation or dropped
-      // glyphs, widths, metadata, or kerning pairs.
-      const arrays: number[][] = [];
-      const arrayIndex = new Map<string, number>();
-      function intern(values: number[]) {
-        const key = JSON.stringify(values);
-        const existing = arrayIndex.get(key);
-        if (existing !== undefined) return existing;
-        const id = arrays.length;
-        arrays.push(values);
-        arrayIndex.set(key, id);
-        return id;
+      // The standard font kerning tables are sorted, unique sequences of
+      // glyph pairs. Intern their exact shared union; each font retains its own
+      // signed amount or explicit absence for every pair. No metric is removed.
+      // The complete original arrays are compared below before emitting code.
+      const glyphs=[...new Set(packedColumns.flatMap(x=>[...x.names,...x.left,...x.right]))].sort();
+      const glyphIndex=new Map(glyphs.map((name,i)=>[name,i]));
+      const pairKey=(l:string,r:string)=>l+"\0"+r;
+      const pairs=[...new Set(packedColumns.flatMap(row=>row.left.map((l,i)=>pairKey(l,row.right[i]))))].sort();
+      const pairColumns=[0,1].map(side=>pairs.map(p=>glyphIndex.get(p.split("\0")[side])!));
+      const arrays:number[][]=[], arrayIndex=new Map<string,number>();
+      function intern(values:number[]){
+        const key=JSON.stringify(values), existing=arrayIndex.get(key);
+        if(existing!==undefined)return existing;
+        const id=arrays.length;arrays.push(values);arrayIndex.set(key,id);return id;
       }
-      const glyphIds = (names: string[]) => names.map(n => index.get(n)!);
-      type Row = [(typeof packedColumns)[number]["metadata"], number, number, number, number, number];
-      // The order of the five references is the original column order.
-      const packed: Row[] = packedColumns.map(({metadata,names,widths,left,right,amount}) => [
-        metadata, intern(glyphIds(names)), intern(widths), intern(glyphIds(left)),
-        intern(glyphIds(right)), intern(amount),
-      ]);
-      const encoded=deflateSync(Buffer.from(JSON.stringify({glyphs,packed,arrays}),"latin1"),{level:9}).toString("base64");
-      function unpack(data:{glyphs:string[];packed:typeof packed;arrays:number[][]}){
-        return data.packed.map(([metadata,n,w,l,r,a]) => ({metadata,
-          names:data.arrays[n].map(i=>data.glyphs[i]), widths:data.arrays[w],
-          left:data.arrays[l].map(i=>data.glyphs[i]), right:data.arrays[r].map(i=>data.glyphs[i]),
-          amount:data.arrays[a],
-        }));
+      const amounts:(number|null)[][]=[], amountIndex=new Map<string,number>();
+      function internAmounts(values:(number|null)[]){
+        const key=JSON.stringify(values),existing=amountIndex.get(key);
+        if(existing!==undefined)return existing;
+        const id=amounts.length;amounts.push(values);amountIndex.set(key,id);return id;
       }
-      const verify=unpack(JSON.parse(inflateSync(Buffer.from(encoded,"base64")).toString("latin1")));
+      type Row=[(typeof packedColumns)[number]["metadata"],number,number,number];
+      const packed:Row[]=packedColumns.map(({metadata,names,widths,left,right,amount})=>{
+        const lookup=new Map(left.map((l,i)=>[pairKey(l,right[i]),amount[i]]));
+        return [metadata,intern(names.map(n=>glyphIndex.get(n)!)),intern(widths),internAmounts(pairs.map(p=>lookup.get(p)??null))];
+      });
+      // Retain names/widths as exact signed 16-bit integers. Kerning pair
+      // columns are delta-coded signed integers with a variable-length byte
+      // representation; the amount matrix is interleaved by pair. Zero is
+      // reserved for absent, while a present signed amount uses zigzag+1.
+      const lengths=arrays.map(a=>a.length), binary=Buffer.alloc(2*lengths.reduce((sum,n)=>sum+n,0));
+      let at=0;
+      for(const row of arrays)for(const value of row){binary.writeInt16LE(value,at);at+=2;}
+      const bytes:number[]=[];
+      const zigzag=(n:number)=>n<0?-2*n-1:2*n;
+      function write(n:number){
+        if(!Number.isSafeInteger(n)||n<0||n>0x7fffffff)throw Error("Invalid PDF font metric integer");
+        while(n>=128){bytes.push((n&127)|128);n>>>=7;}bytes.push(n);
+      }
+      for(const column of pairColumns){let previous=0;for(const value of column){write(zigzag(value-previous));previous=value;}}
+      for(let i=0;i<pairs.length;i++)for(const row of amounts){const n=row[i];write(n===null?0:zigzag(n)+1);}
+      const encoded=deflateSync(Buffer.concat([Buffer.from(JSON.stringify({glyphs,packed,lengths,pairCount:pairs.length,amountCount:amounts.length})+"\0","latin1"),binary,Buffer.from(bytes)]),{level:9}).toString("base64");
+      function unpack(raw:string){
+        const split=raw.indexOf("\0");
+        const data=JSON.parse(raw.slice(0,split)) as {glyphs:string[];packed:typeof packed;lengths:number[];pairCount:number;amountCount:number};
+        let at=split+1;
+        const arrays=data.lengths.map(n=>Array.from({length:n},()=>((raw.charCodeAt(at++)|raw.charCodeAt(at++)<<8)<<16)>>16));
+        // Method shorthand remains self-contained when Vite/tsx transpiles
+        // Function#toString; named local helpers may capture __name.
+        const codec={read(){let n=0,shift=0,b=0;do{if(at>=raw.length||shift>=35)throw Error("Invalid PDF font metric payload");b=raw.charCodeAt(at++);n|=(b&127)<<shift;shift+=7;}while(b&128);return n>>>0;},signed(n:number){return n&1?-(n+1)/2:n/2;}};
+        const pairColumns=[0,1].map(()=>{let previous=0;return Array.from({length:data.pairCount},()=>previous+=codec.signed(codec.read()));});
+        const cols=Array.from({length:data.amountCount},()=>({left:[] as string[],right:[] as string[],amount:[] as number[]}));
+        for(let i=0;i<data.pairCount;i++)for(const col of cols){const n=codec.read();if(n){col.left.push(data.glyphs[pairColumns[0][i]]);col.right.push(data.glyphs[pairColumns[1][i]]);col.amount.push(codec.signed(n-1));}}
+        if(at!==raw.length)throw Error("Invalid PDF font metric payload");
+        return data.packed.map(([metadata,n,w,a])=>({metadata,names:arrays[n].map(i=>data.glyphs[i]),widths:arrays[w],...cols[a]}));
+      }
+      const verify=unpack(inflateSync(Buffer.from(encoded,"base64")).toString("latin1"));
       originals.forEach((original,index)=>deepStrictEqual(restore(verify[index]),original));
       return {
-        code: source.replace(load,"fontColumns ||= ("+unpack.toString()+")(JSON.parse(decompressJson(fontColumnsPacked)));\nvar json = fontColumns[compressedJsonForFontName[fontName]];")
+        code: source.replace(load,"fontColumns ||= ("+unpack.toString()+" )(decompressJson(fontColumnsPacked));\nvar json = fontColumns[compressedJsonForFontName[fontName]];")
           .replace(read,"("+restore.toString()+")(json)")
           .replace("var fontCache = {};","var fontCache = {};\nconst fontColumnsPacked="+JSON.stringify(encoded)+";\nlet fontColumns;"),
         map: null,

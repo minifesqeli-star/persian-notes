@@ -1,0 +1,132 @@
+/* Approved stage 10: only an active student intake on the phone route. */
+.desk .mobileStudentProfile {display:block;width:100%;min-width:0;}
+.desk .mobileStudentProfile [hidden]{display:none!important}
+.mobileProfileMain,.mobileIntakeOverview,.mobileIntakeEditor{min-width:0;width:100%}
+.mobileProfileMain>.row{margin-top:16px}
+.mobileProfileMain:has(.mobileIntakeEditor)>.row{display:none}
+.mobileProfileHero{display:flex;align-items:center;gap:12px;padding:15px 13px;border-radius:18px;background:#281137;color:#fff;min-width:0}
+.mobileProfileAvatar{width:56px;height:56px;display:grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#ffffff20;color:#ddfa77;font-weight:700;font-size:1.55rem}
+.mobileProfileHero>div{flex:1;min-width:0}
+.desk .mobileProfileHero h2{color:#fff;font:400 1.35rem/1.65 Hasti,Sahel,sans-serif;margin:0;overflow-wrap:anywhere}
+.desk .mobileProfileHero p{color:#e6d9ed;font-size:.86rem;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.desk .mobileProfileHero button{background:#ffffff17;color:#ddfa77;min-width:55px;min-height:44px;padding:6px 8px;border:0;border-radius:10px;font-size:.83rem;font-weight:700}
+.desk .mobileProfileGroupTitle{font:400 1.15rem/1.65 Hasti,Sahel,sans-serif;margin:18px 0 8px;color:var(--ink);overflow-wrap:anywhere}
+.mobileProfileHabits{border-inline-start:3px solid var(--accent);border-bottom:1px solid var(--line);padding:4px 10px 11px 0;min-width:0}
+.mobileProfileHabits>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mobileProfileHabits>div:first-child>b{font-size:.96rem;overflow-wrap:anywhere}
+.desk .mobileProfileHabits button{display:flex;align-items:center;gap:4px;min-height:44px;min-width:44px;background:transparent;color:var(--accent);border:0;padding:4px 0;font-size:.84rem;font-weight:700}
+.mobileProfileHabits button svg{width:17px;height:17px}
+.mobileProfileHabits dl{margin:4px 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mobileProfileHabits dl:has(>div:only-child){grid-template-columns:1fr}
+.mobileProfileHabits dl>div{padding-inline:7px;border-inline-start:1px solid var(--line);min-width:0}
+.mobileProfileHabits dl>div:first-child{padding-inline-start:0;border-inline-start:0}
+.mobileProfileHabits dt{font-size:.8rem;color:var(--muted)}
+.mobileProfileHabits dd{font-weight:700;font-size:1.04rem;overflow-wrap:anywhere;margin:0}
+.mobileChallengeTags{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.mobileChallengeTags span{padding:4px 8px;border:1px solid var(--line);background:var(--soft);border-radius:8px;color:var(--accent);font-size:.83rem;font-weight:700;overflow-wrap:anywhere}
+.mobileChallengeUnknown{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem}
+.mobileChallengeUnknown img{width:62px;height:62px;object-fit:contain;flex:none}
+.mobileProfileRows{display:grid;border-block:1px solid var(--line)}
+.mobileProfileHabits+.mobileProfileRows{border-top:0}
+.desk .mobileProfileRows>button{display:grid;grid-template-columns:37px minmax(0,1fr) 19px;align-items:center;gap:10px;text-align:start;padding:11px 1px;min-height:66px;min-width:0;width:100%;background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);box-shadow:none;color:var(--ink);line-height:1.5}
+.desk .mobileProfileRows>button:last-child{border-bottom:0}
+.mobileProfileRows b{display:block;font-size:.95rem;overflow-wrap:anywhere}
+.mobileProfileRows small{display:block;font-size:.83rem;color:var(--muted);overflow-wrap:anywhere}
+.mobileProfileRowIcon{width:37px;height:37px;border-radius:10px;background:var(--soft);color:var(--accent);display:grid;place-items:center}
+.mobileProfileRowIcon svg{width:21px;height:21px}
+.mobileProfileRows>button>svg{width:18px;height:18px;color:var(--accent)}
+.desk .mobileProfileRows>button:hover,.desk .mobileProfileHabits button:hover{transform:none;filter:none;background:var(--soft)}
+.desk .mobileStudentProfile :is(button,input,textarea,select,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mobileProfileNotice{padding:10px;background:var(--soft);border-inline-start:3px solid var(--accent);border-radius:8px;color:var(--ink);font-size:.87rem;line-height:1.6;margin:0 0 10px;overflow-wrap:anywhere}
+.mobileProfileNotice.saved{color:var(--ink)}
+.mobileProfileNotice button{min-height:44px;display:block;margin-top:8px;color:var(--accent);background:var(--card);border-radius:9px}
+.desk .mobileIntakeEditor.intakeShell{max-width:none;padding:0!important;gap:16px;background:transparent;box-shadow:none;border:0;overflow:visible}
+.mobileIntakeEditor .intakeTitle,.mobileStudentProfile .studentServiceTitle{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;margin:0}
+.desk .mobileIntakeEditor .intakeTitle h2,.desk .mobileStudentProfile .studentServiceTitle h2{font:400 1.34rem/1.65 Hasti,Sahel,sans-serif;margin:0;min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+.desk .mobileIntakeEditor .intakeTitle>button,.desk .mobileStudentProfile .studentServiceTitle>button{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;background:var(--soft);border:0;border-radius:12px;color:var(--accent);flex:none}
+.mobileIntakeEditor .intakeTitle>button svg,.mobileStudentProfile .studentServiceTitle>button svg{width:20px;height:20px}
+.mobileIntakeEditor .intakeBody{gap:17px;min-width:0}
+.desk .mobileIntakeEditor .intakeBody label{font-size:.92rem;line-height:1.55}
+.mobileIntakeEditor .intakeTwo{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mobileIntakeEditor .intakeTwo:has(>label:only-child){grid-template-columns:1fr}
+.desk .mobileIntakeEditor .intakeBody :is(input:not([type=checkbox]),textarea){background:var(--card);border:1px solid #9b8aa9;border-radius:11px;min-height:48px;padding:9px 10px;font-family:Sahel,sans-serif;font-size:max(16px,1rem);color:var(--ink)}
+.dark .desk .mobileIntakeEditor .intakeBody :is(input:not([type=checkbox]),textarea){border-color:#9f8aac}
+.desk .mobileIntakeEditor .intakeBody textarea{min-height:90px}
+.mobileIntakeEditor .intakeBody legend{font-size:.94rem;display:flex;gap:4px;flex-wrap:wrap;line-height:1.5}
+.mobileIntakeEditor .intakeChoices{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mobileIntakeEditor .intakeChoices.compact,[data-profile-section=fixed] .intakeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.desk .mobileIntakeEditor .intakeChoices button{display:flex;min-width:0;min-height:48px;padding:6px 4px;line-height:1.45;font-size:.86rem;overflow-wrap:anywhere;background:var(--card);border:1px solid #9b8aa9;border-radius:10px;white-space:normal;gap:3px}
+.dark .desk .mobileIntakeEditor .intakeChoices button{border-color:#9f8aac}
+.desk .mobileIntakeEditor .intakeChoices button[aria-pressed=true]{border:2px solid var(--accent);background:var(--soft);color:var(--accent)}
+.mobileIntakeEditor .intakeChoices svg{width:14px;height:14px;flex:none}
+.mobileIntakeEditor .intakeSubjects fieldset{padding:0 0 10px;border-bottom:1px solid var(--line)}
+.mobileIntakeEditor .intakeSubjects .intakeChoices.compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--soft);padding:3px;border-radius:10px}
+.desk .mobileIntakeEditor .intakeSubjects .intakeChoices button{min-height:44px;font-size:.8rem;border:0;background:transparent;padding:4px 2px}
+.desk .mobileIntakeEditor .intakeSubjects .intakeChoices button[aria-pressed=true]{border:1px solid var(--accent);background:var(--card)}
+.mobileIntakeEditor .intakeSubjects .intakeChoices svg{display:none}
+.mobileIntakeEditor [aria-label="زمان تماس"] button:last-child{grid-column:1/-1}
+.mobileIntakeEditor .intakeReadonly{justify-content:start;padding:11px 10px;font-size:.86rem;color:var(--muted);overflow-wrap:anywhere}
+.mobileIntakeEditor .intakeReadonly svg{color:var(--accent)}
+.mobileIntakeEditor .intakeNumber{border-color:#9b8aa9;background:var(--card)}
+.dark .mobileIntakeEditor .intakeNumber{border-color:#9f8aac}
+.desk .mobileIntakeEditor .intakeNumber input{min-height:48px;text-align:start;direction:rtl;border:0!important;padding:8px!important}
+.mobileIntakeEditor .intakeNumber span{font-size:.79rem}
+.mobileIntakeEditor .intakeChallengeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk .mobileIntakeEditor .intakeChallenge{min-height:64px;border:1px solid #9b8aa9;border-radius:11px;padding:9px;gap:7px;line-height:1.5}
+.dark .desk .mobileIntakeEditor .intakeChallenge{border-color:#9f8aac}
+.desk .mobileIntakeEditor .intakeChallenge[data-selected=true]{border-color:var(--accent);background:var(--soft)}
+.mobileIntakeEditor .intakeChallenge span small{font-size:.74rem;line-height:1.5}
+.mobileIntakeEditor .intakeChallenge span b{font-size:.9rem;overflow-wrap:anywhere}
+.desk .mobileIntakeEditor .intakeChallenge.none{min-height:44px}
+.mobileIntakeEditor .intakeCapacity{gap:0;border-block-start:1px solid var(--line)}
+.mobileIntakeEditor .intakeDay{display:grid;grid-template-columns:minmax(0,1fr) 178px;gap:8px;padding:8px 0}
+.mobileIntakeEditor .intakeDay label{overflow-wrap:anywhere}
+.mobileIntakeEditor .intakeStepper{gap:2px;padding:2px;max-width:none;border-color:#9b8aa9}
+.dark .mobileIntakeEditor .intakeStepper{border-color:#9f8aac}
+.desk .mobileIntakeEditor .intakeStepper input{flex:1;min-width:44px!important;width:0!important;min-height:44px!important;padding:2px!important}
+.mobileIntakeEditor .intakeStepper span{font-size:.68rem;white-space:nowrap;flex:none}
+.mobileIntakeEditor .intakeStepper button{width:44px;min-width:44px;height:44px;min-height:44px;flex:none}
+[data-profile-section=capacity] .intakeReadonly{background:#281137;color:#fff;justify-content:space-between;font-size:.92rem}
+[data-profile-section=capacity] .intakeReadonly>b{color:#ddfa77;font-size:1.04rem}
+.desk .mobileIntakeEditor .intakeBlock{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:5px 0 13px;background:transparent}
+.mobileIntakeEditor .intakeBlockHead{align-items:flex-end}
+.mobileIntakeEditor .intakeBlockHead button{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;color:var(--alert)}
+.mobileIntakeEditor .intakeDayOptions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.desk .mobileIntakeEditor .intakeDayOptions button{min-width:0;min-height:44px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere;font-size:.82rem;border:1px solid #9b8aa9}
+.dark .desk .mobileIntakeEditor .intakeDayOptions button{border-color:#9f8aac}
+.desk .mobileIntakeEditor .intakeDayOptions button[aria-pressed=true]{background:var(--soft);border:2px solid var(--accent)}
+.desk .mobileIntakeEditor .intakeAdd{min-height:46px;background:var(--soft);border:0;color:var(--accent);display:flex;align-items:center;justify-content:center;gap:7px}
+.mobileIntakeEditor .profileConsent{min-height:44px;font-size:.86rem;align-items:start;gap:8px}
+.mobileIntakeEditor .profileConsent input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.mobileIntakeEditor .intakeFooter{position:sticky;bottom:calc(var(--tab-clearance,66px) + env(safe-area-inset-bottom) + 8px);padding:8px 0;background:var(--bg);z-index:3;border-top:1px solid var(--line)}
+.desk .mobileIntakeEditor .intakeActions .primary,.desk .mobileServicePanel .primary{min-height:49px;justify-content:center;background:#281137;color:white;border:0;border-radius:12px;box-shadow:none;display:flex;align-items:center;gap:7px;max-width:none;width:100%;font-size:.95rem}
+.desk .mobileIntakeEditor .intakeActions .primary svg,.desk .mobileServicePanel .primary svg{color:#ddfa77;width:20px;height:20px}
+.dark .desk .mobileIntakeEditor .intakeActions .primary,.dark .desk .mobileServicePanel .primary{background:var(--accent);color:#281137}
+.dark .desk .mobileIntakeEditor .intakeActions .primary svg,.dark .desk .mobileServicePanel .primary svg{color:#281137}
+:root[data-keyboard] .mobileIntakeEditor .intakeFooter{position:static}
+.desk .mobileStudentProfile .mobileServicePanel .studentServicePage.panel{border:0;background:transparent;box-shadow:none;padding:0;gap:16px;min-width:0;overflow:visible}
+.mobileServicePanel .studentServiceForm{gap:16px;width:100%}
+.mobileServicePanel .studentServiceForm :is(select,textarea){border:1px solid #9b8aa9;border-radius:11px}
+.dark .mobileServicePanel .studentServiceForm :is(select,textarea){border-color:#9f8aac}
+.mobileServicePanel .studentServiceForm button.primary{justify-self:stretch}
+.desk .mobileServicePanel .serviceRatingOption>span:not(.sr-only){min-height:50px;border:1px solid #9b8aa9;background:var(--card)}
+.desk .mobileServicePanel .serviceRatingOption input:checked+span{border:2px solid var(--accent);background:var(--soft);color:var(--accent)}
+.dark .desk .mobileServicePanel .serviceRatingOption>span:not(.sr-only){border-color:#9f8aac}
+.mobileServicePanel .serviceRatingScale{flex-wrap:wrap}
+.mobileServicePanel .serviceImportant,.mobileServicePanel .servicePending{padding:10px;background:var(--soft);border-inline-start:3px solid var(--accent);border-radius:8px}
+.mobileServicePanel .serviceHistory{padding-top:12px;gap:10px}
+.mobileServicePanel .serviceHistoryList li{padding:12px 0}
+.mobileServicePanel .serviceReceipt{padding:9px;background:var(--soft);border-inline-start:3px solid var(--accent);border-radius:8px}
+.mobileProfileEmpty{display:grid;justify-items:center;text-align:center;padding:22px 8px;gap:10px}
+.mobileProfileEmpty img{width:min(145px,55vw);height:145px;object-fit:contain}
+.mobileProfileEmpty h3{font:400 1.15rem/1.65 Hasti,Sahel,sans-serif;margin:0}
+.mobileServicePanel .serviceSupport{min-height:48px;border-top:1px solid var(--line);width:100%;text-decoration:none}
+@media(max-width:350px){.mobileIntakeEditor .intakeDay{grid-template-columns:minmax(0,1fr) 172px}.desk .mobileIntakeEditor .intakeChallenge{padding:7px;gap:5px}.mobileIntakeEditor .intakeChallenge span small{font-size:.72rem}.mobileProfileHero{gap:8px}.mobileProfileAvatar{width:49px;height:49px}}
+@container (max-width:13rem){.mobileIntakeEditor .intakeTwo,.mobileIntakeEditor .intakeChallengeGrid,.mobileIntakeEditor .intakeChoices,.mobileIntakeEditor .intakeChoices.compact,.mobileIntakeEditor .intakeSubjects .intakeChoices.compact,.mobileIntakeEditor .intakeDayOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){html.readable .mobileIntakeEditor .intakeFooter{position:static}html.readable .mobileProfileHabits dl{grid-template-columns:1fr}html.readable .mobileIntakeEditor .intakeDay{grid-template-columns:1fr}html.readable .mobileIntakeEditor .intakeTwo,html.readable .mobileIntakeEditor .intakeChallengeGrid{grid-template-columns:1fr}html.readable .mobileIntakeEditor .intakeSubjects .intakeChoices.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mobileStudentProfile{container-type:inline-size}
+@container(max-width:18rem){.mobileIntakeEditor .intakeTitle h2,.mobileStudentProfile .studentServiceTitle h2{font-size:1.2rem}}
+@container(max-width:13rem){.mobileIntakeEditor .intakeTwo,.mobileIntakeEditor .intakeChallengeGrid,.mobileIntakeEditor .intakeDay{grid-template-columns:1fr}.mobileProfileHabits dl{grid-template-columns:1fr}.mobileProfileHero,.mobileProfileHabits>div:first-child{flex-wrap:wrap}.mobileIntakeEditor .intakeFooter{position:static}.mobileIntakeEditor .intakeChoices,.mobileIntakeEditor .intakeChoices.compact,.mobileIntakeEditor .intakeSubjects .intakeChoices.compact,.mobileIntakeEditor .intakeDayOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Fit seven usable 44px steppers and the weekly sum above the bottom action. */
+.mobileIntakeEditor .intakeDay{padding:5px 0}
+[data-profile-section=capacity] .intakeBody{gap:12px}

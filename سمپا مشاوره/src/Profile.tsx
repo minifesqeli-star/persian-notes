@@ -17,6 +17,8 @@ import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../
 import "./profile.css";
 import {fieldNames,type PurchaseView} from "./purchaseFirstState";
 import {StudentIntake} from "./StudentIntake";
+import {usePhoneLayout} from "./preferences";
+import "./mobileStudentProfile.css";
 import type { StudyField } from "../orderServiceV2";
 
 const steps = ["هدف", "زمان", "منابع", "تأیید"];
@@ -98,14 +100,22 @@ export function Profile({
   purchaseField,
   completingPurchase = false,
   intakeView,
+  refreshProfile,
+  accountAvatarPath,
+  registerExit,
 }: {
   s?: Student;
   saved: () => Promise<void>;
   purchaseField?: StudyField;
   completingPurchase?: boolean;
   intakeView?: PurchaseView;
+  refreshProfile?: ()=>Promise<void>;
+  accountAvatarPath?: string;
+  registerExit?: (guard?:()=>Promise<boolean>)=>void;
 }) {
+  const phone=usePhoneLayout(),mobileService=phone&&!completingPurchase,mobileActive=mobileService&&intakeView?.state==="active"&&!!intakeView.grade&&!!s?.intake;
   const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
+  const mobilePresentation=mobileActive||mobileService&&serviceView!=="profile";
   const [step, setStep] = useState(0),
     [visited, visit] = useState(s ? 3 : 0);
   const [busy, wait] = useState(false),
@@ -234,22 +244,23 @@ export function Profile({
   ];
   function selectServiceView(next: StudentServiceView) {
     setServiceView(next);
+    if(mobileService)requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});const el=next==="profile"?(document.querySelector<HTMLElement>(".mobileIntakeOverview [data-profile-service]")||document.querySelector<HTMLElement>('.studentServiceNav [aria-current="page"]')):document.querySelector<HTMLElement>("#student-service-"+next+" h2");el?.focus({preventScroll:true});});
     // Keep the selected navigation control focused, and keep the unfinished
     // profile draft mounted. A change of view is not a form submission.
   }
   return (
-    <div className="studentProfileWorkspace">
-      <nav className="studentServiceNav" aria-label="بخش‌های پرونده و خدمات">
+    <div className={"studentProfileWorkspace"+(mobilePresentation?" mobileStudentProfile":"")}>
+      {!mobilePresentation&&<nav className="studentServiceNav" aria-label="بخش‌های پرونده و خدمات">
         {views.map(v=><button key={v.id} type="button" aria-current={serviceView===v.id?"page":undefined}
           aria-controls={`student-service-${v.id}`} onClick={()=>selectServiceView(v.id)}>{v.label}</button>)}
-      </nav>
-    <div id="student-service-profile" className="panel stack profileForm" hidden={serviceView!=="profile"}>
-      <div className="pageIntro profileIntro">
+      </nav>}
+    <div id="student-service-profile" className={mobileActive?"mobileProfileMain":"panel stack profileForm"} hidden={serviceView!=="profile"}>
+      {!mobileActive&&<div className="pageIntro profileIntro">
         <span className="symbol"><UserRoundedIcon aria-hidden="true" /></span>
         <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
-      </div>
+      </div>}
       {completingPurchase&&purchaseField&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
-      {intakeView?.grade&&s?.intake?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={saved} active/>:<>
+      {intakeView?.grade&&s?.intake?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={mobileActive&&refreshProfile?refreshProfile:saved} active mobile={mobileActive} service={selectServiceView} avatarPath={accountAvatarPath} registerExit={registerExit}/>:<>
       <nav className="profileSteps" aria-label="مراحل پرونده">
         {steps.map((label, i) => (
           <button
@@ -528,7 +539,7 @@ export function Profile({
       </form></>}
       {!completingPurchase&&<Bridge />}
     </div>
-      {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} />}
+      {!completingPurchase&&<StudentServiceViews view={serviceView} hasCase={!!s} hasCoach={!!s?.coach} showRequests={()=>selectServiceView("requests")} mobile={mobileService} back={()=>selectServiceView("profile")} />}
     </div>
   );
 }
