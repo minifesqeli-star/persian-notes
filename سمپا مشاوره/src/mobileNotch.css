@@ -235,7 +235,7 @@
 }
 @media print { .desk > .mobile-tabs { display: none !important; } }
 
-/* Approved phone capsule, independent of the existing tablet notch. The full tab
+/* Approved phone capsule through 767 CSS pixels; the tablet notch is independent. The full tab
    is the touch target and the active label/icon are one surface. */
 .desk > .mobile-tabs.phoneCapsuleNav {
   left:max(10px,calc(env(safe-area-inset-left) + 6px));

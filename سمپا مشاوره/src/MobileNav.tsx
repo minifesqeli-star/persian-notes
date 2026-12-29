@@ -5,7 +5,7 @@ import { useDisclosure } from "./Navigation";
 import {usePhoneLayout} from "./preferences";
 import {mobilePrimaryOrder} from "../settingsRoutes";
 export function MobileNav({items,page,go}:{items:[string,typeof Book2Icon][];page:string;go:(p:string)=>void}) {
- const phone=usePhoneLayout();
+ const phone=usePhoneLayout(767);
  const [more,show]=useState(false);
  const menu=useDisclosure(more,()=>show(false));
  const coach=items.some(([name])=>name==="دانش‌آموزان");

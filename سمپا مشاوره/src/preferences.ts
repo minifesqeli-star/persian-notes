@@ -28,9 +28,9 @@ export function usePreferences(){
  useEffect(()=>{const update=()=>setSnapshot({theme:themePreference(),dark:darkTheme(),readable:readAccessibility("readable"),contrast:readAccessibility("contrast")});window.addEventListener(event,update);update();return()=>window.removeEventListener(event,update);},[]);
  return snapshot;
 }
-export function usePhoneLayout(){
- const query="(max-width: 480px), (pointer: coarse) and (max-width: 980px) and (max-height: 480px)";
+export function usePhoneLayout(maxWidth=480){
+ const query=`(max-width: ${maxWidth}px), (pointer: coarse) and (max-width: 980px) and (max-height: 480px)`;
  const [phone,setPhone]=useState(()=>typeof window!=="undefined"&&matchMedia(query).matches);
- useEffect(()=>{const media=matchMedia(query),sync=()=>setPhone(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync)},[]);
+ useEffect(()=>{const media=matchMedia(query),sync=()=>setPhone(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync)},[query]);
  return phone;
 }
