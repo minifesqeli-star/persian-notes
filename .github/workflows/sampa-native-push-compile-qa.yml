@@ -1,0 +1,126 @@
+# Compile-only synthetic configuration. No real Firebase project or secret; no deployment or artifact.
+name: SamPa native push Android compile-only QA
+on:
+  push:
+    branches: [dot/native-push-staging-20261229]
+    paths:
+      - '**/native_app/**'
+      - .github/workflows/sampa-native-push-compile-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sampa-native-push-compile-qa
+  cancel-in-progress: false
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      FLUTTER_TAG: '3.50.4'
+      FLUTTER_REVISION: 'fd84ba6db81a704a5cc59ea539c3ecc244c930b3'
+      CI: 'true'
+      SAMPA_NATIVE_PUSH_COMPILE_ONLY: 'true'
+      SAMPA_NATIVE_PUSH_RELEASE_APPROVED: 'false'
+      CONSULT_NATIVE_PUSH_ENABLE: 'false'
+      CONSULT_NATIVE_PUSH_POLICY_APPROVED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/sampa-flutter-sdk"
+          git clone --depth 1 --branch "$FLUTTER_TAG" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Prepare isolated Android shell with synthetic client config
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          source="$GITHUB_WORKSPACE/سمپا مشاوره/native_app"
+          project="$RUNNER_TEMP/sampa-push-compile-only"
+          config="$RUNNER_TEMP/sampa-client-private.json"
+          test ! -e "$project"
+          CONFIG_PATH="$config" python3 - <<'PY2'
+          import os,json
+          from pathlib import Path
+          # Compile fixture only. These values are deliberately not a real Firebase project.
+          d={"project_info":{"project_number":"100000000001","project_id":"sampa-ci-fixture-only","storage_bucket":"sampa-ci-fixture-only.invalid"},"client":[{"client_info":{"mobilesdk_app_id":"1:100000000001:android:0000000000000000000000","android_client_info":{"package_name":"ir.sampastudy.sampa_consulting_native"}},"oauth_client":[],"api_key":[{"current_key":"SYNTHETIC_CLIENT_KEY_NOT_FOR_NETWORK"}],"services":{}}],"configuration_version":"1"}
+          path=Path(os.environ["CONFIG_PATH"]);path.write_text(json.dumps(d));path.chmod(0o600)
+          print("Synthetic configuration prepared; no Firebase credentials used")
+          PY2
+          flutter config --no-analytics
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter create --platforms=android --project-name sampa_consulting_native --org ir.sampastudy --no-pub "$project"
+          rm -rf "$project/lib" "$project/test" "$project/analysis_options.yaml"
+          cp -R "$source/lib" "$source/assets" "$source/test" "$project/"
+          cp "$source/pubspec.yaml" "$source/pubspec.lock" "$project/"
+          PROJECT_PATH="$project" python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path(os.environ["PROJECT_PATH"])/"android/app/src/main/AndroidManifest.xml"
+          s=p.read_text().replace("<application",'<uses-permission android:name="android.permission.INTERNET" />\n    <application android:usesCleartextTraffic="false" android:allowBackup="false"',1)
+          s=s.replace('android:label="sampa_consulting_native"','android:label="سمپا مشاوره (آزمایش کامپایل)"')
+          p.write_text(s)
+          PY
+          python3 "$source/tool/install-android-push.py" "$project" "$config" --compile-only
+          rm -f "$config"
+      - name: Analyze and compile Android without enabling push
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/sampa-push-compile-only"
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test test/native_push_test.dart
+          # The safe native manifest guard is also true. Never run/launch the APK.
+          # No release signing, APK artifacts, provider requests or server gates.
+          if ! flutter build apk --debug --target-platform android-arm64 --no-pub --dart-define=SAMPA_NATIVE_PUSH_CLIENT=false > "$RUNNER_TEMP/sampa-compile.log" 2>&1; then
+            echo "Compile-only Android build failed (raw log retained only during job)"
+            # Avoid echoing raw logs, generated resource values, client keys or config.
+            grep -E '^(Running Gradle task|Gradle task .* failed|BUILD FAILED|Error: Android SDK|FAILURE: Build failed)' "$RUNNER_TEMP/sampa-compile.log" | head -10 || true
+            exit 1
+          fi
+          echo "Compile-only Android build succeeded"
+      - name: Verify the actual merged APK manifest without exposing config
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          apk="$RUNNER_TEMP/sampa-push-compile-only/build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$apk"
+          analyzer=$(find "${ANDROID_HOME:?}/cmdline-tools" -type f -path '*/bin/apkanalyzer' | sort -V | tail -1)
+          test -x "$analyzer"
+          "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/sampa-merged-manifest.xml"
+          MANIFEST="$RUNNER_TEMP/sampa-merged-manifest.xml" python3 - <<'PY'
+          import os,xml.etree.ElementTree as ET
+          ns="{http://schemas.android.com/apk/res/android}"
+          root=ET.parse(os.environ["MANIFEST"]).getroot()
+          assert root.get("package")=="ir.sampastudy.sampa_consulting_native"
+          assert any(x.get(ns+"name")=="android.permission.POST_NOTIFICATIONS" for x in root.findall("uses-permission"))
+          app=root.find("application");assert app is not None
+          assert app.get(ns+"allowBackup")=="false" and app.get(ns+"usesCleartextTraffic")=="false"
+          meta={x.get(ns+"name"):x.get(ns+"value") for x in app.findall("meta-data")}
+          assert meta["firebase_messaging_auto_init_enabled"]=="false"
+          assert meta["firebase_analytics_collection_enabled"]=="false"
+          assert meta["sampa_push_compile_only"]=="true"
+          services=[x for x in app.findall("service") if (x.get(ns+"name") or "").endswith(".SampaMessagingService")]
+          assert len(services)==1 and services[0].get(ns+"exported")=="false"
+          assert any(x.get(ns+"name")=="com.google.firebase.MESSAGING_EVENT" for x in services[0].findall("./intent-filter/action"))
+          print("APK merged manifest verified: expected package, Android notification permission, nonexported service, compile-only guard true, Firebase auto-init and analytics off")
+          PY
+      - name: Remove private build and config
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/sampa-push-compile-only"
+          rm -f "$RUNNER_TEMP/sampa-client-private.json" "$RUNNER_TEMP/sampa-merged-manifest.xml" "$RUNNER_TEMP/sampa-compile.log"

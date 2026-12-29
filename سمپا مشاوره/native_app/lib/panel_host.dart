@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'live_api.dart';
 import 'theme_preference.dart';
+import 'native_push.dart';
 
 WebViewController _panelController()=>WebViewController(onPermissionRequest:(request){
   // The plugin callback does not expose a frame origin, so fail closed.
@@ -89,7 +90,8 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   int bootAttempt=0;
   int? pollingAttempt,bootstrapAttempt;
   final nonce=List.generate(24,(_)=>Random.secure().nextInt(256)).map((n)=>n.toRadixString(16).padLeft(2,'0')).join();
-  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(_setup(_startBootDeadline()));}
+  late final NativePushController nativePush=NativePushController(widget.auth.api);
+  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(_setup(_startBootDeadline()));if(nativePushClientEnabled){unawaited(nativePush.refresh(widget.token));WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)unawaited(_openPendingAnnouncement());});}}
   Future<bool> currentTrusted()async{try{return trustedOrigin(Uri.tryParse(await web.currentUrl().timeout(PanelBootRecovery.probeTimeout)??''));}on Object{return false;}}
   bool _current(int attempt)=>mounted&&!ending&&attempt==bootAttempt;
   bool _poll(int attempt)=>_current(attempt)&&!ready&&(failure==null||lateProbeAllowed);
@@ -132,6 +134,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       if(!_current(attempt))return;
       await web.addJavaScriptChannel('SampaSaveFile',onMessageReceived:(message){if(identical(_web,web))unawaited(_saveFile(message.message));}).timeout(PanelBootRecovery.probeTimeout);
       await web.addJavaScriptChannel('SampaPanelTheme',onMessageReceived:(message){if(identical(_web,web))unawaited(_panelTheme(message.message));}).timeout(PanelBootRecovery.probeTimeout);
+      if(nativePushClientEnabled)await web.addJavaScriptChannel('SampaDevicePush',onMessageReceived:(message){if(identical(_web,web))unawaited(_devicePush(message.message));}).timeout(PanelBootRecovery.probeTimeout);
       if(!_current(attempt))return;
       await web.setNavigationDelegate(NavigationDelegate(
         onNavigationRequest:(r)=>identical(_web,web)&&!ending?_navigate(r):NavigationDecision.prevent,
@@ -299,9 +302,16 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   // Existing PDF/ICS/report exports create same-origin blob URLs and click an
   // anchor, including detached anchors. Intercept only explicit download calls.
   // Random per-view capability stays in the closure, not in DOM or URL.
+  String get nativePushBridgeScript=>nativePushClientEnabled?'''
+    window.__sampaNativePushAction=(action)=>{
+      if(location.origin==="$sampaOrigin"&&['status','enable','disable','settings'].includes(action))SampaDevicePush.postMessage(JSON.stringify({nonce:"$nonce",action}));
+    };
+    window.dispatchEvent(new Event('sampa-native-push-ready'));
+  ''':'';
   String get _bridgeScript=>'''(() => {
     if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey") || window.__sampaNativeBridge) return;
     window.__sampaNativeBridge=true;
+    $nativePushBridgeScript;
     $nativePanelTopInsetScript;
     const reportTheme=()=>{try{
       if(location.origin!=="$sampaOrigin")return;
@@ -336,6 +346,40 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       return null;
     };
   })()''';
+  bool openingAnnouncement=false;
+  Future<void> _openPendingAnnouncement()async{
+    if(ending||openingAnnouncement)return;openingAnnouncement=true;
+    try{
+      if(await nativePush.pendingCategory()!='announcements'||ending||!mounted)return;
+      final v=await widget.auth.api.request('native-push/announcements',bearer:widget.token);
+      if(ending||!mounted||v['rows'] is! List)return;
+      final rows=(v['rows'] as List).whereType<Map>().take(20).toList();
+      if(rows.isEmpty)return;
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('اطلاعیه‌های سمپا'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:rows.map((r)=>Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r['title'] is String?r['title'] as String:'',style:const TextStyle(fontWeight:FontWeight.bold)),Text(r['body'] is String?r['body'] as String:'')]))).toList())),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('بستن'))]));
+    }on Object{/* Authenticated panel remains accessible even if inbox cannot load. */}
+    finally{openingAnnouncement=false;}
+  }
+  Future<void> _devicePush(String message)async{
+    if(ending||!installed||message.length>240||!await currentTrusted())return;
+    Map<String,dynamic> response={'state':'error'};
+    try{
+      final v=jsonDecode(message);
+      if(v is! Map||v['nonce']!=nonce||!mounted)return;
+      switch(v['action']){
+        case 'status':response=await nativePush.status(widget.token);break;
+        case 'enable':
+          final allowed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('اعلان روی گوشی'),content:const Text('با فعال‌سازی، اطلاعیه‌ها و یادآوری‌های انتخابی حسابت روی گوشی نمایش داده می‌شوند. متن خصوصی پیام‌ها در اعلان گوشی فرستاده نمی‌شود. برای رساندن اعلان از سرویس ارسال اعلان دستگاه استفاده می‌شود.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('فعلاً نه')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('فعال‌سازی'))]));
+          if(allowed==true&&!ending&&mounted&&await currentTrusted())response=await nativePush.enable(widget.token);
+          else response=await nativePush.status(widget.token);break;
+        case 'disable':response=await nativePush.disable(widget.token);break;
+        case 'settings':await nativePush.openSettings();response=await nativePush.status(widget.token);break;
+        default:return;
+      }
+    }on Object{/* Never return raw errors or device identifiers to webpage. */}
+    if(!ending&&installed&&await currentTrusted())try{
+      await web.runJavaScript('if(location.origin === "$sampaOrigin"){window.dispatchEvent(new CustomEvent("sampa-native-push-status",{detail:${jsonEncode(response)}}));}').timeout(PanelBootRecovery.probeTimeout);
+    }on Object{/* current page may have changed */}
+  }
   Future<void> _panelTheme(String message)async{
     if(ending||!installed||message.length>240)return;
     final revision=++themeRevision;
@@ -375,6 +419,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   void _fail(String msg){bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();lateProbeAllowed=false;if(mounted&&!ending)setState(()=>failure=msg);}
   Future<void> _end({required bool revoke})async{
     if(ending)return;ending=true;sessionTimer?.cancel();bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();bootAttempt++;
+    if(nativePushClientEnabled)await nativePush.disable(widget.token,endSession:true);
     if(revoke){try{await widget.auth.logout(widget.token);}on Object{/* local session still must end; UI does not claim global revocation */}}
     try{if(await currentTrusted()){await web.runJavaScript('if(location.origin === "$sampaOrigin"){sessionStorage.clear();}').timeout(PanelBootRecovery.probeTimeout);}await web.clearCache().timeout(PanelBootRecovery.probeTimeout);}on Object{/* discard view */}
     if(mounted)widget.onEnd();
@@ -414,7 +459,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     }finally{retrying=false;}
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
-    if(state==AppLifecycleState.resumed){if(paymentOpened){paymentOpened=false;unawaited(_retry());}
+    if(state==AppLifecycleState.resumed){if(nativePushClientEnabled){unawaited(nativePush.refresh(widget.token));unawaited(_openPendingAnnouncement());}if(paymentOpened){paymentOpened=false;unawaited(_retry());}
       else if(!ready&&created){if(installed)unawaited(_loaded(sampaOrigin));else unawaited(_awaitBootstrap(bootAttempt));}
       else unawaited(_checkSession());}
   }

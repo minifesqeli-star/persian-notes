@@ -40,6 +40,7 @@ const allowedApi = <String>{
   'auth/features','auth/login','auth/register','auth/phone/start','auth/phone/confirm',
   'auth/email/start','auth/email/confirm','auth/password/forgot','auth/password/reset',
   'auth/me','auth/logout','app/v1/contract','student-access',
+  'native-push/status','native-push/check','native-push/register','native-push/remove','native-push/announcements',
 };
 bool trustedOrigin(Uri? u) => u != null && u.scheme == 'https' &&
     u.host == 'sampastudy.ir' && u.port == 443 && u.userInfo.isEmpty;
