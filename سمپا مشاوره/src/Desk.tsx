@@ -14,7 +14,7 @@ import { studentHomeState } from "../studentHomeState";
 import { studentDisplay } from "../studentDisplay";
 import { resolveDeskDestination, normalizeAdminSection, selectDeskCase } from "../deskRoute";
 import { serviceDeliveryEvidence } from "../serviceDeliveryEvidence";
-import { Exports } from "./Exports";
+import { Exports,PlanFormatPicker,usePlanCompactLayout } from "./Exports";
 import {analyticsMetricRows} from "./reportAnalytics";
 import { reportFor } from "../revisions";
 import { PlannerDrawer } from "./PlannerDrawer";
@@ -510,6 +510,7 @@ type Props = Picker &
   };
 function Case(props: Props) {
   const phoneStudent = usePhoneLayout() && !props.coach;
+  const compactPlan=usePlanCompactLayout()&&!props.coach;
   const { coach, s, page, go, notify, revision } = props,
     base = "study/" + s.student;
   const [data, set] = useState<RecordData>(),
@@ -556,8 +557,8 @@ function Case(props: Props) {
   }, [page, revision]);
   useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
   useCaseLive(s.student,s.coach,s.closed,reload);
-  if(phoneStudent&&page==="برنامه"&&error)return <section className="student-plan sp-load-error" role="alert"><div className="sp-empty"><span><QuestionCircleIcon aria-hidden="true"/></span><h2>برنامه بارگذاری نشد</h2><button className="primary" onClick={()=>reload().catch(e=>fail(e.message))}>تلاش دوباره</button></div></section>;
-  if(phoneStudent&&page==="برنامه"&&!data)return <section className="student-plan sp-loading" role="status" aria-label="در حال بارگذاری"><i/><i/><i/></section>;
+  if(compactPlan&&page==="برنامه"&&error)return <section className="student-plan sp-load-error" role="alert"><div className="sp-empty"><span><QuestionCircleIcon aria-hidden="true"/></span><h2>برنامه بارگذاری نشد</h2><button className="primary" onClick={()=>reload().catch(e=>fail(e.message))}>تلاش دوباره</button></div></section>;
+  if(compactPlan&&page==="برنامه"&&!data)return <section className="student-plan sp-loading" role="status" aria-label="در حال بارگذاری"><i/><i/><i/></section>;
   if (error)
     return (
       <Feedback
@@ -613,7 +614,7 @@ function Case(props: Props) {
       onPlan={coach ? v => { if (v.student===s.student) {setExamHandoff(v);go("برنامه");} } : undefined} />;
   if (page === "گفت‌وگو")
     return <Conversation {...ctx} entry={entry} target={target} drafts={drafts} setDrafts={setDrafts} openExam={() => go("آزمون")} />;
-  if (page === "برنامه" && phoneStudent) return <StudentPlan key={data.current?._id||"waiting"} data={data} services={<ServiceEvidence data={data} coachId={s.coach} phone/>} openToday={()=>go("خانه")}/>;
+  if (page === "برنامه" && compactPlan) return <StudentPlan key={data.current?._id||"waiting"} data={data} services={<ServiceEvidence data={data} coachId={s.coach} phone/>} openToday={()=>go("خانه")}/>;
   if (page === "برنامه") return (
     <div className="panel studentDeliveryPage">
       <PlanDelivery data={data} />
@@ -896,6 +897,7 @@ function Timeline({
   const refreshingRef = useRef(false);
   const timer = useClock(base);
   const mobileReport = usePhoneLayout()&&!coach&&!archive;
+  const compactExports=usePlanCompactLayout()&&!coach&&archive;
 
   if (!p || !version)
     return phoneHome ? <section className="phoneHomeWaiting"><img src="/mentor-waiting.webp" alt="" width="136" height="136"/><h2>{studentHomeState(data).status}</h2><button onClick={openPlan}><CalendarDateIcon aria-hidden="true"/> برنامه‌های من</button></section> : archive ? <div className="homeQuietEmpty" role="status"><CalendarDateIcon aria-hidden="true"/><p>هنوز نسخه‌ای از برنامه منتشر نشده.</p></div> : (
@@ -1107,7 +1109,7 @@ function Timeline({
   {
     const days = [...new Set(tasks.map(t => t.day))];
     return (
-      <section className="archiveOverview">
+      <section className={"archiveOverview"+(compactExports?" archive-compact":"")}>
         <div className="archiveSummary">
           <div className="archiveSummaryTitle">
             <h3>{p.meta.title || "برنامهٔ مطالعه"}</h3>
@@ -1119,7 +1121,7 @@ function Timeline({
           </div>
           <div className="archiveFileActions">
             <PdfButton plan={p}/>
-            <details className="archiveExports"><summary>خروجی‌های دیگر</summary><Exports p={p} inline={<></>}/></details>
+            {compactExports?<PlanFormatPicker p={p} copyLink/>:<details className="archiveExports"><summary>خروجی‌های دیگر</summary><Exports p={p} inline={<></>}/></details>}
           </div>
         </div>
         {(version.reason || !!version.changes?.length || p.meta.notes) && (
@@ -1176,7 +1178,12 @@ function Conversation(ctx: Context & {
   openExam: () => void;
 }) {
   const { coach, base, data, reload, drafts, setDrafts } = ctx;
-  const mobileStudent = usePhoneLayout() && !coach;
+  const phone=usePhoneLayout();
+  // Conversation uses the compact student workspace on wide phones too.
+  // Leave the shared phone/layout boundary alone for every other route.
+  const [compactChat,setCompactChat]=useState(()=>typeof window!=="undefined"&&matchMedia("(max-width:767px)").matches);
+  useEffect(()=>{const media=matchMedia("(max-width:767px)"),sync=()=>setCompactChat(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync)},[]);
+  const mobileStudent = !coach&&(phone||compactChat);
   const [channel, switchTo] = useState<Room>(ctx.entry);
   const [filter, setFilter] = useState<MessageFilter>("");
   const kind = coach && channel === "private" ? "private"

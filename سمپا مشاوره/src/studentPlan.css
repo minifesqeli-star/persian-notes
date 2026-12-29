@@ -6,3 +6,25 @@ dialog:has(.sp-sheet){width:min(100%,480px);max-height:91dvh;margin:auto auto 0;
 @media(max-width:350px){.sp-hero{padding-inline:12px}.sp-actions{padding-inline:10px}.sp-service-row{gap:7px}.sp-empty{min-height:210px}}
 
 .desk .student-plan.sp-loading{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;display:grid;gap:12px}.sp-loading i{display:block;height:18px;border-radius:6px;background:var(--soft)}.sp-loading i:first-child{width:66%;height:28px}.sp-loading i:nth-child(2){width:80%}.sp-loading i:last-child{width:100%;height:50px}.sp-load-error .sp-empty>span{display:grid;place-items:center;width:60px;height:60px;background:var(--soft);border-radius:17px;color:var(--error,#ad2443)}.sp-load-error .sp-empty>span svg{width:30px;height:30px}.sp-load-error .primary{padding-inline:25px;min-height:48px}
+/* The same 06.1 export chooser serves current and historical student versions.
+   The archive-only class is set by the plan-local compact breakpoint. */
+body .desk .studyHome .archiveOverview.archive-compact .archiveSummary{display:grid;grid-template-columns:minmax(0,1fr);padding:0;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:none}
+body .desk .studyHome .archiveOverview.archive-compact :is(.archiveSummaryTitle,.archiveProgress){grid-column:1;grid-row:auto;background:#281137;color:#fff;border-radius:0;padding:13px 15px;min-width:0}
+body .desk .studyHome .archiveOverview.archive-compact .archiveSummaryTitle{padding-bottom:4px}
+body .desk .studyHome .archiveOverview.archive-compact .archiveSummaryTitle h3{color:#fff;font:400 1.24rem/1.6 Hasti,Vazir,Sahel;overflow-wrap:anywhere;margin:0}
+body .desk .studyHome .archiveOverview.archive-compact .archiveProgress{padding-top:7px}
+body .desk .studyHome .archiveOverview.archive-compact .archiveProgress small,body .desk .studyHome .archiveOverview.archive-compact .archiveSummaryTitle small{color:#e3cce9;white-space:normal;overflow-wrap:anywhere}
+body .desk .studyHome .archiveOverview.archive-compact .archiveProgress strong{color:#ddfa77}.archive-compact .archiveProgress progress{accent-color:#ddfa77}
+body .desk .studyHome .archiveOverview.archive-compact .archiveFileActions{grid-column:1;grid-row:auto;width:100%;min-width:0;justify-self:stretch;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 12px 5px;margin:0;background:var(--card)}
+body .desk .studyHome .archiveOverview.archive-compact .archiveFileActions>button{width:100%;min-width:44px;min-height:48px;white-space:normal;text-align:center;box-shadow:none;overflow-wrap:anywhere}
+body .desk .studyHome .archiveOverview.archive-compact .archiveFileActions>button:first-of-type:not(.sp-action){min-height:51px;display:flex;align-items:center;justify-content:center;gap:7px;color:#281137;background:#ddfa77;border:0;border-radius:10px;font-weight:700}
+body .desk .studyHome .archiveOverview.archive-compact .archiveFileActions>button.sp-action{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent);border:0;border-radius:0;background:transparent;padding:6px 3px;text-align:start;font-weight:700}
+.archive-compact .archiveFileActions svg{width:20px;height:20px;flex:none}.archive-compact .archiveFileActions .sp-action svg:last-child{width:16px;height:16px}
+.archive-compact :is(button,a,summary),.student-plan :is(button,a,summary){scroll-margin-block-end:calc(var(--tab-clearance,88px) + 10px)}
+.sp-copy-result{margin:8px 0 0;padding:8px;color:var(--ink);font-size:.84rem;overflow-wrap:anywhere}.sp-copy-result a{display:block;color:var(--accent);min-height:44px;overflow-wrap:anywhere}
+/* The legacy rotated disclosure chevron protrudes 2px when flush to the edge. */
+body .desk .studyHome .archiveOverview.archive-compact summary{padding-inline-end:5px}
+/* The trailing Solar action icon means the label is not span:last-child.
+   Keep title/subtitle separate and override the legacy card !important rules. */
+.sp-formats .ptei-export{border-radius:0!important;padding:8px 3px!important;min-height:65px!important;margin:0}
+.sp-formats .ptei-export>span:nth-child(2){display:grid;gap:3px}

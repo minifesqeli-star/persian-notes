@@ -174,6 +174,15 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  // Existing legacy active entitlement remains exactly unchanged.
  const until=new Date(Date.now()+DAY);await db("orders").insertOne({number:randomUUID(),student:legacy.id,coach:mc.id,paid:true,tier:"base",until,amount:1190000,payout:0,days:30,at:new Date()});await db("cases").insertOne({student:legacy.id,coach:mc.id,slot:5,grade:"دوازدهم تجربی",goal:"نمونه",consent:true});
  gate=true;assert.equal((await get(legacy,"state").expect(200)).body.mode,"legacy");assert.equal(await level(legacy.id),1);assert.equal((await db("orders").findOne({student:legacy.id}))?.until.getTime(),until.getTime());assert.equal((await api.get("/api/desk").set("Authorization",legacy.auth).expect(200)).body.purchaseV2,undefined);
+ // Compact legacy profile edits use the same validated profile endpoint, not
+ // invented V2 intake or a new purchase. Preserve the active coach and receipt.
+ const legacyReceipt=await db("orders").findOne({student:legacy.id});
+ const legacyEdit={grade:"دوازدهم تجربی",goal:"نمونه ویرایش شده",dailyMinutes:205,school:"مدرسه نمونه",average:"۱۸",subjects:[{subject:"زیست‌شناسی",rating:"متوسط",strong:"نمونه",weak:""}],books:"کتاب نمونه",courses:"کلاس نمونه",exams:"ماز",examResult:"",resources:"منبع نمونه",availability:"عصر",level:"متوسط",preferred:"",consent:true};
+ await api.post("/api/profile").set("Authorization",legacy.auth).send({...legacyEdit,consent:false}).expect(400);
+ await api.post("/api/profile").set("Authorization",legacy.auth).send(legacyEdit).expect(200);
+ const editedLegacy=await db("cases").findOne({student:legacy.id});
+ assert.equal(editedLegacy?.coach,mc.id);assert.equal(editedLegacy?.goal,legacyEdit.goal);assert.equal(editedLegacy?.dailyMinutes,205);assert.equal(editedLegacy?.weekly,205*7/60);assert.deepEqual(editedLegacy?.subjects,legacyEdit.subjects);assert.equal(editedLegacy?.intake,undefined);
+ assert.deepEqual(await db("orders").findOne({student:legacy.id}),legacyReceipt);assert.equal(await db("purchase_v2_orders").countDocuments({studentId:legacy.id}),0);assert.equal(await level(legacy.id),1);
 
  // Renewal notice uses the verified activation and server clock; no new
  // checkout or provider request is made while the current term is active.

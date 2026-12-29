@@ -21,14 +21,25 @@ const labels:Record<string,string>={"تمرکز":"حواس‌پرتی حین م�
 function Choice({name,values,value,onChange,compact=false}:{name:string;values:readonly string[];value:string;onChange:(v:string)=>void;compact?:boolean}){
  return <div className={"intakeChoices "+(compact?"compact":"")} role="group" aria-label={name}>{values.map(v=><button type="button" aria-pressed={value===v} key={v} onClick={()=>onChange(v)}>{v}{value===v&&<CheckCircleIcon aria-hidden="true"/>}</button>)}</div>;
 }
-function formInitial(name:string,s?:Student):Draft{
+function formInitial(name:string,s?:Student,active=false):Draft{
  if(s?.intake)return s.intake;
  const [firstName="",...last]=name==="کاربر سمپا"?[]:name.trim().split(/\s+/);
- return {...emptyIntake(),firstName,lastName:last.join(" ")};
+ const goal=active?intakeGoals.find(g=>g===s?.goal):undefined;
+ return {...emptyIntake(),firstName,lastName:last.join(" "),...(goal?{goal}:{})};
+}
+export function MobileProfileHero({name,detail,avatarPath,edit,disabled,label="ویرایش نام و هدف"}:{name:string;detail:string;avatarPath?:string;edit:()=>void;disabled?:boolean;label?:string}) {
+ return <div className="mobileProfileHero"><span className="mobileProfileAvatar"><ClayAvatar path={avatarPath} name={name}/></span><div><h2>{name}</h2><p>{detail}</p></div><button type="button" data-profile-edit="identity" aria-label={label} disabled={disabled} onClick={edit}>ویرایش</button></div>;
+}
+export function MobileProfileRow({icon:Icon,label,description,id,edit,disabled}:{icon:typeof Book2Icon;label:string;description:string;id:string;edit:()=>void;disabled?:boolean}) {
+ return <button type="button" data-profile-edit={id} onClick={edit} disabled={disabled}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><span><b>{label}</b><small>{description}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>;
+}
+export function MobileProfileServices({service,busy}:{service?:(view:StudentServiceView)=>void;busy?:boolean}) {
+ const rows=[[StarsIcon,"رضایت از مشاور","rating"],[UsersGroupRoundedIcon,"تغییر مشاور","change"],[ClipboardPenIcon,"درخواست‌های من","requests"]] as const;
+ return <><h3 className="mobileProfileGroupTitle">خدمات مشاوره</h3><div className="mobileProfileRows">{rows.map(([Icon,label,id])=><button type="button" key={id} data-profile-service={id} disabled={busy} onClick={()=>service?.(id)}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><b>{label}</b><AltArrowLeftIcon aria-hidden="true"/></button>)}</div></>;
 }
 export function StudentIntake({view,student,accountName,saved,active=false,mobile=false,service,avatarPath,registerExit}:{view:PurchaseView;student?:Student;accountName:string;saved:()=>Promise<void>;active?:boolean;mobile?:boolean;service?:(view:StudentServiceView)=>void;avatarPath?:string;registerExit?:(guard?:()=>Promise<boolean>)=>void}){
  const field=view.field!,grade=view.grade!,orderId=view.orderId!;
- const [draft,setDraft]=useState<Draft>(()=>formInitial(accountName,student)),[step,setStep]=useState(0),[loaded,setLoaded]=useState(active),[status,setStatus]=useState<"idle"|"saving"|"saved"|"failed">("idle"),[error,setError]=useState(""),[busy,setBusy]=useState(false),[consent,setConsent]=useState(active),[loadRetry,retryLoad]=useState(0);
+ const [draft,setDraft]=useState<Draft>(()=>formInitial(accountName,student,active)),[step,setStep]=useState(0),[loaded,setLoaded]=useState(active),[status,setStatus]=useState<"idle"|"saving"|"saved"|"failed">("idle"),[error,setError]=useState(""),[busy,setBusy]=useState(false),[consent,setConsent]=useState(active),[loadRetry,retryLoad]=useState(0);
  const [editing,setEditing]=useState(false),[confirmed,setConfirmed]=useState<"idle"|"saved"|"stale">("idle");
  const base=useRef(draft);
  const bodyRef=useRef<HTMLDivElement>(null),asking=useRef(false);
@@ -71,19 +82,19 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
  };
  const Icon=stepIcons[step],total=draft.capacity.reduce<number>((s,n)=>s+(n??0),0),done=draft.capacity.every(n=>n!==null);
  if(mobile&&!editing){const rows=[
- [Book2Icon,"سطح درس‌ها",fa(intakeSubjects[field].filter(s=>draft.levels[s]).length)+" درس · خودارزیابی",1],
+ [Book2Icon,"سطح درس‌ها",intakeSubjects[field].some(s=>draft.levels[s])?fa(intakeSubjects[field].filter(s=>draft.levels[s]).length)+" درس · خودارزیابی":"ثبت نشده",1],
  [ClockCircleIcon,"زمان آزاد",done?intakeMinutes(total)+" در هفته":"تکمیل نشده",3],
  [CalendarDateIcon,"محدودیت‌های ثابت",draft.fixed==="yes"?fa(draft.blocks.length)+" محدودیت ثبت شده":draft.fixed==="no"?"ندارم":"ثبت نشده",4],
- [CalendarDateIcon,"آزمون و ارتباط",[draft.exam,draft.callTime&&"تماس "+draft.callTime].filter(Boolean).join(" · "),5],
- ] as const; const serviceRows=[[StarsIcon,"رضایت از مشاور","rating"],[UsersGroupRoundedIcon,"تغییر مشاور","change"],[ClipboardPenIcon,"درخواست‌های من","requests"]] as const;const canEdit=!busy&&confirmed!=="stale";
+ [CalendarDateIcon,"آزمون و ارتباط",[draft.exam,draft.callTime&&"تماس "+draft.callTime].filter(Boolean).join(" · ")||"ثبت نشده",5],
+ ] as const; const canEdit=!busy&&confirmed!=="stale";
  return <section className="mobileIntakeOverview" aria-label="پروندهٔ من">
   {confirmed==="saved"&&<p className="mobileProfileNotice saved" role="status">تغییرات ذخیره شد.</p>}
   {confirmed==="stale"&&<div className="mobileProfileNotice" role="status">ذخیره تأیید شد؛ نمایش پرونده هنوز به‌روز نیست.<button type="button" disabled={busy} data-profile-action="refresh" onClick={()=>void refreshConfirmed()}>به‌روزرسانی پرونده</button></div>}
-  <div className="mobileProfileHero"><span className="mobileProfileAvatar"><ClayAvatar path={student?.avatarPath||avatarPath} name={student?.name||accountName}/></span><div><h2>{draft.firstName} {draft.lastName}</h2><p>{intakeGradeText(grade,field)} · {draft.goal}</p></div><button type="button" data-profile-edit="identity" aria-label="ویرایش نام و هدف" disabled={!canEdit} onClick={()=>open(0)}>ویرایش</button></div>
+  <MobileProfileHero name={[draft.firstName,draft.lastName].filter(Boolean).join(" ")||student?.name||accountName} detail={[intakeGradeText(grade,field),draft.goal].filter(Boolean).join(" · ")} avatarPath={student?.avatarPath||avatarPath} edit={()=>open(0)} disabled={!canEdit}/>
   <h3 className="mobileProfileGroupTitle">وضعیت مطالعه</h3>
   <div className="mobileProfileHabits"><div><b>عادت‌ها و چالش‌ها</b><button type="button" data-profile-edit="habits" aria-label="ویرایش عادت‌ها و چالش‌های مطالعه" disabled={!canEdit} onClick={()=>open(2)}>ویرایش <AltArrowLeftIcon aria-hidden="true"/></button></div><dl><div><dt>میانگین روزانه</dt><dd>{draft.actualMinutes===null?"ثبت نشده":intakeMinutes(draft.actualMinutes)}</dd></div>{draft.goal!=="امتحانات نهایی"&&<div><dt>میانگین تست</dt><dd>{draft.actualTests===null?"ثبت نشده":fa(draft.actualTests)+" تست"}</dd></div>}</dl>{draft.challenges.length?<div className="mobileChallengeTags">{draft.challenges.map(c=><span key={c}>{c}</span>)}</div>:<div className="mobileChallengeUnknown"><img src="/mentor-empty-follow.webp" alt="" loading="lazy"/><span>چالش‌ها هنوز مشخص نشده‌اند</span></div>}</div>
-  <div className="mobileProfileRows">{rows.map(([Icon,label,description,i])=><button type="button" key={i} data-profile-edit={profileSections[i]} onClick={()=>open(i)} disabled={!canEdit}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><span><b>{label}</b><small>{description}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>)}</div>
-  <h3 className="mobileProfileGroupTitle">خدمات مشاوره</h3><div className="mobileProfileRows">{serviceRows.map(([Icon,label,id])=><button type="button" key={id} data-profile-service={id} disabled={busy} onClick={()=>service?.(id)}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><b>{label}</b><AltArrowLeftIcon aria-hidden="true"/></button>)}</div>
+  <div className="mobileProfileRows">{rows.map(([Icon,label,description,i])=><MobileProfileRow key={i} icon={Icon} label={label} description={description} id={profileSections[i]} edit={()=>open(i)} disabled={!canEdit}/>)}</div>
+  <MobileProfileServices service={service} busy={busy}/>
  </section>;}
  if(!loaded)return <section className="panel intakeShell">{error?<><p role="alert">{error}</p><button type="button" onClick={()=>retryLoad(i=>i+1)}>تلاش مجدد</button></>:<p role="status">در حال دریافت پرونده…</p>}</section>;
  return <section className={mobile?"intakeShell mobileIntakeEditor":"panel intakeShell"} data-profile-section={mobile?profileSections[step]:undefined} dir="rtl" aria-label={mobile?"ویرایش پرونده":"تکمیل پرونده تحصیلی"}>

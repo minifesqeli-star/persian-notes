@@ -7,7 +7,7 @@ import {RecordData} from "./types";
 import {stamp} from "./Goals";
 import {fa,Modal} from "./ui";
 import {PdfButton} from "./PdfButton";
-import {Exports} from "./Exports";
+import {PlanFormatPicker} from "./Exports";
 import "./studentPlan.css";
 const date=(v:ReturnType<typeof when>)=>v.caption.split(" ")[0]+" "+stamp(v);
 const full=(v:ReturnType<typeof when>)=>stamp(v)+" "+fa(v.year);
@@ -40,8 +40,8 @@ export function StudentPlan({data,services,openToday}:{data:RecordData;services:
  return (
  <section className="student-plan" aria-label="دریافت برنامه">
   {p&&current?<div className="sp-delivery"><div className="sp-hero"><div className="sp-doc-top"><span><FileTextIcon/></span><small role="status"><CheckCircleIcon/> نسخهٔ جاری</small></div><h2>{p.meta.title||"برنامهٔ مطالعه"}</h2><p><CalendarDateIcon/> {range}</p><div className="sp-publication"><span>آخرین انتشار</span><time dateTime={current.at}>{moment(current.at)}</time></div></div>
-  <div className="sp-actions">{pending&&<div className="sp-revision" role="status"><ClockCircleIcon/>{st==="writing"?"نسخهٔ بعدی در حال نگارش است":"انتشار نسخهٔ بعدی زمان‌بندی شده"}</div>}<PdfButton plan={p} current={pending}/><button ref={enterRef} className="sp-action" onClick={()=>{setView(true);requestAnimationFrame(()=>backRef.current?.focus({preventScroll:true}));}}><EyeIcon/><span>مشاهدهٔ برنامه</span><AltArrowLeftIcon/></button><button className="sp-action" aria-haspopup="dialog" onClick={()=>setSheet("formats")}><FileTextIcon/><span>فرمت‌های دیگر</span><AltArrowLeftIcon/></button></div></div>:<div className="sp-empty" role="status"><img alt="" src={'/mentor-'+(st==="writing"?"empty-follow":st==="scheduled"?"waiting":"empty-history")+'.webp'}/><h2>{stateCopy[st]}</h2></div>}
-  {services}{sheet==="formats"&&p&&<Modal title="فرمت دریافت" close={close}><div className="sp-sheet sp-formats"><Exports p={p} downloadsOnly compact/></div></Modal>}
+  <div className="sp-actions">{pending&&<div className="sp-revision" role="status"><ClockCircleIcon/>{st==="writing"?"نسخهٔ بعدی در حال نگارش است":"انتشار نسخهٔ بعدی زمان‌بندی شده"}</div>}<PdfButton plan={p} current={pending}/><button ref={enterRef} className="sp-action" onClick={()=>{setView(true);requestAnimationFrame(()=>backRef.current?.focus({preventScroll:true}));}}><EyeIcon/><span>مشاهدهٔ برنامه</span><AltArrowLeftIcon/></button><PlanFormatPicker p={p}/></div></div>:<div className="sp-empty" role="status"><img alt="" src={'/mentor-'+(st==="writing"?"empty-follow":st==="scheduled"?"waiting":"empty-history")+'.webp'}/><h2>{stateCopy[st]}</h2></div>}
+  {services}
  </section>
  );
 }

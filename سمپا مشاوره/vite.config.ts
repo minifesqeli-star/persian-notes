@@ -1,3 +1,4 @@
+import {compactProjectedReference} from "./deploy/compactProjectedReference";
 import {pdfCompression} from "./deploy/pdfCompression";
 import {compactFontMetrics} from "./deploy/compactFontMetrics";
 import { defineConfig } from "vite";
@@ -8,7 +9,7 @@ export default defineConfig({
   // The local exam picker needs only these date/identity fields. Retain the
   // complete source, evidence, scope, and provenance on disk/server; ship
   // just the exact browser projection, not hundreds of unused report rows.
-  plugins: [{name:"saie-calendar-browser-projection",apply:"build",enforce:"pre",transform(code,id){
+  plugins: [compactProjectedReference(),{name:"saie-calendar-browser-projection",apply:"build",enforce:"pre",transform(code,id){
     const file=id.replaceAll("\\","/").match(/\/data\/saie\/(calendar-v1405|observed-scopes-v1405|curriculum-v1405|current-textbook-catalogue-candidates)\.json$/)?.[1];
     if(!file)return;
     const value=saieBrowserProjection(file+".json",JSON.parse(code));

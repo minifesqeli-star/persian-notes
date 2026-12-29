@@ -8,6 +8,7 @@ import {
   CheckCircleIcon,
   ClockCircleIcon,
   CalendarDateIcon,
+  Book2Icon,
 } from "@solar-icons/react/bold-duotone";
 import { api, digits, fa } from "./ui";
 import { Bridge } from "./Bridge";
@@ -16,7 +17,8 @@ import { Student } from "./types";
 import { readPublicCoaches, publicCoachProfileHref, type PublicCoach } from "../publicCoach";
 import "./profile.css";
 import {fieldNames,type PurchaseView} from "./purchaseFirstState";
-import {StudentIntake} from "./StudentIntake";
+import {StudentIntake,MobileProfileHero,MobileProfileRow,MobileProfileServices} from "./StudentIntake";
+import {askUser} from "./Prompt";
 import {usePhoneLayout} from "./preferences";
 import "./mobileStudentProfile.css";
 import type { StudyField } from "../orderServiceV2";
@@ -113,9 +115,14 @@ export function Profile({
   accountAvatarPath?: string;
   registerExit?: (guard?:()=>Promise<boolean>)=>void;
 }) {
-  const phone=usePhoneLayout(),mobileService=phone&&!completingPurchase,mobileActive=mobileService&&intakeView?.state==="active"&&!!intakeView.grade&&!!s?.intake;
+  const phone=usePhoneLayout(),[compact,setCompact]=useState(()=>typeof window!=="undefined"&&matchMedia("(max-width:767px)").matches);
+  useEffect(()=>{const media=matchMedia("(max-width:767px)"),sync=()=>setCompact(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync);},[]);
+  const mobileService=(phone||compact)&&!completingPurchase,structured=intakeView?.state==="active"&&!!intakeView.grade&&!!s,
+    mobileActive=mobileService&&structured,mobileLegacy=mobileService&&!!refreshProfile&&!!s&&!structured;
+  const [legacyEditing,setLegacyEditing]=useState(false),[legacySaved,setLegacySaved]=useState(false);
+  const legacyAsking=useRef(false);
   const [serviceView, setServiceView] = useState<StudentServiceView>("profile");
-  const mobilePresentation=mobileActive||mobileService&&serviceView!=="profile";
+  const mobilePresentation=mobileActive||mobileLegacy||mobileService&&serviceView!=="profile";
   const [step, setStep] = useState(0),
     [visited, visit] = useState(s ? 3 : 0);
   const [busy, wait] = useState(false),
@@ -150,6 +157,7 @@ export function Profile({
     minutes(s) % 60 ? String(minutes(s) % 60) : "",
   );
   const [consent, agree] = useState(false);
+  const legacyBase=useRef({data,hours,mins});
   const dailyMinutes = Number(hours) * 60 + Number(mins);
   const validTime =
     /^\d{0,2}$/.test(hours) &&
@@ -188,6 +196,34 @@ export function Profile({
       title.current?.focus({ preventScroll: true });
       title.current?.scrollIntoView({ block: "start" });
     });
+  }
+  const legacyDirty=()=>JSON.stringify({data,hours,mins})!==JSON.stringify(legacyBase.current);
+  function openLegacy(n:number) {
+    if(busy||saveConfirmed)return;
+    const base=legacyBase.current;
+    set(base.data);setHours(base.hours);setMins(base.mins);agree(false);setLegacyEditing(true);go(n);
+  }
+  async function exitLegacy(){
+    if(busy||submitting.current||legacyAsking.current)return false;
+    legacyAsking.current=true;
+    try {
+      if(legacyDirty()&&!(await askUser("تغییرات ذخیره نشده","بدون ذخیره به پرونده برگردی؟","بازگشت بدون ذخیره")))return false;
+      const base=legacyBase.current;set(base.data);setHours(base.hours);setMins(base.mins);agree(false);fail("");setLegacyEditing(false);return true;
+    }finally{legacyAsking.current=false;}
+  }
+  useEffect(()=>{
+    if(!mobileLegacy||!legacyEditing)return;
+    registerExit?.(exitLegacy);
+    const guard=(e:BeforeUnloadEvent)=>{if(legacyDirty()){e.preventDefault();e.returnValue="";}};
+    window.addEventListener("beforeunload",guard);
+    return()=>{registerExit?.(undefined);window.removeEventListener("beforeunload",guard);};
+  },[mobileLegacy,legacyEditing,registerExit,data,hours,mins,busy]);
+  async function refreshLegacy(){
+    if(submitting.current)return;
+    submitting.current=true;wait(true);fail("");
+    try{await refreshProfile!();confirmSave(false);setLegacySaved(true);}
+    catch{fail("اطلاعات ثبت شد؛ دریافت نمای تازه پنل انجام نشد. دوباره به‌روزرسانی کن.");}
+    finally{submitting.current=false;wait(false);}
   }
   function check(n: number) {
     const missing = ["grade", "goal"].filter((name) => !data[name as "grade" | "goal"].trim());
@@ -237,6 +273,24 @@ export function Profile({
       </label>
     );
   }
+  const consentField=()=>(<label className="profileConsent">
+              <input
+                type="checkbox"
+                name="consent"
+                required
+                disabled={busy || saveConfirmed}
+                {...errorAttrs("consent")}
+                checked={consent}
+                onChange={(e) => { agree(e.target.checked); clearValidation("consent"); }}
+              />
+              <span>
+                با{" "}
+                <a target="_blank" rel="noopener" href="/privacy.html">
+                  حریم خصوصی
+                </a>{" "}
+                و دسترسی مشاور تعیین‌شده به پرونده و گزارش‌های درسی‌ام موافقم.
+              </span>
+            </label>);
   const views: {id: StudentServiceView; label: string}[] = [
     {id:"profile", label:"پرونده"},
     ...(s && !completingPurchase ? [{id:"rating" as const,label:"رضایت"}, {id:"change" as const,label:"تغییر مشاور"}] : []),
@@ -244,7 +298,7 @@ export function Profile({
   ];
   function selectServiceView(next: StudentServiceView) {
     setServiceView(next);
-    if(mobileService)requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});const el=next==="profile"?(document.querySelector<HTMLElement>(".mobileIntakeOverview [data-profile-service]")||document.querySelector<HTMLElement>('.studentServiceNav [aria-current="page"]')):document.querySelector<HTMLElement>("#student-service-"+next+" h2");el?.focus({preventScroll:true});});
+    if(mobileService)requestAnimationFrame(()=>{window.scrollTo({top:0,behavior:"instant"});const el=next==="profile"?(document.querySelector<HTMLElement>('.mobileIntakeOverview [data-profile-service="'+serviceView+'"]')||document.querySelector<HTMLElement>('.studentServiceNav [aria-current="page"]')):document.querySelector<HTMLElement>("#student-service-"+next+" h2");el?.focus({preventScroll:true});});
     // Keep the selected navigation control focused, and keep the unfinished
     // profile draft mounted. A change of view is not a form submission.
   }
@@ -254,14 +308,29 @@ export function Profile({
         {views.map(v=><button key={v.id} type="button" aria-current={serviceView===v.id?"page":undefined}
           aria-controls={`student-service-${v.id}`} onClick={()=>selectServiceView(v.id)}>{v.label}</button>)}
       </nav>}
-    <div id="student-service-profile" className={mobileActive?"mobileProfileMain":"panel stack profileForm"} hidden={serviceView!=="profile"}>
-      {!mobileActive&&<div className="pageIntro profileIntro">
+    <div id="student-service-profile" className={mobileActive?"mobileProfileMain":mobileLegacy?"mobileProfileMain profileForm":"panel stack profileForm"} hidden={serviceView!=="profile"}>
+      {!mobileActive&&!mobileLegacy&&<div className="pageIntro profileIntro">
         <span className="symbol"><UserRoundedIcon aria-hidden="true" /></span>
         <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
       </div>}
       {completingPurchase&&purchaseField&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
-      {intakeView?.grade&&s?.intake?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={mobileActive&&refreshProfile?refreshProfile:saved} active mobile={mobileActive} service={selectServiceView} avatarPath={accountAvatarPath} registerExit={registerExit}/>:<>
-      <nav className="profileSteps" aria-label="مراحل پرونده">
+      {structured&&intakeView&&s?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={mobileActive&&refreshProfile?refreshProfile:saved} active mobile={mobileActive} service={selectServiceView} avatarPath={accountAvatarPath} registerExit={registerExit}/>:mobileLegacy&&!legacyEditing&&s?<section className="mobileIntakeOverview mobileLegacyOverview" aria-label="پروندهٔ من">
+        {legacySaved&&!saveConfirmed&&<p className="mobileProfileNotice saved" role="status">تغییرات ذخیره شد.</p>}
+        {saveConfirmed&&<div className="mobileProfileNotice" role="status">ذخیره تأیید شد؛ نمایش پرونده هنوز به‌روز نیست.<button type="button" disabled={busy} data-profile-action="refresh" onClick={()=>void refreshLegacy()}>به‌روزرسانی پرونده</button></div>}
+        <MobileProfileHero name={s.name} detail={[data.grade,data.goal].filter(Boolean).join(" · ")} avatarPath={s.avatarPath||accountAvatarPath} edit={()=>openLegacy(0)} disabled={busy||saveConfirmed} label="ویرایش اطلاعات تحصیلی"/>
+        <h3 className="mobileProfileGroupTitle">وضعیت مطالعه</h3>
+        <div className="mobileProfileHabits"><div><b>هدف مطالعه</b><button type="button" data-profile-edit="capacity" disabled={busy||saveConfirmed} onClick={()=>openLegacy(1)}>ویرایش <AltArrowLeftIcon aria-hidden="true"/></button></div>
+          <dl><div><dt>هدف روزانه</dt><dd>{s.dailyMinutes!==undefined||s.weekly!==undefined?dailyMinutes===0?"۰ دقیقه":dailyLabel({dailyMinutes}):"ثبت نشده"}</dd></div><div><dt>جمع هفتگی</dt><dd>{s.dailyMinutes!==undefined||s.weekly!==undefined?dailyMinutes===0?"۰ دقیقه":weeklyLabel({dailyMinutes}):"ثبت نشده"}</dd></div></dl>
+          {s.intake?.challenges.length?<div className="mobileChallengeTags">{s.intake.challenges.map(c=><span key={c}>{c}</span>)}</div>:<div className="mobileChallengeUnknown"><img src="/mentor-empty-follow.webp" alt="" loading="lazy"/><span>چالش‌های مطالعاتی در پرونده ثبت نشده‌اند</span></div>}
+        </div>
+        <div className="mobileProfileRows">
+          <MobileProfileRow icon={Book2Icon} label="اطلاعات تحصیلی" description={[data.school,data.average&&"معدل "+data.average].filter(Boolean).join(" · ")||"ثبت نشده"} id="identity-details" edit={()=>openLegacy(0)} disabled={busy||saveConfirmed}/>
+          <MobileProfileRow icon={ClockCircleIcon} label="زمان آزاد و کلاس‌ها" description={data.availability||"ثبت نشده"} id="availability" edit={()=>openLegacy(1)} disabled={busy||saveConfirmed}/>
+          <MobileProfileRow icon={CalendarDateIcon} label="منابع و آزمون" description={[data.exams,data.courses].filter(Boolean).join(" · ")||"ثبت نشده"} id="resources" edit={()=>openLegacy(2)} disabled={busy||saveConfirmed}/>
+          <MobileProfileRow icon={Book2Icon} label="وضعیت دروس و ترجیحات" description={rows.length?fa(rows.length)+" درس ثبت‌شده":data.level||"ثبت نشده"} id="review" edit={()=>openLegacy(3)} disabled={busy||saveConfirmed}/>
+        </div><MobileProfileServices service={selectServiceView} busy={busy}/>
+      </section>:<>
+      {!mobileLegacy&&<nav className="profileSteps" aria-label="مراحل پرونده">
         {steps.map((label, i) => (
           <button
             type="button"
@@ -277,16 +346,17 @@ export function Profile({
             {label}
           </button>
         ))}
-      </nav>
+      </nav>}
       <form
-        className="stack"
+        className={mobileLegacy?"stack mobileIntakeEditor mobileLegacyEditor":"stack"}
+        data-profile-section={mobileLegacy?["identity","capacity","resources","review"][step]:undefined}
         ref={formRef}
         noValidate
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (submitting.current || busy || saveConfirmed || !check(step + 1)) return;
-          if (step < 3) {
+          if (submitting.current || busy || saveConfirmed || !check(mobileLegacy?4:step + 1)) return;
+          if (!mobileLegacy&&step < 3) {
             go(step + 1);
             return;
           }
@@ -307,6 +377,7 @@ export function Profile({
               ...(s && dailyMinutes === minutes(s) ? {} : { dailyMinutes }),
             });
             confirmSave(true);
+            if(mobileLegacy){legacyBase.current={data,hours,mins};setLegacyEditing(false);setLegacySaved(false);try{await refreshProfile!();confirmSave(false);setLegacySaved(true);}catch{fail("اطلاعات ثبت شد؛ دریافت نمای تازه پنل انجام نشد. دوباره به‌روزرسانی کن.");}return;}
             try { await saved(); }
             catch { fail("اطلاعات ثبت شد؛ دریافت نمای تازه پنل انجام نشد. دوباره به‌روزرسانی کن."); }
           } catch (err) {
@@ -317,9 +388,7 @@ export function Profile({
           }
         }}
       >
-        <h3 ref={title} tabIndex={-1} aria-live="polite">
-          {titles[step]}
-        </h3>
+        {mobileLegacy?<div className="intakeTitle"><h2 ref={title} tabIndex={-1}>{step===3?"وضعیت دروس و ترجیحات":titles[step]}</h2><button type="button" data-profile-action="back" aria-label="بازگشت به پرونده" disabled={busy} onClick={()=>void exitLegacy()}><AltArrowRightIcon aria-hidden="true"/></button></div>:<h3 ref={title} tabIndex={-1} aria-live="polite">{titles[step]}</h3>}
         {step === 0 && (
           <>
             <div className="pair">
@@ -449,14 +518,14 @@ export function Profile({
         {step === 3 && (
           <>
             <div className="profileReview">
-              <b>
+              {!mobileLegacy&&<><b>
                 {data.grade} · {data.goal}
               </b>
               {(data.school || data.average) && <div>
                 {[data.school, data.average && "معدل " + data.average].filter(Boolean).join(" · ")}
               </div>}
               <div>هدف روزانه · {dailyLabel({ dailyMinutes })}</div>
-              {data.availability && <div>زمان آزاد · {data.availability}</div>}
+              {data.availability && <div>زمان آزاد · {data.availability}</div>}</>}
               <StudyDetails data={{ ...data, subjects: rows }} />
             </div>
             {!purchaseField&&<><label>
@@ -492,29 +561,13 @@ export function Profile({
             {coachState === "ready" && !eligibleCoaches.length && <small role="status">فعلاً مشاور قابل معرفی در فهرست نیست؛ مجموعه درخواست را بررسی می‌کند.</small>}
             {data.preferred && coachState !== "ready" && <button type="button" disabled={busy || saveConfirmed} onClick={() => set({ ...data, preferred:"" })}>حذف ترجیح قبلی (انتخاب توسط مجموعه)</button>}
             </>}
-            <label className="profileConsent">
-              <input
-                type="checkbox"
-                name="consent"
-                required
-                disabled={busy || saveConfirmed}
-                {...errorAttrs("consent")}
-                checked={consent}
-                onChange={(e) => { agree(e.target.checked); clearValidation("consent"); }}
-              />
-              <span>
-                با{" "}
-                <a target="_blank" rel="noopener" href="/privacy.html">
-                  حریم خصوصی
-                </a>{" "}
-                و دسترسی مشاور تعیین‌شده به پرونده و گزارش‌های درسی‌ام موافقم.
-              </span>
-            </label>
+            {consentField()}
           </>
         )}
+        {mobileLegacy&&step!==3&&consentField()}
         {error && <div id="profile-form-error" className="profileError" role="alert">{error}</div>}
         <div className="profileActions">
-          {step > 0 && (
+          {!mobileLegacy&&step > 0 && (
             <button type="button" disabled={busy || saveConfirmed} onClick={() => go(step - 1)}>
               <AltArrowRightIcon />
               قبلی
@@ -525,15 +578,15 @@ export function Profile({
             try { await saved(); } catch { fail("اطلاعات ثبت شده؛ به‌روزرسانی ناموفق بود."); }
             finally { wait(false); }
           }} disabled={busy}>به‌روزرسانی پنل</button>}
-          <button type="submit" className="primary" disabled={busy || saveConfirmed}>
-            {step === 3
+          <button type="submit" className="primary" data-profile-action={mobileLegacy?"save":undefined} disabled={busy || saveConfirmed}>
+            {mobileLegacy?(busy?"در حال ثبت…":"ذخیره تغییرات"):step === 3
               ? busy
                 ? "در حال ثبت…"
                 : s
                   ? (completingPurchase?"ثبت پرونده و ادامه":"ذخیره تغییرات")
                   : (completingPurchase?"ثبت پرونده و ادامه":"ثبت درخواست")
               : "ادامه"}
-            {step < 3 && <AltArrowLeftIcon />}
+            {!mobileLegacy&&step < 3 && <AltArrowLeftIcon />}
           </button>
         </div>
       </form></>}
