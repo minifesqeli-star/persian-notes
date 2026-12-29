@@ -40,6 +40,12 @@ test("plans and consulting preserve canonical structure but explain verified pur
  assert.match(consulting,/پرداخت تأییدشده و در انتظار تخصیص/);
  assert.match(consulting,/از اعتبار ۳۰روزه کم نمی‌شود/);
  assert.match(consulting,/name="twitter:description" content="ابتدا حساب بساز/);
+ for (const page of [plans,consulting,renderPurchaseV2PublicDocument(fixture("terms"),"terms",released)!]){
+   const description=page.match(/name="description" content="([^"]+)"/)![1];
+   assert.ok(description.length>=120&&description.length<=155);
+   assert.ok(page.includes('name="twitter:description" content="'+description+'"'));
+   assert.ok(page.includes('"description":"'+description+'"'));
+ }
  assert.doesNotMatch(consulting,/FIXTURE_BUSINESS_ADDRESS_ONLY/);
 });
 

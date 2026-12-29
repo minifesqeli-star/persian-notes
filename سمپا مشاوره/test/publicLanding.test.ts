@@ -23,8 +23,8 @@ test("homepage gives returning users a direct login path and newcomers a plans l
   const html = render();
   const header =
     html.match(/<header id="site-header"[\s\S]*?<\/header>/)?.[0] ?? "";
-  assert.match(header, /href="#\/login">ورود به پنل<\/a>/);
-  assert.match(header, /href="#plans">طرح‌ها<\/a>/);
+  assert.match(header, /href="\/app\/login\/">ورود به پنل<\/a>/);
+  assert.match(header, /href="\/plans\.html">طرح‌ها<\/a>/);
 });
 
 test("the public introduction has responsive artwork and a direct path to coaching and pricing", () => {

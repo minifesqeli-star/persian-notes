@@ -1,4 +1,8 @@
 /* Shared public shell, product pages and checkout. */
+.sp-services .sp-exam-example {margin:14px auto;max-width:760px;}
+.sp-exam-example img {display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--sp-line);}
+.sp-exam-example figcaption {margin-top:8px;font-size:.88rem;line-height:1.9;}
+.sp-exam-example figcaption a {color:var(--sp-accent);text-decoration:underline;}
 html:has(.sp-root),
 body:has(.sp-root) {
   overflow-x: clip;

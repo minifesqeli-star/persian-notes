@@ -24,9 +24,9 @@ type AuthMode = "" | "login" | "signup";
 const authFromHash = (): AuthMode =>
   typeof location === "undefined"
     ? ""
-    : location.hash === "#/signup"
+    : location.hash === "#/signup" || location.pathname === "/app/signup/"
       ? "signup"
-      : location.hash === "#/login"
+      : location.hash === "#/login" || location.pathname === "/app/login/"
         ? "login"
         : "";
 
@@ -42,7 +42,7 @@ export function Landing({
   const [purchaseFirst, setPurchaseFirst] = useState<boolean>();
   const disclosure = useDisclosure(menu, () => toggle(false));
   const home = page === "home";
-  const plansLink = home ? "#plans" : "/#plans";
+  const plansLink = "/plans.html";
   const navLinks = [
     { href: plansLink, label: "طرح‌ها" },
     ...sectionKeys.map((key) => ({
@@ -119,7 +119,7 @@ export function Landing({
           readPublicCoaches(rows).some((c) => c.uid === preferred)
         ) {
           sessionStorage.setItem("preferred", preferred);
-          showAuth("signup");
+          if (location.pathname !== "/app/signup/") showAuth("signup");
         }
       })
       .catch(() => {});
@@ -140,9 +140,10 @@ export function Landing({
         onSwitch={(signup) => {
           const mode = signup ? "signup" : "login";
           setAuth(mode);
-          history.replaceState(null, "", "#/" + mode);
+          history.replaceState(null, "", location.pathname.startsWith("/app/") ? "/app/"+mode+"/"+location.search : "#/" + mode);
         }}
         onHome={() => {
+          if (location.pathname.startsWith("/app/")) { location.assign("/"); return; }
           setAuth("");
           history.pushState(null, "", location.pathname + location.search);
           window.scrollTo(0, 0);
@@ -173,7 +174,7 @@ export function Landing({
           </nav>
           <div className="sp-header-actions">
             <Theme />
-            <a className="sp-header-login" href={home ? "#/login" : "/#/login"}>
+            <a className="sp-header-login" href="/app/login/">
               ورود به پنل
             </a>
             <button
@@ -225,7 +226,7 @@ export function Landing({
               </a>
               <a
                 className="sp-btn sp-btn-primary sp-btn-sm"
-                href="/#/signup"
+                href="/app/signup/"
                 onClick={() => toggle(false)}
               >
                 ثبت‌نام

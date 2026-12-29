@@ -23,7 +23,35 @@ function tags(html, kind) {
   return [...html.matchAll(new RegExp(`<${kind}\\b[^>]*>`, "gi"))].map(([tag]) => attributes(tag));
 }
 
-export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePrivacyNotice = false } = {}) {
+// This project uses one allowlist for search and a separate training opt-out.
+export function verifyCrawlerPolicy(robots) {
+  const groups = new Map();
+  let agents = [], inRules = false;
+  for (const raw of robots.split("\n")) {
+    const line = raw.split("#")[0].trim();
+    const pair = line.match(/^(user-agent|allow|disallow):\s*(.+)$/i);
+    if (!pair) continue;
+    const [, directive, value] = pair;
+    if (directive.toLowerCase() === "user-agent") {
+      if (inRules) agents = [];
+      inRules = false;
+      agents.push(value.toLowerCase());
+      continue;
+    }
+    inRules = true;
+    for (const agent of agents) {
+      if (!groups.has(agent)) groups.set(agent, []);
+      groups.get(agent).push(directive.toLowerCase() + ":" + value);
+    }
+  }
+  for (const bot of ["*", "googlebot", "oai-searchbot", "perplexitybot"]) {
+    assert.deepEqual(groups.get(bot)?.sort(), ["allow:/","disallow:/api$","disallow:/api/","disallow:/app$","disallow:/app/"],
+      "Unexpected search access for " + bot);
+  }
+  assert.deepEqual(groups.get("gptbot"),["disallow:/"], "Training crawler must be excluded");
+}
+
+export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePrivacyNotice = false, strictSearch = false } = {}) {
   const root = resolve(dir);
   const names = (await readdir(root)).filter((name) => name.endsWith(".html")).sort();
   const sitemap = await readFile(resolve(root, "sitemap.xml"), "utf8");
@@ -84,6 +112,25 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     const title = head.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim();
     assert(title, `Missing page title: ${name}`);
     const normalizedTitle = htmlDecode(title).replace(/\s+/g," ");
+    if (strictSearch) {
+      assert.equal((head.match(/<title>/gi) ?? []).length, 1, "Duplicate title: " + name);
+      assert([...normalizedTitle].length < 60, "Title must be under 60 characters: " + name);
+      const length = [...description].length;
+      assert(length >= 120 && length <= 155, "Description must contain 120–155 characters: " + name);
+      assert.equal(meta.filter(m => m.name === "robots").length, 1, "Expected one robots directive: " + name);
+      assert(!meta.some(m => /^(robots|googlebot|bingbot)$/i.test(m.name ?? "") &&
+        /\b(none|noindex|nofollow)\b/i.test(m.content)), "Public crawler exclusion: " + name);
+      const body = html.split(/<body\b[^>]*>/i)[1] ?? "";
+      const main = body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? "";
+      assert(main.includes("<h1") && main.replace(/<[^>]*>/g,"").trim().length>90,
+        "Missing prerendered content: " + name);
+      assert(tags(body,"a").some(link=>link.href?.startsWith("/")), "No crawlable links: " + name);
+      for (const image of tags(body, "img")) {
+        assert(image.alt?.trim() || (image.alt === "" && image["aria-hidden"] === "true"), "Missing image alternative: " + name);
+        const source = new URL(image.src, mapped.get(name));
+        if (source.origin === origin) assert((await stat(resolve(root, source.pathname.slice(1)))).isFile(), "Missing image: "+source.pathname);
+      }
+    }
     assert(!uniqueTitles.has(normalizedTitle), `Duplicate public title: ${name}`);
     uniqueTitles.add(normalizedTitle);
     for (const [property, value] of [["og:title", normalizedTitle], ["og:description", description]]) {
@@ -104,10 +151,25 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
       assert.equal(data["@context"], "https://schema.org", `Invalid schema context: ${name}`);
       assert(Array.isArray(data["@graph"]) && data["@graph"].length, `Empty structured data: ${name}`);
       const page = data["@graph"].find(node => node && node["@id"] === mapped.get(name) + "#page");
-      assert(page && ["WebPage","AboutPage","CollectionPage","Article"].includes(page["@type"]), `Missing page schema: ${name}`);
+      assert(page && ["WebPage","AboutPage","CollectionPage","Article","FAQPage"].includes(page["@type"]), `Missing page schema: ${name}`);
       assert.equal(page.url, mapped.get(name), `Schema URL differs: ${name}`);
       assert.equal(page.inLanguage, "fa-IR", `Schema language differs: ${name}`);
       assert(page.name && page.description, `Schema page metadata missing: ${name}`);
+      if (strictSearch) {
+        const graph = data["@graph"];
+        assert.equal(page.description, description, "Description differs from JSON-LD: " + name);
+        assert(graph.some(n => n["@type"] === "Organization" && n["@id"] === origin+"/#org"), "Missing organization: "+name);
+        if (["index.html","features.html","student-panel.html"].includes(name)) {
+          const app = graph.find(n => n["@type"] === "SoftwareApplication");
+          assert(app && app.publisher["@id"] === origin+"/#org" && app.url === origin+"/student-panel.html", "Missing application: "+name);
+          assert((await stat(resolve(root,new URL(app.screenshot).pathname.slice(1)))).isFile(), "Missing app screenshot");
+        }
+        if (name === "faq.html") {
+          const body = html.split("</head>")[1];
+          assert(page["@type"] === "FAQPage" && page.mainEntity.length > 0, "Missing FAQ schema");
+          for (const q of page.mainEntity) assert(body.includes(q.name) && body.includes(q.acceptedAnswer.text), "Invisible FAQ answer");
+        }
+      }
       if (page["@type"] === "Article") {
         assert.equal(page.mainEntityOfPage, mapped.get(name), `Article canonical differs: ${name}`);
         assert(page.headline && page.author?.["@id"], `Article attribution missing: ${name}`);
@@ -159,6 +221,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     const links = tags(html, "a");
     const outgoing = new Set();
     for (const link of links) {
+      if (strictSearch) assert(link.href && !link.href.includes("#/"), "Public navigation needs a real URL: " + name);
       if (!link.href) continue;
       const url = new URL(link.href, loc);
       if (url.protocol === "mailto:" || url.protocol === "tel:") continue;
@@ -168,6 +231,11 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
       assert(!url.pathname.startsWith("/api/"), `Public anchor targets API: ${name}`);
       const file = resolve(root, target);
       assert(relative(root,file) && !relative(root,file).startsWith(".."+sep), `Invalid public link: ${name}`);
+      if (["app/login/", "app/signup/"].includes(target)) {
+        const entry = await readFile(resolve(file,"index.html"), "utf8");
+        assert(tags(entry,"meta").some(m=>m.name==="robots" && /\bnoindex\b/.test(m.content)), "Account entry must be noindex");
+        continue;
+      }
       if (target.endsWith(".html")) {
         assert(mapped.has(target), `Public page links to missing or non-indexed page: ${name} -> ${target}`);
         outgoing.add(target);
@@ -198,6 +266,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
   for (const name of mapped.keys()) assert(reachable.has(name), `Orphan indexed page: ${name}`);
 
   const robots = await readFile(resolve(root, "robots.txt"), "utf8");
+  if (strictSearch) verifyCrawlerPolicy(robots);
   assert(robots.includes("Sitemap: " + origin + "/sitemap.xml"), "robots.txt missing canonical sitemap");
   assert(/^Disallow:\s*\/api\//m.test(robots), "robots.txt must exclude API crawling");
   const llms = await readFile(resolve(root, "llms.txt"), "utf8");

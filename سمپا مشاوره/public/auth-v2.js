@@ -178,6 +178,19 @@
       });
   }
 
+  // Private entry documents have their own URL. Keep old bookmarked fragments working.
+  function entryMode() {
+    return /^\/app\/(login|signup)\/$/.exec(location.pathname)?.[1];
+  }
+  function authHash() {
+    var mode = entryMode();
+    return mode ? "#/" + mode : location.hash;
+  }
+  function switchMode(mode) {
+    lastHash = "#/" + mode;
+    history.pushState(null, "", entryMode() ? "/app/" + mode + "/" + location.search : lastHash);
+    document.title = mode === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
+  }
   function isAuthHash(hash) {
     return hash === "#/signup" || hash === "#/login";
   }
@@ -990,8 +1003,7 @@
       S.reset = newReset();
       S.route = "login";
       route = "login";
-      lastHash = "#/login";
-      history.pushState(null, "", "#/login");
+      switchMode("login");
       render({ scrollTop: true });
       return;
     }
@@ -1002,8 +1014,7 @@
       S.reset = newReset();
       S.route = "signup";
       route = "signup";
-      lastHash = "#/signup";
-      history.pushState(null, "", "#/signup");
+      switchMode("signup");
       render({ scrollTop: true });
       return;
     }
@@ -1474,8 +1485,7 @@
         S.login.banner = { tone: "ok", text: info };
         S.route = "login";
         route = "login";
-        lastHash = "#/login";
-        history.pushState(null, "", "#/login");
+        switchMode("login");
         render({ focus: "#av-login-password", scrollTop: true });
       })
       .catch(function (err) {
@@ -1498,7 +1508,7 @@
     }
     S.route = routeName;
     route = routeName;
-    lastHash = location.hash;
+    lastHash = authHash();
     document.title =
       routeName === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
     render({ scrollTop: true });
@@ -1520,6 +1530,7 @@
     if (shell) shell.style.display = "none";
     document.title = appTitle || "مشاوره و برنامه‌ریزی کنکور | سمپا مشاوره";
     if (goHome) {
+      if (entryMode()) { location.assign("/"); return; }
       var base = location.pathname + location.search;
       history.pushState(null, "", base);
       window.dispatchEvent(new PopStateEvent("popstate"));
@@ -1528,7 +1539,11 @@
   }
 
   function checkRoute() {
-    var hash = location.hash;
+    var hash = authHash();
+    if (entryMode() && sessionStorage.getItem(TOKEN_KEY)) {
+      location.replace("/" + location.search);
+      return;
+    }
     if (hash === lastHash && (active || !isAuthHash(hash))) return;
     lastHash = hash;
     if (!isAuthHash(hash)) {
@@ -1614,6 +1629,10 @@
 
   function boot() {
     appTitle = document.title || appTitle;
+    if (entryMode() && sessionStorage.getItem(TOKEN_KEY)) {
+      location.replace("/" + location.search);
+      return;
+    }
     if (sessionStorage.getItem(TOKEN_KEY)) {
       if (isAuthHash(location.hash)) {
         history.replaceState(null, "", location.pathname + location.search);
@@ -1621,7 +1640,7 @@
       return;
     }
     loadFeatures();
-    lastHash = location.hash;
+    lastHash = authHash();
     checkRoute();
   }
   if (document.readyState === "loading") {
@@ -1632,7 +1651,7 @@
 
   // Keep our CSS/JS out of stale service-worker caches on route changes.
   window.addEventListener("load", function () {
-    if (isAuthHash(location.hash) && !sessionStorage.getItem(TOKEN_KEY)) {
+    if (isAuthHash(authHash()) && !sessionStorage.getItem(TOKEN_KEY)) {
       loadFeatures();
       checkRoute();
     }

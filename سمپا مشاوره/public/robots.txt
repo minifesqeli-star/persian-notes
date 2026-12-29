@@ -1,7 +1,16 @@
-# سمپا مشاوره | صفحات عمومی
-# Public pages are open to search engines and AI search crawlers.
+# Public pages are open to web and AI search. Private data always requires authentication.
+User-agent: Googlebot
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
 User-agent: *
 Allow: /
+Disallow: /api$
 Disallow: /api/
+Disallow: /app$
+Disallow: /app/
+
+# Model training is separate from search.
+User-agent: GPTBot
+Disallow: /
 
 Sitemap: https://sampastudy.ir/sitemap.xml

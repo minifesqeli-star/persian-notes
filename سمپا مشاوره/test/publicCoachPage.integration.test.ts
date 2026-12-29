@@ -33,8 +33,8 @@ test("public detail route shares eligible roster, rejects drafts and withdrawn p
    const detail=await request(app).get("/coach/"+uid).expect(200);
    assert.match(detail.headers["cache-control"],/no-store/);
    assert.match(detail.headers["x-robots-tag"],/noindex/);
-   if(available){assert.match(detail.text,/class="pc-primary" href="\/#\/signup">ساخت حساب و ادامه/);assert.match(detail.text,/معرفی این مشاور به معنی رزرو ظرفیت نیست/);assert.doesNotMatch(detail.text,/\?coach=|ثبت ترجیح در ثبت‌نام/);}
-   else{assert.match(detail.text,/ثبت ترجیح در ثبت‌نام/);assert.ok(detail.text.includes("/?coach="+uid+"#/signup"));}
+   if(available){assert.match(detail.text,/class="pc-primary" href="\/app\/signup\/">ساخت حساب و ادامه/);assert.match(detail.text,/معرفی این مشاور به معنی رزرو ظرفیت نیست/);assert.doesNotMatch(detail.text,/\?coach=|ثبت ترجیح در ثبت‌نام/);}
+   else{assert.match(detail.text,/ثبت ترجیح در ثبت‌نام/);assert.ok(detail.text.includes("/app/signup/?coach="+uid));}
   }
   app.locals.purchaseFirst={...runtime,released:async()=>{throw Error("fixture unavailable")}};
   const unavailable=await request(app).get("/coach/"+uid).expect(503);

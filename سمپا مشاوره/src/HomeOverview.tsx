@@ -144,7 +144,7 @@ export function HomeOverview({ purchaseFirst }: { purchaseFirst?: boolean }) {
           <a className="sp-btn sp-btn-lime" href="/coaches.html">
             دیدن مشاوران <LinkArrow />
           </a>
-          <img src="/mentor.webp" loading="lazy" decoding="async" alt="" />
+          <img src="/mentor.webp" loading="lazy" decoding="async" alt="شخصیت راهنمای سمپا مشاوره" />
         </aside>
       </section>
       <section className="sp-home-help" aria-labelledby="help-heading">

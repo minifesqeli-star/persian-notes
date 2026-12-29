@@ -45,10 +45,10 @@ try {
  await publicPage.locator(".pc-request").evaluate((e:HTMLElement)=>e.scrollIntoView({block:"end"}));await publicPage.evaluate(()=>document.fonts.ready);
  const target=".pc-request h2,.pc-request p,.pc-request .pc-primary",actual=await measurePair(publicPage,target);
  assert.match(actual[0].text,/مسیر انتخاب مشاور/);assert.match(actual[1].text,/به معنی رزرو ظرفیت نیست/);
- assert.equal(actual[2].href,"/#/signup");assert.match(actual[2].text,/ساخت حساب و ادامه/);
+ assert.equal(actual[2].href,"/app/signup/");assert.match(actual[2].text,/ساخت حساب و ادامه/);
  await publicPage.screenshot({path:resolve(out,"UX-011-v2.png"),animations:"disabled"});
  gate=false;await publicPage.reload();await publicPage.locator(".pc-profile").waitFor();
- const legacy=await measurePair(publicPage,target);assert.equal(legacy[2].href,"/?coach="+coach.id+"#/signup");assert.match(legacy[2].text,/ثبت ترجیح در ثبت‌نام/);
+ const legacy=await measurePair(publicPage,target);assert.equal(legacy[2].href,"/app/signup/?coach="+coach.id);assert.match(legacy[2].text,/ثبت ترجیح در ثبت‌نام/);
  await publicPage.locator(".pc-request").evaluate((e:HTMLElement)=>e.scrollIntoView({block:"end"}));await publicPage.screenshot({path:resolve(out,"UX-011-legacy.png"),animations:"disabled"});
  registry.push({id:"UX-011",actual,legacy});gate=true;
  }finally{await publicCtx.close();}

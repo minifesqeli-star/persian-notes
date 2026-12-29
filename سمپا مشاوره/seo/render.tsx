@@ -5,7 +5,7 @@ import { Brand } from "../src/ui";
 import PublicDetails from "../src/PublicDetails";
 import { publicSections, sectionKeys, homeSearch } from "../src/publicRoutes";
 export { homeSearch };
-export { posts, paths, plans } from "../src/publicContent";
+export { posts, paths, plans, buyerQuestions } from "../src/publicContent";
 export const home = renderToStaticMarkup(<Landing />);
 export const footer = renderToStaticMarkup(<PublicFooter />);
 export const logo = renderToStaticMarkup(<Brand />);

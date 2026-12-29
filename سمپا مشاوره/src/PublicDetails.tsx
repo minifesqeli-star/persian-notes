@@ -31,7 +31,8 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
 import { Brand, api, fa } from "./ui";
-import { faqs } from "./publicContent";
+import { publicSnapshot } from "./publicSnapshot";
+import { faqs, buyerQuestions } from "./publicContent";
 import {
   readPublicCoaches,
   publicCoachProfileHref,
@@ -348,7 +349,7 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
                 <QuestionCircleIcon />
                 سوال‌های پرتکرار
               </span>
-              <h1>قبل از شروع مشاوره</h1>
+              <h1>پرسش‌های متداول مشاوره کنکور</h1>
               <p>
                 اگر قبل از خرید سؤالی داری، از{" "}
                 <a href="/about.html">راه‌های پشتیبانی</a> استفاده کن.
@@ -373,12 +374,16 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
                       "خریدار زیر ۱۸ سال چه شرایطی دارد؟",
                       "خریدار بالغ یا ولی قانونی باید در مسیر بررسی خریدار جداگانه تأیید شود.",
                     ],
+                    ...buyerQuestions,
                     ...faqs.filter(
-                      ([q]) =>
+                      ([q]) => !buyerQuestions.some(([title]) => title === q) &&
                         !/(شروع|پرداخت|خرید|مشاور|استرداد|لغو|تمدید)/.test(q),
                     ),
                   ]
-                : faqs
+                : purchaseFirst === false ? faqs : [
+                    ["شروع مشاوره و هزینه‌ها", "قیمت و مدت هر طرح را در صفحهٔ اصلی ببین. ثبت‌نام به‌تنهایی به معنی شروع دوره نیست و تخصیص مشاور به ظرفیت رشته بستگی دارد."],
+                    ...faqs.filter(([q]) => !/(شروع|پرداخت|خرید|انتخاب می‌کنم)/.test(q)),
+                  ]
               ).map(([q, a]) => (
                 <details className="sp-faq-item" key={q}>
                   <summary>{q}</summary>
@@ -396,11 +401,11 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
         <div className="sp-service-head">
           <div>
             <span>امکانات سمپا مشاوره</span>
-            <h1 id="services-title">از برنامه تا کارنامه</h1>
-            <p>برنامه، گزارش و تحلیل را یک‌جا ببین.</p>
+            <h1 id="services-title">از برنامهٔ درسی تا کارنامهٔ آزمون</h1>
+            <p>برنامهٔ هفتگی بگیر، مطالعه‌ات را ثبت کن و کارنامه را با مشاورت بررسی کن.</p>
             <a className="sp-btn sp-btn-lime" href="/student-panel.html">دیدن نمونهٔ پنل <LinkArrow /></a>
           </div>
-          <img src="/mentor.webp" alt="" decoding="async" />
+          <img src="/mentor.webp" alt="شخصیت راهنمای سمپا مشاوره" decoding="async" />
         </div>
         <div className="sp-service-list">
           {services.map(([Icon, title, hint, body]) => (
@@ -412,6 +417,15 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
                   <AltArrowDownIcon aria-hidden="true" />
                 </summary>
                 <p>{body}</p>
+                {Icon === ClipboardCheckIcon && (
+                  <figure className="sp-exam-example">
+                    <a href="/sample-answer-sheet.png">
+                      <img src="/sample-answer-sheet.png" width="1051" height="461"
+                        loading="lazy" decoding="async" alt="کلید چهارگزینه‌ای آزمون زیست‌شناسی و محاسبه درصد در پنل سمپا" />
+                    </a>
+                    <figcaption>آزمون نمونه با یک پاسخ درست، یک غلط و دو نزده با نمرهٔ منفی یک‌سوم، ۱۶٫۷٪ می‌شود. <a href="/exam-percentage.html">محاسبهٔ درصد آزمون</a></figcaption>
+                  </figure>
+                )}
               </details>
             </article>
           ))}
@@ -450,6 +464,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
   const [coachCheckedAt, setCoachCheckedAt] = useState<number | null>(null);
   const [coaches, list] = useState<PublicCoach[]>([]);
   const [unavailable, fail] = useState(false);
+  const [preview, setPreview] = useState(() => publicSnapshot("roster"));
   const snapshotTime = (at: number) =>
     new Date(at).toLocaleString("fa-IR", {
       dateStyle: "short",
@@ -465,6 +480,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
       .then((rows) => {
         if (!active) return;
         const publicRows = readPublicCoaches(rows);
+        setPreview([]);
         list(publicRows);
         setCoachCheckedAt(Date.now());
       })
@@ -486,7 +502,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
     retry((n) => n + 1);
   };
 
-  const go = () => location.assign("/#/signup");
+  const go = () => location.assign("/app/signup/");
   return (
     <section className="sp-sec" id="coaches">
       <div className="sp-container">
@@ -498,7 +514,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
           <h1 className="sp-single-title">مشاوران تحصیلی سمپا</h1>
           <p>
             {loading
-              ? "در حال دریافت فهرست مشاورها…"
+              ? "رشته‌های مشاوره، تحصیلات و شیوهٔ پیگیری مشاوران را بررسی کن. پذیرش به ظرفیت هر رشته بستگی دارد."
               : unavailable
                 ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
                 : coaches.length
@@ -530,26 +546,32 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
             )}
           </div>
         )}
+        {preview.length > 0 && (
+          <div className="sp-coaches">
+            {preview.map(({name, fields, education, uid}, i) => (
+              <article key={uid ?? i} className="sp-coach">
+                <h2 dir="auto">{name}</h2>
+                {fields && <p>{fields}</p>}
+                {education && <p>{education}</p>}
+                {uid && <a href={"/coach/" + uid}>معرفی {name}</a>}
+              </article>
+            ))}
+          </div>
+        )}
         {loading && coaches.length === 0 ? (
-          <div
-            className="sp-skel-row"
-            role="status"
-            aria-label="در حال بارگذاری"
-          >
-            <div className="sp-skel-card" />
-            <div className="sp-skel-card" />
-            <div className="sp-skel-card" />
+          <div data-public-roster="">
+            <a className="sp-home-link" href="/parent-checklist.html">راهنمای انتخاب مشاور <LinkArrow /></a>
           </div>
         ) : coaches.length ? (
           <div className="sp-coaches">
             {coaches.map((c) => (
               <article key={c.uid} className="sp-coach">
-                <div className="sp-coach-avatar" aria-hidden="true">
-                  <span>{c.name.slice(0, 1).toUpperCase()}</span>
+                <div className="sp-coach-avatar">
+                  <span aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>
                   {c.profile?.photoPath && (
                     <img
                       src={c.profile.photoPath}
-                      alt=""
+                      alt={"تصویر " + c.name + "، مشاور تحصیلی سمپا"}
                       loading="lazy"
                       onError={(e) => {
                         e.currentTarget.hidden = true;

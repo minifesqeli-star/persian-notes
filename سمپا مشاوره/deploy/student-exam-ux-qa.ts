@@ -203,6 +203,10 @@ try{
     await sheet.locator("button[type=submit]").click();
     assert.equal(submissions.length,0);
     await sheet.locator("[name=confirmRule]").check();
+    if(name==="desktop"&&scenario==="waiting"){
+      await page.mouse.move(1,1);
+      await sheet.screenshot({path:resolve(out,"sample-answer-sheet.png"),animations:"disabled"});
+    }
     await page.screenshot({path:resolve(out,scenario+"-"+name+"-key.png"),fullPage:true,animations:"disabled"});
     if(scenario==="active"){
       await sections.nth(2).click();

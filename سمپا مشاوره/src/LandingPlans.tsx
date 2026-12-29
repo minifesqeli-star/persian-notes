@@ -1,3 +1,4 @@
+import { publicSnapshot } from "./publicSnapshot";
 import { LinkArrow } from "./LinkArrow";
 import { useEffect, useState } from "react";
 import {
@@ -29,7 +30,17 @@ export function LandingPlans({
   purchaseFirst: boolean;
   showAuth: (mode: "login" | "signup") => void;
 }) {
-  const [offerState, setOfferState] = useState(initialPublicOfferState);
+  const [offerState, setOfferState] = useState(() => {
+    const offers = publicSnapshot("offers");
+    if (offers.length) {
+      try {
+        return beginPublicOffers(finishPublicOffers(offers, Date.now()));
+      } catch {
+        // A missing or malformed snapshot cannot enable selection.
+      }
+    }
+    return initialPublicOfferState;
+  });
   const [offerAttempt, retryOffer] = useState(0);
   const [checkoutTier, setCheckoutTier] = useState<OfferTier | null>(null);
   const [choice, expand] = useState<OfferTier | null>();
@@ -162,9 +173,9 @@ export function LandingPlans({
                         )}
                       </>
                     ) : (
-                      <span className="sp-no-price">
+                      <span className="sp-no-price" data-price-tier={tier}>
                         {offerState.status === "loading"
-                          ? "در حال دریافت قیمت…"
+                          ? <a href="/plans.html">تعرفه و شرایط دوره</a>
                           : offerState.status === "error"
                             ? "قیمت در دسترس نیست"
                             : "تعرفهٔ فعال ندارد"}

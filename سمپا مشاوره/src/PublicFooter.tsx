@@ -37,7 +37,7 @@ export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
                 loading="lazy"
                 referrerPolicy="origin"
                 src={seal + "logo.aspx" + query}
-                alt=""
+                alt="نماد اعتماد الکترونیکی سمپا مشاوره"
                 onError={(event) => { event.currentTarget.hidden = true; }}
                 {...{ code }}
               />

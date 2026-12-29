@@ -12,9 +12,10 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/render.mjs",
 });
-const { home, detailPages, logo, footer, homeSearch, posts, paths, plans } =
+const { home, detailPages, logo, footer, homeSearch, posts, paths, plans, buyerQuestions } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
+import { searchMeta } from "./searchMeta.mjs";
 import { pages } from "./pages.mjs";
 import { buildSeoInventory } from "./inventory.mjs";
 import { readingEditorial, readingContents, legalVersionNotice } from "./readingMeta.mjs";
@@ -96,10 +97,8 @@ const compactReading = new Set(["guides","math-books","study-plan","daily-study"
 const themeControl = '<button type="button" class="reading-theme" data-reading-theme aria-label="تغییر به حالت تیره" aria-pressed="false" hidden><svg class="reading-moon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" fill-opacity=".5" d="M20.9 16A9.5 9.5 0 0 1 8.1 3.1 9.5 9.5 0 1 0 20.9 16Z"/><path stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M16 3v5m-2.5-2.5h5m3 4v3m-1.5-1.5h3"/></svg><svg class="reading-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".7"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>';
 
 function metadata(p) {
-  const url = origin + loc(p),
-    title = p.title + " | " + brand,
-    description = p.description || p.lead,
-    desc = description.length > 165 ? description.slice(0, 160).replace(/\s+\S*$/, "") + "…" : description;
+  const url = origin + loc(p);
+  const {title, description:desc} = searchMeta(p, brand);
   const article = p.type === "Article";
   const page = {
     "@type": p.type,
@@ -128,10 +127,33 @@ function metadata(p) {
       : {}),
   };
   const graph = [org, site, page];
+  if (["","features","student-panel"].includes(p.slug)) {
+    const software = {
+      "@type": "SoftwareApplication",
+      "@id": origin + "/#application",
+      name: "پنل دانش‌آموز سمپا مشاوره",
+      url: origin + "/student-panel.html",
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web",
+      inLanguage: "fa-IR",
+      publisher: { "@id": org["@id"] },
+      screenshot: origin + "/sample-answer-sheet.png",
+      featureList: ["برنامهٔ هفتگی", "ثبت گزارش مطالعه", "گفت‌وگو با مشاور", "ثبت پاسخ‌نامه و تحلیل آزمون"],
+    };
+    graph.push(software);
+    page.about = {"@id": software["@id"]};
+  }
+  if (p.slug === "faq") {
+    page["@type"] = "FAQPage";
+    page.mainEntity = buyerQuestions.map(([name, text]) => ({
+      "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
+    }));
+  }
   if (!p.slug)
     graph.push(
       {
         "@type": "Service",
+        "@id": origin + "/#consulting",
         name: "مشاوره تحصیلی و برنامه‌ریزی کنکور",
         serviceType: "مشاوره تحصیلی آنلاین",
         provider: { "@id": org["@id"] },
@@ -210,6 +232,14 @@ if (
   !template.includes('<div id="root"></div>')
 )
   throw Error("Missing public HTML");
+// Keep account entry points outside the public sitemap and its canonical graph.
+for (const [mode, label] of [["login", "ورود"], ["signup", "ثبت‌نام"]]) {
+  const dir = "dist/app/" + mode;
+  await mkdir(dir, {recursive:true});
+  await writeFile(dir + "/index.html", template
+    .replace(/<title>.*?<\/title>/, '<title>' + label + ' | ' + brand + '</title><meta name="robots" content="noindex,nofollow">')
+    .replace('<div id="root"></div>', '<div id="root"><main><h1>' + label + ' در سمپا مشاوره</h1><a href="/">خانهٔ سمپا</a></main></div>'));
+}
 for(const p of [{...main, html: home}, ...detailPages])await writeFile(
   p.slug ? "dist"+loc(p) : "dist/index.html",
   template
@@ -231,7 +261,7 @@ for (const p of data) {
     css +
     '<script src="/reading-theme.js"></script><link rel="stylesheet" href="/reading.css"><link rel="stylesheet" href="/reading-shell.css"></head><body class="reading" id="page-top" data-page="' + esc(p.slug) + '"' + (compactReading.has(p.slug) ? ' data-reading-compact="true"' : "") + '><header>' +
     logo + '<div class="reading-header-actions">' + themeControl +
-    (p.slug === "about" ? '<a class="btn primary" href="/#/login">ورود به پنل</a>' : p.slug === "plans" ? '<a class="btn primary" href="/#plans">مشاهدهٔ قیمت‌ها</a>' : '<a class="btn primary" href="/#/signup">درخواست مشاوره</a>') +
+    (p.slug === "about" ? '<a class="btn primary" href="/app/login/">ورود به پنل</a>' : p.slug === "plans" ? '<a class="btn primary" href="/#plans">مشاهدهٔ قیمت‌ها</a>' : '<a class="btn primary" href="/app/signup/">درخواست مشاوره</a>') +
     '</div></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
     (guide ? ' / <a href="/guides.html">مجلهٔ سمپا</a>' : "") +
     " / " +
@@ -282,7 +312,7 @@ await writeFile(
 
 await writeFile("build/seo-inventory.json", JSON.stringify({ scope: "generated HTML only; no Search Console verification", pages: buildSeoInventory([main, ...detailPages, ...data], origin) }, null, 2));
 const { verifyPublicSeo } = await import("./verify.mjs");
-const seoCheck = await verifyPublicSeo("dist", origin, { requirePrivacyNotice: true });
+const seoCheck = await verifyPublicSeo("dist", origin, { requirePrivacyNotice: true, strictSearch: true });
 console.log(
   `SEO gate: ${seoCheck.publicPages} public pages and ${seoCheck.excludedPages} excluded page(s) checked.`,
 );

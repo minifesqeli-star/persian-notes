@@ -26,7 +26,7 @@ export function StudyHero() {
             </a>
           </div>
         </div>
-        <div className="sp-intro-art" aria-hidden="true">
+        <div className="sp-intro-art">
           <span className="sp-intro-accents" />
           <img
             src="/study-hero-titles-980.webp"
@@ -35,7 +35,7 @@ export function StudyHero() {
             width="980"
             height="700"
             {...{ fetchpriority: "high" }}
-            alt=""
+            alt="شخصیت سمپا در حال علامت زدن برنامه هفتگی کنار کتاب‌های درسی"
           />
         </div>
       </div>

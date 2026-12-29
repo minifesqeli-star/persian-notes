@@ -1,3 +1,4 @@
+import { publicDocument } from "./publicSearch";
 import {nativePush,nativeAnnouncementsAdmin,nativePushIndexes} from "./nativePush";
 import {notificationPreferences,notificationPreferenceIndexes} from "./notificationPreferences";
 import { coachServiceFields, coachMatchesGrade, confirmedCoachRoster } from "../coachRoster";
@@ -30,7 +31,7 @@ import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback, level } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { ratings } from "../src/types";
@@ -135,27 +136,20 @@ app.get("/api/coaches/:uid/profile",handle(async(req,res)=>{
   if(!profile)res.status(404).json({error:"معرفی عمومی مشاور در دسترس نیست."});
   else res.json(profile);
 }));
-app.get(
-  "/api/offers",
-  handle(async (_, res) => {
-    const offers = await db("offers")
-      .find(
-        { enabled: true },
-        { projection: { _id: 0, tier: 1, amount: 1, days: 1 } },
-      )
-      .toArray();
-    res.json(
-      await displayedOffers(offers.map((offer) => ({
-        ...offer,
-        firstMonth: firstMonthPrice({
-          tier: String(offer.tier),
-          amount: Number(offer.amount),
-          days: Number(offer.days),
-        }),
-      }))),
-    );
-  }),
-);
+async function publicOffers() {
+  const offers = await db("offers")
+    .find({ enabled: true }, { projection: { _id: 0, tier: 1, amount: 1, days: 1 } })
+    .toArray();
+  return displayedOffers(offers.map((offer) => ({
+    ...offer,
+    firstMonth: firstMonthPrice({
+      tier: String(offer.tier),
+      amount: Number(offer.amount),
+      days: Number(offer.days),
+    }),
+  })));
+}
+app.get("/api/offers", handle(async (_,res) => { res.json(await publicOffers()); }));
 app.get("/api/purchase-v2/public",handle(async(req,res)=>{res.json({available:!!await purchaseFirstFor(req).released()});}));
 app.get("/api/payments/zibal-v2",handle(async(req,res)=>{
   try{if(await upgradeCallback(req.query.trackId,purchaseFirstFor(req)))return res.redirect("/?purchase-v2=return#/panel");}
@@ -585,33 +579,27 @@ app.get("/coach/:uid",handle(async(req,res)=>{
 }));
 app.get("/index.html", (_, res) => res.redirect(301, "/"));
 const verification = process.env.CONSULT_GOOGLE_SITE_VERIFICATION?.trim();
-if (verification) {
-  if (!/^[a-zA-Z0-9_-]{10,256}$/.test(verification))
-    throw Error("Use only the Search Console HTML tag content value");
-  app.get(
-    "/",
-    handle(async (_, res) => {
-      const html = await readFile(
-        new URL("../dist/index.html", import.meta.url),
-        "utf8",
-      );
-      res
-        .type("html")
-        .send(
-          html.replace(
-            "</head>",
-            '<meta name="google-site-verification" content="' +
-              verification +
-              '"></head>',
-          ),
-        );
-    }),
-  );
-}
+if (verification && !/^[a-zA-Z0-9_-]{10,256}$/.test(verification))
+  throw Error("Use only the Search Console HTML tag content value");
+app.get("/",handle(async (_, res) => {
+  const html = await publicDocument("index", publicOffers);
+  res.set("Cache-Control", "private, no-store").type("html").send(verification
+    ? html.replace("</head>", '<meta name="google-site-verification" content="' + verification + '"></head>')
+    : html);
+}));
+app.get("/coaches.html",handle(async (_, res) => {
+  const html = await publicDocument("coaches", () => eligiblePublicCoaches());
+  res.set("Cache-Control", "private, no-store").type("html").send(html);
+}));
+app.use("/app", (_,res,next) => {
+  res.set({"X-Robots-Tag":"noindex, nofollow","Cache-Control":"private, no-store"});
+  next();
+});
 app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released()));
 app.use(
   express.static(root, {
     setHeaders(res, file) {
+      if (file.startsWith(root + "app/")) return;
       if (
         file.endsWith(".html") ||
         file.endsWith("sitemap.xml") ||
@@ -623,5 +611,6 @@ app.use(
     },
   }),
 );
-app.get("*", (_, res) => res.status(404).send("صفحه پیدا نشد."));
+app.get("*", (_, res) => res.status(404).set("X-Robots-Tag","noindex, follow").type("html")
+  .send('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,follow"><title>صفحه پیدا نشد | سمپا مشاوره</title><link rel="stylesheet" href="/reading.css"><body class="reading"><main><h1>صفحه پیدا نشد</h1><a href="/">خانهٔ سمپا مشاوره</a> · <a href="/guides.html">مجلهٔ سمپا</a></main></body></html>'));
 app.use(errorHandler);

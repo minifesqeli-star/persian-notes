@@ -90,7 +90,12 @@ export function renderPurchaseV2PublicDocument(
     : "";
   const comparison=name==="plans"?planComparison(plans):"";
   const body="<article>"+heading+'<p class="lead">'+esc(lead)+"</p>"+notice+rendered.contents+comparison+rendered.body+"</article>";
-  return metadataDescription(html.replace(article[0],()=>body),name,lead);
+  const description=name==="terms"
+    ? "این صفحه خلاصهٔ شرایط خرید طرح‌های سمپا، آغاز دوره پس از تخصیص مشاور، نحوه پرداخت، انصراف و پیگیری درخواست بازپرداخت را توضیح می‌دهد."
+    : name==="consulting"
+      ? "ابتدا حساب بساز و طرح مناسب رشته‌ات را انتخاب کن. پس از تأیید پرداخت، پرونده را کامل کن. دورهٔ مشاوره کنکور از تخصیص معتبر مشاور شروع می‌شود."
+      : lead;
+  return metadataDescription(html.replace(article[0],()=>body),name,description);
 }
 const defaultRead:ReadDocument = (name) => readFile(new URL("../dist/"+name+".html",import.meta.url),"utf8");
 /** Mount before static files, using the SAME trusted resolver as the public
