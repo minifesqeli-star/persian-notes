@@ -146,7 +146,17 @@ class _LiveAuthPageState extends State<LiveAuthPage>{
         decoration:InputDecoration(counterText:'',labelText:null,semanticCounterText:'',border:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:BorderSide(color:accent,width:2)),contentPadding:const EdgeInsets.all(14)))),
     ]));
   }
-  Widget progress(int current,int total)=>Row(children:[text('${fa(current)} از ${fa(total)}',size:12,color:muted),const SizedBox(width:8),for(var i=0;i<total;i++)Container(width:46,height:4,margin:const EdgeInsetsDirectional.only(end:4),decoration:BoxDecoration(color:i<current?accent:line,borderRadius:BorderRadius.circular(4)))]);
+  int get stepCurrent=>isSignup?(stage==AuthStage.contact?1:2):(stage==AuthStage.resetContact?1:stage==AuthStage.resetCode?2:3);
+  int get stepTotal=>isSignup?2:3;
+  Widget progress(int current,int total)=>Semantics(
+    label:'مرحله ${fa(current)} از ${fa(total)}',
+    value:'${fa(current)} از ${fa(total)}',
+    excludeSemantics:true,
+    child:Row(children:[for(var i=0;i<total;i++)...[
+      if(i>0)const SizedBox(width:5),
+      Expanded(child:Container(height:4,decoration:BoxDecoration(color:i<current?accent:line,borderRadius:BorderRadius.circular(4)))),
+    ]]),
+  );
   Future<void> legal(String path)async{await launchUrl(Uri.parse('$sampaOrigin/$path'),mode:LaunchMode.externalApplication);}
   Widget terms()=>Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[text('با ساخت حساب، ',size:12,color:muted),link('شرایط استفاده',()=>legal('terms.html')),text(' و ',size:12,color:muted),link('حریم خصوصی',()=>legal('privacy.html')),text('سمپا رو می‌پذیری.',size:12,color:muted)]);
   Widget footer()=>Wrap(alignment:WrapAlignment.center,spacing:12,children:[link('پشتیبانی',()=>legal('about.html#direct-support')),if(stage!=AuthStage.details)...[link('حریم خصوصی',()=>legal('privacy.html')),link('قوانین',()=>legal('terms.html'))]]);
@@ -193,32 +203,49 @@ class _LiveAuthPageState extends State<LiveAuthPage>{
       IconButton(tooltip:'تغییر تم',onPressed:widget.toggleTheme,icon:iconAsset(widget.dark?'sun':'moon'),constraints:const BoxConstraints(minHeight:48,minWidth:48)),
     ])),
     Expanded(child:LayoutBuilder(builder:(context,box){
-      // On a tall viewport, use the surplus to move the form away from
-      // the header and keep the footer near the safe bottom. On a short
-      // viewport (including the keyboard), the flex spacers collapse.
-      final compact=box.maxHeight<440;
-      final top=compact?12.0:48.0;
-      final bottom=compact?12.0:16.0;
+      // Anchor the heading and stage indicator immediately
+      // below the toolbar. Balance only the form, not the entire screen.
+      // IME changes the available height on each frame. Interpolate the
+      // spacing continuously rather than jumping at a viewport breakpoint.
+      final fraction=((box.maxHeight-360)/80).clamp(0.0,1.0).toDouble();
       final side=box.maxWidth<350?16.0:24.0;
-      return SingleChildScrollView(
-        keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,
-        padding:EdgeInsets.fromLTRB(side,top,side,bottom),
-        child:ConstrainedBox(
-          constraints:BoxConstraints(minHeight:(box.maxHeight-top-bottom).clamp(0,10000).toDouble()),
-          child:IntrinsicHeight(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            const Spacer(flex:2),
-            Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              if(isSignup)progress(stage==AuthStage.contact?1:2,2),if(isReset)progress(stage==AuthStage.resetContact?1:stage==AuthStage.resetCode?2:3,3),
-              text(heading,font:'Hasti',size:box.maxWidth<350?27:32,weight:FontWeight.w900),gap(20),
-              if(error.isNotEmpty)...[Semantics(liveRegion:true,child:text(error,color:danger,weight:FontWeight.w700)),gap(12)],
-              if(notice.isNotEmpty)...[Semantics(liveRegion:true,child:text(notice,color:muted)),gap(12)],
-              AutofillGroup(child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:controls))),
-            ]),
-            const Spacer(flex:3),
-            gap(compact?18:24),footer(),
-          ])),
-        ),
-      );
+      final top=12+12*fraction;
+      final bottom=12+4*fraction;
+      final regularGap=(box.maxHeight*0.095).clamp(44.0,76.0).toDouble();
+      final formGap=16+(regularGap-16)*fraction;
+      final footerGap=18+6*fraction;
+      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Padding(padding:EdgeInsets.fromLTRB(side,top,side,0),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+            Expanded(child:text(heading,font:'Hasti',size:box.maxWidth<350?25:30,weight:FontWeight.w900)),
+            if(isSignup||isReset)...[
+              const SizedBox(width:12),
+              ConstrainedBox(constraints:BoxConstraints(maxWidth:box.maxWidth<350?86:100),child:text('مرحله ${fa(stepCurrent)} از ${fa(stepTotal)}',size:12.5,color:muted,weight:FontWeight.w600,align:TextAlign.end)),
+            ],
+          ]),
+          if(isSignup||isReset)...[gap(12),progress(stepCurrent,stepTotal)],
+        ])),
+        Expanded(child:CustomScrollView(
+          key:ValueKey(stage),
+          keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers:[
+            SliverPadding(
+              padding:EdgeInsets.fromLTRB(side,formGap,side,0),
+              sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                if(error.isNotEmpty)...[Semantics(liveRegion:true,child:text(error,color:danger,weight:FontWeight.w700)),gap(12)],
+                if(notice.isNotEmpty)...[Semantics(liveRegion:true,child:text(notice,color:muted)),gap(12)],
+                AutofillGroup(child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:controls))),
+              ])),
+            ),
+            // Only the small footer measures remaining space. Avoid an
+            // IntrinsicHeight traversal of the text fields on every IME frame.
+            SliverFillRemaining(hasScrollBody:false,child:Padding(
+              padding:EdgeInsets.fromLTRB(side,footerGap,side,bottom),
+              child:Align(alignment:Alignment.bottomCenter,child:footer()),
+            )),
+          ],
+        )),
+      ]);
     })),
   ])));
 }

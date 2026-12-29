@@ -23,7 +23,7 @@ void main(){
       expect(find.text('خوش برگشتی!'),findsOneWidget);expect(find.byType(TextFormField),findsNWidgets(2));
       final titleTop=tester.getTopLeft(find.text('خوش برگشتی!')).dy;
       final footBottom=tester.getBottomLeft(find.text('پشتیبانی')).dy;
-      expect(titleTop,greaterThan(size.width==320?94:125));
+      expect(titleTop,lessThan(100));
       expect(footBottom,greaterThan(size.height-94));
       expect(footBottom,lessThan(size.height));
       final fields=tester.widgetList<TextFormField>(find.byType(TextFormField));
@@ -52,11 +52,14 @@ void main(){
     final api=NoNetwork();await tester.pumpWidget(SampaNativeApp(api:api));await tester.pump();
     await tester.tap(find.text('ثبت‌نام دانش‌آموز'));await tester.pumpAndSettle();
     expect(find.text('شماره موبایل'),findsOneWidget);
-    expect(tester.getTopLeft(find.text('ساخت حساب کاربری')).dy,greaterThan(125));
+    expect(tester.getTopLeft(find.text('ساخت حساب کاربری')).dy,lessThan(100));
+    expect(tester.getCenter(find.text('مرحله ۱ از ۲')).dx,lessThan(195));
+    expect(tester.getCenter(find.text('ساخت حساب کاربری')).dx,greaterThan(195));
     expect(tester.getBottomLeft(find.text('پشتیبانی')).dy,greaterThan(750));
     await tester.enterText(find.byType(TextFormField).first,'۰۹۱۲۰۰۰۰۰۰۰');
     await tester.tap(find.text('دریافت کد تأیید'));await tester.pumpAndSettle();
     expect(find.text('تأیید کد'),findsNWidgets(2));
+    expect(find.text('مرحله ۲ از ۲'),findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first,'123456');
     await tester.tap(find.text('تأیید کد').last);await tester.pumpAndSettle();
     expect(find.text('حسابت رو کامل کن'),findsOneWidget);
