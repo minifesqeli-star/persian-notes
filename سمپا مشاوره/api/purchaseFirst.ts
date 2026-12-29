@@ -20,8 +20,8 @@ import {createCapacityState,availableForField,type CapacityState,type CapacityHo
 import {type PurchaseAggregateV2,beginPurchase,confirmPurchase,completePurchaseProfile,activatePurchase,failPurchase,requestPurchaseRefund,blocksNewPurchase} from "../purchaseAggregateV2";
 import {type OrderServiceV2,type ServerQuote,type StudyField,type ServiceTier,type VerifiedPaymentEvidence} from "../orderServiceV2";
 import {readStudentPurchase} from "../purchaseReadModel";
-import {issueReleasedPurchaseQuote,type BuyerDecision} from "./purchaseQuotePolicy";
-import {type LegalReleaseEvidence} from "./legalReleasePolicy";
+import {issuePurchaseQuote,type BuyerDecision} from "./purchaseQuotePolicy";
+import {publicSupplierRegistryUrl,type OwnerPublication,type LegalReleaseEvidence} from "./legalReleasePolicy";
 import {inspectPurchaseRelease,describeReleaseBlockers} from "./purchaseReleaseDiagnostics";
 import {zibalConfig,zibalClient} from "./zibal";
 
@@ -37,7 +37,7 @@ type BuyerRow={studentId:string;buyerType:z.infer<typeof buyerType>;status:"pend
 type QuoteRow={quote:ServerQuote;terms:{version:string;content:string;contentDigest:string};offerShare:number;buyerDecisionId:string};
 type Attempt={id:string;orderId:string;phase:"requesting"|"tracked"|"verifying"|"verified"|"review";createdAt:number;updatedAt:number;trackId?:string;url?:string;evidence?:VerifiedPaymentEvidence};
 type VerifiedProvider={request:(id:string,amount:number)=>Promise<{trackId:string;url:string}>;verify:(id:string,trackId:string,amount:number)=>Promise<string|undefined>};
-type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;legacyUpgradeProvider?:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>};
+type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;ownerPublication?:()=>OwnerPublication|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;legacyUpgradeProvider?:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>};
 const ids=()=>randomUUID();
 function need(v:unknown,code:string):asserts v{if(!v)throw Error(code);}
 const c=(name:string)=>db("purchase_v2_"+name);
@@ -172,7 +172,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const offer=await db("offers").findOne({tier:input.tier,enabled:true},{session:s});need(offer&&offer.days===30&&Number.isSafeInteger(offer.amount)&&Number.isSafeInteger(offer.share)&&offer.share>=0&&offer.share<=100,"QUOTE_UNAVAILABLE");
       const priorPaid=orders.some(isConfirmed)||!!await db("orders").findOne({student:studentId,paid:true},{session:s});
       const approval=d.tariffApproval()!;
-      const priced=issueReleasedPurchaseQuote({id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision,firstPurchase:{studentId,status:priorPaid?"ineligible":"eligible",reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),releaseEvidence:d.releaseEvidence()});
+      const priced=issuePurchaseQuote({id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision,firstPurchase:{studentId,status:priorPaid?"ineligible":"eligible",reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),terms});
       const coupon=input.code?await db("coupons").findOne({code:input.code,expires:{$gt:new Date(now)}},{session:s}):null;
       if(input.code)need(coupon&&Number.isInteger(coupon.percent)&&coupon.percent>=1&&coupon.percent<=95,"COUPON_INVALID");
       const discounted=coupon?Number((BigInt(priced.amountToman)*BigInt(100-coupon.percent)+99n)/100n):priced.amountToman;
@@ -459,6 +459,9 @@ export function productionPurchaseFirst(){
     now:Date.now,
     newOrdersEnabled:()=>process.env.NODE_ENV==="production"&&process.env.CONSULT_PURCHASE_V2_ENABLED==="true",
     releaseEvidence:()=>{try{return JSON.parse(process.env.CONSULT_PURCHASE_V2_RELEASE_EVIDENCE||"null")||undefined;}catch{return undefined;}},
+    // Owner chose to publish the management-approved contract without requiring separate
+    // approval records. Existing independent-review evidence remains a supported legacy path.
+    ownerPublication:()=>process.env.CONSULT_PURCHASE_V2_RELEASE_EVIDENCE?.trim()?undefined:({name:"سمپا مشاوره",publicContact:"sampaforstudy@gmail.com",registryUrl:publicSupplierRegistryUrl,publicBusinessAddress:process.env.CONSULT_PURCHASE_V2_PUBLIC_BUSINESS_ADDRESS?.trim()||undefined}),
     tariffApproval:()=>process.env.CONSULT_PURCHASE_V2_TARIFF_APPROVAL_REF?.trim()||undefined,
     humanitiesCoach:()=>process.env.CONSULT_PURCHASE_V2_HUMANITIES_COACH_UID?.trim(),
     transactionReady:replicaReady,

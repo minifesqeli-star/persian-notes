@@ -1,4 +1,4 @@
-import {releasedV2Terms,type LegalReleaseEvidence} from "./legalReleasePolicy";
+import {releasedV2Terms,ownerPublishedV2Terms,type OwnerPublication,type LegalReleaseEvidence} from "./legalReleasePolicy";
 
 const legalReasons=[
  "LEGAL_RELEASE_EVIDENCE_REQUIRED","PUBLIC_SUPPLIER_CONTACT_REQUIRED","PUBLIC_SUPPLIER_APPROVAL_REQUIRED",
@@ -6,7 +6,7 @@ const legalReasons=[
 ] as const;
 type LegalReason=typeof legalReasons[number];
 export type ReleaseBlocker="NEW_ORDERS_DISABLED"|"BOUND_PROVIDER_UNAVAILABLE"|"TARIFF_APPROVAL_REQUIRED"|"TRANSACTION_UNAVAILABLE"|"RELEASE_EVIDENCE_INVALID"|LegalReason;
-type Inputs={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;provider:()=>unknown;transactionReady:()=>Promise<boolean>};
+type Inputs={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;ownerPublication?:()=>OwnerPublication|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;provider:()=>unknown;transactionReady:()=>Promise<boolean>};
 const legalReason=(e:unknown):ReleaseBlocker=>e instanceof Error&&legalReasons.includes(e.message as LegalReason)?e.message as LegalReason:"RELEASE_EVIDENCE_INVALID";
 
 /** This is the only shared release evaluation. Public callers stop early,
@@ -24,7 +24,8 @@ export async function inspectPurchaseRelease(d:Inputs,full=false){
  try{ready=await d.transactionReady();}catch{}
  if(!ready&&blocked("TRANSACTION_UNAVAILABLE"))return result();
  try{
-  const terms=releasedV2Terms(d.releaseEvidence(),d.now());
+  const owner=d.ownerPublication?.();
+  const terms=owner?ownerPublishedV2Terms(owner,d.now()):releasedV2Terms(d.releaseEvidence(),d.now());
   return blockers.length?result():{available:true as const,blockers,terms};
  }catch(e){blocked(legalReason(e));return result();}
 }

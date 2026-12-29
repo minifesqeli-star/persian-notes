@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {inspectPurchaseRelease} from "../api/purchaseReleaseDiagnostics";
-import {assembleV2Contract,ownerPolicyV2Digest,type LegalReleaseEvidence} from "../api/legalReleasePolicy";
+import {assembleV2Contract,ownerPolicyV2Digest,ownerPublishedV2Terms,publicSupplierRegistryUrl,type LegalReleaseEvidence} from "../api/legalReleasePolicy";
 const now=Date.now();
 const supplier={name:"Fixture supplier",publicBusinessAddress:"Fixture public address",publicContact:"fixture-public-contact"};
 const terms=assembleV2Contract(supplier);
@@ -23,4 +23,18 @@ test("purchase release diagnostic never leaks malformed private evidence or bypa
  assert.deepEqual(legal.blockers,["LEGAL_REVIEW_REQUIRED"]);assert.equal(legal.terms,undefined);
  const expired=await inspectPurchaseRelease({...base,now:()=>now+2},true);
  assert.deepEqual(expired.blockers,["POLICY_NOT_EFFECTIVE"]);assert.equal(expired.available,false);
+});
+
+const owner={name:"سمپا مشاوره",publicContact:"sampaforstudy@gmail.com",registryUrl:publicSupplierRegistryUrl};
+test("owner-published terms need no independent approval records and still bind the exact publication",async()=>{
+ const inputs={...base,releaseEvidence:()=>undefined,ownerPublication:()=>owner};
+ const r=await inspectPurchaseRelease(inputs,true);assert.equal(r.available,true);assert.deepEqual(r.blockers,[]);
+ assert.equal(r.terms?.contentDigest,ownerPublishedV2Terms(owner,now).contentDigest);assert.match(r.terms!.content,/سمپا مشاوره/);assert.match(r.terms!.content,/trustseal\.enamad\.ir/);
+ assert.match(r.terms!.approvalRef,/management-published/);assert.notEqual(r.terms!.approvalRef,evidence.legalReview.ref);
+ assert.equal((await inspectPurchaseRelease({...inputs,provider:()=>undefined},true)).available,false);
+ assert.equal((await inspectPurchaseRelease({...inputs,transactionReady:async()=>false},true)).available,false);
+ assert.equal((await inspectPurchaseRelease({...inputs,tariffApproval:()=>undefined},true)).available,false);
+ assert.equal((await inspectPurchaseRelease({...inputs,newOrdersEnabled:()=>false},true)).available,false);
+ assert.equal((await inspectPurchaseRelease({...inputs,ownerPublication:()=>({...owner,registryUrl:"https://unrelated.invalid/"})},true)).available,false);
+ assert.notEqual(ownerPublishedV2Terms({...owner,publicBusinessAddress:"نشانی واقعی آزمایشی"},now).contentDigest,r.terms!.contentDigest);
 });

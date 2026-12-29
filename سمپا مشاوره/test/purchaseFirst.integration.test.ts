@@ -5,7 +5,7 @@ import {MongoMemoryReplSet} from "mongodb-memory-server";
 import {randomUUID} from "node:crypto";
 import request from "supertest";
 import {createPurchaseFirstRuntime} from "../api/purchaseFirst";
-import {assembleV2Contract,ownerPolicyV2Digest,type LegalReleaseEvidence} from "../api/legalReleasePolicy";
+import {assembleV2Contract,ownerPolicyV2Digest,ownerPublishedV2Terms,publicSupplierRegistryUrl,type LegalReleaseEvidence} from "../api/legalReleasePolicy";
 import {reviewedCoachProfile} from "../coachPublicProfile";
 import {db} from "../api/db";
 import {emptyIntake,intakeSubjects} from "../studentIntake";
@@ -28,7 +28,8 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
   {uid:hc.id,name:"مشاور انسانی نمونه",active:true,capacity:1,commission:null,publicProfile:reviewedCoachProfile({fields:["انسانی"]},true,new Date(now).toISOString())},
  ]);
  await db("offers").insertMany([{tier:"base",amount:1990000,share:50,days:30,enabled:true},{tier:"smart",amount:2490000,share:50,days:30,enabled:true}]);
- const savedRuntime=app.locals.purchaseFirst;app.locals.purchaseFirst=createPurchaseFirstRuntime({now:()=>now,releaseEvidence:()=>evidence,tariffApproval:()=>"fixture-tariff-approval",newOrdersEnabled:()=>gate,humanitiesCoach:()=>hc.id,provider:()=>provider,transactionReady:async()=>true});t.after(()=>{app.locals.purchaseFirst=savedRuntime});
+ const ownerPublication={...supplier,registryUrl:publicSupplierRegistryUrl};
+ const savedRuntime=app.locals.purchaseFirst;app.locals.purchaseFirst=createPurchaseFirstRuntime({now:()=>now,releaseEvidence:()=>undefined,ownerPublication:()=>ownerPublication,tariffApproval:()=>"fixture-tariff-approval",newOrdersEnabled:()=>gate,humanitiesCoach:()=>hc.id,provider:()=>provider,transactionReady:async()=>true});t.after(()=>{app.locals.purchaseFirst=savedRuntime});
  const diagnosticPath="/api/admin/purchase-v2/release-diagnostics";
  await api.get(diagnosticPath).expect(401);
  await api.get(diagnosticPath).set("Authorization",student.auth).expect(403);
@@ -83,7 +84,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  const stamp2=new Date(now-30000).toISOString();
  await table("taxPolicies").insertOne({_id:"tax-next",year:"1405",stage:"آزمایشی",status:"liable",effective:stamp2,effectiveAt:new Date(stamp2),vatStart:stamp2,vatBps:"1000",pricing:"inclusive",brackets:[],evidence:"fixture",exemption:"280000000"});
  const q=(await post(student,"quote",{tier:"base",field:"experimental",grade:"دوازدهم"}).expect(200)).body;
- assert.equal(q.quote.amountToman,1190000);assert.equal(q.quote.periodDays,30);assert.equal(q.terms.contentDigest,q.quote.termsDigest);assert.equal(q.quote.studentId,undefined);
+ assert.equal(q.quote.amountToman,1190000);assert.equal(q.quote.periodDays,30);assert.equal(q.terms.contentDigest,q.quote.termsDigest);assert.equal(q.terms.contentDigest,ownerPublishedV2Terms(ownerPublication,now).contentDigest);assert.equal(q.quote.studentId,undefined);
  assert.equal(q.quote.vatToman,108182);
  assert.equal((await db("purchase_v2_quotes").findOne({"quote.id":taxable.id}))?.quote.fiscal.total,"1309000");
  const accept={quoteId:q.quote.id,displayedAmountToman:q.quote.amountToman,termsVersion:q.terms.version,termsDigest:q.terms.contentDigest,confirmed:true};

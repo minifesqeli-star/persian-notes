@@ -38,6 +38,22 @@ export function releasedV2Terms(evidence:LegalReleaseEvidence|undefined,now:numb
  requireEvidence(time(now)&&time(evidence.effectiveAt)&&time(evidence.expiresAt)&&evidence.effectiveAt<=now&&now<evidence.expiresAt,"POLICY_NOT_EFFECTIVE");
  return Object.freeze({...contract,approvalRef:evidence.legalReview.ref,validFrom:evidence.effectiveAt,validUntil:evidence.expiresAt});
 }
+/** Management-published terms, without claiming external legal or operations approval.
+ * Public supplier identity and a usable public contact/registry reference remain distinct
+ * from the old optional independent review records. The registry link is a reference,
+ * not a claim that the link alone satisfies any statutory disclosure obligation. */
+export const publicSupplierRegistryUrl="https://trustseal.enamad.ir/?id=9400097&Code=jPnd9ovlThYBfBO2PrDAn176w64iVfCD";
+export type OwnerPublication={name:string;publicContact:string;publicBusinessAddress?:string;registryUrl:string};
+export function ownerPublishedV2Terms(publication:OwnerPublication|undefined,now:number):ApprovedTerms{
+ requireEvidence(publication&&id(publication.name)&&id(publication.publicContact)&&publication.registryUrl===publicSupplierRegistryUrl,"PUBLIC_SUPPLIER_CONTACT_REQUIRED");
+ const p=publication!;
+ const address=p.publicBusinessAddress;
+ requireEvidence(address===undefined||(typeof address==="string"&&address.trim().length>=5&&address.length<=500),"PUBLIC_SUPPLIER_CONTACT_REQUIRED");
+ requireEvidence(time(now)&&time(now+30*60_000),"POLICY_NOT_EFFECTIVE");
+ const content=ownerPolicyV2Text+"\n\nاطلاعات ارائه‌دهنده و راه شکایت\n"+p.name.trim()+"\n"+(address?"نشانی کسب‌وکار: "+address.trim()+"\n":"")+"استعلام اطلاعات ثبتی و نشانی عمومی: "+p.registryUrl+"\n"+p.publicContact.trim();
+ // This is the short validity window of a newly issued quote, not invented dates of review or approval.
+ return Object.freeze({version:ownerPolicyV2.version,content,contentDigest:digest(content),approvalRef:"management-published:"+ownerPolicyV2.version,validFrom:now,validUntil:now+30*60_000});
+}
 /** Proposed owner policy formula; legal entitlement and delivered-day count
  * must be independently reviewed. Evaluates amount only, never pays money. */
 export function unusedPeriodRefund(amountToman:number,usedDays:number,fullRefundRequired:boolean){
