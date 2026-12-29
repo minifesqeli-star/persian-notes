@@ -34,3 +34,95 @@
 .coachEvidenceChecklist > div {padding:10px 0;border-bottom:1px solid var(--line);}
 .coachEvidenceNotice {margin:0;padding:8px 0;font-size:.84rem;line-height:1.7;color:var(--muted);}
 .coachExamEvidence :is(summary,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+
+/* E-R2: approved compact coach exam workspace. Scope is role + width via React. */
+.desk .coachExamR2 {min-width:0;display:grid;gap:12px;padding-bottom:12px;overflow-wrap:anywhere}
+.desk .coachExamR2 .examPageHead{display:flex;align-items:center;margin:0;min-height:44px}
+.desk .coachExamR2 .examPageHead button{min-height:44px;padding-inline:8px;display:flex;align-items:center;gap:6px}
+.desk .coachExamR2 .examSections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:4px;border:1px solid var(--line);border-radius:17px;background:var(--card);margin:0}
+.desk .coachExamR2 .examSections button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:56px;padding:4px 1px;font-size:.78rem;line-height:1.55;border-radius:12px}
+.desk .coachExamR2 .examSections button svg{width:21px;height:21px;flex:none}
+.desk .coachExamR2 .examResultsHeading{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.desk .coachExamR2 .examResultsHeading button,.desk .coachExamR2 .resultActions button{min-height:48px;display:flex;justify-content:center;align-items:center;gap:6px;padding:8px;font-size:.8rem;border-radius:12px}
+.desk .coachExamR2 .examResultList .studentExamResult>summary{display:grid;grid-template-columns:minmax(0,1fr) 92px 20px;align-items:center;gap:8px;padding:12px 10px}
+.desk .coachExamR2 .studentExamResult>summary::after{display:none}
+.coachExamR2 .coachResultChevron{width:20px;height:20px;color:var(--muted)}
+.coachExamR2 details[open]>.coachResultChevron,.coachExamR2 details[open]>summary>.coachResultChevron{transform:rotate(180deg)}
+.coachExamR2 .examResultTitle{min-width:0;overflow-wrap:anywhere}
+.coachExamR2 .scorePreview{width:auto;min-width:0;justify-items:end}
+.coachExamR2 .scorePreview small{font-size:.67rem}
+.coachExamR2 .examResultPercent{font-size:1.5rem}
+.coachExamR2 .resultActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.desk .coachExamR2 .resultActions .analyzeScore,.desk .coachExamR2 .examResultsHeading .addResult{background:#281137;color:white;border:0}
+.dark .desk .coachExamR2 .resultActions .analyzeScore,.dark .desk .coachExamR2 .examResultsHeading .addResult{background:#4a2d62}
+.coachExamR2 .examResultBody{padding:10px;display:grid;gap:12px}
+.coachExamR2 .examQuestionFold{padding-inline:6px}
+.coachExamR2 .examQuestionFold summary{min-height:48px;padding-inline-end:12px}
+.coachExamR2 .answerFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.desk .coachExamR2 .answerFilters button{min-height:44px;padding-inline:2px;font-size:.75rem}
+.coachExamR2 .examQuestionLine{min-width:0;gap:6px}
+.coachExamR2 .examTrueEmpty{padding:20px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.coachExamR2 .coachLibraryHeading,.coachExamR2 .coachFileHeading{margin:0;font-size:1rem}
+.coachLibraryHeading{display:none}.coachExamR2 .coachLibraryHeading{display:block}
+.desk .coachExamR2 .phoneResourceList,.desk .coachExamR2 .phoneExamFiles{min-width:0;display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.coachExamR2 .phoneResourceList summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px}
+.coachExamR2 .phoneResourceList summary span{flex:1;min-width:0;display:grid;gap:4px}
+.coachExamR2 .phoneResourceList summary svg{width:20px;height:20px;flex:none}
+.coachExamR2 .phoneFileRow{display:block}
+.desk .coachExamR2 .phoneFileRow button{min-height:48px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px;background:transparent;color:var(--ink);box-shadow:none}
+.coachExamR2 .phoneFileRow button svg{color:var(--accent);flex:none}
+.desk .coachExamR2 .examSheet--coachCompact .sheetPaper{padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--card);gap:8px}
+.desk .coachExamR2 .examSheet--coachCompact .sheetTop{border:0;border-radius:0;padding:0}
+.desk .coachExamR2 .examSheet--coachCompact .sheetMode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border:0;padding:4px;border-radius:12px}
+.desk .coachExamR2 .examSheet--coachCompact .sheetMode button{min-height:44px;padding:4px;font-size:.8rem}
+.desk .coachExamR2 .examSheet--coachCompact .sheetMode button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:none}
+.desk .coachExamR2 .examSheet--coachCompact .sheetMode button:nth-child(2)[aria-pressed=true]{color:#287747}
+.dark .desk .coachExamR2 .examSheet--coachCompact .sheetMode button:nth-child(2)[aria-pressed=true]{color:#9edba7}
+.coachExamR2 .coachSheetNav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.desk .coachExamR2 .coachSheetNav .sheetProgress{min-width:100px;flex:1;margin:0;padding:2px;border:0;background:transparent;font-size:.8rem}
+.desk .coachExamR2 .coachSheetNav .sheetPages{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;margin:0;width:165px}
+.desk .coachExamR2 .coachSheetNav .sheetPages select{padding-inline:2px;font-size:.75rem}
+.desk .coachExamR2 .examSheet--coachCompact .sheetBoard{padding:0;border:0;border-radius:0}
+.desk .coachExamR2 .examSheet--coachCompact .sheetBoard[data-key=true] .sheetRow button[aria-pressed=true]{border-color:#287747;background:color-mix(in srgb,#287747 12%,var(--card));color:#287747}
+.dark .desk .coachExamR2 .examSheet--coachCompact .sheetBoard[data-key=true] .sheetRow button[aria-pressed=true]{color:#9edba7;border-color:#9edba7}
+.coachExamR2 .coachCompactScore{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:8px}
+.coachExamR2 .coachCompactScore strong{font-size:1.9rem;color:var(--ink)}
+.coachExamR2 .coachCompactScore .resultStrip{grid-column:1/-1;width:100%}
+.coachExamR2 .coachAnalysisMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.coachExamR2 .coachAnalysisMetrics>div{padding-inline:3px}
+.coachExamR2 .coachAnalysisWorkspace{gap:12px;min-width:0}
+.coachExamR2 :is(button,input,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:350px){.desk .coachExamR2 .examSections button{font-size:.68rem}.desk .coachExamR2 .examResultList .studentExamResult>summary{grid-template-columns:minmax(0,1fr) 78px 18px;gap:4px}.desk .coachExamR2 .examSheet--coachCompact .sheetPaper{padding:6px}.coachExamR2 .examResultBody{padding:8px}.desk .coachExamR2 .examResultsHeading button,.desk .coachExamR2 .resultActions button{font-size:.74rem;padding:5px}}
+.readable .coachExamR2 .examSections,.readable .coachExamR2 .answerFilters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.readable .coachExamR2 .examResultsHeading,.readable .coachExamR2 .resultActions{grid-template-columns:minmax(0,1fr)}
+.desk .coachExamR2 .coachEvidenceSubjects,.desk .coachExamR2 .coachEvidenceTopicList{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0}
+.desk .coachExamR2 .coachEvidenceSubject{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+.desk .coachExamR2 .coachEvidenceSubject:last-child{border-bottom:0}
+.desk .coachExamR2 .coachEvidenceTopic{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0}
+.desk .coachExamR2 .coachEvidenceTopic summary{min-height:60px;padding:8px 12px 8px 0;gap:8px}
+.desk .coachExamR2 .coachEvidenceTopic summary>span{display:grid;gap:6px;min-width:0}
+.desk .coachExamR2 .coachEvidenceTopic summary .coachEvidenceBar{width:100%;height:6px}
+.coachExamR2 .examMetadataImport .emi-form,.coachExamR2 .examMetadataImport .emi-body{min-width:0}
+.coachExamR2 .examMetadataImport .examDateFields select{width:100%;padding-inline:6px}
+.desk .coachExamR2 .examMetadataImport summary{min-height:48px;padding-inline-end:12px}
+.desk .coachExamR2 .coachR2QuickActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.desk .coachExamR2 .coachR2QuickActions button{min-width:0;min-height:48px;padding-inline:5px;font-size:.8rem}
+.desk .coachExamR2 .coachR2QuickActions .primary{background:#281137;color:white}
+.dark .desk .coachExamR2 .coachR2QuickActions .primary{background:#4a2d62}
+.coachExamR2 :is(.coachAnalysisQuestions,.coachAnalysisDraft,.coachFileHeading){scroll-margin-block-start:18px}
+.readable .desk .coachExamR2 .coachR2QuickActions{grid-template-columns:minmax(0,1fr)}
+.desk .coachExamR2 .examSheet--coachCompact .sheetPaper:not([hidden]){border-radius:16px 16px 0 0;border-bottom:0}
+.desk .coachExamR2 .examSheet--coachCompact .sheetStepActions{margin-top:-14px;padding:8px;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px}
+.coachExamR2 .sheetFinalReview>.sheetScore{order:-1}
+.coachExamR2 .sheetFinalReview>button:last-child{order:1}
+.coachExamR2 .sheetFinalReview>.sheetRule{order:2}
+.coachExamR2 .sheetFinalReview>button.primary{order:3}
+.desk .coachExamR2 .coachAnalysisFilters button{min-height:44px}
+.coachExamR2 .coachAnalysisMetrics>.coachCompactScore{display:grid;grid-column:1/-1;grid-template-columns:1fr auto;align-items:baseline;gap:8px;padding:0 0 12px;border:0;border-bottom:1px solid var(--line);margin-bottom:10px}
+.coachExamR2 .coachCompactScore strong{font-size:1.9rem;justify-self:end}
+.coachExamR2 .coachCompactScore small{justify-self:start}
+.coachExamR2 .phoneResultSearch{position:relative}
+.coachExamR2 .phoneResultSearch svg{position:absolute;inset-inline-start:11px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+.desk .coachExamR2 .phoneResultSearch .findResult{padding-inline-start:38px}
+.desk .coachExamR2 .examSheet--coachCompact .sheetMode{margin:0}
+.coachExamR2 .sheetLabels>span:first-child{white-space:nowrap;font-size:.62rem}

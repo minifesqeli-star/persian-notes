@@ -152,8 +152,8 @@
 }
 
 /* 07-C: only the student phone sessions; registration stays coach-only. */
-.desk .studentMobileConversation.studentConversation .chatSessions {padding:14px 12px;background:var(--bg);scrollbar-gutter:auto}
-.desk .studentMobileConversation .sessionsList:has(.sessionRow)>.sessionsHeading {display:none}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .chatSessions {padding:14px 12px;background:var(--bg);scrollbar-gutter:auto}
+.desk .studentMobileConversation.studentConversation .sessionsList:has(.sessionRow)>.sessionsHeading {display:none}
 .desk .studentMobileConversation .sessionsList {gap:18px}
 .desk .studentMobileConversation .sessionGroup h4 {font-size:.95rem;color:var(--ink);margin:0 0 9px}
 .desk .studentMobileConversation .sessionGroup h4 span {display:none}

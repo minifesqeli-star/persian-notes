@@ -4,6 +4,7 @@ import {
   WalletIcon,
   ChartSquareIcon,
   AltArrowLeftIcon,
+  AltArrowRightIcon,
   AltArrowDownIcon,
   Tuning2Icon,
   MenuDotsIcon,
@@ -43,6 +44,8 @@ import Economy, {
   state,
 } from "./Economy";
 import "./financeHub.css";
+import "./coachFinanceMobile.css";
+import { usePhoneLayout } from "./preferences";
 import { CoinDonut } from "./CoinDonut";
 import { SCMMarket } from "./SCMMarket";
 import { SCMSettlement } from "./SCMSettlement";
@@ -50,6 +53,7 @@ import { useMarket } from "./useMarket";
 
 type RoleProps = {
   openProfile?: () => void;
+  back?: () => void;
   economy: boolean;
   students: Student[];
 };
@@ -73,6 +77,7 @@ type HubProps = RoleProps & {
 export function CoachFinance({
   owner,
   openProfile,
+  back,
   economy,
   students,
   coach,
@@ -123,6 +128,7 @@ export function CoachFinance({
     <FinanceHub
       owner={owner}
       openProfile={openProfile}
+      back={back}
       orders={rows}
       economy={economy}
       students={students}
@@ -188,12 +194,14 @@ function exportOrders(
 export function FinanceHub({
   owner,
   openProfile,
+  back,
   economy,
   orders,
   students,
   admin,
   coach,
 }: HubProps) {
+  const phone=usePhoneLayout(767), mobile=!!coach&&phone;
   const account = coach ?? admin;
   const personal = !account;
   const { data: d, load, error, busy } = useEconomy(economy, orders);
@@ -225,6 +233,8 @@ export function FinanceHub({
     [q, search] = useState(admin?.initialQuery || ""),
     [limit, more] = useState(20);
   const [receipt, details] = useState<Order>(),
+    [review, reviewCash] = useState(false),
+    [sent, sentCash] = useState(false),
     [notice, notify] = useState("");
   const economic = d ? economySections(d) : [];
   const extra = [
@@ -242,7 +252,8 @@ export function FinanceHub({
   const [cash, selectCash] = useState(!!admin?.settlements);
   const [filters, showFilters] = useState(false);
   const hasWallet = !!(d?.scm?.wallet && d.scm.v);
-  const exchange = settlement && hasWallet && (personal || !cash);
+  const exchange = hasWallet&&(mobile?page==="تبدیل SCM":settlement&&(personal||!cash));
+  useEffect(()=>{if(!mobile&&page==="تبدیل SCM")go(settlements);else if(!mobile&&page==="گردش کیف پول")go("کیف پول");else if(!mobile&&page==="ابزارهای مالی")go(overview);},[mobile,page]);
   const ledger =
     !personal && (page === transactions || (settlement && !exchange));
   const view = ledger
@@ -269,13 +280,14 @@ export function FinanceHub({
       return;
     }
     if (page !== name || status) {
-      selectCash(!!status);
+      selectCash(mobile||!!status);
       showFilters(false);
       search("");
       period(0);
       setFilter(status);
       more(20);
     }
+    details(undefined); reviewCash(false); sentCash(false);
     go(name);
     if (root.current && root.current.getBoundingClientRect().top < 0)
       root.current.scrollIntoView({ block: "start" });
@@ -285,7 +297,7 @@ export function FinanceHub({
     const t = window.setTimeout(() => notify(""), 4500);
     return () => window.clearTimeout(t);
   }, [notice]);
-  const showOrder = (o: Order) => (admin ? admin.onOrder(o) : details(o));
+  const showOrder = (o: Order) => {if(admin) admin.onOrder(o); else { details(o); reviewCash(false); sentCash(false); }};
   const sectionLink = (name: string) => {
     const text = toolStatus[name];
     const Icon = toolIcons[name] || WalletIcon;
@@ -337,7 +349,7 @@ export function FinanceHub({
                 : "unpaid"
           }
         >
-          {settlementState(o)}
+          {mobile&&awaiting(o)?o.requested?"در انتظار":"قابل تسویه":settlementState(o)}
         </span>
         <AltArrowLeftIcon aria-hidden />
       </button>
@@ -360,17 +372,25 @@ export function FinanceHub({
         : undefined,
     "گزارش دوره": d?.status ? state(d.status) : undefined,
   };
-  if(d?.finance2)return <FinanceConsole d={d} load={load} busy={busy}/>;
+  if(d?.finance2)return <FinanceConsole d={d} load={load} busy={busy} mobileCoach={mobile} back={back}/>;
+  const heading=(title:string, onBack:()=>void)=><div className="cfHeading"><button type="button" aria-label="بازگشت" onClick={onBack}><AltArrowRightIcon/></button><h2>{title}</h2><button type="button" aria-label={refreshLabel} disabled={account?.busy||busy} onClick={refresh??refreshMarket}><RefreshIcon/></button></div>;
+  if(mobile&&economy&&!d)return <section className="cfMobile">{heading("امور مالی",()=>back?.())}{error?<p role="alert">{error}<button onClick={()=>load()}>بارگذاری دوباره</button></p>:<p role="status">در حال دریافت امور مالی…</p>}</section>;
+  const wallet = <><SCMMarket d={d} live={live} failed={!!error} busy={busy||(economy&&!d)} settle={()=>change(mobile?"تبدیل SCM":settlements)} coachSummary/><>{d?.scm?.distribution?<CoinDonut d={d} admin={false} busy={busy} load={load} coachSummary/>:d?.scm?.v?<p role="status">هنوز دادهٔ سهم اعضا ثبت نشده است.</p>:null}</></>;
+  const hero=(label:string, amount:number, foot?:React.ReactNode)=><div className="cfMoney"><small>{label}</small><strong>{fa(amount)} <span>تومان</span></strong>{foot&&<footer>{foot}</footer>}</div>;
+  const recent=(title:string,list:Order[]) => <section className="cfSection"><h3>{title}</h3>{list.length?rows(list):<div className="cfEmpty"><img src="/finance-empty-history.webp" alt=""/><b>تراکنشی ثبت نشده</b></div>}</section>;
+  if(mobile&&receipt&&coach){const close=()=>{details(undefined);reviewCash(false);sentCash(false);}; const successful=sent||!!receipt.requested; return <section className="cfMobile" aria-label="جزئیات تراکنش">{heading(sent?"درخواست تسویه":review?"بررسی درخواست":"جزئیات تراکنش",review&&!sent?()=>reviewCash(false):close)}{hero(review||sent?"مبلغ درخواست":"سهم شما",receipt.payout,<b>{successful?requested:settlementState(receipt)}</b>)}{sent?<><p role="status" className="cfNotice">درخواست ثبت شد؛ در انتظار بررسی تسویه.</p><button className="primary" onClick={()=>change(settlements)}>مشاهده تسویه‌ها</button></>:<><section className="cfFacts"><h3>{review?"جزئیات درخواست":"اطلاعات خرید"}</h3>{[["دانش‌آموز",student(receipt.student)],["طرح",tiers[receipt.tier]],["تاریخ خرید",date(receipt.at)],["مبلغ اشتراک",asMoney(receipt.amount)],["سهم مشاور",asMoney(receipt.payout)],...(receipt.requested?[["درخواست",date(receipt.requested)]]:[]),...(receipt.settled?[["پرداخت",date(receipt.settled)]]:[]),...(receipt.receipt?[["شماره رسید",receipt.receipt]]:[])].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</section>{awaiting(receipt)&&!receipt.requested&&!review&&<button className="primary" onClick={()=>reviewCash(true)}>درخواست تسویه</button>}{review&&awaiting(receipt)&&!receipt.requested&&<><Form label="تأیید و ثبت درخواست" save={async()=>{await api("service/settlement",{order:receipt._id}); sentCash(true); await coach.refresh();}}><p className="cfNotice">ثبت درخواست به معنی واریز نیست.</p></Form><button onClick={()=>reviewCash(false)}>بازگشت و بررسی</button></>}</>}</section>}
+
   return (
     <section
-      className="finHub"
+      className={"finHub"+(mobile?" cfMobile":"")}
       data-view={coach ? "coach" : admin ? "admin" : undefined}
       ref={root}
       aria-label={
         admin ? "امور مالی مجموعه" : coach ? "امور مالی مشاور" : "امور مالی من"
       }
     >
-      <div className="finTop">
+      {mobile&&heading(primary.includes(page)?"امور مالی":page,()=>primary.includes(page)?back?.():["گردش کیف پول","تبدیل SCM"].includes(page)?change("کیف پول"):change(overview))}
+      {(!mobile||primary.includes(page))&&<div className="finTop">
         <nav aria-label="بخش‌های امور مالی">
           {primary.map((t) => (
             <button
@@ -405,7 +425,7 @@ export function FinanceHub({
             <RefreshIcon />
           </button>
         )}
-      </div>
+      </div>}
       {notice && (
         <p role="status" className="finSuccess">
           {notice}
@@ -422,7 +442,11 @@ export function FinanceHub({
           مغایرت مالی ثبت شده است. عملیات دوره و خزانه تا بررسی متوقف است.
         </p>
       )}
-      {page === overview && (
+      {mobile&&page===overview&&<div className="cfOverview">{hero("سهم قابل تسویه",summary.available,<><span>مانده تسویه‌نشده</span><b>{asMoney(summary.due)}</b></>)}<div className="cfBalance">{[["قابل تسویه",summary.available],["در انتظار",summary.pending],["تسویه‌شده",summary.settled]].map(([label,n])=><div key={label}><i/><small>{label}</small><b>{fa(n as number)}</b></div>)}</div>{d?.scm&&<section className="cfSection"><h3>کیف پول SCM</h3><button className="finLink" onClick={()=>change("کیف پول")}><span className="cfLinkIcon"><GraphUpIcon/></span><span className="cfLinkMain"><b>{hasWallet?fixed(d.scm.wallet.active)+" SCM":"کیف پول SCM"}</b>{d.scm.v&&!d.scm.price&&<small>نرخ خزانه مشخص نشده</small>}</span><AltArrowLeftIcon/></button></section>}{summary.available>0||summary.requests>0?<section className="cfSection"><h3>درخواست‌های تسویه</h3><button className="finLink" onClick={()=>change(settlements)}><span className="cfLinkIcon"><ClipboardCheckIcon/></span><span className="cfLinkMain"><b>{summary.available>0?fa(orders.filter(o=>awaiting(o)&&!o.requested).length)+" سهم قابل درخواست":fa(summary.requests)+" درخواست در انتظار"}</b><small>{asMoney(summary.available||summary.pending)}</small></span><AltArrowLeftIcon/></button></section>:null}{extra.length>0&&<section className="cfSection"><h3>ابزارهای مالی</h3><button className="finLink" onClick={()=>change("ابزارهای مالی")}><span className="cfLinkIcon"><MenuDotsIcon/></span><span className="cfLinkMain">ابزارها و گزارش دوره</span><AltArrowLeftIcon/></button></section>}</div>}
+      {mobile&&page==="کیف پول"&&<>{wallet}{hasWallet&&<button className="finLink" onClick={()=>change("گردش کیف پول")}>گردش و عملکرد کیف پول<AltArrowLeftIcon/></button>}</>}
+      {mobile&&page==="ابزارهای مالی"&&<section className="cfSection">{extra.filter(t=>t!=="کیف پول").map(sectionLink)}</section>}
+      {mobile&&page==="گردش کیف پول"&&d&&<Economy d={d} tab="کیف پول" pick={t=>change(t===settlements?"تبدیل SCM":t)} load={load}/>}
+      {page === overview && !mobile && (
         <div className={coach ? "finCoachOverview" : "finOverviewContents"}>
           <SCMMarket
             d={d}
@@ -498,7 +522,7 @@ export function FinanceHub({
           )}
         </div>
       )}
-      {settlement && hasWallet && !personal && (
+      {settlement && hasWallet && !personal && !mobile && (
         <div className="finMethods" role="group" aria-label="نوع تسویه">
           <button aria-pressed={exchange} onClick={() => selectCash(false)}>
             سمپا کوین
@@ -511,7 +535,8 @@ export function FinanceHub({
       {exchange && d && (
         <SCMSettlement d={d} live={live} reload={refreshMarket} />
       )}
-      {ledger && (
+      {mobile&&settlement&&<>{hero("قابل تسویه",summary.available)}{recent("قابل درخواست",view.filter(o=>awaiting(o)&&!o.requested).slice(0,limit))}{recent("در انتظار و انجام‌شده",view.filter(o=>!awaiting(o)||!!o.requested).slice(0,limit))}{limit<view.length&&<button className="finNext" onClick={()=>more(limit+20)}>نمایش بیشتر</button>}</>}
+      {ledger && !(mobile&&settlement) && (
         <div className="finBlock">
           <div className="finTitle">
             <h3>
@@ -549,14 +574,14 @@ export function FinanceHub({
               type="button"
               className="finFilterToggle"
               aria-expanded={filters}
-              aria-label="فیلترهای تراکنش"
+              aria-label={mobile?"بازه مالی":"فیلترهای تراکنش"}
               title="فیلترها"
               data-set={!!(days || filter)}
               onClick={() => showFilters(!filters)}
             >
               <Tuning2Icon aria-hidden />
             </button>
-            {filters && (
+            {(filters||mobile) && (
               <>
                 <select
                   value={filter}
@@ -581,10 +606,11 @@ export function FinanceHub({
                         ]
                       : []),
                   ].map((t) => (
-                    <option key={t}>{t}</option>
+                    <option key={t} value={t}>{mobile?t===requested?"در انتظار":t===available?"قابل تسویه":t:t}</option>
                   ))}
                 </select>
                 <select
+                  hidden={mobile&&!filters}
                   value={days}
                   aria-label="بازه مالی"
                   onChange={(e) => {
@@ -604,16 +630,14 @@ export function FinanceHub({
           </div>
           <div className="finCaption">
             <span>
-              {admin && !settlement ? "وصولی" : "کل سهم"}{" "}
+              {admin && !settlement ? "وصولی" :mobile?"جمع سهم":"کل سهم"}{" "}
               <b>
                 {asMoney(
                   admin && !settlement ? results.income : results.payout,
                 )}
               </b>
             </span>
-            <span>
-              تسویه‌نشده <b>{asMoney(results.due)}</b>
-            </span>
+            <span>{mobile?fa(view.length)+" تراکنش":<>تسویه‌نشده <b>{asMoney(results.due)}</b></>}</span>
             {(q || days > 0 || filter) && (
               <button
                 aria-label="حذف فیلترها"
@@ -635,7 +659,7 @@ export function FinanceHub({
           {view.length ? (
             rows(view.slice(0, limit))
           ) : (
-            <p className="finEmpty">سابقه‌ای با این مشخصات پیدا نشد.</p>
+            <div className="finEmpty">{mobile&&<img src="/finance-empty-history.webp" alt=""/>}سابقه‌ای با این مشخصات پیدا نشد.</div>
           )}
           {limit < view.length && (
             <button className="finNext" onClick={() => more(limit + 20)}>
@@ -647,7 +671,7 @@ export function FinanceHub({
       {page === subscription && owner && (
         <Finance owner={owner} openProfile={openProfile} />
       )}
-      {!direct || isTool ? (
+      {(!direct || isTool)&&!(mobile&&["کیف پول","تبدیل SCM","گردش کیف پول","ابزارهای مالی"].includes(page)) ? (
         <div className="finTool">
           <div className="finTitle">
             <h3>{page}</h3>
@@ -731,7 +755,7 @@ export function FinanceHub({
           </div>
         </PlannerDrawer>
       )}
-      {receipt && coach && (
+      {receipt && coach && !mobile && (
         <PlannerDrawer
           compact
           title="سهم من از اشتراک"

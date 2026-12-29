@@ -1,7 +1,7 @@
 /* Approved 07-A–D. This class is assigned only to the phone student route.
    Media names and timing are never inferred from an event; native audio
    playback and the existing server-authorized attachment transport remain. */
-.desk .studentMobileConversation.studentConversation {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) {
   --chat-own:color-mix(in srgb,var(--soft) 88%,var(--accent));
   background:var(--bg);border:0;border-radius:0;box-shadow:none;
   min-inline-size:0;
@@ -9,58 +9,58 @@
      flex child below main's actual rail-safe remaining height. */
   flex:1 1 0;min-block-size:0;min-height:0;block-size:auto;height:auto;max-height:none;max-block-size:none;
 }
-.desk .studentMobileConversation.studentConversation .flowHead {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead {
   background:transparent;padding:8px 12px 7px;gap:2px;height:auto;min-height:56px;flex-wrap:wrap;
 }
-.desk .studentMobileConversation.studentConversation .flowHead>.row {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead>.row {
   align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 9rem;
 }
-.desk .studentMobileConversation.studentConversation .flowHead h3 {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead h3 {
   font-family:Hasti,Sahel,sans-serif;font-size:1.45rem;font-weight:400;
   line-height:1.4;white-space:normal;
 }
-.desk .studentMobileConversation.studentConversation .chatAvatar {width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--accent)}
-.desk .studentMobileConversation.studentConversation .flowHead .chatTool,
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .chatAvatar {width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead .chatTool,
 .desk .studentMobileConversation .mobileChatBack {
   display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
   color:var(--accent);border:0;box-shadow:none;background:transparent;padding:0;flex:none;
 }
-.desk .studentMobileConversation.studentConversation .flowNav {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowNav {
   background:var(--soft);padding:4px;gap:3px;margin:8px 12px 9px;
   grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;border:0;
 }
-.desk:not(.mentorDesk,.adminDesk) .studentMobileConversation.studentConversation .flowNav button {
+.desk:is(:not(.mentorDesk,.adminDesk),.mentorDesk) .studentMobileConversation:is(.studentConversation,.coachConversation) .flowNav button {
   min-height:44px;min-width:0;font:700 .88rem/1.5 Sahel,sans-serif;
   border:1px solid transparent;white-space:normal;color:var(--muted);padding:4px 2px;
   border-radius:9px;background:transparent;overflow-wrap:anywhere;
 }
-.desk:not(.mentorDesk,.adminDesk) .studentMobileConversation.studentConversation .flowNav button[aria-pressed=true],
-.desk:not(.mentorDesk,.adminDesk) .studentMobileConversation.studentConversation .flowNav button[aria-pressed=true]:hover {
+.desk:is(:not(.mentorDesk,.adminDesk),.mentorDesk) .studentMobileConversation:is(.studentConversation,.coachConversation) .flowNav button[aria-pressed=true],
+.desk:is(:not(.mentorDesk,.adminDesk),.mentorDesk) .studentMobileConversation:is(.studentConversation,.coachConversation) .flowNav button[aria-pressed=true]:hover {
   background:var(--card);color:var(--accent);border:1px solid var(--line);box-shadow:0 1px 5px #4e25621c;
 }
-.desk .studentMobileConversation.studentConversation .pinnedPreview {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .pinnedPreview {
   display:flex;align-items:center;gap:2px;padding:4px 12px;
   background:var(--card);border-block:1px solid var(--line);
 }
-.desk .studentMobileConversation.studentConversation .pinnedPreview button:first-child {gap:8px;padding:4px 0}
-.desk .studentMobileConversation.studentConversation .pinnedPreview button:first-child>span {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .pinnedPreview button:first-child {gap:8px;padding:4px 0}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .pinnedPreview button:first-child>span {
   flex:1;border:0;padding:0;gap:2px;min-width:0;font-weight:400;
 }
 .desk .studentMobileConversation .pinnedPreview strong{font-size:.77rem}
 .desk .studentMobileConversation .pinnedPreview button:first-child>svg:first-child{width:24px;height:24px}
-.desk .studentMobileConversation.studentConversation .chatThreadFrame .thread {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .chatThreadFrame .thread {
   padding:12px 10px;scrollbar-gutter:auto;background:var(--bg);
 }
 .desk .studentMobileConversation .chatItems {gap:10px}
 .desk .studentMobileConversation .chatDay {background:transparent;padding:2px 6px;margin:0;font-size:.73rem;color:var(--muted)}
-.desk .studentMobileConversation.studentConversation:not(.mobileChatFocused) .chatItems .bubbleMsg {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation):not(.mobileChatFocused) .chatItems .bubbleMsg {
   display:flex;flex-direction:column;position:relative;align-items:stretch;
   justify-self:start;width:max-content;max-width:min(79%,calc(100% - 46px));
   min-width:64px;padding:9px 12px 6px;border:1px solid var(--line);
   background:var(--card);color:var(--ink);border-radius:16px 4px 16px 16px;
   box-shadow:0 6px 24px #29143b08;overflow:visible;line-height:1.65;
 }
-.desk .studentMobileConversation.studentConversation:not(.mobileChatFocused) .chatItems .bubbleMsg.own {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation):not(.mobileChatFocused) .chatItems .bubbleMsg.own {
   justify-self:end;background:var(--chat-own);border-color:transparent;border-radius:4px 16px 16px 16px;
 }
 .desk .studentMobileConversation:not(.mobileChatFocused) .bubbleMsg.message>b {
@@ -99,20 +99,20 @@
 }
 .desk .studentMobileConversation .chatAttachment audio {min-width:0;width:100%;max-width:100%;height:44px}
 .desk .studentMobileConversation .chatAttachment img {border-radius:10px}
-.desk .studentMobileConversation.studentConversation .compose {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose {
   padding:7px 8px 5px;border:0;border-top:1px solid var(--line);background:var(--bg);
   overflow:visible;max-height:none;min-width:0;container:chatComposer / inline-size;
 }
-.desk .studentMobileConversation.studentConversation .compose[hidden] {display:none!important}
-.desk .studentMobileConversation.studentConversation .compose form {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose[hidden] {display:none!important}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form {
   display:grid;grid-template-columns:minmax(0,1fr) auto 44px;
   grid-template-areas:"message media send";align-items:center;
   padding:3px;gap:1px;background:var(--card);border:1px solid var(--line);border-radius:18px;
 }
-.desk .studentMobileConversation.studentConversation .compose form:has(.chatReplyChip) {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.chatReplyChip) {
   grid-template-areas:"reply reply reply" "message media send";
 }
-.desk .studentMobileConversation.studentConversation .compose form>.composeTop:not(:empty) {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form>.composeTop:not(:empty) {
   grid-area:reply;position:static;inset:auto;max-height:none;padding:0 0 3px;min-width:0;
 }
 .desk .studentMobileConversation .chatReplyChip {
@@ -121,27 +121,27 @@
   background:var(--soft);padding:5px 9px;
 }
 .desk .studentMobileConversation .chatReplyChip span:last-child{order:-1}
-.desk .studentMobileConversation.studentConversation .compose form > label:has(#composer) {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form > label:has(#composer) {
   grid-area:message;margin:0;min-width:0;display:block;
 }
-.desk .studentMobileConversation.studentConversation .compose #composer {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose #composer {
   font-size:1rem;height:44px;min-height:44px;max-height:88px;padding:7px 6px;resize:none;
   outline-offset:-2px;border:0;box-shadow:none;background:transparent;width:100%;min-width:0;
 }
-.desk .studentMobileConversation.studentConversation .compose form>.mediaTools {grid-area:media;margin:0;gap:0}
-.desk .studentMobileConversation.studentConversation .compose form>button.primary {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form>.mediaTools {grid-area:media;margin:0;gap:0}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form>button.primary {
   grid-area:send;min-width:44px;min-height:44px;width:44px;height:44px;margin:0;
   padding:0;box-shadow:none;border:0;background:var(--shade);color:var(--lime);border-radius:12px;
 }
-.desk .studentMobileConversation.studentConversation .compose form>[role=alert] {grid-column:1/-1;grid-row:auto}
-.desk .studentMobileConversation.studentConversation .compose form:has(.mediaAccessory) {grid-template-areas:"accessory accessory accessory" "message media send"}
-.desk .studentMobileConversation.studentConversation .compose form:has(.mediaAccessory):has(.chatReplyChip) {grid-template-areas:"reply reply reply" "accessory accessory accessory" "message media send"}
-.desk .studentMobileConversation.studentConversation .compose form>.mediaAccessory {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form>[role=alert] {grid-column:1/-1;grid-row:auto}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.mediaAccessory) {grid-template-areas:"accessory accessory accessory" "message media send"}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.mediaAccessory):has(.chatReplyChip) {grid-template-areas:"reply reply reply" "accessory accessory accessory" "message media send"}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form>.mediaAccessory {
   position:static;grid-area:accessory;max-height:min(190px,32dvh);padding:4px;
   inset:auto;background:transparent;border:0;overflow:auto;min-width:0;
 }
-.desk .studentMobileConversation.studentConversation .compose form:has(.voiceRecorder)>:is(label:has(#composer),.mediaTools,button.primary,[role=alert]) {display:none!important}
-.desk .studentMobileConversation.studentConversation .mediaAccessory>.voiceRecorder {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.voiceRecorder)>:is(label:has(#composer),.mediaTools,button.primary,[role=alert]) {display:none!important}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .mediaAccessory>.voiceRecorder {
   flex-wrap:nowrap;justify-content:space-evenly;gap:4px;padding:0;border:0;
 }
 .desk .studentMobileConversation .voiceRecorder .recordTime {font-size:.9rem;min-width:48px;color:var(--alert);text-align:start}
@@ -150,8 +150,8 @@
 .mobileRecordStop {display:block;width:17px;height:17px;border-radius:4px;background:currentColor}
 .desk .studentMobileConversation .voiceRecorder button {min-width:44px;min-height:44px}
 .desk .studentMobileConversation .chatFilter {margin:5px 12px;min-height:44px;border:1px solid var(--line);border-radius:11px}
-.desk .studentMobileConversation.studentConversation[data-room=exam] .compose form:not(:has(.chatReplyChip)) {grid-template-areas:"message message send"}
-.desk .studentMobileConversation.studentConversation[data-room=exam] .compose form:has(.chatReplyChip) {grid-template-areas:"reply reply reply" "message message send"}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation)[data-room=exam] .compose form:not(:has(.chatReplyChip)) {grid-template-areas:"message message send"}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation)[data-room=exam] .compose form:has(.chatReplyChip) {grid-template-areas:"reply reply reply" "message message send"}
 /* Focused search and attachment/pin registers are independent view states;
    the composer remains mounted but hidden to preserve the actual draft. */
 .desk .studentMobileConversation .mobileChatFocusHead {
@@ -164,7 +164,7 @@
 .desk .studentMobileConversation.mobileChatFocused .chatItems:has(.bubbleMsg) {
   background:var(--card);border:1px solid var(--line);border-radius:15px;gap:0;padding:0 10px;
 }
-.desk .studentMobileConversation.studentConversation.mobileChatFocused .chatItems .bubbleMsg {
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation).mobileChatFocused .chatItems .bubbleMsg {
   display:block;position:relative;width:100%;max-width:none;min-width:0;padding:12px 2px;
   background:transparent;border:0;border-radius:0;box-shadow:none;color:var(--ink);
   overflow-wrap:anywhere;line-height:1.65;
@@ -176,29 +176,29 @@
 .desk .studentMobileConversation.mobileChatFocused .bubbleMsg .chatSource {display:block;margin-inline-start:0;margin-inline-end:auto}
 .desk .studentMobileConversation.mobileChatFocused .chatAttachment {margin-block:4px}
 @media(max-width:350px){
-  .desk .studentMobileConversation.studentConversation .flowHead{padding-inline:7px;gap:0}
-  .desk .studentMobileConversation.studentConversation .chatAvatar{width:39px;height:39px}
-  .desk .studentMobileConversation.studentConversation .flowHead h3{font-size:1.3rem}
-  .desk .studentMobileConversation.studentConversation .flowHead>.row{gap:4px}
-  .desk .studentMobileConversation.studentConversation .flowNav{margin-inline:8px}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead{padding-inline:7px;gap:0}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .chatAvatar{width:39px;height:39px}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead h3{font-size:1.3rem}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead>.row{gap:4px}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowNav{margin-inline:8px}
 }
 /* Reflow when author text has been enlarged. Use normal document flow for the
    composer at short viewport heights, rather than allowing fixed controls
    to obscure it. The existing phone shell retains its own keyboard policy. */
-.desk .studentMobileConversation.studentConversation .flowHead> .row>div {min-width:0;flex:1}
+.desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead> .row>div {min-width:0;flex:1}
 @media(max-height:500px){
-  .desk .studentMobileConversation.studentConversation .flowHead{min-height:44px;padding-block:2px}
-  .desk .studentMobileConversation.studentConversation .flowNav{margin-block-end:4px}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowHead{min-height:44px;padding-block:2px}
+  .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .flowNav{margin-block-end:4px}
 }
 
 @container chatComposer (max-width: 14rem) {
- .desk .studentMobileConversation.studentConversation .compose form:not(:has(.voiceRecorder)){grid-template-areas:"message message message" "media media send"}
- .desk .studentMobileConversation.studentConversation .compose form:has(.chatReplyChip):not(:has(.voiceRecorder)){grid-template-areas:"reply reply reply" "message message message" "media media send"}
- .desk .studentMobileConversation.studentConversation .compose form:has(.mediaAccessory):not(:has(.voiceRecorder)){grid-template-areas:"accessory accessory accessory" "message message message" "media media send"}
- .desk .studentMobileConversation.studentConversation .compose form:has(.mediaAccessory):has(.chatReplyChip):not(:has(.voiceRecorder)){grid-template-areas:"reply reply reply" "accessory accessory accessory" "message message message" "media media send"}
- .desk .studentMobileConversation.studentConversation .compose #composer {height:max(44px,2.7rem);max-height:88px}
- .desk .studentMobileConversation.studentConversation[data-room=exam] .compose form:not(:has(.chatReplyChip)){grid-template-areas:"message message message" ". . send"}
- .desk .studentMobileConversation.studentConversation[data-room=exam] .compose form:has(.chatReplyChip){grid-template-areas:"reply reply reply" "message message message" ". . send"}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:not(:has(.voiceRecorder)){grid-template-areas:"message message message" "media media send"}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.chatReplyChip):not(:has(.voiceRecorder)){grid-template-areas:"reply reply reply" "message message message" "media media send"}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.mediaAccessory):not(:has(.voiceRecorder)){grid-template-areas:"accessory accessory accessory" "message message message" "media media send"}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose form:has(.mediaAccessory):has(.chatReplyChip):not(:has(.voiceRecorder)){grid-template-areas:"reply reply reply" "accessory accessory accessory" "message message message" "media media send"}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation) .compose #composer {height:max(44px,2.7rem);max-height:88px}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation)[data-room=exam] .compose form:not(:has(.chatReplyChip)){grid-template-areas:"message message message" ". . send"}
+ .desk .studentMobileConversation:is(.studentConversation,.coachConversation)[data-room=exam] .compose form:has(.chatReplyChip){grid-template-areas:"reply reply reply" "message message message" ". . send"}
 }
 /* R2 secondary states, scoped to approved student phone view. */
 .desk .studentMobileConversation .mobileChatTrueEmpty{display:grid;place-items:center;align-content:center;gap:12px;min-height:210px;padding:24px;text-align:center;background:transparent;border:0;box-shadow:none;font-size:.95rem;color:var(--ink)}
@@ -223,4 +223,100 @@
   :root:not([data-keyboard]) body .wrap.desk:has(> .mobile-tabs):has(.studentMobileConversation){
     padding-block-end:calc(90px + var(--safe-bottom,0px));
   }
+}
+
+/* G-R2: role-only affordances; common chat, media and session styling above. */
+@media(max-width:767px){
+  body .wrap.desk.mentorDesk:has(.coachConversation.studentMobileConversation)>.body>aside{display:none!important}
+  .desk.mentorDesk:has(.coachConversation.studentMobileConversation) main#content{padding:0!important;min-height:0;display:flex;flex-direction:column}
+  .desk.mentorDesk:has(.coachConversation.studentMobileConversation) .body{min-height:0;flex:1}
+  .desk .coachConversation.studentMobileConversation .flowHead>.row{flex:1 1 7rem;flex-wrap:nowrap;gap:4px}
+  .desk .coachConversation.studentMobileConversation .flowHead h3{font-size:clamp(1.05rem,5vw,1.45rem);line-height:1.55;overflow-wrap:anywhere;white-space:normal}
+  .desk .coachConversation .chatIdentity{display:flex;align-items:center;text-align:start;gap:4px;min-height:44px;width:100%;padding:0;background:transparent;border:0;box-shadow:none}
+  .desk .coachConversation .chatIdentity svg{color:var(--accent);width:15px;height:15px;flex:none}
+  .desk .coachConversation .chatCasePicker{display:grid;gap:4px;padding:8px;margin:0 12px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);max-height:36dvh;overflow:auto;flex:none}
+  .desk .coachConversation .chatCasePicker button{display:flex;align-items:center;text-align:start;gap:8px;padding:5px 8px;min-height:54px;background:none;border:0;box-shadow:none;white-space:normal}
+  .desk .coachConversation .chatCasePicker button[aria-current=true]{background:var(--soft);color:var(--accent)}
+  .desk .coachConversation .chatCasePicker button>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+  .desk .coachConversation .chatCasePicker small{font-size:.76rem;color:var(--muted)}
+  .desk .coachConversation .chatCasePicker svg{width:18px;height:18px;flex:none}
+  .desk .coachConversation.studentMobileConversation .flowNav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .desk .coachConversation.studentMobileConversation .flowNav button{display:flex;align-items:center;justify-content:center;gap:2px}
+  .desk .coachConversation.studentMobileConversation .flowNav button svg{display:block;width:15px;height:15px;flex:none}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] form{grid-template-areas:"reply reply reply" "message media send"}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] form:has(.mediaAccessory){grid-template-areas:"reply reply reply" "accessory accessory accessory" "message media send"}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] form>.composeTop{height:auto;max-height:none;min-height:0;display:grid;position:static;inset:auto;grid-area:reply;padding:0;gap:3px}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned{width:100%;max-width:none;min-width:0;margin:0;padding:0 7px;border:0;background:transparent;box-shadow:none}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned summary{border:0!important;background:transparent!important;box-shadow:none!important;padding:0;font-size:.77rem;min-height:44px;width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--accent)}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned[open]>.row{position:static;inset:auto;display:grid;width:100%;padding:4px 0;gap:3px;border:0;background:transparent;box-shadow:none;max-height:27dvh;overflow:auto}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned[open]>.row button{min-height:44px;text-align:right;font-size:.81rem;background:var(--soft);border:0;white-space:normal;justify-content:flex-start;padding:7px 8px}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] form>button.primary,.desk .coachConversation.studentMobileConversation[data-room=exam] .compose form>button.primary{font-size:0;color:var(--lime);background:var(--shade);width:44px;min-width:44px;grid-area:send;padding:0}
+  .desk .coachConversation.studentMobileConversation .compose form>button.primary svg{width:24px;height:24px}
+  .desk .coachConversation.studentMobileConversation[data-room=exam] .compose form>label:has(#composer){grid-area:message}
+  .desk .coachConversation.studentMobileConversation[data-room=private] .compose{max-height:52%;overflow:auto}
+  .desk .coachConversation.studentMobileConversation[data-room=private] .compose form{grid-template-areas:"reply" "message" "send";grid-template-columns:minmax(0,1fr)}
+  .desk .coachConversation.studentMobileConversation[data-room=private] .compose form>button.primary{grid-area:send;width:100%;font-size:.88rem;min-height:44px}
+  .desk .coachConversation.studentMobileConversation[data-room=private] .compose #composer{height:68px}
+  .desk .coachConversation.studentMobileConversation[data-room=private] .bubbleMsg{max-width:100%;width:100%;border-radius:12px;background:var(--card);border-inline-start:3px solid var(--accent)}
+  .desk .coachConversation.studentMobileConversation .notebookTitle{padding:8px 0;background:transparent;border:0;box-shadow:none}
+  .desk .coachConversation.studentMobileConversation .notePrompts button{min-height:44px;font-size:.78rem}
+  .desk .coachConversation .chatActionMenu{position:absolute;inset-inline-end:-45px;inset-block-start:50%;transform:translateY(-50%);z-index:3;border:0;background:transparent;padding:0;margin:0;box-shadow:none}
+  .desk .coachConversation .bubbleMsg.own .chatActionMenu{inset-inline-end:auto;inset-inline-start:-45px}
+  .desk .coachConversation .chatActionMenu summary{width:44px;height:44px;min-height:44px;display:grid;place-items:center;cursor:pointer;color:var(--muted);list-style:none;background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+  .desk .coachConversation .chatActionMenu summary::before,.desk .coachConversation .chatActionMenu summary::after{display:none!important;content:none!important}
+  .desk .coachConversation .chatActionMenu summary::-webkit-details-marker{display:none}
+  .desk .coachConversation .chatActionMenu summary svg{width:20px;height:20px}
+  .desk .coachConversation .chatActionMenu[open]{z-index:20}
+  .desk .coachConversation .chatActionMenu>div{position:absolute;inset-inline-end:0;inset-block-end:44px;min-width:135px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 8px 20px #28113722}
+  .desk .coachConversation .bubbleMsg.own .chatActionMenu>div{inset-inline-start:0;inset-inline-end:auto}
+  .desk .coachConversation .chatActionMenu>div button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;padding:7px 8px;border:0;background:transparent;color:var(--ink);box-shadow:none}
+  .desk .coachConversation.studentMobileConversation .sessionsList:has(.sessionRow)>.sessionsHeading,.desk .coachConversation.studentMobileConversation .sessionsList>.sessionsHeading{display:flex;justify-content:flex-end;min-height:44px}
+  .desk .coachConversation.studentMobileConversation .sessionsList>.sessionsHeading :is(.sessionIcon,h3){display:none}
+  .desk .coachConversation.studentMobileConversation .sessionsList>.sessionsHeading .mobileSessionToggle{margin-inline-start:0;border-radius:11px;min-height:44px}
+  .desk .coachConversation.studentMobileConversation .sessionFormCard{background:var(--card);border-radius:12px;padding:12px}
+  .desk .coachConversation.studentMobileConversation[data-room=meeting]:has(.sessionFormCard[data-expanded=true]) .flowHead:not(:has(.chatSearch)){display:flex}
+}
+@container chatComposer (max-width:14rem){
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] form:not(:has(.voiceRecorder)){grid-template-areas:"reply reply reply" "message message message" "media media send"}
+  .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] form:has(.mediaAccessory):not(:has(.voiceRecorder)){grid-template-areas:"reply reply reply" "accessory accessory accessory" "message message message" "media media send"}
+}
+@media(max-width:767px){
+ .desk .coachConversation .chatIdentity{justify-content:flex-start}
+ .desk .coachConversation .chatCasePicker button>span:first-child{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+ .desk .coachConversation .chatCasePicker>b{font-size:.9rem;padding:3px 8px}
+ .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned summary{justify-content:flex-start;gap:6px}
+ .desk .coachConversation.studentMobileConversation .notebookTitle{padding:14px;background:var(--soft);border-radius:16px}
+ .desk .coachConversation .chatReplyChip .studentReplyCancel{font-size:12px;font-weight:700;flex-shrink:0;border-inline-end:1px solid var(--line);padding-inline-end:8px}
+ .desk .coachConversation.studentMobileConversation .flowNav button{overflow-wrap:normal;flex-wrap:wrap}
+}
+@media(max-width:350px){
+ .desk .coachConversation.studentMobileConversation .flowNav button{font-size:clamp(.65rem,3.8vw,.8rem);gap:1px}
+ .desk .coachConversation.studentMobileConversation .flowNav button svg{width:12px;height:12px}
+}
+/* A narrow viewport with enlarged text must retain the composer above the dock. */
+@media(max-width:350px){
+ .desk .coachConversation .chatCasePicker{max-height:125px}
+ .desk .coachConversation:has(.chatCasePicker) .pinnedPreview{display:none}
+}
+@media(max-width:767px){
+ .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned[open]>.row{max-height:min(22dvh,148px)}
+}
+@media(max-width:350px){
+ .desk .coachConversation:has(.canned[open]) .pinnedPreview{display:none}
+}
+@media(max-width:767px){
+ .desk .coachConversation.studentMobileConversation{container:coachChat / inline-size}
+}
+@container coachChat (max-width:21rem){
+ .desk .coachConversation .chatCasePicker{max-height:125px}
+ .desk .coachConversation:has(.chatCasePicker) .pinnedPreview,.desk .coachConversation:has(.canned[open]) .pinnedPreview{display:none}
+}
+@media(max-width:767px){
+ .desk .coachConversation.studentMobileConversation .compose[data-compose-kind=message] .canned summary::after{margin-inline-start:0}
+}
+@media(max-width:350px){
+ .desk .coachConversation.studentMobileConversation .flowNav button{padding-inline:1px;gap:0}
+}
+@container coachChat (min-width:16rem){
+ .desk .coachConversation.studentMobileConversation .flowNav button{flex-wrap:nowrap}
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   WalletIcon,
   ChartSquareIcon,
@@ -6,6 +6,9 @@ import {
   ShieldCheckIcon,
   DownloadIcon,
   RefreshIcon,
+  AltArrowRightIcon,
+  AltArrowLeftIcon,
+  ClipboardCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import Economy, { fixed, type Data, state } from "./Economy";
 import { token } from "./ui";
@@ -189,17 +192,23 @@ export default function FinanceConsole({
   d,
   load,
   busy,
+  mobileCoach=false,
+  back,
 }: {
   d: Data;
   load: (period?: string) => Promise<void>;
   busy: boolean;
+  mobileCoach?: boolean;
+  back?:()=>void;
 }) {
   const can = (k: string) => d.perms.includes(k),
     admin = can("read");
+  const mobile=mobileCoach&&!admin;
   const [tab, pick] = useState(overview),
     [action, open] = useState<Action>(),
     [notice, say] = useState(""),
-    [scope, setScope] = useState("month");
+    [scope, setScope] = useState("month"),
+    [statementId, setStatementId] = useState<string>();
   const p = d.period,
     period = { period: p },
     selected = d.periods.find((x: Data) => x._id === p),
@@ -394,12 +403,19 @@ export default function FinanceConsole({
       />
     </>
   );
+  const tools="ابزارهای مالی";
+  useEffect(()=>{if(!mobile&&tab===tools)pick(overview);},[mobile,tab]);
   const switchTab = (v: string) => {
+    setStatementId(undefined);
     pick(v);
     say("");
   };
+  const myStatement=d.statements.find((s:Data)=>s.period===p);
+  const heroAmount=(v:any)=><>{cash(v).replace(" تومان","")}{v!=null&&<span> تومان</span>}</>;
+  const detail=mobile&&tab===personal?d.statements.find((s:Data)=>s._id===statementId):undefined;
   return (
-    <section className="f2" dir="rtl" aria-label="امور مالی">
+    <section className={"f2"+(mobile?" cfMobile":"")+(detail?" cfStatementDetail":"")}  dir="rtl" aria-label="امور مالی">
+      {mobile&&<div className="cfHeading"><button aria-label="بازگشت" onClick={()=>detail?setStatementId(undefined):tab===overview?back?.():[contract,rates].includes(tab)?switchTab(tools):switchTab(overview)}><AltArrowRightIcon/></button><h2>{detail?"صورت‌حساب":tab===overview?"امور مالی":tab}</h2><button aria-label="به‌روزرسانی" disabled={busy} onClick={()=>load(p)}><RefreshIcon/></button></div>}
       <header className="f2head">
         <div>
           <WalletIcon />
@@ -409,20 +425,23 @@ export default function FinanceConsole({
           {p && (
             <select
               aria-label="دوره مالی"
+              disabled={mobile&&busy}
               value={p}
               onChange={(e) => {
                 open(undefined);
+                setStatementId(undefined);
                 say("");
                 void load(e.target.value);
               }}
             >
               {d.periods.map((v: Data) => (
                 <option key={v._id} value={v._id}>
-                  {faNum(v.title)} · {status(v.status)}
+                  {faNum(v.title)}{!mobile&&" · "+status(v.status)}
                 </option>
               ))}
             </select>
           )}
+          {mobile&&p&&<span className="cfPeriodStatus">{status(d.status)}</span>}
           <button
             aria-label="به‌روزرسانی"
             disabled={busy}
@@ -461,8 +480,10 @@ export default function FinanceConsole({
           {p && !current && (
             <p>دورهٔ آرشیوی · مبالغ و ساختار قبلی حفظ شده‌اند.</p>
           )}
-          {tab !== overview && <h3>{tab}</h3>}
-          {tab === overview && (
+          {tab !== overview && !mobile && <h3>{tab}</h3>}
+          {tab===overview&&mobile&&<><div className="cfMoney"><small>{myStatement?"مانده صورت‌حساب":draft?"برآورد دوره":"حق‌الزحمه من"}</small><strong>{heroAmount(myStatement?.remaining??x.estimate)}</strong><footer><span className="cfPeriodStatus">{status(d.status)}</span><button onClick={()=>{switchTab(personal);setStatementId(myStatement?._id)}}>مشاهده صورت‌حساب</button></footer></div><section className="cfSection"><h3>پیگیری مالی</h3>{[personal,tasks].map(t=><button className="finLink" key={t} onClick={()=>switchTab(t)}><span className="cfLinkIcon">{t===personal?<Book2Icon/>:<ClipboardCheckIcon/>}</span><span className="cfLinkMain">{t}<small>{t===personal?faNum(selected?.title):faNum(d.tasks?.length)+" فعالیت این دوره"}</small></span><AltArrowLeftIcon/></button>)}</section><section className="cfSection"><h3>گردش SCM</h3><div className="cfMetrics">{[["واحد ثبت‌شده",x.units],["در انتظار",x.pending],["نگه‌داشته",x.held],["برگشتی",x.returned]].map(([k,v])=><div key={k}><small>{k}</small><b>{coin(v)}</b></div>)}</div><button className="finLink" onClick={()=>switchTab(scm)}>جزئیات گردش SCM<AltArrowLeftIcon/></button></section><section className="cfSection"><h3>سایر ابزارها</h3><button className="finLink" onClick={()=>switchTab(tools)}>قراردادها و نرخ‌نامه<AltArrowLeftIcon/></button></section></>}
+          {mobile&&tab===tools&&<section className="cfSection">{[contract,rates,tasks].map(t=><button key={t} className="finLink" onClick={()=>switchTab(t)}>{t}<AltArrowLeftIcon/></button>)}</section>}
+          {tab === overview && !mobile && (
             <>
               <div className={"f2hero " + (draft ? "isEstimate" : "")}>
                 <small>
@@ -976,20 +997,22 @@ export default function FinanceConsole({
                         )}
                     </Row>
                   ))}
-              {list(
-                d.statements.filter((s: Data) => !admin || s.period === p),
+              {mobile&&!detail&&<section className="cfSection">{d.statements.length?d.statements.map((s:Data)=><button className="finLink" key={s._id} onClick={()=>setStatementId(s._id)}><span>{myPeriod(s.period)}<small>{status(s.status)}</small></span><b>{cash(s.remaining)}</b><AltArrowLeftIcon/></button>):<div className="cfEmpty"><img src="/mentor-empty-history.webp" alt=""/><b>صورت‌حسابی ثبت نشده</b></div>}</section>}
+              {detail&&<><div className="cfMoney"><small>مانده پرداخت‌نشده</small><strong>{heroAmount(detail.remaining)}</strong><footer>{status(detail.status)}</footer></div><section className="cfFacts"><h3>محاسبه صورت‌حساب</h3>{[["مبلغ ناخالص",cash(detail.gross)],["کسورات",cash(detail.deduction)],["مبلغ پرداخت‌شده",cash(detail.paid)],["مانده",cash(detail.remaining)],["واحد ثبت‌شده",coin(detail.units)]].map(([label,val])=><div key={label}><span>{label}</span><b>{val}</b></div>)}</section></>}
+              {(!mobile||detail)&&list(
+                d.statements.filter((s: Data) => detail?s._id===detail._id:!admin || s.period === p),
                 (s) => (
                   <Row
                     key={s._id}
                     title={
-                      who(s.member) +
+                      detail?undefined:who(s.member) +
                       " · " +
                       myPeriod(s.period) +
                       " · " +
                       status(s.status)
                     }
-                    amount={cash(s.due)}
-                    small={[
+                    amount={detail?undefined:cash(mobile?s.remaining:s.due)}
+                    small={detail?undefined:[
                       s.version === 2
                         ? "ناخالص " +
                           cash(s.gross) +
@@ -998,6 +1021,7 @@ export default function FinanceConsole({
                           " · " +
                           coin(s.units)
                         : "آرشیو",
+                      (mobile?"پرداخت شده "+cash(s.paid):undefined),
                       s.receipt,
                       s.paidAt && date(s.paidAt),
                     ]
@@ -1041,6 +1065,7 @@ export default function FinanceConsole({
                         "درخواست بررسی",
                         [["text", "شرح درخواست"]],
                         { id: s._id },
+                        mobile?myPeriod(s.period)+" · "+cash(s.remaining):undefined,
                       )}
                   </Row>
                 ),
@@ -1384,7 +1409,7 @@ export default function FinanceConsole({
         </div>
       </div>
       {action && (
-        <FinanceAction a={action} close={() => open(undefined)} done={done} />
+        <FinanceAction a={action} close={() => open(undefined)} done={done} mobileReview={mobile&&action.op==="dispute"} />
       )}
     </section>
   );

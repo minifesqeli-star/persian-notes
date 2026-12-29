@@ -1,5 +1,6 @@
 import {library,normalize} from "../saie/library";
 import "./plannerEvidenceInteriors.css";
+import {DrawerSearch} from "./PlannerDrawer";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
 import { Plan, Cell, parseDate, serial, catchUp, sessions } from "../plan";
@@ -38,6 +39,7 @@ const starter = [...library.map(b=>[b.title,b.units.join("\n")]),
 ].map(([title, body]) => ({ title, body, date: "", _id: title, kind: "منبع" }));
 export function Bank({
   expanded = false,
+  mobile=false,
   booksForStudent = [],
   plan,
   apply,
@@ -45,6 +47,7 @@ export function Bank({
   rows,
 }: {
   expanded?: boolean;
+  mobile?:boolean;
   booksForStudent?: string[];
   plan: Plan;
   apply?: (v: Cell) => void;
@@ -68,13 +71,13 @@ export function Bank({
         {apply ? "درج از بانک مباحث" : "چیدن مباحث تا تاریخ آزمون"}
       </summary>
       <div className="ptei-sectionHeader"><h4>مباحث و منابع</h4><small>{fa(visible.length)} منبع</small></div>
-      <input
+      {mobile?<DrawerSearch label="جست‌وجوی بانک" placeholder="درس، پایه، فصل یا مبحث" query={q} search={search}/>:<input
         type="search"
         aria-label="جست‌وجوی بانک"
         placeholder="درس، پایه، فصل یا مبحث"
         value={q}
         onChange={(e) => search(e.target.value)}
-      />
+      />}
       {error && <p role="alert">{error}</p>}
       {!visible.length&&<p role="status">مبحثی مطابق جست‌وجو پیدا نشد.</p>}
       {visible

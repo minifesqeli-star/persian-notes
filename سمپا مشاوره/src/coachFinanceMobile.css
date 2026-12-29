@@ -1,0 +1,150 @@
+/* Approved F-R2/F-R3: only coach finance at handset widths. */
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]){display:flex;flex-direction:column;gap:12px;background:none;border:0;border-radius:0;overflow:visible;min-width:0;line-height:1.75;color:var(--ink);font:400 14px/1.65 Vazir,Arial,sans-serif;--surface:var(--card);--focus:var(--accent);--hero:#281137;--fin-pad:0}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfHeading{display:flex;align-items:center;gap:3px;min-height:44px;order:-3}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfHeading h2{flex:1;margin:0;font:700 19px/1.5 Vazir,Arial,sans-serif;min-width:0}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfHeading button{width:44px;height:44px;min-width:44px;display:grid;place-items:center;padding:0;background:transparent;color:var(--ink);border:0;box-shadow:none;border-radius:8px}
+.cfHeading svg{width:24px!important;height:24px!important}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney{padding:16px 17px;border-radius:20px;min-height:109px;color:#fff8ff;background:var(--hero);display:grid;gap:4px;line-height:1.55}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney small{color:#e3cce9;font-size:13px}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney strong{font:700 28px/1.55 Vazir,Arial,sans-serif;color:#ddfa77;overflow-wrap:anywhere}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney strong span{font-size:13px;color:#fff8ff}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #ffffff40;margin-top:8px;padding-top:10px;font-size:12px}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney footer button{background:transparent;color:#ddfa77;text-decoration:underline;padding:4px 6px;min-height:44px}
+.cfOverview{display:contents}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;order:-1}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance>div{display:grid;gap:2px;min-width:0;font-size:12px}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance i{height:5px;border-radius:6px;background:#a0b777;margin-bottom:3px}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance>div:nth-child(2) i{background:#d5a967}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance>div:nth-child(3) i{background:#b4a1c9}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance b{font-size:13px;overflow-wrap:anywhere;color:var(--ink)}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfBalance small{font-size:11px}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfOverview>.cfMoney{order:-2}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTop{margin:0;padding:0;border-block-end:1px solid var(--line);display:block;min-width:0}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTop nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:static;background:none;border:0;border-radius:0;padding:0;width:100%;height:auto;gap:3px;box-shadow:none}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTop nav button{min-width:0;min-height:44px;font:700 13px/1.6 Vazir,Arial,sans-serif;padding:4px 3px;display:block;color:var(--muted);background:none;border-radius:0;border:0;border-block-end:3px solid transparent}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTop nav button[aria-current=page]{color:var(--accent);border-block-end-color:var(--accent)}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTop .finMenuButton,.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTop .finReload,:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilterToggle[hidden]{display:none}
+.cfSection{margin-top:7px;min-width:0}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfSection h3,.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfFacts h3{margin:0 0 5px;font:700 16px/1.6 Vazir,Arial,sans-serif}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finLink{width:100%;min-height:54px;background:var(--card);border-radius:0;border:0;border-block:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;color:var(--ink);font:700 13px/1.6 Vazir,Arial,sans-serif;box-shadow:none;text-align:start}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finLink+.finLink{border-block-start:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finLink svg{width:19px;height:19px;color:var(--accent);flex:none}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finInfo{font-size:11px;color:var(--muted)}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finOrder{width:100%;min-height:72px;background:var(--card);border:0;border-block-end:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 18px;grid-template-areas:'who amount arrow' 'who status arrow';gap:1px 6px;padding:9px 8px;align-items:center;text-align:start;box-shadow:none}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finWho{grid-area:who;min-width:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finAmount{grid-area:amount;text-align:left;min-width:0;justify-self:end;overflow-wrap:anywhere}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finState{grid-area:status;text-align:left;justify-self:end;white-space:normal;font-size:11px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finOrder>svg{grid-area:arrow;color:var(--accent)}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finWho b,:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finAmount b{font-size:13px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finWho small{font-size:11px;white-space:normal}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finBlock{padding:0;min-width:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finCaption{flex-wrap:wrap}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilters label{grid-column:1/-1;min-width:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilters label input{min-height:46px;min-width:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilters select{width:100%}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finEmpty,.cfEmpty{display:grid;justify-items:center;align-content:center;min-height:160px;padding:15px;text-align:center;color:var(--muted)}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finEmpty img,.cfEmpty img{width:104px;height:104px;object-fit:contain;display:block}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfFacts{display:grid;gap:0;margin-block:8px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfFacts>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;min-height:49px;background:var(--card);border-block-end:1px solid var(--line)}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfFacts>div>span{color:var(--muted)}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfFacts b{text-align:left;min-width:0;overflow-wrap:anywhere}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfNotice{padding:10px 12px;background:var(--soft);border-inline-start:3px solid var(--accent);border-radius:8px;font-size:13px}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"])>.primary,.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .stack .primary{min-height:48px;width:100%;border-radius:13px}
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2head{display:block;order:-2}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2head>div:first-child,.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2head>div:last-child>button{display:none}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2head select{width:100%;max-width:100%;flex:auto}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2layout{display:block}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2layout>nav{display:none}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2body{display:grid;background:none;border:0;border-radius:0;padding:0;gap:12px}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2body .f2row{padding:9px 10px;background:var(--card);min-height:54px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics>div{padding:11px 12px;border-block-end:1px solid var(--line);min-width:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics>div:nth-child(odd){border-inline-end:1px solid var(--line)}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics>div:nth-last-child(-n+2){border-block-end:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics small{display:block;font-size:12px;color:var(--muted)}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics b{font-size:18px;overflow-wrap:anywhere}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTool>.finTitle{padding:0;gap:8px;flex-wrap:wrap}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTool>.finTitle h3{display:none}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTool .finPeriod{width:100%}.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finTool select{width:100%}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .scmMarket{margin:0}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:350px){.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney{padding:15px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney strong{font-size:25px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finWho b,:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finAmount b{font-size:12px}:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMetrics b{font-size:16px}}
+/* F-R3 — finance selects only. Native select semantics, forms and keyboard
+   preserved. Unsupported browsers retain their OS picker. */
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select{
+  --select-border:color-mix(in srgb,var(--muted) 75%,var(--card));
+  appearance:none;
+  direction:rtl;
+  text-align:start;
+  font:700 13px/1.6 Vazir,Arial,sans-serif;
+  min-height:46px;
+  min-width:0;
+  padding-block:9px;
+  padding-inline:12px 37px;
+  background-color:var(--card);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%2377329e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position:left 12px center;
+  background-size:18px 18px;
+  background-repeat:no-repeat;
+  border:1px solid var(--select-border);
+  border-radius:11px;
+  color:var(--ink);
+  cursor:pointer;
+}
+.dark :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%23dcb4fa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select:disabled{opacity:.55;cursor:not-allowed}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilters select{
+  width:100%;
+  max-width:100%;
+}
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .f2head select{
+  inline-size:100%;
+  max-inline-size:100%;
+}
+@supports (appearance:base-select) and selector(::picker(select)){
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select{
+    appearance:base-select;
+    display:inline-flex;align-items:center;justify-content:space-between;gap:12px;
+    background-image:none;
+    padding-inline:12px;
+  }
+  .dark :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select{background-image:none}
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select:open{border-color:var(--accent)}
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select::picker-icon{
+    content:"";
+    display:block;flex:0 0 18px;
+    inline-size:18px;block-size:18px;
+    margin:0;
+    background:var(--accent);
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select:open::picker-icon{rotate:180deg}
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select::picker(select){
+    appearance:base-select;
+    color:var(--ink);background:var(--card);font:400 13px/1.65 Vazir,Arial,sans-serif;
+    border:1px solid var(--select-border);border-radius:13px;
+    box-shadow:0 8px 26px #160b2226;
+    padding:4px;
+    inline-size:anchor-size(self-inline);
+    min-inline-size:anchor-size(self-inline);
+    max-inline-size:calc(100vw - 24px);
+    max-block-size:stretch;
+    margin-block:6px;
+    overflow:auto;
+    overscroll-behavior:contain;
+    position-area:block-end span-inline-end;
+    position-try-order:normal;
+    position-try-fallbacks:block-start span-inline-end,block-end span-inline-start,block-start span-inline-start;
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finFilters select::picker(select){
+    position-area:block-end span-inline-start;
+    position-try-fallbacks:block-start span-inline-start,block-end span-inline-end,block-start span-inline-end;
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select option{
+    min-block-size:44px;
+    padding:8px;
+    gap:6px;
+    border-radius:8px;
+    color:var(--ink);
+    white-space:normal;
+    text-align:start;
+    align-items:center;
+    justify-content:space-between;
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select option::checkmark{
+    order:1;
+    color:var(--accent);
+    font-size:15px;
+    line-height:1;
+    flex:0 0 15px;
+    margin:0;
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select option:checked{
+    font-weight:700;
+    color:var(--accent);
+    background:var(--soft);
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select option:hover,:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select option:focus-visible{
+    outline:2px solid var(--focus);
+    outline-offset:-2px;
+    background:var(--soft);
+  }
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select option:disabled{color:var(--muted);opacity:.55}
+}
+@media (forced-colors:active){
+  :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) select{appearance:auto;background-image:none!important;border-color:ButtonText;padding-inline:12px}
+}
+
+:is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .finLink small{display:block;color:var(--muted);font-weight:400}.f2form label[hidden]{display:none!important}.f2form .cfNotice{font-size:13px;padding:12px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere}
+
+.desk .finHub.cfMobile[data-view="coach"] .finFilters{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:6px;align-items:center}.desk .finHub.cfMobile[data-view="coach"] .finFilters label{grid-column:auto}.desk .finHub.cfMobile[data-view="coach"] .finFilters .finFilterToggle{grid-column:3;grid-row:1;min-width:44px;min-height:44px}.desk .finHub.cfMobile[data-view="coach"] .finFilters select:first-of-type{grid-column:2;grid-row:1}.desk .finHub.cfMobile[data-view="coach"] .finFilters select:last-of-type{grid-column:1/-1}.desk .finHub.cfMobile[data-view="coach"] .finFilters select[hidden]{display:none!important}.desk .finHub.cfMobile[data-view="coach"] .finFilters label input{font-size:12px}.desk .finHub.cfMobile[data-view="coach"] .finFilters label>svg{display:none}@media(max-width:350px){.desk .finHub.cfMobile[data-view="coach"] .finFilters{grid-template-columns:minmax(0,1fr) 44px}.desk .finHub.cfMobile[data-view="coach"] .finFilters label{grid-column:1;grid-row:1}.desk .finHub.cfMobile[data-view="coach"] .finFilters .finFilterToggle{grid-column:2;grid-row:1}.desk .finHub.cfMobile[data-view="coach"] .finFilters select:first-of-type{grid-column:1/-1;grid-row:2}.desk .finHub.cfMobile[data-view="coach"] .finFilters select:last-of-type{grid-row:3}}
+
+.desk :is(.cfMobile,.finHub.cfMobile[data-view="coach"]) .cfMoney footer{margin:8px 0 0;width:100%;padding:10px 0 0;min-height:0;background:none}.desk .finHub.cfMobile[data-view="coach"] .finOrder>svg{display:block;width:18px;height:18px;align-self:center;justify-self:end}.desk .finHub.cfMobile[data-view="coach"] .finState{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;font-size:11px;line-height:1.55;border-radius:6px;max-width:100%;font-weight:700}.desk .finHub.cfMobile[data-view="coach"] .finState:before{content:'•'}.desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="available"]{background:#e8f0db;color:#46652f}.desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="waiting"]{background:#f2e7d5;color:#745224}.desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="done"]{background:#ede8f5;color:#5e4876}.desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="unpaid"]{background:#f8e5e8;color:#8f2d4d}.dark .desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="available"]{background:#324a2d;color:#ddf0b4}.dark .desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="waiting"]{background:#51422b;color:#f6dfa7}.dark .desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="done"]{background:#4f365e;color:#ead6f8}.dark .desk .finHub.cfMobile[data-view="coach"] .finState[data-kind="unpaid"]{background:#542d42;color:#ffc9d7}.desk .finHub.cfMobile[data-view="coach"] .finBlock{display:flex;flex-direction:column;gap:8px}.desk .finHub.cfMobile[data-view="coach"] .finBlock .finTitle{display:none}.desk .finHub.cfMobile[data-view="coach"] .finCaption{order:20;display:flex;justify-content:space-between;border-block:1px solid var(--line);margin-block:12px 0;padding:10px;background:var(--card);line-height:1.6}.desk .finHub.cfMobile[data-view="coach"] .finBlock .finOrder+.finOrder{margin-block-start:-8px}
+
+.desk .f2.cfMobile .f2head>div:last-child{justify-content:space-between;gap:8px;flex-wrap:nowrap}.desk .f2.cfMobile .f2head select{inline-size:min(170px,60%);max-width:65%;flex:0 1 auto}.cfPeriodStatus{display:inline-flex;align-items:center;gap:4px;background:var(--soft);color:var(--ink);border-radius:7px;padding:3px 7px;font-size:11px;line-height:1.55}.cfPeriodStatus:before{content:'•'}.cfMoney .cfPeriodStatus{background:#f2e7d5;color:#745224}.cfLinkMain{flex:1;min-width:0}.cfLinkIcon{display:grid;place-items:center;flex:0 0 34px;height:34px;background:var(--soft);border-radius:11px}.desk .cfStatementDetail .f2row>div:first-child:has(>strong:empty){display:none}.desk .cfStatementDetail .f2row:has(>div:first-child>strong:empty){padding:0;background:transparent;border:0}.desk .cfStatementDetail .f2row:has(>div:first-child>strong:empty) .f2buttons{width:100%;display:grid}.desk .cfStatementDetail .f2row:has(>div:first-child>strong:empty) .f2buttons button{justify-content:center;min-height:48px}

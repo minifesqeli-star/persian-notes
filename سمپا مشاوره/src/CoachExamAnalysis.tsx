@@ -1,3 +1,4 @@
+import {ScoreStrip} from "./AnswerRow";
 import {useEffect,useRef,useState,lazy,Suspense} from "react";
 import { StarsIcon, ClipboardCheckIcon } from "@solar-icons/react/bold-duotone";
 import {api,fa} from "./ui";
@@ -9,14 +10,14 @@ import "./coachExamAnalysis.css";
 type Choice={selected:boolean;note:string};
 type Draft={source:"local"|"model";data:ExamModelDraft};
 const reasonText={ "unsupported-rule":"قاعدهٔ نمره‌دهی پشتیبانی نمی‌شود.", "missing-rows":"جزئیات پاسخ‌ها در کارنامه موجود نیست.", "invalid-rows":"ردیف‌های کارنامه ناقص یا تکراری‌اند.", "inconsistent-score":"جمع پاسخ‌ها با درصد ثبت‌شده سازگار نیست." };
-export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason,onPlan,serviceLevel=0,prepareMessage}:{prepareMessage?:(text:string)=>void;result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void}){
+export function CoachExamAnalysis({result,history,advisor,externalAvailable,disabledReason,onPlan,serviceLevel=0,prepareMessage,compactCoach=false,children}:{children?:React.ReactNode;compactCoach?:boolean;prepareMessage?:(text:string)=>void;result:Result;history:Result[];advisor:string;externalAvailable:boolean;disabledReason:string;serviceLevel?:number;onPlan?:(v:ExamPlanHandoff)=>void}){
  const workspace=buildExamReviewWorkspace(result,history);
- if(workspace.status!=="ready")return <div className="coachAnalysisNotice" role="status">{reasonText[workspace.reason]} برای بازبینی، ابتدا داده کارنامه را اصلاح کن.</div>;
- return <ReviewSurface prepareMessage={prepareMessage} key={result._id+":"+workspace.signature} workspace={workspace} result={result} history={history} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}/>;
+ if(workspace.status!=="ready")return <><div className="coachAnalysisNotice" role="status">{reasonText[workspace.reason]} برای بازبینی، ابتدا داده کارنامه را اصلاح کن.</div>{!compactCoach&&children}</>;
+ return <ReviewSurface compactCoach={compactCoach} prepareMessage={prepareMessage} key={result._id+":"+workspace.signature} workspace={workspace} result={result} history={history} serviceLevel={serviceLevel} advisor={advisor} externalAvailable={externalAvailable} disabledReason={disabledReason} onPlan={onPlan}>{children}</ReviewSurface>;
 }
-function ReviewSurface({workspace,result,history,serviceLevel,advisor,externalAvailable,disabledReason,onPlan,prepareMessage}:{prepareMessage?:(text:string)=>void;workspace:ExamWorkspace;result:Result;history:Result[];serviceLevel:number;advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
+function ReviewSurface({workspace,result,history,serviceLevel,advisor,externalAvailable,disabledReason,onPlan,prepareMessage,compactCoach,children}:{children?:React.ReactNode;compactCoach:boolean;prepareMessage?:(text:string)=>void;workspace:ExamWorkspace;result:Result;history:Result[];serviceLevel:number;advisor:string;externalAvailable:boolean;disabledReason:string;onPlan?:(v:ExamPlanHandoff)=>void}){
  const [filter,setFilter]=useState<"غلط"|"نزده"|"همه">("همه"),[draft,setDraft]=useState<Draft>(),[choices,setChoices]=useState<Record<string,Choice>>({}),[working,setWorking]=useState(false),[error,setError]=useState(""),[reviewed,setReviewed]=useState(false);
- const mounted=useRef(true),preview=useRef<HTMLTextAreaElement>(null);
+ const mounted=useRef(true),preview=useRef<HTMLTextAreaElement>(null),questions=useRef<HTMLDetailsElement>(null),draftHead=useRef<HTMLDivElement>(null);
  const [copied,markCopied]=useState(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const seed=localExamDraft(workspace);
@@ -44,29 +45,31 @@ function ReviewSurface({workspace,result,history,serviceLevel,advisor,externalAv
  }).join("\n\n");
  const reviewRows=workspace.rows.filter(r=>r.status!=="درست"&&(filter==="همه"||r.status===filter));
  return <section className="coachAnalysisWorkspace" aria-label="بازبینی تخصصی کارنامه">
-   <div className="coachAnalysisHeader"><div><h4>بازبینی</h4></div><ClipboardCheckIcon aria-hidden="true"/></div>
+   {!compactCoach&&<div className="coachAnalysisHeader"><div><h4>بازبینی</h4></div><ClipboardCheckIcon aria-hidden="true"/></div>}
    <div className="coachAnalysisMetrics">
-     <div><small>درصد خالص</small><strong>{fa(workspace.netPercent!)}٪</strong></div>
+     <div className={compactCoach?"coachCompactScore":undefined}><small>درصد خالص</small><strong>{fa(workspace.netPercent!)}٪</strong>{compactCoach&&<ScoreStrip score={workspace.totals}/>}</div>
      <div><small>پاسخ داده‌شده</small><strong>{fa(workspace.attemptPercent)}٪</strong></div>
-     <div><small>دقت پاسخ‌ها</small><strong>{workspace.attemptedAccuracy===null?"—":fa(workspace.attemptedAccuracy)+"٪"}</strong></div>
+     <div><small>دقت پاسخ‌ها</small><strong>{workspace.attemptedAccuracy===null?"—":fa(workspace.attemptedAccuracy)+"٪"}</strong></div>{compactCoach&&<div><small>برای مرور</small><strong>{fa(workspace.totals.wrong+workspace.totals.blank)}</strong></div>}
    </div>
    <dl className="coachAnalysisCounts" aria-label="تعداد پاسخ‌ها">
      {([["سؤال",workspace.totals.total],["درست",workspace.totals.correct],["غلط",workspace.totals.wrong],["نزده",workspace.totals.blank]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{fa(value)}</dd></div>)}
    </dl>
-   <small className="coachAnalysisSource">{result.source?"منبع: "+result.source:"منبع نامشخص"}{workspace.sourceRule==="legacy-local"?" · قاعده نسخه قدیمی؛ فقط محاسبه محلی":""}</small>
+   {(!compactCoach||workspace.sourceRule==="legacy-local")&&<small className="coachAnalysisSource">{result.source?"منبع: "+result.source:"منبع نامشخص"}{workspace.sourceRule==="legacy-local"?" · قاعده نسخه قدیمی؛ فقط محاسبه محلی":""}</small>}
    {workspace.comparison&&<div className="coachAnalysisCompare"><b>مقایسه</b><div className="coachAnalysisComparisonValue"><small>همان نسخهٔ آزمون · {workspace.comparison.title}</small><strong>{fa(workspace.comparison.percent)}٪ → {fa(result.percent)}٪</strong><small>{fa(Math.abs(workspace.comparison.delta))} واحد درصد {workspace.comparison.delta>0?"بیشتر":workspace.comparison.delta<0?"کمتر":"بدون تغییر"}</small></div></div>}
-   <details className="coachAnalysisQuestions"><summary>مرور غلط و نزده ({fa(workspace.totals.wrong+workspace.totals.blank)})</summary>
+   {compactCoach&&<div className="coachAnalysisButtons coachR2QuickActions"><button type="button" className="primary" onClick={()=>{if(questions.current){questions.current.open=true;questions.current.querySelector("summary")?.focus({preventScroll:true});questions.current.scrollIntoView({block:"start"});}}}>مرور غلط و نزده</button><button type="button" disabled={!seed.items.length||working} onClick={()=>{setError("");beginDraft(seed,"local");requestAnimationFrame(()=>draftHead.current?.scrollIntoView({block:"start"}));}}>پیش‌نویس بازبینی</button></div>}
+   <details ref={questions} className="coachAnalysisQuestions"><summary>مرور غلط و نزده ({fa(workspace.totals.wrong+workspace.totals.blank)})</summary>
      <div className="coachAnalysisFilters" aria-label="فیلتر پاسخ‌ها">{(["همه","غلط","نزده"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>
      {reviewRows.length?<div className="coachAnalysisQuestionList">{reviewRows.map(r=><div key={r.number}><span className="coachAnalysisNumber">{fa(r.number)}</span><span><b>{r.subject} · {r.topic}</b></span><strong data-status={r.status}>{r.status}</strong></div>)}</div>:<p role="status">در این فیلتر موردی ثبت نشده است.</p>}
    </details>
+   {children}
    {serviceLevel>=2&&<Suspense fallback={<small role="status" className="coachAnalysisMeta">در حال آماده‌سازی تحلیل پیشرفته…</small>}><SaieExamInsights result={result} history={history} workspace={workspace} advisor={advisor} externalAvailable={modelAllowed} onReview={(data,source)=>{setError("");beginDraft(data,source);}}/></Suspense>}
    <div className="coachAnalysisAction">
      <h4><StarsIcon aria-hidden="true"/> پیش‌نویس بازبینی</h4>
-     {seed.items.length?<div className="coachAnalysisButtons"><button type="button" disabled={working} onClick={()=>{setError("");beginDraft(seed,"local")}}>ساخت چک‌لیست محلی</button><button type="button" disabled={!modelAllowed||working} onClick={()=>void requestModel()}>{working?"در حال تهیه پیش‌نویس…":"پیشنهاد تحلیل با AI"}</button></div>:<p role="status">در این کارنامه غلط یا نزده ثبت نشده است.</p>}
+     {seed.items.length?<div className="coachAnalysisButtons">{!compactCoach&&<button type="button" disabled={working} onClick={()=>{setError("");beginDraft(seed,"local")}}>ساخت چک‌لیست محلی</button>}<button type="button" disabled={!modelAllowed||working} onClick={()=>void requestModel()}>{working?"در حال تهیه پیش‌نویس…":"پیشنهاد تحلیل با AI"}</button></div>:<p role="status">در این کارنامه غلط یا نزده ثبت نشده است.</p>}
      {!modelAllowed&&seed.items.length>0&&<small className="coachAnalysisMeta" role="status">{reason||"مدل بیرونی برای این پرونده فعال نیست."}</small>}
      {error&&<p role="alert">{error}</p>}
    </div>
-   {draft&&<div className="coachAnalysisDraft">
+   {draft&&<div ref={draftHead} className="coachAnalysisDraft">
      <div className="coachAnalysisDraftHead"><b>{draft.source==="model"?"پیشنهاد مدل بیرونی":"چک‌لیست محلی"}</b><span>در انتظار بررسی مشاور</span></div>
      {draft.data.items.map((item,index)=>{
        const t=workspace.topics.find(topic=>topic.evidenceId===item.evidenceId)!;

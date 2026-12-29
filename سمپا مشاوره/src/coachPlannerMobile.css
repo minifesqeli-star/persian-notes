@@ -1,0 +1,83 @@
+/* P-R3 approved coach-only planner surface. Existing desktop and student views unchanged. */
+@media (max-width:767px){
+ :root:not(.dark) body .desk.mentorDesk .planStudio.coachMobilePlanner,.desk.mentorDesk .planStudio.coachMobilePlanner {--p3g:14px;--brand:#281137;--ink:#281137;--muted:#665971;--accent:#77329e;--bg:#f7f3fa;--card:#fff;--line:#e4deeb;--soft:#f0e9f8;background:transparent;border:0;border-radius:0;padding:0 var(--p3g) 12px;gap:8px;box-shadow:none;font-family:Sahel,Vazir,sans-serif;min-width:0}
+ :root.dark body .desk.mentorDesk .planStudio.coachMobilePlanner{--ink:#fff8ff;--muted:#d0bed6;--accent:#dcb4fa;--bg:#20142b;--card:#2a1c35;--line:#4c3657;--soft:#40294e}
+ .desk.mentorDesk:has(.coachMobilePlanner){width:100%;max-width:none;padding-inline:0}
+ .desk.mentorDesk:has(.coachMobilePlanner) .body{display:block;margin:0;padding:0}
+ .desk.mentorDesk:has(.coachMobilePlanner) .body>aside{display:none!important}
+ .desk.mentorDesk:has(.coachMobilePlanner)>header{height:auto;min-height:56px;padding:6px 14px;gap:8px}
+ .desk.mentorDesk:has(.coachMobilePlanner)>header .brandLine>span{display:none}
+ .desk.mentorDesk:has(.coachMobilePlanner)>header .brand svg{width:71px}
+ .desk.mentorDesk:has(.coachMobilePlanner) #content{min-width:0;padding:0;margin:0;background:transparent;border:0;box-shadow:none}
+ .desk.mentorDesk .coachMobilePlanner .editorBar{position:relative;top:auto;border:0;background:none;border-radius:0;z-index:1;--bar-inset:0}
+ .coachMobilePlanner .p3Context{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+ .desk .coachMobilePlanner .p3Context .chooseStudent{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;flex:1;min-height:48px;color:var(--ink);font:700 .95rem/1.55 Sahel;text-align:start;padding:0;border:0}
+ .coachMobilePlanner .chooseStudent .writerInitial{width:44px;height:44px;min-width:44px;border:2px solid var(--accent);border-radius:50%;padding:2px;background:var(--card)}
+ .coachMobilePlanner .chooseStudent .studentPickLabel{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;display:flex;flex-direction:column}
+ .coachMobilePlanner .chooseStudent .studentPickLabel strong{display:flex;align-items:center;gap:4px;font:700 .96rem/1.5 Sahel;white-space:normal;flex-wrap:wrap}
+ .desk .coachMobilePlanner .p3Context .chooseStudent strong svg{width:16px;height:16px;color:var(--accent);flex:none}
+ .coachMobilePlanner .studentPickLabel small{display:block;font:400 .78rem/1.55 Sahel;color:var(--muted);white-space:normal}
+ .desk .planStudio.coachMobilePlanner .p3Context .p3Publish,.desk .coachMobilePlanner .p3Publish{background:#281137;color:var(--lime);font:700 1rem/1.5 Sahel;border:0;box-shadow:none;min-height:48px;min-width:76px;border-radius:13px;padding:9px 14px}
+ .desk .coachMobilePlanner .p3Publish:disabled{opacity:.6}
+ .coachMobilePlanner .p3Save{display:flex;align-items:center;min-height:44px;gap:6px;padding:0 6px;font:400 .82rem/1.55 Sahel;color:var(--muted)}
+ .coachMobilePlanner .p3Save>span{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere}.coachMobilePlanner .p3Save>span>svg{width:20px;height:20px;flex:none;color:var(--accent)}
+ .desk .coachMobilePlanner .p3Save .editHistory{margin:0;gap:4px;flex:none}.desk .coachMobilePlanner .p3Save .editHistory button{min-width:44px;width:44px;min-height:44px;padding:0}
+ .coachMobilePlanner .p3ModeBar{display:flex;align-items:stretch;gap:8px;min-width:0}.coachMobilePlanner .p3Views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;flex:1}
+ .desk .coachMobilePlanner :is(.p3ModeBar,.p3Date,.p3Capacity,.p3ActionBand,.p3Part,.p3FallbackActions,.p3Selection,.p3Days,.p3Week) button{font:700 .9rem/1.5 Sahel;color:var(--ink);background:transparent;box-shadow:none;border:0;min-height:44px;min-width:0;border-radius:0;white-space:normal;text-align:center;padding:6px 4px;transform:none}
+ .desk .coachMobilePlanner .p3Views button{border-bottom:2px solid var(--line);border-radius:0}.desk .coachMobilePlanner .p3Views button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+ .desk .coachMobilePlanner button.p3Mode{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:7px 10px;border-radius:13px;flex:none}.p3Mode svg{width:16px;height:16px;color:var(--accent)}
+ .p3Daily{display:grid;gap:8px;min-width:0}.p3Date{display:flex;justify-content:space-between;align-items:center;gap:8px}.p3Date strong{font-weight:700;font-size:.96rem;overflow-wrap:anywhere}.desk .coachMobilePlanner :is(.p3Date,.p3Capacity) button{display:flex;align-items:center;gap:6px;flex:none;font-size:.81rem;padding-inline:6px}.p3Date svg,.p3Capacity svg{width:23px;height:23px;color:var(--accent);flex:none}
+ .p3Week:empty{display:none}.p3Week{display:flex;gap:6px}.desk .coachMobilePlanner .p3Week button{flex:1;border:1px solid var(--line);border-radius:8px}.desk .coachMobilePlanner .p3Week button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+ .p3Days{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:4px;overflow:auto;scrollbar-width:thin;padding-bottom:2px}.desk .coachMobilePlanner .p3Days button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:5px 2px;min-height:66px;background:var(--card);border:1px solid var(--line);border-radius:12px}.p3Days button small{font-size:.72rem;line-height:1.4}.p3Days button b{font-size:.93rem}.p3Days .p3Dots{color:var(--accent);font-size:.84rem;min-height:12px;line-height:1}.p3Closed{color:var(--alert,#b02843)}.desk .coachMobilePlanner .p3Days button[aria-pressed=true]{background:#281137;border-color:#281137;color:var(--lime)}.p3Days button[aria-pressed=true] :is(small,.p3Dots){color:inherit}
+ .p3Capacity{display:flex;align-items:center;gap:6px}.p3Capacity>div{flex:1;min-width:0}.p3CapTop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:.9rem}.p3CapTop small{font-size:.75rem}.p3Capacity progress{display:block;width:100%;height:6px;border:0;border-radius:5px;background:var(--soft);accent-color:var(--accent);margin-top:5px}.p3Capacity progress[data-over=true]{accent-color:var(--alert,#b02843)}
+ .p3ActionBand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 0;border:1px solid var(--line);background:var(--card);border-radius:14px;min-width:0}.desk .coachMobilePlanner .p3ActionBand button{min-height:59px;display:grid;place-items:start center;grid-template-rows:24px auto;align-content:start;gap:3px;padding:6px 2px;font-size:.76rem;overflow-wrap:anywhere}.p3ActionBand button+button{border-inline-start:1px solid var(--line)!important}.p3ActionBand button svg{width:22px;height:22px;color:var(--accent)}.desk .coachMobilePlanner .p3ActionBand button:first-child{color:var(--accent)}
+ .p3Selection,.p3FallbackActions{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.desk .coachMobilePlanner .p3FallbackActions button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding-inline:12px;background:var(--card)}.p3FallbackActions svg{width:22px;height:22px;color:var(--accent)}
+ .p3Ledger{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}.p3Part{display:flex;align-items:center;min-height:71px;gap:0}.p3Part+.p3Part{border-top:1px solid var(--line)}.desk .coachMobilePlanner button.p3PartMain{flex:1;min-width:0;display:grid;grid-template-columns:34px minmax(0,1fr) max-content;gap:8px;align-items:center;text-align:start;min-height:71px;padding:8px 10px;font-weight:400}.p3Number{display:grid;place-items:center;width:34px;height:34px;background:var(--soft);color:var(--accent);border-radius:11px;font-weight:700}.p3Number svg{width:24px;height:24px}.p3PartInfo{display:flex;flex-direction:column;min-width:0;line-height:1.55;overflow-wrap:anywhere;gap:2px}.p3PartInfo b{font-size:1rem}.p3PartInfo>span{font-size:.86rem}.p3PartInfo small{font-size:.78rem;color:var(--muted)}.p3Lock{font-size:.69rem;color:var(--accent);white-space:nowrap;display:inline-flex;align-items:center;gap:3px;font-weight:400}.p3Lock svg{width:15px;height:15px}.p3PartMetric{display:grid;gap:4px;text-align:end;min-width:0;font-size:.88rem;line-height:1.55}.p3PartMetric small{font-size:.68rem;white-space:nowrap}.desk .coachMobilePlanner button.p3Menu{display:grid;place-items:center;width:44px;min-width:44px;min-height:44px;color:var(--muted);margin-inline-end:3px}.p3Menu svg{width:20px;height:20px}.p3Empty{min-height:56px}.desk .coachMobilePlanner .p3Empty .p3PartMain{grid-template-columns:34px minmax(0,1fr) 44px;min-height:56px;color:var(--accent)}.p3Empty .p3Number{background:none;border:1px dashed var(--line)}.p3Empty .p3PartMain>svg{justify-self:center;width:22px;height:22px;color:var(--accent)}.p3Selected{background:var(--soft);outline:2px solid var(--accent);outline-offset:-2px}
+ .coachMobilePlanner button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.coachMobilePlanner button:disabled{opacity:.5;cursor:default}
+ .desk .coachMobilePlanner .studioGrid{min-width:0;margin:0}
+ .desk .coachMobilePlanner .p3ExitFocus{min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:11px;color:var(--accent);box-shadow:none}
+ .desk.mentorDesk:has(.coachMobilePlanner.studioFocus)>header,.desk.mentorDesk:has(.coachMobilePlanner.studioFocus)>.mobile-tabs{display:none!important}
+ body:has(.coachMobilePlanner) dialog.planDrawer{--inset:16px;inset:auto 0 0;width:100%;max-width:100%;height:auto;max-height:calc(100dvh - 16px);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;margin:0;--drawer-exit:translateY(104%)}
+ body:has(.coachMobilePlanner) .planDrawer .drawerHead{min-height:64px;padding:10px var(--inset);background:var(--card);color:var(--ink);gap:8px;border-color:var(--line)}
+ body:has(.coachMobilePlanner) .planDrawer .drawerHead h2{color:var(--ink);font:700 1.18rem/1.55 Sahel;white-space:normal;overflow-wrap:anywhere}
+ body:has(.coachMobilePlanner) .planDrawer .drawerHead small{color:var(--muted);white-space:normal;line-height:1.55;font:400 .8rem/1.55 Sahel}
+ body:has(.coachMobilePlanner) .planDrawer .drawerMark{display:none}
+ body:has(.coachMobilePlanner) .planDrawer .drawerHead .icon{background:transparent;color:var(--muted);width:44px;min-height:44px;border:0;padding:0}
+ body:has(.coachMobilePlanner) .planDrawer :is(.drawerContent,.sheetBody){padding:12px var(--inset) calc(16px + env(safe-area-inset-bottom));gap:12px;scroll-padding-block:12px 72px}
+ body:has(.coachMobilePlanner) .planDrawer .drawerFoot{padding:10px var(--inset) max(14px,env(safe-area-inset-bottom))}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:8px;padding:0 12px;margin:0 0 8px;min-height:50px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch>svg{position:static;align-self:center;justify-self:center;color:var(--accent);width:21px;height:21px}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch input{min-height:48px;padding:9px 0;margin:0;border:0;background:transparent;box-shadow:none;text-align:start;outline:0;font:400 1rem/1.65 Sahel;border-radius:0}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch:has(.clearSearch){grid-template-columns:24px minmax(0,1fr) 44px}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch .clearSearch{position:static;display:grid;place-items:center}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+ body:has(.coachMobilePlanner) .planDrawer .toolSearch input:focus-visible{outline:none}
+ body:has(.coachMobilePlanner) .planDrawer .p3ToolScope{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px}
+ body:has(.coachMobilePlanner) .planDrawer .p3ToolScope button{min-height:44px;min-width:0;color:var(--muted);background:none;box-shadow:none;border:0;padding:4px;font:700 .76rem/1.5 Sahel;overflow-wrap:anywhere;border-radius:9px}
+ body:has(.coachMobilePlanner) .planDrawer .p3ToolScope button[aria-pressed=true]{background:var(--card);color:var(--accent)}
+ body:has(.coachMobilePlanner) .planDrawer :is(.toolGroup,.studentChoices) button[data-tool]{grid-template-columns:36px minmax(0,1fr) 22px;gap:10px;padding:10px 8px;min-height:56px;border-radius:0;border-bottom:1px solid var(--line);background:transparent}
+ body:has(.coachMobilePlanner) .planDrawer .toolGroup button>svg:first-child{width:22px;height:22px;padding:0;background:none;border-radius:0;justify-self:center}
+ body:has(.coachMobilePlanner) .planDrawer .toolGroup h3{margin:4px 2px;padding:4px 0}
+ body:has(.coachMobilePlanner) .planDrawer .toolGroup h3:after{display:none}
+ body:has(.coachMobilePlanner) .planDrawer .studentChoices button[data-tool][aria-current=true]{color:var(--accent)}
+ body:has(.coachMobilePlanner) .planDrawer .drawerContent form :is(input:not([type=checkbox],[type=radio]),select,textarea){min-height:48px;padding:10px 12px;line-height:1.65;font-family:Sahel,Vazir,sans-serif}
+ body:has(.coachMobilePlanner) .planDrawer .drawerContent form select{padding-inline-end:40px}
+ body:has(.coachMobilePlanner) .planDrawer .drawerContent form label{line-height:1.65}
+ body:has(.coachMobilePlanner) .planDrawer .drawerContent form textarea{min-height:96px}
+ body:has(.coachMobilePlanner) .planDrawer .drawerContent form button{min-height:44px}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityPart:not([data-multi]) .plannerMaturityContext{display:none}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityPart{gap:12px}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityForm{order:1}
+ body:has(.coachMobilePlanner) .planDrawer .partHelpers{order:2}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityPartActions{order:3}
+ body:has(.coachMobilePlanner) .planDrawer .partPair{gap:8px}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityFooter{gap:8px}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityFooter button{min-height:48px}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityFooter{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body:has(.coachMobilePlanner) .planDrawer .plannerMaturityFooter .p3Cancel{background:var(--soft);color:var(--ink)}
+ @media(prefers-reduced-motion:no-preference){body:has(.coachMobilePlanner) dialog.planDrawer[open]{animation:p3Enter .18s ease-out}@keyframes p3Enter{from{transform:translateY(12px);opacity:.5}to{transform:none;opacity:1}}}
+ @media(max-width:350px){.desk.mentorDesk .planStudio.coachMobilePlanner{--p3g:10px}.desk.mentorDesk:has(.coachMobilePlanner)>header{padding-inline:10px}.coachMobilePlanner .p3Context{gap:4px;padding:6px}.coachMobilePlanner .p3Context .writerInitial{width:40px;height:40px;min-width:40px}.desk .coachMobilePlanner .p3ModeBar{gap:5px}.desk .coachMobilePlanner button.p3Mode{padding-inline:7px}.desk .coachMobilePlanner .p3ActionBand button{font-size:.72rem}.desk .coachMobilePlanner button.p3PartMain{gap:5px;grid-template-columns:32px minmax(0,1fr) max-content;padding-inline:6px}.p3Number{width:32px;height:32px}.desk .coachMobilePlanner button.p3Menu{margin-inline-end:0}.p3PartInfo b{font-size:.92rem}.p3PartMetric{font-size:.8rem}body:has(.coachMobilePlanner) dialog.planDrawer{--inset:12px}body:has(.coachMobilePlanner) .planDrawer .toolSearch{padding-inline:10px;gap:7px}}
+ .readable .desk .coachMobilePlanner .p3PartMain{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"num info" "num metrics"}.readable .coachMobilePlanner .p3Number{grid-area:num}.readable .coachMobilePlanner .p3PartInfo{grid-area:info}.readable .coachMobilePlanner .p3PartMetric{grid-area:metrics;text-align:start}.readable .coachMobilePlanner .p3ActionBand{grid-template-columns:repeat(3,minmax(0,1fr))}.readable .coachMobilePlanner .p3ActionBand button{grid-template-rows:24px auto;min-height:64px}.readable .coachMobilePlanner .p3ModeBar{flex-wrap:wrap}.readable .coachMobilePlanner .p3Context{flex-wrap:wrap}
+}
+.readable .coachMobilePlanner .p3ModeBar .p3Views{flex-basis:100%}
+.readable .desk .coachMobilePlanner .p3Views button{overflow-wrap:normal;word-break:normal}

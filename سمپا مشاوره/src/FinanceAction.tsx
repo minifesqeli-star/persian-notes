@@ -28,14 +28,17 @@ export function FinanceAction({
   a,
   close,
   done,
+  mobileReview=false,
 }: {
   a: Action;
   close: () => void;
   done: (op: string) => Promise<void>;
+  mobileReview?:boolean;
 }) {
   const [err, error] = useState(""),
     [busy, set] = useState(false),
-    [estimate, show] = useState<Data>();
+    [estimate, show] = useState<Data>(),
+    [review, setReview] = useState<{text:string;reason:string}>();
   const request = useRef({ key: "", nonce: "" });
   async function send(form: HTMLFormElement) {
     if (busy) return;
@@ -103,7 +106,7 @@ export function FinanceAction({
   }
   return (
     <Modal
-      title={a.title}
+      title={review?"بررسی درخواست":a.title}
       close={() => {
         if (!busy) close();
       }}
@@ -112,12 +115,13 @@ export function FinanceAction({
         className="f2form"
         onSubmit={(e) => {
           e.preventDefault();
+          if(mobileReview&&!review){const fields=new FormData(e.currentTarget);setReview({text:String(fields.get("text")??""),reason:String(fields.get("reason")??"")});return;}
           void send(e.currentTarget);
         }}
       >
         {a.context && <p>{a.context}</p>}
         {a.fields.map(([name, label, type = "text", value]) => (
-          <label key={name}>
+          <label key={name} hidden={!!review}>
             {label}
             {Array.isArray(type) ? (
               <select
@@ -168,7 +172,7 @@ export function FinanceAction({
           </label>
         ))}
         {a.op !== "estimate" && (
-          <label>
+          <label hidden={!!review}>
             دلیل ثبت یا تأیید
             <textarea
               required
@@ -179,6 +183,7 @@ export function FinanceAction({
             />
           </label>
         )}
+        {review&&<div className="cfNotice"><p>شرح درخواست: {review.text}</p><p>دلیل ثبت: {review.reason}</p></div>}
         {estimate && (
           <div role="status">
             ارزش افزوده {money2(estimate.sale.vat)} · دریافتی{" "}
@@ -193,10 +198,11 @@ export function FinanceAction({
         <button type="submit" className="primary" disabled={busy}>
           {busy
             ? "در حال ثبت…"
-            : a.op === "estimate"
+            : mobileReview&&!review?"بررسی و ادامه":review?"ثبت درخواست بررسی":a.op === "estimate"
               ? "محاسبه آزمایشی"
               : "تأیید و ثبت"}
         </button>
+        {review&&<button type="button" disabled={busy} onClick={()=>setReview(undefined)}>ویرایش دلیل</button>}
       </form>
     </Modal>
   );

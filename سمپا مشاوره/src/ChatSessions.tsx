@@ -113,7 +113,7 @@ export default function ChatSessions({ctx,events,query,visible,reply,resetSearch
     }} dir="rtl" aria-label="جلسه‌ها">
     <div className="sessionsWorkspace">
       <div className="sessionsList">
-        <header className="sessionsHeading" hidden={mobileStudent}><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>تقویم جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
+        <header className="sessionsHeading" hidden={mobileStudent&&!ctx.coach}><span className="sessionIcon"><CalendarDateIcon aria-hidden="true"/></span><h3>تقویم جلسه‌ها</h3>{ctx.coach&&<button type="button" ref={mobileOpen} className="mobileSessionToggle" aria-expanded={expanded} aria-controls="session-register" onClick={openForm}>ثبت جلسه</button>}</header>
         {mobileStudent&&!query.trim()&&!events.length?<div className="mobileChatTrueEmpty"><img src="/chat-empty-sessions.webp" alt=""/><b>جلسه‌ای ثبت نشده</b></div>:query.trim()&&!events.length?<div className="sessionEmpty" role="status">جلسه‌ای با این جست‌وجو پیدا نشد.{mobileStudent&&<button type="button" onClick={resetSearch}>پاک کردن جست‌وجو</button>}</div>:<>
           {success && !stale && !expanded && !query &&
             <small className="mobileSessionSuccess sessionSuccess" role="status"><CheckCircleIcon aria-hidden="true"/>{success}</small>}

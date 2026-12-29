@@ -37,3 +37,6 @@ export function AnswerRow({
     </div>
   );
 }
+
+// The result/answer-sheet/analysis views share a purely visual score strip.
+export function ScoreStrip({score}:{score:{correct:number;wrong:number;blank:number}}){return <span className="resultStrip" aria-hidden="true"><span style={{flex:score.correct}}/><span style={{flex:score.wrong}}/><span style={{flex:score.blank}}/></span>}

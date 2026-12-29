@@ -38,7 +38,7 @@ import { Plan } from "../plan";
 import { PdfButton } from "./PdfButton";
 import "./phonePlanner.css";
 const query = "(max-width:1119px), (max-width:1366px) and (pointer:coarse)";
-const phoneQuery = "(max-width:760px)";
+const phoneQuery = "(max-width:767px)";
 function listenMedia(query: string) {
   return (update: () => void) => {
     const media = window.matchMedia(query);
@@ -358,7 +358,8 @@ export function StudentPicker({
   s,
   students,
   switchStudent,
-}: Picker & { s: Student }) {
+  mobile=false,
+}: Picker & { s: Student;mobile?:boolean }) {
   const [visible, setVisible] = useState(false),
     [search, filter] = useState("");
   function close() {
@@ -383,10 +384,10 @@ export function StudentPicker({
           <ClayAvatar path={s.avatarPath} name={s.name}/>
         </span>
         <span className="studentPickLabel">
-          <strong>{s.name}</strong>
+          <strong>{s.name}{mobile&&<AltArrowDownIcon aria-hidden="true"/>}</strong>
           <small>{currentLabel.grade} · <bdi>{currentLabel.reference}</bdi></small>
         </span>
-        <AltArrowDownIcon />
+        {!mobile&&<AltArrowDownIcon /> }
       </button>
       {visible && (
         <Sheet title="دانش‌آموزان" close={close}>
@@ -402,6 +403,7 @@ export function StudentPicker({
                 key={t.student}
                 data-tool={t.student}
                 aria-pressed={t.student === s.student}
+                aria-current={t.student===s.student?"true":undefined}
                 disabled={!isWorkingCoachCase(t.serviceState)}
                 aria-label={studentDisplay(t).label}
                 onClick={() => {

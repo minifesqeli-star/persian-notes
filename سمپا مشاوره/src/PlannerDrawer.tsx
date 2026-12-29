@@ -3,6 +3,7 @@ import {
   type MutableRefObject,
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
@@ -33,6 +34,8 @@ import {
   WidgetIcon,
   WalletIcon,
   CheckCircleIcon,
+  EyeIcon,
+  MaximizeIcon,
 } from "@solar-icons/react/bold-duotone";
 import "./plannerDrawer.css";
 
@@ -513,7 +516,9 @@ export function ToolIndex({
   search,
   choose,
   blocked,
+  mobile=false,
 }: {
+  mobile?:boolean;
   parts: boolean;
   query: string;
   search: (value: string) => void;
@@ -521,7 +526,15 @@ export function ToolIndex({
   blocked: boolean;
 }) {
   const term = normalizeSearch(query);
-  const matches = groups.map(({ heading, rows }) => ({
+  const [scope,setScope]=useState(0);
+  const mobileGroups = [
+    {heading:"ساخت و ویرایش",rows:[2,5,0,3,4,6,1].map(i=>groups[0].rows[i])},
+    {heading:"بازبینی",rows:groups[2].rows},
+    groups[1],
+    {heading:"تنظیمات برنامه",rows:[...groups[3].rows,["نمای دانش‌آموز","پیش‌نمایش خروجی",EyeIcon],["گزینه‌های برنامه","پیش‌نمایش، تمرکز و تنظیمات",MaximizeIcon]] as const},
+  ];
+  const matches = (mobile?mobileGroups:groups).map(({ heading, rows },i) => ({
+    show:!mobile||!!term||scope===i,
     heading,
     rows: rows.filter(
       ([title, desc, , kind]) =>
@@ -540,9 +553,10 @@ export function ToolIndex({
         query={query}
         search={search}
       />
+      {mobile&&!term&&<div className="p3ToolScope" role="group" aria-label="گروه ابزارها">{mobileGroups.map((g,i)=><button type="button" key={g.heading} aria-pressed={i===scope} onClick={()=>setScope(i)}>{g.heading}</button>)}</div>}
       {matches.map(
-        ({ heading, rows }) =>
-          rows.length > 0 && (
+        ({ heading, rows,show }) =>
+          show&&rows.length > 0 && (
             <div className="toolGroup" key={heading}>
               <h3>{heading}</h3>
               {rows.map(([title, hint, Icon, kind]) => {

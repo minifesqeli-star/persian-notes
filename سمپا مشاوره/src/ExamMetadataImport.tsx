@@ -5,6 +5,7 @@ import { askUser } from "./Prompt";
 import { EXAM_SOURCES, EXTERNAL_SCORE_RULE } from "../externalExamInput";
 import { METADATA_CSV_TEMPLATE,MAX_METADATA_BYTES, type StructuredExamDraft } from "../api/saie/examMetadata";
 import "./examMetadataImport.css";
+import {ExamDateFields,examDay} from "./examDateFields";
 
 type Status="draft"|"reviewing"|"committed"|"expired";
 type DraftSummary={draftId:string;status:Status;title:string;source:string;examDate:string;score:StructuredExamDraft["score"];createdAt:string;expiresAt?:string|null;resultId:string|null};
@@ -21,7 +22,8 @@ function getDetail(value:any):DraftDetail{
  if(!value||typeof value.draftId!=="string"||!["draft","reviewing","committed","expired"].includes(value.status)||typeof value.draftDigest!=="string"||!value.summary?.score||((value.status==="draft"||value.status==="reviewing")&&!Array.isArray(value.preview?.rows)))throw Error("پاسخ پیش‌نویس قابل استفاده نیست؛ دوباره دریافت کن.");
  return value as DraftDetail;
 }
-export function ExamMetadataImport({student,onCommitted}:{student:string;onCommitted:()=>Promise<void>}){
+export function ExamMetadataImport({student,onCommitted,compactCoach=false}:{compactCoach?:boolean;student:string;onCommitted:()=>Promise<void>}){
+ const [examDate,setExamDate]=useState("");
  const path="exams/"+student+"/metadata";
  const [open,setOpen]=useState(false),[format,setFormat]=useState<"csv"|"json">("csv"),[raw,setRaw]=useState("");
  const [drafts,setDrafts]=useState<DraftSummary[]>([]),[detail,setDetail]=useState<DraftDetail>(),[listLoading,setListLoading]=useState(false);
@@ -61,12 +63,12 @@ export function ExamMetadataImport({student,onCommitted}:{student:string;onCommi
    if(new TextEncoder().encode(raw).length>MAX_METADATA_BYTES)throw Error("حجم فراداده بیش از ۱۲۸ کیلوبایت است.");
    const fields=new FormData(form),get=(name:string)=>String(fields.get(name)||"");
    const counts=[get("correct"),get("wrong"),get("blank")];
-   const input={title:get("title"),source:get("source"),examDate:get("examDate"),scoringRule:get("rule")==="on"?EXTERNAL_SCORE_RULE:"",
+   const input={title:get("title"),source:get("source"),examDate:compactCoach?examDate:get("examDate"),scoringRule:get("rule")==="on"?EXTERNAL_SCORE_RULE:"",
      sourceRef:get("sourceRef"),stateBasis:get("stateBasis"),format,raw,expectedTotal:get("expectedTotal"),
      ...(counts.some(Boolean)?{expectedCounts:{correct:counts[0],wrong:counts[1],blank:counts[2]}}:{}),
      ...(get("expectedPercent")?{expectedPercent:get("expectedPercent")}:{}) ,...(get("rank")?{rank:get("rank")}:{}) ,...(get("scaled")?{scaled:get("scaled")}:{})};
    const result=getDetail(await api(path,input));if(!mounted.current)return;
-   select(result);setRaw("");form.reset();setNotice("پیش‌نویس ذخیره شد؛ هنوز کارنامه‌ای ثبت نشده است.");await refreshList();
+   select(result);setRaw("");form.reset();setExamDate("");setNotice("پیش‌نویس ذخیره شد؛ هنوز کارنامه‌ای ثبت نشده است.");await refreshList();
   });
  }
  async function commit(){
@@ -103,11 +105,12 @@ export function ExamMetadataImport({student,onCommitted}:{student:string;onCommi
   {open&&<div className="emi-body">
    <p>فقط فراداده و وضعیت پاسخ هر سؤال وارد شود؛ متن سؤال، گزینه، کلید خام، تصویر کارنامه یا اطلاعات هویتی را وارد نکن. وضعیت پاسخ از کارنامه یا بررسی کلید ارائه‌شده توسط مشاور می‌آید، نه تأیید رسمی مؤسسه.</p>
    <div className="emi-listHead"><h4>پیش‌نویس‌های اخیر</h4><button type="button" disabled={busy||listLoading} onClick={()=>void refreshList()}>دریافت دوباره</button></div>
-   {listLoading?<p role="status">دریافت پیش‌نویس‌ها…</p>:!drafts.length?<p>پیش‌نویس ثبت‌شده‌ای نیست.</p>:<div className="emi-draftList">{drafts.map(d=><button type="button" key={d.draftId} disabled={busy} onClick={()=>void openDraft(d.draftId)}><span><b>{d.title}</b><small>{d.source} · {d.examDate}</small></span><span className="chip">{labels[d.status]}</span></button>)}</div>}
+   {listLoading?<p role="status">دریافت پیش‌نویس‌ها…</p>:!drafts.length?<p>پیش‌نویس ثبت‌شده‌ای نیست.</p>:<div className="emi-draftList">{drafts.map(d=><button type="button" key={d.draftId} disabled={busy} onClick={()=>void openDraft(d.draftId)}><span><b>{d.title}</b><small>{d.source} · {compactCoach?examDay(d.examDate):d.examDate}</small></span><span className="chip">{labels[d.status]}</span></button>)}</div>}
    {!detail&&<form className="emi-form" onSubmit={e=>{e.preventDefault();void create(e.currentTarget)}}>
     <h4>ورود فراداده جدید</h4>
     <label>عنوان آزمون<input name="title" required maxLength={140} disabled={busy}/></label>
-    <div className="emi-pair"><label>منبع گزارش<select name="source" defaultValue="نامشخص" disabled={busy}>{EXAM_SOURCES.map(s=><option key={s}>{s}</option>)}</select></label><label>تاریخ میلادی آزمون<input type="date" name="examDate" required disabled={busy}/></label></div>
+    <div className="emi-pair"><label>منبع گزارش<select name="source" defaultValue="نامشخص" disabled={busy}>{EXAM_SOURCES.map(s=><option key={s}>{s}</option>)}</select></label>{!compactCoach&&<label>تاریخ میلادی آزمون<input type="date" name="examDate" required disabled={busy}/></label>}</div>
+    {compactCoach&&<ExamDateFields onChange={setExamDate}/>}
     <div className="emi-pair"><label>مبنای وضعیت پاسخ<select name="stateBasis" required defaultValue="" disabled={busy}><option value="">انتخاب مبنا</option><option value="provided-key">کلید ارائه‌شده و بررسی‌شده توسط مشاور</option><option value="score-sheet">وضعیت‌های اعلام‌شده در کارنامه</option></select></label><label>تعداد کل سؤال<input name="expectedTotal" type="number" min={1} max={200} required disabled={busy}/></label></div>
     <label>شناسه داخلی مرجع کارنامه<input name="sourceRef" maxLength={120} required disabled={busy} placeholder="شناسه کوتاه بدون اطلاعات تماس"/></label>
     <details className="emi-extra"><summary>کنترل شمارش یا درصد مرجع (اختیاری)</summary><small>اگر یکی از شمارش‌ها را وارد می‌کنی هر سه را مشخص کن. درصد پس از گرد کردن یک رقم اعشار کنترل می‌شود.</small>
@@ -124,10 +127,10 @@ export function ExamMetadataImport({student,onCommitted}:{student:string;onCommi
     <label>فایل فراداده (حداکثر ۱۲۸ کیلوبایت)<input type="file" accept=".csv,.json,text/csv,application/json" disabled={busy} onChange={e=>void fileRead(e.target.files?.[0]||null)}/></label>
     <label>یا محتوای CSV / JSON<textarea rows={6} dir="ltr" value={raw} onChange={e=>setRaw(e.target.value)} maxLength={MAX_METADATA_BYTES} required disabled={busy}/></label>
     <label className="emi-check"><input type="checkbox" name="rule" required disabled={busy}/>قاعده نمره‌دهی این آزمون، کسر یک پاسخ درست در ازای سه پاسخ غلط است.</label>
-    <button className="primary" type="submit" disabled={busy||!raw.trim()}>محاسبه و ساخت پیش‌نویس</button>
+    <button className="primary" type="submit" disabled={busy||!raw.trim()||(compactCoach&&!examDate)}>محاسبه و ساخت پیش‌نویس</button>
    </form>}
    {detail&&<section className="emi-preview" aria-label="بازبینی فراداده">
-    <div className="emi-listHead"><div><h4>{detail.summary.title}</h4><small>{detail.summary.source} · {detail.summary.examDate}{detail.expiresAt?" · اعتبار بازبینی تا "+new Date(detail.expiresAt).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"}):""}</small></div><span className="chip">{labels[detail.status]}</span></div>
+    <div className="emi-listHead"><div><h4>{detail.summary.title}</h4><small>{detail.summary.source} · {compactCoach?examDay(detail.summary.examDate):detail.summary.examDate}{detail.expiresAt?" · اعتبار بازبینی تا "+new Date(detail.expiresAt).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"}):""}</small></div><span className="chip">{labels[detail.status]}</span></div>
     <div className="emi-score"><div><small>درصد محاسبه‌شده</small><strong>{fa(detail.summary.score.percent)}٪</strong></div><span>{scoreLine(detail.summary.score)}</span></div>
     {preview&&<>
      <p className="emi-warning">کلید یا فرم رسمی مستقلاً تأیید نشده است. علت خطا، مهارت، دشواری و زمان فقط با منشأ گزارش واردشده نمایش داده می‌شوند.</p>

@@ -1,4 +1,3 @@
-import {usePhoneLayout} from "./preferences";
 import { useRef, useState, type FormEvent } from "react";
 import {
   AltArrowLeftIcon,
@@ -6,7 +5,7 @@ import {
   ClipboardCheckIcon,
 } from "@solar-icons/react/bold-duotone";
 import { api, fa } from "./ui";
-import { AnswerRow } from "./AnswerRow";
+import { AnswerRow,ScoreStrip } from "./AnswerRow";
 import { ExamDateFields,examDay } from "./examDateFields";
 import { netPercent } from "../examEvidence";
 import {
@@ -24,12 +23,14 @@ const pageOf = (index: number) => Math.floor(index / pageSize);
 type Props = {
   path: string;
   coach: boolean;
+  phone?:boolean;
+  compactCoach?:boolean;
   refresh: () => Promise<void>;
   back?:()=>void;
 };
 
-export function ExamSheet({ path, coach, refresh,back }: Props) {
-  const phone=usePhoneLayout()&&!coach,[info,showInfo]=useState(false),[reviewing,setReviewing]=useState(false);
+export function ExamSheet({ path, coach, refresh,back,compactCoach=false,phone=false }: Props) {
+  const compact=phone||compactCoach,[info,showInfo]=useState(false),[reviewing,setReviewing]=useState(false);
   const [meta,setMeta]=useState<Record<string,FormDataEntryValue>>({}),[date,setDate]=useState(""),[datePartial,setDatePartial]=useState(false),[rule,setRule]=useState(false);
   const [size, setSize] = useState("10");
   const [page, setPage] = useState(0);
@@ -89,20 +90,20 @@ export function ExamSheet({ path, coach, refresh,back }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || saved) return;
-    if(phone&&!keyMode){setKeyMode(true);jump(pageOf(Math.max(0,firstMissing)),firstMissing<0?undefined:firstMissing);return;}
+    if(compact&&!keyMode){setKeyMode(true);jump(pageOf(Math.max(0,firstMissing)),firstMissing<0?undefined:firstMissing);return;}
     if (!score) {
       setKeyMode(true);
       if (keyMode) markMissing(firstMissing);
       jump(pageOf(firstMissing), firstMissing);
       return;
     }
-    if(phone&&!info){showInfo(true);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".examSheet--phone .sheetInfo input")?.focus({preventScroll:true}));return;}
+    if(compact&&!info){showInfo(true);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".examSheet--phone .sheetInfo input")?.focus({preventScroll:true}));return;}
     const form = event.currentTarget;
     if(datePartial){setError("تاریخ را کامل و معتبر وارد کن یا پاک کن.");form.querySelector<HTMLElement>(".examDateFields select")?.focus();return;}
     if (!form.reportValidity()) return;
     const values = Object.fromEntries(new FormData(form));
-    if(phone&&!reviewing){setMeta(values);setReviewing(true);setError("");requestAnimationFrame(()=>form.querySelector<HTMLElement>(".sheetStageTitle")?.scrollIntoView({block:"start"}));return;}
-    if(phone&&!rule)return;
+    if(compact&&!reviewing){setMeta(values);setReviewing(true);setError("");requestAnimationFrame(()=>form.querySelector<HTMLElement>(".sheetStageTitle")?.scrollIntoView({block:"start"}));return;}
+    if(compact&&!rule)return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -193,9 +194,9 @@ export function ExamSheet({ path, coach, refresh,back }: Props) {
           </div>;
   const step=info?2:keyMode?1:0;
   return (
-    <form className={"examSheet"+(phone?" examSheet--phone":"")} onSubmit={submit} noValidate>
+    <form className={"examSheet"+(compact?" examSheet--phone":"")+(compactCoach?" examSheet--coachCompact":"")} onSubmit={submit} noValidate>
       {phone&&<div className="examSheetStage"><div><small>{"ثبت پاسخ‌نامه"}</small><small>{fa(step+1)} از ۳</small></div><div aria-hidden="true">{[0,1,2].map(n=><i key={n} data-done={n<=step}/>)}</div><div className="sheetStageTitle"><h2>{["پاسخ‌نامهٔ من","کلید صحیح",reviewing?"مرور کارنامه":"مشخصات آزمون"][step]}</h2>{back&&<button type="button" aria-label="بازگشت به آزمون‌ها" onClick={back}><AltArrowRightIcon aria-hidden="true"/></button>}</div></div>}
-      <fieldset disabled={busy} className="sheetPaper" hidden={phone&&info} aria-label="پاسخ‌نامه">
+      <fieldset disabled={busy} className="sheetPaper" hidden={compact&&info} aria-label="پاسخ‌نامه">
         <div className="sheetTop">
           <b>تعداد سؤال</b>
           <div className="sheetSize" dir="ltr">
@@ -248,15 +249,15 @@ export function ExamSheet({ path, coach, refresh,back }: Props) {
             کلید صحیح
           </button>
         </div>}
-        {phone&&pager}
+        {phone&&pager}{compactCoach&&<div className="coachSheetNav">{progress}{pager}</div>}
         <div ref={grid} tabIndex={-1} className="sheetBoard" data-key={keyMode}>
-          {!phone&&progress}
+          {!compact&&progress}
           {missing !== undefined && (
             <small role="alert">
               کلید سؤال {fa(missing + 1)} را انتخاب کن.
             </small>
           )}
-          {phone&&<div className="sheetLabels" aria-hidden="true">{["سؤال","۱","۲","۳","۴",keyMode?"وضعیت":"نزده"].map(v=><span key={v}>{v}</span>)}</div>}
+          {compact&&<div className="sheetLabels" aria-hidden="true">{["سؤال","۱","۲","۳","۴",keyMode?"وضعیت":"نزده"].map(v=><span key={v}>{v}</span>)}</div>}
           <div
             className="sheetChoices"
             data-split={count - start > 5}
@@ -273,17 +274,17 @@ export function ExamSheet({ path, coach, refresh,back }: Props) {
                     value={active[index]}
                     missing={missing === index}
                     onChange={choose}
-                    extra={phone?(keyMode?"key":"blank"):undefined}
+                    extra={compact?(keyMode?"key":"blank"):undefined}
                   />
                 );
               },
             )}
           </div>
         </div>
-        {!phone&&pager}
+        {!compact&&pager}
       </fieldset>
-      {phone&&!info&&<div className="sheetStepActions">{keyMode&&<button type="button" onClick={()=>{setKeyMode(false);markMissing(undefined);}}>بازگشت به پاسخ‌ها</button>}<button type="submit" className="primary">{keyMode?"مرور و ثبت کارنامه":"ورود کلید صحیح"}<AltArrowLeftIcon aria-hidden="true"/></button></div>}
-      <fieldset className="sheetInfo" hidden={phone&&(!info||reviewing)} disabled={busy} aria-label="مشخصات آزمون">
+      {compact&&!info&&<div className="sheetStepActions">{keyMode&&!compactCoach&&<button type="button" onClick={()=>{setKeyMode(false);markMissing(undefined);}}>بازگشت به پاسخ‌ها</button>}<button type="submit" className="primary">{keyMode?(compactCoach?"مشخصات و مرور":"مرور و ثبت کارنامه"):"ورود کلید صحیح"}<AltArrowLeftIcon aria-hidden="true"/></button></div>}
+      {compactCoach&&info&&<div className="sheetStageTitle"><h2>{reviewing?"مرور قبل از ثبت":"مشخصات آزمون"}</h2><button type="button" aria-label="بازگشت" onClick={()=>reviewing?setReviewing(false):showInfo(false)}><AltArrowRightIcon aria-hidden="true"/></button></div>}<fieldset className="sheetInfo" hidden={compact&&(!info||reviewing)} disabled={busy} aria-label="مشخصات آزمون">
 
         <label>
           نام آزمون
@@ -333,7 +334,7 @@ export function ExamSheet({ path, coach, refresh,back }: Props) {
           </div>
           <ExamDateFields onChange={(v,incomplete)=>{setDate(v);setDatePartial(incomplete);setError("")}} />
         </details>
-        {!phone&&score && (
+        {!compact&&score && (
           <div className="sheetScore" role="status">
             <strong>
               <bdi>{fa(netPercent(score)!)}٪</bdi>
@@ -343,19 +344,19 @@ export function ExamSheet({ path, coach, refresh,back }: Props) {
             <span>{fa(score.blank)} نزده</span>
           </div>
         )}
-        {!phone&&<label className="sheetRule"><input type="checkbox" required name="confirmRule" /> نمرهٔ منفی یک‌سوم</label>}
+        {!compact&&<label className="sheetRule"><input type="checkbox" required name="confirmRule" /> نمرهٔ منفی یک‌سوم</label>}
         {error && <small role="alert">{error}</small>}
         <button type="submit" className="primary">
           <ClipboardCheckIcon aria-hidden="true" />
-          {phone ? "مرور کارنامه" : busy
+          {compact ? "مرور کارنامه" : busy
             ? "در حال ثبت…"
             : !score && !keyMode
               ? "ورود کلید"
               : "ثبت کارنامه"}
         </button>
-        {phone&&<button type="button" onClick={()=>showInfo(false)}>ویرایش کلید</button>}
+        {compact&&<button type="button" onClick={()=>showInfo(false)}>ویرایش کلید</button>}
       </fieldset>
-      {phone&&reviewing&&score&&<section className="sheetFinalReview"><dl className="reviewMeta">{[["نام آزمون",meta.title],["درس و مبحث",String(meta.subject)+" · "+String(meta.topic)],["تعداد سؤال",fa(count)],...(date?[["تاریخ آزمون",examDay(date)]]:[])].map(([label,v])=><div key={String(label)}><dt>{label as string}</dt><dd>{String(v)}</dd></div>)}</dl><div className="sheetScore"><strong><bdi>{fa(netPercent(score)!)}٪</bdi><small>درصد خالص</small></strong><span className="resultStrip" aria-hidden="true"><span style={{flex:score.correct}}/><span style={{flex:score.wrong}}/><span style={{flex:score.blank}}/></span><div className="examResultCounts">{[["درست",score.correct],["غلط",score.wrong],["نزده",score.blank]].map(([label,n])=><div key={label}><dt>{label}</dt><dd>{fa(Number(n))}</dd></div>)}</div></div><label className="sheetRule"><input type="checkbox" required checked={rule} onChange={e=>setRule(e.target.checked)}/>نمرهٔ منفی یک‌سوم را تأیید می‌کنم.</label>{error&&<small role="alert">{error}</small>}<button type="submit" className="primary" disabled={!rule||busy}><ClipboardCheckIcon/>{busy?"در حال ثبت…":"ثبت کارنامه"}</button><button type="button" onClick={()=>setReviewing(false)}>ویرایش مشخصات</button></section>}
+      {compact&&reviewing&&score&&<section className="sheetFinalReview"><dl className="reviewMeta">{[["نام آزمون",meta.title],["درس و مبحث",String(meta.subject)+" · "+String(meta.topic)],["تعداد سؤال",fa(count)],...(date?[["تاریخ آزمون",examDay(date)]]:[]),...(compactCoach&&meta.source&&meta.source!=="نامشخص"?[["منبع",meta.source]]:[])].map(([label,v])=><div key={String(label)}><dt>{label as string}</dt><dd>{String(v)}</dd></div>)}</dl><div className="sheetScore"><strong><bdi>{fa(netPercent(score)!)}٪</bdi><small>درصد خالص</small></strong><ScoreStrip score={score}/><div className="examResultCounts">{[["درست",score.correct],["غلط",score.wrong],["نزده",score.blank]].map(([label,n])=><div key={label}><dt>{label}</dt><dd>{fa(Number(n))}</dd></div>)}</div></div><label className="sheetRule"><input type="checkbox" required checked={rule} onChange={e=>setRule(e.target.checked)}/>نمرهٔ منفی یک‌سوم را تأیید می‌کنم.</label>{error&&<small role="alert">{error}</small>}<button type="submit" className="primary" disabled={!rule||busy}><ClipboardCheckIcon/>{busy?"در حال ثبت…":"ثبت کارنامه"}</button><button type="button" onClick={()=>setReviewing(false)}>ویرایش مشخصات</button></section>}
     </form>
   );
 }

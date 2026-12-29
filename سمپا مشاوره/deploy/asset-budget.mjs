@@ -21,9 +21,10 @@ async function size(path) {
 const initial = await Promise.all([...local].map(size));
 const assets = await readdir(resolve(root,"assets"));
 const appScripts = await Promise.all(assets.filter(x=>x.endsWith(".js")).map(x=>size("/assets/"+x)));
+const solarSprite = await Promise.all(assets.filter(x=>/^solar-sprite-.*\.svg$/.test(x)).map(x=>size("/assets/"+x)));
 const sum = (rows,key)=>rows.reduce((n,r)=>n+r[key],0);
-const total = { declaredRaw:sum(initial,"raw"), declaredEstimated:sum(initial,"estimated"), allAppJsRaw:sum(appScripts,"raw"), allAppJsGzip:sum(appScripts,"estimated") };
-console.log(JSON.stringify({scope:"Static HTML declarations and emitted JS only; excludes request timing, transitive runtime requests and cache behavior",total,initial},null,2));
+const total = { declaredRaw:sum(initial,"raw"), declaredEstimated:sum(initial,"estimated"), allAppJsRaw:sum(appScripts,"raw"), allAppJsGzip:sum(appScripts,"estimated"), localSolarSpriteGzip:sum(solarSprite,"estimated"), allAppJsPlusSolarGzip:sum(appScripts,"estimated")+sum(solarSprite,"estimated") };
+console.log(JSON.stringify({scope:"Static HTML declarations, emitted JS and separately reported local Solar SVG sprite; excludes timing and cache behavior",total,initial},null,2));
 // Guard large regressions; this is not a CWV measurement and does not imply actual transfer size.
 const budget={declaredRaw: 1050000, declaredEstimated: 550000, allAppJsGzip: 550000};
 for (const [k,v] of Object.entries(budget)) {

@@ -2,6 +2,7 @@ import { UndoLeftIcon, UndoRightIcon } from "@solar-icons/react/linear";
 import "./widePlanner.css";
 import {
   PlannerTop,
+  StudentPicker,
   CompactOptions,
   useCompactPlanner,
   usePhonePlanner,
@@ -21,6 +22,14 @@ import {
   LockKeyholeIcon,
   BookIcon,
   ClipboardCheckIcon,
+  AddCircleIcon,
+  ClipboardPenIcon,
+  StarsIcon,
+  ListCheckIcon,
+  MenuDotsIcon,
+  Tuning2Icon,
+  AltArrowDownIcon,
+  CopyIcon,
   ClockCircleIcon,
   UserRoundedIcon,
   TrashBinTrashIcon,
@@ -33,6 +42,7 @@ import {preferredPlanningDay} from "../plannerScope";
 import "./plannerCalendar.css";
 import "./plannerInlineInteriors.css";
 import "./plannerMaturity.css";
+
 import { advance } from "../editing";
 import { Templates } from "./Templates";
 import { Exports } from "./Exports";
@@ -64,6 +74,7 @@ import "./writing.css";
 import "./plannerToolbar.css";
 import "./plannerDensity.css";
 import "./plannerSettings.css";
+import "./coachPlannerMobile.css";
 import { Bank } from "./Bank";
 import { PdfButton } from "./PdfButton";
 import { catchUp, conflicts } from "../plan";
@@ -79,6 +90,7 @@ import {
   Plan,
   schema,
   scheduleError,
+  count,
   timingIssue,
   Cell,
   publishable,
@@ -139,6 +151,9 @@ export function Planner({
         ? "daily"
         : "grid",
   );
+  const [selectionMode,setSelectionMode]=useState(false);
+  const [menuPart,setMenuPart]=useState("");
+  const changeDay=(d:number)=>{select(d);choose([]);setSelectionMode(false);};
   const [conversion, convertGoal] = useState<{
     d: number;
     id: string;
@@ -522,7 +537,7 @@ export function Planner({
       return false;
     setPartDirty(false);
     edit("");
-    choose([]);
+    choose([]);setSelectionMode(false);
     return true;
   }
   function copyDay(a: number, b: number, x: Plan) {
@@ -660,6 +675,10 @@ export function Planner({
   const [goalMenu, setGoalMenu] = useState<HTMLDivElement | null>(null);
 
   const dayCommand = modal ? visit : open;
+  const mobileDraftStatus=status instanceof Error?"ذخیره نشد":status==="در حال ذخیره…"||status==="ذخیره نشده"?"در حال ذخیره پیش‌نویس…":status||(data.draft?"پیش‌نویس ذخیره شد":"پیش‌نویس جدید");
+  const openPartMenu=(k:string)=>{setMenuPart(k);open("عملیات پارت");};
+  const mobileEditor=<div className="p3Context"><StudentPicker mobile {...{s,students,switchStudent}}/><button className="p3Publish" aria-label="انتشار برنامه" aria-haspopup="dialog" disabled={publishing} onClick={()=>open("انتشار برنامه")}>{publishing?"در انتظار پاسخ":"انتشار"}</button></div>;
+  const mobileModes= <div className="p3ModeBar"><div className="p3Views" role="group" aria-label="نمای برنامه">{[["daily","روزانه"],["grid","جدول"],["calendar","تقویم"]].map(([v,t])=><button type="button" key={v} disabled={!p.parts.length} aria-pressed={view===v} onClick={()=>{setView(v);choose([]);setSelectionMode(false);open("");}}>{t}</button>)}</div><button className="p3Mode" aria-haspopup="dialog" onClick={()=>open("حالت برنامه‌ریزی")}><AltArrowDownIcon aria-hidden="true"/>{goals?"اهداف":"پارت‌بندی"}</button></div>;
   const scheduledNotice = data.draft?.due && (
     <p>
       انتشار زمان‌بندی‌شده · {new Date(data.draft.due).toLocaleString("fa-IR")}{" "}
@@ -679,6 +698,21 @@ export function Planner({
   const dayCapacity = p.days?.[day]?.capacity || s.dailyMinutes || 0;
   const dayClosed = p.blocked.includes(day);
   const dayLocked = daySessions.filter(task=>task.locked).length;
+  const weekDays=weeks.find(w=>w.days.some(d=>d.offset===day))?.days.filter(slot=>slot.inPlan)||[];
+  const mobileDaily=!preview&&phone&&!goals&&view==="daily";
+  useEffect(()=>{if(!mobileDaily)return;const rail=document.querySelector<HTMLElement>(".p3Days"),chosen=rail?.querySelector<HTMLElement>("[aria-pressed=true]");if(rail&&chosen){const r=rail.getBoundingClientRect(),c=chosen.getBoundingClientRect();if(c.left<r.left)rail.scrollBy({left:c.left-r.left,behavior:"instant"});else if(c.right>r.right)rail.scrollBy({left:c.right-r.right,behavior:"instant"});}},[mobileDaily,day]);
+  const mobileLedger=mobileDaily&&<section className="p3Daily" aria-label="پارت‌های روز">
+    <div className="p3Date"><strong>{dates[day].caption.split(" ")[0]} {stamp(dates[day])}</strong><button onClick={()=>open("عملیات روز")}><CalendarDateIcon aria-hidden="true"/>عملیات روز</button></div>
+    <div className="p3Week" role="group" aria-label="انتخاب هفته">{weeks.length>1&&weeks.map((w,i)=><button key={w.startOffset} aria-pressed={w.days.some(d=>d.offset===day)} onClick={()=>changeDay(w.days.find(d=>d.inPlan)!.offset)}>{calendarWeekName(i)}</button>)}</div>
+    <div className="p3Days" role="group" aria-label="روزهای هفته">{weekDays.map(({offset,date})=>{const n=all.filter(t=>t.day===offset).length;const blocked=p.blocked.includes(offset);return <button key={offset} aria-pressed={day===offset} aria-label={date.caption+"، "+(blocked?"تعطیل":fa(n)+" پارت")} onClick={()=>changeDay(offset)}><small>{date.caption.split(" ")[0][0]}</small><b>{fa(date.day)}</b>{blocked?<small className="p3Closed">تعطیل</small>:<span className="p3Dots" aria-hidden="true">{"•".repeat(Math.min(n,3))}</span>}</button>})}</div>
+    <div className="p3Capacity"><div><div className="p3CapTop"><b>{fa(dayStudyMinutes)}{dayCapacity?" از "+fa(dayCapacity):""} دقیقه</b><small>{fa(daySessions.reduce((n,t)=>n+t.tests,0))} تست · {fa(dayLocked)} قفل</small></div>{dayCapacity>0&&<progress aria-label="ظرفیت مطالعه" max={dayCapacity} value={Math.min(dayStudyMinutes,dayCapacity)} data-over={dayStudyMinutes>dayCapacity}/>}</div><button onClick={()=>open("زمان و ظرفیت روز")}><Tuning2Icon aria-hidden="true"/>ظرفیت</button></div>
+    {dayClosed?<div className="p3Blocked" role="status">این روز تعطیل است.<button onClick={()=>open("عملیات روز")}>عملیات روز</button></div>:<>
+      {selectionMode?<div className="p3Selection"><strong>{fa(selected.length)} انتخاب شده</strong><button className="p3Publish" disabled={!selected.length} onClick={()=>open("ویرایش گروهی")}>ویرایش گروهی</button><button onClick={()=>{choose([]);setSelectionMode(false);}}>لغو</button></div>:<div className="p3ActionBand" role="group" aria-label="فرمان‌های روز">
+      <button disabled={!Array.from({length:limit(p,day)},(_,j)=>day+"_"+j).some(k=>!p.cells[k])} onClick={()=>{const k=Array.from({length:limit(p,day)},(_,j)=>day+"_"+j).find(k=>!p.cells[k]);if(k){choose([]);edit(k);}}}><AddCircleIcon aria-hidden="true"/>افزودن</button>
+      <button onClick={()=>open("نوشتن گروهی روز")}><ClipboardPenIcon aria-hidden="true"/>نوشتن گروهی</button><button onClick={()=>open("دستیار برنامه‌ساز")}><StarsIcon aria-hidden="true"/>دستیار</button><button onClick={()=>open("ابزارها")}><WidgetIcon aria-hidden="true"/>ابزارها</button><button onClick={()=>{choose([]);setSelectionMode(true);}}><ListCheckIcon aria-hidden="true"/>انتخاب</button></div>}
+      <div className="p3Ledger">{Array.from({length:limit(p,day)},(_,i)=>{const k=day+"_"+i,c=p.cells[k],t=times(p,day)[i],sel=selected.includes(k);return <article key={k} className={"p3Part"+(!c?" p3Empty":"")+(sel?" p3Selected":"")}>
+      <button className="p3PartMain" aria-label={(selectionMode?"انتخاب":c?"ویرایش "+(c.subject||"فعالیت"):"افزودن")+"، پارت "+fa(i+1)} aria-pressed={selectionMode?sel:undefined} onClick={()=>selectionMode?choose(old=>old.includes(k)?old.filter(x=>x!==k):[...old,k]):(choose([]),edit(k))}><span className="p3Number">{selectionMode&&sel?<CheckCircleIcon aria-hidden="true"/>:fa(i+1)}</span>{c?<><span className="p3PartInfo"><b>{c.subject||"فعالیت"} {c.locked&&<span className="p3Lock"><LockKeyholeIcon aria-hidden="true"/>قفل</span>}</b>{c.topic&&<span>{c.topic}</span>}<small>{[p.categories.find(x=>x.id===c.categoryId)?.label,c.source,c.pages,c.testsRange].filter(Boolean).join(" · ")}</small>{conflicts(p,day,i)&&<small className="p3Closed">تداخل با کلاس</small>}</span><span className="p3PartMetric"><b>{fa(c.duration??p.parts[i].duration)} دقیقه</b><small>{count(c)>0?fa(count(c))+" تست":c.floating?"شناور":<bdi dir="ltr">{localizedTime(t.range)}</bdi>}</small></span></>:<><span className="p3PartInfo">افزودن پارت</span><AddCircleIcon aria-hidden="true"/></>}</button>{c&&!selectionMode&&<button className="p3Menu" aria-label={"عملیات پارت "+fa(i+1)} onClick={()=>openPartMenu(k)}><MenuDotsIcon aria-hidden="true"/></button>}</article>})}</div></>}
+  </section>;
   const daySummary = (showCapacityAction=false) => (
     <section className="plannerInlineDaySummary" aria-label="جزئیات روز">
       <header><CalendarDateIcon aria-hidden="true"/><strong>{dates[day].caption}</strong>{dayClosed&&<span className="plannerInlineDayClosed">تعطیل</span>}{showCapacityAction&&<button type="button" onClick={()=>dayCommand("زمان و ظرفیت روز")}>تنظیم ظرفیت</button>}</header>
@@ -816,6 +850,40 @@ export function Planner({
         {!compact && <div className="partControls">{dayPanel}</div>}
       </section>
     );
+  const partHelpers=(<div className="partHelpers">
+            <div
+              className="helperSwitch"
+              role="group"
+              aria-label="ابزارهای پارت"
+            >
+              {["ورود سریع", "بانک مباحث", "عملکرد"].map((t) => (
+                <button
+                  key={t}
+                  aria-expanded={helper === t}
+                  disabled={partLocked&&t!=="عملکرد"}
+                  onClick={() => assist(helper === t ? "" : t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            {helper === "بانک مباحث" && (
+              <Bank
+                mobile={phone}
+                expanded
+                booksForStudent={books}
+                plan={p}
+                rows={data.reports}
+                apply={previewPart}
+              />
+            )}
+            {helper === "عملکرد" && (
+              <Evidence s={s} data={data} subject={current.subject} />
+            )}
+            {helper === "ورود سریع" && (
+              <Quick books={books} subjects={subjects} fill={previewPart} />
+            )}
+          </div>);
   return (
     <div
       onFocusCapture={(event) => {
@@ -829,11 +897,12 @@ export function Planner({
       className={
         "stack planner planStudio" +
         (compact ? " compactPlanner" : "") +
+        (phone&&!preview ? " coachMobilePlanner" : "") +
         (focusMode ? " studioFocus" : "")
       }
     >
       <div className="editorBar">
-        <PlannerTop
+        {phone&&!preview ? <>{mobileEditor}<div className="p3Save"><span role="status">{status instanceof Error?<DangerCircleIcon aria-hidden="true"/>:status==="در حال ذخیره…"||status==="ذخیره نشده"?<ClockCircleIcon aria-hidden="true"/>:status||data.draft?<CheckCircleIcon aria-hidden="true"/>:null}{mobileDraftStatus}</span>{status instanceof Error&&<button onClick={()=>void save("draft")}>تلاش دوباره</button>}{editHistory}</div></> : <PlannerTop
           {...{
             s,
             status,
@@ -852,7 +921,7 @@ export function Planner({
           action={toolbarAction}
         >
           {focusMode && historyControls}
-        </PlannerTop>
+        </PlannerTop>}
         {status instanceof Error && (
           <p role="alert" className="editorNotice">
             {status.message}
@@ -908,6 +977,10 @@ export function Planner({
         </>
       )}
       {compact && scheduledNotice}
+      {phone&&!preview&&mobileModes}
+      {phone&&!preview&&(!mobileDaily||dayClosed)&&<div className="p3FallbackActions"><button onClick={()=>open("ابزارها")}><WidgetIcon aria-hidden="true"/>ابزارها</button><button onClick={()=>open("گزینه‌های برنامه")}><MenuDotsIcon aria-hidden="true"/>گزینه‌ها</button></div>}
+      {mobileLedger}
+      {phone&&focusMode&&!preview&&<button className="p3ExitFocus" onClick={()=>toolbarAction("focus")}>خروج از تمرکز</button>}
       {!preview && (view === "goals" || !p.parts.length) && (
         <Goals
           desktopMenu={goalMenu}
@@ -929,13 +1002,13 @@ export function Planner({
           start={startParts}
         />
       )}
-      {compact && partControls}
-      {compact && !preview && !goals && selected.length > 0 && (
+      {compact && !phone && partControls}
+      {compact && !mobileDaily && !preview && !goals && selected.length > 0 && (
         <button className="batchShortcut" onClick={() => open("ویرایش گروهی")}>
           ویرایش گروهی · {fa(selected.length)} انتخاب
         </button>
       )}
-      {(preview || (view !== "goals" && !!p.parts.length)) && (
+      {!mobileDaily && (preview || (view !== "goals" && !!p.parts.length)) && (
         <div className={"studioGrid " + (preview ? "" : view)}>
           {!preview && view === "calendar" ? (
             <div className="studioAgenda">
@@ -1030,7 +1103,7 @@ export function Planner({
                             disabled={preview}
                             onClick={() => {
                               select(i);
-                              open("اصلاح تاریخ");
+                              if(phone){setView("daily");choose([]);}else open("اصلاح تاریخ");
                             }}
                           >
                             {preview ? (
@@ -1292,15 +1365,16 @@ export function Planner({
             " · پارت " +
             fa(+key.split("_")[1] + 1)
           }
-          title={"ویرایش پارت" + (selected.length ? "‌های انتخابی" : "")}
+          title={(p.cells[key]||!phone?"ویرایش پارت":"افزودن پارت") + (selected.length ? "‌های انتخابی" : "")}
           close={() => edit("")}
           confirmDismiss={confirmPartDiscard}
           footer={<div className="plannerMaturityFooter">
-            <span role="status">{partLocked?"قفل‌شده":partDirty?"تغییرات ذخیره نشده":"پیش‌نویس پارت"}</span>
-            <button type="button" className="primary" disabled={partLocked} onClick={()=>partForm.current?.querySelector("form")?.requestSubmit()}>ذخیره</button>
+            {!phone&&<span role="status">{partLocked?"قفل‌شده":partDirty?"تغییرات ذخیره نشده":"پیش‌نویس پارت"}</span>}
+            <button type="button" className="primary" disabled={partLocked} onClick={()=>partForm.current?.querySelector("form")?.requestSubmit()}>{phone?p.cells[key]?"ثبت تغییرات":"ثبت پارت":"ذخیره"}</button>
+            {phone&&<button type="button" className="p3Cancel" onClick={async()=>{if(await confirmPartDiscard())edit("");}}>انصراف</button>}
           </div>}
         >
-          <div className="plannerMaturityPart" aria-label="ویرایش پارت">
+          <div className="plannerMaturityPart" data-multi={partTargets.length>1||undefined} aria-label="ویرایش پارت">
             <div className="plannerMaturityContext">
               <div className="plannerPartMetric"><ClockCircleIcon aria-hidden="true"/><div><small>زمان پارت</small><strong><bdi dir="ltr">{localizedTime(times(p,+key.split("_")[0])[+key.split("_")[1]]?.range||"")}</bdi></strong></div></div>
               <div className="plannerPartMetric"><ClipboardCheckIcon aria-hidden="true"/><div><small>پارت انتخابی</small><strong>{fa(partTargets.length)}</strong></div></div>
@@ -1308,39 +1382,7 @@ export function Planner({
             {partLocked&&<div className="plannerMaturityLock" role="status"><LockKeyholeIcon aria-hidden="true"/><div><strong>پارت قفل‌شده</strong><small>برای ویرایش باید قفل باز شود.</small></div>
               {singleLocked?<button type="button" onClick={async()=>{if(await askUser("باز کردن قفل پارت","این پارت پس از باز شدن قفل قابل ویرایش است.","باز کردن قفل"))change(x=>{x.cells[key]={...x.cells[key],locked:false}},true);}}>باز کردن قفل</button>:<button type="button" onClick={()=>choose([])}>لغو انتخاب گروهی</button>}
             </div>}
-          <div className="partHelpers">
-            <div
-              className="helperSwitch"
-              role="group"
-              aria-label="ابزارهای پارت"
-            >
-              {["ورود سریع", "بانک مباحث", "عملکرد"].map((t) => (
-                <button
-                  key={t}
-                  aria-expanded={helper === t}
-                  disabled={partLocked&&t!=="عملکرد"}
-                  onClick={() => assist(helper === t ? "" : t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            {helper === "بانک مباحث" && (
-              <Bank
-                expanded
-                booksForStudent={books}
-                plan={p}
-                rows={data.reports}
-                apply={previewPart}
-              />
-            )}
-            {helper === "عملکرد" && (
-              <Evidence s={s} data={data} subject={current.subject} />
-            )}
-            {helper === "ورود سریع" && (
-              <Quick books={books} subjects={subjects} fill={previewPart} />
-            )}
-          </div>
+          {!phone&&partHelpers}
           <div className="plannerMaturityForm" ref={partForm} onChangeCapture={()=>setPartDirty(true)}>
           <Form
             key={JSON.stringify(current)}
@@ -1428,13 +1470,14 @@ export function Planner({
                 />
               </label>
             </div>{" "}
-            <details className="partDetails" open={key === timingKey}>
+            {phone?<PartDetails mobile timing={key===timingKey} current={current} books={books} onEdit={()=>setPartDirty(true)}/>:<details className="partDetails" open={key === timingKey}>
               <summary>جزئیات پارت، مرور و پیوند جزوه</summary>
               <PartDetails current={current} books={books} onEdit={()=>setPartDirty(true)} />
-            </details>
+            </details>}
             </fieldset>
           </Form>
           </div>
+          {phone&&partHelpers}
           <div className="plannerMaturityPartActions" aria-label="عملیات پارت">
             <button type="button" disabled={!p.cells[key]} onClick={()=>copy(p.cells[key])}>{clip===p.cells[key]?"کپی شد":"کپی"}</button>
             <button type="button" disabled={!clip||partLocked} onClick={()=>clip&&void previewPart(clip)}>چسباندن</button>
@@ -1466,6 +1509,9 @@ export function Planner({
             <button type="button" className="primary" onClick={()=>{capturePanel();refreshTool(n=>n+1);}}>بازخوانی ابزار</button>
           </section> : <>
           {analysis}
+          {modal === "حالت برنامه‌ریزی"&&<div className="dayCommands"><button aria-pressed={goals} onClick={()=>{setView("goals");open("");}}>اهداف روزانه</button><button aria-pressed={!goals} onClick={()=>{open("");startParts();}}>پارت‌بندی</button></div>}
+          {modal === "عملیات پارت"&&p.cells[menuPart]&&<div className="dayCommands"><button onClick={()=>{choose([]);select(+menuPart.split("_")[0]);edit(menuPart);}}><PenNewSquareIcon aria-hidden="true"/>ویرایش پارت</button><button onClick={()=>visit("کپی پارت")}><CopyIcon aria-hidden="true"/>کپی به پارت دیگر</button><button onClick={()=>{copy(p.cells[menuPart]);open("");}}>کپی به حافظه</button><button onClick={async()=>{const c=p.cells[menuPart];if(c.locked&&!(await askUser("باز کردن قفل پارت","این پارت پس از باز شدن قفل قابل ویرایش است.","باز کردن قفل")))return;if(toolChange(x=>{x.cells[menuPart]={...c,locked:!c.locked};},true))open("");}}><LockKeyholeIcon aria-hidden="true"/>{p.cells[menuPart].locked?"باز کردن قفل":"قفل کردن"}</button><button disabled={p.cells[menuPart].locked} onClick={async()=>{if(await askUser("پاک کردن پارت","پارت از پیش‌نویس حذف می‌شود.","پاک کردن")&&toolChange(x=>{delete x.cells[menuPart]}))open("");}}><TrashBinTrashIcon aria-hidden="true"/>پاک کردن پارت</button></div>}
+          {modal === "کپی پارت"&&p.cells[menuPart]&&<Form label="پیش‌نمایش کپی" save={async v=>{const k=String(v.target);const [d,i]=k.split("_").map(Number);if(!p.cells[menuPart]||p.cells[k]||p.blocked.includes(d)||i>=limit(p,d)||d<0||d>=dates.length)throw Error("مقصد خالی معتبر نیست");if(!(await askUser("تأیید کپی پارت",dates[d].caption+" · پارت "+fa(i+1),"کپی")))return;if(toolContextChanged())throw Error("پیش‌نویس تغییر کرده؛ دوباره بررسی کن");if(!toolChange(x=>{x.cells[k]={...x.cells[menuPart],locked:false,chain:undefined,reviewOf:undefined,offsets:undefined};}))return;open("");}}><strong>{p.cells[menuPart].subject} · {p.cells[menuPart].topic}</strong><label>مقصد کپی<select name="target" required><option value="">انتخاب پارت خالی</option>{dates.flatMap((d,i)=>p.blocked.includes(i)?[]:Array.from({length:limit(p,i)},(_,j)=>{const k=i+"_"+j;return p.cells[k]?null:<option key={k} value={k}>{d.caption} · پارت {fa(j+1)}</option>}))}</select></label></Form>}
           {modal === "نما و عملیات روز" && (
             <div className="dayViewPanel">{daySummary()}{dayPanel}</div>
           )}
@@ -1601,7 +1647,7 @@ export function Planner({
               keys={selected}
               change={(f, u) => {
                 if (toolChange(f, u)) {
-                  choose([]);
+                  choose([]);setSelectionMode(false);
                   open("");
                 }
               }}
@@ -1966,6 +2012,7 @@ export function Planner({
           )}
           {modal === "ابزارها" && (
             <ToolIndex
+              mobile={phone}
               query={query}
               search={search}
               parts={!!p.parts.length}
@@ -1979,6 +2026,7 @@ export function Planner({
               <p>{s.books || s.resources || "ثبت نشده"}</p>
               {p.parts.length ? (
                 <Bank
+                  mobile={phone}
                   expanded
                   booksForStudent={books}
                   plan={p}
@@ -2123,7 +2171,8 @@ export function Planner({
     </div>
   );
 }
-function PartDetails({ current, books, onEdit }: { current: Cell; books: string[]; onEdit:()=>void }) {
+function DetailGroup({title,mobile,open,children}:{title:string;mobile:boolean;open?:boolean;children:React.ReactNode}) {return mobile?<details className="partDetails" open={open}><summary>{title}</summary>{children}</details>:<>{children}</>}
+function PartDetails({ current, books, onEdit,mobile=false,timing }: { current: Cell; books: string[]; onEdit:()=>void;mobile?:boolean;timing?:boolean }) {
   const [offsets, setOffsets] = useState<number[]>(current.offsets || []);
   const reviewDays = Array.from(new Set([1, 3, 7, 14, 30, ...offsets])).sort(
     (a, b) => a - b,
@@ -2140,6 +2189,7 @@ function PartDetails({ current, books, onEdit }: { current: Cell; books: string[
   }
   return (
     <>
+      <DetailGroup mobile={mobile} title="زمان و مرور" open={timing}>
       {!current.reviewOf && (
         <fieldset className="partField reviewDays">
           <legend>مرور خودکار (روز پس از مطالعه)</legend>
@@ -2183,6 +2233,8 @@ function PartDetails({ current, books, onEdit }: { current: Cell; books: string[
           <span>ساعت به انتخاب دانش‌آموز</span>
         </label>
       </div>
+      </DetailGroup>
+      <DetailGroup mobile={mobile} title="پایه، منبع و شماره‌ها">
       <datalist id="mybooks">
         {books.map((b, i) => (
           <option key={i}>{b}</option>
@@ -2260,6 +2312,8 @@ function PartDetails({ current, books, onEdit }: { current: Cell; books: string[
           </select>
         </label>
       </div>
+      </DetailGroup>
+      <DetailGroup mobile={mobile} title="اولویت، توصیه و پیوست">
       <div className="partPair">
         <label>
           دشواری
@@ -2322,6 +2376,7 @@ function PartDetails({ current, books, onEdit }: { current: Cell; books: string[
           />
         </label>
       </div>
+      </DetailGroup>
     </>
   );
 }
