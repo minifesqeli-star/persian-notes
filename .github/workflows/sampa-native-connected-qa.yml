@@ -81,15 +81,29 @@ jobs:
               existing.unlink()
           target=app/'res/mipmap-xxxhdpi/ic_launcher.png'
           target.parent.mkdir(parents=True,exist_ok=True)
-          shutil.copyfile(Path(os.environ['PROJECT_PATH'])/'assets/app-192.png',target)
+          shutil.copyfile(Path(os.environ['PROJECT_PATH'])/'assets/launcher/android-legacy-192.png',target)
           foreground=app/'res/drawable-nodpi/sampa_launcher_foreground.png'
           foreground.parent.mkdir(parents=True,exist_ok=True)
-          shutil.copyfile(Path(os.environ['SOURCE_PATH']).parent/'public/icons/app-maskable-512.png',foreground)
+          shutil.copyfile(Path(os.environ['PROJECT_PATH'])/'assets/launcher/android-foreground-512.png',foreground)
           adaptive=app/'res/mipmap-anydpi-v26/ic_launcher.xml'
           adaptive.parent.mkdir(parents=True,exist_ok=True)
           colors=app/'res/values/sampa_launcher_colors.xml'
-          colors.write_text('<resources><color name="sampa_launcher_background">#faf9fc</color></resources>')
+          colors.write_text('<resources><color name="sampa_launcher_background">#281137</color></resources>')
           adaptive.write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/sampa_launcher_background"/><foreground android:drawable="@drawable/sampa_launcher_foreground"/></adaptive-icon>')
+          PY
+          else
+            PROJECT_PATH="$project" python3 - <<'PY'
+          import os, json, subprocess
+          from pathlib import Path
+          project=Path(os.environ['PROJECT_PATH'])
+          master=project/'assets/launcher/ios-icon-1024.png'
+          catalog=project/'ios/Runner/Assets.xcassets/AppIcon.appiconset'
+          contents=json.loads((catalog/'Contents.json').read_text())
+          for item in contents['images']:
+              filename=item.get('filename')
+              if not filename: continue
+              pixels=round(float(item['size'].split('x')[0])*float(item.get('scale','1x').rstrip('x')))
+              subprocess.run(['sips','-z',str(pixels),str(pixels),str(master),'--out',str(catalog/filename)],check=True,stdout=subprocess.DEVNULL)
           PY
           fi
           cd "$project"
