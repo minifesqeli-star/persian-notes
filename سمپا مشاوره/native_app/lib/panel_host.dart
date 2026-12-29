@@ -8,6 +8,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'live_api.dart';
+import 'theme_preference.dart';
 
 WebViewController _panelController()=>WebViewController(onPermissionRequest:(request){
   // The plugin callback does not expose a frame origin, so fail closed.
@@ -46,9 +47,12 @@ class PanelBootstrapWarmup {
 /// planner, chat, exam, case data and settings. This is intentionally a hybrid
 /// candidate rather than fixture panels falsely marketed as native.
 class PanelHost extends StatefulWidget {
-  const PanelHost({super.key,required this.token,required this.dark,required this.auth,required this.onEnd,this.warmup});
+  const PanelHost({super.key,required this.token,required this.dark,required this.auth,required this.onEnd,this.warmup,this.preference,this.onThemeChanged,this.systemDark});
   final String token;
   final bool dark;
+  final bool? systemDark;
+  final SampaTheme? preference;
+  final ValueChanged<SampaTheme>? onThemeChanged;
   final AuthClient auth;
   final VoidCallback onEnd;
   final PanelBootstrapWarmup? warmup;
@@ -59,6 +63,24 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   WebViewController get web=>_web!;
   bool created=false,installed=false,ready=false,ending=false,paymentOpened=false,checking=false,saving=false;
   late bool panelDark=widget.dark;
+  SampaTheme? lastWebPreference;
+  int themeRevision=0;
+  bool get osDark=>widget.systemDark??widget.dark;
+  SampaTheme get nativePreference=>widget.preference??(widget.dark?SampaTheme.dark:SampaTheme.light);
+  @override void didUpdateWidget(covariant PanelHost old){
+    super.didUpdateWidget(old);
+    if(widget.dark!=old.dark){panelDark=widget.dark;final controller=_web;if(controller!=null)unawaited(controller.setBackgroundColor(panelBackground).catchError((Object _){}));}
+    if(widget.systemDark!=old.systemDark&&installed)unawaited(_syncWebSystem(osDark));
+    if(widget.preference!=old.preference&&installed&&ready&&lastWebPreference!=nativePreference)unawaited(_syncWebTheme(nativePreference));
+  }
+  Future<void> _syncWebSystem(bool next)async{
+    if(ending||!installed||!await currentTrusted()||ending||next!=osDark)return;
+    try{await web.runJavaScript(panelSystemThemeScript(next)).timeout(PanelBootRecovery.probeTimeout);}on Object{/* next bootstrap or Desk syncs OS */}
+  }
+  Future<void> _syncWebTheme(SampaTheme next)async{
+    if(ending||!installed||!await currentTrusted()||ending||next!=nativePreference)return;
+    try{await web.runJavaScript(panelThemeInstallScript(next.name)).timeout(PanelBootRecovery.probeTimeout);}on Object{/* keep native selection; bootstrap syncs on next entry */}
+  }
   Color get panelBackground=>panelDark?const Color(0xff1e1228):const Color(0xfffaf9fc);
   String? failure;
   Timer? sessionTimer, bootTimer, autoTimer, lateTimer;
@@ -149,7 +171,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       paymentOpened=await launchUrl(uri,mode:LaunchMode.externalApplication);
       if(!paymentOpened)_fail('باز کردن درگاه پرداخت ممکن نشد.');
     }else if(mounted){
-      final go=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('باز کردن پیوند خارجی'),content:Text(uri!.host),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('باز کردن'))]));
+      final go=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('باز کردن پیوند خارجی'),content:Text(uri!.host),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('باز کردن'))]));
       if(go==true&&await currentTrusted())await launchUrl(uri!,mode:LaunchMode.externalApplication);
     }
     return NavigationDecision.prevent;
@@ -205,6 +227,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     // Opening the authenticated Desk must not wait on the optional download/
     // theme bridge's platform callback, which can arrive late on real devices.
     setState((){ready=true;failure=null;});
+    unawaited(_syncWebSystem(osDark));
     unawaited(web.runJavaScript(_bridgeScript).timeout(PanelBootRecovery.probeTimeout).catchError((Object _){}));
   }
   Future<void> _loaded(String url)async{
@@ -232,7 +255,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
         try{
           final controller=web;
           if(isBootstrap(Uri.tryParse(await controller.currentUrl().timeout(PanelBootRecovery.probeTimeout)??''))&&_current(attempt)&&identical(controller,_web)){
-            final result=await controller.runJavaScriptReturningResult(sessionInstallScript(widget.token,widget.dark)).timeout(PanelBootRecovery.probeTimeout);
+            final result=await controller.runJavaScriptReturningResult(sessionInstallScript(widget.token,panelDark,preference:nativePreference.name,systemDark:osDark)).timeout(PanelBootRecovery.probeTimeout);
             if(result==true||result.toString()=='true'){
               if(!_current(attempt))return;
               setState(()=>installed=true);
@@ -280,9 +303,16 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey") || window.__sampaNativeBridge) return;
     window.__sampaNativeBridge=true;
     $nativePanelTopInsetScript;
-    const reportTheme=()=>{try{SampaPanelTheme.postMessage(JSON.stringify({nonce:"$nonce",dark:document.documentElement.classList.contains('dark')}));}catch(_){}};
+    const reportTheme=()=>{try{
+      if(location.origin!=="$sampaOrigin")return;
+      const preference=localStorage.getItem('consult.theme');
+      if(!['light','dark','system'].includes(preference))return;
+      SampaPanelTheme.postMessage(JSON.stringify({nonce:"$nonce",preference,dark:document.documentElement.classList.contains('dark')}));
+    }catch(_){}};
     reportTheme();
     new MutationObserver(reportTheme).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    window.addEventListener('sampa-preference-change', reportTheme);
+    window.addEventListener('storage', reportTheme);
     const original=HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click=function(){
       if(this.download && this.href.startsWith("blob:$sampaOrigin/")){
@@ -307,11 +337,20 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     };
   })()''';
   Future<void> _panelTheme(String message)async{
-    if(ending||!installed||message.length>240||!await currentTrusted())return;
+    if(ending||!installed||message.length>240)return;
+    final revision=++themeRevision;
+    if(!await currentTrusted()||ending||revision!=themeRevision)return;
     try{
       final value=jsonDecode(message);
       if(value is! Map||value['nonce']!=nonce||value['dark'] is! bool||!mounted)return;
-      final next=value['dark'] as bool;
+      final preference=SampaTheme.parse(value['preference']);
+      if(preference==null||ending)return;
+      final reported=value['dark'] as bool;
+      final next=preference==SampaTheme.system?osDark:reported;
+      if(preference==SampaTheme.system&&reported!=next)unawaited(_syncWebSystem(next));
+      if(preference!=SampaTheme.system&&next!=(preference==SampaTheme.dark))return;
+      lastWebPreference=preference;
+      widget.onThemeChanged?.call(preference);
       if(next!=panelDark){setState(()=>panelDark=next);await web.setBackgroundColor(panelBackground);}
     }on Object{/* ignore malformed/stale messages */}
   }
@@ -326,7 +365,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       const types={'application/pdf','text/calendar','text/csv','application/zip','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/mpeg','audio/mp4','audio/webm','application/octet-stream'};
       if(name.isEmpty||name.length>128||!types.contains(type)||!RegExp(r'\.(pdf|ics|csv|zip|jpe?g|png|webp|heic|heif|mp3|m4a|webm)$',caseSensitive:false).hasMatch(name))return;
       final data=base64Decode(obj['data'] as String);if(data.isEmpty||data.length>25*1024*1024||!mounted)return;
-      final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('ذخیره فایل'),content:Text(name),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))]));
+      final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('ذخیره فایل'),content:Text(name),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('ذخیره'))]));
       if(allow==true&&mounted&&await currentTrusted()){
         await FilePicker.saveFile(dialogTitle:'ذخیره فایل',fileName:name,bytes:Uint8List.fromList(data),mimeType:type);
       }
@@ -384,13 +423,13 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     if(didPop||ending)return;
     if(ready&&installed&&await web.canGoBack()){await web.goBack();return;}
     if(!context.mounted)return;
-    final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('خروج از حساب؟'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('خروج'))]));
+    final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('خروج از حساب؟'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('خروج'))]));
     if(confirm==true)await _end(revoke:true);
   },child:AnnotatedRegion<SystemUiOverlayStyle>(value:(panelDark?SystemUiOverlayStyle.light:SystemUiOverlayStyle.dark).copyWith(statusBarColor:Colors.transparent,systemNavigationBarColor:panelBackground),child:Scaffold(backgroundColor:panelBackground,body:SafeArea(child:Stack(children:[
     if(created)WebViewWidget(controller:web),
     if(!ready||failure!=null)Positioned.fill(child:ColoredBox(color:panelBackground,child:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      if(failure==null)...[const CircularProgressIndicator(),const SizedBox(height:14),Text(installed?'در حال بارگذاری حساب…':'در حال اتصال به پنل…')]else...[Text(failure!,textAlign:TextAlign.center),const SizedBox(height:16),FilledButton(onPressed:_retry,child:const Text('تلاش دوباره'))],
-      const SizedBox(height:12),TextButton(onPressed:()=>_end(revoke:true),child:const Text('خروج از حساب')),
+      if(failure==null)...[CircularProgressIndicator(color:themeAction(panelDark)),const SizedBox(height:14),Text(installed?'در حال بارگذاری حساب…':'در حال اتصال به پنل…')]else...[Text(failure!,textAlign:TextAlign.center),const SizedBox(height:16),FilledButton(onPressed:_retry,style:FilledButton.styleFrom(backgroundColor:themeAction(panelDark),foregroundColor:themeActionInk(panelDark)),child:const Text('تلاش دوباره'))],
+      const SizedBox(height:12),TextButton(onPressed:()=>_end(revoke:true),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('خروج از حساب')),
     ]))))),
   ])))));
 }

@@ -169,7 +169,7 @@ class _LiveAuthPageState extends State<LiveAuthPage>{
       gap(8),primaryButton('وارد شو'),gap(15),Wrap(alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,children:[text('حساب نداری؟',color:muted),link('ثبت‌نام کن',()=>setStage(AuthStage.contact,clearContact:true))]),
     ],
     AuthStage.contact=>[
-      if(features==null)...[if(error.isEmpty)const Center(child:CircularProgressIndicator()) else link('تلاش مجدد',_loadFeatures)] else if(!signupAllowed)...[text('سرویس ثبت‌نام در دسترس نیست.',color:danger),link('تلاش مجدد',_loadFeatures)] else ...[
+      if(features==null)...[if(error.isEmpty)Center(child:CircularProgressIndicator(color:primary)) else link('تلاش مجدد',_loadFeatures)] else if(!signupAllowed)...[text('سرویس ثبت‌نام در دسترس نیست.',color:danger),link('تلاش مجدد',_loadFeatures)] else ...[
       field(label:phone?'شماره موبایل':'ایمیل',controller:contact,validator:(v)=>validateContact(v,methodOnly:true),keyboard:phone?TextInputType.phone:TextInputType.emailAddress,autofill:[phone?AutofillHints.telephoneNumber:AutofillHints.email],ltr:true),
       gap(),primaryButton(!phone&&features!.email==EmailMode.disabled?'ادامه':'دریافت کد تأیید'),
       if(phone&&features!.email!=EmailMode.unavailable||!phone&&features!.phone)...[

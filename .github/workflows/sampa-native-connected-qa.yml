@@ -111,6 +111,7 @@ jobs:
           flutter analyze
           flutter test
           node test/panel_boot_script_check.cjs
+          node test/panel_theme_script_check.cjs
       - name: Build optimized Android candidate (debug signing only)
         if: matrix.target == 'android'
         shell: bash

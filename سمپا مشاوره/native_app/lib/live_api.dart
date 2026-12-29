@@ -185,12 +185,15 @@ class AuthClient{
 /// Only issued after native API authentication and a trusted document load.
 /// JS checks its own origin again to defeat a navigation race. No token is
 /// injected in URLs, localStorage, cookies or an untrusted document.
-String sessionInstallScript(String token,bool dark){
+const nativeSystemThemeKey="sampa.native.system-dark";
+String sessionInstallScript(String token,bool dark,{String? preference,bool? systemDark}){
+  final mode=const {"light","dark","system"}.contains(preference)?preference!:(dark?"dark":"light");
   if(!validToken(token))throw const ApiFailure('نشست معتبر نیست.');
   return '''(() => {
     if(location.origin !== "$sampaOrigin" || location.pathname !== "$bootstrapPath") return false;
     sessionStorage.setItem("$sessionKey", ${jsonEncode(token)});
-    localStorage.setItem("consult.theme", "${dark?'dark':'light'}");
+    localStorage.setItem("consult.theme", "$mode");
+    sessionStorage.setItem("$nativeSystemThemeKey", "${systemDark??dark}");
     return sessionStorage.getItem("$sessionKey") === ${jsonEncode(token)};
   })()''';
 }
@@ -235,4 +238,29 @@ const dashboardBootAndInsetScript = '''(() => {
 const sessionTransferScript = '''(() => {
   if(location.origin !== "$sampaOrigin" || location.pathname !== "$bootstrapPath" || !sessionStorage.getItem("$sessionKey"))return false;
   location.replace("$sampaOrigin/#/panel");return true;
+})()''';
+
+/// Apply only the selected theme in the trusted authenticated web document.
+String panelThemeInstallScript(String preference){
+  if(!const {'light','dark','system'}.contains(preference))throw ArgumentError.value(preference);
+  return '''(() => {
+    if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey"))return false;
+    if(localStorage.getItem('consult.theme') === "$preference")return true;
+    localStorage.setItem('consult.theme', "$preference");
+    const system=sessionStorage.getItem("$nativeSystemThemeKey");
+    const systemDark=system==='true'||system!=='false'&&matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.classList.toggle('dark', "$preference" === 'dark' || "$preference" === 'system' && systemDark);
+    window.dispatchEvent(new Event('sampa-preference-change'));
+    return true;
+  })()''';
+}
+
+/// OS brightness is independent of the selected app/WebView mode. The value
+/// remains in this web session only; no token or account data is modified.
+String panelSystemThemeScript(bool systemDark)=>'''(() => {
+  if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey"))return false;
+  sessionStorage.setItem("$nativeSystemThemeKey", "$systemDark");
+  if(localStorage.getItem('consult.theme')==='system')document.documentElement.classList.toggle('dark', $systemDark);
+  window.dispatchEvent(new Event('sampa-native-system-theme'));
+  return true;
 })()''';
