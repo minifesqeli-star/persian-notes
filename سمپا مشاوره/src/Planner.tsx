@@ -645,6 +645,7 @@ export function Planner({
       );
       if (!confirmed || !active.current || !change(clearDraftWriting)) return;
       choose([]);
+      setSelectionMode(false);
       setKey("");
       open("");
       notify("نوشته‌های پیش‌نویس پاک شد؛ با واگرد می‌تونی برشون گردونی.");
@@ -700,6 +701,59 @@ export function Planner({
   const dayLocked = daySessions.filter(task=>task.locked).length;
   const weekDays=weeks.find(w=>w.days.some(d=>d.offset===day))?.days.filter(slot=>slot.inPlan)||[];
   const mobileDaily=!preview&&phone&&!goals&&view==="daily";
+  // The phone ledger enters selection via a deliberate hold, without blocking
+  // native scrolling. A subsequent pointer click must not undo the hold.
+  const partHold=useRef<{key:string;pointer:number;x:number;y:number;timer?:number;fired:boolean;moved:boolean}|null>(null);
+  const cancelPartHold=(suppressClick=false)=>{
+    const press=partHold.current;
+    if(!press)return;
+    window.clearTimeout(press.timer);
+    press.timer=undefined;
+    if(suppressClick&&!press.fired)press.moved=true;
+  };
+  function selectMobilePart(k:string){
+    setSelectionMode(true);
+    choose(old=>old.includes(k)?old:[...old,k]);
+  }
+  function beginPartHold(k:string,e:React.PointerEvent<HTMLButtonElement>){
+    cancelPartHold();
+    partHold.current=null;
+    if(!e.isPrimary||e.button!==0||selectionMode)return;
+    const press={key:k,pointer:e.pointerId,x:e.clientX,y:e.clientY,fired:false,moved:false,timer:undefined as number|undefined};
+    partHold.current=press;
+    press.timer=window.setTimeout(()=>{
+      if(partHold.current!==press||press.moved)return;
+      press.timer=undefined;
+      press.fired=true;
+      selectMobilePart(k);
+    },600);
+  }
+  function movePartHold(e:React.PointerEvent<HTMLButtonElement>){
+    const press=partHold.current;
+    if(press&&press.pointer===e.pointerId&&!press.fired&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)cancelPartHold(true);
+  }
+  function finishPartHold(e:React.PointerEvent<HTMLButtonElement>,cancelled=false){
+    if(partHold.current?.pointer===e.pointerId)cancelPartHold(cancelled);
+  }
+  function tapMobilePart(k:string,e:React.MouseEvent<HTMLButtonElement>){
+    const press=partHold.current;
+    cancelPartHold();
+    partHold.current=null;
+    if(e.detail>0&&press?.key===k&&(press.fired||press.moved))return;
+    if(e.shiftKey){selectMobilePart(k);return;}
+    if(selectionMode)choose(old=>old.includes(k)?old.filter(x=>x!==k):[...old,k]);
+    else{choose([]);edit(k);}
+  }
+  useEffect(()=>{
+    if(!mobileDaily)return;
+    const scroll=()=>cancelPartHold(true);
+    window.addEventListener("scroll",scroll,{capture:true,passive:true});
+    return ()=>{
+      window.removeEventListener("scroll",scroll,true);
+      cancelPartHold();
+      partHold.current=null;
+    };
+  },[mobileDaily,day,s.student]);
   useEffect(()=>{if(!mobileDaily)return;const rail=document.querySelector<HTMLElement>(".p3Days"),chosen=rail?.querySelector<HTMLElement>("[aria-pressed=true]");if(rail&&chosen){const r=rail.getBoundingClientRect(),c=chosen.getBoundingClientRect();if(c.left<r.left)rail.scrollBy({left:c.left-r.left,behavior:"instant"});else if(c.right>r.right)rail.scrollBy({left:c.right-r.right,behavior:"instant"});}},[mobileDaily,day]);
   const mobileLedger=mobileDaily&&<section className="p3Daily" aria-label="پارت‌های روز">
     <div className="p3Date"><strong>{dates[day].caption.split(" ")[0]} {stamp(dates[day])}</strong><button onClick={()=>open("عملیات روز")}><CalendarDateIcon aria-hidden="true"/>عملیات روز</button></div>
@@ -709,9 +763,9 @@ export function Planner({
     {dayClosed?<div className="p3Blocked" role="status">این روز تعطیل است.<button onClick={()=>open("عملیات روز")}>عملیات روز</button></div>:<>
       {selectionMode?<div className="p3Selection"><strong>{fa(selected.length)} انتخاب شده</strong><button className="p3Publish" disabled={!selected.length} onClick={()=>open("ویرایش گروهی")}>ویرایش گروهی</button><button onClick={()=>{choose([]);setSelectionMode(false);}}>لغو</button></div>:<div className="p3ActionBand" role="group" aria-label="فرمان‌های روز">
       <button disabled={!Array.from({length:limit(p,day)},(_,j)=>day+"_"+j).some(k=>!p.cells[k])} onClick={()=>{const k=Array.from({length:limit(p,day)},(_,j)=>day+"_"+j).find(k=>!p.cells[k]);if(k){choose([]);edit(k);}}}><AddCircleIcon aria-hidden="true"/>افزودن</button>
-      <button onClick={()=>open("نوشتن گروهی روز")}><ClipboardPenIcon aria-hidden="true"/>نوشتن گروهی</button><button onClick={()=>open("دستیار برنامه‌ساز")}><StarsIcon aria-hidden="true"/>دستیار</button><button onClick={()=>open("ابزارها")}><WidgetIcon aria-hidden="true"/>ابزارها</button><button onClick={()=>{choose([]);setSelectionMode(true);}}><ListCheckIcon aria-hidden="true"/>انتخاب</button></div>}
+      <button onClick={()=>open("نوشتن گروهی روز")}><ClipboardPenIcon aria-hidden="true"/>نوشتن گروهی</button><button onClick={()=>open("دستیار برنامه‌ساز")}><StarsIcon aria-hidden="true"/>دستیار</button><button onClick={()=>open("ابزارها")}><WidgetIcon aria-hidden="true"/>ابزارها</button><button className="p3ClearDraft" title="پاک کردن نوشته‌های پیش‌نویس؛ برنامهٔ منتشرشده حفظ می‌شود" aria-label="پاک کردن نوشته‌های برنامه" aria-haspopup="dialog" disabled={!canClear} onClick={clearWriting}><TrashBinTrashIcon aria-hidden="true"/>حذف نوشته‌ها</button></div>}
       <div className="p3Ledger">{Array.from({length:limit(p,day)},(_,i)=>{const k=day+"_"+i,c=p.cells[k],t=times(p,day)[i],sel=selected.includes(k);return <article key={k} className={"p3Part"+(!c?" p3Empty":"")+(sel?" p3Selected":"")}>
-      <button className="p3PartMain" aria-label={(selectionMode?"انتخاب":c?"ویرایش "+(c.subject||"فعالیت"):"افزودن")+"، پارت "+fa(i+1)} aria-pressed={selectionMode?sel:undefined} onClick={()=>selectionMode?choose(old=>old.includes(k)?old.filter(x=>x!==k):[...old,k]):(choose([]),edit(k))}><span className="p3Number">{selectionMode&&sel?<CheckCircleIcon aria-hidden="true"/>:fa(i+1)}</span>{c?<><span className="p3PartInfo"><b>{c.subject||"فعالیت"} {c.locked&&<span className="p3Lock"><LockKeyholeIcon aria-hidden="true"/>قفل</span>}</b>{c.topic&&<span>{c.topic}</span>}<small>{[p.categories.find(x=>x.id===c.categoryId)?.label,c.source,c.pages,c.testsRange].filter(Boolean).join(" · ")}</small>{conflicts(p,day,i)&&<small className="p3Closed">تداخل با کلاس</small>}</span><span className="p3PartMetric"><b>{fa(c.duration??p.parts[i].duration)} دقیقه</b><small>{count(c)>0?fa(count(c))+" تست":c.floating?"شناور":<bdi dir="ltr">{localizedTime(t.range)}</bdi>}</small></span></>:<><span className="p3PartInfo">افزودن پارت</span><AddCircleIcon aria-hidden="true"/></>}</button>{c&&!selectionMode&&<button className="p3Menu" aria-label={"عملیات پارت "+fa(i+1)} onClick={()=>openPartMenu(k)}><MenuDotsIcon aria-hidden="true"/></button>}</article>})}</div></>}
+      <button className="p3PartMain" aria-label={(selectionMode?"انتخاب":c?"ویرایش "+(c.subject||"فعالیت"):"افزودن")+"، پارت "+fa(i+1)} aria-pressed={selectionMode?sel:undefined} aria-keyshortcuts="Shift+Enter Shift+Space" onPointerDown={e=>beginPartHold(k,e)} onPointerMove={movePartHold} onPointerUp={e=>finishPartHold(e)} onPointerCancel={e=>finishPartHold(e,true)} onLostPointerCapture={e=>{if(partHold.current?.timer!==undefined)finishPartHold(e,true);}} onPointerLeave={e=>{if(e.pointerType==="mouse")finishPartHold(e,true);}} onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{if(e.shiftKey&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectMobilePart(k);}}} onClick={e=>tapMobilePart(k,e)}><span className="p3Number">{selectionMode&&sel?<CheckCircleIcon aria-hidden="true"/>:fa(i+1)}</span>{c?<><span className="p3PartInfo"><b>{c.subject||"فعالیت"} {c.locked&&<span className="p3Lock"><LockKeyholeIcon aria-hidden="true"/>قفل</span>}</b>{c.topic&&<span>{c.topic}</span>}<small>{[p.categories.find(x=>x.id===c.categoryId)?.label,c.source,c.pages,c.testsRange].filter(Boolean).join(" · ")}</small>{conflicts(p,day,i)&&<small className="p3Closed">تداخل با کلاس</small>}</span><span className="p3PartMetric"><b>{fa(c.duration??p.parts[i].duration)} دقیقه</b><small>{count(c)>0?fa(count(c))+" تست":c.floating?"شناور":<bdi dir="ltr">{localizedTime(t.range)}</bdi>}</small></span></>:<><span className="p3PartInfo">افزودن پارت</span><AddCircleIcon aria-hidden="true"/></>}</button>{c&&!selectionMode&&<button className="p3Menu" aria-label={"عملیات پارت "+fa(i+1)} onClick={()=>openPartMenu(k)}><MenuDotsIcon aria-hidden="true"/></button>}</article>})}</div></>}
   </section>;
   const daySummary = (showCapacityAction=false) => (
     <section className="plannerInlineDaySummary" aria-label="جزئیات روز">
@@ -1510,7 +1564,7 @@ export function Planner({
           </section> : <>
           {analysis}
           {modal === "حالت برنامه‌ریزی"&&<div className="dayCommands"><button aria-pressed={goals} onClick={()=>{setView("goals");open("");}}>اهداف روزانه</button><button aria-pressed={!goals} onClick={()=>{open("");startParts();}}>پارت‌بندی</button></div>}
-          {modal === "عملیات پارت"&&p.cells[menuPart]&&<div className="dayCommands"><button onClick={()=>{choose([]);select(+menuPart.split("_")[0]);edit(menuPart);}}><PenNewSquareIcon aria-hidden="true"/>ویرایش پارت</button><button onClick={()=>visit("کپی پارت")}><CopyIcon aria-hidden="true"/>کپی به پارت دیگر</button><button onClick={()=>{copy(p.cells[menuPart]);open("");}}>کپی به حافظه</button><button onClick={async()=>{const c=p.cells[menuPart];if(c.locked&&!(await askUser("باز کردن قفل پارت","این پارت پس از باز شدن قفل قابل ویرایش است.","باز کردن قفل")))return;if(toolChange(x=>{x.cells[menuPart]={...c,locked:!c.locked};},true))open("");}}><LockKeyholeIcon aria-hidden="true"/>{p.cells[menuPart].locked?"باز کردن قفل":"قفل کردن"}</button><button disabled={p.cells[menuPart].locked} onClick={async()=>{if(await askUser("پاک کردن پارت","پارت از پیش‌نویس حذف می‌شود.","پاک کردن")&&toolChange(x=>{delete x.cells[menuPart]}))open("");}}><TrashBinTrashIcon aria-hidden="true"/>پاک کردن پارت</button></div>}
+          {modal === "عملیات پارت"&&p.cells[menuPart]&&<div className="dayCommands"><button onClick={()=>{choose([]);select(+menuPart.split("_")[0]);edit(menuPart);}}><PenNewSquareIcon aria-hidden="true"/>ویرایش پارت</button>{mobileDaily&&<button onClick={()=>{selectMobilePart(menuPart);open("");}}><ListCheckIcon aria-hidden="true"/>انتخاب چند پارت</button>}<button onClick={()=>visit("کپی پارت")}><CopyIcon aria-hidden="true"/>کپی به پارت دیگر</button><button onClick={()=>{copy(p.cells[menuPart]);open("");}}>کپی به حافظه</button><button onClick={async()=>{const c=p.cells[menuPart];if(c.locked&&!(await askUser("باز کردن قفل پارت","این پارت پس از باز شدن قفل قابل ویرایش است.","باز کردن قفل")))return;if(toolChange(x=>{x.cells[menuPart]={...c,locked:!c.locked};},true))open("");}}><LockKeyholeIcon aria-hidden="true"/>{p.cells[menuPart].locked?"باز کردن قفل":"قفل کردن"}</button><button disabled={p.cells[menuPart].locked} onClick={async()=>{if(await askUser("پاک کردن پارت","پارت از پیش‌نویس حذف می‌شود.","پاک کردن")&&toolChange(x=>{delete x.cells[menuPart]}))open("");}}><TrashBinTrashIcon aria-hidden="true"/>پاک کردن پارت</button></div>}
           {modal === "کپی پارت"&&p.cells[menuPart]&&<Form label="پیش‌نمایش کپی" save={async v=>{const k=String(v.target);const [d,i]=k.split("_").map(Number);if(!p.cells[menuPart]||p.cells[k]||p.blocked.includes(d)||i>=limit(p,d)||d<0||d>=dates.length)throw Error("مقصد خالی معتبر نیست");if(!(await askUser("تأیید کپی پارت",dates[d].caption+" · پارت "+fa(i+1),"کپی")))return;if(toolContextChanged())throw Error("پیش‌نویس تغییر کرده؛ دوباره بررسی کن");if(!toolChange(x=>{x.cells[k]={...x.cells[menuPart],locked:false,chain:undefined,reviewOf:undefined,offsets:undefined};}))return;open("");}}><strong>{p.cells[menuPart].subject} · {p.cells[menuPart].topic}</strong><label>مقصد کپی<select name="target" required><option value="">انتخاب پارت خالی</option>{dates.flatMap((d,i)=>p.blocked.includes(i)?[]:Array.from({length:limit(p,i)},(_,j)=>{const k=i+"_"+j;return p.cells[k]?null:<option key={k} value={k}>{d.caption} · پارت {fa(j+1)}</option>}))}</select></label></Form>}
           {modal === "نما و عملیات روز" && (
             <div className="dayViewPanel">{daySummary()}{dayPanel}</div>

@@ -1,3 +1,5 @@
+/* Suppress the browser touch flash, not keyboard focus indicators. */
+:root { -webkit-tap-highlight-color: transparent; }
 /* Sampa Consulting — auth panel v2 */
 @font-face {
   font-family: Hasti;

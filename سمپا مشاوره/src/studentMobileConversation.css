@@ -320,3 +320,9 @@
 @container coachChat (min-width:16rem){
  .desk .coachConversation.studentMobileConversation .flowNav button{flex-wrap:nowrap}
 }
+
+/* A real assigned advisor name may be longer than the old generic title.
+   Keep the photo, tools and full name in their own non-overlapping areas. */
+.desk .studentMobileConversation.studentConversation .flowHead>.row{flex-wrap:nowrap}
+.desk .studentMobileConversation.studentConversation .chatAvatar{flex:none}
+.desk .studentMobileConversation.studentConversation .flowHead h3{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}

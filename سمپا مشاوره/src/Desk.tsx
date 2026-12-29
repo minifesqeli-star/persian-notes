@@ -1193,6 +1193,7 @@ function Conversation(ctx: Context & Picker & {
   useEffect(()=>{const media=matchMedia("(max-width:767px)"),sync=()=>setCompactChat(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync)},[]);
   const mobileChat = phone||compactChat;
   const mobileCoach=coach&&mobileChat;
+  const conversationName=coach?ctx.s.name:ctx.s.coachName?.trim()||"مشاور";
   const [channel, switchTo] = useState<Room>(ctx.entry);
   const [filter, setFilter] = useState<MessageFilter>("");
   const kind = coach && channel === "private" ? "private"
@@ -1458,10 +1459,10 @@ function Conversation(ctx: Context & Picker & {
                 onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();scroll.remember();search("");find(false);requestAnimationFrame(()=>searchToggle.current?.focus({preventScroll:true}));}}}/>
             ) : <div className="row">
               <span className="chatAvatar">
-                <ClayAvatar path={coach?ctx.s.avatarPath:ctx.s.coachAvatarPath} name={coach?ctx.s.name:"مشاور"}/>
+                <ClayAvatar path={coach?ctx.s.avatarPath:ctx.s.coachAvatarPath} name={conversationName}/>
               </span>
               <div>
-                {mobileCoach?<button type="button" ref={pickerButton} className="chatIdentity" aria-label="انتخاب دانش‌آموز" aria-expanded={picker} onClick={()=>setPicker(!picker)}><h3>{ctx.s.name}</h3><AltArrowDownIcon aria-hidden="true"/></button>:<h3 title={coach?ctx.s.name:undefined}>{coach ? ctx.s.name : "مشاور من"}</h3>}
+                {mobileCoach?<button type="button" ref={pickerButton} className="chatIdentity" aria-label="انتخاب دانش‌آموز" aria-expanded={picker} onClick={()=>setPicker(!picker)}><h3>{ctx.s.name}</h3><AltArrowDownIcon aria-hidden="true"/></button>:<h3 title={conversationName}>{conversationName}</h3>}
                 {coach && channel === "private" && <small>فقط برای مشاور</small>}
               </div>
             </div>}

@@ -975,6 +975,7 @@
       try {
         localStorage.setItem("consult.theme", !dark ? "dark" : "light");
       } catch (err) {}
+      window.dispatchEvent(new Event("sampa-preference-change"));
       updateThemeButton();
       return;
     }
@@ -1593,6 +1594,22 @@
   window.addEventListener("hashchange", checkRoute);
   window.addEventListener("popstate", checkRoute);
   window.addEventListener("resize", fitCard);
+  // Keep the auth overlay, React panel and other tabs on one saved preference.
+  function syncAuthTheme() {
+    try {
+      var pref = localStorage.getItem("consult.theme");
+      var native;
+      try { native = sessionStorage.getItem("sampa.native.system-dark"); } catch (ignored) {}
+      var systemDark = native === "true" || native === "false" ? native === "true" : matchMedia("(prefers-color-scheme: dark)").matches;
+      var dark = pref === "dark" || (pref === "system" && systemDark);
+      document.documentElement.classList.toggle("dark", dark);
+    } catch (err) {}
+    updateThemeButton();
+  }
+  window.addEventListener("storage", function(e) { if (e.key === "consult.theme" || e.key === null) syncAuthTheme(); });
+  window.addEventListener("sampa-preference-change", syncAuthTheme);
+  window.addEventListener("sampa-native-system-theme", syncAuthTheme);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncAuthTheme);
   setInterval(checkRoute, 150);
 
   function boot() {

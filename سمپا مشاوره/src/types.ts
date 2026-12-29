@@ -34,6 +34,7 @@ export type Student = {
   studyCapacity?: Record<string,number|null>;
   avatarPath?:string;
   coachAvatarPath?:string;
+  coachName?:string;
   serviceState?: CoachServiceState;
   dailyMinutes?: number;
   subjects?: SubjectReview[];

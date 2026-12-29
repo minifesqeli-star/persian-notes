@@ -43,6 +43,8 @@
   box-sizing: border-box;
 }
 :root {
+  /* Let the themed controls own touch feedback; retain keyboard focus rings. */
+  -webkit-tap-highlight-color: transparent;
   --ink: #33203f;
   --accent: #833ca9;
   --muted: #70647a;
@@ -129,9 +131,8 @@ button,
   gap: 8px;
   transition: 0.18s;
 }
-button:hover {
-  filter: brightness(0.96);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  button:hover { filter: brightness(0.96); transform: translateY(-1px); }
 }
 button:disabled {
   opacity: 0.52;
@@ -154,8 +155,8 @@ button:disabled {
 .icon {
   width: 44px;
 }
-.icon:hover {
-  background: var(--soft);
+@media (hover: hover) and (pointer: fine) {
+  .icon:hover { background: var(--soft); }
 }
 svg {
   width: 23px;

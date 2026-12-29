@@ -81,3 +81,8 @@
 }
 .readable .coachMobilePlanner .p3ModeBar .p3Views{flex-basis:100%}
 .readable .desk .coachMobilePlanner .p3Views button{overflow-wrap:normal;word-break:normal}
+
+/* Phone part rows are pressable without suppressing native swipe scrolling. */
+.desk .coachMobilePlanner button.p3PartMain { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:pan-y; }
+.desk .coachMobilePlanner .p3ActionBand button.p3ClearDraft:not(:disabled),
+.desk .coachMobilePlanner .p3ActionBand button.p3ClearDraft:not(:disabled) svg {color:var(--danger,#b52e48);}

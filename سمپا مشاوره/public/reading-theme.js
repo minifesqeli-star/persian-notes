@@ -3,7 +3,18 @@
   "use strict";
   var key="consult.theme";
   var root=document.documentElement;
-  try { root.classList.toggle("dark", localStorage.getItem(key)==="dark"); } catch (_) {}
+  var system=window.matchMedia("(prefers-color-scheme: dark)");
+  function systemDark() {
+    try {var native=sessionStorage.getItem("sampa.native.system-dark");if(native==="true"||native==="false")return native==="true";}catch(_){}
+    return system.matches;
+  }
+  function apply() {
+    try {
+      var pref=localStorage.getItem(key);
+      root.classList.toggle("dark",pref==="dark"||(pref==="system"&&systemDark()));
+    } catch (_) {}
+  }
+  apply();
   function setup() {
     var button=document.querySelector("[data-reading-theme]");
     if (!button) return;
@@ -21,9 +32,11 @@
       try { localStorage.setItem(key,dark?"dark":"light"); } catch (_) {}
       sync();
     });
-    window.addEventListener("storage",function(event){
-      if(event.key===key){root.classList.toggle("dark",event.newValue==="dark");sync();}
-    });
+    function refresh(){apply();sync();}
+    window.addEventListener("storage",function(event){if(event.key===key||event.key===null)refresh();});
+    system.addEventListener("change",refresh);
+    window.addEventListener("sampa-preference-change",refresh);
+    window.addEventListener("sampa-native-system-theme",refresh);
     sync();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{once:true});

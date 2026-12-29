@@ -1,3 +1,5 @@
+/* Suppress the browser touch flash, not keyboard focus indicators. */
+:root { -webkit-tap-highlight-color: transparent; }
 /* Shared header only: the reading shell honors the site's current theme.
    The support, plans and calculator bodies retain their existing rules. */
 body.reading > header .reading-header-actions {

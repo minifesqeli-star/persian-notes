@@ -10,7 +10,7 @@ ORIGIN='https://mobile-chat-fixture.invalid'
 NOW=datetime.now(timezone.utc)
 iso=lambda m=0:(NOW+timedelta(minutes=m)).isoformat()
 coach={'uid':'fixture-coach','name':'مشاور نمونه','email':'coach@example.invalid','bio':'','active':True,'capacity':12}
-student={'student':'fixture-student','coach':coach['uid'],'name':'آریا نمونه','grade':'دوازدهم تجربی','goal':'کنکور','level':'متوسط','availability':'عصر','resources':'نمونه','preferred':'','weekly':21,'dailyMinutes':180,'serviceState':'active','coachAvatarPath':'/avatars/clay-boy-01.webp'}
+student={'student':'fixture-student','coach':coach['uid'],'name':'آریا نمونه','grade':'دوازدهم تجربی','goal':'کنکور','level':'متوسط','availability':'عصر','resources':'نمونه','preferred':'','weekly':21,'dailyMinutes':180,'serviceState':'active','coachAvatarPath':'/avatars/clay-boy-01.webp','coachName':'آرمین نمونه با نام خانوادگی بلند'}
 def event(id,kind,author,body,m,**other):return dict(_id=id,kind=kind,author=author,body=body,at=iso(m),seen=iso(),**other)
 def data():
  return [
@@ -69,7 +69,7 @@ def run(pw,width,theme='light',large=False,role='student',interactive=False,empt
     unknown.append(method+' '+path);return j({'error':'unknown'},403)
    if path=='/api/auth/me':return j({'user':{'id':actor,'name':student['name'] if role=='student' else coach['name'],'role':'user'}})
    if path=='/api/student-access':return j({'endsAt':int((NOW+timedelta(days=2)).timestamp()*1000)})
-   if path=='/api/desk':return j({'coach':None if role=='student' else coach,'cases':[student],'economy':False,'serviceEndsAt':int((NOW+timedelta(days=2)).timestamp()*1000)})
+   if path=='/api/desk':return j({'coach':None if role=='student' else coach,'cases':[({k:v for k,v in student.items() if k!='coachName'} if empty and role=='student' else student)],'economy':False,'serviceEndsAt':int((NOW+timedelta(days=2)).timestamp()*1000)})
    if path==f"/api/study/{student['student']}":
     if flag['mode']=='stale' and len(mutations)>0:return j({'error':'دریافت ناموفق'},503)
     return j(dict(current=None,versions=[],draft=None,events=events,reports=[],templates=[],planStatus='waiting'))
@@ -91,6 +91,9 @@ def run(pw,width,theme='light',large=False,role='student',interactive=False,empt
  prefix=f"{role}-{width}-{theme}"+('-large' if large else '')+('-empty' if empty else '')
  p.wait_for_timeout(150)
  if role=='student':
+  title=c.locator('.flowHead h3')
+  assert title.inner_text()==('مشاور' if empty else student['coachName']),(role,width,title.inner_text())
+  assert title.get_attribute('title')==('مشاور' if empty else student['coachName'])
   assert c.locator('.bubbleMsg.private,.bubbleMsg.analysisDraft').count()==0
   assert c.get_by_text('خصوصی نباید دیده شود').count()==0
   if shared is not None:assert c.get_by_text('پاسخ واقعی مشاور',exact=True).count()==1

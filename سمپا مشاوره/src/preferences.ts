@@ -6,7 +6,13 @@ export function themePreference():ThemePreference{
  const saved=typeof window==="undefined"?null:localStorage.getItem("consult.theme");
  return saved==="dark"||saved==="system"?saved:"light";
 }
-export const darkTheme=()=>themePreference()==="dark"||themePreference()==="system"&&typeof window!=="undefined"&&matchMedia(query).matches;
+// Only a visual preference supplied by the native host, never an auth or access signal.
+export function systemDark(){
+ if(typeof window==="undefined")return false;
+ try{const native=sessionStorage.getItem("sampa.native.system-dark");if(native==="true"||native==="false")return native==="true";}catch{}
+ return matchMedia(query).matches;
+}
+export const darkTheme=()=>themePreference()==="dark"||themePreference()==="system"&&systemDark();
 const announce=()=>window.dispatchEvent(new Event(event));
 export function applyTheme(){document.documentElement.classList.toggle("dark",darkTheme());}
 export function setThemePreference(next:ThemePreference){
@@ -21,6 +27,7 @@ export function installPreferences(){
  const sync=()=>{applyTheme();for(const key of ["readable","contrast"] as const)document.documentElement.classList.toggle(key,readAccessibility(key));announce();};
  system.addEventListener("change",sync);
  window.addEventListener("storage",sync);
+ window.addEventListener("sampa-native-system-theme",sync);
  sync();
 }
 export function usePreferences(){

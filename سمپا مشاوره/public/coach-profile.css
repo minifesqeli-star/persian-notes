@@ -1,3 +1,5 @@
+/* Suppress the browser touch flash, not keyboard focus indicators. */
+:root { -webkit-tap-highlight-color: transparent; }
 /* Public advisor profiles extend the existing Sampa tokens and typography. */
 @font-face{font-family:Sahel;src:url("/fonts/sahel/Sahel.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Sahel;src:url("/fonts/sahel/Sahel-Bold.woff2") format("woff2");font-weight:700;font-display:swap}

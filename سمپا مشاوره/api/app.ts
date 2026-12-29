@@ -254,9 +254,9 @@ app.get(
     const assignedCoaches=coach?[]:[...new Set(cases.filter(record=>!record.closed).map(record=>String(record.coach)).filter(coach=>/^[a-f0-9]{24}$/i.test(coach)))];
     const [avatarPreferences,reviewedCoaches]=await Promise.all([
       readAvatarPreferences([uid,...cases.map(record=>String(record.student)),...assignedCoaches]),
-      assignedCoaches.length?db("coaches").find({uid:{$in:assignedCoaches},active:true},{projection:{_id:0,uid:1,publicProfile:1}}).toArray().catch(()=>[]):Promise.resolve([]),
+      assignedCoaches.length?db("coaches").find({uid:{$in:assignedCoaches},active:true},{projection:{_id:0,uid:1,name:1,publicProfile:1}}).toArray().catch(()=>[]):Promise.resolve([]),
     ]);
-    const coachPhotos=new Map(reviewedCoaches.map(record=>[String(record.uid),readApprovedCoachProfile(record.publicProfile)?.photoPath]));
+    const assignedProfiles=new Map(reviewedCoaches.map(record=>[String(record.uid),{name:typeof record.name==="string"?record.name.trim():undefined,photoPath:readApprovedCoachProfile(record.publicProfile)?.photoPath}]));
     const purchaseV2=!coach&&req.user?.role!=="admin"?await purchaseFirstFor(req).state(uid):undefined;
     const serviceEndsAt=purchaseV2?await studentServiceEndsAt(uid,purchaseFirstFor(req),Date.now(),purchaseV2):undefined;
     res.json({
@@ -264,9 +264,12 @@ app.get(
       avatar:avatarInfo(uid,avatarPreferences),
       cases: serviceCases.map(record=>{
         const scoped=record as {student?:unknown;coach?:unknown;closed?:boolean};
+        const assigned=!coach&&!scoped.closed?assignedProfiles.get(String(scoped.coach)):undefined;
         return {...record,
           avatarPath:clayAvatarPath(String(scoped.student),avatarPreferences?.get(String(scoped.student))),
-          ...(!coach&&!scoped.closed?{coachAvatarPath:coachPhotos.get(String(scoped.coach))??clayAvatarPath(String(scoped.coach),avatarPreferences?.get(String(scoped.coach)))}:{})
+          // Only the current student's existing active assignment can supply a name.
+          coachName:assigned?.name||undefined,
+          ...(!coach&&!scoped.closed?{coachAvatarPath:assigned?.photoPath??clayAvatarPath(String(scoped.coach),avatarPreferences?.get(String(scoped.coach)))}:{})
         };
       }),
       ...(purchaseV2?.mode==="v2"?{purchaseV2}:{}),
