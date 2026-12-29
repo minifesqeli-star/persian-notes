@@ -75,3 +75,65 @@ html.readable .settingsCenterRow strong,html.readable .settingsCenterSwitch,html
 @media(max-width:350px){.settingsCenterHeading h2{font-size:20px;}.settingsCenterRow{gap:8px;}.settingsCenterValue{font-size:11px;}.settingsCenterRow strong{font-size:13px;}.settingsIdentityText strong{font-size:17px;}.settingsThemes{gap:7px;}}
 @media(prefers-reduced-motion:reduce){.settingsCenter *{transition:none!important;}}
 @media(forced-colors:active){.settingsSwitchVisual{border:2px solid CanvasText;}.settingsCenterSwitch input:checked+.settingsSwitchVisual{background:Highlight;}.settingsIdentity{border:1px solid CanvasText;}}
+
+/* Approved coach S-R3: only the coach mobile settings surface. Header controls
+   and other role workspaces remain owned by the shared shell. */
+@media(max-width:767px),(pointer:coarse) and (max-width:980px) and (max-height:480px){
+ .mentorDesk .body>.settingsCenterMain{padding-inline:2px;max-width:480px;}
+ .mentorDesk .settingsIdentity,.mentorDesk .settingsIdentity:is(:hover,:active){background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px;gap:12px;min-height:84px;}
+ .mentorDesk .settingsIdentity:before{display:none;}
+ .mentorDesk .settingsAvatar{border-radius:50%;background:var(--soft);color:var(--accent);width:56px;height:56px;}
+ .mentorDesk .settingsIdentityText strong{font:700 .95rem/1.6 Sahel,Vazir;}
+ .mentorDesk .settingsIdentityText small{color:var(--muted);}
+ .mentorDesk .settingsIdentity>svg{color:var(--accent);}
+ .mentorDesk .settingsCenterGroup{margin:14px 0 0;}
+ .mentorDesk .settingsCenterGroup>h3{margin:0 0 7px;font:700 .8rem/1.6 Sahel,Vazir;}
+ .mentorDesk .settingsCenterRows{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;}
+ .mentorDesk .settingsCenterRow{padding:10px 12px;gap:9px;min-height:50px;}
+ .mentorDesk .settingsCenterIcon{width:26px;height:26px;}
+ .mentorDesk .settingsCenterIcon svg{width:21px;height:21px;}
+ .mentorDesk .settingsCenterRow strong{font:700 .88rem/1.6 Sahel,Vazir;}
+ .mentorDesk .settingsCenterRow[data-route="آزمون"]{display:grid;grid-template-columns:26px minmax(0,1fr) 17px;gap:2px 9px;}
+ .mentorDesk .settingsCenterRow[data-route="آزمون"] .settingsCenterIcon{grid-row:1/3;}
+ .mentorDesk .settingsCenterRow[data-route="آزمون"] strong{grid-column:2;}
+ .mentorDesk .settingsCenterRow[data-route="آزمون"] .settingsCenterValue{grid-row:2;grid-column:2;text-align:start;max-width:100%;font-size:.72rem;}
+ .mentorDesk .settingsCenterRow[data-route="آزمون"] .settingsCenterChevron{grid-row:1/3;grid-column:3;}
+ .mentorDesk .settingsCenterChevron{color:var(--accent);}
+ .mentorDesk .settingsCenterHeading{margin:0 0 12px;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:5px;min-height:44px;}
+ .mentorDesk .settingsCenterHeading h2{font:700 1.08rem/1.6 Sahel,Vazir;flex:1;min-width:0;}
+ .mentorDesk .settingsCenterHeading button{background:transparent;border:0;border-radius:10px;width:44px;height:44px;min-width:44px;flex:none;}
+ .mentorDesk .settingsCenterHeading button svg{width:22px;height:22px;color:var(--accent);}
+ .mentorDesk .settingsCenterSwitch,.mentorDesk .settingsCenterValueRow,.mentorDesk .settingsCenterChoice{padding:9px 13px;min-height:56px;}
+ .mentorDesk .settingsCenterValueRow bdi{font-weight:700;max-width:68%;}
+ .mentorDesk .settingsCenterChoice select{min-width:92px;max-width:58%;width:auto;border-color:var(--accent);border-radius:12px;}
+ .mentorDesk .settingsExit{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);}
+ .mentorDesk .settingsExit .settingsCenterRow{justify-content:center;min-height:44px;}
+ .mentorDesk .settingsExit .settingsCenterRow strong{flex:0 1 auto;text-align:center;}
+ .mentorDesk .settingsExit .settingsCenterRow :is(.settingsCenterIcon,.settingsCenterChevron){display:none;}
+ .mentorDesk .settingsCenterGroup:has(.settingsThemes) .settingsCenterRows{background:none;border:0;overflow:visible;}
+ .mentorDesk .settingsThemes{gap:7px;margin:0;}
+ .mentorDesk .settingsThemeChoice{background:var(--card);padding:10px 5px;border-radius:12px;gap:8px;}
+ .mentorDesk .settingsThemeChoice:has(input:checked){background:var(--card);color:var(--ink);}
+ .mentorDesk .settingsThemePreview{width:min(82px,100%);height:48px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:9px;}
+ .mentorDesk .settingsThemePreview i,.mentorDesk .settingsThemePreview i:first-child,.mentorDesk .settingsThemePreview i:last-child{width:100%;height:4px;background:#8e2c72;}
+ .mentorDesk .settingsThemePreview.dark i{background:var(--lime);}
+ .mentorDesk .settingsThemeChoice svg{display:none;}
+ .mentorDesk .settingsDevice{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px;align-items:center;gap:10px;}
+ .mentorDesk .settingsDevice>div{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;}
+ .mentorDesk .settingsDevice h3{grid-column:1;grid-row:1;font:700 .88rem/1.65 Sahel,Vazir;}
+ .mentorDesk .settingsDevice small{grid-column:1;grid-row:2;line-height:1.55;overflow-wrap:anywhere;}
+ .mentorDesk .settingsDevice button{grid-column:2;grid-row:1/3;width:auto;max-width:135px;min-height:44px;background:var(--soft);color:var(--accent);border-radius:11px;font-size:.79rem;line-height:1.6;padding:6px 9px;}
+ .mentorDesk .settingsPrivacyHint{padding:9px 12px;line-height:1.65;}
+ .mentorDesk .settingsCenterRows:has(.settingsPrivacyHint) .settingsCenterSwitch{border-bottom:1px solid var(--line);}
+ .mentorDesk .settingsRequest{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:13px;gap:12px;}
+ .mentorDesk .settingsRequest textarea{min-height:114px;width:100%;resize:vertical;}
+ .mentorDesk .settingsRequest form button{width:100%;min-height:48px;}
+ .mentorDesk .settingsRequest p{font-size:.84rem;line-height:1.8;}
+ .mentorDesk .settingsHelp summary{padding:10px 12px;}
+ .mentorDesk .settingsHelp p{padding:0 12px 10px;}
+}
+@media(max-width:350px){
+ .mentorDesk .settingsCenterRow{gap:7px;padding-inline:9px;}
+ .mentorDesk .settingsCenterSwitch,.mentorDesk .settingsCenterValueRow,.mentorDesk .settingsCenterChoice{padding-inline:9px;}
+ .mentorDesk .settingsDevice button{max-width:110px;}
+}

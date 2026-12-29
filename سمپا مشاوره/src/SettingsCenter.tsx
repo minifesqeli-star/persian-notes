@@ -40,46 +40,48 @@ function Notifications({uid}:{uid:string}){
  useEffect(()=>{mounted.current=true;const c=new AbortController();setPrefs(undefined);setError("");api("account-notifications",undefined,c.signal).then(v=>{if(!c.signal.aborted)setPrefs(normalizeNoticePreferences(v));}).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>{mounted.current=false;c.abort();}},[uid,attempt]);
  async function save(key:NoticePreferenceKey,value:boolean){if(busy||!prefs)return;setBusy(true);setError("");try{const result=await api("account-notifications",{key,value});if(mounted.current)setPrefs(normalizeNoticePreferences(result));}catch(e){if(mounted.current)setError(e instanceof Error?e.message:"ذخیره نشد.");}finally{if(mounted.current)setBusy(false);}}
  return <><section className="settingsDevice"><SmartphoneIcon aria-hidden="true"/><div><h3>اعلان این دستگاه</h3><Push/></div></section>
- <Group title="دسته‌های اعلان دستگاه">{prefs?labels.map(([key,label])=><Switch key={key} label={label} checked={prefs[key]} disabled={busy} change={value=>void save(key,value)}/>):!error?<p role="status">در حال دریافت تنظیمات…</p>:null}</Group>
+ <Group title="دسته‌های اعلان حساب">{prefs?labels.map(([key,label])=><Switch key={key} label={label} checked={prefs[key]} disabled={busy} change={value=>void save(key,value)}/>):!error?<p role="status">در حال دریافت تنظیمات…</p>:null}</Group>
  {prefs&&<Group title="نمایش اعلان"><Switch label="نمایش متن پیام در اعلان" checked={prefs.preview} disabled={busy} change={value=>void save("preview",value)}/><small className="settingsPrivacyHint">در صورت فعال‌سازی، متن پیام مستقیم در اعلان همه دستگاه‌ها دیده می‌شود.</small></Group>}
  {busy&&<small role="status">در حال ذخیره…</small>}{error&&<div className="settingsError" role="alert"><span>{error}</span><button type="button" onClick={()=>retry(x=>x+1)}><RefreshIcon aria-hidden="true"/> تلاش دوباره</button></div>}</>;
 }
 function Request({kind}:{kind:"اصلاح اطلاعات حساب"|"حذف اطلاعات"}){
  const [notice,setNotice]=useState("");
  const sent=useRef(false);
- return <section className="settingsRequest"><p>درخواست برای بررسی به مدیریت ارسال می‌شود؛ به معنی {kind==="حذف اطلاعات"?"حذف":"اصلاح"} فوری اطلاعات نیست.</p>
+ return <section className="settingsRequest"><p>درخواست برای بررسی به مدیریت ارسال می‌شود؛ {kind==="حذف اطلاعات"?"حذف":"اصلاح"} فوری نیست.</p>
  {notice?<p role="status">{notice}</p>:<Form label="ثبت درخواست" save={async(v,form)=>{if(sent.current)return;const result=await api("service/request",{kind,reason:v.reason});sent.current=true;const ref=ticketReference(result?.reference);setNotice(ref?"درخواست ثبت شد. شماره پیگیری: "+ref:"درخواست ثبت شد.");form.reset();}}><Field name="reason" label="توضیح کوتاه؛ رمز یا مدارک حساس نفرست" type="area"/></Form>}
  <a href="/about.html#direct-support" target="_blank" rel="noopener noreferrer">پیگیری از پشتیبانی</a></section>;
 }
 export function SettingsCenter(p:Props){
  const {page,go,name,accountName,role,grade,coach,selectedStudent,allowed,avatar,customPhoto,onAvatarChange,logout,previousPage,uid}=p;
  const [avatarSaving,setAvatarSaving]=useState(false),[avatarError,failAvatar]=useState("");
- const idCard=<button type="button" className="settingsIdentity" onClick={()=>go("تنظیمات حساب")}><span className="settingsAvatar"><ClayAvatar path={customPhoto||avatar?.path} name={name} fallback={<UserRoundedIcon/>}/></span><span className="settingsIdentityText"><strong><bdi>{name}</bdi></strong><small>{role}{grade?" · "+grade:""}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>;
- const goTo=(route:string)=>()=>go(route);
+ const identity=<><span className="settingsAvatar"><ClayAvatar path={customPhoto||avatar?.path} name={name} fallback={<UserRoundedIcon/>}/></span><span className="settingsIdentityText"><strong><bdi>{name}</bdi></strong><small>{role}{page==="بیشتر"&&grade?" · "+grade:""}</small></span></>;
+ const nav=(icon:Icon,label:string,route=label,scoped=false,value?:string)=><Row icon={icon} label={label} route={scoped?route:undefined} value={value} go={()=>go(route)}/>;
+ const link=(icon:Icon,label:string,href:string)=><Row icon={icon} label={label} href={href}/>;
+ const finance=allowed.includes("امور مالی")&&nav(WalletIcon,coach?"امور مالی":"اشتراک و پرداخت","امور مالی",true);
  const openLogout=async()=>{if(await askUser("از حساب خارج می‌شوی؟","پیش از خروج مطمئن شو تغییراتت ذخیره شده‌اند.","خروج"))logout();};
  const heading=page==="تنظیمات حساب"?"حساب کاربری":page==="تنظیمات ظاهر"?"ظاهر و دسترسی‌پذیری":page==="تنظیمات اعلان"?"اعلان‌ها":page==="تنظیمات حریم خصوصی"?"حریم خصوصی":page;
  return <section className="settingsCenter" aria-label="تنظیمات سراسری">
  {page==="بیشتر"?<>
- {idCard}
- <Group title={coach?"خدمات و ابزارها":"خدمات من"}>
- {coach?allowed.includes("آزمون")&&<Row icon={StarsIcon} label="آزمون دانش‌آموز" route="آزمون" value={selectedStudent} go={goTo("آزمون")}/>:allowed.includes("پرونده")&&<Row icon={UserRoundedIcon} label="پرونده تحصیلی" route="پرونده" go={goTo("پرونده")}/>}
- {allowed.includes("امور مالی")&&<Row icon={WalletIcon} label={coach?"امور مالی":"اشتراک و پرداخت"} route="امور مالی" go={goTo("امور مالی")}/>}
+ <button type="button" className="settingsIdentity" onClick={()=>go("تنظیمات حساب")}>{identity}<AltArrowLeftIcon aria-hidden="true"/></button>
+ <Group title={coach?"خدمات":"خدمات من"}>{coach&&finance}
+ {coach?allowed.includes("آزمون")&&nav(StarsIcon,"آزمون دانش‌آموز","آزمون",true,selectedStudent):allowed.includes("پرونده")&&nav(UserRoundedIcon,"پرونده تحصیلی","پرونده",true)}
+ {!coach&&finance}
  </Group>
- <Group title="تنظیمات"><Row icon={PaletteIcon} label="ظاهر و دسترسی‌پذیری" go={goTo("تنظیمات ظاهر")}/><Row icon={BellIcon} label="اعلان‌ها" go={goTo("تنظیمات اعلان")}/><Row icon={ShieldCheckIcon} label="حریم خصوصی" go={goTo("تنظیمات حریم خصوصی")}/></Group>
- <Group title="پشتیبانی"><Row icon={QuestionCircleIcon} label="راهنما و پشتیبانی" go={goTo("راهنما و پشتیبانی")}/></Group>
- <div className="settingsExit"><Row icon={LogoutIcon} label="خروج از حساب" go={()=>void openLogout()} danger/></div>
+ <Group title="تنظیمات">{nav(PaletteIcon,"ظاهر و دسترسی‌پذیری","تنظیمات ظاهر")}{nav(BellIcon,"اعلان‌ها","تنظیمات اعلان")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group>
+ <Group title="پشتیبانی">{nav(QuestionCircleIcon,"راهنما و پشتیبانی")}</Group>
+ <div className="settingsExit"><Row icon={LogoutIcon} label="خروج از حساب" go={openLogout} danger/></div>
  </>:<>
  <div className="settingsCenterHeading"><h2>{heading}</h2><button type="button" aria-label="بازگشت به تنظیمات" onClick={()=>go(page==="درخواست اصلاح اطلاعات"||page==="درخواست حذف اطلاعات"?"تنظیمات حریم خصوصی":"بیشتر")}><AltArrowRightIcon aria-hidden="true"/></button></div>
- {page==="تنظیمات حساب"&&<><div className="settingsIdentity settingsIdentityStatic"><span className="settingsAvatar"><ClayAvatar path={customPhoto||avatar?.path} name={name} fallback={<UserRoundedIcon/>}/></span><span className="settingsIdentityText"><strong><bdi>{name}</bdi></strong><small>{role}</small></span></div>
- <Group title="مشخصات حساب"><div className="settingsCenterValueRow"><span>نام حساب</span><bdi>{accountName}</bdi></div>{!coach&&allowed.includes("پرونده")&&<Row icon={UserRoundedIcon} label="پرونده تحصیلی" route="پرونده" go={goTo("پرونده")}/>}
+ {page==="تنظیمات حساب"&&<><div className="settingsIdentity settingsIdentityStatic">{identity}</div>
+ <Group title="مشخصات حساب"><div className="settingsCenterValueRow"><span>نام حساب</span><bdi>{accountName}</bdi></div>{!coach&&allowed.includes("پرونده")&&nav(UserRoundedIcon,"پرونده تحصیلی","پرونده",true)}
  {avatar?.enabled&&!customPhoto&&<label className="settingsCenterChoice"><span>ظاهر آواتار</span><select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async e=>{if(avatarSaving)return;setAvatarSaving(true);failAvatar("");try{onAvatarChange(await api("account-avatar",{preference:e.target.value}));}catch(error){failAvatar(error instanceof Error?error.message:"ذخیره نشد.");}finally{setAvatarSaving(false);}}}><option value="none">بدون انتخاب</option><option value="girl">دخترانه</option><option value="boy">پسرانه</option></select></label>}
  {avatarError&&<small role="alert">{avatarError}</small>}</Group>
- <Group title="دسترسی به حساب"><Row icon={LockKeyholeIcon} label="بازیابی رمز عبور" href="/#/login"/><Row icon={ShieldCheckIcon} label="حریم خصوصی" go={goTo("تنظیمات حریم خصوصی")}/></Group></>}
+ <Group title="دسترسی به حساب">{link(LockKeyholeIcon,"بازیابی رمز عبور","/#/login")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group></>}
  {page==="تنظیمات ظاهر"&&<Appearance/>}
  {page==="تنظیمات اعلان"&&<Notifications uid={uid}/>}
- {page==="تنظیمات حریم خصوصی"&&<><Group title="اطلاعات و حریم خصوصی"><Row icon={ShieldCheckIcon} label="سیاست حریم خصوصی" href="/privacy.html"/><Row icon={PenNewSquareIcon} label="درخواست اصلاح اطلاعات" go={goTo("درخواست اصلاح اطلاعات")}/><Row icon={TrashBinTrashIcon} label="درخواست حذف اطلاعات" go={goTo("درخواست حذف اطلاعات")}/></Group><Group title="شرایط خدمات"><Row icon={DocumentTextIcon} label="شرایط استفاده و انصراف" href="/terms.html"/></Group></>}
+ {page==="تنظیمات حریم خصوصی"&&<><Group title="اطلاعات و حریم خصوصی">{link(ShieldCheckIcon,"سیاست حریم خصوصی","/privacy.html")}{nav(PenNewSquareIcon,"درخواست اصلاح اطلاعات")}{nav(TrashBinTrashIcon,"درخواست حذف اطلاعات")}</Group><Group title="شرایط خدمات">{link(DocumentTextIcon,"شرایط استفاده و انصراف","/terms.html")}</Group></>}
  {page==="درخواست اصلاح اطلاعات"&&<Request key={page} kind="اصلاح اطلاعات حساب"/>}
  {page==="درخواست حذف اطلاعات"&&<Request key={page} kind="حذف اطلاعات"/>}
- {page==="راهنما و پشتیبانی"&&<Group title="راهنما"><details className="settingsHelp"><summary><QuestionCircleIcon aria-hidden="true"/> راهنمای {previousPage}<AltArrowLeftIcon aria-hidden="true"/></summary><p>{helpText[previousPage]||"از منوی پنل بخش مورد نظر را انتخاب کن."}</p></details><Row icon={UserCircleIcon} label="تماس با پشتیبانی" href="/about.html#direct-support"/><Row icon={DocumentTextIcon} label="شرایط استفاده و انصراف" href="/terms.html"/></Group>}
+ {page==="راهنما و پشتیبانی"&&<Group title="راهنما"><details className="settingsHelp"><summary><QuestionCircleIcon aria-hidden="true"/> راهنمای {previousPage}<AltArrowLeftIcon aria-hidden="true"/></summary><p>{helpText[previousPage]||"از منوی پنل بخش مورد نظر را انتخاب کن."}</p></details>{link(UserCircleIcon,"تماس با پشتیبانی","/about.html#direct-support")}{link(DocumentTextIcon,"شرایط استفاده و انصراف","/terms.html")}</Group>}
  </>}</section>;
 }

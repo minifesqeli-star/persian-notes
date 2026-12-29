@@ -28,3 +28,41 @@
 .desk .noticeCenter .noticeDevice button{justify-content:center;min-height:44px;background:var(--soft);color:var(--accent);box-shadow:none;transform:none;filter:none;font-size:.84rem}
 .desk .noticeCenter .noticeDevice small{font-size:.75rem;color:var(--muted);line-height:1.8;padding-inline:5px}
 .desk .noticeCenter button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* S-R3 full-height coach phone inbox: a local view under the existing header. */
+.mentorDesk:has(.noticeCenter[data-compact]) .body{display:none;}
+.desk header .noticeCenter[data-compact]{position:absolute;inset:calc(100% + 10px) 0 auto;width:100%;max-width:none;height:calc(100dvh - 146px - var(--safe-top,0px) - var(--safe-bottom,0px));max-height:none;min-height:0;background:var(--bg);border:0;border-radius:0;padding:0;gap:10px;box-shadow:none;overflow:auto;scrollbar-width:thin;}
+.desk .noticeCenter[data-compact] .noticeHead{display:flex;align-items:flex-start;justify-content:flex-start;gap:5px;border:0;padding:0;margin:0;}
+.desk .noticeCenter[data-compact] .noticeBack{width:44px;height:44px;min-width:44px;display:grid;place-items:center;flex:none;border:0;border-radius:10px;background:transparent;color:var(--accent);box-shadow:none;padding:0;}
+.desk .noticeCenter[data-compact] .noticeHead>div{flex:1;min-width:0;}
+.desk .noticeCenter[data-compact] .noticeHead h3{display:flex;align-items:center;min-height:44px;font:700 1.08rem/1.6 Sahel,Vazir;}
+.desk .noticeCenter[data-compact] .noticeHead span{display:block;color:var(--ink);font:700 .8rem/1.6 Sahel,Vazir;padding:5px 0;}
+.desk .noticeCenter[data-compact] .noticeFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:13px;}
+.desk .noticeCenter[data-compact] .noticeFilters button{width:100%;justify-content:center;min-height:44px;font-size:.81rem;}
+.desk .noticeCenter[data-compact] .noticeFilters button[aria-pressed=true]{background:#281137;color:var(--lime);font-weight:700;box-shadow:none;}
+.dark .desk .noticeCenter[data-compact] .noticeFilters button[aria-pressed=true]{background:var(--card);color:var(--accent);}
+.desk .noticeCenter[data-compact] .noticeFilters .noticeMarkAll{grid-column:1/-1;order:-1;justify-content:flex-end;color:var(--accent);}
+.desk .noticeCenter[data-compact] .noticeList{max-height:none;overflow:visible;gap:0;border-block:1px solid var(--line);background:var(--card);}
+.desk .noticeCenter[data-compact] .noticeItem{background:var(--card);border:0;border-radius:0;border-bottom:1px solid var(--line);padding:10px 11px;gap:9px;min-height:56px;}
+.desk .noticeCenter[data-compact] .noticeItem:last-child{border-bottom:0;}
+.desk .noticeCenter[data-compact] .noticeType{width:28px;height:28px;background:transparent;color:var(--accent);}
+.desk .noticeCenter[data-compact] .noticeText strong{font:700 .86rem/1.6 Sahel,Vazir;}
+.desk .noticeCenter[data-compact] .noticeText time{font:.76rem/1.6 Sahel,Vazir;color:var(--muted);}
+.desk .noticeCenter[data-compact] .noticeDot{width:8px;height:8px;background:var(--accent);}
+.desk .noticeCenter[data-compact] .noticeDevice{padding:10px 0 0;border:0;}
+.desk .noticeCenter[data-compact] .noticeDevice button{display:flex;align-items:center;justify-content:flex-start;gap:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 13px;min-height:50px;font-weight:700;}
+.desk .noticeCenter[data-compact] .noticeDevice button svg{width:20px;height:20px;color:var(--accent);}
+.desk .noticeCenter[data-compact] .noticeDevice button svg:last-child{margin-inline-start:auto;width:17px;}
+.desk .noticeCenter[data-compact] .noticeEmpty{min-height:180px;justify-content:center;align-content:center;color:var(--muted);}
+.desk .noticeCenter[data-compact] .noticeEmpty>span{background:transparent;}
+.desk .noticeCenter[data-compact] .noticeEmpty>span svg{width:42px;height:42px;}
+.desk .noticeCenter[data-compact] .noticeEmpty p{display:none;}
+/* One compact count/action line, matching the approved review. Reserve a
+   separate text-sized area so it remains readable at increased text size. */
+.desk .noticeCenter[data-compact] .noticeHead span{margin-inline-start:-49px;display:flex;align-items:center;min-height:44px;padding:5px 0;}
+.desk .noticeCenter[data-compact]:has(.noticeMarkAll) .noticeHead span{padding-inline-end:45%;}
+.desk .noticeCenter[data-compact]:not(:has(.noticeFilters)) .noticeHead span{display:none;}
+.desk .noticeCenter[data-compact] .noticeFilters .noticeMarkAll{position:absolute;inset-block-start:44px;inset-inline-end:0;width:auto;max-width:45%;background:transparent;justify-content:center;text-align:center;}
+.desk .noticeCenter[data-compact] .noticeMarkAll svg{display:none;}
+.desk .noticeCenter[data-compact] .noticeItem::after{content:"";width:6px;height:6px;border-inline-end:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg);order:2;flex:none;}
+.desk .noticeCenter[data-compact] .noticeDot{order:3;}

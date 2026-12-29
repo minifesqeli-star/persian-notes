@@ -1,7 +1,8 @@
 import { Push } from "./Chat";
 import { useEffect, useState } from "react";
-import { BellIcon, CalendarIcon, ClipboardCheckIcon, ChatRoundDotsIcon, GraphUpIcon, BookIcon, CheckCircleIcon, RefreshIcon } from "@solar-icons/react/bold-duotone";
+import { BellIcon, CalendarIcon, ClipboardCheckIcon, ChatRoundDotsIcon, GraphUpIcon, BookIcon, CheckCircleIcon, RefreshIcon, AltArrowRightIcon, AltArrowLeftIcon } from "@solar-icons/react/bold-duotone";
 import { useDisclosure } from "./Navigation";
+import {usePhoneLayout} from "./preferences";
 import { api, fa } from "./ui";
 import { Report } from "./types";
 import { buildNotices, type Notice } from "../noticeModel";
@@ -104,13 +105,13 @@ export function Alerts({
   retry: () => void;
   visit: (s: string, p: string) => void;
 }) {
+  const compact = usePhoneLayout() && coach;
   const [visible, open] = useState(false);
   const [onlyUnread, filterUnread] = useState(false);
   const menu = useDisclosure(visible, () => open(false));
   const notices=buildNotices(rows,coach);
   const [read,markRead]=useState<ReadonlySet<string>>(new Set());
   const unread=notices.filter(n=>!read.has(n.key)).length;
-  function mark(key:string) { markRead(old=>new Set([...old,key])); }
   const iconFor=(kind:Notice['kind'])=>kind==='message'?ChatRoundDotsIcon:kind==='exam'||kind==='score'?GraphUpIcon:kind==='report'?ClipboardCheckIcon:kind==='published'?BookIcon:CalendarIcon;
   const shown=onlyUnread?notices.filter(n=>!read.has(n.key)):notices;
   return (
@@ -135,17 +136,18 @@ export function Alerts({
           role="region"
           aria-label="رویدادها و یادآوری‌ها"
           className="panel stack deskMenu noticeCenter"
+          data-compact={compact||undefined}
         >
-          <div className="noticeHead"><div><h3>رویدادها و یادآوری‌ها</h3><span>{fa(unread)} خوانده‌نشده در این نشست</span></div><BellIcon aria-hidden="true"/></div>
-          {notices.length>0&&<div className="noticeFilters" role="group" aria-label="فیلتر رویدادها"><button type="button" aria-pressed={!onlyUnread} onClick={()=>filterUnread(false)}>همه</button><button type="button" aria-pressed={onlyUnread} onClick={()=>filterUnread(true)}>خوانده‌نشده</button>{unread>0&&<button className="noticeMarkAll" type="button" aria-label="علامت همه به‌عنوان خوانده‌شده در این نشست" title="علامت همه به‌عنوان خوانده‌شده در این نشست" onClick={()=>markRead(old=>new Set([...old,...notices.map(e=>e.key)]))}><CheckCircleIcon aria-hidden="true"/><span>خواندن همه</span></button>}</div>}
+          <div className="noticeHead">{compact&&<button type="button" className="noticeBack" autoFocus aria-label="بازگشت" onClick={()=>{open(false);menu.button.ref.current?.focus({preventScroll:true});}}><AltArrowRightIcon aria-hidden="true"/></button>}<div><h3>{compact?"رویدادها":"رویدادها و یادآوری‌ها"}</h3><span>{fa(unread)} خوانده‌نشده در این نشست</span></div>{!compact&&<BellIcon aria-hidden="true"/>}</div>
+          {notices.length>0&&<div className="noticeFilters" role="group" aria-label="فیلتر رویدادها"><button type="button" aria-pressed={!onlyUnread} onClick={()=>filterUnread(false)}>همه</button><button type="button" aria-pressed={onlyUnread} onClick={()=>filterUnread(true)}>خوانده‌نشده</button>{unread>0&&<button className="noticeMarkAll" type="button" aria-label="علامت همه به‌عنوان خوانده‌شده در این نشست" onClick={()=>markRead(old=>new Set([...old,...notices.map(e=>e.key)]))}><CheckCircleIcon aria-hidden="true"/><span>خواندن همه</span></button>}</div>}
           {status === "loading" && <p className="noticeStatus" role="status">در حال دریافت رویدادها…</p>}
           {(status === "stale" || status === "error") && <div role="status" className="noticeStatus">
             <small>{status === "stale" ? "نمایش آخرین رویدادهای دریافت‌شده؛ به‌روزرسانی ناموفق بود." : "دریافت رویدادها ناموفق بود."}</small>
             <button type="button" onClick={retry}><RefreshIcon aria-hidden="true"/> تلاش دوباره</button>
           </div>}
           {status==="ready"&&!shown.length&&<div className="noticeEmpty"><span><BellIcon aria-hidden="true"/></span><strong>{notices.length?"همه رویدادها خوانده شدند":"هنوز رویدادی نداری"}</strong><p>{notices.length?"برای مرور رویدادها، همه را انتخاب کن.":"پیام‌ها، یادآوری جلسه و رویدادهای برنامه اینجا نمایش داده می‌شوند."}</p></div>}
-          {shown.length>0&&<div className="noticeList" aria-label="فهرست رویدادها">{shown.map(e=>{const Icon=iconFor(e.kind);const isUnread=!read.has(e.key);return <button type="button" key={e.key} className="noticeItem" data-unread={isUnread} onClick={()=>{mark(e.key);open(false);visit(e.id,e.page);}}><span className="noticeType"><Icon aria-hidden="true"/></span><span className="noticeText"><strong>{e.label}</strong><time dateTime={e.at}>{date(e.at)}</time></span>{isUnread&&<span className="noticeDot" aria-label="خوانده‌نشده"/>}</button>;})}</div>}
-          <div className="noticeDevice"><Push/></div>
+          {shown.length>0&&<div className="noticeList" aria-label="فهرست رویدادها">{shown.map(e=>{const Icon=iconFor(e.kind);const isUnread=!read.has(e.key);return <button type="button" key={e.key} className="noticeItem" data-unread={isUnread} onClick={()=>{markRead(old=>new Set([...old,e.key]));open(false);visit(e.id,e.page);}}><span className="noticeType"><Icon aria-hidden="true"/></span><span className="noticeText"><strong>{e.label}</strong><time dateTime={e.at}>{date(e.at)}</time></span>{isUnread&&<span className="noticeDot" aria-label="خوانده‌نشده"/>}</button>;})}</div>}
+          <div className="noticeDevice">{compact?<button type="button" onClick={()=>{open(false);visit("","تنظیمات اعلان");}}><BellIcon aria-hidden="true"/> تنظیمات اعلان <AltArrowLeftIcon aria-hidden="true"/></button>:<Push/>}</div>
         </div>
       )}
     </>

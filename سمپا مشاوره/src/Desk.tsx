@@ -357,9 +357,8 @@ export default function Desk() {
             status={pulseState.status}
             retry={pulseState.retry}
             visit={(id, p) => {
-              select(id);
+              if(id){select(id);refresh(v=>v+1);}
               go(p);
-              refresh((v) => v + 1);
             }}
           />}
           <Theme />
