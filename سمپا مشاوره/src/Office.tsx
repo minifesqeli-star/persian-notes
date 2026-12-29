@@ -1,7 +1,7 @@
 import { inform } from "./Prompt";
 import { useEffect, useState } from "react";
 import { api, fa, Form, Field } from "./ui";
-import { AdminData, date } from "./adminData";
+import { AdminData, date, tiers } from "./adminData";
 import { settlementState } from "./financeModel";
 import { excel } from "./GroupTools";
 type Ticket = {
@@ -34,6 +34,7 @@ type Info = {
 export function Office({ data, tab }: { data: AdminData; tab: number }) {
   const [info, set] = useState<Info>(),
     [error, fail] = useState("");
+  const [complimentary,setComplimentary]=useState<{code:string;expiresAt:number}>();
   const load = () => api("admin/office").then(set);
   useEffect(() => {
     load().catch((e) => fail(e.message));
@@ -134,6 +135,20 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
         </details>
         <details>
           <summary>کدهای تخفیف</summary>
+          <details>
+            <summary>کد یک‌بارمصرف ۱۰۰٪</summary>
+            <Form label="ساخت کد رایگان" save={async(v,f)=>{
+              const r=await api("admin/purchase-v2/complimentary",{studentId:v.studentId,tier:v.tier,hours:+v.hours,confirmed:v.confirm==="on"});
+              if(typeof r?.code!=="string"||!Number.isSafeInteger(r.expiresAt))throw Error("ساخت کد تأیید نشد.");
+              setComplimentary(r);f.reset();
+            }}>
+              <label>حساب دریافت‌کننده<select name="studentId" required defaultValue=""><option value="" disabled>انتخاب حساب</option>{Array.from(new Map([...(data.registeredAccounts||[]).filter(a=>!a.blocked).map(a=>[a.student,a.name] as const),...data.cases.filter(a=>!a.accountBlocked).map(a=>[a.student,a.name] as const)]).entries()).map(([id,name])=><option key={id} value={id}>{name} · {id.slice(-6)}</option>)}</select></label>
+              <label>طرح<select name="tier" required>{Object.entries(tiers).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+              <label>اعتبار (ساعت، ۱ تا ۷۲)<input name="hours" type="number" min={1} max={72} defaultValue={24} required/></label>
+              <label><input type="checkbox" name="confirm" required/> ثبت اشتراک رایگان یک‌بارمصرف برای همین حساب را تأیید می‌کنم.</label>
+            </Form>
+            {complimentary&&<div role="status"><p>کد فقط همین‌جا نمایش داده می‌شود. آن را خصوصی به صاحب حساب بده.</p><input readOnly dir="ltr" aria-label="کد یک‌بارمصرف" value={complimentary.code} onFocus={e=>e.target.select()}/><small>پایان اعتبار: {new Date(complimentary.expiresAt).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"})}</small><button type="button" onClick={()=>setComplimentary(undefined)}>پنهان کردن</button></div>}
+          </details>
           <Form
             label="ثبت یا تغییر تخفیف"
             save={async (v, f) => {

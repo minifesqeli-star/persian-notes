@@ -2,12 +2,12 @@
 // provider, user account, or production endpoint is configured by this module.
 import {
   type CapacityState, holdCapacity, recordPaidHold, commitPaidAssignment,
-  releaseFailedOrRefundedHold, expireUnpaidHold,
+  releaseFailedOrRefundedHold, expireUnpaidHold,recordComplimentaryHold,releaseComplimentaryHold,
 } from "./capacityV2";
 import {
   type OrderServiceV2, type VerifiedPaymentEvidence, openOrderV2, confirmPaymentV2,
   confirmUnsuccessfulPaymentV2, recordProfileCompletionV2, assignAndActivateV2,
-  requestFullRefundV2, confirmFullRefundV2, readServiceV2,
+  requestFullRefundV2, confirmFullRefundV2, readServiceV2,redeemComplimentaryV2,cancelComplimentaryV2,type ComplimentaryEvidence,serviceAuthorizedAt,
 } from "./orderServiceV2";
 
 export type PurchaseAggregateV2 = Readonly<{
@@ -61,12 +61,22 @@ export function releaseCheckout(state:PurchaseAggregateV2,id:string,now:number,r
 /** A second independently confirmed debit is recorded, never a second service. */
 export function recordDuplicatePurchase(state:PurchaseAggregateV2,evidence:VerifiedPaymentEvidence,canonicalId:string){
   const row=find(state,evidence.orderId),canonical=find(state,canonicalId);
-  need(canonical.id!==row.id&&canonical.studentId===row.studentId&&!canonical.duplicatePaymentOf&&"confirmation" in canonical.payment,"PAYMENT_CONFLICT");
+  need(canonical.id!==row.id&&canonical.studentId===row.studentId&&!canonical.duplicatePaymentOf&&serviceAuthorizedAt(canonical)!==undefined,"PAYMENT_CONFLICT");
   need(!state.orders.some(o=>o.id!==row.id&&"confirmation" in o.payment&&o.payment.confirmation.verificationId===evidence.verificationId),"PAYMENT_REFERENCE_ALREADY_RECORDED");
   if(row.duplicatePaymentOf===canonicalId&&"confirmation" in row.payment&&row.payment.confirmation.verificationId===evidence.verificationId)return state;
   const released=row.checkoutReleasedAt!==undefined?state:releaseCheckout(state,row.id,evidence.verifiedAt,"superseded");
   const order=confirmPaymentV2(find(released,row.id),evidence);
   return replace(released,{...order,duplicatePaymentOf:canonicalId});
+}
+export function confirmComplimentaryPurchase(state:PurchaseAggregateV2,orderId:string,evidence:ComplimentaryEvidence){
+ const before=find(state,orderId),order=redeemComplimentaryV2(before,evidence);
+ return replace(state,order,recordComplimentaryHold(state.capacity,state.capacity.version,order.reservation.id,evidence.grantId,evidence.redeemedAt));
+}
+export function cancelComplimentaryPurchase(state:PurchaseAggregateV2,orderId:string,now:number){
+ const before=find(state,orderId),order=cancelComplimentaryV2(before,now);
+ if(before===order)return state;
+ if(order.payment.state!=="complimentary-cancelled")throw Error("REFUND_CONFLICT");
+ return replace(state,order,releaseComplimentaryHold(state.capacity,state.capacity.version,order.reservation.id,order.payment.grant.grantId,now));
 }
 export function confirmPurchase(state: PurchaseAggregateV2, evidence: VerifiedPaymentEvidence) {
   const before = find(state,evidence.orderId);

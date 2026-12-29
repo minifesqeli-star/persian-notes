@@ -27,7 +27,7 @@ export function purchaseJourney(order: OrderServiceV2 | undefined, now: number):
     case "refunded":
       return {...base,currentStep:0,title:"استرداد تأیید شده است",description:"این سفارش دیگر دوره فعال ندارد.",action:"browse-plans",actionLabel:"مشاهده طرح‌ها"};
     case "profile-pending":
-      return {...base,currentStep:1,profileUnlocked:true,title:"پرداخت تأیید شد",description:"اطلاعات تحصیلی ضروری را کامل کن تا انتخاب مشاور باز شود. دوره ۳۰روزه هنوز آغاز نشده است.",action:"complete-profile",actionLabel:"تکمیل پرونده"};
+      return {...base,currentStep:1,profileUnlocked:true,title:order?.payment.state==="complimentary"?"اشتراک رایگان ثبت شد":"پرداخت تأیید شد",description:"اطلاعات تحصیلی ضروری را کامل کن تا انتخاب مشاور باز شود. دوره ۳۰روزه هنوز آغاز نشده است.",action:"complete-profile",actionLabel:"تکمیل پرونده"};
     case "advisor-pending":
       return {...base,currentStep:2,profileUnlocked:true,counselorUnlocked:true,title:"پرونده آماده است",description:"مشاور مجاز و دارای ظرفیت رشته‌ات را انتخاب کن. شروع دوره پس از تخصیص معتبر ثبت می‌شود.",action:"choose-counselor",actionLabel:"انتخاب مشاور"};
     case "active":

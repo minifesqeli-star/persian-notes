@@ -22,7 +22,7 @@ export function AccountFinanceHistory({orders}:{orders:Order[]}){
  {!orders.length?<div className="accountFinanceEmpty"><p>هنوز تراکنشی ثبت نشده است.</p><img src="/finance-empty-history.webp" width={88} height={88} alt=""/></div>:orders.map(o=>{
  const paid=o.paid&&o.paymentState!=="duplicate-review"&&o.upgradeState!=="review";
  return <article className="receipt accountFinanceReceipt" key={o._id}>
-  <div className="accountFinanceReceiptMain"><b>{o.kind==="upgrade"?"ارتقا به ":""}{tiers[o.tier]}</b><small>{date(o.at)}</small>{o.paid&&o.until&&<small>اعتبار تا {date(o.until)}</small>}{paymentReferences(o).map(([label,value])=><small key={label}>{label} <bdi>{value}</bdi></small>)}<span className="accountFinanceStatus" data-paid={paid}>{paid&&<CheckCircleIcon aria-hidden="true"/>}{paid?"پرداخت‌شده":orderState(o)}</span></div>
+  <div className="accountFinanceReceiptMain"><b>{o.kind==="upgrade"?"ارتقا به ":""}{tiers[o.tier]}</b><small>{date(o.at)}</small>{o.paid&&o.until&&<small>اعتبار تا {date(o.until)}</small>}{paymentReferences(o).map(([label,value])=><small key={label}>{label} <bdi>{value}</bdi></small>)}<span className="accountFinanceStatus" data-paid={paid}>{paid&&<CheckCircleIcon aria-hidden="true"/>}{paid?o.paymentState==="complimentary"?"اشتراک رایگان":"پرداخت‌شده":orderState(o)}</span></div>
   <div className="accountFinanceReceiptPrice"><strong>{fa(o.amount)}</strong><small>تومان</small></div>{o.paid&&<Invoice order={o} compact/>}
  </article>})}</div></section>;
 }

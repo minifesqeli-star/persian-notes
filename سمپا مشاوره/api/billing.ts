@@ -451,10 +451,11 @@ async function priceOffer(body: any, student: string) {
   const discount = body.code
     ? await db("coupons").findOne({
         code: code.parse(body.code),
+        percent:{$gte:1,$lte:95},
         expires: { $gt: new Date() },
       })
     : null;
-  if (body.code && !discount) throw new ApiError(400, "کد تخفیف معتبر نیست.");
+  if (body.code && (!discount||!Number.isInteger(discount.percent))) throw new ApiError(400, "کد تخفیف معتبر نیست.");
   const firstPrice = firstMonthPrice({
     tier: String(offer.tier),
     amount: Number(offer.amount),

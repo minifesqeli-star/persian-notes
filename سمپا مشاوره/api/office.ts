@@ -39,6 +39,7 @@ office.post(
         days: z.number().int().min(0).max(365),
       })
       .parse(req.body);
+    if(/^S100-[A-F0-9]{24}$/.test(c.code))throw new ApiError(400,"این قالب مختص کد یک‌بارمصرف رایگان است.");
     await db("coupons").updateOne(
       { code: c.code },
       { $set: { ...c, expires: new Date(Date.now() + c.days * 86400000) } },

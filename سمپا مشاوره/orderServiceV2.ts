@@ -12,7 +12,7 @@ export type ServerQuote = Readonly<{
   tier: ServiceTier;
   field: StudyField;
   grade?: import("./studentIntake").IntakeGrade;
-  coupon?: {code:string;percent:number};
+  coupon?: {code:string;percent:number; complimentaryId?:string};
   periodDays: 30;
   pricingVersion: string;
   termsVersion: string;
@@ -35,8 +35,11 @@ export type CapacityReservation = Readonly<{
 type Confirmation = Readonly<{ verificationId: string; amountToman: number; verifiedAt: number }>;
 type RefundRequest = Readonly<{ requestId: string; requestedAt: number }>;
 type RefundConfirmation = Readonly<{ refundId: string; amountToman: number; confirmedAt: number }>;
+export type ComplimentaryEvidence = Readonly<{grantId:string; redeemedAt:number}>;
 type Payment = Readonly<
   | { state: "pending" }
+  | { state: "complimentary"; grant: ComplimentaryEvidence }
+  | { state: "complimentary-cancelled"; grant: ComplimentaryEvidence; cancelledAt:number }
   | { state: "failed" | "cancelled"; decisionId: string; confirmedAt: number }
   | { state: "verified"; confirmation: Confirmation }
   | { state: "refund-pending"; confirmation: Confirmation; refundRequest: RefundRequest }
@@ -120,7 +123,7 @@ export function openOrderV2(input: {
     /^[0-9a-f]{64}$/.test(quote.termsDigest) &&
     typeof quote.introductory === "boolean" &&
     validMoney(quote.listAmountToman) && validMoney(quote.discountToman) &&
-    validMoney(quote.amountToman) && quote.amountToman > 0 &&
+    validMoney(quote.amountToman) && (quote.amountToman > 0 && !quote.coupon?.complimentaryId && quote.coupon?.percent!==100 || quote.amountToman===0 && quote.listAmountToman>0 && quote.coupon?.percent===100 && validId(quote.coupon.complimentaryId) && /^[a-f0-9]{64}$/.test(quote.coupon.code) && !quote.fiscal) &&
     (!quote.fiscal || (quote.fiscal.total===String(quote.amountToman) && quote.fiscal.discount===String(quote.discountToman) && quote.fiscal.list===String(quote.listAmountToman) && quote.fiscal.base===String(quote.listAmountToman-quote.discountToman) && validMoney(Number(quote.fiscal.vat)))) &&
     quote.amountToman + quote.discountToman === quote.listAmountToman+(quote.fiscal?.mode==="exclusive"?Number(quote.fiscal.vat):0) &&
     validTime(quote.issuedAt) && validTime(quote.expiresAt) &&
@@ -157,8 +160,19 @@ function evolve(order: OrderServiceV2, values: Partial<Pick<OrderServiceV2, "pay
 function isConfirmed(payment: Payment): payment is Extract<Payment, { confirmation: Confirmation }> {
   return payment.state === "verified" || payment.state === "refund-pending" || payment.state === "refunded";
 }
-function requireCurrentPayment(order: OrderServiceV2): asserts order is OrderServiceV2 & {payment: Extract<Payment, {state:"verified"}>} {
-  requireEvidence(order.payment.state === "verified" && !order.duplicatePaymentOf, "PAYMENT_REQUIRED");
+export function serviceAuthorized(order:OrderServiceV2|undefined):order is OrderServiceV2 & {payment: Extract<Payment,{state:"verified"|"complimentary"}>}{return !!order&&!order.duplicatePaymentOf&&(order.payment.state==="verified"||order.payment.state==="complimentary");}
+export function serviceAuthorizedAt(order:OrderServiceV2):number|undefined{return "confirmation" in order.payment?order.payment.confirmation.verifiedAt:"grant" in order.payment?order.payment.grant.redeemedAt:undefined;}
+function requireCurrentPayment(order: OrderServiceV2): asserts order is OrderServiceV2 & {payment: Extract<Payment,{state:"verified"|"complimentary"}>} {
+  requireEvidence(serviceAuthorized(order), "PAYMENT_REQUIRED");
+}
+export function redeemComplimentaryV2(order:OrderServiceV2,evidence:ComplimentaryEvidence):OrderServiceV2{
+ requireEvidence(order.payment.state==="pending"&&order.quote.amountToman===0&&order.quote.coupon?.percent===100&&order.quote.coupon.complimentaryId===evidence.grantId&&validId(evidence.grantId)&&validTime(evidence.redeemedAt)&&evidence.redeemedAt>=order.createdAt&&evidence.redeemedAt<order.quote.expiresAt,"INVALID_EVIDENCE");
+ return evolve(order,{payment:Object.freeze({state:"complimentary",grant:Object.freeze({...evidence})})});
+}
+export function cancelComplimentaryV2(order:OrderServiceV2,now:number):OrderServiceV2{
+ if(order.payment.state==="complimentary-cancelled")return order;
+ requireEvidence(order.payment.state==="complimentary"&&!order.activation&&validTime(now)&&now>=order.payment.grant.redeemedAt,"REFUND_CONFLICT");
+ return evolve(order,{payment:Object.freeze({state:"complimentary-cancelled",grant:order.payment.grant,cancelledAt:now})});
 }
 
 export type VerifiedPaymentEvidence = Readonly<{
@@ -174,7 +188,7 @@ export function confirmPaymentV2(order: OrderServiceV2, evidence: VerifiedPaymen
     evidence.verifiedAt >= order.createdAt,
     "INVALID_EVIDENCE",
   );
-  requireEvidence(evidence.amountToman === order.quote.amountToman, "PRICE_CHANGED");
+  requireEvidence(order.quote.amountToman>0 && evidence.amountToman === order.quote.amountToman, "PRICE_CHANGED");
   if (isConfirmed(order.payment)) {
     requireEvidence(order.payment.confirmation.verificationId === evidence.verificationId, "PAYMENT_CONFLICT");
     return order; // retries cannot restart access or undo a refund
@@ -209,7 +223,7 @@ export function recordProfileCompletionV2(order: OrderServiceV2, evidence: {
   requireCurrentPayment(order);
   requireEvidence(
     evidence.studentId === order.studentId && validId(evidence.revisionId) &&
-    validTime(evidence.completedAt) && evidence.completedAt >= order.payment.confirmation.verifiedAt,
+    validTime(evidence.completedAt) && evidence.completedAt >= serviceAuthorizedAt(order)!,
     "INVALID_EVIDENCE",
   );
   if (order.profile) {
@@ -263,7 +277,7 @@ export function requestFullRefundV2(order: OrderServiceV2, evidence: { orderId: 
     requireEvidence(order.payment.refundRequest.requestId === evidence.requestId, "REFUND_CONFLICT");
     return order;
   }
-  requireCurrentPayment(order);
+  requireEvidence(order.payment.state==="verified"&&!order.duplicatePaymentOf,"PAYMENT_REQUIRED");
   requireEvidence(evidence.requestedAt >= order.payment.confirmation.verifiedAt, "INVALID_EVIDENCE");
   return evolve(order, { payment: Object.freeze({
     state: "refund-pending", confirmation: order.payment.confirmation,
@@ -301,7 +315,7 @@ export function readServiceV2(order: OrderServiceV2, now: number) {
   const { payment, activation } = order;
   const state = order.duplicatePaymentOf ? "duplicate-review"
     : payment.state === "pending" ? order.checkoutReleasedAt!==undefined ? order.checkoutReleaseReason==="failed"?"failed":order.checkoutReleaseReason==="cancelled"?"cancelled":"payment-expired" : "awaiting-payment"
-    : payment.state === "failed" || payment.state === "cancelled" || payment.state === "refunded" ? payment.state
+    : payment.state === "complimentary-cancelled" ? "cancelled" : payment.state === "failed" || payment.state === "cancelled" || payment.state === "refunded" ? payment.state
       : payment.state === "refund-pending" && !activation ? "refund-pending"
       : !order.profile ? "profile-pending"
         : !activation || now < activation.startsAt ? "advisor-pending"

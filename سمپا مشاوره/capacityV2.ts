@@ -10,7 +10,7 @@ export type CapacityCoachV2 = Readonly<{
 type ReservationState = "held" | "paid" | "paid-waiting" | "assigned" | "released";
 export type CapacityHold = Readonly<{
   id: string; orderId: string; studentId: string; field: StudyField; coachId?: string;
-  status: ReservationState; expiresAt: number; updatedAt: number; paidEvidence?: string;
+  status: ReservationState; expiresAt: number; updatedAt: number; paidEvidence?: string; complimentaryEvidence?:string;
   assignmentId?: string; commitId?: string; startsAt?: number; endsAt?: number; releaseEvidence?: string;
 }>;
 export type CapacityState = Readonly<{
@@ -88,12 +88,24 @@ export function recordPaidHold(state: CapacityState, expected: number, id: strin
   return replaceHold(state,{ ...hold, coachId: coach?.id, paidEvidence:verifiedPaymentRef, updatedAt:now,
     status: coach ? "paid" : "paid-waiting" });
 }
+export function recordComplimentaryHold(state:CapacityState,expected:number,id:string,grantId:string,now:number){
+ assertVersion(state,expected,now);
+ const hold=state.holds.find(h=>h.id===id);
+ need(hold&&hold.status==="held"&&hold.expiresAt>now&&validId(grantId),"INVALID_HOLD");
+ return replaceHold(state,{...hold,status:"paid",complimentaryEvidence:grantId,updatedAt:now});
+}
+export function releaseComplimentaryHold(state:CapacityState,expected:number,id:string,grantId:string,now:number){
+ assertVersion(state,expected,now);
+ const hold=state.holds.find(h=>h.id===id);
+ need(hold&&(hold.status==="paid"||hold.status==="paid-waiting")&&hold.complimentaryEvidence===grantId,"INVALID_HOLD");
+ return replaceHold(state,{...hold,status:"released",releaseEvidence:grantId,updatedAt:now});
+}
 export function commitPaidAssignment(state: CapacityState, expected: number, input: {
   id: string; selectedCoachId: string; assignmentId: string; commitId: string; now: number;
 }) {
   assertVersion(state,expected,input.now);
   const hold = state.holds.find((h) => h.id === input.id);
-  need(hold && (hold.status === "paid" || hold.status === "paid-waiting") && hold.paidEvidence &&
+  need(hold && (hold.status === "paid" || hold.status === "paid-waiting") && (hold.paidEvidence||hold.complimentaryEvidence) &&
     validId(input.assignmentId) && validId(input.commitId) && input.now >= hold.updatedAt, "PAID_HOLD_REQUIRED");
   need(!state.holds.some((h) => h.id !== hold.id && h.studentId === hold.studentId &&
     (consumes(h,input.now) || h.status === "paid-waiting")), "STUDENT_HAS_EXISTING_HOLD");
