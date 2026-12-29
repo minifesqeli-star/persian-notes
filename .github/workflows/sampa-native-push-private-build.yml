@@ -1,0 +1,263 @@
+# Owner-test only: real client Firebase config stays in a protected environment.
+# Public repository receives ciphertext APK artifact; no provider call, install,
+# production signing, release publication, or server configuration.
+name: SamPa private Android push owner-test build
+on:
+  push:
+    branches:
+      - dot/native-push-private-build-20261229
+    paths:
+      - 'سمپا مشاوره/native_app/**'
+      - '.github/workflows/sampa-native-push-private-build.yml'
+      - '.github/ci/sampa-private-build-recipient.crt'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sampa-native-push-private-build
+  cancel-in-progress: false
+
+jobs:
+  owner-test:
+    if: github.ref == 'refs/heads/dot/native-push-private-build-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: sampa-native-push-private-build
+    env:
+      FLUTTER_TAG: '3.50.4'
+      FLUTTER_REVISION: 'fd84ba6db81a704a5cc59ea539c3ecc244c930b3'
+      CI: 'true'
+      SAMPA_NATIVE_PUSH_OWNER_TEST: 'true'
+      SAMPA_NATIVE_PUSH_COMPILE_ONLY: 'false'
+      SAMPA_NATIVE_PUSH_RELEASE_APPROVED: 'false'
+      CONSULT_NATIVE_PUSH_ENABLE: 'false'
+      CONSULT_NATIVE_PUSH_POLICY_APPROVED: 'false'
+      EXPECTED_ENCRYPTION_CERT_SHA256: '6d9cd3a087425cd28686e4dc8d637320a2daa787f9bc82ef6906d0643e42ffdb'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify the owner transport certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert="$GITHUB_WORKSPACE/.github/ci/sampa-private-build-recipient.crt"
+          test -f "$cert"
+          # The committed certificate is public; no private key input belongs here.
+          if grep -q 'PRIVATE KEY' "$cert"; then
+            echo "Invalid transport certificate input"; exit 1
+          fi
+          actual=$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$actual" = "$EXPECTED_ENCRYPTION_CERT_SHA256"
+          openssl x509 -in "$cert" -checkend 0 -noout >/dev/null
+          echo "Owner public recipient certificate fingerprint verified"
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/sampa-flutter-sdk"
+          git clone --depth 1 --branch "$FLUTTER_TAG" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Prepare disposable Android shell with private client configuration
+        shell: bash
+        env:
+          SAMPA_FCM_CLIENT_CONFIG_JSON: ${{ secrets.SAMPA_FCM_CLIENT_CONFIG_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          source="$GITHUB_WORKSPACE/سمپا مشاوره/native_app"
+          project="$RUNNER_TEMP/sampa-push-private-owner"
+          config="$RUNNER_TEMP/sampa-client-private.json"
+          test ! -e "$project"
+          # Validate only approved public metadata. Never print raw config/key or
+          # accept a service account file in this client build.
+          CONFIG_PATH="$config" python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          package="ir.sampastudy.sampa_consulting_native"
+          raw=os.environ.get("SAMPA_FCM_CLIENT_CONFIG_JSON","")
+          try:
+              d=json.loads(raw)
+              assert not any(x in d for x in ("private_key","client_email","private_key_id","token_uri"))
+              p=d["project_info"]
+              assert p["project_id"]=="sampa-study"
+              assert str(p["project_number"])=="796326380914"
+              matches=[c for c in d["client"] if c.get("client_info",{}).get("android_client_info",{}).get("package_name")==package]
+              assert len(matches)==1
+              assert matches[0]["client_info"]["mobilesdk_app_id"]=="1:796326380914:android:7b4ed3456e12d197b009eb"
+              assert any(isinstance(k.get("current_key"),str) and 20<=len(k["current_key"])<=200 for k in matches[0].get("api_key",[]))
+              path=Path(os.environ["CONFIG_PATH"])
+              path.write_text(raw);path.chmod(0o600)
+          except (AssertionError, KeyError, TypeError, ValueError, AttributeError):
+              raise SystemExit("Private client configuration missing or wrong approved project/app/package")
+          print("Client-only config matched expected project, sender, app and Android package")
+          PY
+          unset SAMPA_FCM_CLIENT_CONFIG_JSON
+          flutter config --no-analytics
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter create --platforms=android --project-name sampa_consulting_native --org ir.sampastudy --no-pub "$project"
+          rm -rf "$project/lib" "$project/test" "$project/analysis_options.yaml"
+          cp -R "$source/lib" "$source/assets" "$source/test" "$project/"
+          cp "$source/pubspec.yaml" "$source/pubspec.lock" "$project/"
+          PROJECT_PATH="$project" python3 - <<'PY'
+          import os,re,shutil
+          from pathlib import Path
+          project=Path(os.environ["PROJECT_PATH"])
+          assert re.search(r"(?m)^version:\s*0\.2\.6\+8\s*$",(project/"pubspec.yaml").read_text())
+          p=project/"android/app/src/main/AndroidManifest.xml"
+          s=p.read_text().replace("<application",'<uses-permission android:name="android.permission.INTERNET" />\n    <application android:usesCleartextTraffic="false" android:allowBackup="false"',1)
+          s=s.replace('android:label="sampa_consulting_native"','android:label="سمپا مشاوره (آزمایشی)"')
+          p.write_text(s)
+          # Preserve the approved legacy and adaptive launcher assets from 0.2.5.
+          app=p.parent
+          for existing in app.glob("res/mipmap-*/ic_launcher.png"):
+              existing.unlink()
+          target=app/"res/mipmap-xxxhdpi/ic_launcher.png"
+          target.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(project/"assets/launcher/android-legacy-192.png",target)
+          foreground=app/"res/drawable-nodpi/sampa_launcher_foreground.png"
+          foreground.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(project/"assets/launcher/android-foreground-512.png",foreground)
+          adaptive=app/"res/mipmap-anydpi-v26/ic_launcher.xml"
+          adaptive.parent.mkdir(parents=True,exist_ok=True)
+          colors=app/"res/values/sampa_launcher_colors.xml"
+          colors.write_text('<resources><color name="sampa_launcher_background">#281137</color></resources>')
+          adaptive.write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/sampa_launcher_background"/><foreground android:drawable="@drawable/sampa_launcher_foreground"/></adaptive-icon>')
+          PY
+          # Owner-test is NOT release approval. Android SDK auto-init/analytics
+          # stay false; FCM token generation requires authenticated server
+          # status, user opt-in and Android system permission at runtime.
+          python3 "$source/tool/install-android-push.py" "$project" "$config" --owner-test
+          rm -f "$config"
+      - name: Analyze and build optimized split ABI owner-test candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/sampa-push-private-owner"
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
+          node test/panel_boot_script_check.cjs
+          node test/panel_theme_script_check.cjs
+          # Release optimization, NOT production release or signing. Template
+          # debug certificate only; owner will privately re-sign if approved.
+          # Runtime bridge is available for future owner-only test, but server
+          # status is still unavailable and Firebase auto-registration is off.
+          # Never install or launch the APK in CI.
+          if ! flutter build apk --release --split-per-abi --no-pub --dart-define=SAMPA_NATIVE_PUSH_CLIENT=true > "$RUNNER_TEMP/sampa-private-build.log" 2>&1; then
+            echo "Private Android owner-test build failed; raw private build log not published"
+            grep -E '^(Running Gradle task|Gradle task .* failed|BUILD FAILED|Error: Android SDK|FAILURE: Build failed)' "$RUNNER_TEMP/sampa-private-build.log" | head -10 || true
+            exit 1
+          fi
+          echo "Optimized Android owner-test build completed"
+      - name: Verify all split APKs and prepare only encrypted delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          project="$RUNNER_TEMP/sampa-push-private-owner"
+          raw="$RUNNER_TEMP/sampa-private-apks"
+          encrypted="$RUNNER_TEMP/sampa-private-encrypted"
+          publictool="$RUNNER_TEMP/sampa-private-signing-utility"
+          cert="$GITHUB_WORKSPACE/.github/ci/sampa-private-build-recipient.crt"
+          mkdir -m700 "$raw" "$encrypted" "$publictool"
+          sdk="${ANDROID_HOME:?}"
+          jar=$(find "$sdk/build-tools" -path '*/lib/apksigner.jar' -type f | sort -V | tail -n 1)
+          test -f "$jar"
+          aapt2="$(dirname "$(dirname "$jar")")/aapt2"
+          test -x "$aapt2"
+          analyzer=$(find "$sdk/cmdline-tools" -type f -path '*/bin/apkanalyzer' | sort -V | tail -1)
+          test -x "$analyzer"
+          PROJECT_PATH="$project" RAW_PATH="$raw" AAPT2="$aapt2" APKANALYZER="$analyzer" python3 - <<'PY'
+          import os,re,shutil,subprocess,xml.etree.ElementTree as ET
+          from pathlib import Path
+          project=Path(os.environ["PROJECT_PATH"])
+          raw=Path(os.environ["RAW_PATH"])
+          out=project/"build/app/outputs/flutter-apk"
+          expected={"armeabi-v7a":1008,"arm64-v8a":2008,"x86_64":4008}
+          package="ir.sampastudy.sampa_consulting_native"
+          ns="{http://schemas.android.com/apk/res/android}"
+          try:
+              assert {p.name for p in out.glob("app-*-release.apk")}=={f"app-{abi}-release.apk" for abi in expected}
+              lines=["Private owner-test build only; not production-signed.","Version 0.2.6+8."]
+              for abi,code in expected.items():
+                  apk=out/f"app-{abi}-release.apk"
+                  assert apk.stat().st_size>1000000
+                  badging=subprocess.check_output([os.environ["AAPT2"],"dump","badging",str(apk)],stderr=subprocess.DEVNULL,text=True)
+                  m=re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging)
+                  assert m and m.group(1)==package and int(m.group(2))==code and m.group(3)=="0.2.6"
+                  native_line=next(x for x in badging.splitlines() if x.startswith("native-code:"))
+                  assert re.findall(r"'([^']+)'",native_line)==[abi]
+                  root=ET.fromstring(subprocess.check_output([os.environ["APKANALYZER"],"manifest","print",str(apk)],stderr=subprocess.DEVNULL))
+                  assert root.get("package")==package
+                  assert any(x.get(ns+"name")=="android.permission.POST_NOTIFICATIONS" for x in root.findall("uses-permission"))
+                  app=root.find("application");assert app is not None
+                  assert app.get(ns+"allowBackup")=="false" and app.get(ns+"usesCleartextTraffic")=="false"
+                  meta={x.get(ns+"name"):x.get(ns+"value") for x in app.findall("meta-data")}
+                  assert meta["firebase_messaging_auto_init_enabled"]=="false"
+                  assert meta["firebase_analytics_collection_enabled"]=="false"
+                  assert meta["sampa_push_compile_only"]=="false" and meta["sampa_push_owner_test"]=="true"
+                  services=[x for x in app.findall("service") if (x.get(ns+"name") or "").endswith(".SampaMessagingService")]
+                  assert len(services)==1 and services[0].get(ns+"exported")=="false"
+                  assert any(x.get(ns+"name")=="com.google.firebase.MESSAGING_EVENT" for x in services[0].findall("./intent-filter/action"))
+                  name=f"SamPa-Android-0.2.6-{abi}-OWNER-TEST-DEBUGSIGNED.apk"
+                  # The generated release uses a transient debug certificate;
+                  # DEBUGSIGNED explicitly distinguishes this from the owner's persistent cert.
+                  shutil.copyfile(apk,raw/name)
+                  lines.append(f"{name}: package={package}; versionCode={code}; abi={abi}")
+              (raw/"APK-METADATA.txt").write_text("\n".join(lines)+"\n")
+          except (AssertionError,KeyError,StopIteration,ValueError,TypeError,ET.ParseError,subprocess.CalledProcessError):
+              raise SystemExit("APK count, package, ABI, version, or required manifest safety verification failed")
+          print("Verified 3 ABI APKs: 1008 armeabi-v7a, 2008 arm64-v8a, 4008 x86_64; Firebase auto-init/analytics off; owner-test marker true; notification permission and nonexported service")
+          PY
+          # Recheck the public cert at the final encryption step.
+          actual=$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$actual" = "$EXPECTED_ENCRYPTION_CERT_SHA256"
+          cd "$raw"
+          sha256sum ./*.apk > APK-SHA256SUMS.txt
+          tar -cf "$RUNNER_TEMP/sampa-raw-owner-apks.tar" ./*.apk APK-METADATA.txt APK-SHA256SUMS.txt
+          # Authenticated AES-256-GCM envelope; RSA-OAEP SHA-256 wraps the
+          # per-build symmetric key for the pinned owner public certificate.
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/sampa-raw-owner-apks.tar" -out "$encrypted/SamPa-0.2.6-owner-test.cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          test -s "$encrypted/SamPa-0.2.6-owner-test.cms"
+          openssl cms -cmsout -inform DER -in "$encrypted/SamPa-0.2.6-owner-test.cms" -noout >/dev/null
+          (cd "$encrypted"; sha256sum SamPa-0.2.6-owner-test.cms > CIPHERTEXT-SHA256SUM.txt)
+          # Never place raw APK/config/decrypted ZIP in upload paths.
+          rm -f "$RUNNER_TEMP/sampa-raw-owner-apks.tar"
+          rm -rf "$raw"
+          rm -f "$project/android/app/google-services.json"
+          # Official tool only (no signing key), separate from encrypted client build.
+          cp "$jar" "$publictool/sampa-apksigner.jar"
+          java -jar "$publictool/sampa-apksigner.jar" version
+          (cd "$publictool"; sha256sum sampa-apksigner.jar > sampa-apksigner.sha256)
+      - name: Upload encrypted owner-test APK envelope only
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-private-android-owner-test-encrypted-0.2.6
+          path: |
+            ${{ runner.temp }}/sampa-private-encrypted/SamPa-0.2.6-owner-test.cms
+            ${{ runner.temp }}/sampa-private-encrypted/CIPHERTEXT-SHA256SUM.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Retain official Android signing utility separately (public)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-android-signing-tool-private-build-0.2.6
+          path: |
+            ${{ runner.temp }}/sampa-private-signing-utility/sampa-apksigner.jar
+            ${{ runner.temp }}/sampa-private-signing-utility/sampa-apksigner.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove private build, config and temporary archives
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/sampa-push-private-owner" "$RUNNER_TEMP/sampa-private-apks" "$RUNNER_TEMP/sampa-private-encrypted" "$RUNNER_TEMP/sampa-private-signing-utility"
+          rm -f "$RUNNER_TEMP/sampa-client-private.json" "$RUNNER_TEMP/sampa-private-build.log" "$RUNNER_TEMP/sampa-raw-owner-apks.tar"

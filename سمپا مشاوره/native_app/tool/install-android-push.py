@@ -3,11 +3,16 @@ The client configuration JSON must be provided by the release owner; no
 credential acquisition, signing, deployment or provider test is performed."""
 from pathlib import Path
 import os,json,shutil,sys,xml.etree.ElementTree as ET
-if len(sys.argv) not in (3,4) or (len(sys.argv)==4 and sys.argv[3]!="--compile-only"):raise SystemExit("usage: install-android-push.py GENERATED_FLUTTER_PROJECT APPROVED_CLIENT_CONFIG_JSON [--compile-only]")
-compile_only=len(sys.argv)==4
-if compile_only:
-    if os.environ.get("SAMPA_NATIVE_PUSH_COMPILE_ONLY")!="true" or os.environ.get("SAMPA_NATIVE_PUSH_RELEASE_APPROVED")=="true":raise SystemExit("Compile-only approval required; release gate must remain off")
-elif os.environ.get("SAMPA_NATIVE_PUSH_RELEASE_APPROVED")!="true" or os.environ.get("SAMPA_NATIVE_PUSH_COMPILE_ONLY")=="true":raise SystemExit("Native push release not approved")
+if len(sys.argv) not in (3,4) or (len(sys.argv)==4 and sys.argv[3] not in ("--compile-only","--owner-test")):raise SystemExit("usage: install-android-push.py GENERATED_FLUTTER_PROJECT APPROVED_CLIENT_CONFIG_JSON [--compile-only|--owner-test]")
+compile_only=len(sys.argv)==4 and sys.argv[3]=="--compile-only"
+owner_test=len(sys.argv)==4 and sys.argv[3]=="--owner-test"
+flags={
+    "compile":os.environ.get("SAMPA_NATIVE_PUSH_COMPILE_ONLY")=="true",
+    "owner":os.environ.get("SAMPA_NATIVE_PUSH_OWNER_TEST")=="true",
+    "release":os.environ.get("SAMPA_NATIVE_PUSH_RELEASE_APPROVED")=="true",
+}
+expected="compile" if compile_only else "owner" if owner_test else "release"
+if not flags[expected] or sum(flags.values())!=1:raise SystemExit("Exactly one matching shell-preparation approval is required; owner/compile modes cannot activate release")
 root=Path(sys.argv[1]).resolve();config=Path(sys.argv[2]).resolve()
 if not config.is_file():raise SystemExit("Approved Firebase client configuration missing")
 package="ir.sampastudy.sampa_consulting_native"
@@ -30,9 +35,9 @@ drawable=main/"res/drawable";drawable.mkdir(parents=True,exist_ok=True);shutil.c
 manifest=main/"AndroidManifest.xml";ns="http://schemas.android.com/apk/res/android";ET.register_namespace("android",ns);a=lambda key:"{"+ns+"}"+key
 tree=ET.parse(manifest);m=tree.getroot();application=m.find("application")
 ET.SubElement(m,"uses-permission",{a("name"):"android.permission.POST_NOTIFICATIONS"})
-for key,val in (("firebase_messaging_auto_init_enabled","false"),("firebase_analytics_collection_enabled","false"),("sampa_push_compile_only","true" if compile_only else "false")):
+for key,val in (("firebase_messaging_auto_init_enabled","false"),("firebase_analytics_collection_enabled","false"),("sampa_push_compile_only","true" if compile_only else "false"),("sampa_push_owner_test","true" if owner_test else "false")):
  ET.SubElement(application,"meta-data",{a("name"):key,a("value"):val})
 service=ET.SubElement(application,"service",{a("name"):".SampaMessagingService",a("exported"):"false"})
 intent=ET.SubElement(service,"intent-filter");ET.SubElement(intent,"action",{a("name"):"com.google.firebase.MESSAGING_EVENT"})
 tree.write(manifest,encoding="unicode")
-print("Prepared compile-only Android push shell. No network request made." if compile_only else "Prepared opt-in Android push shell. No network request made.")
+print("Prepared compile-only Android push shell. No network request made." if compile_only else "Prepared private owner-test Android push shell. No network request made." if owner_test else "Prepared opt-in Android push shell. No network request made.")
