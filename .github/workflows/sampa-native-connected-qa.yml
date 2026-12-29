@@ -96,6 +96,7 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze
           flutter test
+          node test/panel_boot_script_check.cjs
       - name: Build optimized Android candidate (debug signing only)
         if: matrix.target == 'android'
         shell: bash
@@ -117,6 +118,34 @@ jobs:
         with:
           name: sampa-connected-android-optimized-test
           path: ${{ runner.temp }}/sampa-connected-mobile/build/app/outputs/flutter-apk/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain official Android signing utility for private release signing
+        if: matrix.target == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?}"
+          jar="$(find "$sdk/build-tools" -path '*/lib/apksigner.jar' -type f | sort -V | tail -n 1)"
+          test -f "$jar"
+          cp "$jar" "$RUNNER_TEMP/sampa-apksigner.jar"
+          java -jar "$RUNNER_TEMP/sampa-apksigner.jar" version
+          sha256sum "$RUNNER_TEMP/sampa-apksigner.jar" > "$RUNNER_TEMP/sampa-apksigner.sha256"
+          aapt2="$(dirname "$(dirname "$jar")")/aapt2"
+          test -x "$aapt2"
+          for apk in "$RUNNER_TEMP/sampa-connected-mobile/build/app/outputs/flutter-apk/"app-*-release.apk; do
+            echo "$(basename "$apk")"
+            "$aapt2" dump badging "$apk" | grep -E '^package:|^native-code:'
+          done | tee "$RUNNER_TEMP/sampa-apk-metadata.txt"
+      - name: Upload signing utility (no signing keys)
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-android-signing-tool
+          path: |
+            ${{ runner.temp }}/sampa-apksigner.jar
+            ${{ runner.temp }}/sampa-apksigner.sha256
+            ${{ runner.temp }}/sampa-apk-metadata.txt
           if-no-files-found: error
           retention-days: 7
       - name: Retain unsigned iOS simulator

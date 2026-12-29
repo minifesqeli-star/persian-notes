@@ -87,6 +87,48 @@ void main(){
     expect(dashboardReadyScript,contains("document.querySelector('.wrap.desk')"));
     expect(sessionInstallScript(fakeToken,true),contains('location.pathname !== "/offline.html"'));
   });
+  test('public panel warmup overlaps auth and is handed over only once',()async{
+    var prepares=0;
+    final controller=Completer<String>();
+    final warmup=OneShotPanelWarmup<String>(() {prepares++;return controller.future;});
+    final a=warmup.start(),b=warmup.start();
+    expect(prepares,1);
+    final take=warmup.take();
+    expect(await warmup.take(),isNull);
+    controller.complete('trusted-static-document');
+    await a;await b;
+    expect(await take,'trusted-static-document');
+    await warmup.start();
+    expect(prepares,1);
+  });
+  test('missing or failed warmup falls back to fresh trusted boot',()async{
+    final unused=OneShotPanelWarmup<String>(()async=>'unused');
+    expect(await unused.take(),isNull);
+    final failed=OneShotPanelWarmup<String>(()async=>throw StateError('offline'));
+    await failed.start();expect(await failed.take(),isNull);
+  });
+  test('a stalled platform warmup cannot block authenticated boot',()async{
+    final controller=Completer<String>();
+    final warmup=OneShotPanelWarmup<String>(()=>controller.future);
+    final warming=warmup.start();
+    expect(await warmup.take(maxWait:const Duration(milliseconds:1)),isNull);
+    controller.complete('late public document');await warming;
+    expect(await warmup.take(),isNull);
+  });
+  test('panel state and top inset override stay guarded to authenticated Desk',(){
+    for(final script in [dashboardBootStateScript,nativePanelTopInsetScript]){
+      expect(script,contains('location.origin !== "$sampaOrigin"'));
+      expect(script,contains("location.pathname !== '/'"));
+      expect(script,contains("location.hash !== '#/panel'"));
+      expect(script,contains('sessionStorage.getItem("$sessionKey")'));
+      expect(script,contains("document.querySelector('.wrap.desk')"));
+    }
+    expect(dashboardBootStateScript,contains("return 'failed'"));
+    expect(dashboardBootStateScript,contains("return 'signed-out'"));
+    expect(nativePanelTopInsetScript,contains("setProperty('--safe-top','0px','important')"));
+    expect(nativePanelTopInsetScript,contains("setProperty('padding-top','0px','important')"));
+    expect(nativePanelTopInsetScript,isNot(contains('padding-bottom')));
+  });
   test('session validation starts all three requests without serial waits',()async{
     final api=ControlledApi(),auth=AuthClient(api);
     final f=auth.verifySession(fakeToken);

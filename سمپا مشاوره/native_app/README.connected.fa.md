@@ -21,3 +21,8 @@
 
 ## ساخت محلی یا runner
 در shell موقت: flutter create --platforms=android,ios --project-name sampa_consulting_native --org ir.sampastudy --no-pub . ؛ سورس و assets/test و pubspec را منتقل کنید. Android permission INTERNET و usesCleartextTraffic=false، allowBackup=false مطابق CI ضروری هستند. سپس flutter pub get، flutter analyze، flutter test، flutter build apk --release --split-per-abi یا flutter build ios --simulator --debug --no-codesign. هرگز روی checkout اصلی scaffold overwrite نکنید.
+
+## امضای ثابت از نسخه ۰٫۲٫۲
+بسته‌های ۰٫۲٫۰ و ۰٫۲٫۱ آزمایشی بودند و هر اجرای CI کلید موقتی مستقل داشت. از ۰٫۲٫۲، نام بسته ثابت می‌ماند، versionCode افزایش می‌یابد، و APK به‌صورت خصوصی با یک گواهی ثابت انتشار امضا می‌شود. نصب روی APK آزمایشی قبلی به علت تفاوت گواهی یک بار نیازمند جایگزینی است؛ نسخه‌های بعدی باید با همین گواهی و versionCode بالاتر ارائه شوند. کلید و گذرواژه هرگز وارد مخزن یا artifact CI نمی‌شوند. ابزار رسمی apksigner از SDK runner فقط به عنوان artifact عمومی ابزار دریافت می‌شود؛ `tool/sign-android-release.sh` ابتدا گواهی مورد انتظار را بررسی می‌کند و سپس صحت امضای خروجی را بررسی می‌کند. نگهداری و پشتیبان‌گیری امن از کلید ثابت ضروری است؛ در صورت عدم دسترسی به همان کلید، انتشار آپدیت متوقف می‌شود.
+
+اگر پنل «در انتظار تأیید خرید» است، این وضعیت به بررسی اختیار خریدار در سرور مربوط می‌شود، نه پاسخ درگاه یا WebView. تصمیم معتبر قبلی خودکار مجدداً استفاده می‌شود؛ در غیر این صورت مدیر باید بررسی واقعی را از مسیر دانش‌آموزان ← خرید و شروع خدمت انجام دهد. اصالت پرداخت و کنترل‌های سرور تغییر داده نشده‌اند.

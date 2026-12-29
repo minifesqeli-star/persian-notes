@@ -11,6 +11,20 @@ final bootstrapUri = Uri.parse('$sampaOrigin$bootstrapPath');
 final dashboardUri = Uri.parse('$sampaOrigin/#/panel');
 bool isBootstrap(Uri? u)=>trustedOrigin(u)&&u!.path==bootstrapPath;
 bool isDashboard(Uri? u)=>trustedOrigin(u)&&u!.path=='/'&&u.fragment=='/panel';
+/// A public bootstrap can begin while the user is entering credentials. It is
+/// handed over exactly once; a failed warmup never prevents a normal cold boot.
+class OneShotPanelWarmup<T>{
+  OneShotPanelWarmup(this.prepare);
+  final Future<T> Function() prepare;
+  Future<T?>? _flight;
+  bool _taken=false;
+  Future<T?> _safePrepare()async{try{return await prepare();}on Object{return null;}}
+  Future<void> start()async{if(!_taken)await (_flight??=_safePrepare());}
+  Future<T?> take({Duration maxWait=const Duration(seconds:2)})async{
+    if(_taken)return null;_taken=true;
+    return await _flight?.timeout(maxWait,onTimeout:()=>null);
+  }
+}
 const allowedApi = <String>{
   'auth/features','auth/login','auth/register','auth/phone/start','auth/phone/confirm',
   'auth/email/start','auth/email/confirm','auth/password/forgot','auth/password/reset',
@@ -177,6 +191,27 @@ const dashboardReadyScript = """(() => location.origin === "$sampaOrigin" &&
   location.pathname === '/' && location.hash === '#/panel' &&
   !!sessionStorage.getItem("$sessionKey") &&
   !!document.querySelector('.wrap.desk'))()""";
+
+/// Poll with one platform call per check; distinguish the website's real
+/// startup failure from a still-loading bundle and an expired session.
+const dashboardBootStateScript = '''(() => {
+  if(location.origin !== "$sampaOrigin" || location.pathname !== '/' || location.hash !== '#/panel') return 'waiting';
+  if(!sessionStorage.getItem("$sessionKey")) return 'signed-out';
+  if(document.querySelector('.wrap.desk')) return 'ready';
+  if(document.querySelector('.wrap > .feedback[role="alert"]')) return 'failed';
+  return 'waiting';
+})()''';
+
+/// The native SafeArea already excludes the physical status-bar/cutout inset.
+/// Zero only the website's duplicate top inset, never modify the public browser.
+const nativePanelTopInsetScript = '''(() => {
+  if(location.origin !== "$sampaOrigin" || location.pathname !== '/' ||
+     location.hash !== '#/panel' || !sessionStorage.getItem("$sessionKey") ||
+     !document.querySelector('.wrap.desk')) return false;
+  document.documentElement.style.setProperty('--safe-top','0px','important');
+  document.getElementById('root')?.style.setProperty('padding-top','0px','important');
+  return true;
+})()''';
 
 const sessionTransferScript = '''(() => {
   if(location.origin !== "$sampaOrigin" || location.pathname !== "$bootstrapPath" || !sessionStorage.getItem("$sessionKey"))return false;
