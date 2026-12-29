@@ -68,6 +68,12 @@ export function holdCapacity(state: CapacityState, expected: number, input: {
   return replaceHold(state,{ id:input.id, orderId:input.orderId, studentId:input.studentId,
     field:input.field, coachId:coach.id, status:"held", expiresAt:input.expiresAt, updatedAt:input.now });
 }
+export function expireUnpaidHold(state:CapacityState,expected:number,id:string,now:number){
+  assertVersion(state,expected,now);
+  const hold=state.holds.find(h=>h.id===id);
+  need(hold&&hold.status==="held"&&now>=hold.updatedAt,"INVALID_HOLD");
+  return replaceHold(state,{...hold,expiresAt:Math.min(hold.expiresAt,now),updatedAt:now});
+}
 export function recordPaidHold(state: CapacityState, expected: number, id: string, verifiedPaymentRef: string, now: number) {
   assertVersion(state,expected,now);
   const hold = state.holds.find((h) => h.id === id);

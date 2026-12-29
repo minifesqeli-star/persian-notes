@@ -17,12 +17,13 @@ const studentId="fixture-student",coachId="111111111111111111111111";
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:unknown[]=[];
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
-  for(const [scenario,theme] of [["full","light"],["full","dark"],["refund","light"],["attested","light"],["attested","dark"]] as const){
+  for(const [scenario,theme] of [["full","light"],["full","dark"],["refund","light"],["attested","light"],["attested","dark"],["retry","light"],["retry","dark"]] as const){
    if(process.env.PURCHASE_FIRST_QA_CASE&&process.env.PURCHASE_FIRST_QA_CASE!==scenario+"-"+theme+"-"+name)continue;
    let draftState:any=null,draftStep=0;
-   let linkExpiresAt:number|undefined,state="registered",paymentRequestState="none",buyerApproved=scenario==="full",buyerRequested=scenario==="attested",paid=false,profile:any=null,field="experimental",tier="base",startsAt:number|undefined,endsAt:number|undefined,gate=true,quota=true;
+   const self=scenario==="attested"||scenario==="retry";let orderId="fixture-order",round=0;
+   let linkExpiresAt:number|undefined,state="registered",paymentRequestState="none",buyerApproved=scenario==="full",buyerRequested=self,paid=false,profile:any=null,field="experimental",tier="base",startsAt:number|undefined,endsAt:number|undefined,gate=true,quota=true;
    let calls:string[]=[],errors:string[]=[],unknown:string[]=[];
-   const summary=()=>({mode:"v2",newOrdersEnabled:gate,buyerApproved,buyerAuthorityMode:scenario==="attested"?"self-declaration":"independent-review",buyerAuthorityAttested:scenario==="attested"&&state!=="registered",buyerStatus:buyerApproved?"approved":buyerRequested?"pending":"not-requested",view:{result:"ready",newPurchaseAllowed:["registered","failed","cancelled","refunded","expired"].includes(state),order:state==="registered"?null:{id:"fixture-order",tier,state,field,grade:"دوازدهم",amountToman:1190000,paymentRequestState,linkExpiresAt,startsAt,endsAt},journey:{state},message:""}});
+   const summary=()=>({mode:"v2",newOrdersEnabled:gate,buyerApproved,buyerAuthorityMode:self?"self-declaration":"independent-review",buyerAuthorityAttested:self&&state!=="registered",buyerStatus:buyerApproved?"approved":buyerRequested?"pending":"not-requested",view:{result:"ready",newPurchaseAllowed:["registered","payment-expired","failed","cancelled","refunded","expired"].includes(state),order:state==="registered"?null:{id:orderId,tier,state,field,grade:"دوازدهم",amountToman:1190000,paymentRequestState,linkExpiresAt,startsAt,endsAt},journey:{state},message:""}});
    const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
    try{
     await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
@@ -36,12 +37,12 @@ try{
        calls.push(path);const payload=route.request().postDataJSON();
        if(path==="purchase-v2/buyer/request"){assert.deepEqual(payload,{});buyerRequested=true;return json(summary());}
        if(path==="purchase-v2/eligibility"){return json({field:payload.field,available:quota});}
-       if(path==="purchase-v2/quote"){assert.equal(payload.grade,"دوازدهم");assert.equal(state,"registered");assert.equal(payload.tier,"base");assert.ok(quota);field=payload.field;tier=payload.tier;return json({checkoutReady:buyerApproved||scenario==="attested",quote:{id:buyerApproved||scenario==="attested"?"fixture-bound-quote":"fixture-preview-quote",tier,field,grade:"دوازدهم",amountToman:1190000,listAmountToman:1190000,discountToman:0,periodDays:30,expiresAt:Date.now()+120000,termsVersion,termsDigest,introductory:false},terms:{version:termsVersion,content:terms,contentDigest:termsDigest}});}
-       if(path==="purchase-v2/checkout"){assert.equal(payload.quoteId,"fixture-bound-quote");assert.equal(payload.displayedAmountToman,1190000);assert.equal(payload.termsVersion,termsVersion);assert.equal(payload.termsDigest,termsDigest);assert.equal(payload.confirmed,true);if(scenario==="attested")assert.equal(payload.buyerAuthorityConfirmed,true);state="awaiting-payment";return json(summary());}
-       if(path==="purchase-v2/payment/request"){assert.equal(payload.orderId,"fixture-order");assert.equal(state,"awaiting-payment");paymentRequestState="tracked";linkExpiresAt=Date.now()+300000;return json({state:summary(),linkExpiresAt});}
-       if(path==="purchase-v2/payment/check"){assert.equal(state,"awaiting-payment");if(paid){state="profile-pending";paymentRequestState="verified";}return json(summary());}
-       if(path==="purchase-v2/profile/draft"){assert.equal(state,"profile-pending");assert.equal(payload.orderId,"fixture-order");draftState=payload.draft;draftStep=payload.step;return json({ok:true});}
-       if(path==="purchase-v2/profile/intake"){assert.equal(state,"profile-pending");assert.equal(payload.orderId,"fixture-order");assert.equal(payload.consent,true);assert.equal(payload.draft.firstName,"علی");assert.equal(payload.draft.lastName,"نمونه");assert.deepEqual(payload.draft.challenges,["مرور"]);assert.deepEqual(payload.draft.capacity,[0,120,240,180,240,300,360]);profile={grade:"دوازدهم تجربی",goal:payload.draft.goal,student:studentId,coach:"",name:"علی نمونه",intake:payload.draft,serviceState:"waiting"};state="advisor-pending";return json(summary());}
+       if(path==="purchase-v2/quote"){assert.equal(payload.grade,"دوازدهم");assert.ok(["registered","payment-expired"].includes(state));assert.equal(payload.tier,"base");assert.ok(quota);field=payload.field;tier=payload.tier;return json({checkoutReady:buyerApproved||self,quote:{id:buyerApproved||self?"fixture-bound-quote"+(round?round:""):"fixture-preview-quote",tier,field,grade:"دوازدهم",amountToman:1190000,listAmountToman:1190000,discountToman:0,periodDays:30,expiresAt:Date.now()+120000,termsVersion,termsDigest,introductory:false},terms:{version:termsVersion,content:terms,contentDigest:termsDigest}});}
+       if(path==="purchase-v2/checkout"){assert.equal(payload.quoteId,"fixture-bound-quote"+(round?round:""));assert.equal(payload.displayedAmountToman,1190000);assert.equal(payload.termsVersion,termsVersion);assert.equal(payload.termsDigest,termsDigest);assert.equal(payload.confirmed,true);if(self)assert.equal(payload.buyerAuthorityConfirmed,true);if(round)orderId="fixture-retry-order";state="awaiting-payment";paymentRequestState="none";return json(summary());}
+       if(path==="purchase-v2/payment/request"){assert.equal(payload.orderId,orderId);assert.equal(state,"awaiting-payment");paymentRequestState="tracked";linkExpiresAt=Date.now()+(scenario==="retry"&&round===0?2500:300000);return json({state:summary(),linkExpiresAt});}
+       if(path==="purchase-v2/payment/check"){assert.equal(state,"awaiting-payment");if(paid){state="profile-pending";paymentRequestState="verified";}else if(scenario==="retry"&&round===0&&linkExpiresAt!==undefined&&Date.now()>=linkExpiresAt){state="payment-expired";round=1;}return json(summary());}
+       if(path==="purchase-v2/profile/draft"){assert.equal(state,"profile-pending");assert.equal(payload.orderId,orderId);draftState=payload.draft;draftStep=payload.step;return json({ok:true});}
+       if(path==="purchase-v2/profile/intake"){assert.equal(state,"profile-pending");assert.equal(payload.orderId,orderId);assert.equal(payload.consent,true);assert.equal(payload.draft.firstName,"علی");assert.equal(payload.draft.lastName,"نمونه");assert.deepEqual(payload.draft.challenges,["مرور"]);assert.deepEqual(payload.draft.capacity,[0,120,240,180,240,300,360]);profile={grade:"دوازدهم تجربی",goal:payload.draft.goal,student:studentId,coach:"",name:"علی نمونه",intake:payload.draft,serviceState:"waiting"};state="advisor-pending";return json(summary());}
        if(path==="purchase-v2/coach/select"){assert.equal(state,"advisor-pending");assert.equal(payload.coachId,coachId);assert.equal(payload.startServiceConfirmed,true);assert.ok(quota);state="active";startsAt=Date.now();endsAt=startsAt+30*86400000;profile={...profile,coach:coachId,serviceState:"active"};return json(summary());}
        if(path==="purchase-v2/refund/request"){assert.equal(state,"profile-pending");state="refund-pending";return json(summary());}
        unknown.push("MUTATION "+path);return json({error:"Fixture only"},409);
@@ -49,7 +50,7 @@ try{
       if(path==="auth/me")return json({user:{id:studentId,name:"دانش‌آموز نمونه",role:"user"}});
       if(path==="desk")return json({coach:null,economy:false,cases:profile?[profile]:[],purchaseV2:summary(),serviceEndsAt:endsAt??null});
       if(path==="student-access")return json({endsAt:endsAt??null});
-      if(path==="billing")return json({offers:offer,orders:state==="active"?[{_id:"fixture-mirror",v2OrderId:"fixture-order",tier:"base",amount:1190000,at:new Date().toISOString(),until:new Date(endsAt!).toISOString(),paid:true}]:[],level:state==="active"?1:0,on:true});
+      if(path==="billing")return json({offers:offer,orders:state==="active"?[{_id:"fixture-mirror",v2OrderId:orderId,tier:"base",amount:1190000,at:new Date().toISOString(),until:new Date(endsAt!).toISOString(),paid:true}]:[],level:state==="active"?1:0,on:true});
       if(path==="purchase-v2/profile/draft"){assert.equal(state,"profile-pending");return json({draft:draftState,step:draftStep});}
       if(path==="purchase-v2/coaches"){assert.equal(state,"advisor-pending");return json({coaches:quota?[{uid:coachId,name:"سینا پیرزاد",bio:"",serviceFields:["ریاضی","تجربی"]}]:[]});}
       if(path==="purchase-v2/public")return json({available:gate});
@@ -79,7 +80,7 @@ try{
     await main.getByRole("button",{name:"انتخاب طرح",exact:true}).click();await main.getByText("طرح مشاوره",{exact:true}).waitFor();await shot("plans");
     await main.getByRole("button",{name:/همراه پایه/}).click();await main.getByRole("button",{name:"ادامه خرید",exact:true}).click();
     await main.getByText("مرور سفارش",{exact:true}).waitFor();await shot("quote");
-    if(scenario==="attested"){
+    if(self){
      const pay=main.getByRole("button",{name:"پرداخت با زیبال",exact:true});
      assert.equal(await pay.isDisabled(),true);
      assert.equal(await main.getByRole("button",{name:"در انتظار تأیید خرید",exact:true}).count(),0);
@@ -93,11 +94,38 @@ try{
     else{assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).isDisabled(),true);await main.getByRole("checkbox").check();}
     await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).click();
     await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();assert.equal(startsAt,undefined);await shot("pending");
-    await main.getByRole("button",{name:"بررسی وضعیت پرداخت"}).click();await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();assert.equal(state,"awaiting-payment");
+    if(scenario==="retry"){
+      const retry=main.getByRole("region",{name:"شروع دوباره خرید"});
+      await retry.waitFor({timeout:15000});
+      assert.equal(state,"payment-expired");assert.equal(await main.getByText("اگر از حساب مبلغی کم شده، دوباره پرداخت نکن.").count(),0);
+      assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);await shot("expired-retry-options");
+      if(width===320){
+        await retry.getByRole("button",{name:"تغییر طرح"}).click();
+        await main.getByText("طرح مشاوره",{exact:true}).waitFor();
+        await main.getByRole("button",{name:/همراه پایه/}).click();
+        await main.getByRole("button",{name:"ادامه خرید",exact:true}).click();
+      }else await retry.getByRole("button",{name:"ادامه خرید"}).click();
+      await main.getByText("مرور سفارش",{exact:true}).waitFor();
+      const pay=main.getByRole("button",{name:"پرداخت با زیبال",exact:true});
+      assert.equal(await pay.isDisabled(),true);
+      await main.getByLabel("شرایط خرید را خوانده‌ام و می‌پذیرم.").check();
+      await main.getByLabel(/اختیار قانونی خرید را دارم/).check();
+      await pay.click();await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();
+      assert.equal(orderId,"fixture-retry-order");await shot("new-payment");
+    }
+    await main.getByRole("button",{name:"بررسی دوباره"}).click();await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();assert.equal(state,"awaiting-payment");
     assert.equal(await page.getByRole("button",{name:"پرونده",exact:true}).count(),0);
     assert.equal(await main.locator('input[name="goal"]').count(),0);
-    paid=true;await main.getByRole("button",{name:"بررسی وضعیت پرداخت"}).click();
+    paid=true;await main.getByRole("button",{name:"بررسی دوباره"}).click();
     await main.getByRole("button",{name:"تکمیل پرونده"}).waitFor();assert.equal(startsAt,undefined);await shot("paid");
+    // Wider retry fixture is focused on the exact checkout transition; the
+    // compact fixture continues through profile, counselor and entitlement.
+    if(scenario==="retry"&&width>320){
+      assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,2);
+      assert.equal(calls.filter(x=>x==="purchase-v2/payment/request").length,2);
+      assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);
+      results.push({name,width,scenario,theme,calls,state,errors,unknown});continue;
+    }
     if(scenario==="refund"){
      await (width<=480?main.getByRole("button",{name:"انصراف پیش از شروع دوره",exact:true}):main.locator(".purchaseRefund summary")).click();await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت درخواست استرداد"}).click();await main.getByText("استرداد در حال بررسی",{exact:true}).waitFor();await shot("refund");assert.equal(startsAt,undefined);assert.equal(calls.includes("purchase-v2/coach/select"),false);
     }else{
@@ -126,7 +154,7 @@ try{
      quota=false;await main.getByRole("button",{name:"ثبت پرونده و انتخاب مشاور"}).click();await main.getByText("فعلاً مشاور دارای ظرفیت نیست.").waitFor();await main.getByText("در انتظار تخصیص مشاور",{exact:true}).waitFor();assert.equal(startsAt,undefined);await shot("no-coach");
      quota=true;await main.getByRole("button",{name:"بررسی دوبارهٔ ظرفیت"}).click();await main.getByRole("button",{name:"انتخاب",exact:true}).click();assert.match(await main.locator(".purchaseCoachFields").innerText(),/ریاضی‌فیزیک، تجربی/);await shot("coach");
      const submit=main.getByRole("button",{name:"انتخاب مشاور",exact:true});assert.equal(await submit.isDisabled(),true);await main.getByRole("checkbox").check();await submit.click();await main.getByRole("button",{name:"ورود به پنل",exact:true}).waitFor();await shot("confirmed-completion");const sync=page.waitForResponse((response:any)=>response.url().endsWith("/api/desk"));await page.evaluate(()=>window.dispatchEvent(new Event("focus")));await sync;await main.getByRole("button",{name:"ورود به پنل",exact:true}).click();
-     await page.locator("main#content[aria-label=خانه]").waitFor();await nav("امور مالی");await (width<=480?main.locator(".accountFinanceSummary").getByText("فعال",{exact:true}):main.getByText("طرح فعال",{exact:true})).waitFor();await main.getByRole("button",{name:"صورتحساب PDF"}).waitFor();assert.equal(await main.getByRole("button",{name:"صورتحساب PDF"}).count(),1);assert.equal(await main.locator(".financeHistory .financeReceipt").count(),0);await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);
+     await page.locator("main#content[aria-label=خانه]").waitFor();await nav("امور مالی");await (width<=480?main.locator(".accountFinanceSummary").getByText("فعال",{exact:true}):main.getByText("طرح فعال",{exact:true})).waitFor();await main.getByRole("button",{name:"صورتحساب PDF"}).waitFor();assert.equal(await main.getByRole("button",{name:"صورتحساب PDF"}).count(),1);assert.equal(await main.locator(".financeHistory .financeReceipt").count(),0);await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,scenario==="retry"?2:1);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);results.push({name,width,scenario,theme,calls,state,errors,unknown});
    }catch(e){results.push({name,width,scenario,theme,calls,state,errors,unknown,error:String(e)});throw e;}

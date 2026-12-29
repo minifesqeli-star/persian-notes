@@ -14,7 +14,11 @@ export function purchaseJourney(order: OrderServiceV2 | undefined, now: number):
     case "registered":
       return {...base,currentStep:0,title:"حسابت آماده است",description:"برای دریافت مشاوره ابتدا طرح مناسب را انتخاب کن. تکمیل اطلاعات تحصیلی پس از تأیید خرید باز می‌شود.",action:"browse-plans",actionLabel:"مشاهده طرح‌ها"};
     case "awaiting-payment":
-      return {...base,currentStep:0,title:"در انتظار تأیید پرداخت",description:"پرداخت هنوز تأیید نشده است. ابتدا وضعیت سفارش را بررسی کن؛ سفارش تکراری ثبت نکن.",action:"check-payment",actionLabel:"بررسی وضعیت پرداخت"};
+      return {...base,currentStep:0,title:"در انتظار تأیید پرداخت",description:"نتیجه پرداخت از درگاه دریافت می‌شود.",action:"check-payment",actionLabel:"بررسی وضعیت پرداخت"};
+    case "payment-expired":
+      return {...base,currentStep:0,title:"مهلت پرداخت پایان یافت",description:"می‌توانی طرح را دوباره انتخاب کنی.",action:"browse-plans",actionLabel:"انتخاب طرح"};
+    case "duplicate-review":
+      return {...base,currentStep:0,title:"پرداخت تکراری ثبت شد",description:"برای پیگیری استرداد با پشتیبانی در ارتباط باش.",action:"support",actionLabel:"پیگیری از پشتیبانی"};
     case "failed":
     case "cancelled":
       return {...base,currentStep:0,title:state==="failed"?"پرداخت ناموفق":"پرداخت لغوشده",description:"خدمت آغاز نشده است. می‌توانی دوباره طرح‌ها را بررسی کنی.",action:"browse-plans",actionLabel:"بازگشت به طرح‌ها"};

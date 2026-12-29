@@ -7,7 +7,8 @@ test("purchase-first presentation describes payment, profile and assignment as d
   assert.match(purchaseV2Copy.faq[1], /دورهٔ ۳۰روزه از تخصیص معتبر مشاور/);
   assert.match(purchaseV2Copy.checkout.paidProfile, /اعتبار ۳۰روزه هنوز آغاز نشده/);
   assert.match(purchaseV2Copy.checkout.paidUnassigned, /دورهٔ مشاوره هنوز آغاز نشده/);
-  assert.match(purchaseV2Copy.checkout.pending, /دوباره پرداخت نکن/);
+  assert.match(purchaseV2Copy.checkout.pending, /نتیجه پرداخت از زیبال بررسی می‌شود/);
+  assert.match(purchaseV2Copy.checkout.pending, /امکان خرید دوباره باز می‌شود/);
   assert.match(purchaseV2Copy.checkout.activated, /تاریخ شروع و پایان/);
 });
 test("purchase-first presentation preserves consumer rights without implying completed refunds", () => {

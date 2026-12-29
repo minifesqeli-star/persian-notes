@@ -7,7 +7,7 @@ export type DisplayedQuoteAcceptance={quoteId:string;displayedAmountToman:number
 export class StageRequestError extends Error {
   constructor(public readonly code:string,message:string){super(message);this.name="StageRequestError";}
 }
-const states=new Set(["registered","awaiting-payment","failed","cancelled","refund-pending","refunded","profile-pending","advisor-pending","active","expired"]);
+const states=new Set(["registered","awaiting-payment","payment-expired","duplicate-review","failed","cancelled","refund-pending","refunded","profile-pending","advisor-pending","active","expired"]);
 const actions=new Set(["browse-plans","check-payment","complete-profile","choose-counselor","open-dashboard","support"]);
 function record(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==="object"&&!Array.isArray(value);}
 function view(body:unknown):body is StageView {

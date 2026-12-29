@@ -13,7 +13,7 @@ export function readStudentPurchase(state:PurchaseAggregateV2, studentId:string,
     message:"چند سفارش بررسی‌نشده وجود دارد. برای جلوگیری از خرید تکراری با پشتیبانی پیگیری کن.",
   };
   // An outstanding order takes precedence over all completed history.
-  const current=unresolved[0] ?? own.sort((a,b)=>b.createdAt-a.createdAt || a.id.localeCompare(b.id))[0];
+  const current=unresolved[0] ?? own.filter(o=>!o.duplicatePaymentOf).sort((a,b)=>b.createdAt-a.createdAt || a.id.localeCompare(b.id))[0] ?? own[0];
   return {
     result:"ready" as const,
     newPurchaseAllowed:unresolved.length===0,

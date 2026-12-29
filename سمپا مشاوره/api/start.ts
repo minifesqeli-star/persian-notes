@@ -51,8 +51,10 @@ await verifyEconomy();
 const collectRenewals=()=>collectRenewalDues(app.locals.purchaseFirst).catch(()=>console.warn("Renewal notice sweep delayed"));
 void collectRenewals();
 setInterval(collectRenewals,15*60_000).unref();
+void app.locals.purchaseFirst.checkDuePayments().catch(()=>console.warn("V2 payment checks delayed"));
 setInterval(() => {
   void checkDuePayments().catch(() => console.warn("Payment checks delayed"));
+  void app.locals.purchaseFirst.checkDuePayments().catch(()=>console.warn("V2 payment checks delayed"));
   void checkUpgradeDues(app.locals.purchaseFirst).catch(()=>console.warn("Upgrade checks delayed"));
 }, 30_000).unref();
 setInterval(verifyEconomy, 3600000).unref();

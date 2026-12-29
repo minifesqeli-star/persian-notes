@@ -7,7 +7,7 @@ import "./adminPurchaseReview.css";
 
 type BuyerRequest={studentId:string;name:string;buyerType:"self-adult"|"guardian"|"unclassified";status:"pending"|"approved"|"declined";requestedAt:number;validUntil?:number;decisionRef?:string};
 const stateLabels={
- "awaiting-payment":"در انتظار تأیید پرداخت",failed:"پرداخت ناموفق",cancelled:"لغوشده","refund-pending":"در انتظار بررسی بازپرداخت",refunded:"بازپرداخت ثبت‌شده","profile-pending":"پرداخت معتبر؛ پرونده ناقص","advisor-pending":"پرداخت معتبر؛ منتظر مشاور",active:"خدمت فعال",expired:"پایان خدمت"
+ "awaiting-payment":"در انتظار تأیید پرداخت","payment-expired":"مهلت پرداخت پایان یافت","duplicate-review":"پرداخت تکراری؛ بررسی استرداد",failed:"پرداخت ناموفق",cancelled:"لغوشده","refund-pending":"در انتظار بررسی بازپرداخت",refunded:"بازپرداخت ثبت‌شده","profile-pending":"پرداخت معتبر؛ پرونده ناقص","advisor-pending":"پرداخت معتبر؛ منتظر مشاور",active:"خدمت فعال",expired:"پایان خدمت"
 } as const;
 type OrderState=keyof typeof stateLabels;
 type PurchaseReviewOrder={studentId:string;name:string;orderId:string;tier:keyof typeof tiers;field:string;state:OrderState;amountToman:number;createdAt:number;startsAt?:number;endsAt?:number};
@@ -26,7 +26,7 @@ const buyerLabels:Record<BuyerStatus,string>={pending:"در انتظار برر�
 const fmt=(n:number|undefined)=>typeof n==="number"&&Number.isFinite(n)?new Date(n).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"}):"—";
 const groups=[["all","همه سفارش‌ها"],["profile-pending","پرونده ناقص"],["advisor-pending","منتظر مشاور"],["active","خدمت فعال"],["refund-pending","بازپرداخت در انتظار"],["other","دیگر وضعیت‌ها"]] as const;
 type OrderGroup=typeof groups[number][0];
-const groupMatch=(r:PurchaseReviewOrder,g:OrderGroup)=>g==="all"||(g==="other"?["awaiting-payment","failed","cancelled","refunded","expired"].includes(r.state):g===r.state);
+const groupMatch=(r:PurchaseReviewOrder,g:OrderGroup)=>g==="all"||(g==="other"?["awaiting-payment","payment-expired","duplicate-review","failed","cancelled","refunded","expired"].includes(r.state):g===r.state);
 function parseReview(raw:unknown):ReviewData{
  if(!raw||typeof raw!=="object")throw Error("اطلاعات بررسی خرید کامل نیست.");
  const v=raw as ReviewData;

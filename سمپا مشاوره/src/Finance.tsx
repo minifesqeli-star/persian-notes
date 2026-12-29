@@ -452,7 +452,7 @@ export function Finance({
               </button>
             </div>
             {accountPayment&&recovery&&pending.id===recovery.orderId&&canResume&&<PaymentRecoveryLink key={recovery.orderId} url={recovery.url} expiresAt={recovery.expiresAt}/>}
-            {accountPayment&&!recovery&&pending.state!=="starting"&&<p className="accountNotice">اگر از حساب مبلغی کم شده، دوباره پرداخت نکن.</p>}
+            
           </section>
         )}
 
@@ -468,7 +468,7 @@ export function Finance({
               <p className="payNotice" role="status">
                 {returned==="review"?"پرداخت اضافه برای بررسی استرداد ثبت شد.": ["cancelled","failed"].includes(returned)
                   ? "پرداخت قبلی ناموفق بود. اکنون می‌توانی طرح را انتخاب و سفارش جدید ثبت کنی."
-                  : "پرداخت تأییدشده‌ای برای اشتراک فعال پیدا نشد. اگر وجه کسر شده، پیش از تلاش دوباره سوابق مالی را بررسی کن."}
+                  : "نتیجه پرداخت هنوز از درگاه دریافت نشده است."}
               </p>
             )}
             {account.orders.some(o=>(o.paymentState==="expired"||o.retryExpiredAt&&o.paymentState!=="failed")&&!o.paid)&&<p className="payNotice" role="status">اگر از حساب بانکی‌ات مبلغی کسر شده، قبل از پرداخت دوباره با پشتیبانی تماس بگیر.</p>}

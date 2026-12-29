@@ -3,7 +3,7 @@ import {intakeGradeText,type IntakeGrade,type StudentIntake} from "../studentInt
 import { coachServiceFields } from "../coachRoster";
 import {finance2} from "./economy/store";
 import {orderPrice} from "./economy/pricing";
-import {paymentLinkExpiry,paymentLinkLive} from "../paymentRecovery";
+import {paymentLinkExpiry,paymentLinkLive,PAYMENT_LINK_MS} from "../paymentRecovery";
 import {legacyUpgradeProvider} from "./zibal";
 import mongoose, {type ClientSession} from "mongoose";
 import {randomUUID} from "node:crypto";
@@ -18,13 +18,14 @@ import {readApprovedCoachProfile} from "../coachPublicProfile";
 import {readPublicCoaches} from "../publicCoach";
 import {hasCompleteProfile} from "../studentLifecycle";
 import {createCapacityState,availableForField,type CapacityState,type CapacityHold} from "../capacityV2";
-import {type PurchaseAggregateV2,beginPurchase,confirmPurchase,completePurchaseProfile,activatePurchase,failPurchase,requestPurchaseRefund,blocksNewPurchase} from "../purchaseAggregateV2";
+import {type PurchaseAggregateV2,beginPurchase,confirmPurchase,completePurchaseProfile,activatePurchase,failPurchase,requestPurchaseRefund,blocksNewPurchase,releaseCheckout,recordDuplicatePurchase} from "../purchaseAggregateV2";
 import {type OrderServiceV2,type ServerQuote,type StudyField,type ServiceTier,type VerifiedPaymentEvidence} from "../orderServiceV2";
 import {readStudentPurchase} from "../purchaseReadModel";
 import {issuePurchaseQuote,previewPurchaseQuote,type BuyerDecision} from "./purchaseQuotePolicy";
 import {publicSupplierRegistryUrl,type OwnerPublication,type LegalReleaseEvidence} from "./legalReleasePolicy";
 import {inspectPurchaseRelease,describeReleaseBlockers} from "./purchaseReleaseDiagnostics";
 import {zibalConfig,zibalClient} from "./zibal";
+import type {ZibalSettlement} from "./zibalPurchase";
 
 const fields=z.enum(["experimental","math","humanities"]),tiers=z.enum(["base","smart","all"]);
 const uid=z.string().regex(/^[a-f0-9]{24}$/),rid=z.string().uuid();
@@ -36,8 +37,8 @@ const reviewRef=z.string().trim().min(1).max(120).refine(v=>!/@|https?:|www\.|\d
 const buyerType=z.enum(["self-adult","guardian"]);
 type BuyerRow={studentId:string;buyerType:z.infer<typeof buyerType>|"unclassified";status:"pending"|"approved"|"declined";requestedAt:number;decisionId?:string;reviewRef?:string;validUntil?:number;reviewedAt?:number;actor?:string};
 type QuoteRow={quote:ServerQuote;terms:{version:string;content:string;contentDigest:string};offerShare:number;buyerDecisionId?:string;buyerAuthorityVersion?:typeof buyerAuthorityVersion};
-type Attempt={id:string;orderId:string;phase:"requesting"|"tracked"|"verifying"|"verified"|"review";createdAt:number;updatedAt:number;trackId?:string;url?:string;evidence?:VerifiedPaymentEvidence};
-type VerifiedProvider={request:(id:string,amount:number)=>Promise<{trackId:string;url:string}>;verify:(id:string,trackId:string,amount:number)=>Promise<string|undefined>};
+type Attempt={id:string;orderId:string;phase:"requesting"|"tracked"|"verifying"|"verified"|"review";createdAt:number;updatedAt:number;trackId?:string;url?:string;evidence?:VerifiedPaymentEvidence;nextCheckAt?:number;checkingUntil?:number;checkLeaseId?:string;appliedAt?:number;sweepStoppedAt?:number;noTrackReleasedAt?:number;lastOutcome?:string;lastStatus?:number};
+type VerifiedProvider={request:(id:string,amount:number)=>Promise<{trackId:string;url:string}>;verify:(id:string,trackId:string,amount:number)=>Promise<string|undefined>;inspect?:(id:string,trackId:string,amount:number)=>Promise<ZibalSettlement>};
 type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;ownerPublication?:()=>OwnerPublication|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;legacyUpgradeProvider?:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>;selfDeclaration?:()=>boolean};
 const ids=()=>randomUUID();
 function need(v:unknown,code:string):asserts v{if(!v)throw Error(code);}
@@ -46,7 +47,8 @@ const options=(session?:ClientSession)=>session?{session}:{};
 function publicOrder(order:OrderServiceV2|undefined){return order?{id:order.id,tier:order.quote.tier,field:order.quote.field,...(order.quote.grade?{grade:order.quote.grade}:{}),amountToman:order.quote.amountToman,createdAt:order.createdAt,...(order.activation?{startsAt:order.activation.startsAt,endsAt:order.activation.endsAt}:{})}:null;}
 function studentView(orders:OrderServiceV2[],studentId:string,now:number) {
   const v=readStudentPurchase({version:0,orders,capacity:createCapacityState("view",[])},studentId,now);
-  return {...v,order:v.order?{...v.order,...publicOrder(orders.find(o=>o.id===v.order?.id))}:null};
+  const duplicates=orders.filter(o=>o.duplicatePaymentOf&&"confirmation" in o.payment).map(o=>({orderId:o.id,amountToman:o.quote.amountToman,at:"confirmation" in o.payment?o.payment.confirmation.verifiedAt:o.createdAt}));
+  return {...v,duplicatePayments:duplicates,order:v.order?{...v.order,...publicOrder(orders.find(o=>o.id===v.order?.id))}:null};
 }
 function gradeField(grade:unknown):StudyField|undefined{
   if(typeof grade!=="string")return undefined;
@@ -83,6 +85,7 @@ export async function initPurchaseFirstIndexes(){
   await c("buyer_attestations").createIndex({orderId:1},{unique:true});
   await c("attempts").createIndex({orderId:1},{unique:true});
   await c("attempts").createIndex({trackId:1},{unique:true,sparse:true});
+  await c("attempts").createIndex({phase:1,nextCheckAt:1,checkingUntil:1});
   // The lock is a small singleton; orders/holds are separate documents.
   await c("lock").createIndex({key:1},{unique:true});
   await c("lock").updateOne({key:"capacity"},{$setOnInsert:{key:"capacity",revision:0}},{upsert:true}).catch(async e=>{if((e as {code?:number}).code!==11000||!await c("lock").findOne({key:"capacity"}))throw e;});
@@ -131,8 +134,8 @@ async function persist(before:PurchaseAggregateV2,after:PurchaseAggregateV2,s:Cl
   for(const hold of after.capacity.holds){if(before.capacity.holds.find(h=>h.id===hold.id)===hold)continue;await c("holds").replaceOne({id:hold.id},hold as any,{upsert:true,session:s});}
 }
 function message(e:unknown){const code=e instanceof Error?e.message:"";const messages:Record<string,string>={
-  ORDER_NOT_FOUND:"سفارش در دسترس نیست.",QUOTE_UNAVAILABLE:"پیشنهاد را دوباره دریافت کن.",QUOTE_EXPIRED:"مهلت پیشنهاد پایان یافته.",PRICE_CHANGED:"مبلغ تغییر کرده؛ پیشنهاد را دوباره بررسی کن.",TERMS_REQUIRED:"نسخه شرایط را بررسی و تأیید کن.",BUYER_NOT_CONFIRMED:"تأیید خریدار یا سرپرست هنوز ثبت نشده.",CAPACITY_UNAVAILABLE:"ظرفیت مناسب فعلاً قابل رزرو نیست.",SELECTED_COACH_UNAVAILABLE:"مشاور انتخابی فعلاً ظرفیت ندارد.",STUDENT_PURCHASE_UNRESOLVED:"سفارش قبلی هنوز تعیین تکلیف نشده است.",PAYMENT_REQUIRED:"پرداخت هنوز تأیید نشده است.",PROFILE_REQUIRED:"پرونده تحصیلی را تکمیل کن.",PROFILE_EVIDENCE_REQUIRED:"پرونده کامل و رشته منطبق ثبت نشده است.",FIELD_MISMATCH:"پایه و رشته پرونده باید با سفارش یکسان باشد.",COUPON_INVALID:"کد تخفیف معتبر نیست یا اعتبارش پایان یافته است.",PAYMENT_REVIEW_REQUIRED:"تراکنش در انتظار بررسی است؛ سفارش تکراری ثبت نکن.",PAYMENT_ALREADY_REQUESTED:"درخواست پرداخت ثبت شده و لغو خودکار ممکن نیست.",ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی پشتیبانی است.",LEGACY_EXISTING:"حساب از مسیر اشتراک فعلی استفاده می‌کند.",V2_CLOSED:"خرید از مسیر جدید هنوز فعال نیست.",ORDER_NOT_AWAITING_PAYMENT:"سفارش در انتظار پرداخت نیست.",BUYER_REQUEST_REQUIRED:"درخواست بررسی خریدار ثبت نشده.",ASSIGNMENT_CONFLICT:"تغییر مشاور نیازمند بررسی جداگانه است.",RENEWAL_REVIEW_REQUIRED:"تمدید با مشاور دیگر نیازمند بررسی جداگانه است.",PAYMENT_REFERENCE_ALREADY_RECORDED:"مرجع پرداخت قبلاً ثبت شده است.",
-};return {code:Object.hasOwn(messages,code)?code:"PURCHASE_REVIEW_REQUIRED",message:messages[code]||"وضعیت نیازمند بررسی است؛ خرید تکراری ثبت نکن."};}
+  ORDER_NOT_FOUND:"سفارش در دسترس نیست.",QUOTE_UNAVAILABLE:"پیشنهاد را دوباره دریافت کن.",QUOTE_EXPIRED:"مهلت پیشنهاد پایان یافته.",PRICE_CHANGED:"مبلغ تغییر کرده؛ پیشنهاد را دوباره بررسی کن.",TERMS_REQUIRED:"نسخه شرایط را بررسی و تأیید کن.",BUYER_NOT_CONFIRMED:"تأیید خریدار یا سرپرست هنوز ثبت نشده.",CAPACITY_UNAVAILABLE:"ظرفیت مناسب فعلاً قابل رزرو نیست.",SELECTED_COACH_UNAVAILABLE:"مشاور انتخابی فعلاً ظرفیت ندارد.",STUDENT_PURCHASE_UNRESOLVED:"نتیجه پرداخت قبلی از زیبال هنوز دریافت نشده است.",PAYMENT_REQUIRED:"پرداخت هنوز تأیید نشده است.",PROFILE_REQUIRED:"پرونده تحصیلی را تکمیل کن.",PROFILE_EVIDENCE_REQUIRED:"پرونده کامل و رشته منطبق ثبت نشده است.",FIELD_MISMATCH:"پایه و رشته پرونده باید با سفارش یکسان باشد.",COUPON_INVALID:"کد تخفیف معتبر نیست یا اعتبارش پایان یافته است.",PAYMENT_REVIEW_REQUIRED:"نتیجه پرداخت در حال بررسی است.",PAYMENT_ALREADY_REQUESTED:"درخواست پرداخت ثبت شده و لغو خودکار ممکن نیست.",ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY:"استرداد دوره آغازشده نیازمند بررسی پشتیبانی است.",LEGACY_EXISTING:"حساب از مسیر اشتراک فعلی استفاده می‌کند.",V2_CLOSED:"خرید از مسیر جدید هنوز فعال نیست.",ORDER_NOT_AWAITING_PAYMENT:"سفارش در انتظار پرداخت نیست.",BUYER_REQUEST_REQUIRED:"درخواست بررسی خریدار ثبت نشده.",ASSIGNMENT_CONFLICT:"تغییر مشاور نیازمند بررسی جداگانه است.",RENEWAL_REVIEW_REQUIRED:"تمدید با مشاور دیگر نیازمند بررسی جداگانه است.",PAYMENT_REFERENCE_ALREADY_RECORDED:"مرجع پرداخت قبلاً ثبت شده است.",
+};return {code:Object.hasOwn(messages,code)?code:"PURCHASE_REVIEW_REQUIRED",message:messages[code]||"نتیجه عملیات هنوز دریافت نشده است."};}
 export function purchaseProfileError(e:unknown){return new ApiError(409,message(e).message);}
 function response(res:Response,e:unknown){if(e instanceof z.ZodError)return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات را دوباره بررسی کن.",error:"اطلاعات را دوباره بررسی کن."});const m=message(e);return res.status(m.code==="ORDER_NOT_FOUND"?404:m.code==="PURCHASE_REVIEW_REQUIRED"?503:409).json({...m,error:m.message});}
 export function createPurchaseFirstRuntime(d:RuntimeDependencies){
@@ -225,10 +228,15 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       await persist(before,next,s);
     });return state(studentId);
   }
+  async function payableLink(studentId:string,orderId:string,url:string|undefined,linkExpiresAt:number|undefined){
+    const current=await state(studentId);
+    return {state:current,linkExpiresAt,...(current.view?.order?.id===orderId&&current.view.journey?.state==="awaiting-payment"&&current.view.order.paymentRequestState==="tracked"&&url&&paymentLinkLive(linkExpiresAt,d.now())?{url}:{})};
+  }
   async function requestPayment(studentId:string,orderId:string){
     const provider=d.provider();need(provider,"PAYMENT_REVIEW_REQUIRED");
     const result=await transaction(async s=>{
       const order=await ownOrder(studentId,orderId,s);
+      if(order.checkoutReleasedAt!==undefined)throw Error("QUOTE_EXPIRED");
       const existing=await c("attempts").findOne({orderId},{projection:{_id:0},session:s}) as unknown as Attempt|null;
       if(existing){need(existing.phase==="tracked"||existing.phase==="verified","PAYMENT_REVIEW_REQUIRED");return {attempt:existing,claimed:false,pending:order.payment.state==="pending"};}
       need(order.payment.state==="pending","ORDER_NOT_AWAITING_PAYMENT");
@@ -242,15 +250,15 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const linkExpiresAt=paymentLinkExpiry(attempt.createdAt);
     if(!result.claimed){
       if(result.pending&&attempt.phase==="tracked"&&!paymentLinkLive(linkExpiresAt,d.now()))return {state:await checkPayment(studentId,orderId),linkExpiresAt};
-      return {state:await state(studentId),...(result.pending&&attempt.phase==="tracked"&&attempt.url&&paymentLinkLive(linkExpiresAt,d.now())?{url:attempt.url}:{}),linkExpiresAt};
+      return payableLink(studentId,orderId,result.pending&&attempt.phase==="tracked"?attempt.url:undefined,linkExpiresAt);
     }
     try{
       const order=await ownOrder(studentId,orderId);
       const issued=await provider.request(orderId,order.quote.amountToman);
       need(/^[1-9][0-9]{0,15}$/.test(issued.trackId)&&issued.url==="https://gateway.zibal.ir/start/"+issued.trackId,"PAYMENT_REVIEW_REQUIRED");
-      need(!await db("orders").findOne({upgradeTrackId:issued.trackId}),"PAYMENT_REVIEW_REQUIRED");
-      const changed=await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"tracked",trackId:issued.trackId,url:issued.url,updatedAt:d.now()}});
-      need(changed.matchedCount===1,"PAYMENT_REVIEW_REQUIRED");return {state:await state(studentId),...(paymentLinkLive(linkExpiresAt,d.now())?{url:issued.url}:{}),linkExpiresAt};
+      need(!await db("orders").findOne({$or:[{upgradeTrackId:issued.trackId},{trackId:issued.trackId},{zibalTrackId:issued.trackId}]}),"PAYMENT_REVIEW_REQUIRED");
+      const changed=await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"tracked",trackId:issued.trackId,url:issued.url,updatedAt:d.now(),nextCheckAt:d.now()+30_000}});
+      need(changed.matchedCount===1,"PAYMENT_REVIEW_REQUIRED");return payableLink(studentId,orderId,issued.url,linkExpiresAt);
     }catch{await c("attempts").updateOne({orderId,id:attempt.id,phase:"requesting"},{$set:{phase:"review",updatedAt:d.now()}}).catch(()=>{});throw Error("PAYMENT_REVIEW_REQUIRED");}
   }
   async function applyVerified(studentId:string,orderId:string,evidence:VerifiedPaymentEvidence){
@@ -259,7 +267,54 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const prior=await db("orders").findOne({ref:evidence.verificationId,$or:[{purchaseVersion:{$ne:2}},{kind:"upgrade"}]},{session:s});
       need(!prior,"PAYMENT_REFERENCE_ALREADY_RECORDED");
       const before=await aggregate(d,studentId,s,d.now());
-      const next=confirmPurchase(before,evidence);await persist(before,next,s);
+      if(order.payment.state!=="pending"){
+        // Exact independently verified retry after an already applied outcome.
+        need("confirmation" in order.payment&&order.payment.confirmation.verificationId===evidence.verificationId,"PAYMENT_CONFLICT");
+        return;
+      }
+      // A late debit may arrive after a retry was paid. Honor the first
+      // confirmed service, record the second debit for refund review, never
+      // grant two subscriptions or silently discard independently paid money.
+      const canonical=before.orders.filter(o=>o.id!==orderId&&!o.duplicatePaymentOf&&"confirmation" in o.payment&&
+        (blocksNewPurchase(o,d.now())||o.payment.confirmation.verifiedAt>=order.createdAt||(order.checkoutReleasedAt!==undefined&&o.createdAt>=order.checkoutReleasedAt)))
+        .sort((a,b)=>a.createdAt-b.createdAt)[0];
+      if(canonical){await persist(before,recordDuplicatePurchase(before,evidence,canonical.id),s);return;}
+      let next:PurchaseAggregateV2=before;
+      // Disable all newer unpaid checkout links atomically before committing
+      // the original payment; their provider tracks remain independently
+      // reconcilable in case a debit was already in flight.
+      for(const other of before.orders)if(other.id!==orderId&&other.payment.state==="pending"&&other.checkoutReleasedAt===undefined)
+        next=releaseCheckout(next,other.id,evidence.verifiedAt,"superseded");
+      next=confirmPurchase(next,evidence);await persist(before,next,s);
+    });
+    await c("attempts").updateOne({orderId,phase:"verified","evidence.verificationId":evidence.verificationId},{$set:{appliedAt:d.now()},$unset:{nextCheckAt:"",checkingUntil:"",checkLeaseId:""}});
+  }
+  async function releaseAfterInquiry(studentId:string,orderId:string,attempt:Attempt,outcome:ZibalSettlement,claimId:string){
+    const expiry=paymentLinkExpiry(attempt.createdAt);
+    if(outcome.kind!=="terminal"&&(outcome.kind!=="unpaid"||expiry===undefined||d.now()<expiry))return;
+    await transaction(async s=>{
+      const row=await ownOrder(studentId,orderId,s);
+      const claim=await c("attempts").findOne({id:attempt.id,orderId,phase:"verifying",checkLeaseId:claimId,checkingUntil:{$gt:d.now()}},{session:s});
+      if(!claim||row.payment.state!=="pending"||row.checkoutReleasedAt!==undefined)return;
+      const before=await aggregate(d,studentId,s,d.now());
+      const reason=outcome.kind==="terminal"?outcome.status===3?"cancelled":"failed":"unpaid";
+      await persist(before,releaseCheckout(before,orderId,d.now(),reason),s);
+    });
+  }
+  async function releaseUnissuedAfterExpiry(studentId:string,attempt:Attempt){
+    const expiry=paymentLinkExpiry(attempt.createdAt);
+    if(expiry===undefined||d.now()<expiry||attempt.trackId)return;
+    await transaction(async s=>{
+      const row=await ownOrder(studentId,attempt.orderId,s);
+      // The URL is never returned before track persistence. If a timed-out
+      // request returns later we still retain its track and reconcile it.
+      const current=await c("attempts").findOne({id:attempt.id,orderId:attempt.orderId,trackId:{$exists:false},phase:{$in:["requesting","review"]}},{session:s});
+      if(!current||row.payment.state!=="pending")return;
+      if(row.checkoutReleasedAt===undefined){
+        const before=await aggregate(d,studentId,s,d.now());
+        await persist(before,releaseCheckout(before,row.id,d.now(),"unpaid"),s);
+      }
+      await c("attempts").updateOne({id:attempt.id,orderId:attempt.orderId,trackId:{$exists:false}},{$set:{noTrackReleasedAt:d.now()}},{session:s});
     });
   }
   async function checkPayment(studentId:string,orderId:string){
@@ -268,21 +323,55 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const attempt=await c("attempts").findOne({orderId},{projection:{_id:0}}) as unknown as Attempt|null;
     if(!attempt)return state(studentId);
     if(attempt.phase==="verified"&&attempt.evidence){await applyVerified(studentId,orderId,attempt.evidence);return state(studentId);}
-    need(["tracked","review"].includes(attempt.phase)&&attempt.trackId,"PAYMENT_REVIEW_REQUIRED");
+    if(!attempt.trackId){await releaseUnissuedAfterExpiry(studentId,attempt);return state(studentId);}
+    if(!["tracked","review","verifying"].includes(attempt.phase))return state(studentId);
     const provider=d.provider();need(provider,"PAYMENT_REVIEW_REQUIRED");
-    const claim=await c("attempts").updateOne({orderId,id:attempt.id,phase:{$in:["tracked","review"]}},{$set:{phase:"verifying",updatedAt:d.now()}});
-    need(claim.matchedCount,"PAYMENT_REVIEW_REQUIRED");
+    const now=d.now(),claimId=ids();
+    const claim=await c("attempts").updateOne({orderId,id:attempt.id,$or:[{phase:{$in:["tracked","review"]}},{phase:"verifying",checkingUntil:{$lte:now}},{phase:"verifying",checkingUntil:{$exists:false}}]},{$set:{phase:"verifying",updatedAt:now,checkLeaseId:claimId,checkingUntil:now+60_000}});
+    if(!claim.matchedCount)return state(studentId);
+    const owns={orderId,id:attempt.id,phase:"verifying",checkLeaseId:claimId};
     let evidence:VerifiedPaymentEvidence;
     try{
-      const ref=await provider.verify(orderId,attempt.trackId,order.quote.amountToman);
-      // An explicit provider non-confirmation is not a failed payment. Keep
-      // the same track available for later verification; never request again.
-      if(!ref){await c("attempts").updateOne({orderId,id:attempt.id,phase:"verifying"},{$set:{phase:"tracked",updatedAt:d.now()}});return state(studentId);}
-      evidence={orderId,quoteId:order.quote.id,amountToman:order.quote.amountToman,verificationId:ref,verifiedAt:d.now()};
-      const saved=await c("attempts").updateOne({orderId,id:attempt.id,phase:"verifying"},{$set:{phase:"verified",evidence,updatedAt:d.now()}});
-      need(saved.matchedCount,"PAYMENT_REVIEW_REQUIRED");
-    }catch{await c("attempts").updateOne({orderId,id:attempt.id,phase:"verifying"},{$set:{phase:"review",updatedAt:d.now()}}).catch(()=>{});throw Error("PAYMENT_REVIEW_REQUIRED");}
+      const outcome:ZibalSettlement=provider.inspect?await provider.inspect(orderId,attempt.trackId,order.quote.amountToman):
+        await provider.verify(orderId,attempt.trackId,order.quote.amountToman).then(ref=>ref?{kind:"verified" as const,ref}:{kind:"pending" as const});
+      if(outcome.kind!=="verified"){
+        // Commit observed result only while we still own the durable claim.
+        const seen=await c("attempts").updateOne(owns,{$set:{lastOutcome:outcome.kind,...("status" in outcome?{lastStatus:outcome.status}:{})}});
+        if(!seen.matchedCount)return state(studentId);
+        await releaseAfterInquiry(studentId,orderId,attempt,outcome,claimId);
+        const current=await ownOrder(studentId,orderId);
+        const wait=current.checkoutReleasedAt!==undefined?120_000:30_000;
+        await c("attempts").updateOne(owns,{$set:{phase:"tracked",updatedAt:d.now(),nextCheckAt:d.now()+wait},$unset:{checkingUntil:"",checkLeaseId:""}});
+        return state(studentId);
+      }
+      evidence={orderId,quoteId:order.quote.id,amountToman:order.quote.amountToman,verificationId:outcome.ref,verifiedAt:d.now()};
+      const saved=await c("attempts").updateOne(owns,{$set:{phase:"verified",evidence,updatedAt:d.now(),nextCheckAt:d.now()},$unset:{checkingUntil:"",checkLeaseId:""}});
+      if(!saved.matchedCount)return state(studentId);
+    }catch{await c("attempts").updateOne(owns,{$set:{phase:"review",updatedAt:d.now(),nextCheckAt:d.now()+30_000},$unset:{checkingUntil:"",checkLeaseId:""}}).catch(()=>{});throw Error("PAYMENT_REVIEW_REQUIRED");}
     await applyVerified(studentId,orderId,evidence);return state(studentId);
+  }
+  // Callback-independent reconciliation (including after a closed browser).
+  // Bound batches and leases keep parallel processes from double settlement.
+  async function checkDuePayments(){
+    if(!d.provider())return;
+    const now=d.now();
+    const attempts=await c("attempts").find({appliedAt:{$exists:false},sweepStoppedAt:{$exists:false},$or:[
+      {trackId:{$type:"string"},phase:{$in:["tracked","review","verified"]},$or:[{nextCheckAt:{$lte:now}},{nextCheckAt:{$exists:false}}]},
+      {trackId:{$type:"string"},phase:"verifying",$or:[{checkingUntil:{$lte:now}},{checkingUntil:{$exists:false}}]},
+      {trackId:{$exists:false},phase:{$in:["requesting","review"]},noTrackReleasedAt:{$exists:false},createdAt:{$lte:now-PAYMENT_LINK_MS}}
+    ]},{projection:{orderId:1}}).sort({nextCheckAt:1,createdAt:1}).limit(20).toArray();
+    await Promise.allSettled(attempts.map(async row=>{
+      const order=await c("orders").findOne({id:row.orderId},{projection:{studentId:1,payment:1,checkoutReleasedAt:1}});
+      if(!order||order.payment?.state!=="pending"){
+        await c("attempts").updateOne({orderId:row.orderId},{$set:{appliedAt:now},$unset:{nextCheckAt:""}});return;
+      }
+      // Continue delayed reconciliation for seven days; a later independently
+      // verified callback remains accepted at any time.
+      if(typeof order.checkoutReleasedAt==="number"&&now-order.checkoutReleasedAt>7*DAY){
+        await c("attempts").updateOne({orderId:row.orderId},{$set:{sweepStoppedAt:now},$unset:{nextCheckAt:""}});return;
+      }
+      await checkPayment(String(order.studentId),String(row.orderId));
+    }));
   }
   async function callback(trackId:string){
     if(!/^[1-9][0-9]{0,15}$/.test(trackId))throw Error("ORDER_NOT_FOUND");
@@ -316,14 +405,14 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   }
   async function intakeDraft(studentId:string,orderId:string){
     const order=await ownOrder(studentId,orderId);
-    need(order.payment.state==="verified"&&order.quote.grade,"PAYMENT_REQUIRED");
+    need(!order.duplicatePaymentOf&&order.payment.state==="verified"&&order.quote.grade,"PAYMENT_REQUIRED");
     need(!order.profile,"PROFILE_EVIDENCE_REQUIRED");
     const result=await c("intake_drafts").findOne({studentId,orderId},{projection:{_id:0,draft:1,step:1}});
     return {draft:result?.draft??null,step:result?.step??0};
   }
   async function saveIntakeDraft(studentId:string,input:{orderId:string;draft:StudentIntake;step:number}){
     const order=await ownOrder(studentId,input.orderId);
-    need(order.payment.state==="verified"&&order.quote.grade&&!order.profile,"PAYMENT_REQUIRED");
+    need(!order.duplicatePaymentOf&&order.payment.state==="verified"&&order.quote.grade&&!order.profile,"PAYMENT_REQUIRED");
     // Draft is separate from case and entitlement evidence, never readable by counselors.
     const expiry=new Date(d.now()+30*DAY);
     await c("intake_drafts").updateOne({studentId,orderId:input.orderId},{$set:{draft:input.draft,step:input.step,expiresAt:expiry}},{upsert:true});
@@ -332,7 +421,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   async function saveIntake(studentId:string,input:{orderId:string;draft:StudentIntake;consent:true}){
     await transaction(async s=>{
       const order=await ownOrder(studentId,input.orderId,s),now=d.now();
-      need(order.payment.state==="verified"&&order.quote.grade,"PAYMENT_REQUIRED");
+      need(!order.duplicatePaymentOf&&order.payment.state==="verified"&&order.quote.grade,"PAYMENT_REQUIRED");
       need(openOrder(await ownOrders(studentId,s),now)?.id===order.id,"ORDER_NOT_FOUND");
       const p=confirmedIntake(input.draft,order.quote.field,order.quote.grade);
       const row=await caseFor(studentId,s);
@@ -348,7 +437,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   }
   async function completeProfile(studentId:string,orderId:string){
     const order=await ownOrder(studentId,orderId),row=await caseFor(studentId);
-    need(order.payment.state==="verified","PAYMENT_REQUIRED");
+    need(!order.duplicatePaymentOf&&order.payment.state==="verified","PAYMENT_REQUIRED");
     need(order.profile&&row?.v2ProfileOrder===orderId&&hasCompleteProfile({grade:row.grade,goal:row.goal,consent:row.consent})&&gradeField(row.grade)===order.quote.field,"PROFILE_EVIDENCE_REQUIRED");
     return state(studentId);
   }
@@ -369,7 +458,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     await transaction(async s=>{
       const row=await ownOrder(studentId,input.orderId,s);
       if(row.activation){need(row.activation.coachId===input.coachId,"ASSIGNMENT_CONFLICT");return;}
-      need(row.payment.state==="verified"&&row.profile,"PROFILE_REQUIRED");
+      need(!row.duplicatePaymentOf&&row.payment.state==="verified"&&row.profile,"PROFILE_REQUIRED");
       const authorityId=await orderAuthority(row,s,false);
       const profile=await caseFor(studentId,s);
       need(profile&&profile.v2ProfileOrder===row.id&&hasCompleteProfile({grade:profile.grade,goal:profile.goal,consent:profile.consent})&&gradeField(profile.grade)===row.quote.field,"PROFILE_EVIDENCE_REQUIRED");
@@ -397,6 +486,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   async function refund(studentId:string,orderId:string){
     await transaction(async s=>{
       const order=await ownOrder(studentId,orderId,s);
+      need(!order.duplicatePaymentOf,"PAYMENT_REVIEW_REQUIRED");
       if(order.payment.state==="refund-pending"||order.payment.state==="refunded")return;
       const before=await aggregate(d,studentId,s,d.now());await persist(before,requestPurchaseRefund(before,{orderId,requestId:ids(),requestedAt:d.now()}),s);
     });return state(studentId);
@@ -434,7 +524,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     if(!await released()&&!await c("holds").findOne({status:{$in:["held","paid","paid-waiting"]}},{projection:{_id:1}}))return run();
     return transaction(run);
   }
-  return {state,released,releaseDiagnostics,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},eligibility,quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,intakeDraft,saveIntakeDraft,saveIntake,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
+  return {state,released,releaseDiagnostics,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},eligibility,quote,checkout,requestPayment,checkPayment,checkDuePayments,callback,cancelUnrequested,saveProfile,intakeDraft,saveIntakeDraft,saveIntake,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
 }
 export type PurchaseFirstRuntime=ReturnType<typeof createPurchaseFirstRuntime>;
 export function purchaseFirstFor(req:Request):PurchaseFirstRuntime{return req.app.locals.purchaseFirst as PurchaseFirstRuntime;}
@@ -501,7 +591,7 @@ export function productionPurchaseFirst(){
       if(process.env.NODE_ENV!=="production"||process.env.CONSULT_PURCHASE_V2_ZIBAL_BOUND_VERIFIED!=="true")return undefined;
       try{const config=zibalConfig();if(config?.mode!=="live")return undefined;
         const client=zibalClient({...config,callbackUrl:"https://sampastudy.ir/api/payments/zibal-v2"});
-        return {request:client.request,verify:client.verifyBoundLive};
+        return {request:client.request,verify:client.verifyBoundLive,inspect:client.inspectBoundLive};
       }catch{return undefined;}
     },
   });

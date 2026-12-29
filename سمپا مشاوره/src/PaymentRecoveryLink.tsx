@@ -21,7 +21,6 @@ export function PaymentRecoveryLink({url,expiresAt}:{url:string;expiresAt?:numbe
   <div><b>لینک مستقیم پرداخت</b><small>اعتبار تا {new Date(expiresAt).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</small></div>
   <div className="paymentRecoveryActions"><a href={link} onClick={e=>{if(!paymentLinkLive(expiresAt))e.preventDefault();}} target="_blank" rel="noopener" referrerPolicy="strict-origin">باز کردن درگاه</a><button type="button" onClick={async()=>{if(!paymentLinkLive(expiresAt))return;try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setCopied(false);}}}>{copied?"کپی شد":"کپی لینک"}</button></div>
   <input aria-label="نشانی مستقیم درگاه برای ذخیره" readOnly dir="ltr" value={link} onFocus={e=>e.currentTarget.select()}/>
-  <small role="status">اگر وجه کسر شده، دوباره پرداخت نکن.</small>
  </div>;
 }
 
@@ -31,12 +30,15 @@ export function useExpiredPaymentCheck(key:string|undefined,run:()=>Promise<void
  const latest=useRef(run);latest.current=run;
  useEffect(()=>{
   if(!key)return;
-  let stopped=false,attempts=0,timer:number;
+  let stopped=false,attempts=0,timer:number,running=false;
   async function check(){
-   if(stopped||attempts>=4)return;
-   if(!document.hidden){attempts++;try{await latest.current();}catch{/* the explicit recheck remains available */}}
-   if(!stopped&&attempts<4)timer=window.setTimeout(check,15_000);
+   if(stopped||running||attempts>=4||document.hidden)return;
+   running=true;clearTimeout(timer);attempts++;
+   try{await latest.current();}catch{/* server reconciliation continues */}
+   finally{running=false;if(!stopped&&attempts<4)timer=window.setTimeout(check,15_000);}
   }
-  void check();return()=>{stopped=true;clearTimeout(timer);};
+  const visible=()=>{if(!document.hidden){attempts=0;void check();}};
+  document.addEventListener("visibilitychange",visible);window.addEventListener("pageshow",visible);
+  void check();return()=>{stopped=true;clearTimeout(timer);document.removeEventListener("visibilitychange",visible);window.removeEventListener("pageshow",visible);};
  },[key]);
 }

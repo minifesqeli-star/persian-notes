@@ -62,6 +62,9 @@ export type OrderServiceV2 = Readonly<{
   buyerEligibilityDecisionId: string;
   reservation: CapacityReservation;
   payment: Payment;
+  checkoutReleasedAt?:number;
+  checkoutReleaseReason?:"unpaid"|"failed"|"cancelled"|"superseded";
+  duplicatePaymentOf?:string;
   profile?: ProfileEvidence;
   activation?: Activation;
 }>;
@@ -155,7 +158,7 @@ function isConfirmed(payment: Payment): payment is Extract<Payment, { confirmati
   return payment.state === "verified" || payment.state === "refund-pending" || payment.state === "refunded";
 }
 function requireCurrentPayment(order: OrderServiceV2): asserts order is OrderServiceV2 & {payment: Extract<Payment, {state:"verified"}>} {
-  requireEvidence(order.payment.state === "verified", "PAYMENT_REQUIRED");
+  requireEvidence(order.payment.state === "verified" && !order.duplicatePaymentOf, "PAYMENT_REQUIRED");
 }
 
 export type VerifiedPaymentEvidence = Readonly<{
@@ -296,7 +299,8 @@ export function confirmFullRefundV2(order: OrderServiceV2, evidence: {
 export function readServiceV2(order: OrderServiceV2, now: number) {
   requireEvidence(validTime(now), "INVALID_EVIDENCE");
   const { payment, activation } = order;
-  const state = payment.state === "pending" ? "awaiting-payment"
+  const state = order.duplicatePaymentOf ? "duplicate-review"
+    : payment.state === "pending" ? order.checkoutReleasedAt!==undefined ? order.checkoutReleaseReason==="failed"?"failed":order.checkoutReleaseReason==="cancelled"?"cancelled":"payment-expired" : "awaiting-payment"
     : payment.state === "failed" || payment.state === "cancelled" || payment.state === "refunded" ? payment.state
       : payment.state === "refund-pending" && !activation ? "refund-pending"
       : !order.profile ? "profile-pending"

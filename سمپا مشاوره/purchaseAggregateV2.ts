@@ -2,7 +2,7 @@
 // provider, user account, or production endpoint is configured by this module.
 import {
   type CapacityState, holdCapacity, recordPaidHold, commitPaidAssignment,
-  releaseFailedOrRefundedHold,
+  releaseFailedOrRefundedHold, expireUnpaidHold,
 } from "./capacityV2";
 import {
   type OrderServiceV2, type VerifiedPaymentEvidence, openOrderV2, confirmPaymentV2,
@@ -37,8 +37,8 @@ function replace(state: PurchaseAggregateV2, order: OrderServiceV2, capacity = s
 // order or refund still needs resolution before another charge is initiated.
 export function blocksNewPurchase(order: OrderServiceV2, now:number) {
   const view=readServiceV2(order,now);
-  return order.payment.state==="refund-pending" ||
-    !["failed","cancelled","refunded","expired"].includes(view.state);
+  return !order.duplicatePaymentOf&&(order.payment.state==="refund-pending" ||
+    !["failed","cancelled","refunded","expired","payment-expired","duplicate-review"].includes(view.state));
 }
 export function beginPurchase(state: PurchaseAggregateV2, input: Parameters<typeof openOrderV2>[0]) {
   need(!state.orders.some((o) => o.id === input.id || o.quote.id === input.quote.id), "DUPLICATE_ORDER_OR_QUOTE");
@@ -50,6 +50,23 @@ export function beginPurchase(state: PurchaseAggregateV2, input: Parameters<type
     now:order.createdAt,expiresAt:order.reservation.reservedUntil,
   });
   return replace(state,order,capacity);
+}
+/** Expire only checkout authority, not the underlying payment outcome. */
+export function releaseCheckout(state:PurchaseAggregateV2,id:string,now:number,reason:"unpaid"|"failed"|"cancelled"|"superseded"){
+  const order=find(state,id);
+  need(order.payment.state==="pending"&&Number.isSafeInteger(now)&&now>=order.createdAt,"ORDER_NOT_AWAITING_PAYMENT");
+  if(order.checkoutReleasedAt!==undefined)return state;
+  return replace(state,{...order,checkoutReleasedAt:now,checkoutReleaseReason:reason},expireUnpaidHold(state.capacity,state.capacity.version,order.reservation.id,now));
+}
+/** A second independently confirmed debit is recorded, never a second service. */
+export function recordDuplicatePurchase(state:PurchaseAggregateV2,evidence:VerifiedPaymentEvidence,canonicalId:string){
+  const row=find(state,evidence.orderId),canonical=find(state,canonicalId);
+  need(canonical.id!==row.id&&canonical.studentId===row.studentId&&!canonical.duplicatePaymentOf&&"confirmation" in canonical.payment,"PAYMENT_CONFLICT");
+  need(!state.orders.some(o=>o.id!==row.id&&"confirmation" in o.payment&&o.payment.confirmation.verificationId===evidence.verificationId),"PAYMENT_REFERENCE_ALREADY_RECORDED");
+  if(row.duplicatePaymentOf===canonicalId&&"confirmation" in row.payment&&row.payment.confirmation.verificationId===evidence.verificationId)return state;
+  const released=row.checkoutReleasedAt!==undefined?state:releaseCheckout(state,row.id,evidence.verifiedAt,"superseded");
+  const order=confirmPaymentV2(find(released,row.id),evidence);
+  return replace(released,{...order,duplicatePaymentOf:canonicalId});
 }
 export function confirmPurchase(state: PurchaseAggregateV2, evidence: VerifiedPaymentEvidence) {
   const before = find(state,evidence.orderId);

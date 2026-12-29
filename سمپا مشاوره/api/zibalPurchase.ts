@@ -39,12 +39,44 @@ export function boundZibalVerification(result:Record<string,unknown>,number:stri
   if(result.amount!==tomanToRial(amount)||result.orderId!==number||!ref.success)throw new ApiError(409,"تطابق سفارش و مبلغ پرداخت تأیید نشد.");
   return "zb_"+ref.data;
 }
+/** Independent inquiry states. A waiting (-1) result is NOT a terminal
+ * failure; after local expiry the checkout can be released without losing
+ * the original track, which remains eligible for late confirmation. */
+export type ZibalSettlement =
+  | {kind:"verified";ref:string}
+  | {kind:"unpaid";status:-1}
+  | {kind:"terminal";status:number}
+  | {kind:"pending"};
+const terminalPaymentStatuses=new Set([3,4,5,6,7,8,9,10,11,12,15,18,21]);
+export async function inspectBoundZibalPayment(number:string,trackId:string,amount:number,call:(action:"inquiry"|"verify",payload:object)=>Promise<Record<string,unknown>>):Promise<ZibalSettlement>{
+  const track=trackSchema.parse(trackId),payload={trackId:Number(track)};
+  const bound=(row:Record<string,unknown>)=>row.result===100&&row.orderId===number&&row.amount===tomanToRial(amount)&&
+    (row.trackId==null||trackSchema.safeParse(row.trackId).success&&String(row.trackId)===track);
+  const inspect=async()=>{const r=await call("inquiry",payload);if(!bound(r))throw new ApiError(409,"تطابق سفارش و مبلغ پرداخت تأیید نشد.");return r;};
+  let r=await inspect();
+  if(r.status===2){
+    const checked=await call("verify",payload);
+    if(checked.result===100){
+      const ref=boundZibalVerification(checked,number,amount);
+      if(!bound(checked)||!ref||checked.status!=null&&checked.status!==1)throw new ApiError(409,"تطابق تأیید پرداخت ممکن نشد.");
+      return {kind:"verified",ref};
+    }
+    // A previous confirmation or conflicting response must be reconciled via
+    // inquiry again; do not release an order that was observed paid.
+    r=await inspect();
+    if(r.status!==1)return {kind:"pending"};
+  }
+  if(r.status===1){const ref=boundZibalVerification(r,number,amount);if(!ref)throw new ApiError(409,"مرجع پرداخت تأیید نشد.");return {kind:"verified",ref};}
+  if(r.status===-1)return {kind:"unpaid",status:-1};
+  if(typeof r.status==="number"&&terminalPaymentStatuses.has(r.status))return {kind:"terminal",status:r.status};
+  return {kind:"pending"};
+}
 type Config = Omit<NonNullable<ReturnType<typeof zibalConfig>>,"callbackUrl"> & {callbackUrl:string};
 export function zibalClient(config:Config, transport?:typeof fetch) {
   // Synthetic sandbox deliberately cannot make a network call. Real sandbox
   // URLs and staging must be separately authorized and configured.
   const send=transport??(config.mode==="live"?fetch:undefined);
-  async function post(action:"request"|"verify",payload:object) {
+  async function post(action:"request"|"verify"|"inquiry",payload:object) {
     try {
       if(!send)throw new Error("sandbox transport missing");
       const r=await send(host+"/v1/"+action,{
@@ -85,6 +117,10 @@ export function zibalClient(config:Config, transport?:typeof fetch) {
       if(config.mode!=="live"||process.env.NODE_ENV!=="production"||process.env.CONSULT_PURCHASE_V2_ZIBAL_BOUND_VERIFIED!=="true")throw Error("V2_PROVIDER_APPROVAL_REQUIRED");
       const result=await post("verify",{trackId:Number(trackSchema.parse(trackId))});
       return boundZibalVerification(result,number,amount);
+    },
+    async inspectBoundLive(number:string,trackId:string,amount:number){
+      if(config.mode!=="live"||process.env.NODE_ENV!=="production"||process.env.CONSULT_PURCHASE_V2_ZIBAL_BOUND_VERIFIED!=="true")throw Error("V2_PROVIDER_APPROVAL_REQUIRED");
+      return inspectBoundZibalPayment(number,trackId,amount,post);
     },
     verifyBound(number:string,trackId:string,amount:number){
       if(config.mode!=="sandbox"||process.env.NODE_ENV!=="test")
