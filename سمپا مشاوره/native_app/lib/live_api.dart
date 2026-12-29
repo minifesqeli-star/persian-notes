@@ -25,6 +25,17 @@ class OneShotPanelWarmup<T>{
     return await _flight?.timeout(maxWait,onTimeout:()=>null);
   }
 }
+/// Boot recovery is bounded to one unattended reload per entry/retry.
+class PanelBootRecovery {
+  static const retryAfter=Duration(seconds:9);
+  static const attemptDeadline=Duration(seconds:25);
+  static const probeTimeout=Duration(seconds:2);
+  static const lateReadyGrace=Duration(seconds:15);
+  bool _used=false;
+  bool get available=>!_used;
+  bool claim(){if(_used)return false;_used=true;return true;}
+  void reset()=>_used=false;
+}
 const allowedApi = <String>{
   'auth/features','auth/login','auth/register','auth/phone/start','auth/phone/confirm',
   'auth/email/start','auth/email/confirm','auth/password/forgot','auth/password/reset',
@@ -211,6 +222,14 @@ const nativePanelTopInsetScript = '''(() => {
   document.documentElement.style.setProperty('--safe-top','0px','important');
   document.getElementById('root')?.style.setProperty('padding-top','0px','important');
   return true;
+})()''';
+
+/// Apply the duplicate-inset correction in the same authenticated DOM
+/// probe; readiness no longer depends on a separate platform callback.
+const dashboardBootAndInsetScript = '''(() => {
+  const state = $dashboardBootStateScript;
+  if(state === 'ready') $nativePanelTopInsetScript;
+  return state;
 })()''';
 
 const sessionTransferScript = '''(() => {

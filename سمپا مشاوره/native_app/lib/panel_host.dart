@@ -61,24 +61,30 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   late bool panelDark=widget.dark;
   Color get panelBackground=>panelDark?const Color(0xff1e1228):const Color(0xfffaf9fc);
   String? failure;
-  Timer? sessionTimer, bootTimer;
+  Timer? sessionTimer, bootTimer, autoTimer, lateTimer;
+  final recovery=PanelBootRecovery();
+  bool retrying=false,lateProbeAllowed=false;
   int bootAttempt=0;
   int? pollingAttempt,bootstrapAttempt;
   final nonce=List.generate(24,(_)=>Random.secure().nextInt(256)).map((n)=>n.toRadixString(16).padLeft(2,'0')).join();
-  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_setup();}
-  Future<bool> currentTrusted()async{try{return trustedOrigin(Uri.tryParse(await web.currentUrl()??''));}on Object{return false;}}
-  Future<void> _setup()async{
+  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);unawaited(_setup(_startBootDeadline()));}
+  Future<bool> currentTrusted()async{try{return trustedOrigin(Uri.tryParse(await web.currentUrl().timeout(PanelBootRecovery.probeTimeout)??''));}on Object{return false;}}
+  bool _current(int attempt)=>mounted&&!ending&&attempt==bootAttempt;
+  bool _poll(int attempt)=>_current(attempt)&&!ready&&(failure==null||lateProbeAllowed);
+  Future<void> _setup(int attempt)async{
     try{
       final prepared=await widget.warmup?._take();
-      if(!mounted||ending)return;
-      _web=prepared?.controller??_panelController();
-      await web.setJavaScriptMode(JavaScriptMode.unrestricted);
-      await web.setBackgroundColor(panelBackground);
+      if(!_current(attempt))return;
+      final web=prepared?.controller??_panelController();
+      _web=web;
+      await web.setJavaScriptMode(JavaScriptMode.unrestricted).timeout(PanelBootRecovery.probeTimeout);
+      await web.setBackgroundColor(panelBackground).timeout(PanelBootRecovery.probeTimeout);
+      if(!_current(attempt))return;
       final platform=web.platform;
       if(platform is AndroidWebViewController){
-        await AndroidWebViewController.enableDebugging(false);
+        await AndroidWebViewController.enableDebugging(false).timeout(PanelBootRecovery.probeTimeout);
         await platform.setOnShowFileSelector((params)async{
-          if(!installed||!await currentTrusted())return <String>[];
+          if(!identical(_web,web)||!installed||!await currentTrusted())return <String>[];
           try{
             final List<PlatformFile> picked;
             if(params.mode==FileSelectorMode.openMultiple){
@@ -99,32 +105,39 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
             }
             return await currentTrusted()?urls:<String>[];
           }on Object{return <String>[];}
-        });
+        }).timeout(PanelBootRecovery.probeTimeout);
       }
-      await web.addJavaScriptChannel('SampaSaveFile',onMessageReceived:(message)=>unawaited(_saveFile(message.message)));
-      await web.addJavaScriptChannel('SampaPanelTheme',onMessageReceived:(message)=>unawaited(_panelTheme(message.message)));
-      _startBootDeadline();
+      if(!_current(attempt))return;
+      await web.addJavaScriptChannel('SampaSaveFile',onMessageReceived:(message){if(identical(_web,web))unawaited(_saveFile(message.message));}).timeout(PanelBootRecovery.probeTimeout);
+      await web.addJavaScriptChannel('SampaPanelTheme',onMessageReceived:(message){if(identical(_web,web))unawaited(_panelTheme(message.message));}).timeout(PanelBootRecovery.probeTimeout);
+      if(!_current(attempt))return;
       await web.setNavigationDelegate(NavigationDelegate(
-        onNavigationRequest:_navigate,
+        onNavigationRequest:(r)=>identical(_web,web)&&!ending?_navigate(r):NavigationDecision.prevent,
         onPageStarted:(url){
+          if(!identical(_web,web)||ending)return;
           final uri=Uri.tryParse(url);
           if(!trustedOrigin(uri)){_fail('آدرس صفحه معتبر نیست.');return;}
           if(installed&&ready&&uri!.path=='/'&&mounted&&!ending){
             setState((){ready=false;failure=null;});
-            _startBootDeadline();
+            recovery.reset();
+            final next=_startBootDeadline();
+            unawaited(Future<void>.delayed(const Duration(milliseconds:500),()=>_awaitDesk(next)));
           }
         },
-        onPageFinished:(url)=>unawaited(_loaded(url)),
-        onUrlChange:(_){if(installed)unawaited(_checkSession());},
-        onWebResourceError:(error){if(error.isForMainFrame==true)_fail('بارگذاری پنل ممکن نشد. اینترنت را بررسی کن.');},
-      ));
-      if(!mounted)return;
+        onPageFinished:(url){if(identical(_web,web)&&!ending)unawaited(_loaded(url));},
+        onUrlChange:(_){if(identical(_web,web)&&installed){if(ready)unawaited(_checkSession());else unawaited(_awaitDesk(bootAttempt));}},
+        onWebResourceError:(error){if(identical(_web,web)&&error.isForMainFrame==true){
+          if(ready){_fail('بارگذاری پنل ممکن نشد. اینترنت را بررسی کن.');}
+          else {_bootProblem('بارگذاری پنل ممکن نشد. اینترنت را بررسی کن.',bootAttempt);}
+        }},
+      )).timeout(PanelBootRecovery.probeTimeout);
+      if(!_current(attempt))return;
       setState((){created=true;});
-      if(prepared==null||prepared.failed)await web.loadRequest(bootstrapUri);
+      if(prepared==null||prepared.failed)await web.loadRequest(bootstrapUri).timeout(PanelBootRecovery.probeTimeout);
       // Check the actual committed document, not only onPageFinished, which can
       // arrive before takeover or be delayed by unrelated resources.
-      unawaited(_awaitBootstrap(bootAttempt));
-    }on Object{_fail('راه‌اندازی پنل ممکن نشد.');}
+      if(_current(attempt))unawaited(_awaitBootstrap(attempt));
+    }on Object{if(_current(attempt)){if(created)unawaited(_awaitBootstrap(attempt));else _bootProblem('راه‌اندازی پنل ممکن نشد.',attempt);}}
   }
   Future<NavigationDecision> _navigate(NavigationRequest request)async{
     final uri=Uri.tryParse(request.url);
@@ -141,56 +154,96 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     }
     return NavigationDecision.prevent;
   }
-  void _startBootDeadline(){
-    bootTimer?.cancel();
-    bootAttempt++;
-    bootTimer=Timer(const Duration(seconds:35),(){
-      if(mounted&&!ready&&!ending)_fail('بارگذاری پنل طول کشید. دوباره تلاش کن.');
+  int _startBootDeadline(){
+    bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();lateProbeAllowed=false;
+    final attempt=++bootAttempt;
+    if(recovery.available)autoTimer=Timer(PanelBootRecovery.retryAfter,()=>unawaited(_automaticRecovery(attempt)));
+    bootTimer=Timer(PanelBootRecovery.attemptDeadline,(){
+      if(_current(attempt)&&!ready)_showBootFailure('بارگذاری پنل طول کشید. دوباره تلاش کن.',attempt);
     });
+    return attempt;
+  }
+  void _showBootFailure(String message,int attempt){
+    if(!_current(attempt)||ready||failure!=null)return;
+    bootTimer?.cancel();autoTimer?.cancel();
+    // Keep an already running trusted page eligible for late success even
+    // after the visible retry action has appeared. Never hide a later Desk.
+    lateProbeAllowed=true;
+    setState(()=>failure=message);
+    lateTimer?.cancel();
+    lateTimer=Timer(PanelBootRecovery.lateReadyGrace,()=>lateProbeAllowed=false);
+    if(created&&installed)unawaited(_awaitDesk(attempt));
+  }
+  void _bootProblem(String message,int attempt){
+    if(!_current(attempt)||ready)return;
+    if(recovery.available&&!retrying)unawaited(_automaticRecovery(attempt));
+    else _showBootFailure(message,attempt);
+  }
+  Future<void> _automaticRecovery(int attempt)async{
+    if(!_current(attempt)||ready||retrying||!recovery.claim())return;
+    // Probe first: a native URL can lag the document's fragment.
+    if(created&&installed){
+      try{
+        final state=await _probeDesk();
+        if(!_current(attempt)||ready)return;
+        if(state=='ready'){_markReady(attempt);return;}
+        if(state=='signed-out'){await _end(revoke:false);return;}
+      }on Object{/* use the one bounded retry */}
+    }
+    if(_current(attempt)&&!ready)await _retry(automatic:true);
+  }
+  Future<String> _probeDesk()async{
+    // This script contains no token; its own document origin/path/hash guard
+    // is authoritative, unlike the platform controller's cached currentUrl.
+    return (await web.runJavaScriptReturningResult(dashboardBootAndInsetScript).timeout(PanelBootRecovery.probeTimeout)).toString().replaceAll('"','');
+  }
+  void _markReady(int attempt){
+    if(!_current(attempt)||ready)return;
+    bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();lateProbeAllowed=false;
+    sessionTimer?.cancel();
+    sessionTimer=Timer.periodic(const Duration(seconds:3),(_)=>unawaited(_checkSession()));
+    // Opening the authenticated Desk must not wait on the optional download/
+    // theme bridge's platform callback, which can arrive late on real devices.
+    setState((){ready=true;failure=null;});
+    unawaited(web.runJavaScript(_bridgeScript).timeout(PanelBootRecovery.probeTimeout).catchError((Object _){}));
   }
   Future<void> _loaded(String url)async{
-    if(ending||!trustedOrigin(Uri.tryParse(url))||!await currentTrusted())return;
+    if(ending||!trustedOrigin(Uri.tryParse(url)))return;
+    final attempt=bootAttempt;
     if(!installed){
-      unawaited(_awaitBootstrap(bootAttempt));
-      return;
+      unawaited(_awaitBootstrap(attempt));return;
     }
     if(!ready){
-      if(Uri.tryParse(url)?.path=='/'&&Uri.tryParse(await web.currentUrl()??'')?.path=='/'){
-        try{
-          final session=await web.runJavaScriptReturningResult(sessionPresentScript);
-          if(session==false||session.toString()=='false'){await _end(revoke:false);return;}
-        }on Object{/* retain loading cover until a verified page mounts */}
-      }
-      unawaited(_awaitDesk(bootAttempt));
+      // A late PageFinished gets another chance even after the visible deadline.
+      if(failure!=null&&!lateProbeAllowed){
+        try{if(await _probeDesk()=='ready')_markReady(attempt);}on Object{/* explicit retry remains */}
+      }else unawaited(_awaitDesk(attempt));
       return;
     }
     await _checkSession();
     if(ending||!await currentTrusted())return;
-    try{await web.runJavaScript(_bridgeScript);}on Object{/* downloads remain explicit unsupported if bridge fails */}
+    try{await web.runJavaScript(_bridgeScript).timeout(PanelBootRecovery.probeTimeout);}on Object{/* optional bridge */}
   }
   Future<void> _awaitBootstrap(int attempt)async{
     if(bootstrapAttempt==attempt)return;
     bootstrapAttempt=attempt;
     try{
-      while(mounted&&!ending&&!installed&&failure==null&&attempt==bootAttempt){
+      while(_poll(attempt)&&!installed){
         try{
-          if(isBootstrap(Uri.tryParse(await web.currentUrl()??''))){
-            final result=await web.runJavaScriptReturningResult(sessionInstallScript(widget.token,widget.dark));
+          final controller=web;
+          if(isBootstrap(Uri.tryParse(await controller.currentUrl().timeout(PanelBootRecovery.probeTimeout)??''))&&_current(attempt)&&identical(controller,_web)){
+            final result=await controller.runJavaScriptReturningResult(sessionInstallScript(widget.token,widget.dark)).timeout(PanelBootRecovery.probeTimeout);
             if(result==true||result.toString()=='true'){
-              if(!mounted||ending||attempt!=bootAttempt)return;
+              if(!_current(attempt))return;
               setState(()=>installed=true);
-              // Cross-document navigation from the exact trusted bootstrap.
-              // The JS rechecks origin, path and session before transferring.
-              await web.runJavaScript(sessionTransferScript);
+              // A real navigation may interrupt its JS callback. Always begin
+              // readiness polling, not just when that callback completes.
               unawaited(_awaitDesk(attempt));
+              try{await controller.runJavaScript(sessionTransferScript).timeout(PanelBootRecovery.probeTimeout);}on Object{/* next probe/recovery handles the commit */}
               return;
             }
           }
-        }on Object{
-          if(installed){_fail('نشست برقرار نشد.');return;}
-          // On native WebViews JS can briefly throw while a document commits.
-          // Keep trying only until the original bounded deadline.
-        }
+        }on Object{/* platform call interrupted; retry while bounded */}
         await Future<void>.delayed(const Duration(milliseconds:250));
       }
     }finally{if(bootstrapAttempt==attempt)bootstrapAttempt=null;}
@@ -199,23 +252,14 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     if(pollingAttempt==attempt)return;
     pollingAttempt=attempt;
     try{
-      while(mounted&&!ending&&!ready&&failure==null&&attempt==bootAttempt){
+      while(_poll(attempt)){
         try{
-          if(isDashboard(Uri.tryParse(await web.currentUrl()??''))){
-            final r=(await web.runJavaScriptReturningResult(dashboardBootStateScript)).toString().replaceAll('"','');
-            if(r=='signed-out'){await _end(revoke:false);return;}
-            if(r=='failed'){_fail('پنل بارگذاری نشد. دوباره تلاش کن.');return;}
-            if(r=='ready'){
-              if(!mounted||ending||attempt!=bootAttempt)return;
-              try{await web.runJavaScript(_bridgeScript);}on Object{/* explicit unsupported */}
-              bootTimer?.cancel();
-              sessionTimer?.cancel();
-              sessionTimer=Timer.periodic(const Duration(seconds:3),(_)=>unawaited(_checkSession()));
-              if(mounted&&!ending)setState((){ready=true;failure=null;});
-              return;
-            }
-          }
-        }on Object{/* navigation commit may briefly interrupt JS; deadline still applies */}
+          final state=await _probeDesk();
+          if(!_current(attempt))return;
+          if(state=='signed-out'){await _end(revoke:false);return;}
+          if(state=='failed'&&failure==null){_bootProblem('پنل بارگذاری نشد. دوباره تلاش کن.',attempt);}
+          if(state=='ready'){_markReady(attempt);return;}
+        }on Object{/* navigation/platform timeout never blocks the next probe */}
         await Future<void>.delayed(const Duration(milliseconds:300));
       }
     }finally{if(pollingAttempt==attempt)pollingAttempt=null;}
@@ -224,7 +268,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     if(!installed||!ready||ending||checking)return;checking=true;
     try{
       if(!await currentTrusted())return;
-      final r=await web.runJavaScriptReturningResult(sessionPresentScript);
+      final r=await web.runJavaScriptReturningResult(sessionPresentScript).timeout(PanelBootRecovery.probeTimeout);
       if(r==false||r.toString()=='false'){await _end(revoke:false);}
     }on Object{/* retain only the current WebView session; network error is not logout */}
     finally{checking=false;}
@@ -289,41 +333,53 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     }on Object{if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ذخیره فایل ممکن نشد.')));}
     finally{saving=false;}
   }
-  void _fail(String msg){bootTimer?.cancel();if(mounted&&!ending)setState(()=>failure=msg);}
+  void _fail(String msg){bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();lateProbeAllowed=false;if(mounted&&!ending)setState(()=>failure=msg);}
   Future<void> _end({required bool revoke})async{
-    if(ending)return;ending=true;sessionTimer?.cancel();bootTimer?.cancel();bootAttempt++;
+    if(ending)return;ending=true;sessionTimer?.cancel();bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();bootAttempt++;
     if(revoke){try{await widget.auth.logout(widget.token);}on Object{/* local session still must end; UI does not claim global revocation */}}
-    try{if(await currentTrusted()){await web.runJavaScript('if(location.origin === "$sampaOrigin"){sessionStorage.clear();}');}await web.clearCache();}on Object{/* discard view */}
+    try{if(await currentTrusted()){await web.runJavaScript('if(location.origin === "$sampaOrigin"){sessionStorage.clear();}').timeout(PanelBootRecovery.probeTimeout);}await web.clearCache().timeout(PanelBootRecovery.probeTimeout);}on Object{/* discard view */}
     if(mounted)widget.onEnd();
   }
-  Future<void> _retry()async{
-    if(ending)return;
-    setState(()=>failure=null);
-    if(ready){
-      try{await web.reload();}on Object{_fail('بارگذاری دوباره ممکن نشد.');}
-      return;
-    }
-    _startBootDeadline();
+  Future<void> _retry({bool automatic=false})async{
+    if(ending||retrying||!mounted)return;
+    retrying=true;
+    if(!automatic)recovery.reset();
+    sessionTimer?.cancel();
+    setState((){failure=null;ready=false;});
+    final attempt=_startBootDeadline();
     try{
-      if(!created){await _setup();return;}
+      if(!created){await _setup(attempt);return;}
       if(installed&&await currentTrusted()){
-        final present=await web.runJavaScriptReturningResult(sessionPresentScript);
+        final present=await web.runJavaScriptReturningResult(sessionPresentScript).timeout(PanelBootRecovery.probeTimeout);
+        if(!_current(attempt))return;
         if(present==true||present.toString()=='true'){
-          if(isDashboard(Uri.tryParse(await web.currentUrl()??'')))await web.reload();else await web.loadRequest(dashboardUri);
-          // A same-URL reload can still expose the previous DOM until commit.
-          // Wait for onPageFinished before testing the retried document.
+          final url=Uri.tryParse(await web.currentUrl().timeout(PanelBootRecovery.probeTimeout)??'');
+          if(!_current(attempt))return;
+          if(isDashboard(url))await web.reload().timeout(PanelBootRecovery.probeTimeout);
+          else await web.loadRequest(dashboardUri).timeout(PanelBootRecovery.probeTimeout);
+          if(_current(attempt))unawaited(_awaitDesk(attempt));
           return;
         }
       }
+      if(!_current(attempt))return;
       installed=false;
-      await web.loadRequest(bootstrapUri);
-      unawaited(_awaitBootstrap(bootAttempt));
-    }on Object{_fail('بارگذاری دوباره ممکن نشد.');}
+      await web.loadRequest(bootstrapUri).timeout(PanelBootRecovery.probeTimeout);
+      if(_current(attempt))unawaited(_awaitBootstrap(attempt));
+    }on Object{
+      if(_current(attempt)){
+        // A loadRequest/reload callback can time out even when the new
+        // document is committing. Keep probing rather than freezing.
+        if(created){if(installed)unawaited(_awaitDesk(attempt));else unawaited(_awaitBootstrap(attempt));}
+        else _showBootFailure('راه‌اندازی پنل ممکن نشد.',attempt);
+      }
+    }finally{retrying=false;}
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
-    if(state==AppLifecycleState.resumed){if(paymentOpened){paymentOpened=false;unawaited(_retry());}else{unawaited(_checkSession());}}
+    if(state==AppLifecycleState.resumed){if(paymentOpened){paymentOpened=false;unawaited(_retry());}
+      else if(!ready&&created){if(installed)unawaited(_loaded(sampaOrigin));else unawaited(_awaitBootstrap(bootAttempt));}
+      else unawaited(_checkSession());}
   }
-  @override void dispose(){WidgetsBinding.instance.removeObserver(this);sessionTimer?.cancel();bootTimer?.cancel();bootAttempt++;super.dispose();}
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);sessionTimer?.cancel();bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();bootAttempt++;super.dispose();}
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,_)async{
     if(didPop||ending)return;
     if(ready&&installed&&await web.canGoBack()){await web.goBack();return;}
