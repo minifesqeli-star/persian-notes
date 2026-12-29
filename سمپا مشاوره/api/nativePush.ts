@@ -21,7 +21,16 @@ export function setNativePushFixtureTransport(value:NativeTransport){
  if(process.env.NODE_ENV!=="test")throw Error("Fixture transport prohibited");
  transport=value;
 }
-export const nativePushEnabled=()=>transport.enabled();
+// Undefined is normal production configuration. Any configured value, even
+// empty or malformed, is restricted and fail-closed. Only canonical single ObjectId.
+const testUid=()=>{const v=process.env.CONSULT_NATIVE_PUSH_TEST_UID;return typeof v==="string"&&/^[a-f0-9]{24}$/.test(v)?v:null;};
+const restricted=()=>process.env.CONSULT_NATIVE_PUSH_TEST_UID!==undefined;
+export const nativePushEnabled=()=>transport.enabled()&&(!restricted()||!!testUid());
+const enabledFor=(uid:string)=>nativePushEnabled()&&(!restricted()||uid===testUid());
+const broadcastsEnabled=()=>nativePushEnabled()&&!restricted();
+const testAllowed=(uid:string)=>restricted()&&uid===testUid()&&enabledFor(uid);
+// Test work never runs in normal mode. Regular jobs never run in restricted mode.
+const workAllowed=(row:any)=>restricted()?row.testOnly===true&&testAllowed(row.uid):row.testOnly!==true&&nativePushEnabled();
 export async function nativePushIndexes(){
  await db("native_push_devices").createIndex({installationId:1},{unique:true});
  await db("native_push_devices").createIndex({tokenHash:1},{unique:true});
@@ -43,14 +52,18 @@ function sessionVersion(req:Req){
  if(!value||value.sub!==req.user!.id)throw new ApiError(401,"نشست معتبر نیست.");
  return value.ver;
 }
-nativePush.get("/status",handle(async(_req,res)=>res.json({enabled:nativePushEnabled()})));
+nativePush.get("/status",handle(async(req:Req,res)=>{
+ const uid=req.user!.id;
+ res.json({enabled:enabledFor(uid),...(testAllowed(uid)?{test:true}:{})});
+}));
 nativePush.post("/check",handle(async(req:Req,res)=>{
  const {installationId}=revokeInput.parse(req.body);
+ if(!enabledFor(req.user!.id)&&restricted())return res.json({registered:false,enabled:false});
  const found=await db("native_push_devices").findOne({installationId,uid:req.user!.id,version:sessionVersion(req),expiresAt:{$gt:new Date()}},{projection:{_id:1}});
- res.json({registered:!!found,enabled:nativePushEnabled()});
+ res.json({registered:!!found,enabled:enabledFor(req.user!.id)});
 }));
 nativePush.post("/register",handle(async(req:Req,res)=>{
- if(!nativePushEnabled())throw new ApiError(503,"ارسال اعلان دستگاه هنوز فعال نیست.");
+ if(!enabledFor(req.user!.id))throw new ApiError(503,"ارسال اعلان دستگاه هنوز فعال نیست.");
  const {installationId,token,platform}=registerInput.parse(req.body),uid=req.user!.id,version=sessionVersion(req),now=new Date(),hash=digest(token);
  // Only a valid current account may register. No user id, role, arbitrary platform, or recipient accepted from client.
  const account=await User.findOne({_id:uid,tokenVersion:version,blocked:{$ne:true}}).select("_id").lean();
@@ -82,6 +95,7 @@ nativePush.post("/remove",handle(async(req:Req,res)=>{
  res.json({ok:true});
 }));
 nativePush.get("/announcements",handle(async(_req,res)=>{
+ if(restricted())return res.json({rows:[]});
  const now=new Date();
  const rows=await db("native_announcements").find({state:"published",expiresAt:{$gt:now}},{projection:{_id:0,title:1,body:1,publishedAt:1,key:1}}).sort({publishedAt:-1}).limit(20).toArray();
  res.json({rows});
@@ -89,11 +103,12 @@ nativePush.get("/announcements",handle(async(_req,res)=>{
 const announcementInput=z.object({title:z.string().trim().min(2).max(70),body:z.string().trim().min(2).max(500)}).strict();
 const clean=(s:string)=>s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").trim();
 nativeAnnouncementsAdmin.get("/",handle(async(_req,res)=>{
+ if(restricted())return res.json({enabled:false,rows:[]});
  const rows=await db("native_announcements").find({},{projection:{_id:0,key:1,title:1,body:1,state:1,createdAt:1,publishedAt:1}}).sort({createdAt:-1}).limit(30).toArray();
- res.json({enabled:nativePushEnabled(),rows});
+ res.json({enabled:broadcastsEnabled(),rows});
 }));
 nativeAnnouncementsAdmin.post("/draft",handle(async(req:Req,res)=>{
- if(!nativePushEnabled())throw new ApiError(503,"ارسال اطلاعیه هنوز فعال نیست.");
+ if(!broadcastsEnabled())throw new ApiError(503,"ارسال اطلاعیه هنوز فعال نیست.");
  const v=announcementInput.parse(req.body),title=clean(v.title),body=clean(v.body),now=new Date();
  if(!title||!body)throw new ApiError(400,"متن اعلان معتبر نیست.");
  if(await db("native_announcements").countDocuments({createdBy:req.user!.id,createdAt:{$gt:new Date(+now-3600000)}})>=10)throw new ApiError(429,"سقف ایجاد پیش‌نویس در این ساعت تکمیل شده است.");
@@ -118,7 +133,7 @@ async function reserveGlobalAnnouncement(key:string){
 }
 nativeAnnouncementsAdmin.post("/publish",handle(async(req:Req,res)=>{
  const {key,confirm}=z.object({key:z.string().uuid(),confirm:z.literal(true)}).strict().parse(req.body);
- if(!confirm||!nativePushEnabled())throw new ApiError(503,"ارسال سراسری هنوز فعال نیست.");
+ if(!confirm||!broadcastsEnabled())throw new ApiError(503,"ارسال سراسری هنوز فعال نیست.");
  const now=new Date(),a=await db("native_announcements").findOne({key});
  if(!a)throw new ApiError(404,"پیش‌نویس موجود نیست.");
  if(a.state==="published"){await enqueueNative("announcement:"+key,null,"announcements",new Date(+a.publishedAt+ttl(24)));return res.json({state:"published"});}
@@ -139,10 +154,25 @@ export function nativePayload(category:Category,key:string,expiresAt:Date,now=Da
  return {title:"سمپا مشاوره",body:labels[category]+" پنل را بررسی کن.",category,tag:digest(key).slice(0,32),ttlSeconds:Math.max(1,Math.min(category==="renewals"?3600:86400,(+expiresAt-now)/1000))};
 }
 export async function enqueueNative(key:string,uid:string|null,category:Category,expiresAt=new Date(Date.now()+ttl(1))){
- if(!nativePushEnabled()||+expiresAt<=Date.now())return;
+ if(!nativePushEnabled()||restricted()||+expiresAt<=Date.now())return;
  // Stable logical keys for reminders and announcements. No personal text or bearer token enters the job.
  await db("native_push_jobs").updateOne({key},{$setOnInsert:{key,uid,category,createdAt:new Date(),expiresAt,state:"queued",leaseUntil:new Date(0)}},{upsert:true}).catch(e=>{if((e as {code?:number}).code!==11000)throw e;});
 }
+// Only the explicitly allowlisted authenticated account may request a generic
+// preview. This is separate from events, reminders and public announcements.
+// One request per minute, atomically idempotent on a unique job key.
+nativePush.post("/test",handle(async(req:Req,res)=>{
+ const uid=req.user!.id;
+ if(!testAllowed(uid))throw new ApiError(503,"ارسال آزمایشی در دسترس نیست.");
+ z.object({confirm:z.literal(true)}).strict().parse(req.body);
+ const version=sessionVersion(req),now=new Date();
+ if(!await User.findOne({_id:uid,tokenVersion:version,blocked:{$ne:true}}).select("_id").lean())throw new ApiError(401,"نشست معتبر نیست.");
+ if(!(await readNotificationPreferences(uid)).study)throw new ApiError(409,"ابتدا اعلان برنامه و گزارش‌ها را فعال کن.");
+ if(!await db("native_push_devices").findOne({uid,version,expiresAt:{$gt:now}},{projection:{_id:1}}))throw new ApiError(409,"ابتدا اعلان گوشی را فعال کن.");
+ const minute=Math.floor(+now/60000),key="owner-test:"+digest(uid+":"+minute);
+ await db("native_push_jobs").updateOne({key},{$setOnInsert:{key,uid,category:"study",testOnly:true,createdAt:now,expiresAt:new Date(+now+ttl(1/12)),state:"queued",leaseUntil:new Date(0)}},{upsert:true}).catch(e=>{if((e as {code?:number}).code!==11000)throw e;});
+ res.json({queued:true});
+}));
 export function signalNative(uid:string,category?:NoticeCategory){
  if(!category||!noticeCategories.includes(category))return Promise.resolve();
  return enqueueNative("event:"+randomUUID(),uid,category);
@@ -178,14 +208,20 @@ export async function drainNativePush(now=new Date()){
  running=true;
  try{
   // Repair a crash after publish but before enqueue. Only fresh announcements; no historical blast after first activation.
-  for(const a of await db("native_announcements").find({state:"published",publishedAt:{$gt:new Date(+now-ttl(24))}}).limit(30).toArray())await enqueueNative("announcement:"+a.key,null,"announcements",new Date(+a.publishedAt+ttl(24)));
+  if(broadcastsEnabled())for(const a of await db("native_announcements").find({state:"published",publishedAt:{$gt:new Date(+now-ttl(24))}}).limit(30).toArray())await enqueueNative("announcement:"+a.key,null,"announcements",new Date(+a.publishedAt+ttl(24)));
+  // In restricted mode discard all prior real jobs/deliveries regardless of batch
+  // size. Test jobs for former allowlist recipients also cannot survive a change.
+  const excluded=restricted()?{$or:[{testOnly:{$ne:true}},{uid:{$ne:testUid()}}]}:{testOnly:true};
+  await db("native_push_jobs").updateMany({state:"queued",...excluded},{$set:{state:"skipped"}});
+  await db("native_push_deliveries").updateMany({state:"queued",...excluded},{$set:{state:"skipped"}});
   // Cursor-based fanout and idempotent recipient work items. Re-check permission and account epoch at delivery time.
   for(const j of await db("native_push_jobs").find({state:"queued",expiresAt:{$gt:now},leaseUntil:{$lte:now}}).sort({createdAt:1}).limit(10).toArray()){
    const claim=await db("native_push_jobs").updateOne({_id:j._id,state:"queued",leaseUntil:{$lte:now}},{$set:{leaseUntil:new Date(+now+60000)}});
    if(!claim.modifiedCount)continue;
+   if(!workAllowed(j)){await db("native_push_jobs").updateOne({_id:j._id},{$set:{state:"skipped"}});continue;}
    const query={...(j.uid?{uid:j.uid}:{}),expiresAt:{$gt:now},boundAt:{$lte:j.createdAt},...(j.after?{_id:{$gt:j.after}}:{})};
    const devices=await db("native_push_devices").find(query).sort({_id:1}).limit(100).toArray();
-   for(const d of devices)await db("native_push_deliveries").updateOne({jobKey:j.key,installationId:d.installationId},{$setOnInsert:{jobKey:j.key,installationId:d.installationId,uid:d.uid,version:d.version,tokenHash:d.tokenHash,binding:d.binding,category:j.category,expiresAt:j.expiresAt,state:"queued",attempts:0,nextAt:now}},{upsert:true}).catch(e=>{if((e as {code?:number}).code!==11000)throw e;});
+   for(const d of devices)await db("native_push_deliveries").updateOne({jobKey:j.key,installationId:d.installationId},{$setOnInsert:{jobKey:j.key,installationId:d.installationId,uid:d.uid,version:d.version,tokenHash:d.tokenHash,binding:d.binding,category:j.category,...(j.testOnly===true?{testOnly:true}:{}),expiresAt:j.expiresAt,state:"queued",attempts:0,nextAt:now}},{upsert:true}).catch(e=>{if((e as {code?:number}).code!==11000)throw e;});
    await db("native_push_jobs").updateOne({_id:j._id},{$set:{state:devices.length===100?"queued":"expanded",...(devices.length?{after:devices.at(-1)!._id}:{}),leaseUntil:new Date(0)}});
   }
   for(const row of await db("native_push_deliveries").find({state:"queued",nextAt:{$lte:now},expiresAt:{$gt:now}}).sort({nextAt:1}).limit(25).toArray()){
@@ -194,7 +230,7 @@ export async function drainNativePush(now=new Date()){
    if(!claim.modifiedCount)continue;
    let result:"accepted"|"invalid"|"retry"|"failed"|"skipped"="skipped";
    const d=await db("native_push_devices").findOne({installationId:row.installationId,uid:row.uid,version:row.version,tokenHash:row.tokenHash,binding:row.binding,expiresAt:{$gt:now}});
-   if(d&&await allowDevice(d,row.category)&&await currentReminder(row,now))result=await transport.send(d.token,{...nativePayload(row.category,row.jobKey,row.expiresAt,+now),binding:d.binding});
+   if(workAllowed(row)&&d&&await allowDevice(d,row.category)&&await currentReminder(row,now)&&workAllowed(row))result=await transport.send(d.token,{...nativePayload(row.category,row.jobKey,row.expiresAt,+now),binding:d.binding});
    if(result==="invalid"&&d)await db("native_push_devices").deleteOne({_id:d._id,tokenHash:d.tokenHash,binding:d.binding});
    const retry=result==="retry"&&row.attempts<4;
    await db("native_push_deliveries").updateOne({_id:row._id},{$set:{state:retry?"queued":result,nextAt:new Date(+now+Math.min(900000,60000*2**row.attempts))}});

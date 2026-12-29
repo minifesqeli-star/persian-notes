@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 import {Secret,TOTP} from "otpauth";
 import type {NativePayload} from "../api/nativePushProvider";
 test("real SamPa HTTP registration, consent, two-factor broadcast, queued scoped reminders, revocation and retries",async t=>{
- process.env.NODE_ENV="test";process.env.CONSULT_NATIVE_PUSH_ENABLE="false";process.env.CONSULT_NATIVE_PUSH_POLICY_APPROVED="false";process.env.ADMIN_EMAILS="native-push-admin@example.invalid,native-push-admin2@example.invalid";
+ delete process.env.CONSULT_NATIVE_PUSH_TEST_UID;process.env.NODE_ENV="test";process.env.CONSULT_NATIVE_PUSH_ENABLE="false";process.env.CONSULT_NATIVE_PUSH_POLICY_APPROVED="false";process.env.ADMIN_EMAILS="native-push-admin@example.invalid,native-push-admin2@example.invalid";
  process.env.ADMIN_TOTP_REQUIRED="true";const secret="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",secret2="BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
  process.env.ADMIN_TOTP_SECRETS=JSON.stringify({"native-push-admin@example.invalid":secret,"native-push-admin2@example.invalid":secret2});
  const {default:request}=await import("supertest");
@@ -124,6 +124,68 @@ test("real SamPa HTTP registration, consent, two-factor broadcast, queued scoped
  await db("native_push_deliveries").updateMany({jobKey:"fixture:old-binding"},{$set:{nextAt:new Date(0)}});await drainNativePush();assert.equal(sent.filter(s=>s.token===tc).length,retryBefore);
  invalid.add(tc);await enqueueNative("fixture:invalid",c.id,"study");await drainNativePush();
  assert.equal(await db("native_push_devices").countDocuments({installationId:ic}),0);
+ // Restricted mode: deny everything except an explicit test request by one
+ // configured authenticated owner. No real outbound provider use in this fixture.
+ await a.post("native-push/test",{confirm:true}).expect(503);
+ await enqueueNative("fixture:real-before-restricted",a.id,"study",new Date(Date.now()+600000));
+ await enqueueNative("fixture:other-before-restricted",b.id,"study",new Date(Date.now()+600000));
+ await enqueueNative("fixture:broadcast-before-restricted",null,"announcements",new Date(Date.now()+600000));
+ const bDevice=(await db("native_push_devices").findOne({installationId:ib}))!;
+ await db("native_push_deliveries").insertOne({jobKey:"fixture:stale-expanded",installationId:ib,uid:b.id,version:bDevice.version,tokenHash:bDevice.tokenHash,binding:bDevice.binding,category:"study",expiresAt:new Date(Date.now()+600000),state:"queued",attempts:0,nextAt:new Date(0)});
+ let restrictedBefore=sent.length;
+ for(const malformed of ["","bad",a.id+","+b.id]){
+  process.env.CONSULT_NATIVE_PUSH_TEST_UID=malformed;
+  assert.deepEqual((await a.get("native-push/status").expect(200)).body,{enabled:false});
+  await a.post("native-push/test",{confirm:true}).expect(503);
+  await drainNativePush();assert.equal(sent.length,restrictedBefore);
+ }
+ process.env.CONSULT_NATIVE_PUSH_TEST_UID=a.id;
+ enabled=false;assert.deepEqual((await a.get("native-push/status").expect(200)).body,{enabled:false});await a.post("native-push/test",{confirm:true}).expect(503);enabled=true;
+ const noFetch=globalThis.fetch;let restrictedOutbound=0;
+ globalThis.fetch=async()=>{restrictedOutbound++;throw Error("Outbound provider request prohibited during restricted test");};
+ assert.deepEqual((await a.get("native-push/status").expect(200)).body,{enabled:true,test:true});
+ assert.deepEqual((await b.get("native-push/status").expect(200)).body,{enabled:false});
+ assert.deepEqual((await b.post("native-push/check",{installationId:ib}).expect(200)).body,{registered:false,enabled:false});
+ await reg(b,ib,tb).expect(503);
+ await a.post("native-push/test",{confirm:true,uid:b.id}).expect(400);
+ await b.post("native-push/test",{confirm:true}).expect(503);
+ await client.post("/api/native-push/test").send({confirm:true}).expect(401);
+ await admin.post("admin/native-announcements/draft",{title:"blocked",body:"blocked"}).set("Cookie",cookie).expect(503);
+ await admin.post("admin/native-announcements/publish",{key:draft.key,confirm:true}).set("Cookie",cookie).expect(503);
+ assert.equal((await admin.get("admin/native-announcements").set("Cookie",cookie).expect(200)).body.enabled,false);
+ assert.equal((await a.get("native-push/announcements").expect(200)).body.rows.length,0);
+ await enqueueNative("fixture:automatic-allowed",a.id,"study");
+ await enqueueNative("fixture:automatic-other",b.id,"study");
+ await enqueueNative("fixture:automatic-global",null,"announcements");
+ for(const key of ["fixture:automatic-allowed","fixture:automatic-other","fixture:automatic-global"])assert.equal(await db("native_push_jobs").countDocuments({key}),0);
+ await a.post("account-notifications",{key:"study",value:false}).expect(200);
+ await a.post("native-push/test",{confirm:true}).expect(409);
+ await a.post("account-notifications",{key:"study",value:true}).expect(200);
+ const beforeBucket=Math.floor(Date.now()/60000);
+ const testRequests=await Promise.all([0,1,2].map(()=>a.post("native-push/test",{confirm:true}).expect(200)));
+ assert(testRequests.every(r=>r.body.queued===true));
+ const afterBucket=Math.floor(Date.now()/60000);
+ assert.equal(await db("native_push_jobs").countDocuments({testOnly:true,uid:a.id}),afterBucket===beforeBucket?1:2);
+ // If clock ticked exactly on the minute, preserve only the first test job for the following one-send assertion.
+ if(afterBucket!==beforeBucket){const rows=await db("native_push_jobs").find({testOnly:true,uid:a.id}).sort({createdAt:1}).toArray();await db("native_push_jobs").updateOne({_id:rows[1]._id},{$set:{state:"skipped"}});}
+
+ assert.equal(sent.length,restrictedBefore,"request queues only");
+ await drainNativePush();
+ assert.equal(sent.length,restrictedBefore+1);assert.equal(sent.at(-1)?.token,ta);assert.equal(sent.at(-1)?.payload.category,"study");
+ assert.equal(await db("native_push_jobs").countDocuments({key:{$in:["fixture:real-before-restricted","fixture:other-before-restricted","fixture:broadcast-before-restricted"]},state:"skipped"}),3);
+ assert.equal((await db("native_push_deliveries").findOne({jobKey:"fixture:stale-expanded"}))!.state,"skipped");
+ // A previously expanded test cannot leak into normal mode or a changed allowlist.
+ const aDevice=(await db("native_push_devices").findOne({installationId:ia}))!;
+ await db("native_push_deliveries").insertOne({jobKey:"fixture:old-test",installationId:ia,uid:a.id,version:aDevice.version,tokenHash:aDevice.tokenHash,binding:aDevice.binding,category:"study",testOnly:true,expiresAt:new Date(Date.now()+600000),state:"queued",attempts:0,nextAt:new Date(0)});
+ process.env.CONSULT_NATIVE_PUSH_TEST_UID=b.id;await drainNativePush();
+ assert.equal(sent.length,restrictedBefore+1);assert.equal((await db("native_push_deliveries").findOne({jobKey:"fixture:old-test"}))!.state,"skipped");
+ await db("native_push_jobs").insertOne({key:"fixture:old-test-job",uid:b.id,category:"study",testOnly:true,expiresAt:new Date(Date.now()+600000),createdAt:new Date(),state:"queued",leaseUntil:new Date(0)});
+ delete process.env.CONSULT_NATIVE_PUSH_TEST_UID;
+ assert.deepEqual((await a.get("native-push/status").expect(200)).body,{enabled:true});
+ await a.post("native-push/test",{confirm:true}).expect(503);await drainNativePush();
+ assert.equal(sent.length,restrictedBefore+1);assert.equal((await db("native_push_jobs").findOne({key:"fixture:old-test-job"}))!.state,"skipped");
+ await enqueueNative("fixture:normal-restored",a.id,"study");await drainNativePush();assert.equal(sent.length,restrictedBefore+2);
+ assert.equal(restrictedOutbound,0);globalThis.fetch=noFetch;
  // Logout/password or block version epochs prevent delivery even if local removal fails.
  await a.post("auth/logout",{}).expect(200);await enqueueNative("fixture:logged-out",a.id,"study");const before=sent.length;await drainNativePush();assert.equal(sent.length,before);
  await User.updateOne({_id:b.id},{$inc:{tokenVersion:1},$set:{blocked:true}});await enqueueNative("fixture:blocked",b.id,"study");await drainNativePush();assert.equal(sent.length,before);
