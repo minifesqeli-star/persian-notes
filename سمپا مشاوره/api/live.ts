@@ -1,3 +1,4 @@
+import {signalNative,enqueueNative} from "./nativePush";
 import {readNotificationPreferences} from "./notificationPreferences";
 import {pushNoticeBody,type NoticeCategory} from "../notificationPreferences";
 import { Router, raw } from "express";
@@ -34,6 +35,7 @@ export async function push(uid:string,category?:NoticeCategory,preview?:string) 
 }
 export function signal(student: string, coach: string, recipient?: string,category?:NoticeCategory,preview?:string) {
   bus.emit(student + coach);
+  if(recipient)void signalNative(recipient,category).catch(()=>console.warn("native queue unavailable"));
   if (recipient)
     void push(recipient,category,preview).catch(() => console.warn("push delivery unavailable"));
 }
@@ -53,6 +55,7 @@ export async function reminders() {
   for (const m of meetings) {
     if (!(await db("cases").findOne({ coach: m.coach, student: m.student,closed:{$ne:true} })))
       continue;
+    await Promise.all([enqueueNative("meeting:"+String(m._id)+":student",m.student,"meetings",new Date(m.date)),enqueueNative("meeting:"+String(m._id)+":coach",m.coach,"meetings",new Date(m.date))]);
     if (
       (
         await db("events").updateOne(
@@ -61,7 +64,8 @@ export async function reminders() {
         )
       ).modifiedCount
     ) {
-      signal(m.student, m.coach, m.student,"meetings");
+      bus.emit(m.student+m.coach);
+      void push(m.student,"meetings").catch(()=>{});
       void push(m.coach,"meetings").catch(() => {});
     }
   }

@@ -1,3 +1,4 @@
+import {drainNativePush} from "./nativePush";
 import {publishOwnerApprovedRoster} from "./coachRosterPublication";
 import {verifyFinanceMode} from "./economy/store";
 import {checkUpgradeDues} from "./planUpgrade";
@@ -69,6 +70,8 @@ setInterval(
   () => reminders().catch(() => console.warn("reminder unavailable")),
   60000,
 ).unref();
+void drainNativePush().catch(()=>console.warn("native push queue delayed"));
+setInterval(()=>void drainNativePush().catch(()=>console.warn("native push queue delayed")),15000).unref();
 const server = app.listen(
   Number(process.env.CONSULT_PORT || 4080),
   process.env.CONSULT_BIND || "127.0.0.1",

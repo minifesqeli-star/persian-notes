@@ -11,7 +11,8 @@ import {normalizeNoticePreferences,type NoticePreferences,type NoticePreferenceK
 import {ClayAvatar} from "./ClayAvatar";
 import {api,Form,Field} from "./ui";
 import {usePreferences,setThemePreference,setAccessibility,type ThemePreference} from "./preferences";
-import {Push} from "./Chat";
+import {NativeDevicePush} from "./NativeDevicePush";
+import {NativeAnnouncementsInbox} from "./NativeAnnouncements";
 import {askUser} from "./Prompt";
 import {helpText} from "./Experience";
 import {ticketReference} from "./ticketStatus";
@@ -33,15 +34,17 @@ function Appearance(){
  return <><Group title="پوسته"><div className="settingsThemes" role="radiogroup" aria-label="انتخاب پوسته">{modes.map(([key,label,Icon])=><label className="settingsThemeChoice" key={key}><input type="radio" name="theme" value={key} checked={theme===key} onChange={()=>setThemePreference(key)}/><span className={"settingsThemePreview "+key}><i/><i/><i/></span><span><Icon aria-hidden="true"/>{label}</span></label>)}</div></Group>
  <Group title="دسترسی‌پذیری"><Switch label="نوشته‌های درشت‌تر" checked={readable} change={v=>setAccessibility("readable",v)}/><Switch label="کنتراست بیشتر" checked={contrast} change={v=>setAccessibility("contrast",v)}/><div className="settingsCenterValueRow"><span>کاهش حرکت</span><small>پیروی از دستگاه</small></div></Group></>;
 }
-const labels:[NoticePreferenceKey,string][]=[["messages","پیام‌ها"],["study","برنامه و گزارش‌ها"],["meetings","جلسه‌ها و یادآوری‌ها"],["exams","آزمون‌ها"],["renewals","اشتراک و تمدید"]];
+const labels:[NoticePreferenceKey,string][]=[["messages","پیام‌ها"],["study","برنامه و گزارش‌ها"],["meetings","جلسه‌ها و یادآوری‌ها"],["exams","آزمون‌ها"],["renewals","اشتراک و تمدید"],["announcements","اطلاعیه‌های سراسری"]];
 function Notifications({uid}:{uid:string}){
+ const [nativeEnabled,setNativeEnabled]=useState(false);
  const [prefs,setPrefs]=useState<NoticePreferences>(),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempt,retry]=useState(0);
  const mounted=useRef(true);
- useEffect(()=>{mounted.current=true;const c=new AbortController();setPrefs(undefined);setError("");api("account-notifications",undefined,c.signal).then(v=>{if(!c.signal.aborted)setPrefs(normalizeNoticePreferences(v));}).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>{mounted.current=false;c.abort();}},[uid,attempt]);
+ useEffect(()=>{mounted.current=true;const c=new AbortController();setNativeEnabled(false);api("native-push/status",undefined,c.signal).then(v=>{if(!c.signal.aborted)setNativeEnabled(v.enabled===true);}).catch(()=>{});setPrefs(undefined);setError("");api("account-notifications",undefined,c.signal).then(v=>{if(!c.signal.aborted)setPrefs(normalizeNoticePreferences(v));}).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>{mounted.current=false;c.abort();}},[uid,attempt]);
  async function save(key:NoticePreferenceKey,value:boolean){if(busy||!prefs)return;setBusy(true);setError("");try{const result=await api("account-notifications",{key,value});if(mounted.current)setPrefs(normalizeNoticePreferences(result));}catch(e){if(mounted.current)setError(e instanceof Error?e.message:"ذخیره نشد.");}finally{if(mounted.current)setBusy(false);}}
- return <><section className="settingsDevice"><SmartphoneIcon aria-hidden="true"/><div><h3>اعلان این دستگاه</h3><Push/></div></section>
- <Group title="دسته‌های اعلان حساب">{prefs?labels.map(([key,label])=><Switch key={key} label={label} checked={prefs[key]} disabled={busy} change={value=>void save(key,value)}/>):!error?<p role="status">در حال دریافت تنظیمات…</p>:null}</Group>
- {prefs&&<Group title="نمایش اعلان"><Switch label="نمایش متن پیام در اعلان" checked={prefs.preview} disabled={busy} change={value=>void save("preview",value)}/><small className="settingsPrivacyHint">در صورت فعال‌سازی، متن پیام مستقیم در اعلان همه دستگاه‌ها دیده می‌شود.</small></Group>}
+ return <><section className="settingsDevice"><SmartphoneIcon aria-hidden="true"/><div><h3>اعلان این دستگاه</h3><NativeDevicePush enabled={nativeEnabled}/></div></section>
+ {nativeEnabled&&<NativeAnnouncementsInbox/>}
+ <Group title="دسته‌های اعلان حساب">{prefs?labels.filter(([key])=>nativeEnabled||key!=="announcements").map(([key,label])=><Switch key={key} label={label} checked={prefs[key]} disabled={busy} change={value=>void save(key,value)}/>):!error?<p role="status">در حال دریافت تنظیمات…</p>:null}</Group>
+ {prefs&&<Group title="نمایش اعلان"><Switch label="نمایش متن پیام در اعلان" checked={prefs.preview} disabled={busy} change={value=>void save("preview",value)}/><small className="settingsPrivacyHint">{nativeEnabled?"متن پیام فقط در اعلان مرورگر دیده می‌شود. اعلان گوشی هرگز متن خصوصی پیام را نشان نمی‌دهد.":"در صورت فعال‌سازی، متن پیام مستقیم در اعلان همه دستگاه‌ها دیده می‌شود."}</small></Group>}
  {busy&&<small role="status">در حال ذخیره…</small>}{error&&<div className="settingsError" role="alert"><span>{error}</span><button type="button" onClick={()=>retry(x=>x+1)}><RefreshIcon aria-hidden="true"/> تلاش دوباره</button></div>}</>;
 }
 function Request({kind}:{kind:"اصلاح اطلاعات حساب"|"حذف اطلاعات"}){

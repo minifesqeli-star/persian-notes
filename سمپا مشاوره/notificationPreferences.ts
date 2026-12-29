@@ -1,8 +1,8 @@
-export const noticeCategories=["messages","study","meetings","exams","renewals"] as const;
+export const noticeCategories=["messages","study","meetings","exams","renewals","announcements"] as const;
 export type NoticeCategory=typeof noticeCategories[number];
 export type NoticePreferenceKey=NoticeCategory|"preview";
 export type NoticePreferences=Record<NoticePreferenceKey,boolean>;
-export const defaultNoticePreferences:NoticePreferences={messages:true,study:true,meetings:true,exams:true,renewals:true,preview:false};
+export const defaultNoticePreferences:NoticePreferences={messages:true,study:true,meetings:true,exams:true,renewals:true,announcements:false,preview:false};
 export function normalizeNoticePreferences(value:unknown):NoticePreferences{
  const out={...defaultNoticePreferences};
  if(value&&typeof value==="object")for(const key of [...noticeCategories,"preview"] as const){const v=(value as Record<string,unknown>)[key];if(typeof v==="boolean")out[key]=v;}

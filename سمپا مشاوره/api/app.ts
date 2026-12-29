@@ -1,3 +1,4 @@
+import {nativePush,nativeAnnouncementsAdmin,nativePushIndexes} from "./nativePush";
 import {notificationPreferences,notificationPreferenceIndexes} from "./notificationPreferences";
 import { coachServiceFields, coachMatchesGrade, confirmedCoachRoster } from "../coachRoster";
 import {displayedOffers} from "./economy/pricing";
@@ -46,6 +47,7 @@ export async function init() {
   await indexes();
   await initAvatarIndexes();
   await notificationPreferenceIndexes();
+  await nativePushIndexes();
   await bridgeIndexes();
   await db("coupons").createIndex({ code: 1 }, { unique: true });
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
@@ -182,6 +184,7 @@ app.use("/api", requireAuth);
 app.use("/api",requireStudentService);
 app.get("/api/student-access",handle(async(req:Req,res)=>res.json(await workspaceAccess(req))));
 app.use("/api/account-notifications",notificationPreferences);
+app.use("/api/native-push",nativePush);
 app.post("/api/account-avatar",handle(async(req:Req,res)=>res.json(await saveAvatarPreference(req.user!.id,req.body))));
 app.use("/api/purchase-v2",createPurchaseFirstRouter());
 app.get("/api/app/v1/contract", handle(async (req: Req, res) => {
@@ -337,6 +340,7 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin, audit);
+app.use("/api/admin/native-announcements",nativeAnnouncementsAdmin);
 app.use("/api/admin/purchase-v2",createPurchaseFirstAdminRouter());
 app.use("/api/admin/saie",createSaieKnowledgeAdminRouter());
 app.use("/api/admin/office", office);

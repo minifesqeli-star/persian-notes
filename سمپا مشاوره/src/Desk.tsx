@@ -1,3 +1,4 @@
+import {NativeAccountNotices} from "./NativeAccountNotices";
 import {askUser} from "./Prompt";
 import {SettingsCenter} from "./SettingsCenter";
 import {isSettingsRoute} from "../settingsRoutes";
@@ -493,6 +494,7 @@ export default function Desk() {
               name={user.name}
             />
           )}
+          {(lockedStudent||focusedIntake)&&<NativeAccountNotices/>}
         </main>
         {settingsOpen&&isSettingsRoute(page)&&<main className="settingsCenterMain" id="settings-content" tabIndex={-1} aria-label="تنظیمات سراسری">
           <h1 className="sr-only">تنظیمات سراسری</h1>

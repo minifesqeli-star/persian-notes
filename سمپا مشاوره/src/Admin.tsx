@@ -1,3 +1,4 @@
+import {NativeAnnouncementsAdmin} from "./NativeAnnouncements";
 import { confirmedCoachRoster } from "../coachRoster";
 import { TaskPage } from "./Navigation";
 import { RefreshIcon, ClockCircleIcon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
@@ -452,7 +453,7 @@ function Console({
           );
         })}
       </div>
-      {tab === 4 && <Office data={data} tab={tab} />}
+      {tab === 4 && <><NativeAnnouncementsAdmin/><Office data={data} tab={tab} /></>}
       {tab === 3 ? (
         <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
           <FinanceHub

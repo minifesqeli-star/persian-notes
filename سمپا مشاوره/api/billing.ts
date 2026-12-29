@@ -1,3 +1,4 @@
+import {enqueueNative} from "./nativePush";
 import {push} from "./live";
 import {finance2} from "./economy/store";
 import {orderPrice,displayedOffers} from "./economy/pricing";
@@ -160,6 +161,7 @@ export async function collectRenewalDues(runtime:PurchaseFirstRuntime, now=Date.
         const [active,eligibility,pending]=await Promise.all([paidLevel(student,now),readiness(student),db("orders").findOne({checkoutStudent:student})]);
         const projection=await renewalFor(student,active,eligibility==="ready",!!pending,runtime,now);
         const due=projection.renewalDue;
+        if(due?.status==="upcoming")await enqueueNative("renewal:"+student+":"+due.cycleId,student,"renewals",new Date(due.dueAt));
         if(due?.status==="upcoming"&&process.env.CONSULT_PUSH_PRIVATE&&await db("push").findOne({uid:student},{projection:{_id:1}})){
           const claimed=await db("renewal_due").updateOne({student,cycleId:due.cycleId,pushAttemptedAt:{$exists:false}},{$set:{pushAttemptedAt:now}});
           if(claimed.modifiedCount)await push(student,"renewals").catch(()=>console.warn("Renewal push unavailable"));
