@@ -54,7 +54,7 @@ jobs:
           flutter create --platforms="$TARGET_PLATFORM" --project-name sampa_consulting_native --org ir.sampastudy --no-pub "$project"
           rm -rf "$project/lib" "$project/test" "$project/analysis_options.yaml"
           cp -R "$source/lib" "$source/assets" "$source/test" "$project/"
-          cp "$source/pubspec.yaml" "$project/pubspec.yaml"
+          cp "$source/pubspec.yaml" "$source/pubspec.lock" "$project/"
           if [ "$TARGET_PLATFORM" = android ]; then
             PROJECT_PATH="$project" python3 - <<'PY'
           import os
@@ -67,7 +67,7 @@ jobs:
           PY
           fi
           cd "$project"
-          flutter pub get
+          flutter pub get --enforce-lockfile
           flutter analyze
           flutter test
       - name: Build Android candidate (debug signing only)

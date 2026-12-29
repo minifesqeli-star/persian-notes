@@ -45,10 +45,24 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
         await platform.setOnShowFileSelector((params)async{
           if(!installed||!await currentTrusted())return <String>[];
           try{
-            final picked=await FilePicker.pickFiles(type:FileType.any,allowMultiple:params.mode==FileSelectorMode.openMultiple,withData:false);
-            if(picked==null||!await currentTrusted())return <String>[];
+            final List<PlatformFile> picked;
+            if(params.mode==FileSelectorMode.openMultiple){
+              picked=await FilePicker.pickFiles(type:FileType.any);
+            }else{
+              final one=await FilePicker.pickFile(type:FileType.any);
+              picked=one==null?<PlatformFile>[]:<PlatformFile>[one];
+            }
+            if(!await currentTrusted())return <String>[];
             // Existing backend performs per-feature MIME/size authorization (chat 5 MiB, exam 25 MiB).
-            return picked.files.where((f)=>f.path!=null&&f.size<=25*1024*1024).map((f)=>Uri.file(f.path!).toString()).toList();
+            final urls=<String>[];
+            for(final f in picked){
+              final size=await f.length();
+              final uri=f.uri;
+              if(size!=null&&size>0&&size<=25*1024*1024&&(uri.scheme=='file'||uri.scheme=='content')){
+                urls.add(uri.toString());
+              }
+            }
+            return await currentTrusted()?urls:<String>[];
           }on Object{return <String>[];}
         });
       }
@@ -150,7 +164,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       final data=base64Decode(obj['data'] as String);if(data.isEmpty||data.length>25*1024*1024||!mounted)return;
       final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('ذخیره فایل'),content:Text(name),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره'))]));
       if(allow==true&&mounted&&await currentTrusted()){
-        await FilePicker.saveFile(dialogTitle:'ذخیره فایل',fileName:name,bytes:Uint8List.fromList(data));
+        await FilePicker.saveFile(dialogTitle:'ذخیره فایل',fileName:name,bytes:Uint8List.fromList(data),mimeType:type);
       }
     }on Object{if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ذخیره فایل ممکن نشد.')));}
     finally{saving=false;}
