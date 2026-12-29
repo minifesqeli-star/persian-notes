@@ -3,7 +3,7 @@ import {
  AltArrowLeftIcon,AltArrowRightIcon,UserRoundedIcon,WalletIcon,StarsIcon,
  PaletteIcon,BellIcon,ShieldCheckIcon,QuestionCircleIcon,LogoutIcon,
  SunIcon,MoonIcon,MonitorIcon,DocumentTextIcon,PenNewSquareIcon,
- TrashBinTrashIcon,UserCircleIcon,SmartphoneIcon,RefreshIcon,LockKeyholeIcon,
+ TrashBinTrashIcon,UserCircleIcon,RefreshIcon,LockKeyholeIcon,
 } from "@solar-icons/react/bold-duotone";
 import type {AvatarInfo} from "../avatarKit";
 import {type SettingsRoute} from "../settingsRoutes";
@@ -36,15 +36,16 @@ function Appearance(){
 }
 const labels:[NoticePreferenceKey,string][]=[["messages","پیام‌ها"],["study","برنامه و گزارش‌ها"],["meetings","جلسه‌ها و یادآوری‌ها"],["exams","آزمون‌ها"],["renewals","اشتراک و تمدید"],["announcements","اطلاعیه‌های سراسری"]];
 function Notifications({uid}:{uid:string}){
- const [nativeEnabled,setNativeEnabled]=useState(false),[testMode,setTestMode]=useState(false);
+ const [nativeEnabled,setNativeEnabled]=useState(false),[testMode,setTestMode]=useState(false),[nativeDevice,setNativeDevice]=useState(!!window.__sampaNativePushAction);
+ useEffect(()=>{const ready=()=>setNativeDevice(true);window.addEventListener("sampa-native-push-ready",ready);if(window.__sampaNativePushAction)ready();return()=>window.removeEventListener("sampa-native-push-ready",ready);},[]);
  const [prefs,setPrefs]=useState<NoticePreferences>(),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempt,retry]=useState(0);
  const mounted=useRef(true);
  useEffect(()=>{mounted.current=true;const c=new AbortController();setNativeEnabled(false);setTestMode(false);api("native-push/status",undefined,c.signal).then(v=>{if(!c.signal.aborted){setNativeEnabled(v.enabled===true);setTestMode(v.enabled===true&&v.test===true);}}).catch(()=>{});setPrefs(undefined);setError("");api("account-notifications",undefined,c.signal).then(v=>{if(!c.signal.aborted)setPrefs(normalizeNoticePreferences(v));}).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>{mounted.current=false;c.abort();}},[uid,attempt]);
  async function save(key:NoticePreferenceKey,value:boolean){if(busy||!prefs)return;setBusy(true);setError("");try{const result=await api("account-notifications",{key,value});if(mounted.current)setPrefs(normalizeNoticePreferences(result));}catch(e){if(mounted.current)setError(e instanceof Error?e.message:"ذخیره نشد.");}finally{if(mounted.current)setBusy(false);}}
- return <><section className="settingsDevice"><SmartphoneIcon aria-hidden="true"/><div><h3>اعلان این دستگاه</h3><NativeDevicePush key={uid} enabled={nativeEnabled} testMode={testMode}/></div></section>
+ return <><NativeDevicePush key={uid} enabled={nativeEnabled} testMode={testMode}/>
  {nativeEnabled&&!testMode&&<NativeAnnouncementsInbox/>}
  <Group title="دسته‌های اعلان حساب">{prefs?labels.filter(([key])=>(nativeEnabled&&!testMode)||key!=="announcements").map(([key,label])=><Switch key={key} label={label} checked={prefs[key]} disabled={busy} change={value=>void save(key,value)}/>):!error?<p role="status">در حال دریافت تنظیمات…</p>:null}</Group>
- {prefs&&<Group title="نمایش اعلان"><Switch label="نمایش متن پیام در اعلان" checked={prefs.preview} disabled={busy} change={value=>void save("preview",value)}/><small className="settingsPrivacyHint">{nativeEnabled?"متن پیام فقط در اعلان مرورگر دیده می‌شود. اعلان گوشی هرگز متن خصوصی پیام را نشان نمی‌دهد.":"در صورت فعال‌سازی، متن پیام مستقیم در اعلان همه دستگاه‌ها دیده می‌شود."}</small></Group>}
+ {prefs&&!nativeDevice&&<Group title="نمایش اعلان"><Switch label="نمایش متن پیام در اعلان" checked={prefs.preview} disabled={busy} change={value=>void save("preview",value)}/></Group>}
  {busy&&<small role="status">در حال ذخیره…</small>}{error&&<div className="settingsError" role="alert"><span>{error}</span><button type="button" onClick={()=>retry(x=>x+1)}><RefreshIcon aria-hidden="true"/> تلاش دوباره</button></div>}</>;
 }
 function Request({kind}:{kind:"اصلاح اطلاعات حساب"|"حذف اطلاعات"}){

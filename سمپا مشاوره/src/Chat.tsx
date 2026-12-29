@@ -632,7 +632,7 @@ export function Push() {
   const [busy,setBusy]=useState(false);
   const supported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
   useEffect(()=>{if(!supported)return;let live=true;navigator.serviceWorker.getRegistration().then(async sw=>{const sub=await sw?.pushManager.getSubscription();if(live)setSubscribed(!!sub);}).catch(()=>{if(live)setSubscribed(null);});return()=>{live=false;};},[supported]);
-  if(!supported)return <small>اعلان دستگاه در این مرورگر در دسترس نیست.</small>;
+  if(!supported)return <small>مرورگر از اعلان پشتیبانی نمی‌کند.</small>;
   const denied=Notification.permission==="denied";
   return (
     <>
@@ -680,7 +680,7 @@ export function Push() {
       >
         {busy?"در حال بررسی…":subscribed?"غیرفعال کردن اعلان دستگاه":"فعال کردن اعلان دستگاه"}
       </button>
-      <small role="status">{status||(denied?"اجازهٔ اعلان در تنظیمات مرورگر مسدود است.":subscribed?"اعلان روی این دستگاه مشترک شده است.":subscribed===false?"اعلان روی این دستگاه فعال نیست.":"وضعیت اعلان دستگاه مشخص نیست.")}</small>
+      <small role="status">{status||(denied?"اجازهٔ اعلان مسدود است.":subscribed?"اعلان فعال است.":subscribed===false?"اعلان فعال نیست.":"وضعیت اعلان نامشخص است.")}</small>
     </>
   );
 }
