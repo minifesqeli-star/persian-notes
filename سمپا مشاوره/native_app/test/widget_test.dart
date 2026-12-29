@@ -6,7 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sampa_consulting_native/app_contract.dart';
-import 'package:sampa_consulting_native/main.dart';
+import 'package:sampa_consulting_native/legacy_main.dart';
 
 AppContract fixture() => AppContract.fromJson(
   jsonDecode(File('assets/contract-fixture.json').readAsStringSync()) as Map<String,dynamic>);

@@ -1,0 +1,73 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sampa_consulting_native/live_api.dart';
+
+class FakeApi implements LiveApi {
+  final requests=<({String endpoint,Map<String,dynamic>? body,String? bearer})>[];
+  final replies=<String,Map<String,dynamic>>{};
+  @override Future<Map<String,dynamic>> request(String endpoint,{Map<String,dynamic>? body,String? bearer}) async {
+    requests.add((endpoint:endpoint,body:body,bearer:bearer));
+    return replies[endpoint]??<String,dynamic>{};
+  }
+}
+const fakeToken='synthetic.session.candidate12345';
+void main(){
+  test('origin exact: no substring, subdomain, scheme, userinfo, port or arbitrary endpoint',(){
+    expect(trustedOrigin(Uri.parse('https://sampastudy.ir/#/panel')),true);
+    for(final x in ['http://sampastudy.ir','https://sampastudy.ir.example.org','https://example.org/?sampastudy.ir','https://sampastudy.ir:8443','https://abc@sampastudy.ir','file:///sampastudy.ir','https://www.sampastudy.ir']){expect(trustedOrigin(Uri.parse(x)),false);}
+    expect(apiUri('auth/login').toString(),'https://sampastudy.ir/api/auth/login');
+    expect(()=>apiUri('https://example.org/'),throwsA(isA<ApiFailure>()));
+    expect(()=>apiUri('../auth/login'),throwsA(isA<ApiFailure>()));
+    expect(gatewayOrigin(Uri.parse('https://gateway.zibal.ir/start/123')),true);
+    expect(gatewayOrigin(Uri.parse('https://gateway.zibal.ir.evil.org/start/123')),false);
+  });
+  test('contact normalization mirrors site and no role selector',(){
+    expect(normalizedContact('۰۹۱۲۰۰۰۰۰۰۰'),'09120000000');
+    expect(normalizedContact('+98 912 000 0000'),'09120000000');
+    expect(normalizedContact('0098-912-000-0000'),'09120000000');
+    expect(normalizedContact('a@example.invalid'),'a@example.invalid');
+    expect(normalizedContact('09abc120000000'),isNull);
+    expect(sixDigits('۱۲۳٤٥٦'),'123456');
+  });
+  test('native login sends exact payload, verification reads server-authorized endpoints',()async{
+    final api=FakeApi();api.replies['auth/login']={'token':fakeToken};api.replies['auth/me']={'user':{'id':'synthetic'}};api.replies['app/v1/contract']={'contractVersion':1,'language':'fa-IR','direction':'rtl','purchaseFirstV2Live':false};api.replies['student-access']={'staff':false,'endsAt':null};
+    final auth=AuthClient(api);expect(await auth.login('student@example.invalid','synthetic-password'),fakeToken);
+    expect(api.requests.first.body,{'email':'student@example.invalid','password':'synthetic-password'});
+    expect(api.requests.first.bearer,isNull);
+    await auth.verifySession(fakeToken);
+    expect(api.requests.skip(1).map((r)=>r.endpoint),['auth/me','app/v1/contract','student-access']);
+    expect(api.requests.skip(1).every((r)=>r.bearer==fakeToken),true);
+  });
+  test('signup feature gate, OTP proof and deferred name preserved',()async{
+    final api=FakeApi();api.replies['auth/features']={'emailVerification':true,'phoneVerification':true,'consultDeferredName':true};
+    api.replies['auth/phone/confirm']={'phoneProof':'synthetic-proof'};api.replies['auth/register']={'token':fakeToken};
+    final auth=AuthClient(api),f=await auth.features();
+    expect(f.deferName,true);expect(f.phone,true);
+    await auth.startCode(true,'09120000000');final proof=await auth.confirmCode(true,'09120000000','123456');
+    expect(proof,'synthetic-proof');
+    expect(await auth.register(features:f,phone:true,contact:'09120000000',password:'synthetic-pass',proof:proof,name:''),fakeToken);
+    expect(api.requests.last.body,{'password':'synthetic-pass','acceptTerms':true,'marketingOptIn':false,'deferName':true,'phone':'09120000000','phoneProof':'synthetic-proof'});
+    await expectLater(auth.register(features:f,phone:true,contact:'09120000000',password:'synthetic-pass',proof:'',name:''),throwsA(isA<ApiFailure>()));
+  });
+  test('unavailable email when deferred, legacy email disabled when not deferred',(){
+    expect(AuthFeatures.fromJson({'emailVerification':false,'consultDeferredName':true}).email,EmailMode.unavailable);
+    expect(AuthFeatures.fromJson({'emailVerification':false,'consultDeferredName':false}).email,EmailMode.disabled);
+  });
+  test('recovery sends exact contact and does not infer a role',()async{
+    final api=FakeApi();final auth=AuthClient(api);await auth.forgot('09120000000');await auth.reset('09120000000','123456','synthetic-password');
+    expect(api.requests.first.body,{'phone':'09120000000'});
+    expect(api.requests.last.body,{'phone':'09120000000','code':'123456','password':'synthetic-password'});
+    expect(api.requests.every((r)=>r.bearer==null),true);
+  });
+  test('reject malformed token and untrusted bridge script; session storage only',(){
+    expect(()=>readToken({'token':'https://example.org'}),throwsA(isA<ApiFailure>()));
+    expect(()=>sessionInstallScript('";alert(1);//',true),throwsA(isA<ApiFailure>()));
+    final script=sessionInstallScript(fakeToken,true);
+    expect(script,contains('location.origin !== "https://sampastudy.ir"'));
+    expect(script,contains('sessionStorage.setItem("sampa.consult.token"'));
+    expect(script, isNot(contains('localStorage.setItem("sampa.consult.token"')));
+    expect(script, isNot(contains('?token=')));
+  });
+  test('logout revokes through existing authenticated endpoint',()async{
+    final api=FakeApi();await AuthClient(api).logout(fakeToken);expect(api.requests.single.endpoint,'auth/logout');expect(api.requests.single.bearer,fakeToken);expect(api.requests.single.body,{});
+  });
+}

@@ -1,0 +1,103 @@
+name: Sampa connected mobile candidate QA
+on:
+  push:
+    branches:
+      - dot/native-connected-mobile-20261229
+    paths:
+      - 'سمپا مشاوره/native_app/**'
+      - '.github/workflows/sampa-native-connected-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sampa-native-connected-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mobile:
+    name: Connected mobile candidate (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: android
+          - os: macos-latest
+            target: ios
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      FLUTTER_TAG: '3.50.4'
+      FLUTTER_REVISION: 'fd84ba6db81a704a5cc59ea539c3ecc244c930b3'
+      TARGET_PLATFORM: ${{ matrix.target }}
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/sampa-flutter-sdk"
+          git clone --depth 1 --branch "$FLUTTER_TAG" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Prepare disposable platform shell
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$GITHUB_WORKSPACE/سمپا مشاوره/native_app"
+          project="$RUNNER_TEMP/sampa-connected-mobile"
+          test ! -e "$project"
+          flutter --version
+          flutter config --no-analytics
+          flutter create --platforms="$TARGET_PLATFORM" --project-name sampa_consulting_native --org ir.sampastudy --no-pub "$project"
+          rm -rf "$project/lib" "$project/test" "$project/analysis_options.yaml"
+          cp -R "$source/lib" "$source/assets" "$source/test" "$project/"
+          cp "$source/pubspec.yaml" "$project/pubspec.yaml"
+          if [ "$TARGET_PLATFORM" = android ]; then
+            PROJECT_PATH="$project" python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path(os.environ['PROJECT_PATH'])/'android/app/src/main/AndroidManifest.xml'
+          s=p.read_text()
+          s=s.replace('<application','<uses-permission android:name="android.permission.INTERNET" />\n    <application android:usesCleartextTraffic="false" android:allowBackup="false"',1)
+          s=s.replace('android:label="sampa_consulting_native"','android:label="سمپا مشاوره"')
+          p.write_text(s)
+          PY
+          fi
+          cd "$project"
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build Android candidate (debug signing only)
+        if: matrix.target == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sampa-connected-mobile"
+          flutter build apk --debug
+      - name: Build unsigned iOS simulator candidate
+        if: matrix.target == 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sampa-connected-mobile"
+          flutter build ios --simulator --debug --no-codesign
+          ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app "$RUNNER_TEMP/sampa-connected-ios-simulator.zip"
+      - name: Retain Android debug APK
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-connected-android-debug
+          path: ${{ runner.temp }}/sampa-connected-mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain unsigned iOS simulator
+        if: matrix.target == 'ios'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampa-connected-ios-simulator
+          path: ${{ runner.temp }}/sampa-connected-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 7
