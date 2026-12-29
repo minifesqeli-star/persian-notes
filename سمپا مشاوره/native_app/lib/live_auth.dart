@@ -192,12 +192,33 @@ class _LiveAuthPageState extends State<LiveAuthPage>{
       SvgPicture.asset('assets/brand.svg',width:78,height:46,colorFilter:widget.dark?const ColorFilter.mode(Colors.white,BlendMode.srcIn):null,excludeFromSemantics:true),const Spacer(),
       IconButton(tooltip:'تغییر تم',onPressed:widget.toggleTheme,icon:iconAsset(widget.dark?'sun':'moon'),constraints:const BoxConstraints(minHeight:48,minWidth:48)),
     ])),
-    Expanded(child:LayoutBuilder(builder:(context,box)=>SingleChildScrollView(padding:EdgeInsets.symmetric(horizontal:box.maxWidth<350?16:24,vertical:24),child:ConstrainedBox(constraints:BoxConstraints(minHeight:(box.maxHeight-48).clamp(0,10000).toDouble()),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      if(isSignup)progress(stage==AuthStage.contact?1:2,2),if(isReset)progress(stage==AuthStage.resetContact?1:stage==AuthStage.resetCode?2:3,3),
-      text(heading,font:'Hasti',size:box.maxWidth<350?27:32,weight:FontWeight.w900),gap(20),
-      if(error.isNotEmpty)...[Semantics(liveRegion:true,child:text(error,color:danger,weight:FontWeight.w700)),gap(12)],
-      if(notice.isNotEmpty)...[Semantics(liveRegion:true,child:text(notice,color:muted)),gap(12)],
-      AutofillGroup(child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:controls))),gap(30),footer()
-    ]))))),
+    Expanded(child:LayoutBuilder(builder:(context,box){
+      // On a tall viewport, use the surplus to move the form away from
+      // the header and keep the footer near the safe bottom. On a short
+      // viewport (including the keyboard), the flex spacers collapse.
+      final compact=box.maxHeight<440;
+      final top=compact?12.0:48.0;
+      final bottom=compact?12.0:16.0;
+      final side=box.maxWidth<350?16.0:24.0;
+      return SingleChildScrollView(
+        keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,
+        padding:EdgeInsets.fromLTRB(side,top,side,bottom),
+        child:ConstrainedBox(
+          constraints:BoxConstraints(minHeight:(box.maxHeight-top-bottom).clamp(0,10000).toDouble()),
+          child:IntrinsicHeight(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            const Spacer(flex:2),
+            Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              if(isSignup)progress(stage==AuthStage.contact?1:2,2),if(isReset)progress(stage==AuthStage.resetContact?1:stage==AuthStage.resetCode?2:3,3),
+              text(heading,font:'Hasti',size:box.maxWidth<350?27:32,weight:FontWeight.w900),gap(20),
+              if(error.isNotEmpty)...[Semantics(liveRegion:true,child:text(error,color:danger,weight:FontWeight.w700)),gap(12)],
+              if(notice.isNotEmpty)...[Semantics(liveRegion:true,child:text(notice,color:muted)),gap(12)],
+              AutofillGroup(child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:controls))),
+            ]),
+            const Spacer(flex:3),
+            gap(compact?18:24),footer(),
+          ])),
+        ),
+      );
+    })),
   ])));
 }

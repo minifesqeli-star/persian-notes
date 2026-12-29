@@ -11,7 +11,7 @@ class LiveIntro extends StatefulWidget {
 }
 class _LiveIntroState extends State<LiveIntro> with WidgetsBindingObserver,SingleTickerProviderStateMixin {
   int index=0;
-  bool playing=true,reduced=false,foreground=true;
+  bool reduced=false,foreground=true;
   late final AnimationController slideProgress;
   static const slideDuration=Duration(milliseconds:3800);
   static const heads=['هر روز، یه قدم جلوتر.','برنامه‌ای برای تو.','از اشتباهت یاد بگیر.'];
@@ -19,11 +19,11 @@ class _LiveIntroState extends State<LiveIntro> with WidgetsBindingObserver,Singl
   @override void initState(){
     super.initState();WidgetsBinding.instance.addObserver(this);
     slideProgress=AnimationController(vsync:this,duration:slideDuration)
-      ..addStatusListener((status){if(status==AnimationStatus.completed&&playing&&!reduced&&foreground)show(index+1);});
+      ..addStatusListener((status){if(status==AnimationStatus.completed&&!reduced&&foreground)show(index+1);});
   }
   @override void didChangeDependencies(){super.didChangeDependencies();reduced=MediaQuery.disableAnimationsOf(context);_syncPlayback();}
   void _syncPlayback(){
-    if(playing&&!reduced&&foreground){if(!slideProgress.isAnimating)slideProgress.forward();}
+    if(!reduced&&foreground){if(!slideProgress.isAnimating)slideProgress.forward();}
     else {slideProgress.stop();}
   }
   void show(int i){if(!mounted)return;slideProgress.reset();setState(()=>index=(i+3)%3);_syncPlayback();}
@@ -63,7 +63,6 @@ class _LiveIntroState extends State<LiveIntro> with WidgetsBindingObserver,Singl
               )),
             ))),
           ))),
-          if(!reduced)IconButton(tooltip:playing?'توقف نمایش اسلایدها':'پخش اسلایدها',onPressed:(){setState(()=>playing=!playing);_syncPlayback();},icon:Icon(playing?Icons.pause:Icons.play_arrow,color:ink),constraints:const BoxConstraints(minHeight:44,minWidth:44)),
         ]),
         button('ثبت‌نام دانش‌آموز',widget.onSignup,primary:true),const SizedBox(height:10),button('ورود به حساب',widget.onLogin,primary:false),
       ]))))))),

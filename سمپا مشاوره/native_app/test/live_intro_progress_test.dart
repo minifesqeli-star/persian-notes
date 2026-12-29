@@ -45,19 +45,20 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
-  testWidgets('intro pause preserves progress and reduced motion disables autoplay',(tester) async {
+  testWidgets('intro cycles indefinitely without manual stop and honors reduced motion',(tester) async {
     await tester.pumpWidget(SampaNativeApp(api:IntroOfflineApi()));
     await tester.pump();
+    expect(find.byTooltip('توقف نمایش اسلایدها'),findsNothing);
+    expect(find.byTooltip('پخش اسلایدها'),findsNothing);
+    for(var cycle=0;cycle<2;cycle++){
+      for(final title in ['برنامه‌ای برای تو.','از اشتباهت یاد بگیر.','هر روز، یه قدم جلوتر.']){
+        await tester.pump(const Duration(milliseconds:3850));
+        await tester.pump();
+        expect(find.text(title),findsOneWidget);
+      }
+    }
     await tester.pump(const Duration(milliseconds:950));
     expect(value(tester,0),closeTo(.25,.02));
-    await tester.tap(find.byTooltip('توقف نمایش اسلایدها'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds:5));
-    expect(value(tester,0),closeTo(.25,.02));
-    await tester.tap(find.byTooltip('پخش اسلایدها'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds:950));
-    expect(value(tester,0),closeTo(.5,.02));
     tester.binding.platformDispatcher.accessibilityFeaturesTestValue=const FakeAccessibilityFeatures(disableAnimations:true);
     await tester.pump();
     await tester.pump(const Duration(seconds:8));
