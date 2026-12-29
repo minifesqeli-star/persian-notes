@@ -29,8 +29,8 @@ const pulse=[
 const empty={current:null,versions:[],draft:null,events:[],reports:[],templates:[],planStatus:"waiting"};
 const variants=[{label:"after-light",root,dark:false},{label:"after-dark",root,dark:true}];
 if(baseline)variants.unshift({label:"before-light",root:baseline,dark:false});
-const sizes=[["compact",320,720],["phone",390,844],["tablet",820,1180],["desktop",1366,900]] as const;
-const browser=await chromium.launch(),report:unknown[]=[];
+const sizes=[["compact",320,720],["phone",390,844],["wide-phone",430,844],["tablet",820,1180],["desktop",1366,900]] as const;
+const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{}),report:unknown[]=[];
 const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 try{
  for(const v of variants)for(const [size,width,height] of sizes)for(const scenario of ["mixed","limited","empty"]){
@@ -70,8 +70,8 @@ try{
     const excel=roster.getByRole("button",{name:"خروجی اکسل"});
     const refresh=roster.getByRole("button",{name:"به‌روزرسانی",exact:true});
     const more=roster.getByRole("button",{name:"عملیات بیشتر فهرست"});
-    const ensureActions=async()=>{if(current&&width<=760&&await more.getAttribute("aria-expanded")!=="true")await more.click();};
-    const closeActions=async()=>{if(current&&width<=760&&await more.getAttribute("aria-expanded")==="true")await more.click();};
+    const ensureActions=async()=>{if(current&&await more.count()&&width<=760&&await more.getAttribute("aria-expanded")!=="true")await more.click();};
+    const closeActions=async()=>{if(current&&await more.count()&&width<=760&&await more.getAttribute("aria-expanded")==="true")await more.click();};
     const snap=async(stage:string)=>{
       await p.evaluate(()=>window.scrollTo(0,0));
       await p.screenshot({path:resolve(out,v.label+"-"+size+"-"+scenario+"-"+stage+".png"),fullPage:true,animations:"disabled"});
@@ -84,7 +84,7 @@ try{
       assert.equal(await roster.locator(".rosterNotice").count(),0);
       if(scenario!=="empty"){
         assert.equal(await roster.locator(".pupilServiceUnknown").count(),1);
-        if(width<=760){assert.equal(await roster.locator(".pupilTime:visible").count(),0);assert.equal(await roster.locator(".pupilStatus:visible").count(),0);assert.equal(await roster.locator(".pupilMobileDetail:visible").count(),5);assert.equal(await roster.locator(".pupilReference:visible").count(),1);assert.equal(await roster.locator(".pupilMobileSignal:visible").count(),2);}
+        if(width<=760){assert.equal(await roster.locator(".pupilTime:visible").count(),0);assert.equal(await roster.locator(".pupilStatus:visible").count(),0);assert.equal(await roster.locator(".pupilMobileDetail:visible").count(),5);assert.equal(await roster.locator(".pupilReference:visible").count(),1);assert.equal(await roster.locator(".pupilFlags:visible").count(),2);}
         assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/دوره نامشخص/);
         if(width>760)assert.match(await roster.locator(".pupil").filter({hasText:"هلیا نمونه"}).innerText(),/برنامه نامشخص/);
         assert.match(await roster.locator(".pupil").filter({hasText:"آرمان نمونه"}).innerText(),width<=760?/روز مانده/:/روز تا پایان برنامه/);
@@ -104,7 +104,7 @@ try{
         return {align:c.textAlign,dir:c.direction,placeholderAlign:p.textAlign,placeholderColor:p.color,cursor:c.cursor,fit:canvas.measureText(e.placeholder).width<=r.width-parseFloat(c.paddingRight)-parseFloat(c.paddingLeft)-2,clearance:icon.left-(r.right-parseFloat(c.paddingRight)-parseFloat(c.borderRightWidth))};
       });
       assert.equal(geometry.align,"right");assert.equal(geometry.placeholderAlign,"right");assert.equal(geometry.dir,"rtl");assert.equal(geometry.cursor,"text");assert.notEqual(geometry.placeholderColor,"rgba(0, 0, 0, 0)");assert.ok(geometry.fit,JSON.stringify(geometry));assert.ok(geometry.clearance>=4,JSON.stringify(geometry));
-      if(width<=760){assert.equal(await group.isVisible(),false);assert.equal(await excel.isVisible(),false);assert.equal(await refresh.isVisible(),false);await ensureActions();}
+      if(width<=767){assert.equal(await roster.locator(".rosterHero").count(),0);assert.equal(await group.isVisible(),true);assert.equal(await excel.isVisible(),true);assert.equal(await refresh.isVisible(),true);assert.equal(await roster.locator(".rosterPrimaryActions button").count(),3);}
       for(const btn of [filter,group,excel,refresh]){const r=await btn.boundingBox();assert.ok(r.width>=44&&r.height>=44);}
       assert.equal(await group.isDisabled(),scenario!=="mixed");
       assert.equal(await excel.isDisabled(),scenario==="empty");
@@ -152,7 +152,7 @@ try{
       }
     }
     if(current){
-      await roster.getByRole("button",{name:"دعوت دانش‌آموز"}).click();const invite=roster.locator(".inviteAddress input");await invite.waitFor();assert.equal(await invite.getAttribute("readonly"),"");assert.equal(await invite.inputValue(),origin+"/?coach="+coach.uid);await snap("08-invite");
+      await roster.getByRole("button",{name:width<=767?"دعوت":"دعوت دانش‌آموز",exact:true}).click();const invite=roster.locator(".inviteAddress input");await invite.waitFor();assert.equal(await invite.getAttribute("readonly"),"");assert.equal(await invite.inputValue(),origin+"/?coach="+coach.uid);await snap("08-invite");
       await ensureActions();const previous=deskReads;await refresh.click();await p.waitForFunction(()=>document.querySelector(".refreshRoster")?.hasAttribute("disabled"));assert.equal(await refresh.evaluate((e:HTMLElement)=>getComputedStyle(e).cursor),"not-allowed");
       await p.waitForFunction(()=>!document.querySelector(".refreshRoster")?.hasAttribute("disabled"));assert.ok(deskReads>previous);
     }

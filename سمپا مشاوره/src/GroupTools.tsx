@@ -1,5 +1,5 @@
 import "./rosterTools.css";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   DrawerSearch,
   PlannerDrawer,
@@ -15,33 +15,33 @@ import {
   ChatSquareIcon,
   ClipboardCheckIcon,
   WidgetIcon,
-  MenuDotsIcon,
 } from "@solar-icons/react/bold-duotone";
 import type { Person } from "./rosterModel";
+import { studentDisplay } from "../studentDisplay";
 import { api, fa } from "./ui";
 const actions = [
   {
     id: "template",
     title: "ساخت پیش‌نویس",
-    hint: "برنامه‌ای از روی قالب بساز. پیش‌نویس‌های قبلی حفظ می‌شوند.",
+    hint: "از قالب ذخیره‌شده؛ پیش‌نویس‌های قبلی حفظ می‌شوند.",
     Icon: CalendarIcon,
   },
   {
     id: "message",
     title: "ارسال پیام",
-    hint: "هر نفر پیام را در گفت‌وگوی خصوصی خودش می‌گیرد.",
+    hint: "در گفت‌وگوی خصوصی هر نفر.",
     Icon: ChatSquareIcon,
   },
   {
     id: "exam",
     title: "تخصیص آزمون",
-    hint: "شرکت در آزمون به اشتراک جامع نیاز دارد.",
+    hint: "نیازمند اشتراک جامع.",
     Icon: ClipboardCheckIcon,
   },
   {
     id: "tag",
     title: "تغییر برچسب",
-    hint: "برچسب خصوصی را جایگزین یا حذف کن.",
+    hint: "جایگزینی یا حذف برچسب خصوصی.",
     Icon: WidgetIcon,
   },
 ];
@@ -75,61 +75,43 @@ export function GroupTools({
   load,
   toolbar,
   limited,
+  compact = false,
+  lead,
+  context,
 }: {
   people: Person[];
   load: () => Promise<void>;
   toolbar: ReactNode;
   limited: boolean;
+  compact?: boolean;
+  lead?: ReactNode;
+  context?: ReactNode;
 }) {
   const [panel, open] = useState<Panel>();
   const [status, say] = useState("");
-  const [moreActions,setMoreActions]=useState(false);
-  const actionId=useId();
+  const actionButtons=(["group","excel"] as const).map(key=>{
+    const group=key==="group", title=group?"گروهی":"اکسل", prefix=group?"عملیات ":"خروجی ",Icon=group?UsersGroupRoundedIcon:FileDownloadIcon;
+    return <button key={key} aria-label={prefix+title} aria-haspopup="dialog" disabled={!people.length||group&&limited} onClick={()=>{say("");open(key)}}><Icon/><span><span className="wideAction">{prefix}</span>{title}</span></button>;
+  });
   return (
     <div className="toolsGroup">
-      <div className="rosterBar" data-actions-open={moreActions}>
+      {compact ? <>
+        <div className="rosterPrimaryActions">{lead}{actionButtons}</div>
+        {context}
+        <div className="rosterBar">{toolbar}</div>
+      </> : <div className="rosterBar">
         {toolbar}
-        <button type="button" className="rosterMoreActions" aria-label="عملیات بیشتر فهرست" aria-expanded={moreActions} aria-controls={actionId} title="عملیات بیشتر" onClick={()=>setMoreActions(v=>!v)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();setMoreActions(false);}}}><MenuDotsIcon aria-hidden="true"/></button>
-        <div className="rosterActions" id={actionId}>
-          <button
-            aria-label="عملیات گروهی"
-            aria-haspopup="dialog"
-            disabled={limited || !people.length}
-            onClick={() => {
-              say("");
-              setMoreActions(false);
-              open("group");
-            }}
-          >
-            <UsersGroupRoundedIcon />
-            <span>
-              <span className="wideAction">عملیات </span>گروهی
-            </span>
-          </button>
-          <button
-            aria-label="خروجی اکسل"
-            aria-haspopup="dialog"
-            disabled={!people.length}
-            onClick={() => {
-              say("");
-              setMoreActions(false);
-              open("excel");
-            }}
-          >
-            <FileDownloadIcon />
-            <span>
-              <span className="wideAction">خروجی </span>اکسل
-            </span>
-          </button>
-        </div>
-      </div>
+        <div className="rosterActions">{actionButtons}</div>
+      </div>}
       <div role="status" className="rosterStatus">
-        {status || <span className="sr-only">{fa(people.length)} پرونده</span>}
+        {status}
       </div>
       {panel && (
         <RosterDrawer
           panel={panel}
           people={people}
+          compact={compact}
+          limited={limited}
           close={() => open(undefined)}
           finish={(message) => {
             say(message);
@@ -151,11 +133,15 @@ const limit = 500;
 function RosterDrawer({
   panel,
   people,
+  compact,
+  limited,
   close,
   finish,
 }: {
   panel: Panel;
   people: Person[];
+  compact: boolean;
+  limited: boolean;
   close: () => void;
   finish: (message: string) => void;
 }) {
@@ -175,6 +161,7 @@ function RosterDrawer({
   const [pending, busy] = useState(false);
   const [error, fail] = useState("");
   const [search, filter] = useState("");
+  const submitting = useRef(false);
   const ids = new Set(selected);
   const recipients = people.filter(({ s }) => ids.has(s.student));
   const changed = recipients.length !== selected.length;
@@ -182,21 +169,21 @@ function RosterDrawer({
   const title = remove ? "حذف برچسب" : action.title;
   const needsOption = action.id === "template" || action.id === "exam";
   const ready = needsOption ? !!option : remove || !!value.trim();
+  const blocked=changed||!selected.length||!exporting&&(limited||selected.length>limit);
   function move(to: typeof screen) {
     fail("");
     go(to);
   }
   async function submit() {
-    if (pending || changed || !recipients.length) return;
+    if (submitting.current || blocked || !(exporting?fields.length:ready)) return;
+    submitting.current=true;
     busy(true);
     fail("");
     try {
       if (exporting) {
-        const indices = columns
-          .map((_, i) => i)
-          .filter((i) => fields.includes(columns[i]));
+        const included=(_:unknown,i:number)=>fields.includes(columns[i]);
         await excel("دانش‌آموزان", [
-          indices.map((i) => columns[i]),
+          columns.filter(included),
           ...recipients.map(({ s, p, flags }) => {
             const row = [
               s.name,
@@ -206,7 +193,7 @@ function RosterDrawer({
               p?.pending ?? "",
               flags.join("، "),
             ];
-            return indices.map((i) => row[i]);
+            return row.filter(included);
           }),
         ]);
         finish("فایل اکسل برای " + count + " آماده شد.");
@@ -240,11 +227,13 @@ function RosterDrawer({
     } catch (e) {
       fail((e as Error).message);
     } finally {
+      submitting.current=false;
       busy(false);
     }
   }
   const peopleStep = screen === "people";
   const review = screen === "review";
+  const messageReview=compact&&review&&action.id==="message";
   const heading = {
     group: "عملیات گروهی",
     excel: "خروجی اکسل",
@@ -272,6 +261,7 @@ function RosterDrawer({
     <PlannerDrawer
       title={heading}
       subtitle={subtitle}
+      compact={compact}
       close={close}
       pending={pending}
       back={
@@ -285,6 +275,7 @@ function RosterDrawer({
       footer={
         screen !== "group" && (
           <>
+            {!exporting && limited && <small role="alert">سطح دسترسی محدود است.</small>}
             {(error || changed) && (
               <small role="alert">
                 {changed
@@ -303,15 +294,14 @@ function RosterDrawer({
               </button>
             )}
             <div className="rosterContinue">
-              <span role="status">
+              <span role="status" className={messageReview?"sr-only":undefined}>
                 {screen === "excel" ? fa(fields.length) + " ستون" : count}
               </span>
               <button
                 className="primary"
                 disabled={
                   pending ||
-                  changed ||
-                  !selected.length ||
+                  blocked ||
                   (screen === "excel" && !fields.length) ||
                   (!exporting && !peopleStep && !ready)
                 }
@@ -321,7 +311,7 @@ function RosterDrawer({
                   else void submit();
                 }}
               >
-                {pending ? (exporting ? "ساخت فایل…" : "در حال ثبت…") : next}
+                {pending ? (exporting ? "ساخت فایل…" : "در حال ثبت…") : messageReview ? "ارسال پیام به "+count : next}
                 {!pending &&
                   (screen === "excel" ? (
                     <FileDownloadIcon />
@@ -482,9 +472,9 @@ function RosterDrawer({
               <button onClick={() => move("people")}>ویرایش افراد</button>
             </div>
             {recipients.map(({ s }) => (
-              <div key={s.student}>
-                {s.name}
-                <small>{s.grade}</small>
+              <div className="rosterRecipient" key={s.student}>
+                <span>{s.name}</span>
+                <small>{studentDisplay(s).grade} · <bdi dir="ltr">{studentDisplay(s).reference}</bdi></small>
               </div>
             ))}
           </div>
@@ -518,7 +508,7 @@ function PeoplePicker({
       ? 20
       : 0);
   const matches = people.filter(({ s, p }) =>
-    normalizeSearch([s.name, s.grade, s.goal, p?.tag].join(" ")).includes(term),
+    normalizeSearch([studentDisplay(s).label, s.goal, p?.tag].join(" ")).includes(term),
   );
   if (mode !== "excel")
     matches.sort(
@@ -532,11 +522,12 @@ function PeoplePicker({
     <>
       <DrawerSearch
         label="جست‌وجوی دانش‌آموز"
-        placeholder="نام، پایه، هدف یا برچسب…"
+        placeholder="نام، پایه، شناسه، هدف یا برچسب…"
         query={search}
         search={filter}
       />
       <div className="rosterPickBar">
+        <small>{fa(ids.size)} نفر انتخاب‌شده</small>
         <button
           disabled={over || all.size === ids.size}
           onClick={() => select([...all])}
@@ -562,7 +553,8 @@ function PeoplePicker({
               <span>
                 <b>{s.name}</b>
                 <small>
-                  {[s.grade, s.goal, p?.tag].filter(Boolean).join(" · ")}
+                  {studentDisplay(s).grade} · <bdi dir="ltr">{studentDisplay(s).reference}</bdi>
+                  {[s.goal,p?.tag].filter(Boolean).map(v=>" · "+v).join("")}
                 </small>
                 {mode !== "excel" && (
                   <small>

@@ -206,3 +206,46 @@
 .planDrawer:has(.rosterFields) .rosterContinue .primary:hover:not(:disabled) { filter:brightness(.96);transform:none; }
 .planDrawer:has(.rosterFields) .rosterContinue button:disabled { cursor:not-allowed; }
 .planDrawer:has(.rosterFields) .rosterContinue button:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
+
+/* R approved phone sheets. Native dialog provides modal focus and Escape. */
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) {
+  --drawer-exit:translateY(105%);
+  position:fixed;inset:auto 10px max(8px,env(safe-area-inset-bottom));width:calc(100% - 20px);max-width:520px;height:auto;max-height:calc(92dvh - env(safe-area-inset-bottom));margin:0 auto;
+  border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);color:var(--ink);box-shadow:0 -10px 32px #28113729;
+}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue)::backdrop {background:#16092280;}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) .drawerHead {padding:10px 14px;min-height:60px;background:var(--card);border-bottom:1px solid var(--line);color:var(--ink);gap:8px;align-items:center;}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) .drawerHead h2 {font:400 1.18rem/1.6 Hasti,Vazir;color:var(--ink);}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) .drawerHead small {color:var(--muted);white-space:normal;}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) .drawerHead .drawerMark {display:none;}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) .drawerHead button {width:44px;height:44px;min-width:44px;padding:0;background:transparent;color:var(--accent);}
+body dialog.planDrawer.phoneSheet:has(.rosterFilterGrid,.rosterChoices,.rosterContinue) .sheetBody {padding:8px 14px 12px;min-height:0;overflow:auto;flex:0 1 auto;}
+.planDrawer.phoneSheet .rosterFilterGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0 12px;}
+.planDrawer.phoneSheet .rosterFilterGrid h3 {grid-column:1/-1;margin:0 0 2px;font:700 .88rem/1.7 Sahel,Vazir;}
+.planDrawer.phoneSheet .sheetBody .rosterFilterGrid label {display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;margin:0;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;gap:5px;line-height:1.55;font:400 .78rem/1.55 Sahel,Vazir;text-align:start;overflow-wrap:anywhere;}
+.planDrawer.phoneSheet .rosterFilterGrid label:has(input:checked) {background:var(--soft);border-color:var(--accent);color:var(--ink);font-weight:700;}
+.planDrawer.phoneSheet .rosterFilterGrid input {width:18px;height:18px;accent-color:var(--action);}
+.planDrawer.phoneSheet .rosterFilterGrid label small {font-size:.7rem;margin-inline-end:0;}
+.planDrawer.phoneSheet .rosterChoices {padding:0;background:transparent;}
+.planDrawer.phoneSheet .rosterChoices button[data-tool] {margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:13px 1px;min-height:60px;color:var(--ink);font-weight:700;}
+.planDrawer.phoneSheet .rosterChoices button[data-tool] small {font-size:.76rem;line-height:1.55;color:var(--muted);font-weight:400;}
+.phoneSheet .rosterPickBar {flex-wrap:wrap;gap:2px 10px;}
+.phoneSheet .rosterPickBar small {margin-inline-end:auto;color:var(--ink);font-weight:700;}
+.planDrawer.phoneSheet .rosterPeople label {border-radius:0;border-bottom:1px solid var(--line);margin:0;padding:11px 2px;gap:8px;}
+.rosterRecipient {overflow-wrap:anywhere;align-items:flex-start!important;flex-direction:column;gap:2px!important;}
+.rosterRecipient small,.rosterPeople bdi {unicode-bidi:isolate;font-variant-numeric:tabular-nums;}
+.planDrawer.phoneSheet .rosterContinue {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.planDrawer.phoneSheet .rosterContinue .primary {flex:1;min-height:48px;min-width:45%;background:#281137;background-image:none;color:var(--lime);border:0;border-radius:11px;}
+.dark .planDrawer.phoneSheet .rosterContinue .primary {background:var(--soft);color:var(--lime);}
+.planDrawer.phoneSheet .rosterContinue .primary:disabled {opacity:.55;}
+.planDrawer.phoneSheet .rosterContinue .primary:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+@media(max-width:350px) {
+  .planDrawer.phoneSheet .sheetBody .rosterFilterGrid label {padding-inline:5px;font-size:.73rem;gap:3px;}
+  .planDrawer.phoneSheet .rosterFilterGrid input {width:16px;height:16px;}
+  .planDrawer.phoneSheet .rosterFilterGrid label small {font-size:.66rem;}
+}
+
+.rosterFilterText {min-width:0;flex:1;overflow-wrap:anywhere;}
+.planDrawer.workDrawer .rosterFields label>span {display:contents;}
+.planDrawer.phoneSheet .rosterFilterGrid label>span {flex:1;min-width:0;}
+.planDrawer.workDrawer .rosterFields label>span>small {margin-inline-end:auto;}

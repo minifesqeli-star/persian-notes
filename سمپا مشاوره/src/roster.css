@@ -688,3 +688,75 @@
  .desk .roster .pupil .pupilPlan {align-self:center;margin-top:0;}
  .roster .pupilArchive .pupilMobileDetail {color:var(--muted);font-weight:500;}
 }
+
+/* R review: section-local phone workspace; shared desk header, navigation and
+   actual palette continue to come from the existing shell. */
+.desk .roster[data-compact] {background:transparent;border:0;border-radius:0;overflow:visible;}
+.roster[data-compact] .rosterBody {--side:0px;--launch:82px;--space:10px;padding:0;}
+.roster[data-compact] .toolsGroup {padding:0;}
+.roster[data-compact] .rosterPrimaryActions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding-block:3px;}
+.desk .roster[data-compact] .rosterPrimaryActions button {min-width:0;min-height:44px;background:transparent;color:var(--ink);border:0;border-radius:0;padding:6px 3px;gap:5px;font:700 .82rem/1.5 Sahel,Vazir;box-shadow:none;}
+.desk .roster[data-compact] .rosterPrimaryActions button + button {border-inline-start:1px solid var(--line);}
+.roster[data-compact] .rosterPrimaryActions button svg {width:18px;height:18px;flex:none;color:var(--accent);}
+.roster[data-compact] .rosterPrimaryActions .wideAction {display:none;}
+.roster[data-compact] .rosterFilters {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-block:10px 0;}
+.desk .roster[data-compact] .rosterFilters button {display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;min-height:60px;padding:6px 1px;gap:2px;line-height:1.55;border-radius:12px 12px 0 0;font:400 .73rem/1.55 Sahel,Vazir;}
+.roster[data-compact] .rosterFilters button>svg,.roster[data-compact] .rosterTabFull {display:none;}
+.roster[data-compact] .rosterTabShort {display:inline;}
+.roster[data-compact] .rosterFilters button b {font:700 1.05rem/1.55 Sahel,Vazir;background:transparent;padding:0;color:var(--ink);}
+.roster[data-compact] .rosterFilters button[aria-pressed=true] b {color:var(--accent);}
+.desk .roster[data-compact] .rosterBar {grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-block:10px 0;}
+.desk .roster[data-compact] .rosterBar > .rosterSearch {grid-column:1;grid-row:1;width:100%;min-width:0;}
+.desk .roster[data-compact] .rosterBar > .rosterFilterButton {grid-column:2;grid-row:1;min-width:68px;padding:5px 9px;border-radius:12px;background:var(--card);color:var(--accent);border:1px solid var(--line);gap:5px;}
+.desk .roster[data-compact] .rosterBar .lookup input {background:var(--card);border-radius:12px;min-height:44px;font:400 .86rem/1.55 Sahel,Vazir;}
+.desk .roster[data-compact] .rosterBar .rosterFilterButton[aria-pressed=true] {background:var(--soft);border-color:var(--accent);}
+.roster[data-compact] .rosterResultBar {display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:5px;}
+.roster[data-compact] .rosterResultBar small {font-size:.77rem;}
+.desk .roster[data-compact] .rosterResultBar button {min-height:44px;padding:4px 2px;background:transparent;color:var(--accent);gap:5px;font-size:.75rem;box-shadow:none;}
+.roster[data-compact] .rosterResultBar svg {width:17px;height:17px;}
+.roster[data-compact] .appliedFilters {margin:8px 0 0;}
+.roster[data-compact] .appliedFilters small {display:none;}
+.roster[data-compact] .rosterResults {background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+.roster[data-compact] .rosterResults .rosterColumns {display:none;}
+.roster[data-compact] .pupil {margin:0;padding:0 12px;column-gap:10px;}
+.roster[data-compact] .pupil + .pupil::before {inset-inline:0;}
+.roster[data-compact] .pupil:first-of-type::before {display:none;}
+.desk .roster[data-compact] .pupil .profileLink {display:block;padding:12px 0;min-width:0;}
+.desk .roster[data-compact] .pupilIdentity {gap:10px;align-items:center;margin:0;}
+.roster[data-compact] .pupilIdentity i {width:42px;height:42px;}
+.desk .roster[data-compact] .pupilIdentity > span {display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0;overflow-wrap:anywhere;}
+.roster[data-compact] .pupilName strong {font:700 .91rem/1.6 Sahel,Vazir;}
+.roster[data-compact] .pupilMeta {font:400 .77rem/1.6 Sahel,Vazir;gap:2px 4px;max-width:100%;}
+.roster[data-compact] .pupilMeta .pupilExtraMeta,.roster[data-compact] .pupilFlags,.roster[data-compact] .pupilStatus,.roster[data-compact] .pupilTime {display:none;}
+.roster[data-compact] .pupil:not([data-duplicate]) .pupilReference,.roster[data-compact] .pupil:not([data-duplicate]) .pupilMetaSeparator {display:none;}
+.roster[data-compact] .pupilMobileDetail {display:block;font:700 .8rem/1.55 Sahel,Vazir;color:var(--accent);}
+.roster[data-compact] .pupilMobileFlags {display:block;font:400 .73rem/1.55 Sahel,Vazir;color:var(--muted);}
+.desk .roster[data-compact] .pupil .pupilPlan {width:100%;min-width:0;height:auto;min-height:56px;display:flex;flex-direction:column;justify-content:center;align-items:center;align-self:center;gap:1px;padding:5px 2px;margin:0;background:var(--soft);color:var(--accent);border:1px solid var(--line);border-radius:11px;box-shadow:none;}
+.desk .roster[data-compact] .pupil[data-needs] .pupilPlan {background:#281137;color:var(--lime);border-color:transparent;}
+.dark .desk .roster[data-compact] .pupil[data-needs] .pupilPlan {background:var(--soft);color:var(--lime);}
+.desk .roster[data-compact] .pupilPlan span {display:block;font:700 .68rem/1.55 Sahel,Vazir;}
+.desk .roster[data-compact] .pupilPlan svg:first-child {width:20px;height:20px;color:inherit;}
+.desk .roster[data-compact] .pupilPlan svg:last-child {display:none;}
+.roster[data-compact] .pupil[data-needs] .pupilMobileDetail {color:var(--accent);}
+.roster[data-compact] .pupilArchive .pupilMobileDetail {color:var(--accent);}
+.roster[data-compact] .emptyResults {padding:20px 12px 24px;text-align:center;min-height:210px;}
+.roster[data-compact] .emptyResults img {display:block;width:120px;height:120px;object-fit:contain;margin:0 auto 10px;}
+.roster[data-compact] .emptyResults p {font:700 .94rem/1.6 Sahel,Vazir;}
+@container roster (width<348px) {
+  .roster[data-compact] .rosterBody {--launch:68px;--space:6px;}
+  .roster[data-compact] .pupil {padding-inline:9px;column-gap:6px;}
+  .roster[data-compact] .pupilIdentity i {width:38px;height:38px;}
+  .desk .roster[data-compact] .pupilIdentity {gap:7px;}
+  .desk .roster[data-compact] .rosterFilters button {font-size:.67rem;}
+  .desk .roster[data-compact] .rosterPrimaryActions button {font-size:.78rem;}
+  .desk .roster[data-compact] .pupilPlan span {font-size:.64rem;}
+}
+.rosterStatus:empty {display:none;}
+.desk .roster[data-compact] .pupilName {display:contents;}
+.roster[data-compact] .pupilMeta {order:1;}
+.roster[data-compact] .pupilMobileDetail {order:2;}
+.roster[data-compact] .pupilFlags {display:block;order:3;padding:0;background:none;color:var(--muted);font:400 .73rem/1.55 Sahel,Vazir;border-radius:0;}
+/* At text zoom the five labels wrap into as many rows as needed instead of
+   overlapping neighboring categories; normal 320px keeps the five-column rail. */
+.roster[data-compact] .rosterFilters {grid-template-columns:repeat(auto-fit,minmax(min(100%,3.4rem),1fr));}
+.roster[data-compact] .rosterTabShort {max-width:100%;overflow-wrap:anywhere;}
