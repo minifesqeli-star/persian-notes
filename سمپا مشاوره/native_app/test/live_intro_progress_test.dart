@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sampa_consulting_native/live_api.dart';
@@ -11,6 +14,45 @@ class IntroOfflineApi implements LiveApi {
 double value(WidgetTester tester,int i) => tester.widget<LinearProgressIndicator>(find.byKey(ValueKey('intro-progress-$i'))).value!;
 
 void main() {
+  // Compare rendered artwork bytes (not timeline or slide-switching pixels).
+  for (final dark in [false,true]) {
+    testWidgets('all three original scenes actually animate, dark=$dark',(tester) async {
+      await tester.binding.setSurfaceSize(const Size(390,844));
+      addTearDown(()=>tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(SampaNativeApp(api:IntroOfflineApi()));
+      await tester.pump();
+      if (!dark) {
+        final lightToggle=find.byTooltip('تم روشن');
+        if (lightToggle.evaluate().isNotEmpty) {
+          await tester.tap(lightToggle);await tester.pump();
+        }
+      }
+      Future<Uint8List> frame(int slide) async {
+        final boundary=tester.renderObject<RenderRepaintBoundary>(find.byKey(ValueKey('intro-motion-frame-$slide')));
+        return (await tester.runAsync(() async {
+          final image=await boundary.toImage(pixelRatio:1);
+          try {
+            final data=await image.toByteData(format:ui.ImageByteFormat.rawRgba);
+            return data!.buffer.asUint8List();
+          } finally {image.dispose();}
+        }))!;
+      }
+      for (var slide=0;slide<3;slide++) {
+        await tester.tap(find.byKey(ValueKey('intro-progress-$slide')));
+        await tester.pump();await tester.pump(const Duration(milliseconds:500));
+        final a=await frame(slide);
+        await tester.pump(const Duration(milliseconds:950));
+        final b=await frame(slide);
+        expect(a.length,b.length);
+        var differences=0;
+        for(var i=0;i<a.length;i+=4) {if(a[i]!=b[i]||a[i+1]!=b[i+1]||a[i+2]!=b[i+2]) differences++;}
+        expect(differences,greaterThan(100),reason:'motion must visibly change artwork within slide $slide');
+        expect(tester.takeException(),isNull);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   for(final size in const [Size(320,720),Size(390,844)]) {
     testWidgets('intro timeline fills and loops at ${size.width}',(tester) async {
       await tester.binding.setSurfaceSize(size);

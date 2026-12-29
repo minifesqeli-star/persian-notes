@@ -173,7 +173,7 @@ class _LiveAuthPageState extends State<LiveAuthPage>{
       field(label:phone?'شماره موبایل':'ایمیل',controller:contact,validator:(v)=>validateContact(v,methodOnly:true),keyboard:phone?TextInputType.phone:TextInputType.emailAddress,autofill:[phone?AutofillHints.telephoneNumber:AutofillHints.email],ltr:true),
       gap(),primaryButton(!phone&&features!.email==EmailMode.disabled?'ادامه':'دریافت کد تأیید'),
       if(phone&&features!.email!=EmailMode.unavailable||!phone&&features!.phone)...[
-        gap(18),Row(children:[Expanded(child:Divider(color:line)),Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:text('یا',color:muted)),Expanded(child:Divider(color:line))]),gap(12),
+        gap(12),Center(child:text('یا',color:muted)),gap(8),
         OutlinedButton(onPressed:busy?null:()=>setState((){phone=!phone;contact.clear();proof='';}),style:OutlinedButton.styleFrom(minimumSize:const Size.fromHeight(54),side:BorderSide(color:line),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),child:text(phone?'ادامه با ایمیل':'ادامه با شماره موبایل',weight:FontWeight.w700))
       ]],gap(15),Wrap(alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,children:[text('قبلاً حساب ساختی؟',color:muted),link('وارد شو',()=>setStage(AuthStage.login,clearContact:true))]),
     ],

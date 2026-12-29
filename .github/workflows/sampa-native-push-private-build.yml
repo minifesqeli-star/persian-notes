@@ -108,7 +108,7 @@ jobs:
           import os,re,shutil
           from pathlib import Path
           project=Path(os.environ["PROJECT_PATH"])
-          assert re.search(r"(?m)^version:\s*0\.2\.6\+8\s*$",(project/"pubspec.yaml").read_text())
+          assert re.search(r"(?m)^version:\s*0\.2\.7\+9\s*$",(project/"pubspec.yaml").read_text())
           p=project/"android/app/src/main/AndroidManifest.xml"
           s=p.read_text().replace("<application",'<uses-permission android:name="android.permission.INTERNET" />\n    <application android:usesCleartextTraffic="false" android:allowBackup="false"',1)
           s=s.replace('android:label="sampa_consulting_native"','android:label="سمپا مشاوره (آزمایشی)"')
@@ -180,18 +180,18 @@ jobs:
           project=Path(os.environ["PROJECT_PATH"])
           raw=Path(os.environ["RAW_PATH"])
           out=project/"build/app/outputs/flutter-apk"
-          expected={"armeabi-v7a":1008,"arm64-v8a":2008,"x86_64":4008}
+          expected={"armeabi-v7a":1009,"arm64-v8a":2009,"x86_64":4009}
           package="ir.sampastudy.sampa_consulting_native"
           ns="{http://schemas.android.com/apk/res/android}"
           try:
               assert {p.name for p in out.glob("app-*-release.apk")}=={f"app-{abi}-release.apk" for abi in expected}
-              lines=["Private owner-test build only; not production-signed.","Version 0.2.6+8."]
+              lines=["Private owner-test build only; not production-signed.","Version 0.2.7+9."]
               for abi,code in expected.items():
                   apk=out/f"app-{abi}-release.apk"
                   assert apk.stat().st_size>1000000
                   badging=subprocess.check_output([os.environ["AAPT2"],"dump","badging",str(apk)],stderr=subprocess.DEVNULL,text=True)
                   m=re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging)
-                  assert m and m.group(1)==package and int(m.group(2))==code and m.group(3)=="0.2.6"
+                  assert m and m.group(1)==package and int(m.group(2))==code and m.group(3)=="0.2.7"
                   native_line=next(x for x in badging.splitlines() if x.startswith("native-code:"))
                   assert re.findall(r"'([^']+)'",native_line)==[abi]
                   root=ET.fromstring(subprocess.check_output([os.environ["APKANALYZER"],"manifest","print",str(apk)],stderr=subprocess.DEVNULL))
@@ -206,7 +206,7 @@ jobs:
                   services=[x for x in app.findall("service") if (x.get(ns+"name") or "").endswith(".SampaMessagingService")]
                   assert len(services)==1 and services[0].get(ns+"exported")=="false"
                   assert any(x.get(ns+"name")=="com.google.firebase.MESSAGING_EVENT" for x in services[0].findall("./intent-filter/action"))
-                  name=f"SamPa-Android-0.2.6-{abi}-OWNER-TEST-DEBUGSIGNED.apk"
+                  name=f"SamPa-Android-0.2.7-{abi}-OWNER-TEST-DEBUGSIGNED.apk"
                   # The generated release uses a transient debug certificate;
                   # DEBUGSIGNED explicitly distinguishes this from the owner's persistent cert.
                   shutil.copyfile(apk,raw/name)
@@ -214,7 +214,7 @@ jobs:
               (raw/"APK-METADATA.txt").write_text("\n".join(lines)+"\n")
           except (AssertionError,KeyError,StopIteration,ValueError,TypeError,ET.ParseError,subprocess.CalledProcessError):
               raise SystemExit("APK count, package, ABI, version, or required manifest safety verification failed")
-          print("Verified 3 ABI APKs: 1008 armeabi-v7a, 2008 arm64-v8a, 4008 x86_64; Firebase auto-init/analytics off; owner-test marker true; notification permission and nonexported service")
+          print("Verified 3 ABI APKs: 1009 armeabi-v7a, 2009 arm64-v8a, 4009 x86_64; Firebase auto-init/analytics off; owner-test marker true; notification permission and nonexported service")
           PY
           # Recheck the public cert at the final encryption step.
           actual=$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')
@@ -224,10 +224,10 @@ jobs:
           tar -cf "$RUNNER_TEMP/sampa-raw-owner-apks.tar" ./*.apk APK-METADATA.txt APK-SHA256SUMS.txt
           # Authenticated AES-256-GCM envelope; RSA-OAEP SHA-256 wraps the
           # per-build symmetric key for the pinned owner public certificate.
-          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/sampa-raw-owner-apks.tar" -out "$encrypted/SamPa-0.2.6-owner-test.cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-          test -s "$encrypted/SamPa-0.2.6-owner-test.cms"
-          openssl cms -cmsout -inform DER -in "$encrypted/SamPa-0.2.6-owner-test.cms" -noout >/dev/null
-          (cd "$encrypted"; sha256sum SamPa-0.2.6-owner-test.cms > CIPHERTEXT-SHA256SUM.txt)
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/sampa-raw-owner-apks.tar" -out "$encrypted/SamPa-0.2.7-owner-test.cms" -recip "$cert" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          test -s "$encrypted/SamPa-0.2.7-owner-test.cms"
+          openssl cms -cmsout -inform DER -in "$encrypted/SamPa-0.2.7-owner-test.cms" -noout >/dev/null
+          (cd "$encrypted"; sha256sum SamPa-0.2.7-owner-test.cms > CIPHERTEXT-SHA256SUM.txt)
           # Never place raw APK/config/decrypted ZIP in upload paths.
           rm -f "$RUNNER_TEMP/sampa-raw-owner-apks.tar"
           cd "$RUNNER_TEMP"
@@ -240,9 +240,9 @@ jobs:
       - name: Upload encrypted owner-test APK envelope only
         uses: actions/upload-artifact@v4
         with:
-          name: sampa-private-android-owner-test-encrypted-0.2.6
+          name: sampa-private-android-owner-test-encrypted-0.2.7
           path: |
-            ${{ runner.temp }}/sampa-private-encrypted/SamPa-0.2.6-owner-test.cms
+            ${{ runner.temp }}/sampa-private-encrypted/SamPa-0.2.7-owner-test.cms
             ${{ runner.temp }}/sampa-private-encrypted/CIPHERTEXT-SHA256SUM.txt
           if-no-files-found: error
           retention-days: 1
@@ -250,7 +250,7 @@ jobs:
       - name: Retain official Android signing utility separately (public)
         uses: actions/upload-artifact@v4
         with:
-          name: sampa-android-signing-tool-private-build-0.2.6
+          name: sampa-android-signing-tool-private-build-0.2.7
           path: |
             ${{ runner.temp }}/sampa-private-signing-utility/sampa-apksigner.jar
             ${{ runner.temp }}/sampa-private-signing-utility/sampa-apksigner.sha256

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true" width="390" height="844"><defs><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#8b6aa5" stroke-opacity=".12" stroke-width=".6" fill="none" /></pattern><linearGradient id="gridfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f4fb" stop-opacity=".15" /><stop offset="1" stop-color="#f8f4fb" stop-opacity="1" /></linearGradient></defs><rect x="0" y="0" width="390" height="844" fill="url(#grid)" opacity=".55" /><g id="scene1">
+
+<path transform="translate(0 26) scale(1 .97)" d="M-65 561 Q35 561 54 459 L94 292 Q102 260 135 260 H402" fill="none" stroke="#e5d7ee" stroke-width="92" stroke-linecap="round" opacity=".58" />
+<ellipse cx="198" cy="621" rx="157" ry="15" fill="#10091b" opacity=".22" />
+<path d="M291 310 L323 354 L349 607 L300 621 L272 603 Z" fill="#dfcee9" stroke="#bfa5d1" stroke-width="2" stroke-linejoin="round" />
+<path d="M87 594 L300 594 L349 607 L300 621 L66 621 L48 610 Z" fill="#f4eaf9" stroke="#bfa5d1" stroke-width="2" stroke-linejoin="round" />
+<rect x="69" y="295" width="240" height="309" rx="22" fill="#dfcee9" stroke="#bfa5d1" stroke-width="2" />
+<rect x="62" y="290" width="240" height="307" rx="22" fill="#f4eaf9" stroke="#bfa5d1" stroke-width="2" />
+<path d="M63 353H301" stroke="#bfa5d1" stroke-width="2" />
+<path d="M81 576H283" stroke="#bfa5d1" stroke-width="1" opacity=".6" />
+<g fill="#f8f4fb" stroke="#bfa5d1" stroke-width="1.5"><circle cx="112" cy="310" r="9" /><circle cx="250" cy="310" r="9" /></g>
+<g fill="none" stroke="#77329e" stroke-width="8" stroke-linecap="round"><path d="M112 310V280a11 11 0 0 1 11-11h3" /><path d="M250 310V280a11 11 0 0 1 11-11h3" /></g>
+<g fill="#dfcee9"><rect x="78" y="371" width="61" height="53" rx="11" /><rect x="151" y="371" width="61" height="53" rx="11" /><rect x="224" y="371" width="61" height="53" rx="11" /><rect x="78" y="437" width="61" height="53" rx="11" /><rect x="151" y="437" width="61" height="53" rx="11" /><rect x="224" y="437" width="61" height="53" rx="11" /><rect x="78" y="503" width="61" height="53" rx="11" /><rect x="151" y="503" width="61" height="53" rx="11" /><rect x="224" y="503" width="61" height="53" rx="11" /></g>
+
+
+
+
+</g>
+<path opacity=".13" d="M-20 722H410M-20 721V684M410 722V684M-20 124H410" stroke="#b29ac9" fill="none" /><rect x="0" y="625" width="390" height="220" fill="url(#gridfade)" /></svg>

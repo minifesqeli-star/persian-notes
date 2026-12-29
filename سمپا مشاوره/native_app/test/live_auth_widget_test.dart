@@ -52,6 +52,12 @@ void main(){
     final api=NoNetwork();await tester.pumpWidget(SampaNativeApp(api:api));await tester.pump();
     await tester.tap(find.text('ثبت‌نام دانش‌آموز'));await tester.pumpAndSettle();
     expect(find.text('شماره موبایل'),findsOneWidget);
+    expect(find.text('ادامه با ایمیل'),findsOneWidget);
+    expect(find.text('یا'),findsOneWidget);
+    expect(find.byType(Divider),findsNothing);
+    expect(tester.getBottomLeft(find.text('دریافت کد تأیید')).dy,
+      lessThan(tester.getTopLeft(find.text('ادامه با ایمیل')).dy));
+
     expect(tester.getTopLeft(find.text('ساخت حساب کاربری')).dy,lessThan(100));
     expect(tester.getCenter(find.text('مرحله ۱ از ۲')).dx,lessThan(195));
     expect(tester.getCenter(find.text('ساخت حساب کاربری')).dx,greaterThan(195));

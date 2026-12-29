@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'intro_motion.dart';
 
 /// R4's approved three poster scenes, using the original vector composition
 /// and exact copy. Native controls remain interactive throughout.
@@ -41,7 +42,7 @@ class _LiveIntroState extends State<LiveIntro> with WidgetsBindingObserver,Singl
     final pad=box.maxWidth<350?16.0:24.0;
     final asset='assets/intro/$index-${widget.dark?'dark':'light'}.svg';
     return Stack(children:[
-      Positioned.fill(child:ExcludeSemantics(child:AnimatedSwitcher(duration:reduced?Duration.zero:const Duration(milliseconds:420),child:SvgPicture.asset(asset,key:ValueKey(asset),fit:BoxFit.fill,width:box.maxWidth,height:box.maxHeight,excludeFromSemantics:true)))),
+      Positioned.fill(child:ExcludeSemantics(child:AnimatedSwitcher(duration:reduced?Duration.zero:const Duration(milliseconds:420),child:IntroMotionArtwork(key:ValueKey(asset),slide:index,dark:widget.dark,reduced:reduced,progress:slideProgress)))),
       // Layout can scroll at large text/short viewport. Art is decoration only.
       Positioned.fill(child:GestureDetector(onHorizontalDragEnd:(d){final v=d.primaryVelocity??0;if(v.abs()>150)show(index+(v>0?1:-1));},child:SingleChildScrollView(child:ConstrainedBox(constraints:BoxConstraints(minHeight:box.maxHeight),child:IntrinsicHeight(child:Padding(padding:EdgeInsets.symmetric(horizontal:pad,vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
