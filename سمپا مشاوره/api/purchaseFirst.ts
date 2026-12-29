@@ -9,6 +9,7 @@ import mongoose, {type ClientSession} from "mongoose";
 import {randomUUID} from "node:crypto";
 import {Router,type Request,type Response} from "express";
 import {z} from "zod";
+import {buyerAuthorityVersion,buyerAuthorityStatement} from "../buyerAuthority";
 import {User} from "../../server/src/models/User.js";
 import {db,ApiError,type Req} from "./db";
 import {enabled as bridgeEnabled} from "./bridge";
@@ -29,15 +30,15 @@ const fields=z.enum(["experimental","math","humanities"]),tiers=z.enum(["base","
 const uid=z.string().regex(/^[a-f0-9]{24}$/),rid=z.string().uuid();
 const DAY=86400000;
 const fieldNames={experimental:"تجربی",math:"ریاضی",humanities:"انسانی"} as const;
-const startSchema=z.object({quoteId:rid,displayedAmountToman:z.number().int().positive().max(1000000000),termsVersion:z.string().max(160),termsDigest:z.string().regex(/^[a-f0-9]{64}$/),confirmed:z.literal(true)}).strict();
+const startSchema=z.object({quoteId:rid,displayedAmountToman:z.number().int().positive().max(1000000000),termsVersion:z.string().max(160),termsDigest:z.string().regex(/^[a-f0-9]{64}$/),confirmed:z.literal(true),buyerAuthorityConfirmed:z.literal(true).optional()}).strict();
 const orderInput=z.object({orderId:rid}).strict();
 const reviewRef=z.string().trim().min(1).max(120).refine(v=>!/@|https?:|www\.|\d{7,}|[۰-۹]{7,}/i.test(v));
 const buyerType=z.enum(["self-adult","guardian"]);
 type BuyerRow={studentId:string;buyerType:z.infer<typeof buyerType>|"unclassified";status:"pending"|"approved"|"declined";requestedAt:number;decisionId?:string;reviewRef?:string;validUntil?:number;reviewedAt?:number;actor?:string};
-type QuoteRow={quote:ServerQuote;terms:{version:string;content:string;contentDigest:string};offerShare:number;buyerDecisionId:string};
+type QuoteRow={quote:ServerQuote;terms:{version:string;content:string;contentDigest:string};offerShare:number;buyerDecisionId?:string;buyerAuthorityVersion?:typeof buyerAuthorityVersion};
 type Attempt={id:string;orderId:string;phase:"requesting"|"tracked"|"verifying"|"verified"|"review";createdAt:number;updatedAt:number;trackId?:string;url?:string;evidence?:VerifiedPaymentEvidence};
 type VerifiedProvider={request:(id:string,amount:number)=>Promise<{trackId:string;url:string}>;verify:(id:string,trackId:string,amount:number)=>Promise<string|undefined>};
-type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;ownerPublication?:()=>OwnerPublication|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;legacyUpgradeProvider?:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>};
+type RuntimeDependencies={now:()=>number;releaseEvidence:()=>LegalReleaseEvidence|undefined;ownerPublication?:()=>OwnerPublication|undefined;tariffApproval:()=>string|undefined;newOrdersEnabled:()=>boolean;humanitiesCoach:()=>string|undefined;provider:()=>VerifiedProvider|undefined;legacyUpgradeProvider?:()=>VerifiedProvider|undefined;transactionReady:()=>Promise<boolean>;selfDeclaration?:()=>boolean};
 const ids=()=>randomUUID();
 function need(v:unknown,code:string):asserts v{if(!v)throw Error(code);}
 const c=(name:string)=>db("purchase_v2_"+name);
@@ -78,6 +79,8 @@ export async function initPurchaseFirstIndexes(){
   await c("intake_drafts").createIndex({expiresAt:1},{expireAfterSeconds:0});
   await c("buyers").createIndex({studentId:1},{unique:true});
   await c("buyer_decisions").createIndex({decisionId:1},{unique:true});
+  await c("buyer_attestations").createIndex({decisionId:1},{unique:true});
+  await c("buyer_attestations").createIndex({orderId:1},{unique:true});
   await c("attempts").createIndex({orderId:1},{unique:true});
   await c("attempts").createIndex({trackId:1},{unique:true,sparse:true});
   // The lock is a small singleton; orders/holds are separate documents.
@@ -133,6 +136,18 @@ function message(e:unknown){const code=e instanceof Error?e.message:"";const mes
 export function purchaseProfileError(e:unknown){return new ApiError(409,message(e).message);}
 function response(res:Response,e:unknown){if(e instanceof z.ZodError)return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات را دوباره بررسی کن.",error:"اطلاعات را دوباره بررسی کن."});const m=message(e);return res.status(m.code==="ORDER_NOT_FOUND"?404:m.code==="PURCHASE_REVIEW_REQUIRED"?503:409).json({...m,error:m.message});}
 export function createPurchaseFirstRuntime(d:RuntimeDependencies){
+  // This is an explicit management policy choice, not an identity decision.
+  const selfDeclaration=()=>d.selfDeclaration?.()===true;
+  async function verifiedAccount(studentId:string,s:ClientSession){
+    return !!await User.exists({_id:studentId,blocked:{$ne:true},$or:[{phoneVerified:true},{emailVerified:true}]}).session(s);
+  }
+  async function recordedAttestation(order:OrderServiceV2,s?:ClientSession){
+    return await c("buyer_attestations").findOne({studentId:order.studentId,orderId:order.id,decisionId:order.buyerEligibilityDecisionId,quoteId:order.quote.id,termsDigest:order.terms.contentDigest,termsVersion:order.terms.version,amountToman:order.quote.amountToman,acceptedAt:order.terms.acceptedAt,version:buyerAuthorityVersion,statement:buyerAuthorityStatement,source:"self-declaration"},options(s));
+  }
+  async function orderAuthority(order:OrderServiceV2,s:ClientSession,match=true){
+    if(await recordedAttestation(order,s))return order.buyerEligibilityDecisionId;
+    const b=await buyer(order.studentId,s);need(approvedBuyer(b,d.now())&&(!match||b.decisionId===order.buyerEligibilityDecisionId),"BUYER_NOT_CONFIRMED");return b.decisionId;
+  }
   async function released(){
     return (await inspectPurchaseRelease(d)).terms;
   }
@@ -148,18 +163,18 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const view=mode==="v2"?studentView(orders,studentId,now):null;
     const upgradePending=!!await db("orders").findOne({student:studentId,kind:"upgrade",checkoutStudent:studentId},{projection:{_id:1},...options(session)});
     const attempt=view?.order?await c("attempts").findOne({orderId:view.order.id},{projection:{_id:0,phase:1,createdAt:1},...options(session)}):null;
-    const b=await buyer(studentId,session),buyerApproved=approvedBuyer(b,now);
+    const b=await buyer(studentId,session);
+    const current=orders.find(o=>o.id===view?.order?.id);
+    const attested=!!(current&&await recordedAttestation(current,session));
+    const buyerApproved=approvedBuyer(b,now);
     const buyerStatus=buyerApproved?"approved":b?.status==="approved"?"expired":b?.status||"not-requested";
-    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,newPurchaseAllowed:view.newPurchaseAllowed&&!upgradePending,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none",linkExpiresAt:attempt?paymentLinkExpiry(attempt.createdAt):undefined}:null}:null};
+    return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,buyerAuthorityAttested:attested,buyerAuthorityMode:selfDeclaration()?"self-declaration":"independent-review",view:view?{...view,newPurchaseAllowed:view.newPurchaseAllowed&&!upgradePending,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none",linkExpiresAt:attempt?paymentLinkExpiry(attempt.createdAt):undefined}:null}:null};
   }
   async function requireNewContext(studentId:string,s:ClientSession){
     const terms=await released();need(terms,"V2_CLOSED");
     const now=d.now(),orders=await ownOrders(studentId,s);need(!await legacyConflict(studentId,orders,s),"LEGACY_EXISTING");need(!openOrder(orders,now),"STUDENT_PURCHASE_UNRESOLVED");need(!await db("orders").findOne({student:studentId,kind:"upgrade",checkoutStudent:studentId},{session:s}),"STUDENT_PURCHASE_UNRESOLVED");
     const b=await buyer(studentId,s);
     return {terms,b,orders,now};
-  }
-  async function requireNew(studentId:string,s:ClientSession){
-    const ctx=await requireNewContext(studentId,s);need(approvedBuyer(ctx.b,ctx.now),"BUYER_NOT_CONFIRMED");return {...ctx,b:ctx.b};
   }
   async function eligibility(studentId:string,field:StudyField){
     return transaction(async s=>{
@@ -176,8 +191,9 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const priorPaid=orders.some(isConfirmed)||!!await db("orders").findOne({student:studentId,paid:true},{session:s});
       const approval=d.tariffApproval()!;
       const pricingInput={id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30 as const,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},firstPurchase:{studentId,status:priorPaid?"ineligible" as const:"eligible" as const,reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),terms};
-      const confirmed=approvedBuyer(b,now);
-      const priced=confirmed?issuePurchaseQuote({...pricingInput,buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision}):previewPurchaseQuote(pricingInput);
+      const confirmed=approvedBuyer(b,now),declaration=selfDeclaration();
+      if(declaration)need(await verifiedAccount(studentId,s),"BUYER_NOT_CONFIRMED");
+      const priced=confirmed&&!declaration?issuePurchaseQuote({...pricingInput,buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision}):previewPurchaseQuote(pricingInput);
       const coupon=input.code?await db("coupons").findOne({code:input.code,expires:{$gt:new Date(now)}},{session:s}):null;
       if(input.code)need(coupon&&Number.isInteger(coupon.percent)&&coupon.percent>=1&&coupon.percent<=95,"COUPON_INVALID");
       const discounted=coupon?Number((BigInt(priced.amountToman)*BigInt(100-coupon.percent)+99n)/100n):priced.amountToman;
@@ -185,9 +201,9 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const fiscal=await orderPrice(pricedGrade.listAmountToman,pricedGrade.amountToman,now,s);
       const q:ServerQuote=fiscal?{...pricedGrade,fiscal,amountToman:Number(fiscal.total)}:pricedGrade;
       const contract={version:terms.version,content:terms.content,contentDigest:terms.contentDigest};
-      if(confirmed)await c("quotes").insertOne({studentId,quote:q,terms:contract,offerShare:offer.share,buyerDecisionId:b.decisionId},{session:s});
+      if(declaration||confirmed)await c("quotes").insertOne({studentId,quote:q,terms:contract,offerShare:offer.share,...(declaration?{buyerAuthorityVersion}:{buyerDecisionId:b!.decisionId})},{session:s});
       const {studentId:privateId,fiscal:snapshot,...display}=q;
-      return {checkoutReady:confirmed,quote:{...display,...(snapshot?{vatToman:Number(snapshot.vat),vatAdded:snapshot.mode==="exclusive"}:{})},terms:contract};
+      return {checkoutReady:declaration||confirmed,quote:{...display,...(snapshot?{vatToman:Number(snapshot.vat),vatAdded:snapshot.mode==="exclusive"}:{})},terms:contract};
     });
   }
   async function checkout(studentId:string,input:z.infer<typeof startSchema>){
@@ -195,12 +211,17 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       // Exact retry returns the same unresolved order, even if the gate closes.
       const existing=await c("orders").findOne({studentId,"quote.id":input.quoteId},{session:s});
       if(existing){need(existing.quote.amountToman===input.displayedAmountToman&&existing.terms.version===input.termsVersion&&existing.terms.contentDigest===input.termsDigest,"TERMS_REQUIRED");return;}
-      const {terms,b,now}=await requireNew(studentId,s);
+      const {terms,b,now}=await requireNewContext(studentId,s);
       const row=await c("quotes").findOne({studentId,"quote.id":input.quoteId},{session:s}) as unknown as QuoteRow|null;
-      need(row&&row.buyerDecisionId===b.decisionId&&(!finance2()||row.quote.fiscal?.version===2),"QUOTE_UNAVAILABLE");need(row.quote.termsDigest===terms.contentDigest,"TERMS_REQUIRED");
+      need(row&&(!finance2()||row.quote.fiscal?.version===2),"QUOTE_UNAVAILABLE");need(row.quote.termsDigest===terms.contentDigest,"TERMS_REQUIRED");
+      const declaration=row.buyerAuthorityVersion===buyerAuthorityVersion;
+      if(declaration)need(selfDeclaration()&&input.buyerAuthorityConfirmed===true&&await verifiedAccount(studentId,s),"BUYER_NOT_CONFIRMED");
+      else need(approvedBuyer(b,now)&&row.buyerDecisionId===b.decisionId,"BUYER_NOT_CONFIRMED");
       if(row.quote.coupon){const cp=await db("coupons").findOne({code:row.quote.coupon.code,expires:{$gt:new Date(now)}},{session:s});need(cp&&cp.percent===row.quote.coupon.percent,"COUPON_INVALID");}
       const before=await aggregate(d,studentId,s,now),orderId=ids();
-      const next=beginPurchase(before,{id:orderId,studentId,quote:row.quote,expectedAmountToman:input.displayedAmountToman,terms:{version:input.termsVersion,contentDigest:input.termsDigest,acceptedAt:now},buyerEligibilityDecisionId:b.decisionId,reservation:{id:ids(),field:row.quote.field,reservedUntil:Math.min(now+600000,row.quote.expiresAt)},now});
+      const decisionId=declaration?ids():b!.decisionId!;
+      const next=beginPurchase(before,{id:orderId,studentId,quote:row.quote,expectedAmountToman:input.displayedAmountToman,terms:{version:input.termsVersion,contentDigest:input.termsDigest,acceptedAt:now},buyerEligibilityDecisionId:decisionId,reservation:{id:ids(),field:row.quote.field,reservedUntil:Math.min(now+600000,row.quote.expiresAt)},now});
+      if(declaration)await c("buyer_attestations").insertOne({decisionId,studentId,orderId,quoteId:row.quote.id,termsVersion:input.termsVersion,termsDigest:input.termsDigest,amountToman:input.displayedAmountToman,acceptedAt:now,version:buyerAuthorityVersion,statement:buyerAuthorityStatement,source:"self-declaration"},{session:s});
       await persist(before,next,s);
     });return state(studentId);
   }
@@ -213,7 +234,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       need(order.payment.state==="pending","ORDER_NOT_AWAITING_PAYMENT");
       need(await released(),"V2_CLOSED");
       const now=d.now();need(now<order.quote.expiresAt&&now<order.reservation.reservedUntil,"CAPACITY_UNAVAILABLE");
-      const b=await buyer(studentId,s);need(approvedBuyer(b,now)&&b.decisionId===order.buyerEligibilityDecisionId,"BUYER_NOT_CONFIRMED");
+      await orderAuthority(order,s);
       const fresh:Attempt={id:ids(),orderId,phase:"requesting",createdAt:now,updatedAt:now};
       await c("attempts").insertOne(fresh,{session:s});return {attempt:fresh,claimed:true,pending:true};
     });
@@ -349,7 +370,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const row=await ownOrder(studentId,input.orderId,s);
       if(row.activation){need(row.activation.coachId===input.coachId,"ASSIGNMENT_CONFLICT");return;}
       need(row.payment.state==="verified"&&row.profile,"PROFILE_REQUIRED");
-      const approved=await buyer(studentId,s);need(approvedBuyer(approved,d.now()),"BUYER_NOT_CONFIRMED");
+      const authorityId=await orderAuthority(row,s,false);
       const profile=await caseFor(studentId,s);
       need(profile&&profile.v2ProfileOrder===row.id&&hasCompleteProfile({grade:profile.grade,goal:profile.goal,consent:profile.consent})&&gradeField(profile.grade)===row.quote.field,"PROFILE_EVIDENCE_REQUIRED");
       need(!profile.coach||profile.coach===input.coachId,"RENEWAL_REVIEW_REQUIRED");
@@ -368,7 +389,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const verified=row.payment.confirmation;
       // Existing read/entitlement authority receives its first V2-compatible
       // paid service row only at assignment, atomically with the case.
-      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,...(row.quote.fiscal?{fiscal:row.quote.fiscal}:{}),payout:row.quote.fiscal?0:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:row.quote.coupon?.percent||0},...(row.quote.coupon?{coupon:row.quote.coupon.code}:{}),v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:approved.decisionId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
+      await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,paymentProvider:"zibal-v2",ref:verified.verificationId,paid:true,tier:row.quote.tier,amount:row.quote.amountToman,...(row.quote.fiscal?{fiscal:row.quote.fiscal}:{}),payout:row.quote.fiscal?0:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(verified.verifiedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:row.quote.coupon?.percent||0},...(row.quote.coupon?{coupon:row.quote.coupon.code}:{}),v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:authorityId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
       await db("cases").updateOne({student:studentId},{$set:{coach:coach.uid,slot,preferred:coach.uid,closed:false,updated:new Date(now),v2AssignmentOrder:row.id}},{session:s});
       await persist(before,next,s);
     });return state(studentId);
@@ -382,6 +403,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   }
   async function requestBuyer(studentId:string,type:z.infer<typeof buyerType>|"unclassified"="unclassified"){
     need(await released(),"V2_CLOSED");
+    if(selfDeclaration())return state(studentId);
     await transaction(async s=>{
       need(!await legacyConflict(studentId,await ownOrders(studentId,s),s),"LEGACY_EXISTING");
       const b=await buyer(studentId,s);if(approvedBuyer(b,d.now())||b?.status==="pending")return;
@@ -463,6 +485,7 @@ async function replicaReady(){
 export function productionPurchaseFirst(){
   return createPurchaseFirstRuntime({
     now:Date.now,
+    selfDeclaration:()=>true,
     newOrdersEnabled:()=>process.env.NODE_ENV==="production"&&process.env.CONSULT_PURCHASE_V2_ENABLED==="true",
     releaseEvidence:()=>{try{return JSON.parse(process.env.CONSULT_PURCHASE_V2_RELEASE_EVIDENCE||"null")||undefined;}catch{return undefined;}},
     // Owner chose to publish the management-approved contract without requiring separate

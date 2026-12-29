@@ -54,7 +54,7 @@ async function activeCycle(student:string,runtime:PurchaseFirstRuntime,session?:
     const w=mode.view?.order;
     if(mode.view?.result!=="ready"||mode.view.journey?.state!=="active"||!w||w.id!==base.v2OrderId||w.tier!==base.tier||w.endsAt!==+base.until)return;
     if(!await db("purchase_v2_orders").findOne({studentId:student,id:base.v2OrderId,"payment.state":"verified","activation.endsAt":+base.until},opts(session)))return;
-    if(checkEligibility&&(!mode.newOrdersEnabled||!mode.buyerApproved))return;
+    if(checkEligibility&&(!mode.newOrdersEnabled||!(mode.buyerApproved||mode.buyerAuthorityAttested)))return;
   }
   return {base,current,coach,v2,now};
 }

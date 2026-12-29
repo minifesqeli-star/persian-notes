@@ -48,7 +48,7 @@ export async function renewalFor(student:string,active:number,eligible:boolean,p
   // whose authority/released tariff is not valid. No provider request is made.
   const account=await User.findOne({_id:student,blocked:{$ne:true},$or:[{role:"user"},{role:{$exists:false}}]}).select("_id").lean();
   if(!account)return noDue;
-  if(isV2&&(!mode.newOrdersEnabled||!mode.buyerApproved||!await db("purchase_v2_orders").findOne({studentId:student,id:order.v2OrderId,"payment.state":"verified","activation.endsAt":endsAt},{projection:{_id:1}})))return noDue;
+  if(isV2&&(!mode.newOrdersEnabled||!(mode.buyerApproved||mode.buyerAuthorityAttested)||!await db("purchase_v2_orders").findOne({studentId:student,id:order.v2OrderId,"payment.state":"verified","activation.endsAt":endsAt},{projection:{_id:1}})))return noDue;
   const offer=await db("offers").findOne({tier:effective,enabled:true});
   if(!knownRenewalOffer(offer,effective,isV2))return noDue;
   const fiscal=await orderPrice(offer!.amount,offer!.amount,now);
