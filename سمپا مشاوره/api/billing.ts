@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import {enqueueNative} from "./nativePush";
 import {push} from "./live";
 import {finance2} from "./economy/store";
@@ -195,8 +196,9 @@ export const callback = handle(async (req, res) => {
   };
   const order=await db("orders").findOne(signedOrder);
   if (!order) throw new ApiError(400, "مغایرت سفارش");
+  let changed=false;
   if (!order.paid)
-    await db("orders").updateOne(
+    changed=!!(await db("orders").updateOne(
       { ...signedOrder, paid: false },
       {
         $set: {
@@ -208,9 +210,10 @@ export const callback = handle(async (req, res) => {
         },
         $unset: { checkoutStudent: "", checkoutUrl: "" },
       },
-    );
+    )).modifiedCount;
   if (!(await db("orders").findOne({ number, ref, paid: true })))
     throw new ApiError(409, "سفارش قبلاً پردازش شده است.");
+  if(changed)await recordActivity({type:"payment-verified",actorRole:"student",actorId:String(order.student),resourceId:String(order._id),key:String(order._id)});
   res.json({ ok: true });
 });
 // A coach may also have purchased a subscription. Only work they actually
@@ -679,7 +682,7 @@ finance.post(
       .parse(req.body);
     const record = await db("cases").findOne({ student });
     if (!record?.coach) throw new ApiError(400, "ابتدا مشاور تعیین شود.");
-    await db("orders").insertOne({
+    const grant=await db("orders").insertOne({
       student,
       coach: record.coach,
       number: randomUUID(),
@@ -692,6 +695,7 @@ finance.post(
       at: new Date(),
       until: new Date(Date.now() + days * 86400000),
     });
+    await recordActivity({type:"complimentary-granted",actorRole:"admin",actorId:req.user!.id,subjectId:student,resourceId:String(grant.insertedId),key:String(grant.insertedId)});
     res.json({ ok: true });
   }),
 );

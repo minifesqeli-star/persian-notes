@@ -1,7 +1,7 @@
 import {NativeAnnouncementsAdmin} from "./NativeAnnouncements";
-import { confirmedCoachRoster } from "../coachRoster";
+import { confirmedCoachRoster, coachServiceFields, coachFieldText } from "../coachRoster";
 import { TaskPage } from "./Navigation";
-import { RefreshIcon, ClockCircleIcon, Tuning2Icon } from "@solar-icons/react/bold-duotone";
+import { RefreshIcon, ClockCircleIcon, Tuning2Icon, HomeSmileIcon, MenuDotsIcon, BellIcon, ClipboardCheckIcon, AltArrowRightIcon } from "@solar-icons/react/bold-duotone";
 import { Invoice } from "./Invoice";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -50,6 +50,8 @@ import { askUser } from "./Prompt";
 import { emptyRosterFilters, matchesRosterFilters } from "../adminRosterFilters";
 import { savedOfferPricing } from "../api/launchPricing";
 import "./admin.css";
+import "./adminMobile.css";
+import {AdminActivity} from "./AdminActivity";
 import { AdminPurchaseReview } from "./AdminPurchaseReview";
 const SaieKnowledgeAdmin=lazy(()=>import("./SaieKnowledgeAdmin").then(m=>({default:m.SaieKnowledgeAdmin})));
 const tabs = [
@@ -209,6 +211,13 @@ function Console({
   notify: (msg: string) => void;
 }) {
   const { cases, coaches, orders, offers, stats } = data;
+  const [mobile,setMobile]=useState(()=>matchMedia("(max-width:767px)").matches);
+  useEffect(()=>{const q=matchMedia("(max-width:767px)"),sync=()=>setMobile(q.matches);q.addEventListener("change",sync);return()=>q.removeEventListener("change",sync)},[]);
+  const [tool,setTool]=useState("");
+  const toolBackRef=useRef<HTMLButtonElement>(null),lastTool=useRef("");
+  useEffect(()=>{if(tool){lastTool.current=tool;toolBackRef.current?.focus({preventScroll:true});}else if(lastTool.current){const previous=lastTool.current;lastTool.current="";document.querySelector<HTMLElement>(`.adminToolList button[data-tool="${previous}"]`)?.focus({preventScroll:true});}},[tool]);
+  const [desktopActivity,setDesktopActivity]=useState(false);
+  const tools=[{id:"activity",label:"فعالیت‌های مجموعه",hint:"",Icon:ClockCircleIcon},{id:"support",label:"درخواست‌های پشتیبانی",hint:"سوابق مدیریت",Icon:ClipboardCheckIcon},{id:"announcements",label:"اطلاعیه‌ها",hint:"",Icon:BellIcon},{id:"library",label:"منابع و بانک آزمون",hint:"",Icon:Book2Icon},{id:"knowledge",label:"پایگاه دانش",hint:"نسخه‌ها و بازبینی",Icon:ShieldCheckIcon},{id:"template",label:"قالب برنامه‌ساز",hint:"",Icon:PenIcon}];
   const [tab, go] = useState<number>(() => normalizeAdminSection(history.state?.section)),
     [filter, setFilter] = useState(""),
     [rosterFilters, setRosterFilters] = useState(emptyRosterFilters),
@@ -256,6 +265,7 @@ function Console({
     })),
   ];
   const student = new Map(lifecycleRows.map((row) => [row.student, row]));
+  const selectedLifecycle=action?.kind==="student"?student.get(action.s.student)?.lifecycle:undefined;
   const enrollment = enrollmentSnapshot(lifecycleRows, orders);
   const intake = lifecycleRows.filter((row) => followUpLifecycleStatuses.has(row.lifecycle.status));
   const price = offers.find((p) => p.tier === tier);
@@ -284,9 +294,10 @@ function Console({
     ["active-paid","اشتراک فعال پرداخت‌شده"], ["active-grant","اشتراک فعال رایگان"],
     ["pending","در انتظار پرداخت"], ["expired","پایان‌یافته"], ["none","بدون اشتراک"], ["review","نیازمند بررسی"]
   ];
+  const verifiedFields=(c:Coach)=>coachFieldText(coachServiceFields(c.name,c.publicProfile?.fields));
   const staff = coaches.filter(
     (c) =>
-      matches(c.name, c.email, c.bio) &&
+      matches(c.name, c.email, c.bio, mobile?verifiedFields(c):"") &&
       (!filter ||
         (filter === "فعال"
           ? c.active
@@ -301,8 +312,10 @@ function Console({
   const slices = income.map((v) => (sum.income ? (100 * v) / sum.income : 0));
   const nav = (i: number, f = "", push = true) => {
     if (push && i !== tab)
-      history.pushState({ ...history.state, section: i }, "");
+      history.pushState({ ...history.state, section: i, adminTool:"" }, "");
     go(i);
+    setTool("");
+    if(mobile&&i!==tab)window.scrollTo({top:0,behavior:"instant"});
     search("");
     setFilter(i === 1 && coach.has(f) ? "" : f);
     setRosterFilters({...emptyRosterFilters,coach:i === 1 && coach.has(f) ? f : ""});
@@ -310,13 +323,15 @@ function Console({
     more(20);
     edit(undefined);
   };
+  function openTool(id:string){history.pushState({...history.state,section:4,adminTool:id},"");setTool(id);window.scrollTo({top:0,behavior:"instant"});}
+  function backTool(){if(history.state?.adminTool===tool)history.back();else setTool("");}
   useEffect(() => {
     const back = (e: PopStateEvent) => {
-      if (e.state?.page === "مدیریت") nav(normalizeAdminSection(e.state.section), "", false);
+      if (e.state?.page === "مدیریت") {nav(normalizeAdminSection(e.state.section), "", false);if(e.state.section===4&&tools.some(t=>t.id===e.state.adminTool))setTool(e.state.adminTool);}
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
-  }, [tab]);
+  }, [tab,mobile]);
   useEffect(() => {
     const button = document.querySelector<HTMLElement>(
       ".adminTabs button[aria-current]",
@@ -345,6 +360,7 @@ function Console({
     }
   }
   const rosterHasFilters=!!(q||filter||Object.values(rosterFilters).some(Boolean));
+  const activeRosterFilters=(filter?1:0)+Object.entries(rosterFilters).filter(([key,value])=>key!=="status"&&!!value).length;
   const shortLifecycle:Record<LifecycleStatus,string>={registered:"ثبت‌نام‌شده","payment-pending":"پرداخت تأییدنشده","paid-profile-pending":"پرونده ناقص","profile-incomplete":"پرونده ناقص","subscribed-awaiting-counselor":"منتظر مشاور","profile-awaiting-counselor":"منتظر مشاور","assigned-no-subscription":"بدون اشتراک فعال",active:"فعال",expired:"پایان اشتراک",review:"نیازمند بررسی",blocked:"مسدود",archived:"بایگانی"};
   function people(rows: LifecycleRow[]) {
     return rows.map((row) => {
@@ -408,9 +424,36 @@ function Console({
     ["نیازمند پیگیری", intake.length],
     ["سهم تسویه‌نشده", sum.due],
   ] as const;
+  const rosterToolbar=(<><div className="adminRosterToolbar">
+                  <input type="search" aria-label="جست‌وجو" placeholder={mobile?"جست‌وجوی دانش‌آموز…":"جست‌وجو…"} value={q} onChange={e=>{search(e.target.value);more(20);}}/>
+                  <button type="button" aria-label="فیلترهای دانش‌آموزان" title="فیلترها" aria-expanded={rosterFilterOpen} aria-describedby={mobile&&activeRosterFilters?"adminRosterFilterBadge":undefined} aria-controls="adminRosterFilterPanel" onClick={()=>setRosterFilterOpen(v=>!v)}><Tuning2Icon aria-hidden="true"/>{mobile&&activeRosterFilters>0&&<span id="adminRosterFilterBadge" className="adminFilterBadge" aria-label={fa(activeRosterFilters)+" فیلتر فعال"}>{fa(activeRosterFilters)}</span>}</button>
+                </div><div className="filters adminAdvancedRoster" id="adminRosterFilterPanel" hidden={!rosterFilterOpen}>
+                  <select aria-label="فیلتر وضعیت" value={filter} onChange={e=>{setFilter(e.target.value);more(20);}}><option value="">همهٔ وضعیت‌ها</option>{filters.map(f=><option key={f}>{f}</option>)}</select>
+                  <select aria-label="فیلتر مشاور" value={rosterFilters.coach} onChange={e=>{setRosterFilters(f=>({...f,coach:e.target.value})); more(20);}}><option value="">همهٔ مشاوران</option><option value="unassigned">بدون مشاور</option>{coaches.map(c=><option key={c.uid} value={c.uid}>{c.name}</option>)}</select>
+                  <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={e=>{setRosterFilters(f=>({...f,grade:e.target.value}));more(20);}}><option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>{gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}</select>
+                  <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={e=>{setRosterFilters(f=>({...f,billing:e.target.value}));more(20);}}><option value="">همهٔ وضعیت‌های پرداخت</option>{billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+                  <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={e=>{setRosterFilters(f=>({...f,registered:e.target.value}));more(20);}}><option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option></select>
+                </div></>);
+  const coachSearch=(<div className="adminCoachSearch"><input type="search" aria-label="جست‌وجو" placeholder="جست‌وجوی مشاور…" value={q} onChange={e=>{search(e.target.value);more(20);}}/>{mobile&&<button type="button" className="primary" aria-label="افزودن مشاور" onClick={()=>edit({kind:"coach"})}>افزودن</button>}</div>);
+  const followUpSection=(
+<section className={"panel"+(mobile?" adminWorkQueue":"")}>
+                <div className="row split">
+                  <h2>{mobile?"نیازمند پیگیری":"حساب‌ها و پرونده‌های نیازمند پیگیری"}{mobile&&<span className="adminWorkCount">{fa(intake.length)}</span>}</h2>
+                  {(!mobile||intake.length>0)&&<button className="ghost" aria-label={mobile?"همهٔ پیگیری‌ها":undefined} onClick={() => mobile?nav(1,"همهٔ پیگیری‌ها"):nav(1)}>
+                    {mobile?"همه":"همهٔ دانش‌آموزان"} <ArrowLeftIcon />
+                  </button>}
+                </div>
+                {intake.length ? (
+                  people(intake.slice(0, mobile?2:5))
+                ) : (
+                  <p>{mobile?"پرونده‌ای نیازمند پیگیری نیست.":"مورد نیازمند پیگیری در این گروه‌بندی دیده نشد."}</p>
+                )}
+              </section>
+  );
   return (
     <div className="admin stack" data-section={tab}>
-      {tab === 3 ? (
+      {mobile&&tab===3&&<div className="adminHero adminMobileTitle"><h1>امور مالی</h1></div>}
+      {tab === 3 ? (!mobile&&
         <h1 className="sr-only" aria-live="polite">
           مدیریت مجموعه · {tabs[tab]}
         </h1>
@@ -418,23 +461,23 @@ function Console({
         <div className="row split adminHero">
           <div>
             <h1>
-              {tab===0?"مدیریت مجموعه":tabs[tab]}
+              {tab===0?"مدیریت مجموعه":mobile&&tab===4?(tools.find(x=>x.id===tool)?.label||"ابزارهای مدیریت"):tabs[tab]}
               <span className="sr-only" aria-live="polite">
                 {" "}
                 • {tabs[tab]}
               </span>
             </h1>
-            <small>
+            {(!mobile||tab===0)&&<small>
               {new Date().toLocaleDateString("fa-IR", {
                 dateStyle: "full",
                 timeZone: "Asia/Tehran",
               })}
-            </small>
+            </small>}
           </div>
-          <button onClick={reload} disabled={busy}>
-            <RefreshIcon />
-            {busy ? "در حال دریافت…" : "به‌روزرسانی"}
-          </button>
+          {(!mobile||tab!==4||!tool)&&<button onClick={reload} disabled={busy} aria-label="به‌روزرسانی اطلاعات" className="adminRefresh">
+            <RefreshIcon aria-hidden="true"/>
+            <span>{busy ? "در حال دریافت…" : "به‌روزرسانی"}</span>
+          </button>}
         </div>
       )}
       <div className="adminTabs" role="navigation" aria-label="بخش‌های مدیریت">
@@ -453,7 +496,12 @@ function Console({
           );
         })}
       </div>
-      {tab === 4 && <><NativeAnnouncementsAdmin/><Office data={data} tab={tab} /></>}
+      {mobile&&<nav className="adminCapsule" aria-label="ناوبری مدیریت" style={{"--nav-index":[1,2,0,3,4].indexOf(tab)} as React.CSSProperties}>{[1,2,0,3,4].map(i=>{const Icon=i===0?HomeSmileIcon:i===4?MenuDotsIcon:icons[i];return <button key={i} type="button" aria-current={tab===i?"page":undefined} aria-label={i===4?"ابزارهای مدیریت":tabs[i]} onClick={()=>{if(i===4&&i===tab&&tool)backTool();else if(i!==tab)nav(i);}}><span><Icon aria-hidden="true"/></span><small>{["خانه","دانش‌آموز","مشاوران","مالی","ابزارها"][i]}</small></button>})}</nav>}
+      {tab===4&&mobile&&(!tool?<section className="adminToolList" aria-label="ابزارهای مدیریت">{[{title:"مدیریت و ارتباطات",ids:["activity","support","announcements"]},{title:"منابع و آموزش",ids:["library","knowledge","template"]}].map(group=><section className="adminToolGroup" key={group.title}><h2>{group.title}</h2>{tools.filter(t=>group.ids.includes(t.id)).map(({id,label,hint,Icon})=><button type="button" key={id} data-tool={id} onClick={()=>openTool(id)}><span className="adminToolSymbol"><Icon aria-hidden="true"/></span><span><b>{label}</b>{hint&&<small>{hint}</small>}</span><ArrowLeftIcon aria-hidden="true"/></button>)}</section>)}</section>:<button ref={toolBackRef} className="adminToolBack ghost" onClick={backTool}><AltArrowRightIcon aria-hidden="true"/> بازگشت به ابزارها</button>)}
+      {tab===4&&(!mobile||tool==="activity")&&<>{mobile?<AdminActivity actors={[...lifecycleRows.map(r=>({id:r.student,name:r.name,role:"student"})),...coaches.map(c=>({id:c.uid,name:c.name,role:"coach"}))]}/>:<details className="panel" onToggle={e=>setDesktopActivity(e.currentTarget.open)}><summary>فعالیت‌های مجموعه</summary>{desktopActivity&&<AdminActivity actors={[...lifecycleRows.map(r=>({id:r.student,name:r.name,role:"student"})),...coaches.map(c=>({id:c.uid,name:c.name,role:"coach"}))]}/>}</details>}</>}
+      {tab === 4 && (!mobile||tool==="announcements") && <NativeAnnouncementsAdmin standalone={mobile}/>}
+      {tab===4&&mobile&&tool==="support"&&<Office data={data} tab={0} standalone compactSupport/>}
+      {tab===4&&!mobile&&<Office data={data} tab={tab} compactSupport={mobile}/> }
       {tab === 3 ? (
         <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
           <FinanceHub
@@ -466,6 +514,7 @@ function Console({
               refresh: async () => { await reload(); },
               busy,
               initialQuery: q,
+              mobileLayout:mobile,
               settlements: filter === "settlements",
               onOrder: (o) => edit({ kind: "order", o }),
               onOffer: () => edit({ kind: "offer" }),
@@ -474,9 +523,9 @@ function Console({
         </Suspense>
       ) : tab === 4 ? (
         <>
-          <Suspense fallback={<small role="status">در حال آماده‌سازی پایگاه دانش…</small>}><SaieKnowledgeAdmin/></Suspense>
-          <Library admin />
-          <details className="panel">
+          {(!mobile||tool==="knowledge")&&<Suspense fallback={<small role="status">در حال آماده‌سازی پایگاه دانش…</small>}><SaieKnowledgeAdmin standalone={mobile}/></Suspense>}
+          {(!mobile||tool==="library")&&<Library admin />}
+          {(!mobile||tool==="template")&&<details className="panel" open={mobile||undefined}>
             <summary>افزودن قالب سازمانی</summary>
             <Form
               label="انتشار برای همه مشاوران"
@@ -497,13 +546,14 @@ function Console({
                 <input required type="file" name="plan" accept=".json" />
               </label>
             </Form>
-          </details>
+          </details>}
         </>
       ) : (
         <>
+          {mobile&&tab===0&&followUpSection}
           {tab === 0 ? (
             <div className="metrics adminOverviewMetrics">
-              {metrics.map(([label, value], i) => (
+              {metrics.map(([label, value], i) => mobile&&i===2?null:(
                 <button
                   className="statLink"
                   key={label}
@@ -537,8 +587,9 @@ function Console({
           ) : null}
           {tab === 0 ? (
             <>
+              {mobile&&<button className="adminActivityEntry" onClick={()=>{nav(4);openTool("activity");}}><span className="adminToolSymbol"><ClockCircleIcon aria-hidden="true"/></span><span><b>فعالیت‌های اخیر</b></span><ArrowLeftIcon aria-hidden="true"/></button>}
               <section className="panel adminOverviewFoldGroup" aria-label="پیگیری و وضعیت عضویت">
-              <Office data={data} tab={tab} />
+              <Office data={data} tab={tab} compactSupport={mobile}/>
               <details className="panel stack">
                 <summary>وضعیت عضویت تا شروع خدمت</summary>
                 <small className="adminDensityNote">نمای لحظه‌ای حساب‌ها و پرونده‌ها؛ نه نرخ تبدیل دوره یا کمپین.</small>
@@ -644,19 +695,7 @@ function Console({
                   </button>
                 </article>
               </div>
-              <section className="panel">
-                <div className="row split">
-                  <h2>حساب‌ها و پرونده‌های نیازمند پیگیری</h2>
-                  <button className="ghost" onClick={() => nav(1)}>
-                    همهٔ دانش‌آموزان <ArrowLeftIcon />
-                  </button>
-                </div>
-                {intake.length ? (
-                  people(intake.slice(0, 5))
-                ) : (
-                  <p>مورد نیازمند پیگیری در این گروه‌بندی دیده نشد.</p>
-                )}
-              </section>
+              {!mobile&&followUpSection}
               <section className="panel">
                 <h2>شواهد مسیر خدمت تا امروز</h2>
                 <dl className="adminDensityStats">
@@ -675,7 +714,7 @@ function Console({
           ) : (
             <>
               <section className={"panel stack"+(tab===1?" adminStudents":" adminCoaches")}>
-                <div className="row split">
+                {!mobile&&<div className="row split">
                   <h2>
                     {tabs[tab]} <span role="status">{fa(n)} مورد</span>
                   </h2>
@@ -687,32 +726,25 @@ function Console({
                       افزودن مشاور
                     </button>
                   )}
-                </div>
-                {tab===1&&<><AdminPurchaseReview/><small className="adminDensityNote">حساب‌ها و اشتراک‌های مسیر قبلی؛ سفارش‌های مسیر جدید در «خرید و شروع خدمت».</small></>}
+                </div>}
+                {mobile&&(tab===1?rosterToolbar:coachSearch)}
+                {tab===1&&!mobile&&<><AdminPurchaseReview/><small className="adminDensityNote">حساب‌ها و اشتراک‌های مسیر قبلی؛ سفارش‌های مسیر جدید در «خرید و شروع خدمت».</small></>}
                 {tab === 1 && data.registeredAccounts === undefined && (
                   <p role="status">فهرست حساب‌های بدون پرونده فعلاً در دسترس نیست.</p>
                 )}
                 {tab === 1 && data.registeredAccounts !== undefined && (
                   <div className="adminLifecycleCounts adminQuickRoster" aria-label="گروه‌های حساب و پرونده">
-                    {([{label:"همه",value:"",count:lifecycleRows.length},{label:"ثبت‌نام",value:lifecycleLabels.registered,count:lifecycleRows.filter(row=>row.lifecycle.status==="registered").length},{label:"منتظر مشاور",value:lifecycleLabels["subscribed-awaiting-counselor"],count:lifecycleRows.filter(row=>row.lifecycle.status==="subscribed-awaiting-counselor").length},{label:"فعال",value:lifecycleLabels.active,count:lifecycleRows.filter(row=>row.lifecycle.status==="active").length}]).map(group=><button type="button" key={group.label} aria-label={group.value||"همه حساب‌ها و پرونده‌ها"} aria-pressed={filter===group.value} onClick={()=>{setRosterFilters(emptyRosterFilters);search("");setFilter(group.value);more(20);}}><b>{fa(group.count)}</b><span>{group.label}</span></button>)}
+                    {([{label:"همه",value:"",count:lifecycleRows.length},{label:"ثبت‌نام",value:lifecycleLabels.registered,count:lifecycleRows.filter(row=>row.lifecycle.status==="registered").length},{label:"منتظر مشاور",value:lifecycleLabels["subscribed-awaiting-counselor"],count:lifecycleRows.filter(row=>row.lifecycle.status==="subscribed-awaiting-counselor").length},{label:"فعال",value:lifecycleLabels.active,count:lifecycleRows.filter(row=>row.lifecycle.status==="active").length}]).map(group=><button type="button" key={group.label} aria-label={group.value||"همه حساب‌ها و پرونده‌ها"} aria-pressed={filter===group.value} onClick={()=>{if(!mobile){setRosterFilters(emptyRosterFilters);search("");}setFilter(group.value);more(20);}}><b>{fa(group.count)}</b><span>{group.label}</span></button>)}
                   </div>
                 )}
-                {tab===1?<><div className="adminRosterToolbar">
-                  <input type="search" aria-label="جست‌وجو" placeholder="جست‌وجو…" value={q} onChange={e=>{search(e.target.value);more(20);}}/>
-                  <button type="button" aria-label="فیلترهای دانش‌آموزان" title="فیلترها" aria-expanded={rosterFilterOpen} aria-controls="adminRosterFilterPanel" onClick={()=>setRosterFilterOpen(v=>!v)}><Tuning2Icon aria-hidden="true"/></button>
-                </div><div className="filters adminAdvancedRoster" id="adminRosterFilterPanel" hidden={!rosterFilterOpen}>
-                  <select aria-label="فیلتر وضعیت" value={filter} onChange={e=>{setFilter(e.target.value);more(20);}}><option value="">همهٔ وضعیت‌ها</option>{filters.map(f=><option key={f}>{f}</option>)}</select>
-                  <select aria-label="فیلتر مشاور" value={rosterFilters.coach} onChange={e=>{setRosterFilters(f=>({...f,coach:e.target.value})); more(20);}}><option value="">همهٔ مشاوران</option><option value="unassigned">بدون مشاور</option>{coaches.map(c=><option key={c.uid} value={c.uid}>{c.name}</option>)}</select>
-                  <select aria-label="فیلتر پایه و رشته" value={rosterFilters.grade} onChange={e=>{setRosterFilters(f=>({...f,grade:e.target.value}));more(20);}}><option value="">همهٔ پایه‌ها و رشته‌ها</option><option value="unknown">ثبت نشده</option>{gradeOptions.map(g=><option key={g} value={g}>{g}</option>)}</select>
-                  <select aria-label="فیلتر وضعیت پرداخت" value={rosterFilters.billing} onChange={e=>{setRosterFilters(f=>({...f,billing:e.target.value}));more(20);}}><option value="">همهٔ وضعیت‌های پرداخت</option>{billingOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
-                  <select aria-label="فیلتر تاریخ ثبت حساب" value={rosterFilters.registered} onChange={e=>{setRosterFilters(f=>({...f,registered:e.target.value}));more(20);}}><option value="">همهٔ تاریخ‌ها</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option><option value="unknown">تاریخ نامشخص</option></select>
-                </div></>:<>
+                {tab===1?(!mobile&&rosterToolbar) :<>
                   <div className="adminQuickRoster adminCoachFilters" aria-label="وضعیت مشاوران">
-                    {([{label:"همه",value:"",count:coaches.length},{label:"فعال",value:"فعال",count:coaches.filter(c=>c.active).length},{label:"غیرفعال",value:"غیرفعال",count:coaches.filter(c=>!c.active).length},{label:"ظرفیت اسمی",value:"دارای ظرفیت اسمی",count:coaches.filter(c=>c.publicEligible===true&&free(c)>0).length}]).map(group=><button type="button" key={group.label} aria-label={group.value||"همه مشاوران"} aria-pressed={filter===group.value} onClick={()=>{setFilter(group.value);search("");more(20);}}><b>{fa(group.count)}</b><span>{group.label}</span></button>)}
+                    {([{label:"همه",value:"",count:coaches.length},{label:"فعال",value:"فعال",count:coaches.filter(c=>c.active).length},{label:"غیرفعال",value:"غیرفعال",count:coaches.filter(c=>!c.active).length},{label:"ظرفیت اسمی",value:"دارای ظرفیت اسمی",count:coaches.filter(c=>c.publicEligible===true&&free(c)>0).length}]).map(group=><button type="button" key={group.label} aria-label={group.value||"همه مشاوران"} aria-pressed={filter===group.value} onClick={()=>{setFilter(group.value);if(!mobile)search("");more(20);}}><b>{fa(group.count)}</b><span>{group.label}</span></button>)}
                   </div>
-                  <div className="adminCoachSearch"><input type="search" aria-label="جست‌وجو" placeholder="جست‌وجوی مشاور…" value={q} onChange={e=>{search(e.target.value);more(20);}}/></div>
+                  {!mobile&&coachSearch}
                 </>}
-                <div className="adminRosterResult"><small role="status">{fa(n)} نتیجه</small>{(tab===1?rosterHasFilters:!!(q||filter))&&<button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>}</div>
+                {tab===1&&mobile&&<AdminPurchaseReview compact/>}
+                <div className={"adminRosterResult"+(mobile&&!(tab===1?rosterHasFilters:!!(q||filter))?" sr-only":"")}><small role="status">{fa(n)} نتیجه</small>{(tab===1?rosterHasFilters:!!(q||filter))&&<button type="button" className="ghost" onClick={()=>{search("");setFilter("");setRosterFilters(emptyRosterFilters);more(20);}}>پاک کردن فیلترها</button>}</div>
                 {!n ? (
                   <p>با این ترکیب فیلترها موردی پیدا نشد؛ فیلترها را پاک یا تغییر بده.</p>
                 ) : (
@@ -729,10 +761,11 @@ function Console({
                             <span className="adminCoachIdentity">
                               <b>{c.name}</b>
                               <small dir="ltr" className="adminCoachEmail">{c.email}</small>
+                              {mobile&&verifiedFields(c)&&<small className="adminCoachFields">{verifiedFields(c)}</small>}
                             </span>
                             <span className="adminCoachBio">{c.bio}</span>
                             <span className="adminCoachCapacity">
-                              <span>{Number.isFinite(c.capacity)&&c.capacity>0?fa(count(c))+" از "+fa(c.capacity)+" دانش‌آموز": "ظرفیت نامشخص"}</span>
+                              <span>{Number.isFinite(c.capacity)&&c.capacity>0?(mobile?"ظرفیت اسمی · ":"")+fa(count(c))+" از "+fa(c.capacity)+" دانش‌آموز": "ظرفیت نامشخص"}</span>
                               {Number.isFinite(c.capacity)&&c.capacity>0&&<progress aria-label={"ظرفیت ثبت‌شده "+c.name} value={Math.min(count(c),c.capacity)} max={c.capacity}/>}
                             </span>
                             <span className={"chip adminCoachState "+(c.active?(c.publicEligible?"ok":"warn"):"")}>
@@ -747,17 +780,16 @@ function Console({
                   <button onClick={() => more(limit + 20)}>نمایش بیشتر</button>
                 )}
               </section>
-              {(tab===1||tab===2)&&<Office data={data} tab={tab}/>}
+              {(tab===1||tab===2)&&<Office data={data} tab={tab} compactSupport={mobile}/>}
             </>
           )}
         </>
       )}
       {action?.kind === "student" && (
         <TaskPage title={action.s.name} close={close}>
-          <p>
-            {action.s.grade} • مشاور فعلی {who(action.s.coach)}
-          </p>
-          <small>شناسهٔ پرونده {action.s.student}</small>
+          {mobile?<dl className="adminStudentDetailFacts"><div><dt>وضعیت پرونده</dt><dd>{selectedLifecycle?lifecycleLabels[selectedLifecycle.status]:"نامشخص"}</dd></div><div><dt>پایه و رشته</dt><dd>{action.s.grade||"ثبت نشده"}</dd></div><div><dt>مشاور فعلی</dt><dd>{who(action.s.coach)}</dd></div><div><dt>اعتبار اشتراک در دفتر فعلی</dt><dd>{billingOptions.find(([id])=>id===selectedLifecycle?.billing.status)?.[1]||"نامشخص"}{selectedLifecycle?.billing.current&&<small>{tiers[selectedLifecycle.billing.current.tier]} تا {date(selectedLifecycle.billing.current.until!)}</small>}</dd></div></dl>:<p>{action.s.grade} • مشاور فعلی {who(action.s.coach)}</p>}
+          <small className="adminStudentId">شناسهٔ پرونده <bdi>{action.s.student}</bdi></small>
+          {mobile&&<h3 className="adminActionHeading">تخصیص مشاور</h3>}
           <Form
             label="ذخیرهٔ تخصیص"
             save={(v) =>
@@ -786,7 +818,8 @@ function Console({
                   ))}
               </select>
             </label>
-            <label className="row">
+            {mobile&&action.s.coach&&<small>با تغییر مشاور، دسترسی مشاور قبلی قطع می‌شود و سابقهٔ خصوصی او منتقل نمی‌شود.</small>}
+            <label className={"row"+(mobile?" adminArchiveChoice":"")}>
               <input
                 type="checkbox"
                 name="closed"
@@ -794,25 +827,27 @@ function Console({
               />{" "}
               بایگانی پروندهٔ بدون مشاور
             </label>
-            {action.s.coach && (
+            {!mobile&&action.s.coach && (
               <small>
                 با تغییر مشاور، دسترسی مشاور قبلی قطع می‌شود و سابقهٔ خصوصی او
                 منتقل نمی‌شود.
               </small>
             )}
           </Form>
+          {mobile&&<h3 className="adminActionHeading">امور اشتراک</h3>}
           {action.s.coach && (
-            <button onClick={() => edit({ kind: "grant", s: action.s })}>
-              اعطای اشتراک رایگان
+            <button className={mobile?"adminDetailLink":""} onClick={() => edit({ kind: "grant", s: action.s })}>
+              اعطای اشتراک رایگان {mobile&&<ArrowLeftIcon aria-hidden="true"/>}
             </button>
           )}
-          <button
+          {mobile&&<details className="adminStudentHistory"><summary>سوابق دفتر اشتراک‌های قبلی</summary>{(ordersByStudent.get(action.s.student)||[]).length?(ordersByStudent.get(action.s.student)||[]).map(o=><button type="button" className="adminHistoryOrder" key={o._id} onClick={()=>edit({kind:"order",o})}><span><b>{tiers[o.tier]}</b><small>{date(o.at)} · {orderState(o)}</small></span><span>{money(o.amount)}</span><ArrowLeftIcon aria-hidden="true"/></button>):<small>سفارشی در این دفتر ثبت نشده است.</small>}</details>}
+          <button className={mobile?"adminDetailLink":""}
             onClick={() => {
               nav(3);
               search(action.s.student);
             }}
           >
-            سوابق مالی
+            {mobile?"امور مالی مجموعه":"سوابق مالی"} {mobile&&<ArrowLeftIcon aria-hidden="true"/>}
           </button>
         </TaskPage>
       )}

@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -68,6 +69,7 @@ export const redeem = handle(async (req: Req, res) => {
   );
   if (!change.matchedCount && !change.upsertedCount)
     throw new ApiError(403, "اتصال لغو شده.");
+  if(req.user&&change.upsertedCount)await recordActivity({type:"account-status-changed",actorRole:"student",actorId:uid,key:randomUUID()});
   res.json({
     ok: true,
     token: req.user
@@ -85,7 +87,8 @@ export const redeem = handle(async (req: Req, res) => {
   });
 });
 export const unlink = handle(async (req: Req, res) => {
-  await db("links").deleteOne({ uid: req.user!.id });
+  const removed=await db("links").deleteOne({ uid: req.user!.id });
   await User.updateOne({ _id: req.user!.id }, { $inc: { tokenVersion: 1 } });
+  if(removed.deletedCount)await recordActivity({type:"account-status-changed",actorRole:"student",actorId:req.user!.id,key:randomUUID()});
   res.json({ ok: true });
 });

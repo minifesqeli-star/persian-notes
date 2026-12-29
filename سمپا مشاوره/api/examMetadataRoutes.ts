@@ -1,3 +1,4 @@
+import {activityCaptureEnabled,recordActivity} from "./adminActivity";
 import type { Router } from "express";
 import { z } from "zod";
 import { createHash } from "node:crypto";
@@ -137,7 +138,12 @@ export function registerExamMetadataRoutes(exams:Router){
     recovered=true;
    }
   }
-  await collection().updateOne({...scope,_id,digest:body.draftDigest,status:"reviewing"},{$set:{status:"committed",committedAt:new Date(),updatedAt:new Date()},$unset:{payload:1}});
+  const committedAt=new Date();
+  const committed=await collection().updateOne({...scope,_id,digest:body.draftDigest,status:"reviewing"},{$set:{status:"committed",committedAt,updatedAt:committedAt,...(activityCaptureEnabled()?{activityCaptureVersion:1}:{})},$unset:{payload:1}});
+  // Only versions explicitly marked by the new write path can recover a
+  // missed event on retry; never backfill older committed imports.
+  const source=committed.modifiedCount?{committedAt}:await collection().findOne({...scope,_id,digest:body.draftDigest,status:"committed",activityCaptureVersion:1},{projection:{committedAt:1}});
+  if(source?.committedAt instanceof Date)await recordActivity({type:"exam-report",actorRole:"coach",actorId:scope.coach,subjectId:scope.student,resourceId:String(_id),key:String(_id),occurredAt:source.committedAt});
   res.json({status:"committed",draftId:String(_id),resultId:String(_id),recovered});
  }));
 }

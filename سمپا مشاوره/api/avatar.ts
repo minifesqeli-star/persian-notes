@@ -1,3 +1,5 @@
+import {recordActivity,accountActivityRole} from "./adminActivity";
+import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -35,10 +37,12 @@ export async function saveAvatarPreference(uid:string,input:unknown,available=cl
   if(!await available())throw new ApiError(503,"آواتارهای پیش‌فرض هنوز در دسترس نیستند.");
   const {preference}=selection.parse(input);
   const collection=db("avatar_preferences");
-  if(preference==="none")await collection.deleteOne({uid});
+  let changed=false;
+  if(preference==="none")changed=!!(await collection.deleteOne({uid})).deletedCount;
   else {
-    try {await collection.updateOne({uid},{$set:{preference}},{upsert:true});}
-    catch(e){if((e as {code?:number}).code!==11000)throw e;await collection.updateOne({uid},{$set:{preference}});}
+    try {const result=await collection.updateOne({uid},{$set:{preference}},{upsert:true});changed=!!(result.modifiedCount||result.upsertedCount);}
+    catch(e){if((e as {code?:number}).code!==11000)throw e;changed=!!(await collection.updateOne({uid},{$set:{preference}})).modifiedCount;}
   }
+  if(changed)await recordActivity({type:"avatar-updated",actorRole:await accountActivityRole(uid),actorId:uid,key:randomUUID()});
   return {enabled:true,preference,path:clayAvatarPath(uid,preference)};
 }

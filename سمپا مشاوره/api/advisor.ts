@@ -1,3 +1,5 @@
+import {recordActivity} from "./adminActivity";
+import {randomUUID} from "node:crypto";
 import { proposals } from "../suggestions";
 import { readExternalAiPolicy, externalAiSubjectEligible } from "../consultExternalAiPolicy";
 import { limit } from "../plan";
@@ -97,10 +99,11 @@ advisor.post(
     // Revocation always remains available even if the external service is off.
     if (allow && !await externalEligibility(student).catch(() => false))
       throw new ApiError(403, "ارسال بیرونی برای این پرونده تأیید نشده است.");
-    await db("cases").updateOne(
+    const consent=await db("cases").updateOne(
       { student },
       { $set: { ai: allow, aiContextVersion: allow && planningContextVersion===PLANNING_AI_CONTEXT_VERSION ? PLANNING_AI_CONTEXT_VERSION : null } },
     );
+    if(consent.modifiedCount)await recordActivity({type:"consent-updated",actorRole:"student",actorId:student,key:randomUUID()});
     res.json({ ok: true });
   }),
 );

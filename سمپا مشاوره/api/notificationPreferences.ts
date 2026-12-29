@@ -1,3 +1,5 @@
+import {recordActivity,accountActivityRole} from "./adminActivity";
+import {randomUUID} from "node:crypto";
 import {Router} from "express";
 import {z} from "zod";
 import {db,handle,Req} from "./db";
@@ -11,7 +13,9 @@ notificationPreferences.post("/",handle(async(req:Req,res)=>{
  const uid=req.user!.id,{key,value}=input.parse(req.body);
  // The server owns the account scope; individual key updates don't erase concurrent preferences.
  const update={$set:{["preferences."+key]:value},$setOnInsert:{uid}};
- try{await db("notification_preferences").updateOne({uid},update,{upsert:true});}
- catch(e){if((e as {code?:number}).code!==11000)throw e;await db("notification_preferences").updateOne({uid},{$set:update.$set});}
+ let changed=false;
+ try{const r=await db("notification_preferences").updateOne({uid},update,{upsert:true});changed=!!(r.modifiedCount||r.upsertedCount);}
+ catch(e){if((e as {code?:number}).code!==11000)throw e;changed=!!(await db("notification_preferences").updateOne({uid},{$set:update.$set})).modifiedCount;}
+ if(changed)await recordActivity({type:"consent-updated",actorRole:await accountActivityRole(uid),actorId:uid,key:randomUUID()});
  res.json(await readNotificationPreferences(uid));
 }));

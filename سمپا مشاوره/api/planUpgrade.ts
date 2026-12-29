@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import {activePolicy} from "./economy/pricing";
 import {pricing} from "../economy/taxEngine";
 import {finance2} from "./economy/store";
@@ -167,6 +168,7 @@ async function applyUpgrade(number:string,runtime:PurchaseFirstRuntime){
         ...(apply?{startsAt:new Date(at),until:new Date(row.upgradeEndsAt),days:Math.ceil((row.upgradeEndsAt-at)/DAY_MS)}:{refundPending:true})},
         $unset:{upgradeNextCheck:"",checkingUntil:"",checkoutUrl:"",...(apply?{checkoutStudent:""}:{})}},{session:s,returnDocument:"after",includeResultMetadata:false});
     if(!updated)throw fail();
+    await recordActivity({type:apply?"upgrade-verified":"upgrade-review",actorRole:"student",actorId:row.student,resourceId:String(row._id),key:String(row._id),occurredAt:new Date(at)},s);
     if(apply)await db("plan_change_preferences").deleteOne({student:row.student,cycleId:row.upgradeCycleId,targetTier:row.tier},{session:s});
     return publicPending(updated,runtime.upgradeContext.now());
   });

@@ -1,3 +1,4 @@
+import {adminActivity,adminActivityIndexes,recordActivity} from "./adminActivity";
 import { publicDocument } from "./publicSearch";
 import {nativePush,nativeAnnouncementsAdmin,nativePushIndexes} from "./nativePush";
 import {notificationPreferences,notificationPreferenceIndexes} from "./notificationPreferences";
@@ -31,6 +32,7 @@ import { exams, library, catalog, examIndexes } from "./exams";
 import { financeIndexes, billing, finance, callback, level } from "./billing";
 import { study, indexes } from "./study";
 import express from "express";
+import {randomUUID} from "node:crypto";
 import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -43,9 +45,11 @@ import { errorHandler, notFound } from "../../server/src/middleware/error.js";
 import { db, handle, Req, id, ApiError, line, text } from "./db";
 export const app = express();
 app.locals.purchaseFirst=productionPurchaseFirst();
+app.locals.consultRegistrationEvent=(uid:string)=>recordActivity({type:"registered",actorRole:"student",actorId:uid,key:uid});
 app.enable("consulting password admin");
 export async function init() {
   await indexes();
+  await adminActivityIndexes();
   await initAvatarIndexes();
   await notificationPreferenceIndexes();
   await nativePushIndexes();
@@ -322,7 +326,8 @@ app.post(
       if(fields.length&&!coachMatchesGrade(fields,p.grade))
         throw new ApiError(400,"رشتهٔ این مشاور با رشتهٔ تحصیلی شما مطابقت ندارد.");
     }
-    await db("cases").updateOne(
+    const oldPreference=p.preferred?await db("cases").findOne({student},{projection:{preferred:1}}):null;
+    const profileWrite=await db("cases").updateOne(
       { student },
       {
         $set: { name: user!.name, ...p, updated: new Date() },
@@ -330,10 +335,15 @@ app.post(
       },
       { upsert: true },
     );
+    if(profileWrite.modifiedCount||profileWrite.upsertedCount){
+      await recordActivity({type:"profile-updated",actorRole:"student",actorId:student,key:randomUUID()});
+      if(p.preferred&&oldPreference?.preferred!==p.preferred)await recordActivity({type:"advisor-selected",actorRole:"student",actorId:student,key:randomUUID()});
+    }
     res.json({ ok: true });
   }),
 );
 app.use("/api/admin", requireAdmin, audit);
+app.use("/api/admin/activity",adminActivity);
 app.use("/api/admin/native-announcements",nativeAnnouncementsAdmin);
 app.use("/api/admin/purchase-v2",createPurchaseFirstAdminRouter());
 app.use("/api/admin/saie",createSaieKnowledgeAdminRouter());
@@ -457,7 +467,7 @@ app.post(
         409,
         "قبل از غیرفعال‌سازی، دانش‌آموزان را به مشاور دیگری منتقل کنید.",
       );
-    await db("coaches").updateOne(
+    const savedCoach=await db("coaches").updateOne(
       { uid },
       {
         $set: {
@@ -472,6 +482,7 @@ app.post(
       },
       { upsert: true,...opt },
     );
+    if(savedCoach.modifiedCount||savedCoach.upsertedCount)await recordActivity({type:"account-status-changed",actorRole:"admin",actorId:(req as Req).user!.id,subjectId:uid,key:randomUUID()},session);
     });
     res.json({ ok: true });
   }),
@@ -552,6 +563,7 @@ app.post(
       );
       if (!result.matchedCount)
         throw new ApiError(409, "تخصیص هم‌زمان تغییر کرد.");
+      if(result.modifiedCount)await recordActivity({type:"advisor-assigned",actorRole:"admin",actorId:(req as Req).user!.id,subjectId:student,key:randomUUID()},session);
     }
     });
     res.json({ ok: true });

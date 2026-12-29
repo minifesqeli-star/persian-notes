@@ -54,7 +54,7 @@ test("complementary grant: admin factor, exact owner/plan, atomic one-use, cance
  const good=results.find(x=>x.status===200)!,chosen=results[0].status===200?one:two,orderId=good.body.view.order.id;
  assert.equal(good.body.view.journey.state,"profile-pending");assert.equal(good.body.view.order.complimentary,true);
  assert.equal((await post(a,"checkout",accept(chosen)).expect(200)).body.view.order.id,orderId);
- const purchase=await db("purchase_v2_orders").findOne({id:orderId});assert.equal(purchase!.payment.state,"complimentary");assert.equal(purchase!.payment.confirmation,undefined);assert.equal(purchase!.payment.grant.grantId,grant.id);
+ const purchase=await db("purchase_v2_orders").findOne({id:orderId});assert.equal(purchase!.payment.state,"complimentary");assert.equal(purchase!.payment.confirmation,undefined);assert.equal(purchase!.payment.grant.grantId,grant.id);assert.equal(await db("admin_activity").countDocuments({type:"complimentary-redeemed",resourceId:orderId,actorId:a.id}),1);assert.equal(await db("admin_activity").countDocuments({type:"payment-verified",resourceId:orderId}),0);
  assert.equal((await db("purchase_v2_complimentary_grants").findOne({id:grant.id}))!.orderId,orderId);
  assert.equal(await db("purchase_v2_attempts").countDocuments({orderId}),0);
  await post(a,"payment/request",{orderId}).expect(409);await post(a,"payment/check",{orderId}).expect(200);assert.equal(sends,0);assert.equal(verifies,0);

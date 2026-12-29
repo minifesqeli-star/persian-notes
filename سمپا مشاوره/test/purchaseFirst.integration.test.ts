@@ -117,7 +117,7 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  await post(second,"quote",{tier:"base",field:"math",grade:"دوازدهم"}).expect(409);
  const pay=providerRecords.get(orderId)!;pay.paid=true;
  await api.get("/api/payments/zibal-v2").query({trackId:pay.trackId,success:"0"}).expect(302);
- const paid=(await get(student,"state").expect(200)).body;assert.equal(paid.view.journey.state,"profile-pending");assert.equal(await level(student.id),0);assert.equal(await db("orders").countDocuments({student:student.id}),0);
+ const paid=(await get(student,"state").expect(200)).body;assert.equal(paid.view.journey.state,"profile-pending");assert.equal(await db("admin_activity").countDocuments({type:"payment-verified",resourceId:orderId,actorId:student.id}),1);assert.equal(await level(student.id),0);assert.equal(await db("orders").countDocuments({student:student.id}),0);
  await api.get("/api/payments/zibal-v2").query({trackId:pay.trackId,success:"1"}).expect(302);assert.equal(verifyCount,4);
  await get(student,"coaches").expect(409);await profile(student,"دوازدهم انسانی").expect(409);
  await profile(student).expect(409);

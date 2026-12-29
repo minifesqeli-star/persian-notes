@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import mongoose from "mongoose";
 import type { Request, Response } from "express";
 import { createHash, randomUUID } from "node:crypto";
@@ -189,6 +190,7 @@ export async function uploadExamFile(req:Req,res:Response){
       if(still.coach!==coach)throw new ApiError(409,"مشاور تغییر کرده است.");
       const ready=await db("files").updateOne({_id:key,blobId,storageState:"pending"},{$set:{storageState:"ready",updatedAt:new Date()}});
       if(!ready.modifiedCount)throw pendingError();
+      await recordActivity({type:"exam-file-submitted",actorRole:"student",actorId:student,key:String(key)});
     }catch(error){
       // Never delete a ready blob if publishing succeeded but the DB response was lost.
       const current=await db("files").findOne({_id:key,blobId});
@@ -229,11 +231,13 @@ export async function deleteExamFile(req:Req,res:Response){
   const {student}=await access(req.user!.id,req.params.sid,"student");
   const key=oid(req.body.key),row=await db("files").findOne({_id:key,student});
   if(!row){res.json({ok:true});return;}
-  if(row.storageState===undefined)await db("files").deleteOne({_id:key,student,storageState:{$exists:false}});
+  let removed=false;
+  if(row.storageState===undefined)removed=!!(await db("files").deleteOne({_id:key,student,storageState:{$exists:false}})).deletedCount;
   else if(row.storageState==="ready"){
     const claimed=await db("files").updateOne({_id:key,student,storageState:"ready",blobId:row.blobId},{$set:{storageState:"deleting",updatedAt:new Date()},$unset:{quotaSlot:""}});
-    if(claimed.modifiedCount)await clean({_id:key,blobId:row.blobId,storageState:"deleting"},"deleted");
-  }else if(row.storageState==="deleting")await clean(row as BlobPointer,"deleted");
+    if(claimed.modifiedCount){await clean({_id:key,blobId:row.blobId,storageState:"deleting"},"deleted");removed=true;}
+  }else if(row.storageState==="deleting"){await clean(row as BlobPointer,"deleted");removed=true;}
   else if(row.storageState==="pending"||row.storageState==="cleaning")throw pendingError();
+  if(removed)await recordActivity({type:"exam-file-removed",actorRole:"student",actorId:student,key:String(key)});
   res.json({ok:true});
 }

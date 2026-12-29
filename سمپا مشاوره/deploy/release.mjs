@@ -31,6 +31,7 @@ try {
     entryPoints: {
       start: "api/start.ts",
       admin: "api/admin.ts",
+      "start-telegram": "api/startTelegram.ts",
       migrate: "api/economy/migrate.ts",
       "launch-offers": "api/launchOffersCommand.ts",
     },
@@ -127,6 +128,13 @@ try {
   for (const file of [
     "consulting.env.example",
     "FINANCE-2.fa.md",
+    "ADMIN-TELEGRAM-ACTIVITY.fa.md",
+    "ADMIN-ACTIVITY.fa.md",
+    "ADMIN-MOBILE-UX.fa.md",
+    "ADMIN-MOBILE-RESEARCH-V2.fa.md",
+    "ADMIN-MOBILE-REFINEMENT.fa.md",
+    "SAMPA-TELEGRAM-OPERATIONS-RESEARCH.fa.md",
+    "sampa-telegram-activity-bundle.service",
     "sampastudy.ir.conf",
     "sampa-consulting-bundle.service",
     "backup.sh",

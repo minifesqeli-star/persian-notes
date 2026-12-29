@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import {confirmedIntake,intakeDraftSchema,intakeGradeSchema} from "./studentIntake";
 import {intakeGradeText,type IntakeGrade,type StudentIntake} from "../studentIntake";
 import { coachServiceFields } from "../coachRoster";
@@ -259,6 +260,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
         next=confirmComplimentaryPurchase(next,orderId,{grantId:grant.id,redeemedAt:now});
       }
       await persist(before,next,s);
+      if(grant)await recordActivity({type:"complimentary-redeemed",actorRole:"student",actorId:studentId,resourceId:orderId,key:orderId,occurredAt:new Date(now)},s);
     });return state(studentId);
   }
   async function payableLink(studentId:string,orderId:string,url:string|undefined,linkExpiresAt:number|undefined){
@@ -311,14 +313,14 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const canonical=before.orders.filter(o=>o.id!==orderId&&!o.duplicatePaymentOf&&serviceAuthorizedAt(o)!==undefined&&
         (blocksNewPurchase(o,d.now())||serviceAuthorizedAt(o)!>=order.createdAt||(order.checkoutReleasedAt!==undefined&&o.createdAt>=order.checkoutReleasedAt)))
         .sort((a,b)=>a.createdAt-b.createdAt)[0];
-      if(canonical){await persist(before,recordDuplicatePurchase(before,evidence,canonical.id),s);return;}
+      if(canonical){await persist(before,recordDuplicatePurchase(before,evidence,canonical.id),s);await recordActivity({type:"payment-review",actorRole:"student",actorId:studentId,resourceId:orderId,key:orderId,occurredAt:new Date(evidence.verifiedAt)},s);return;}
       let next:PurchaseAggregateV2=before;
       // Disable all newer unpaid checkout links atomically before committing
       // the original payment; their provider tracks remain independently
       // reconcilable in case a debit was already in flight.
       for(const other of before.orders)if(other.id!==orderId&&other.payment.state==="pending"&&other.checkoutReleasedAt===undefined)
         next=releaseCheckout(next,other.id,evidence.verifiedAt,"superseded");
-      next=confirmPurchase(next,evidence);await persist(before,next,s);
+      next=confirmPurchase(next,evidence);await persist(before,next,s);await recordActivity({type:"payment-verified",actorRole:"student",actorId:studentId,resourceId:orderId,key:orderId,occurredAt:new Date(evidence.verifiedAt)},s);
     });
     await c("attempts").updateOne({orderId,phase:"verified","evidence.verificationId":evidence.verificationId},{$set:{appliedAt:d.now()},$unset:{nextCheckAt:"",checkingUntil:"",checkLeaseId:""}});
   }
@@ -417,7 +419,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const row=await ownOrder(studentId,orderId,s);need(row.payment.state==="pending","ORDER_NOT_AWAITING_PAYMENT");
       need(!await c("attempts").findOne({orderId},{session:s}),"PAYMENT_ALREADY_REQUESTED");
       const before=await aggregate(d,studentId,s,d.now());
-      await persist(before,failPurchase(before,{orderId,quoteId:row.quote.id,outcome:"cancelled",decisionId:"unrequested-"+ids(),confirmedAt:d.now()}),s);
+      await persist(before,failPurchase(before,{orderId,quoteId:row.quote.id,outcome:"cancelled",decisionId:"unrequested-"+ids(),confirmedAt:d.now()}),s);await recordActivity({type:"purchase-cancelled",actorRole:"student",actorId:studentId,resourceId:orderId,key:orderId},s);
     });return state(studentId);
   }
   async function saveProfile(studentId:string,p:Record<string,unknown>,name:string){
@@ -434,6 +436,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const updated={...p,preferred:order.activation?row?.preferred||order.activation.coachId:"",name,updated:new Date(d.now()),v2ProfileOrder:order.id,v2ProfileRevision:revision,v2ProfileCompletedAt:completedAt};
       await db("cases").updateOne({student:studentId},{$set:updated,$setOnInsert:{coach:"",created:new Date(d.now())}},{upsert:true,session:s});
       if(!order.profile){const before=await aggregate(d,studentId,s,d.now());await persist(before,completePurchaseProfile(before,order.id,{studentId,revisionId:revision,completedAt}),s);}
+      await recordActivity({type:order.profile?"profile-updated":"intake-completed",actorRole:"student",actorId:studentId,resourceId:order.id,key:order.profile?ids():order.id},s);
     });return true;
   }
   async function intakeDraft(studentId:string,orderId:string){
@@ -464,6 +467,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       // An existing shared Note identity is never renamed; only the deferred consultation identity is filled.
       await User.updateOne({_id:studentId,name:"کاربر سمپا"},{$set:{name:p.name}},{session:s});
       if(!order.profile){const before=await aggregate(d,studentId,s,now);await persist(before,completePurchaseProfile(before,order.id,{studentId,revisionId:revision,completedAt}),s);}
+      await recordActivity({type:order.profile?"profile-updated":"intake-completed",actorRole:"student",actorId:studentId,resourceId:order.id,key:order.profile?ids():order.id,occurredAt:new Date(now)},s);
       await c("intake_drafts").deleteOne({studentId,orderId:order.id},{session:s});
     });
     return state(studentId);
@@ -514,6 +518,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       await db("orders").insertOne({number:row.id,v2OrderId:row.id,student:studentId,coach:coach.uid,purchaseVersion:2,...(complimentary?{paymentProvider:"complimentary-v2",complimentaryGrantId:row.payment.state==="complimentary"?row.payment.grant.grantId:undefined,paymentState:"complimentary"}:{paymentProvider:"zibal-v2",ref:row.payment.state==="verified"?row.payment.confirmation.verificationId:undefined}),paid:true,tier:row.quote.tier,amount:row.quote.amountToman,...(row.quote.fiscal?{fiscal:row.quote.fiscal}:{}),payout:complimentary||row.quote.fiscal?0:Math.floor(row.quote.amountToman*share/100),days:30,installments:1,at:new Date(authorizedAt),startsAt:new Date(now),until:new Date(activated.activation.endsAt),terms:{version:row.terms.version,digest:row.terms.contentDigest,acceptedAt:new Date(row.terms.acceptedAt)},pricing:{list:row.quote.listAmountToman,firstMonth:row.quote.introductory,base:row.quote.amountToman,days:30,share,discount:row.quote.coupon?.percent||0},...(row.quote.coupon?{coupon:complimentary?"تخفیف ۱۰۰٪":row.quote.coupon.code}:{}),v2StartAgreement:{version:"service-start-v1",confirmedAt:new Date(now),buyerDecisionId:authorityId,statement:"درخواست شروع دوره مشاوره را دارم؛ حقوق قانونی خریدار محفوظ است."}},{session:s});
       await db("cases").updateOne({student:studentId},{$set:{coach:coach.uid,slot,preferred:coach.uid,closed:false,updated:new Date(now),v2AssignmentOrder:row.id}},{session:s});
       await persist(before,next,s);
+      await recordActivity({type:"advisor-selected",actorRole:"student",actorId:studentId,resourceId:row.id,key:row.id,occurredAt:new Date(now)},s);
     });return state(studentId);
   }
   async function refund(studentId:string,orderId:string){
@@ -521,7 +526,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const order=await ownOrder(studentId,orderId,s);
       need(!order.duplicatePaymentOf,"PAYMENT_REVIEW_REQUIRED");
       if(order.payment.state==="refund-pending"||order.payment.state==="refunded"||order.payment.state==="complimentary-cancelled")return;
-      const before=await aggregate(d,studentId,s,d.now());if(order.payment.state==="complimentary"){need(!order.activation,"ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY");await persist(before,cancelComplimentaryPurchase(before,orderId,d.now()),s);return;}await persist(before,requestPurchaseRefund(before,{orderId,requestId:ids(),requestedAt:d.now()}),s);
+      const before=await aggregate(d,studentId,s,d.now());if(order.payment.state==="complimentary"){need(!order.activation,"ACTIVE_SERVICE_REFUND_REQUIRES_APPROVED_POLICY");await persist(before,cancelComplimentaryPurchase(before,orderId,d.now()),s);await recordActivity({type:"purchase-cancelled",actorRole:"student",actorId:studentId,resourceId:orderId,key:orderId},s);return;}await persist(before,requestPurchaseRefund(before,{orderId,requestId:ids(),requestedAt:d.now()}),s);await recordActivity({type:"refund-requested",actorRole:"student",actorId:studentId,resourceId:orderId,key:orderId},s);
     });return state(studentId);
   }
   async function requestBuyer(studentId:string,type:z.infer<typeof buyerType>|"unclassified"="unclassified"){
@@ -530,7 +535,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     await transaction(async s=>{
       need(!await legacyConflict(studentId,await ownOrders(studentId,s),s),"LEGACY_EXISTING");
       const b=await buyer(studentId,s);if(approvedBuyer(b,d.now())||b?.status==="pending")return;
-      await c("buyers").replaceOne({studentId},{studentId,buyerType:type,status:"pending",requestedAt:d.now()},{upsert:true,session:s});
+      await c("buyers").replaceOne({studentId},{studentId,buyerType:type,status:"pending",requestedAt:d.now()},{upsert:true,session:s});await recordActivity({type:"buyer-review-requested",actorRole:"student",actorId:studentId,key:ids()},s);
     });return state(studentId);
   }
   async function decideBuyer(actor:string,input:{studentId:string;decision:"approved"|"declined";buyerType?:z.infer<typeof buyerType>;reviewRef:string;validUntil?:number;confirmed:true}){

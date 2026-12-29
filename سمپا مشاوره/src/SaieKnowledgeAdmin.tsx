@@ -10,8 +10,8 @@ type Ledger={revision:number;activeId:string|null;storedActiveId?:string|null;ve
 const stateLabel:Record<string,string>={draft:"پیش‌نویس",approved:"بازبینی‌شده",quarantined:"قرنطینه"};
 const validDigest=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const labelYear=(x:string)=>x==="general"?"عمومی":x.replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[+d]);
-export function SaieKnowledgeAdmin(){
- const [open,setOpen]=useState(false),[kind,setKind]=useState<Kind>("curriculum"),[year,setYear]=useState(saieTehranDay(new Date()).academicYear),[ledger,setLedger]=useState<Ledger|null>(),[selected,setSelected]=useState<Entry>(),[detail,setDetail]=useState<unknown>(),[file,setFile]=useState<{name:string;data:unknown}>(),[bundled,setBundled]=useState<{digest:string;data:unknown}>(),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState(""),[sourceRef,setSource]=useState(""),[educationalRef,setEducational]=useState(""),[rights,setRights]=useState(false),[confirmed,setConfirm]=useState(false),[reason,setReason]=useState("");
+export function SaieKnowledgeAdmin({standalone=false}:{standalone?:boolean}){
+ const [open,setOpen]=useState(standalone),[kind,setKind]=useState<Kind>("curriculum"),[year,setYear]=useState(saieTehranDay(new Date()).academicYear),[ledger,setLedger]=useState<Ledger|null>(),[selected,setSelected]=useState<Entry>(),[detail,setDetail]=useState<unknown>(),[file,setFile]=useState<{name:string;data:unknown}>(),[bundled,setBundled]=useState<{digest:string;data:unknown}>(),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState(""),[sourceRef,setSource]=useState(""),[educationalRef,setEducational]=useState(""),[rights,setRights]=useState(false),[confirmed,setConfirm]=useState(false),[reason,setReason]=useState("");
  const active=useRef(0),detailRevision=useRef(0),bundleRevision=useRef(0);
  const years=(()=>{const [start]=saieTehranDay(new Date()).academicYear.split("-").map(Number);return [-1,0,1].map(d=>(start+d)+"-"+(start+d+1)).concat("general");})();
  const params="?kind="+encodeURIComponent(kind)+"&academicYear="+encodeURIComponent(year);

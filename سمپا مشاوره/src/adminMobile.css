@@ -1,0 +1,191 @@
+/* Independent admin mobile layout; no selectors alter student/coach/desktop. */
+.adminActivity,.adminActivityFilters,.adminActivityTimeline{display:grid;min-width:0;gap:12px}.adminActivityFilters{grid-template-columns:repeat(4,minmax(0,1fr))}.adminActivityFilters label{display:grid;gap:4px;font-size:.86rem;min-width:0}.adminActivityFilters select{width:100%;min-width:0;min-height:44px}.adminActivityTimeline{padding:0;margin:0;list-style:none;gap:0}.adminActivityTimeline h3{margin:16px 0 6px;font-size:.9rem;color:var(--muted)}.adminActivityTimeline article{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding-block:12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.adminActivityTimeline article div{display:grid;gap:4px}.adminActivityTimeline time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.82rem}.adminActivityIcon{border-radius:11px;width:36px;height:36px;display:grid;place-items:center;background:var(--soft);color:var(--accent)}.adminActivityIcon svg{width:21px;height:21px}.adminActivityEmpty{display:grid;justify-items:center;text-align:center;padding:24px 12px;gap:12px;color:var(--muted)}
+@media(max-width:767px){
+ .wrap.desk.adminDesk{width:100%;max-width:none;padding-inline:12px;padding-bottom:calc(96px + env(safe-area-inset-bottom));min-width:0}
+ .adminDesk>header{gap:10px;padding-inline:5px;margin-inline:0;width:100%;min-width:0}
+ .adminDesk main#content{min-width:0;width:100%;max-width:none}
+ .adminDesk .admin{margin:12px auto 0;gap:16px;width:100%;max-width:640px;min-width:0}
+ .adminDesk .adminTabs{display:none!important}
+ .adminDesk .adminHero{padding-inline:3px;min-height:52px;align-items:center;gap:8px}
+ .adminDesk .adminHero h1{font-size:clamp(23px,6vw,28px);font-family:Hasti,Sahel,sans-serif;line-height:1.55;overflow-wrap:anywhere}
+ .adminDesk .adminHero small{font-size:.83rem;color:var(--muted);line-height:1.7}
+ .adminDesk .adminHero .adminRefresh{display:grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid var(--line);background:var(--card);border-radius:14px;color:var(--accent);box-shadow:none}
+ .adminDesk .adminRefresh span{display:none}.adminDesk .adminRefresh svg{width:23px;height:23px}
+ .adminDesk .adminMobileTitle{min-height:45px;padding-block:5px}
+ .adminDesk .adminCapsule{position:fixed;inset:auto max(8px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));height:auto;max-width:616px;margin-inline:auto;z-index:12;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:5px 3px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 26px #24123326;align-items:stretch}
+ .adminDesk .adminCapsule button{min-width:0;min-height:60px;background:none;border:0;box-shadow:none;padding:2px 0;display:grid;gap:3px;place-items:center;color:var(--muted);border-radius:20px;line-height:1.3}
+ .adminDesk .adminCapsule button small{font-size:clamp(.65rem,2.9vw,.8rem);color:inherit;line-height:1.45;text-align:center;overflow-wrap:normal}
+ .adminDesk .adminCapsule button span{width:38px;height:38px;display:grid;place-items:center;border-radius:15px;transition:background .16s ease,color .16s ease}
+ .adminDesk .adminCapsule button span svg{width:23px;height:23px;color:inherit}
+ .adminDesk .adminCapsule button[aria-current=page]{color:var(--accent);font-weight:800;background:var(--soft)}
+ .adminDesk .adminCapsule button[aria-current=page] span{background:var(--action);color:var(--lime)}
+ :root:has(.adminDesk .adminCapsule){scroll-padding-bottom:100px}
+ :root[data-keyboard] .adminDesk .adminCapsule,.adminDesk:has(.taskPage) .adminCapsule{display:none}
+ .adminDesk .admin>:is(.panel,.card),.adminDesk .adminPair>.panel{border-radius:18px;padding:16px;box-shadow:none}
+ .adminDesk .admin h2{font-size:1.04rem;line-height:1.7;margin-block:0;min-width:0;overflow-wrap:anywhere}
+ .adminDesk .admin h2 span[role=status]{font-size:.78rem;color:var(--muted);font-weight:400}
+ .adminDesk .admin .row.split:has(>h2,>h3){flex-wrap:wrap;gap:8px}
+ .adminDesk .admin .row.split:has(>h2,>h3)>button{min-height:44px;flex-shrink:0}
+ .adminDesk .adminOverviewMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:6px;border:0;border-radius:22px;background:#33203f;color:#fff;isolation:isolate;overflow:visible}
+ .adminDesk .adminOverviewMetrics .statLink{display:grid;gap:8px;align-content:space-between;text-align:right;padding:10px;background:transparent;color:#fff;min-height:100px;min-width:0;border:0;border-radius:0;box-shadow:none}
+ .adminDesk .adminOverviewMetrics .statLink:nth-child(odd){border-inline-end:1px solid #fff3}.adminDesk .adminOverviewMetrics .statLink:nth-child(-n+2){border-bottom:1px solid #fff3}
+ .adminDesk .adminOverviewMetrics .statLink small{font-size:.79rem;line-height:1.6;color:#f1eafa;font-weight:400}
+ .adminDesk .adminOverviewMetrics .statLink b{font-size:clamp(1.15rem,5vw,1.42rem);color:#dcfa69;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ .adminDesk .adminOverviewMetrics .statLink b small{font-size:.73rem!important;white-space:normal!important;color:#fff}
+ .adminDesk .adminOverviewMetrics .statLink .row{flex-wrap:nowrap;align-items:flex-start;gap:5px}
+ .adminDesk .adminOverviewMetrics .statLink .symbol{width:29px;height:29px;display:grid;place-items:center;background:#ffffff1a;color:#dcfa69;border-radius:9px;flex:none}
+ .adminDesk .adminOverviewMetrics .statLink .symbol svg{width:19px;height:19px;color:inherit}
+ .adminDesk .adminActivityEntry,.adminDesk .adminToolList button{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr) 20px;align-items:center;text-align:right;gap:12px;min-height:65px;padding:10px 12px;background:var(--card);border:1px solid var(--line);color:var(--ink);box-shadow:none;border-radius:16px}
+ .adminDesk :is(.adminActivityEntry,.adminToolList button)>span:nth-child(2){min-width:0;display:grid;gap:4px}.adminDesk :is(.adminActivityEntry,.adminToolList button) small{font-size:.81rem;line-height:1.6;color:var(--muted);font-weight:400}
+ .adminDesk .adminToolSymbol{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:14px;background:var(--soft);color:var(--accent)}
+ .adminDesk .adminToolList{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 13px}.adminDesk .adminToolList button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding-inline:0}.adminDesk .adminToolList button:last-child{border-bottom:0}
+ .adminDesk .adminToolBack{justify-self:start;min-height:44px;color:var(--accent)}
+ .adminDesk .admin .adminOverviewFoldGroup{padding:0 16px}.adminDesk .adminPair{gap:16px}.adminDesk .admin .incomeSplit{display:grid;grid-template-columns:1fr;gap:12px}.adminDesk .admin .incomeRing{width:min(150px,100%);height:150px;margin-inline:auto}.adminDesk .admin .tierLegend{gap:10px;overflow-wrap:anywhere}.adminDesk .admin .incomeSplit strong{font-size:1.2rem}
+ .adminDesk .adminQuickRoster{border-radius:14px;background:var(--soft);padding:4px;gap:3px;border:0}.adminDesk .adminQuickRoster button{color:var(--ink);min-height:58px;font-size:.78rem;line-height:1.5;overflow-wrap:anywhere}.adminDesk .adminQuickRoster button[aria-pressed=true]{background:var(--card);border:1px solid var(--accent);border-radius:10px;color:var(--accent)}
+ .adminDesk .adminQuickRoster button:not([aria-pressed=true]){border:1px solid transparent}
+ .adminDesk .adminAdvancedRoster{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.adminDesk .adminAdvancedRoster select{font-size:.82rem}
+ .adminDesk .admin .record{gap:8px;padding-block:14px;min-height:82px}.adminDesk .admin .record :is(b,small){overflow-wrap:anywhere}.adminDesk .adminStudentRecord .adminStudentStatus{font-size:.76rem;line-height:1.6}.adminDesk .adminStudentRecord .adminStudentIdentity b,.adminDesk .adminCoachIdentity b{font-size:.96rem;line-height:1.5}
+ .adminDesk .adminStudentRecord .person i{display:grid;width:34px;height:34px;border-radius:11px;flex:none}.adminDesk .adminStudentRecord .person{gap:8px}
+ .adminDesk .adminStudentRecord .adminStudentCoach,.adminDesk .adminStudentRecord .adminStudentBilling{font-size:.8rem;line-height:1.65}
+ .adminDesk .adminPurchasePanel{padding:0!important;overflow:hidden}.adminDesk .adminPurchasePanel>.adminPurchaseReview{border:0;background:transparent;border-radius:0;padding:14px}.adminDesk .adminPurchasePanel>.adminDensityNote{display:block;padding:0 14px 12px}
+ .adminDesk .adminActivityFilters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminDesk .adminActivityFilters label{font-size:.82rem}.adminDesk .adminActivityTimeline article{grid-template-columns:32px minmax(0,1fr) auto;gap:7px}.adminDesk .adminActivityIcon{width:32px;height:32px}.adminDesk .adminActivityTimeline time{font-size:.76rem}
+ .adminDesk .admin .finHub{border:0;box-shadow:none;border-radius:18px;padding:0;background:transparent}.adminDesk .admin .finHub .finTop{position:static;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:8px;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px}.adminDesk .admin .finHub .finTop nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:3px;overflow:visible}.adminDesk .admin .finHub .finTop nav button{min-width:0;font-size:.84rem;white-space:normal;padding-inline:3px;line-height:1.45}.adminDesk .admin .finHub .finReload{width:44px;height:44px;min-width:44px}
+ .adminDesk .admin .f2layout>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}.adminDesk .admin .f2layout>nav button{white-space:normal;min-width:0;line-height:1.5;justify-content:flex-start}.adminDesk .admin .f2form button.primary{position:static}
+ .adminDesk .admin .finOffice,.adminDesk .admin .finTool,.adminDesk .admin .f2body{min-width:0;max-width:100%;overflow-wrap:anywhere}.adminDesk .admin .f2head{flex-wrap:wrap}.adminDesk .admin .f2head>div{min-width:0;max-width:100%}.adminDesk .admin .finOffice details{min-width:0;max-width:100%}
+ .adminDesk .admin :is(button,input:not([type=checkbox],[type=radio]),select,textarea,summary),.adminDesk .taskPage :is(button,input:not([type=checkbox],[type=radio]),select,textarea,summary){min-height:44px;scroll-margin-block:24px 110px}
+ .adminDesk :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ .adminDesk .taskPage{border:0;border-radius:18px;padding:14px;box-shadow:none}.adminDesk .taskHeading{flex-wrap:wrap;align-items:center;gap:8px}.adminDesk .taskPage form{min-width:0;max-width:100%;overflow-wrap:anywhere}.adminDesk .taskPage form .primary{position:static}
+ .adminDesk .admin :is(.panel,.card,.finTool,.f2body,.apr-item,.saieAdmin) :is(input:not([type=checkbox],[type=radio]),select,textarea){max-width:100%;min-width:0}
+ .adminDesk .admin [role=alert]{overflow-wrap:anywhere}
+ @media(prefers-reduced-motion:reduce){.adminDesk .adminCapsule button span{transition:none}}
+}
+@media(max-width:360px){.adminDesk .adminOverviewMetrics .statLink{padding:8px}.adminDesk .admin .adminOverviewMetrics .statLink .symbol{width:25px;height:25px}.adminDesk .adminOverviewMetrics .statLink small{font-size:.75rem}.adminDesk .adminStudentRecord .person i{display:none}.adminDesk .adminActivityFilters{grid-template-columns:1fr}.adminDesk .adminAdvancedRoster{grid-template-columns:1fr}.adminDesk .admin :is(.panel,.card){padding-inline:12px}}
+.adminFinancePicker{display:none}
+@media(max-width:767px){.adminDesk .adminFinancePicker{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.adminDesk .adminFinancePicker label{font-size:.82rem;display:grid;gap:4px;color:var(--muted);line-height:1.55}.adminDesk .adminFinancePicker select{width:100%;margin:0;min-height:44px;background:var(--soft);border:1px solid var(--line);font-size:.95rem;color:var(--ink)}.adminDesk .adminFinancePicker+nav{display:none!important}.adminDesk .adminPurchaseReview{border-radius:14px;padding:12px;background:var(--soft)}.adminDesk .adminPurchaseReview .apr-head{gap:6px}.adminDesk .adminPurchaseReview .apr-head p{font-size:.8rem;line-height:1.65}.adminDesk .adminPurchaseReview .apr-head h3{font-size:.94rem}.adminDesk .adminPurchaseReview .apr-head>button{padding-inline:10px}}
+@media(max-width:767px){.adminDesk .adminCapsule{bottom:calc(3px + env(safe-area-inset-bottom))}.wrap.desk.adminDesk{padding-bottom:calc(max(96px,4.6rem) + env(safe-area-inset-bottom))}:root:has(.adminDesk .adminCapsule){scroll-padding-bottom:max(100px,4.8rem)}.adminDesk .adminOverviewMetrics .statLink:focus-visible{outline-color:#dcfa69;outline-offset:-3px}}
+/* The role-specific mobile identity takes precedence over generic experience/panel rules. */
+@media(max-width:767px){
+ .desk.adminDesk .admin .adminHero{background:none;box-shadow:none;padding:4px 3px;border:0;border-radius:0;color:var(--ink);min-height:54px;overflow:visible}
+ .desk.adminDesk .admin .adminHero::before,.desk.adminDesk .admin .adminHero::after{display:none}
+ .desk.adminDesk .admin .adminHero h1{color:var(--ink);font:400 clamp(23px,6vw,28px)/1.6 Hasti,Vazir,sans-serif}
+ .desk.adminDesk .admin .adminHero small{color:var(--muted);font-size:.84rem}
+ .desk.adminDesk .admin .adminOverviewMetrics{background:linear-gradient(145deg,#41254f,#281137);border:0;border-radius:22px;padding:6px;overflow:hidden}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink{background:transparent;color:#fff;gap:8px;align-content:space-between;padding:11px 9px;border:0;min-height:100px}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink:nth-child(odd){border-inline-end:1px solid #fff4}.desk.adminDesk .admin .adminOverviewMetrics .statLink:nth-child(-n+2){border-bottom:1px solid #fff4}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink:is(:hover,:focus-visible){background:#ffffff12}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink b{color:#dcfa69;font-size:clamp(1.1rem,5vw,1.42rem);line-height:1.55}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink small{color:#f5eef9;font-weight:400;font-size:.8rem;line-height:1.65}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink .symbol{background:#ffffff1a;color:#dcfa69;width:28px;height:28px}
+ .desk.adminDesk .admin .adminOverviewMetrics .statLink .symbol svg{color:#dcfa69}
+ .desk.adminDesk .admin .adminPair{border:0;background:none;box-shadow:none;padding:0;gap:14px}
+ .desk.adminDesk .admin :is(.adminStudents,.adminCoaches) h2{font-size:1rem}
+ .desk.adminDesk .admin .adminActivityTimeline h3{font-size:.9rem}
+ .desk.adminDesk .admin .adminActivityEntry:hover,.desk.adminDesk .admin .adminToolList button:hover{background:var(--soft)}
+}
+.adminActivityWarning{border-inline-start:3px solid #9a5c19;padding:8px 10px;background:var(--soft);border-radius:8px;line-height:1.6}
+@media(max-width:767px){.desk.adminDesk .adminLogin{max-width:400px;margin:10vh auto 0;border-radius:22px;padding:20px;box-shadow:none}.desk.adminDesk .adminLogin input,.desk.adminDesk .adminLogin button{min-height:44px}.desk.adminDesk .adminLogin h2{line-height:1.65;font-size:1.3rem}}
+@media(max-width:767px){.adminDesk .adminToolBack{display:flex;align-items:center;gap:6px;min-height:44px;padding-inline:5px}.adminDesk .adminToolBack svg{width:20px;height:20px;flex:none}}
+@media(max-width:767px){.adminDesk .admin .f2head>div:first-child{display:none}.adminDesk .admin .f2head>div:last-child{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 44px}.adminDesk .admin .f2head>div:last-child>select{width:100%}.adminDesk .admin .finOffice[data-coupons-only=true]{padding:0;gap:12px}.adminDesk .admin .adminCouponHeading{margin:18px 0 10px;padding-block-start:13px;border-top:1px solid var(--line);font-size:1rem}.adminDesk .admin .adminCouponConsent{display:flex;align-items:flex-start;gap:8px;min-height:44px;font-size:.86rem;line-height:1.75}.adminDesk .admin .adminCouponConsent input{width:22px;height:22px;margin:2px 0;flex:none;accent-color:var(--accent)}}
+/* Text-resize reflow: never contain the ancestor of fixed navigation. */
+@media(max-width:767px){
+ .desk.adminDesk .admin .adminHero h1{font-size:clamp(1.44rem,6vw,1.75rem);max-width:100%;overflow-wrap:anywhere}
+ .desk.adminDesk .admin .adminOverviewMetrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.6rem,calc(50% - .5px))),1fr))}
+ .adminDesk .adminCapsule button{min-width:0;grid-template-rows:38px auto;align-content:start;justify-items:center;gap:3px}
+ .adminDesk .adminCapsule button small{display:block;min-width:0;max-width:100%;padding-inline:1px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.45;text-align:center}
+ .adminDesk .admin :is(.adminStudents,.adminCoaches,section.panel:has(> .adminStudentRecord)){container-name:admin-roster;container-type:inline-size}
+ .adminDesk .adminActivity{container-name:admin-activity;container-type:inline-size}
+ @container admin-roster (max-width:13rem){
+  .adminDesk .admin .adminQuickRoster{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adminDesk .admin .adminStudentRecord{grid-template-columns:minmax(0,1fr);grid-template-areas:"identity" "status" "coach" "billing";gap:6px}
+  .adminDesk .admin .adminStudentRecord.is-account-only{grid-template-areas:"identity" "status" "billing"}
+  .adminDesk .admin .adminStudentRecord :is(.adminStudentStatus,.adminStudentCoach,.adminStudentBilling){justify-self:start;text-align:start}
+  .adminDesk .admin .adminCoachRecord{grid-template-columns:minmax(0,1fr);grid-template-areas:"identity" "state" "capacity";gap:6px}
+  .adminDesk .admin .adminCoachRecord .adminCoachState{justify-self:start}
+  .adminDesk .admin .adminCoachRecord .adminCoachCapacity{grid-template-columns:minmax(0,1fr)}
+  .adminDesk .adminAdvancedRoster{grid-template-columns:minmax(0,1fr)}
+ }
+ @container admin-activity (max-width:13rem){
+  .adminDesk .adminActivityFilters{grid-template-columns:minmax(0,1fr)}
+  .adminDesk .adminActivityTimeline article{grid-template-columns:32px minmax(0,1fr);grid-template-areas:"icon content" ". time"}
+  .adminDesk .adminActivityTimeline article .adminActivityIcon{grid-area:icon}.adminDesk .adminActivityTimeline article div{grid-area:content}.adminDesk .adminActivityTimeline article time{grid-area:time;justify-self:start}
+ }
+}
+/* Follow-up refinement: one decision at a time, actions before aggregate context. */
+@media(max-width:767px){
+ .desk.adminDesk .admin .adminWorkQueue{padding:14px 14px 8px;display:grid;gap:4px}
+ .desk.adminDesk .admin .adminWorkQueue .row.split:has(>h2){flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding-block-end:3px}
+ .desk.adminDesk .admin .adminWorkQueue h2{display:flex;align-items:center;gap:7px;line-height:1.55}
+ .desk.adminDesk .admin .adminWorkCount{display:inline-grid;place-items:center;min-width:28px;min-height:28px;padding:2px 6px;border-radius:8px;background:var(--soft);color:var(--accent);font-family:Sahel,Vazir,sans-serif;font-weight:800;font-size:.86rem}
+ .desk.adminDesk .admin .adminWorkQueue .record{padding-block:10px;min-height:70px}
+ .desk.adminDesk .admin .adminWorkQueue .ghost{min-height:44px;padding-inline:0;color:var(--accent);font-size:.84rem}
+ .desk.adminDesk .admin :is(.adminStudents,.adminCoaches){gap:10px;padding-block:12px}
+ .desk.adminDesk .admin .adminRosterToolbar{margin:0}
+ .desk.adminDesk .admin .adminRosterToolbar button{position:relative;overflow:visible}
+ .desk.adminDesk .admin .adminFilterBadge{position:absolute;inset:-5px -5px auto auto;min-width:18px;height:18px;display:grid;place-items:center;padding:0 3px;border-radius:9px;background:var(--action);color:#fff;font-size:11px;line-height:1;border:1px solid var(--card);pointer-events:none}
+ .desk.adminDesk .admin .adminQuickRoster button{min-height:54px;padding-block:4px}
+ .desk.adminDesk .admin .adminPurchaseCompact{padding:6px 9px;border-radius:12px;background:var(--soft);gap:8px}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:7px;align-items:center}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head>div{min-width:0;overflow-wrap:anywhere}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head .apr-mark{width:30px;height:30px;border-radius:9px}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head .apr-mark svg{width:18px;height:18px}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head h3{font-size:.9rem;line-height:1.5}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head p{font-size:.77rem;line-height:1.45;margin:2px 0 0}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head button{min-height:44px;min-width:44px;padding-inline:8px;font-size:.8rem}
+ .desk.adminDesk .admin .adminCoachSearch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
+ .desk.adminDesk .admin .adminCoachSearch button{min-height:44px;padding-inline:12px;white-space:normal}
+ .desk.adminDesk .admin .adminCoachFields{color:var(--muted);font-size:.78rem;line-height:1.5;margin-block-start:2px}
+ .desk.adminDesk .admin .adminToolGroup{padding:4px 0 8px;min-width:0}
+ .desk.adminDesk .admin .adminToolGroup+.adminToolGroup{border-block-start:1px solid var(--line);margin-block-start:4px;padding-block-start:12px}
+ .desk.adminDesk .admin .adminToolGroup h2{padding:5px 0;color:var(--muted);font-size:.86rem;font-weight:700;line-height:1.6}
+ .desk.adminDesk .admin .adminToolGroup button{border-bottom:1px solid var(--line);border-radius:0;min-height:58px;padding-block:7px}
+ .desk.adminDesk .admin .adminToolGroup button:last-child{border-bottom:0}
+ .desk.adminDesk .admin .adminToolGroup .adminToolSymbol{width:36px;height:36px;border-radius:12px}
+ .desk.adminDesk .admin .adminToolGroup button{grid-template-columns:36px minmax(0,1fr) 20px;gap:10px}
+ .desk.adminDesk .adminTicketList{display:grid;gap:0;min-width:0}
+ .desk.adminDesk .adminTicketRow{min-width:0;border-bottom:1px solid var(--line)}
+ .desk.adminDesk .adminTicketRow:last-child{border-bottom:0}
+ .desk.adminDesk .adminTicketRow>button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;text-align:start;gap:8px;background:transparent;box-shadow:none;border:0;border-radius:0;padding:9px 0;color:var(--ink);min-height:58px}
+ .desk.adminDesk .adminTicketRow>button>span:first-child{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+ .desk.adminDesk .adminTicketRow>button small,.desk.adminDesk .adminTicketRow>button>span:nth-child(2){font-size:.78rem;color:var(--muted);line-height:1.6}
+ .desk.adminDesk .adminTicketRow>button>span:nth-child(3){font-size:1.4rem;color:var(--accent)}
+ .desk.adminDesk .adminTicketRow>button[aria-expanded=true]{color:var(--accent)}
+ .desk.adminDesk .adminTicketDetail{display:grid;gap:7px;padding:9px 0 12px;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+ .desk.adminDesk .adminTicketDetail form{margin:0}
+ .desk.adminDesk .adminTicketDetail p{margin:0;line-height:1.7}
+ .desk.adminDesk .adminTicketDetail small{font-size:.8rem;color:var(--muted);line-height:1.65}
+ .desk.adminDesk .adminTicketNotice{padding:8px 10px;background:var(--soft);border-radius:10px;line-height:1.65}
+ .desk.adminDesk .adminTicketNotice button{min-height:44px}
+ .desk.adminDesk .adminStudentDetailFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+ .desk.adminDesk .adminStudentDetailFacts>div{display:grid;gap:4px;min-width:0;padding:8px 4px;overflow-wrap:anywhere}
+ .desk.adminDesk .adminStudentDetailFacts dt{font-size:.78rem;color:var(--muted);line-height:1.55}
+ .desk.adminDesk .adminStudentDetailFacts dd{margin:0;font-size:.91rem;line-height:1.55;font-weight:700}
+ .desk.adminDesk .adminStudentId{font-size:.76rem;overflow-wrap:anywhere;color:var(--muted)}
+ .desk.adminDesk .adminActionHeading{margin:0;padding:9px 0 4px;border-top:1px solid var(--line);font-size:1rem}
+ .desk.adminDesk .adminArchiveChoice{border-top:1px solid var(--line);padding-block:10px;min-height:44px;align-items:center;gap:8px;overflow-wrap:anywhere}
+ .desk.adminDesk .adminArchiveChoice input{width:22px;height:22px;flex:none;margin:0}
+ .desk.adminDesk .adminDetailLink{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;text-align:right}
+ .desk.adminDesk .adminStudentHistory{min-width:0;border-bottom:1px solid var(--line)}
+ .desk.adminDesk .adminStudentHistory summary{min-height:44px;cursor:pointer;font-size:.9rem}
+ .desk.adminDesk .adminHistoryOrder{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:7px;text-align:start;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;color:var(--ink);overflow-wrap:anywhere}
+ .desk.adminDesk .adminHistoryOrder>span:first-child{display:grid;gap:3px;min-width:0}.desk.adminDesk .adminHistoryOrder small{font-size:.77rem;color:var(--muted)}
+ .desk.adminDesk .adminHistoryOrder>span:nth-child(2){font-size:.83rem}
+ .desk.adminDesk .admin .adminLedgerScope{grid-column:1/-1;color:var(--muted);font-size:.8rem;line-height:1.65}
+ .desk.adminDesk .admin .adminUnsettledEntry{min-height:54px;gap:8px;line-height:1.55}
+ @container admin-roster (max-width:13rem){.desk.adminDesk .admin .adminPurchaseCompact>.apr-head{grid-template-columns:minmax(0,1fr) auto}.desk.adminDesk .admin .adminPurchaseCompact>.apr-head .apr-mark{display:none}.desk.adminDesk .admin .adminCoachSearch{grid-template-columns:minmax(0,1fr)} }
+ @media(max-width:360px){.desk.adminDesk .adminStudentDetailFacts{grid-template-columns:minmax(0,1fr)}.desk.adminDesk .adminTicketRow>button{grid-template-columns:minmax(0,1fr) 16px;grid-template-areas:"title arrow" "date arrow";gap:4px 8px}.desk.adminDesk .adminTicketRow>button>span:first-child{grid-area:title}.desk.adminDesk .adminTicketRow>button>span:nth-child(2){grid-area:date}.desk.adminDesk .adminTicketRow>button>span:nth-child(3){grid-area:arrow}}
+}
+@media(max-width:767px){.desk.adminDesk .admin .adminOverviewMetrics .statLink:last-child{grid-column:1/-1;border:0;border-top:1px solid #fff3;min-height:80px}.desk.adminDesk .admin .adminOverviewMetrics .statLink:nth-child(-n+2){border-bottom:0}.desk.adminDesk .adminStudentDetailFacts dd small{display:block;color:var(--muted);font-size:.77rem;line-height:1.55;font-weight:400}.desk.adminDesk .adminWorkQueue .adminWorkCount{flex:none}.desk.adminDesk .adminWorkQueue .record:last-child{border-bottom:0}}
+/* Final spacing/copy polish: clear primary labels; hide only redundant visual count. */
+@media(max-width:767px){
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head .apr-mark{background:var(--card);color:var(--accent)}
+ .desk.adminDesk .admin .adminPurchaseCompact>.apr-head .apr-mark svg{color:inherit}
+ .desk.adminDesk .admin .adminActivityEntry{min-height:56px;padding-block:8px;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px}
+ .desk.adminDesk .admin .adminActivityEntry .adminToolSymbol{width:36px;height:36px;border-radius:12px}
+ .desk.adminDesk .admin .adminToolGroup{padding:4px 0}
+ .desk.adminDesk .admin .adminToolGroup+.adminToolGroup{margin-block-start:4px;padding-block-start:9px}
+ .desk.adminDesk .admin .adminToolGroup button{min-height:56px;padding-block:7px}
+ .desk.adminDesk .admin .adminRosterResult.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+ .desk.adminDesk .admin .finHub[data-view=admin] .scmNone{padding-block:8px;min-height:40px}
+ .desk.adminDesk .adminTicketRow>button>span:nth-child(3){display:grid;place-items:center;width:16px;height:20px}
+ .desk.adminDesk .adminTicketRow>button>span:nth-child(3) svg{width:16px;height:16px;color:var(--accent)}
+}

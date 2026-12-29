@@ -1,3 +1,4 @@
+import {recordActivity} from "../adminActivity";
 import { finance2 } from "./store";
 import { v2Ops, execute, estimate } from "./operationsV2";
 import { dashboard, fetchFile, exportReport } from "./dashboardV2";
@@ -487,9 +488,15 @@ economy.post(
             : workOps.includes(op)
               ? work
               : finance;
-    const output = await transact(uid, op, nonce, reason, input, (t) =>
-      run(t, input),
-    );
+    const output = await transact(uid, op, nonce, reason, input, async (t) => {
+      const result=await run(t,input);
+      // Only a new, committed coach work submission is represented. Audit
+      // nonce replays skip this callback; never copy evidence, financial fields
+      // or student identifiers out of the economy ledger.
+      if((op==="task.submit"||op==="activity.record")&&await db("coaches").findOne({uid,active:true},{session:t.session,projection:{_id:1}}))
+        await recordActivity({type:"coach-work-recorded",actorRole:"coach",actorId:uid,key:t.tx,occurredAt:t.at},t.session);
+      return result;
+    });
     res.json(output);
   }),
 );

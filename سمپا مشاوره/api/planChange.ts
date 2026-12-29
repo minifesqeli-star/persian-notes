@@ -1,3 +1,5 @@
+import {recordActivity} from "./adminActivity";
+import {randomUUID} from "node:crypto";
 import {displayedOffers} from "./economy/pricing";
 import {latestBaseCycle} from "./upgradeCycle";
 import {z} from "zod";
@@ -47,13 +49,15 @@ export async function savePlanChange(student:string,input:z.infer<typeof planCha
   const current=await planChangeFor(student,active,eligible,pending,runtime,now);
   if(!current||current.cycleId!==input.cycleId)throw new ApiError(409,"دوره یا وضعیت سفارش تغییر کرده است؛ دوباره بررسی کن.");
   const key={student,cycleId:current.cycleId};
-  if(input.targetTier===null)await db("plan_change_preferences").deleteOne(key);
+  let changed=false;
+  if(input.targetTier===null)changed=!!(await db("plan_change_preferences").deleteOne(key)).deletedCount;
   else{
     if(!current.options.some(o=>o.tier===input.targetTier))throw new ApiError(409,"این طرح برای تمدید در دسترس نیست.");
     const update={$set:{targetTier:input.targetTier,updatedAt:now}};
-    try{await db("plan_change_preferences").updateOne(key,update,{upsert:true});}
-    catch(e){if((e as {code?:number}).code!==11000)throw e;await db("plan_change_preferences").updateOne(key,update);}
+    try{const result=await db("plan_change_preferences").updateOne(key,update,{upsert:true});changed=!!(result.modifiedCount||result.upsertedCount);}
+    catch(e){if((e as {code?:number}).code!==11000)throw e;changed=!!(await db("plan_change_preferences").updateOne(key,update)).modifiedCount;}
   }
+  if(changed)await recordActivity({type:"plan-change",actorRole:"student",actorId:student,resourceId:current.cycleId,key:randomUUID()});
   // Old-cycle preferences are never applied to a different cycle, even after a racing renewal.
   const projected=await planChangeFor(student,active,eligible,pending,runtime,now);
   return projected;

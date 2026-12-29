@@ -192,6 +192,7 @@ router.post(
         ...(data.username ? { username: data.username } : {}),
       });
       await Settings.create({ userId: user._id });
+      if(typeof req.app.locals.consultRegistrationEvent==='function')await req.app.locals.consultRegistrationEvent(String(user._id));
       res.status(201).json({ token: signToken(user), user: publicUser(user) });
     } catch (err) {
       /* the unique index is the real duplicate guard — the pre-check above
@@ -915,6 +916,7 @@ router.post(
         lastLoginAt: new Date(),
       });
       await Settings.create({ userId: user._id });
+      if(typeof req.app.locals.consultRegistrationEvent==='function')await req.app.locals.consultRegistrationEvent(String(user._id));
     }
 
     res.json({ token: signToken(user), user: publicUser(user) });

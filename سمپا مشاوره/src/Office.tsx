@@ -1,5 +1,6 @@
 import { inform } from "./Prompt";
-import { useEffect, useState } from "react";
+import { AltArrowDownIcon, AltArrowUpIcon } from "@solar-icons/react/bold-duotone";
+import { useEffect, useState, useRef } from "react";
 import { api, fa, Form, Field } from "./ui";
 import { AdminData, date, tiers } from "./adminData";
 import { settlementState } from "./financeModel";
@@ -31,22 +32,35 @@ type Info = {
   monthly: { _id: string; income: number; share: number }[];
   expenses: { _id: string; cost: number }[];
 };
-export function Office({ data, tab }: { data: AdminData; tab: number }) {
+export function Office({ data, tab, couponsOnly=false, standalone=false, compactSupport=false }: { data: AdminData; tab: number; couponsOnly?:boolean; standalone?:boolean; compactSupport?:boolean }) {
   const [info, set] = useState<Info>(),
     [error, fail] = useState("");
   const [complimentary,setComplimentary]=useState<{code:string;expiresAt:number}>();
-  const load = () => api("admin/office").then(set);
+  const [ticketId,setTicketId]=useState<string>(),[ticketBusy,setTicketBusy]=useState(false),[ticketNotice,setTicketNotice]=useState(""),[ticketStale,setTicketStale]=useState(false);
+  const ticketLock=useRef(false);
+  const load = () => api("admin/office").then(v=>{fail("");set(v);});
   useEffect(() => {
     load().catch((e) => fail(e.message));
   }, [data]);
-  const save = async (path: string, b: object) => {
+  const save = async (path: string, b: object, committed?:()=>void) => {
     await api("admin/office/" + path, b);
+    committed?.();
     await load();
   };
+  async function resolveTicket(t:Ticket,v:object){
+    if(ticketLock.current)throw Error("در حال ثبت نتیجهٔ قبلی هستیم.");
+    ticketLock.current=true;setTicketBusy(true);setTicketNotice("");setTicketStale(false);
+    let committed=false;
+    try{
+      await save("resolve",{key:t._id,...v},()=>{committed=true;setTicketId(undefined);set(old=>old?{...old,tickets:old.tickets.filter(x=>x._id!==t._id)}:old);});
+      setTicketNotice("نتیجه ثبت شد و درخواست بسته شد.");
+    }catch(e){if(!committed)throw e;setTicketStale(true);setTicketNotice("نتیجه ثبت شد؛ دریافت وضعیت تازه ممکن نشد. عملیات را تکرار نکن.");}
+    finally{ticketLock.current=false;setTicketBusy(false);}
+  }
   if (!info)
     return error ? (
-      <p role="alert">{error}</p>
-    ) : tab === 3 ? (
+      <div role="alert"><p>{error}</p>{standalone&&<button onClick={()=>void load().catch(e=>fail(e.message))}>تلاش مجدد</button>}</div>
+    ) : standalone ? (<p role="status">دریافت درخواست‌ها…</p>) : tab === 3 ? (
       <p role="status">دریافت گزارش ماهانه…</p>
     ) : null;
   const student = (id: string) =>
@@ -56,6 +70,51 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
   ]
     .sort()
     .reverse();
+  const couponContents = (
+        <>
+          <details open={couponsOnly||undefined}>
+            <summary>کد یک‌بارمصرف ۱۰۰٪</summary>
+            <Form label="ساخت کد رایگان" save={async(v,f)=>{
+              const r=await api("admin/purchase-v2/complimentary",{studentId:v.studentId,tier:v.tier,hours:+v.hours,confirmed:v.confirm==="on"});
+              if(typeof r?.code!=="string"||!Number.isSafeInteger(r.expiresAt))throw Error("ساخت کد تأیید نشد.");
+              setComplimentary(r);f.reset();
+            }}>
+              <label>حساب دریافت‌کننده<select name="studentId" required defaultValue=""><option value="" disabled>انتخاب حساب</option>{Array.from(new Map([...(data.registeredAccounts||[]).filter(a=>!a.blocked).map(a=>[a.student,a.name] as const),...data.cases.filter(a=>!a.accountBlocked).map(a=>[a.student,a.name] as const)]).entries()).map(([id,name])=><option key={id} value={id}>{name} · {id.slice(-6)}</option>)}</select></label>
+              <label>طرح<select name="tier" required>{Object.entries(tiers).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+              <label>اعتبار (ساعت، ۱ تا ۷۲)<input name="hours" type="number" min={1} max={72} defaultValue={24} required/></label>
+              <label className="adminCouponConsent"><input type="checkbox" name="confirm" required/> ثبت اشتراک رایگان یک‌بارمصرف برای همین حساب را تأیید می‌کنم.</label>
+            </Form>
+            {complimentary&&<div role="status"><p>کد فقط همین‌جا نمایش داده می‌شود. آن را خصوصی به صاحب حساب بده.</p><input readOnly dir="ltr" aria-label="کد یک‌بارمصرف" value={complimentary.code} onFocus={e=>e.target.select()}/><small>پایان اعتبار: {new Date(complimentary.expiresAt).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"})}</small><button type="button" onClick={()=>setComplimentary(undefined)}>پنهان کردن</button></div>}
+          </details>
+          {couponsOnly&&<h4 className="adminCouponHeading">تخفیف عادی</h4>}
+          <Form
+            label="ثبت یا تغییر تخفیف"
+            save={async (v, f) => {
+              await save("coupon", {
+                ...v,
+                days: +v.days,
+                percent: +v.percent,
+              });
+              f.reset();
+            }}
+          >
+            <Field name="code" label="کد لاتین، حداقل ۳ کاراکتر" />
+            <Field name="percent" label="درصد تا ۹۵" type="number" />
+            <Field
+              name="days"
+              label="اعتبار به روز، صفر برای لغو"
+              type="number"
+            />
+          </Form>
+          {info.coupons.map((c) => (
+            <p key={c.code}>
+              {c.code} • {fa(c.percent)}٪ تا {date(c.expires)}
+            </p>
+          ))}
+        </>
+  );
+  if(couponsOnly)return <div className="finOffice" data-coupons-only="true">{couponContents}</div>;
+  const couponPanel=<details><summary>کدهای تخفیف</summary>{couponContents}</details>;
   if (tab === 3)
     return (
       <div className="finOffice">
@@ -133,47 +192,7 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
             </p>
           ))}
         </details>
-        <details>
-          <summary>کدهای تخفیف</summary>
-          <details>
-            <summary>کد یک‌بارمصرف ۱۰۰٪</summary>
-            <Form label="ساخت کد رایگان" save={async(v,f)=>{
-              const r=await api("admin/purchase-v2/complimentary",{studentId:v.studentId,tier:v.tier,hours:+v.hours,confirmed:v.confirm==="on"});
-              if(typeof r?.code!=="string"||!Number.isSafeInteger(r.expiresAt))throw Error("ساخت کد تأیید نشد.");
-              setComplimentary(r);f.reset();
-            }}>
-              <label>حساب دریافت‌کننده<select name="studentId" required defaultValue=""><option value="" disabled>انتخاب حساب</option>{Array.from(new Map([...(data.registeredAccounts||[]).filter(a=>!a.blocked).map(a=>[a.student,a.name] as const),...data.cases.filter(a=>!a.accountBlocked).map(a=>[a.student,a.name] as const)]).entries()).map(([id,name])=><option key={id} value={id}>{name} · {id.slice(-6)}</option>)}</select></label>
-              <label>طرح<select name="tier" required>{Object.entries(tiers).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-              <label>اعتبار (ساعت، ۱ تا ۷۲)<input name="hours" type="number" min={1} max={72} defaultValue={24} required/></label>
-              <label><input type="checkbox" name="confirm" required/> ثبت اشتراک رایگان یک‌بارمصرف برای همین حساب را تأیید می‌کنم.</label>
-            </Form>
-            {complimentary&&<div role="status"><p>کد فقط همین‌جا نمایش داده می‌شود. آن را خصوصی به صاحب حساب بده.</p><input readOnly dir="ltr" aria-label="کد یک‌بارمصرف" value={complimentary.code} onFocus={e=>e.target.select()}/><small>پایان اعتبار: {new Date(complimentary.expiresAt).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"})}</small><button type="button" onClick={()=>setComplimentary(undefined)}>پنهان کردن</button></div>}
-          </details>
-          <Form
-            label="ثبت یا تغییر تخفیف"
-            save={async (v, f) => {
-              await save("coupon", {
-                ...v,
-                days: +v.days,
-                percent: +v.percent,
-              });
-              f.reset();
-            }}
-          >
-            <Field name="code" label="کد لاتین، حداقل ۳ کاراکتر" />
-            <Field name="percent" label="درصد تا ۹۵" type="number" />
-            <Field
-              name="days"
-              label="اعتبار به روز، صفر برای لغو"
-              type="number"
-            />
-          </Form>
-          {info.coupons.map((c) => (
-            <p key={c.code}>
-              {c.code} • {fa(c.percent)}٪ تا {date(c.expires)}
-            </p>
-          ))}
-        </details>
+        {couponPanel}
       </div>
     );
   if (tab === 2)
@@ -192,9 +211,13 @@ export function Office({ data, tab }: { data: AdminData; tab: number }) {
   if (tab !== 0 && tab !== 1) return null;
   return (
     <>
-      <details className="panel">
+      <details className="panel" open={standalone||undefined}>
         <summary>درخواست‌های باز • {fa(info.tickets.length)}</summary>
-        {info.tickets.map((t) => (
+        {compactSupport? <div className="adminTicketList">
+          {ticketNotice&&<div role="status" className="adminTicketNotice">{ticketNotice}{ticketStale&&<button type="button" className="ghost" onClick={()=>void load().then(()=>{setTicketStale(false);setTicketNotice("وضعیت تازه دریافت شد.");}).catch(()=>setTicketNotice("دریافت وضعیت تازه ممکن نشد؛ عملیات را تکرار نکن."))}>دریافت دوباره</button>}</div>}
+          {!info.tickets.length&&<p role="status">درخواست بازی وجود ندارد.</p>}
+          {info.tickets.map(t=><article key={t._id} className="adminTicketRow"><button type="button" aria-expanded={ticketId===t._id} aria-controls={ticketId===t._id?"adminTicket-"+t._id:undefined} disabled={ticketBusy} onClick={()=>{setTicketId(id=>id===t._id?undefined:t._id);if(!ticketStale)setTicketNotice("");}}><span><b>{student(t.student)}</b><small>{t.kind}</small></span><span>{Number.isFinite(Date.parse(t.at))?date(t.at):"تاریخ نامشخص"}</span><span aria-hidden="true">{ticketId===t._id?<AltArrowUpIcon/>:<AltArrowDownIcon/>}</span></button>{ticketId===t._id&&<div id={"adminTicket-"+t._id} className="adminTicketDetail"><p>{t.reason}</p><small>اقدام لازم را در پرونده انجام بده. بستن درخواست فقط نتیجه را ثبت می‌کند.</small><Form label="ثبت نتیجه و بستن درخواست" save={v=>resolveTicket(t,v)}><Field name="result" label="نتیجه برای دانش‌آموز"/></Form></div>}</article>)}
+        </div>:info.tickets.map((t) => (
           <Form
             key={t._id}
             label="ثبت نتیجه و بستن درخواست"

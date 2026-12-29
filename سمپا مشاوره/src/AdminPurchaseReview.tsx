@@ -34,7 +34,7 @@ function parseReview(raw:unknown):ReviewData{
  return v;
 }
 
-export function AdminPurchaseReview(){
+export function AdminPurchaseReview({compact=false}:{compact?:boolean}){
  const [open,setOpen]=useState(false),[data,setData]=useState<ReviewData>(),[loading,setLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [buyerFilter,setBuyerFilter]=useState<"all"|BuyerStatus>("pending"),[orderGroup,setOrderGroup]=useState<OrderGroup>("all");
  const [selected,select]=useState<string>(),[decision,choose]=useState<""|"approved"|"declined">(""),[reviewedType,setReviewedType]=useState<""|"self-adult"|"guardian">(""),[ref,setRef]=useState(""),[days,setDays]=useState(""),[saving,setSaving]=useState(false);
@@ -73,8 +73,8 @@ export function AdminPurchaseReview(){
   }catch(e){if(active.current)setError((e as Error).message)}
   finally{working.current=false;if(active.current)setSaving(false)}
  }
- return <section className="adminPurchaseReview" aria-label="بررسی مستقل خرید V2">
-   <div className="apr-head"><span className="apr-mark"><ShieldCheckIcon aria-hidden="true"/></span><div><h3>خرید و شروع خدمت</h3><p>بررسی مستقل خریدار و وضعیت سفارش‌های مسیر جدید</p></div>{open?<button type="button" className="ghost" onClick={()=>{setOpen(false);select(undefined)}} disabled={saving||loading}>بستن</button>:<button type="button" onClick={()=>void start()}>باز کردن</button>}</div>
+ return <section className={"adminPurchaseReview"+(compact?" adminPurchaseCompact":"")} aria-label="بررسی مستقل خرید V2">
+   <div className="apr-head"><span className="apr-mark"><ShieldCheckIcon aria-hidden="true"/></span><div><h3>خرید و شروع خدمت</h3><p>{compact&&!open?"سفارش‌های مسیر جدید": "بررسی مستقل خریدار و وضعیت سفارش‌های مسیر جدید"}</p></div>{open?<button type="button" className="ghost" aria-expanded="true" onClick={()=>{setOpen(false);select(undefined)}} disabled={saving||loading}>بستن</button>:<button type="button" aria-expanded="false" aria-label={compact?"باز کردن خرید و شروع خدمت":undefined} onClick={()=>void start()}>{compact?"بررسی":"باز کردن"}</button>}</div>
    {open&&<div className="apr-body">
     <section className="apr-section" aria-label="وضعیت انتشار خرید جدید"><div className="apr-head"><h4>وضعیت انتشار مسیر خرید جدید</h4><button type="button" className="ghost" disabled={releaseLoading} onClick={()=>void diagnose()}><RefreshIcon aria-hidden="true"/> بررسی انتشار</button></div>
     {releaseLoading?<p role="status">در حال بررسی پیش‌شرط‌های انتشار…</p>:releaseError?<p role="alert">وضعیت انتشار دریافت نشد.</p>:release?<><p role="status"><b>{release.available?"انتشار فعال است":"انتشار بسته است"}</b></p>{!!release.blockers.length&&<ul className="apr-release-blockers">{release.blockers.map(k=><li key={k.code}>{k.label}</li>)}</ul>}<small>فقط وضعیت پیش‌شرط‌ها؛ این ابزار انتشار را تغییر نمی‌دهد.</small></>:null}

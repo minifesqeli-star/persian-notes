@@ -21,6 +21,8 @@ import {
   type Action,
 } from "./FinanceAction";
 import "./financeConsole.css";
+import {Office} from "./Office";
+import type {AdminData} from "./adminData";
 
 const overview = "نمای کلی",
   sales = "تراکنش‌ها",
@@ -38,7 +40,8 @@ const overview = "نمای کلی",
   operations = "خزانه عملیات",
   advisors = "خزانه مشاوران",
   tasks = "فعالیت‌ها",
-  rates = "نرخ‌نامه";
+  rates = "نرخ‌نامه",
+  coupons = "کدهای تخفیف";
 const stages: Data = {
   open: "باز",
   review: "بررسی",
@@ -194,12 +197,14 @@ export default function FinanceConsole({
   busy,
   mobileCoach=false,
   back,
+  adminData,
 }: {
   d: Data;
   load: (period?: string) => Promise<void>;
   busy: boolean;
   mobileCoach?: boolean;
   back?:()=>void;
+  adminData?:AdminData;
 }) {
   const can = (k: string) => d.perms.includes(k),
     admin = can("read");
@@ -226,6 +231,7 @@ export default function FinanceConsole({
     ? [
         overview,
         sales,
+        ...(adminData?[coupons]:[]),
         costs,
         management,
         operations,
@@ -452,6 +458,7 @@ export default function FinanceConsole({
         </div>
       </header>
       <div className="f2layout">
+        {admin&&<div className="adminFinancePicker"><label>بخش مالی<select aria-label="انتخاب بخش مالی" value={tab} onChange={e=>switchTab(e.target.value)}>{[["نمای کلی",[overview]],["فروش و تسویه",[sales,costs,settle,coupons]],["خزانه‌ها",[management,operations,advisors,scm]],["گزارش و مدیریت",[tax,contract,profit,periods,exportsTab,audit,tasks,rates]]].map(([label,entries])=><optgroup key={String(label)} label={String(label)}>{(entries as string[]).filter(s=>section.includes(s)).map(s=><option key={s}>{s}</option>)}</optgroup>)}</select></label></div>}
         <nav aria-label="بخش‌های مالی">
           {section.map((s, i) => {
             const Icon =
@@ -481,6 +488,7 @@ export default function FinanceConsole({
             <p>دورهٔ آرشیوی · مبالغ و ساختار قبلی حفظ شده‌اند.</p>
           )}
           {tab !== overview && !mobile && <h3>{tab}</h3>}
+          {tab===coupons&&admin&&adminData&&<Office data={adminData} tab={3} couponsOnly/>}
           {tab===overview&&mobile&&<><div className="cfMoney"><small>{myStatement?"مانده صورت‌حساب":draft?"برآورد دوره":"حق‌الزحمه من"}</small><strong>{heroAmount(myStatement?.remaining??x.estimate)}</strong><footer><span className="cfPeriodStatus">{status(d.status)}</span><button onClick={()=>{switchTab(personal);setStatementId(myStatement?._id)}}>مشاهده صورت‌حساب</button></footer></div><section className="cfSection"><h3>پیگیری مالی</h3>{[personal,tasks].map(t=><button className="finLink" key={t} onClick={()=>switchTab(t)}><span className="cfLinkIcon">{t===personal?<Book2Icon/>:<ClipboardCheckIcon/>}</span><span className="cfLinkMain">{t}<small>{t===personal?faNum(selected?.title):faNum(d.tasks?.length)+" فعالیت این دوره"}</small></span><AltArrowLeftIcon/></button>)}</section><section className="cfSection"><h3>گردش SCM</h3><div className="cfMetrics">{[["واحد ثبت‌شده",x.units],["در انتظار",x.pending],["نگه‌داشته",x.held],["برگشتی",x.returned]].map(([k,v])=><div key={k}><small>{k}</small><b>{coin(v)}</b></div>)}</div><button className="finLink" onClick={()=>switchTab(scm)}>جزئیات گردش SCM<AltArrowLeftIcon/></button></section><section className="cfSection"><h3>سایر ابزارها</h3><button className="finLink" onClick={()=>switchTab(tools)}>قراردادها و نرخ‌نامه<AltArrowLeftIcon/></button></section></>}
           {mobile&&tab===tools&&<section className="cfSection">{[contract,rates,tasks].map(t=><button key={t} className="finLink" onClick={()=>switchTab(t)}>{t}<AltArrowLeftIcon/></button>)}</section>}
           {tab === overview && !mobile && (
@@ -523,6 +531,7 @@ export default function FinanceConsole({
               </div>
               {admin ? (
                 <>
+                  {adminData&&<button type="button" onClick={()=>switchTab(coupons)}>ساخت کد یک‌بارمصرف ۱۰۰٪</button>}
                   {figures(summary, [
                     "gross",
                     "netSales",

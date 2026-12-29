@@ -139,6 +139,7 @@ try {
     "/demo.css",
     "/.env",
     "/api/start.mjs",
+    "/api/start-telegram.mjs",
     "/api/migrate.mjs",
     "/api/admin.mjs",
   ]) {

@@ -62,6 +62,7 @@ type AdminOptions = {
   busy: boolean;
   data: AdminData;
   initialQuery: string;
+  mobileLayout?: boolean;
   settlements: boolean;
   onOrder: (order: Order) => void;
   onOffer: () => void;
@@ -202,6 +203,7 @@ export function FinanceHub({
   coach,
 }: HubProps) {
   const phone=usePhoneLayout(767), mobile=!!coach&&phone;
+  const adminMobile=!!admin?.mobileLayout;
   const account = coach ?? admin;
   const personal = !account;
   const { data: d, load, error, busy } = useEconomy(economy, orders);
@@ -372,7 +374,7 @@ export function FinanceHub({
         : undefined,
     "گزارش دوره": d?.status ? state(d.status) : undefined,
   };
-  if(d?.finance2)return <FinanceConsole d={d} load={load} busy={busy} mobileCoach={mobile} back={back}/>;
+  if(d?.finance2)return <FinanceConsole d={d} load={load} busy={busy} mobileCoach={mobile} back={back} adminData={admin?.data}/>;
   const heading=(title:string, onBack:()=>void)=><div className="cfHeading"><button type="button" aria-label="بازگشت" onClick={onBack}><AltArrowRightIcon/></button><h2>{title}</h2><button type="button" aria-label={refreshLabel} disabled={account?.busy||busy} onClick={refresh??refreshMarket}><RefreshIcon/></button></div>;
   if(mobile&&economy&&!d)return <section className="cfMobile">{heading("امور مالی",()=>back?.())}{error?<p role="alert">{error}<button onClick={()=>load()}>بارگذاری دوباره</button></p>:<p role="status">در حال دریافت امور مالی…</p>}</section>;
   const wallet = <><SCMMarket d={d} live={live} failed={!!error} busy={busy||(economy&&!d)} settle={()=>change(mobile?"تبدیل SCM":settlements)} coachSummary/><>{d?.scm?.distribution?<CoinDonut d={d} admin={false} busy={busy} load={load} coachSummary/>:d?.scm?.v?<p role="status">هنوز دادهٔ سهم اعضا ثبت نشده است.</p>:null}</></>;
@@ -448,6 +450,7 @@ export function FinanceHub({
       {mobile&&page==="گردش کیف پول"&&d&&<Economy d={d} tab="کیف پول" pick={t=>change(t===settlements?"تبدیل SCM":t)} load={load}/>}
       {page === overview && !mobile && (
         <div className={coach ? "finCoachOverview" : "finOverviewContents"}>
+          {adminMobile&&summary.due>0&&<button type="button" className="finQueue adminUnsettledEntry" onClick={()=>change(settlements,"تسویه‌نشده")}><WalletIcon aria-hidden="true"/><span>سهم تسویه‌نشده</span><b>{asMoney(summary.due)}</b><AltArrowLeftIcon aria-hidden="true"/></button>}
           <SCMMarket
             d={d}
             live={live}
@@ -470,11 +473,12 @@ export function FinanceHub({
           >
             <summary>
               <WalletIcon aria-hidden />
-              <span>{admin ? "فروش اشتراک‌ها" : "سهم قابل تسویه"}</span>
+              <span>{admin ? adminMobile?"فروش ثبت‌شدهٔ اشتراک‌ها":"فروش اشتراک‌ها" : "سهم قابل تسویه"}</span>
               <b>{asMoney(admin ? summary.income : summary.available)}</b>
               <AltArrowDownIcon aria-hidden />
             </summary>
             <div className="finBreak">
+              {adminMobile&&<small className="adminLedgerScope">همهٔ سفارش‌های دریافت‌شده در دفتر اشتراک‌ها</small>}
               {admin ? (
                 <>
                   <div>
@@ -496,12 +500,13 @@ export function FinanceHub({
                 <span>تسویه‌شده</span>
                 <b>{asMoney(summary.settled)}</b>
               </div>
-              <button onClick={() => change(settlements, "تسویه‌نشده")}>
+              {!(adminMobile)&&<button onClick={() => change(settlements, "تسویه‌نشده")}>
                 <span>
                   تسویه‌نشده <AltArrowLeftIcon />
                 </span>
                 <b>{asMoney(summary.due)}</b>
-              </button>
+              </button>}
+              {adminMobile&&!summary.due&&<div><span>تسویه‌نشده</span><b>{asMoney(summary.due)}</b></div>}
               {!admin && summary.available > 0 && (
                 <button onClick={() => change(settlements, available)}>
                   درخواست تسویهٔ نقدی <AltArrowLeftIcon />

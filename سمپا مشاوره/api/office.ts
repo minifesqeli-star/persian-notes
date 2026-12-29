@@ -1,3 +1,5 @@
+import {recordActivity} from "./adminActivity";
+import {randomUUID} from "node:crypto";
 import { isAccountDataRequest } from "../accountDataRequest";
 import { stats } from "./health";
 import { Router, type RequestHandler } from "express";
@@ -196,7 +198,7 @@ service.post(
     const student = req.user!.id,
       { coach } = await access(student, student, "student");
     if (!coach) throw new ApiError(409, "مشاور تعیین نشده");
-    await db("ratings").updateOne(
+    const rating=await db("ratings").updateOne(
       { student, coach },
       {
         $set: {
@@ -206,6 +208,7 @@ service.post(
       },
       { upsert: true },
     );
+    if(rating.modifiedCount||rating.upsertedCount)await recordActivity({type:"rating-submitted",actorRole:"student",actorId:student,key:randomUUID()});
     res.json({ ok: true });
   }),
 );
@@ -231,6 +234,7 @@ service.post(
     )
       throw new ApiError(409, "درخواست در حال بررسی است");
     const receipt = await db("tickets").insertOne({ student, coach, ...data, at: new Date() });
+    await recordActivity({type:data.kind==="تغییر مشاور"?"advisor-request":"support-request",actorRole:"student",actorId:student,key:String(receipt.insertedId)});
     res.json({ ok: true, reference: String(receipt.insertedId) });
   }),
 );
@@ -267,6 +271,7 @@ service.post(
     );
     if (!r.modifiedCount)
       throw new ApiError(409, "امکان درخواست تسویه وجود ندارد.");
+    await recordActivity({type:"settlement-requested",actorRole:"coach",actorId:req.user!.id,key:String(oid(req.body.order))});
     res.json({ ok: true });
   }),
 );

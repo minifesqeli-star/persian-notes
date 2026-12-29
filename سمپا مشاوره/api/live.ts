@@ -1,3 +1,4 @@
+import {activityCaptureEnabled,recordActivity} from "./adminActivity";
 import {signalNative,enqueueNative} from "./nativePush";
 import {readNotificationPreferences} from "./notificationPreferences";
 import {pushNoticeBody,type NoticeCategory} from "../notificationPreferences";
@@ -219,17 +220,19 @@ live.post(
     if(uploadId&&(file.digest!==digest||file.mime!==mime))throw new ApiError(409,"شناسه بارگذاری برای فایل دیگری استفاده شده است.",{code:"upload_conflict"});
     const current=await activeAccess(uid,req.params.sid);
     if(current.coach!==coach)throw new ApiError(409,"مشاور تغییر کرده است.");
-    const event={...scope,at:file.at,kind:"message",media:file._id,mime,body:mime.startsWith("audio")?"پیام صوتی":"فایل پیوست",...(file.name?{fileName:file.name}:{})};
-    let sent=true;
+    const event={...scope,at:file.at,...(activityCaptureEnabled()?{activityCaptureVersion:1}:{}),kind:"message",media:file._id,mime,body:mime.startsWith("audio")?"پیام صوتی":"فایل پیوست",...(file.name?{fileName:file.name}:{})};
+    let sent=true,eventId:string|undefined;
     if(uploadId){
       try{
         const result=await db("events").updateOne({...scope,uploadId},{$setOnInsert:{...event,uploadId}},{upsert:true});
-        sent=!!result.upsertedCount;
+        sent=!!result.upsertedCount;eventId=result.upsertedId?String(result.upsertedId):undefined;
       }catch(e){
         if((e as {code?:number}).code!==11000)throw e;
         sent=false;
       }
-    }else await db("events").insertOne(event);
+    }else eventId=String((await db("events").insertOne(event)).insertedId);
+    if(!eventId&&uploadId){const previous=await db("events").findOne({...scope,uploadId,activityCaptureVersion:1},{projection:{_id:1}});if(previous)eventId=String(previous._id);}
+    if(eventId)await recordActivity({type:"message-sent",actorRole:uid===coach?"coach":"student",actorId:uid,...(uid===coach?{subjectId:student}:{}),key:eventId,occurredAt:file.at});
     if(sent)signal(student,coach,uid===coach?student:coach,"messages");
     res.json({ok:true,...(uploadId?{key:String(file._id)}:{})});
   }),

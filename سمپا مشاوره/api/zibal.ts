@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import { z } from "zod";
 import { PAYMENT_LINK_MS } from "../paymentRecovery";
 import { handle, ApiError, db } from "./db";
@@ -203,12 +204,14 @@ async function settleZibal(order:Record<string,any>,match:Record<string,unknown>
   const review=async()=>{
     const saved=await receipts.updateOne(match,{$set:{...evidence,paymentState:"duplicate-review",payout:0,refundReviewRequired:true},
       $unset:{...unset,introStudent:"",until:"",zibalSettlementStudent:""}});
+    if(saved.modifiedCount)await recordActivity({type:"payment-review",actorRole:"student",actorId:student,resourceId:String(order._id),key:String(order._id),occurredAt:now});
     return saved.matchedCount?"review":"pending";
   };
   if(other)return review();
   try{
     const saved=await receipts.updateOne(match,{$set:{...evidence,paymentState:"paid",zibalSettlementStudent:student,until:new Date(+now+order.days*86400000)},$unset:unset});
     if(!saved.matchedCount)return "pending";
+    if(saved.modifiedCount)await recordActivity({type:"payment-verified",actorRole:"student",actorId:student,resourceId:String(order._id),key:String(order._id),occurredAt:now});
     // A newer ready link might already have been handed to the buyer.
     // Hide it and continue independent verification; never mark it unpaid.
     await receipts.updateMany({student,checkoutStudent:student,paid:false,_id:{$ne:order._id},$or:[directZibalFilter,historicalZibalFilter]},

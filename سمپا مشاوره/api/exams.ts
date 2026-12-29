@@ -1,3 +1,4 @@
+import {recordActivity} from "./adminActivity";
 import { Router } from "express";
 import { z } from "zod";
 import { access, activeAccess, ApiError, db, handle, line, oid, Req, text } from "./db";
@@ -154,7 +155,7 @@ exams.post(
       .length(test.items.length)
       .parse(req.body.answers);
     const result = score(test.items, answers);
-    await db("results").insertOne({
+    const written=await db("results").insertOne({
       student,
       coach,
       at: new Date(),
@@ -163,6 +164,7 @@ exams.post(
       answers,
       ...result,
     });
+    await recordActivity({type:"exam-report",actorRole:req.user!.id===coach?"coach":"student",actorId:req.user!.id,...(req.user!.id===coach?{subjectId:student}:{}),resourceId:String(written.insertedId),key:String(written.insertedId)});
     res.json(result);
   }),
 );
@@ -211,7 +213,7 @@ exams.post(
       })),
       [...answers].map(Number),
     );
-    await db("results").insertOne({
+    const written=await db("results").insertOne({
       student,
       coach,
       at: new Date(),
@@ -223,6 +225,7 @@ exams.post(
       scoringRule,
       ...result,
     });
+    await recordActivity({type:"exam-report",actorRole:req.user!.id===coach?"coach":"student",actorId:req.user!.id,...(req.user!.id===coach?{subjectId:student}:{}),resourceId:String(written.insertedId),key:String(written.insertedId)});
     res.json(result);
   }),
 );

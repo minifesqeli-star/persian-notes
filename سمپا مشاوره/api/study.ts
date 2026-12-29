@@ -1,3 +1,5 @@
+import {activityCaptureEnabled,recordActivity,type AdminActivityType} from "./adminActivity";
+import {randomUUID} from "node:crypto";
 import {noticeCategoryForEvent} from "../notificationPreferences";
 import { diff } from "../revisions";
 import type { Plan } from "../plan";
@@ -162,7 +164,7 @@ study.post(
         "مدیر دسترسی انتشار برنامه را برای این حساب فعال نکرده است.",
       );
     if (mode === "template") {
-      await db("templates").insertOne({
+      const template=await db("templates").insertOne({
         coach,
         at,
         title: plan.meta.title,
@@ -184,6 +186,7 @@ study.post(
           meta: { ...plan.meta, student: "", notes: "" },
         },
       });
+      await recordActivity({type:"template-created",actorRole:"coach",actorId:coach,resourceId:String(template.insertedId),key:String(template.insertedId),occurredAt:at});
       return res.json({ ok: true });
     }
     if (
@@ -211,6 +214,7 @@ study.post(
       );
     if (mode === "publish" && !due)
       await publish(student, coach, plan, at, rev + 1, reason);
+    else await recordActivity({type:due?"plan-scheduled":"plan-draft-saved",actorRole:"coach",actorId:coach,subjectId:student,key:student+":"+String(rev+1),occurredAt:at});
     res.json({ rev: rev + 1 });
   }),
 );
@@ -258,7 +262,7 @@ study.post(
     const task = current && tasksFor(current.plan).find((t) => t.key === key);
     if (!task || String(current!._id) !== version)
       throw new ApiError(409, "برنامه تغییر کرده. دوباره بررسی کن.");
-    await db("reports").updateOne(
+    const reportWrite=await db("reports").updateOne(
       { version, key },
       {
         $setOnInsert: { recorded: new Date() },
@@ -273,6 +277,7 @@ study.post(
       },
       { upsert: true },
     );
+    if(reportWrite.modifiedCount||reportWrite.upsertedCount)await recordActivity({type:"study-report",actorRole:"student",actorId:student,key:randomUUID()});
     signal(student,coach,coach,"study");
     res.json({ ok: true });
   }),
@@ -305,13 +310,15 @@ study.post(
       }))
     )
       throw new ApiError(400, "پیام معتبر نیست.");
-    await db("events").insertOne({
+    const written=await db("events").insertOne({
       student,
       coach,
       author: uid,
       at: new Date(),
       ...event,
     });
+    const type:AdminActivityType|undefined=event.kind==="message"?"message-sent":event.kind==="meeting"?"meeting-updated":event.kind==="analysis"?"exam-analysis":event.kind==="exam"?"exam-report":undefined;
+    if(type)await recordActivity({type,actorRole:uid===coach?"coach":"student",actorId:uid,...(uid===coach?{subjectId:student}:{}),key:String(written.insertedId)});
     if (event.kind !== "private")
       signal(student, coach, uid === student ? coach : student,noticeCategoryForEvent(event.kind),event.kind==="message"?event.body:undefined);
     res.json({ ok: true });
@@ -344,7 +351,7 @@ async function publish(
         if (source) inherited[t.key] = source;
       }
   }
-  await db("versions").insertOne({
+  const version=await db("versions").insertOne({
     student,
     coach,
     plan,
@@ -353,7 +360,9 @@ async function publish(
     reason,
     inherited,
     changes: changes.map((t) => t.key),
+    ...(activityCaptureEnabled()?{activityCaptureVersion:1,activityType:prev?"plan-revised":"plan-published"}:{}),
   });
+  await recordActivity({type:prev?"plan-revised":"plan-published",actorRole:"coach",actorId:coach,subjectId:student,resourceId:String(version.insertedId),key:String(version.insertedId),occurredAt:at});
   signal(student, coach, student,"study");
 }
 export async function publishDue() {
@@ -378,8 +387,10 @@ export async function publishDue() {
           .modifiedCount
       )
         continue;
-      if (!(await db("versions").findOne({ student, coach, rev })))
-        await publish(student, coach, job.plan, new Date(), rev, job.reason);
+      const prior=await db("versions").findOne({student,coach,rev},{projection:{_id:1,at:1,activityCaptureVersion:1,activityType:1}});
+      if(!prior)await publish(student,coach,job.plan,new Date(),rev,job.reason);
+      else if(prior.activityCaptureVersion===1&&(prior.activityType==="plan-published"||prior.activityType==="plan-revised"))
+        await recordActivity({type:prior.activityType,actorRole:"coach",actorId:coach,subjectId:student,resourceId:String(prior._id),key:String(prior._id),occurredAt:prior.at});
       await db("drafts").updateOne(
         { ...filter, due: lease },
         { $unset: { due: 1 } },
