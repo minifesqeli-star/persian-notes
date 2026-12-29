@@ -240,7 +240,7 @@ class _NativePrototypeState extends State<NativePrototype> {
         for(var i=0;i<days.length;i++) Padding(padding:const EdgeInsetsDirectional.only(end:6),
           child:Material(color:selectedDay==i?c.selected:c.soft,borderRadius:BorderRadius.circular(12),
             child:InkWell(onTap:()=>setState(()=>selectedDay=i),borderRadius:BorderRadius.circular(12),
-              child:SizedBox(width:58,height:63,child:Column(mainAxisAlignment:MainAxisAlignment.center,
+              child:Container(width:58,constraints:const BoxConstraints(minHeight:63),padding:const EdgeInsets.symmetric(vertical:6),child:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,
                 children:[txt(days[i],size:10,color:selectedDay==i?Colors.white:c.muted),
                   txt(fa(i+1),size:18,color:selectedDay==i?SampaColors.lime:c.ink,weight:FontWeight.w700)]))))),
       ])),
