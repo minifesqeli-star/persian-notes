@@ -11,6 +11,7 @@ export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
         <div className="sp-foot-row">
           <div className="sp-foot-brand">
             <Brand />
+            <a href="/download.html">دانلود برنامه</a>
             <a href="https://sampanote.ir">سمپا نوت</a>
           </div>
           <nav aria-label="مشاوره">

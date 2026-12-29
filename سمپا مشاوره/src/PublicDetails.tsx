@@ -31,6 +31,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useState } from "react";
 import { Brand, api, fa } from "./ui";
+import { DownloadPage } from "./Download";
 import { publicSnapshot } from "./publicSnapshot";
 import { faqs, buyerQuestions } from "./publicContent";
 import {
@@ -333,6 +334,7 @@ export default function PublicDetails({ page, purchaseFirst }: DetailsProps) {
     if (page === "features" && location.hash === "#how")
       document.getElementById("how")?.scrollIntoView();
   }, [page]);
+  if (page === "download") return <DownloadPage />;
   if (page === "student-panel") return <PanelSample />;
   if (page === "coaches")
     return <CoachDirectory purchaseFirst={purchaseFirst === true} />;

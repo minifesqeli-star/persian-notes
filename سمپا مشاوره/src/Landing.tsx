@@ -17,6 +17,7 @@ import {
 import type { DetailsProps } from "./PublicDetails";
 import { StudyHero } from "./StudyHero";
 import { HomeOverview } from "./HomeOverview";
+import { DownloadBanner } from "./Download";
 import { LandingPlans } from "./LandingPlans";
 
 const PublicDetails = lazy(() => import("./PublicDetails"));
@@ -94,7 +95,7 @@ export function Landing({
   }, [home, auth]);
 
   useEffect(() => {
-    if (page === "student-panel") return;
+    if (page === "student-panel" || page === "download") return;
     const controller = new AbortController();
     api("purchase-v2/public", undefined, controller.signal)
       .then((result) => {
@@ -243,6 +244,7 @@ export function Landing({
               purchaseFirst={purchaseFirst === true}
               showAuth={showAuth}
             />
+            <DownloadBanner />
             <HomeOverview purchaseFirst={purchaseFirst} />
           </>
         ) : (

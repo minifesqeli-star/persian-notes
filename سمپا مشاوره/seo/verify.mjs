@@ -159,7 +159,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
         const graph = data["@graph"];
         assert.equal(page.description, description, "Description differs from JSON-LD: " + name);
         assert(graph.some(n => n["@type"] === "Organization" && n["@id"] === origin+"/#org"), "Missing organization: "+name);
-        if (["index.html","features.html","student-panel.html"].includes(name)) {
+        if (["index.html","features.html","student-panel.html","download.html"].includes(name)) {
           const app = graph.find(n => n["@type"] === "SoftwareApplication");
           assert(app && app.publisher["@id"] === origin+"/#org" && app.url === origin+"/student-panel.html", "Missing application: "+name);
           assert((await stat(resolve(root,new URL(app.screenshot).pathname.slice(1)))).isFile(), "Missing app screenshot");
@@ -202,7 +202,7 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     assert(guide.includes("href=\"/study-plan.html\""), "Planning guide must link to weekly plan: "+slug);
   }
   assert(home.includes('id="plans"') && !home.includes("sp-desk-stage"), "Home must provide plans without mounting the demo");
-  for (const slug of ["student-panel", "features", "coaches", "faq", "guides"]) {
+  for (const slug of ["student-panel", "features", "coaches", "faq", "guides", "download"]) {
     assert(home.includes('href="/' + slug + '.html"'), "Missing home link: " + slug);
   }
   const sample = pageHtml.get("student-panel.html");

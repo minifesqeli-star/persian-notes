@@ -9,7 +9,7 @@ const root=resolve("dist"),out=resolve("build/seo-browser-qa");
 await mkdir(out,{recursive:true});
 const xml=await readFile(resolve(root,"sitemap.xml"),"utf8");
 const urls=[...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>new URL(x[1]));
-assert.equal(urls.length,20);
+assert.equal(urls.length,21);
 const app=express();app.use("/api",(_req,res)=>res.status(401).json({error:"synthetic offline account"}));app.use(express.static(root));app.use((_req,res)=>res.status(404).send("Not found"));
 const server=app.listen(0,"127.0.0.1");await new Promise(r=>server.listening?r():server.once("listening",r));const origin="http://127.0.0.1:"+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-dev-shm-usage"]});

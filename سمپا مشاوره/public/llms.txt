@@ -8,6 +8,7 @@
 - [امکانات مشاوره کنکور؛ برنامه هفتگی و تحلیل آزمون](https://sampastudy.ir/features.html)
 - [پنل مشاوره کنکور؛ نمونه تعاملی برنامه درسی](https://sampastudy.ir/student-panel.html)
 - [مشاور کنکور؛ معرفی مشاوران تحصیلی](https://sampastudy.ir/coaches.html)
+- [دانلود برنامه و نصب نسخهٔ وب](https://sampastudy.ir/download.html)
 - [سؤالات متداول مشاوره کنکور و نحوه ثبت‌نام](https://sampastudy.ir/faq.html)
 - [منابع ریاضی کنکور؛ انتخاب کتاب بر اساس سطح](https://sampastudy.ir/math-books.html)
 - [تحلیل آزمون کنکور، ماز و قلم‌چی؛ روش بررسی اشتباهات](https://sampastudy.ir/exam-analysis.html)

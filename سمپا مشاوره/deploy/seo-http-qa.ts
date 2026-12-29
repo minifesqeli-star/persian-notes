@@ -103,7 +103,7 @@ try {
   const urls = [...sitemap.text.matchAll(/<loc>(.*?)<\/loc>/g)].map(
     (m) => new URL(m[1]).pathname,
   );
-  assert.equal(urls.length, 20);
+  assert.equal(urls.length, 21);
   for (const ua of ["Googlebot", "OAI-SearchBot", "PerplexityBot"]) {
     for (const url of urls) {
       const page = await agent.get(url).set("User-Agent", ua).expect(200);
@@ -174,7 +174,7 @@ try {
     server.close();
   }
   console.log(
-    "Passed local HTTP checks for 20 public URLs × 3 search agents, prices, eligibility, noindex, 404, and auth navigation",
+    "Passed local HTTP checks for 21 public URLs × 3 search agents, prices, eligibility, noindex, 404, and auth navigation",
   );
 } finally {
   await mongoose.disconnect();

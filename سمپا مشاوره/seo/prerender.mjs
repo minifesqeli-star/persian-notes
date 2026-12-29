@@ -127,7 +127,7 @@ function metadata(p) {
       : {}),
   };
   const graph = [org, site, page];
-  if (["","features","student-panel"].includes(p.slug)) {
+  if (["","features","student-panel","download"].includes(p.slug)) {
     const software = {
       "@type": "SoftwareApplication",
       "@id": origin + "/#application",
@@ -135,6 +135,7 @@ function metadata(p) {
       url: origin + "/student-panel.html",
       applicationCategory: "EducationalApplication",
       operatingSystem: "Web",
+      installUrl: origin + "/download.html",
       inLanguage: "fa-IR",
       publisher: { "@id": org["@id"] },
       screenshot: origin + "/sample-answer-sheet.png",

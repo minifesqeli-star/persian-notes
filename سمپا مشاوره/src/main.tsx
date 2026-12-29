@@ -9,6 +9,7 @@ import "./experience.css";
 import "./navigation.css";
 import "./phone.css";
 import "./landing.css";
+import "./download.css";
 import "./publicFooter.css";
 import "./panelDensity.css";
 import "./uxApprovedAccessibility.css";

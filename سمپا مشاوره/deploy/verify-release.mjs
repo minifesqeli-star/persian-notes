@@ -97,7 +97,7 @@ try {
   // each supported page so duplicates cannot hide a missing purchase route.
   const paths = new Set(urls.map((url) => url.pathname));
   for (const path of [
-    "/", "/plans.html", "/terms.html", "/privacy.html", "/about.html",
+    "/", "/download.html", "/plans.html", "/terms.html", "/privacy.html", "/about.html",
     "/consulting.html", "/guides.html", "/daily-study.html", "/study-plan.html",
     "/exam-analysis.html", "/math-books.html", "/daily-test-count.html", "/finals-konkur-plan.html", "/study-report.html",
   ]) assert.ok(paths.has(path), path);
