@@ -230,6 +230,7 @@ jobs:
           (cd "$encrypted"; sha256sum SamPa-0.2.6-owner-test.cms > CIPHERTEXT-SHA256SUM.txt)
           # Never place raw APK/config/decrypted ZIP in upload paths.
           rm -f "$RUNNER_TEMP/sampa-raw-owner-apks.tar"
+          cd "$RUNNER_TEMP"
           rm -rf "$raw"
           rm -f "$project/android/app/google-services.json"
           # Official tool only (no signing key), separate from encrypted client build.
