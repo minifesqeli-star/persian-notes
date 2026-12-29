@@ -92,6 +92,7 @@ import "./studentMobileConversation.css";
 import { conversationFeed, reportId, type Room, type MessageFilter } from "./conversationFeed";
 import type {ExamPlanHandoff} from "../examPlanHandoff";
 import ChatSessions from "./ChatSessions";
+const CoachCaseMobile=lazy(()=>import("./CoachCaseMobile"));
 const CoachFinance = lazy(() =>
   import("./FinanceHub").then(({ CoachFinance }) => ({
     default: CoachFinance,
@@ -516,7 +517,7 @@ type Props = Picker &
   };
 function Case(props: Props) {
   const phoneStudent = usePhoneLayout() && !props.coach;
-  const compactPlan=usePlanCompactLayout()&&!props.coach;
+  const compact=usePlanCompactLayout(),compactPlan=compact&&!props.coach;
   const { coach, s, page, go, notify, revision } = props,
     base = "study/" + s.student;
   const [data, set] = useState<RecordData>(),
@@ -563,6 +564,7 @@ function Case(props: Props) {
   }, [page, revision]);
   useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
   useCaseLive(s.student,s.coach,s.closed,reload);
+  if(coach&&compact&&(page==="خانه"||page==="گزارش‌ها"))return <Suspense fallback={<div role="status" aria-label="در حال بارگذاری پرونده"/>}><CoachCaseMobile key={page+props.homeVisit} {...props} switchStudent={id=>{props.switchStudent(id);go("خانه")}} base={base} data={data} error={error} reload={reload} startOnReports={page==="گزارش‌ها"} openPlan={()=>go("برنامه")} openExam={()=>go("آزمون")} openChat={room=>chat(room||"all")} openReportChat={report=>chat("all",reportId(report))} openRoster={()=>go("دانش‌آموزان")} retry={()=>reload().catch(e=>fail(e.message))}/></Suspense>;
   if(compactPlan&&page==="برنامه"&&error)return <section className="student-plan sp-load-error" role="alert"><div className="sp-empty"><span><QuestionCircleIcon aria-hidden="true"/></span><h2>برنامه بارگذاری نشد</h2><button className="primary" onClick={()=>reload().catch(e=>fail(e.message))}>تلاش دوباره</button></div></section>;
   if(compactPlan&&page==="برنامه"&&!data)return <section className="student-plan sp-loading" role="status" aria-label="در حال بارگذاری"><i/><i/><i/></section>;
   if (error)
