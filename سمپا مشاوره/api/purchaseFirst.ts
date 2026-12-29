@@ -21,7 +21,8 @@ import {type PurchaseAggregateV2,beginPurchase,confirmPurchase,completePurchaseP
 import {type OrderServiceV2,type ServerQuote,type StudyField,type ServiceTier,type VerifiedPaymentEvidence} from "../orderServiceV2";
 import {readStudentPurchase} from "../purchaseReadModel";
 import {issueReleasedPurchaseQuote,type BuyerDecision} from "./purchaseQuotePolicy";
-import {releasedV2Terms,type LegalReleaseEvidence} from "./legalReleasePolicy";
+import {type LegalReleaseEvidence} from "./legalReleasePolicy";
+import {inspectPurchaseRelease,describeReleaseBlockers} from "./purchaseReleaseDiagnostics";
 import {zibalConfig,zibalClient} from "./zibal";
 
 const fields=z.enum(["experimental","math","humanities"]),tiers=z.enum(["base","smart","all"]);
@@ -133,8 +134,11 @@ export function purchaseProfileError(e:unknown){return new ApiError(409,message(
 function response(res:Response,e:unknown){if(e instanceof z.ZodError)return res.status(400).json({code:"INVALID_INPUT",message:"اطلاعات را دوباره بررسی کن.",error:"اطلاعات را دوباره بررسی کن."});const m=message(e);return res.status(m.code==="ORDER_NOT_FOUND"?404:m.code==="PURCHASE_REVIEW_REQUIRED"?503:409).json({...m,error:m.message});}
 export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   async function released(){
-    const approval=d.tariffApproval();if(!d.newOrdersEnabled()||!d.provider()||!approval||approval.length>120||!await d.transactionReady())return undefined;
-    try{return releasedV2Terms(d.releaseEvidence(),d.now());}catch{return undefined;}
+    return (await inspectPurchaseRelease(d)).terms;
+  }
+  async function releaseDiagnostics(){
+    const {available,blockers}=await inspectPurchaseRelease(d,true);
+    return {available,blockers:describeReleaseBlockers(blockers)};
   }
   async function state(studentId:string,session?:ClientSession){
     const now=d.now(),orders=await ownOrders(studentId,session);
@@ -402,7 +406,7 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     if(!await released()&&!await c("holds").findOne({status:{$in:["held","paid","paid-waiting"]}},{projection:{_id:1}}))return run();
     return transaction(run);
   }
-  return {state,released,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},eligibility,quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,intakeDraft,saveIntakeDraft,saveIntake,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
+  return {state,released,releaseDiagnostics,upgradeContext:{now:d.now,providerFor:(v2:boolean)=>v2?d.provider():d.legacyUpgradeProvider?d.legacyUpgradeProvider():d.provider(),transactionReady:d.transactionReady,transaction},eligibility,quote,checkout,requestPayment,checkPayment,callback,cancelUnrequested,saveProfile,intakeDraft,saveIntakeDraft,saveIntake,completeProfile,coaches,selectCoach,refund,requestBuyer,decideBuyer,adminReview,hasV2,reservedSeats,capacityWrite};
 }
 export type PurchaseFirstRuntime=ReturnType<typeof createPurchaseFirstRuntime>;
 export function purchaseFirstFor(req:Request):PurchaseFirstRuntime{return req.app.locals.purchaseFirst as PurchaseFirstRuntime;}
@@ -435,6 +439,7 @@ export function createPurchaseFirstRouter(){
 }
 export function createPurchaseFirstAdminRouter(){
   const router=Router();
+  router.get("/release-diagnostics",async(req,res)=>{res.set("Cache-Control","no-store");try{res.json(await purchaseFirstFor(req).releaseDiagnostics());}catch(e){response(res,e);}});
   router.get("/review",async(req,res)=>{try{res.json(await purchaseFirstFor(req).adminReview());}catch(e){response(res,e);}});
   router.post("/buyer-decision",async(req:Req,res)=>{try{const input=z.object({studentId:uid,decision:z.enum(["approved","declined"]),reviewRef,validUntil:z.number().int().optional(),confirmed:z.literal(true)}).strict().parse(req.body);await purchaseFirstFor(req).decideBuyer(req.user!.id,input);res.json({ok:true});}catch(e){response(res,e);}});
   return router;

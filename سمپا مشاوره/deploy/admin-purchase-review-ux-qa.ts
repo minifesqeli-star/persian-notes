@@ -19,7 +19,7 @@ const quote=(v:number)=>({numerator:String(v),denominator:"1"}),ago=(days:number
 const share=describeDistribution(new Map([[coaches[0].uid,2500000n],[coaches[1].uid,5000000n],[coaches[2].uid,2500000n]]),"fixture-admin",true);
 const economy={uid:"fixture-admin",period:"fixture-period",status:"open",perms:[],flags:{v1:true,contribution:true,payroll:true,redemption:false,conversion:false},people:coaches.map(c=>({_id:c.uid,name:c.name})),periods:[{_id:"fixture-period",title:"دوره نمونه",status:"open"}],statements:[],estimates:[],tasks:[],rates:[],sales:[],notices:[],costs:[],payments:[],disputes:[],books:[],scm:{v:{cash:"0",frozen:"10000000000"},wallet:{active:"0",locked:"0",transactions:[]},prices:[{at:ago(1),price:quote(200)},{at:ago(15),price:quote(160)},{at:ago(28),price:quote(100)}],price:quote(200),distribution:{all:share,period:share},requests:[],total:"10000000000",configured:false},marketRevision:1,marketAsOf:now};
 const mime:Record<string,string>={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf"};
-const browser=await chromium.launch(),results:unknown[]=[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:unknown[]=[];
 try{for(const [size,width,height] of [["desktop",1366,900],["phone",390,844]] as const)for(const dark of [false])for(const economyEnabled of [false]){
  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});const errors:string[]=[],unknown:string[]=[],writes:any[]=[];let page:any,failDecision=true;
  let requests=[
@@ -40,6 +40,7 @@ try{for(const [size,width,height] of [["desktop",1366,900],["phone",390,844]] as
  return json({ok:true});
  }
  if(method!=="GET"){writes.push(method+" "+u.pathname);return json({error:"Read-only fixture"},409);}
+ if(u.pathname==="/api/admin/purchase-v2/release-diagnostics")return json({available:false,blockers:[{code:"NEW_ORDERS_DISABLED",label:"پرچم انتشار سفارش‌های جدید فعال نیست"},{code:"LEGAL_RELEASE_EVIDENCE_REQUIRED",label:"مدرک انتشار حقوقی ثبت نشده"}]});
  if(u.pathname==="/api/admin/purchase-v2/review")return json({requests,orders:reviewOrders});
  if(u.pathname==="/api/auth/me")return json({user:{id:"fixture-admin",name:"مدیر نمونه",role:"admin"}});
  if(u.pathname==="/api/desk")return json({economy:economyEnabled,cases:[]});
@@ -60,7 +61,7 @@ try{for(const [size,width,height] of [["desktop",1366,900],["phone",390,844]] as
  await tabs.nth(1).click();
  const panel=admin.getByRole("region",{name:"بررسی مستقل خرید V2"});await panel.waitFor();
  assert.equal(await panel.locator("form").count(),0);assert.equal(writes.length,0);
- await panel.getByRole("button",{name:"باز کردن",exact:true}).click();
+ await panel.getByRole("button",{name:"باز کردن",exact:true}).click();await panel.getByText("انتشار بسته است",{exact:true}).waitFor();await panel.getByText("مدرک انتشار حقوقی ثبت نشده",{exact:true}).waitFor();await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur()});await panel.getByRole("region",{name:"وضعیت انتشار خرید جدید"}).screenshot({path:resolve(out,size+"-release-diagnostics.png"),animations:"disabled"});
  await panel.getByRole("heading",{name:"اختیار قانونی خریدار"}).waitFor();
  assert.equal(await panel.getByRole("button",{name:"بررسی مستقل خریدار",exact:true}).count(),2);
  assert.match(await panel.innerText(),/پذیرش شرایط توسط دانش‌آموز کافی نیست/);

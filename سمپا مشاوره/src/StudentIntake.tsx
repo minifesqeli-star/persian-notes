@@ -40,11 +40,11 @@ export function MobileProfileServices({service,busy}:{service?:(view:StudentServ
 export function StudentIntake({view,student,accountName,saved,active=false,mobile=false,service,avatarPath,registerExit}:{view:PurchaseView;student?:Student;accountName:string;saved:()=>Promise<void>;active?:boolean;mobile?:boolean;service?:(view:StudentServiceView)=>void;avatarPath?:string;registerExit?:(guard?:()=>Promise<boolean>)=>void}){
  const field=view.field!,grade=view.grade!,orderId=view.orderId!;
  const [draft,setDraft]=useState<Draft>(()=>formInitial(accountName,student,active)),[step,setStep]=useState(0),[loaded,setLoaded]=useState(active),[status,setStatus]=useState<"idle"|"saving"|"saved"|"failed">("idle"),[error,setError]=useState(""),[busy,setBusy]=useState(false),[consent,setConsent]=useState(active),[loadRetry,retryLoad]=useState(0);
- const [editing,setEditing]=useState(false),[confirmed,setConfirmed]=useState<"idle"|"saved"|"stale">("idle");
+ const [resumeStep,setResumeStep]=useState<number>(),[editing,setEditing]=useState(false),[confirmed,setConfirmed]=useState<"idle"|"saved"|"stale">("idle");
  const base=useRef(draft);
  const bodyRef=useRef<HTMLDivElement>(null),asking=useRef(false);
  const title=useRef<HTMLHeadingElement>(null),queue=useRef<Promise<unknown>>(Promise.resolve()),dirty=useRef(false),flight=useRef(false),skip=useRef(false);
- useEffect(()=>{if(active)return;let alive=true;setLoaded(false);setError("");api("purchase-v2/profile/draft?orderId="+encodeURIComponent(orderId)).then(r=>{if(!alive)return;if(r.draft){setDraft(r.draft);setStep(Math.max(0,Math.min(5,r.step)));setStatus("saved");}dirty.current=false;setLoaded(true);}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;};},[active,orderId,loadRetry]);
+ useEffect(()=>{if(active)return;let alive=true;setLoaded(false);setResumeStep(undefined);setError("");api("purchase-v2/profile/draft?orderId="+encodeURIComponent(orderId)).then(r=>{if(!alive)return;if(r.draft){const i=Number.isInteger(r.step)?Math.max(0,Math.min(5,r.step)):0;setDraft(r.draft);setStep(i);setResumeStep(i);setStatus("saved");}dirty.current=false;setLoaded(true);}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;};},[active,orderId,loadRetry]);
  useEffect(()=>{if(mobile&&!editing&&!busy&&confirmed!=="stale"&&student?.intake){base.current=student.intake;setDraft(student.intake);}},[mobile,editing,busy,confirmed,student?.intake]);
  useEffect(()=>{if(mobile&&dirty.current)setEditing(true);},[mobile]);
  useEffect(()=>{if(!mobile||!editing)return;const guard=(e:BeforeUnloadEvent)=>{if(dirty.current){e.preventDefault();e.returnValue="";}};window.addEventListener("beforeunload",guard);return()=>window.removeEventListener("beforeunload",guard);},[mobile,editing]);
@@ -97,6 +97,18 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
   <MobileProfileServices service={service} busy={busy}/>
  </section>;}
  if(!loaded)return <section className="panel intakeShell">{error?<><p role="alert">{error}</p><button type="button" onClick={()=>retryLoad(i=>i+1)}>تلاش مجدد</button></>:<p role="status">در حال دریافت پرونده…</p>}</section>;
+ if(!active&&resumeStep!==undefined){
+  const show=(i:number)=>{setStep(i);setResumeStep(undefined);setError("");focusSection();};
+  const completed=profileTitles.map((label,i)=>({label,complete:i<resumeStep&&!intakeError(draft,field,i)}));
+  return <section className="panel intakeShell intakeResume" aria-label="ادامه پرونده ذخیره‌شده">
+   <div className="intakeResumeIntro"><span className="symbol"><UserRoundedIcon aria-hidden="true"/></span><h2>ادامه تکمیل پرونده</h2></div>
+   <div className="intakeHeader"><div><small>پیشرفت پرونده</small><b>{fa(resumeStep+1)} از {fa(6)}</b></div><div className="intakeProgress" aria-label={"مرحله "+fa(resumeStep+1)+" از ۶"}>{completed.map(({label,complete},i)=><i key={label} data-done={complete||i===resumeStep}/>)}</div></div>
+   <ol className="intakeResumeSteps">{completed.map(({label,complete},i)=><li key={label} aria-current={i===resumeStep?"step":undefined}><span>{complete?<CheckCircleIcon aria-label="تکمیل‌شده"/>:fa(i+1)}</span><b>{label}</b><small>{complete?"تکمیل‌شده":i===resumeStep?"مرحله فعلی":i<resumeStep?"نیازمند بازبینی":"در ادامه"}</small></li>)}</ol>
+   <p role="status" className="intakeReadonly"><CheckCircleIcon aria-hidden="true"/> اطلاعات قبلی ذخیره شده است.</p>
+   <div className="intakeActions"><button type="button" className="primary" onClick={()=>show(resumeStep)}>ادامه از مرحله {fa(resumeStep+1)}<AltArrowLeftIcon aria-hidden="true"/></button></div>
+   <button type="button" onClick={()=>show(0)}>مرور اطلاعات قبلی</button>
+  </section>;
+ }
  return <section className={mobile?"intakeShell mobileIntakeEditor":"panel intakeShell"} data-profile-section={mobile?profileSections[step]:undefined} dir="rtl" aria-label={mobile?"ویرایش پرونده":"تکمیل پرونده تحصیلی"}>
   {!mobile&&<div className="intakeHeader"><div><small>{active?"ویرایش پرونده":"پرونده تحصیلی"}</small><b>{fa(step+1)} از {fa(6)}</b></div><div className="intakeProgress" aria-label={"مرحله "+fa(step+1)+" از ۶"}>{intakeStepNames.map((x,i)=><i key={x} data-done={i<=step}/>)}</div></div>}
   <div className="intakeTitle">{!mobile&&<span><Icon aria-hidden="true"/></span>}<h2 ref={title} tabIndex={-1}>{mobile?profileTitles[step]:stepTitles[step]}</h2>{mobile&&<button type="button" data-profile-action="back" aria-label="بازگشت به پرونده" disabled={busy} onClick={()=>void back()}><AltArrowRightIcon aria-hidden="true"/></button>}</div>

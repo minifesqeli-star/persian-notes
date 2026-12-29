@@ -13,6 +13,12 @@ type OrderState=keyof typeof stateLabels;
 type PurchaseReviewOrder={studentId:string;name:string;orderId:string;tier:keyof typeof tiers;field:string;state:OrderState;amountToman:number;createdAt:number;startsAt?:number;endsAt?:number};
 type ReviewData={requests:BuyerRequest[];orders:PurchaseReviewOrder[]};
 type BuyerStatus=BuyerRequest["status"]|"expired";
+type ReleaseDiagnostic={available:boolean;blockers:{code:string;label:string}[]};
+function parseReleaseDiagnostic(raw:unknown):ReleaseDiagnostic{
+ const v=raw as ReleaseDiagnostic;
+ if(typeof v?.available!=="boolean"||!Array.isArray(v.blockers)||v.blockers.some(k=>!k||typeof k.code!=="string"||typeof k.label!=="string")||v.available!==!v.blockers.length)throw Error("وضعیت انتشار قابل تأیید نیست.");
+ return v;
+}
 function buyerStatus(r:BuyerRequest):BuyerStatus{
  return r.status==="approved"&&(!Number.isFinite(r.validUntil)||r.validUntil!<=Date.now())?"expired":r.status;
 }
@@ -32,7 +38,14 @@ export function AdminPurchaseReview(){
  const [open,setOpen]=useState(false),[data,setData]=useState<ReviewData>(),[loading,setLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [buyerFilter,setBuyerFilter]=useState<"all"|BuyerStatus>("pending"),[orderGroup,setOrderGroup]=useState<OrderGroup>("all");
  const [selected,select]=useState<string>(),[decision,choose]=useState<""|"approved"|"declined">(""),[ref,setRef]=useState(""),[days,setDays]=useState(""),[saving,setSaving]=useState(false);
+ const [release,setRelease]=useState<ReleaseDiagnostic>(),[releaseError,setReleaseError]=useState(false),[releaseLoading,setReleaseLoading]=useState(false);
  const working=useRef(false),active=useRef(true);
+ async function diagnose(){
+  setReleaseLoading(true);setReleaseError(false);setRelease(undefined);
+  try{const r=parseReleaseDiagnostic(await api("admin/purchase-v2/release-diagnostics"));if(active.current)setRelease(r);}
+  catch{if(active.current)setReleaseError(true);}
+  finally{if(active.current)setReleaseLoading(false);}
+ }
  useEffect(()=>{active.current=true;return()=>{active.current=false}},[]);
  async function refresh(){
   setLoading(true);setError("");setData(undefined);select(undefined);
@@ -40,7 +53,7 @@ export function AdminPurchaseReview(){
   catch(e){if(active.current)setError((e as Error).message);return false}
   finally{if(active.current)setLoading(false)}
  }
- async function start(){setOpen(true);await refresh()}
+ async function start(){setOpen(true);await Promise.all([refresh(),diagnose()])}
  function edit(id:string){select(id);choose("");setRef("");setDays("");setError("");setNotice("")}
  async function submit(r:BuyerRequest){
   if(working.current||r.status!=="pending"||!decision)return;
@@ -62,6 +75,9 @@ export function AdminPurchaseReview(){
  return <section className="adminPurchaseReview" aria-label="بررسی مستقل خرید V2">
    <div className="apr-head"><span className="apr-mark"><ShieldCheckIcon aria-hidden="true"/></span><div><h3>خرید و شروع خدمت</h3><p>بررسی مستقل خریدار و وضعیت سفارش‌های مسیر جدید</p></div>{open?<button type="button" className="ghost" onClick={()=>{setOpen(false);select(undefined)}} disabled={saving||loading}>بستن</button>:<button type="button" onClick={()=>void start()}>باز کردن</button>}</div>
    {open&&<div className="apr-body">
+    <section className="apr-section" aria-label="وضعیت انتشار خرید جدید"><div className="apr-head"><h4>وضعیت انتشار مسیر خرید جدید</h4><button type="button" className="ghost" disabled={releaseLoading} onClick={()=>void diagnose()}><RefreshIcon aria-hidden="true"/> بررسی انتشار</button></div>
+    {releaseLoading?<p role="status">در حال بررسی پیش‌شرط‌های انتشار…</p>:releaseError?<p role="alert">وضعیت انتشار دریافت نشد.</p>:release?<><p role="status"><b>{release.available?"انتشار فعال است":"انتشار بسته است"}</b></p>{!!release.blockers.length&&<ul className="apr-release-blockers">{release.blockers.map(k=><li key={k.code}>{k.label}</li>)}</ul>}<small>فقط وضعیت پیش‌شرط‌ها؛ این ابزار انتشار را تغییر نمی‌دهد.</small></>:null}
+    </section>
     <p className="apr-policy">خریدار باید دارای اختیار قانونی باشد. برای دانش‌آموز زیر ۱۸ سال تأیید ولی یا سرپرست قانونی جداگانه بررسی می‌شود؛ پذیرش شرایط توسط دانش‌آموز کافی نیست.</p>
     <div className="apr-head"><h4>وضعیت ثبت‌شده سرور</h4><button type="button" className="ghost" disabled={loading||saving} onClick={()=>void refresh()}><RefreshIcon aria-hidden="true"/> دریافت دوباره</button></div>
     {loading&&<p role="status">در حال دریافت درخواست‌ها و سفارش‌ها…</p>}{notice&&<p role="status">{notice}</p>}{error&&<p role="alert" className="apr-error">{error}</p>}

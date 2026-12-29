@@ -75,7 +75,7 @@ try{
     await main.getByRole("button",{name:"دوازدهم",exact:true}).click();
     await main.getByRole("button",{name:"علوم تجربی",exact:true}).click();
     if(!buyerApproved){await main.getByLabel("نوع خریدار").selectOption("guardian");await main.getByRole("button",{name:"درخواست بررسی خریدار"}).click();await main.getByRole("button",{name:"درخواست بررسی ثبت شد"}).waitFor();assert.equal(buyerRequested,true);assert.equal(await main.getByRole("button",{name:"انتخاب طرح",exact:true}).isDisabled(),true);buyerApproved=true;await main.getByRole("button",{name:"بررسی وضعیت تأیید"}).click();}
-    await main.getByRole("button",{name:"انتخاب طرح",exact:true}).click();await main.getByText("طرح مشاوره",{exact:true}).waitFor();
+    await main.getByRole("button",{name:"انتخاب طرح",exact:true}).click();await main.getByText("طرح مشاوره",{exact:true}).waitFor();await shot("plans");
     await main.getByRole("button",{name:/همراه پایه/}).click();await main.getByRole("button",{name:"ادامه خرید",exact:true}).click();
     await main.getByText("مرور سفارش",{exact:true}).waitFor();await shot("quote");
     assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).isDisabled(),true);
@@ -87,7 +87,7 @@ try{
     paid=true;await main.getByRole("button",{name:"بررسی وضعیت پرداخت"}).click();
     await main.getByRole("button",{name:"تکمیل پرونده"}).waitFor();assert.equal(startsAt,undefined);await shot("paid");
     if(scenario==="refund"){
-     await main.locator(".purchaseRefund summary").click();await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت درخواست استرداد"}).click();await main.getByText("استرداد در حال بررسی",{exact:true}).waitFor();await shot("refund");assert.equal(startsAt,undefined);assert.equal(calls.includes("purchase-v2/coach/select"),false);
+     await (width<=480?main.getByRole("button",{name:"انصراف پیش از شروع دوره",exact:true}):main.locator(".purchaseRefund summary")).click();await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت درخواست استرداد"}).click();await main.getByText("استرداد در حال بررسی",{exact:true}).waitFor();await shot("refund");assert.equal(startsAt,undefined);assert.equal(calls.includes("purchase-v2/coach/select"),false);
     }else{
      gate=false;await main.getByRole("button",{name:"تکمیل پرونده"}).click();
      await main.getByRole("heading",{name:"خودت رو معرفی کن"}).waitFor();
@@ -96,7 +96,7 @@ try{
      await main.getByRole("button",{name:"ادامه",exact:true}).click();
      await main.getByRole("heading",{name:"سطح درسی تو"}).waitFor();
      for(const subject of ["زیست‌شناسی","شیمی","فیزیک","ریاضی","زمین‌شناسی"])await main.getByRole("group",{name:subject,exact:true}).getByRole("button",{name:"متوسط",exact:true}).click();
-     await main.getByRole("button",{name:"ادامه",exact:true}).click();await main.getByRole("heading",{name:"عادت‌های مطالعه"}).waitFor();
+     await shot("subject-levels");await main.getByRole("button",{name:"ادامه",exact:true}).click();await main.getByRole("heading",{name:"عادت‌های مطالعه"}).waitFor();
      const challenges=main.locator(".intakeChallengeField");
      await challenges.getByRole("checkbox",{name:/تمرکز/}).check();
      await challenges.getByRole("checkbox",{name:"موردی ندارم"}).check();
@@ -106,15 +106,15 @@ try{
      await main.getByRole("button",{name:"ادامه",exact:true}).click();
      await main.getByRole("heading",{name:"زمان آزاد هر روز"}).waitFor();
      // A real page reload resumes the separately stored order-scoped draft.
-     if(name==="phone"){await page.reload();await main.getByRole("heading",{name:"زمان آزاد هر روز"}).waitFor();await main.getByRole("button",{name:"مرحله قبل"}).click();await main.getByRole("heading",{name:"عادت‌های مطالعه"}).waitFor();assert.equal(await challenges.getByRole("checkbox",{name:/مرور/}).isChecked(),true);await main.getByRole("button",{name:"ادامه",exact:true}).click();await main.getByRole("heading",{name:"زمان آزاد هر روز"}).waitFor();}
+     if(name==="phone"){await page.reload();await main.getByRole("heading",{name:"ادامه تکمیل پرونده"}).waitFor();await shot("resume");await main.getByRole("button",{name:"ادامه از مرحله ۴"}).click();await main.getByRole("heading",{name:"زمان آزاد هر روز"}).waitFor();await main.getByRole("button",{name:"مرحله قبل"}).click();await main.getByRole("heading",{name:"عادت‌های مطالعه"}).waitFor();assert.equal(await challenges.getByRole("checkbox",{name:/مرور/}).isChecked(),true);await main.getByRole("button",{name:"ادامه",exact:true}).click();await main.getByRole("heading",{name:"زمان آزاد هر روز"}).waitFor();}
      for(const [i,n] of [0,120,240,180,240,300,360].entries())await main.locator("#capacity-"+i).fill(String(n));
-     await main.getByRole("button",{name:"ادامه",exact:true}).click();await main.getByRole("heading",{name:"محدودیت‌های ثابت"}).waitFor();await shot("capacity");
+     await shot("capacity-filled");await main.getByRole("button",{name:"ادامه",exact:true}).click();await main.getByRole("heading",{name:"محدودیت‌های ثابت"}).waitFor();await shot("capacity");
      await main.getByRole("button",{name:"ندارم",exact:true}).click();await main.getByRole("button",{name:"ادامه",exact:true}).click();
-     await main.getByRole("heading",{name:"آزمون و ارتباط"}).waitFor();await main.getByRole("button",{name:"ماز",exact:true}).click();await main.getByRole("checkbox").check();
-     quota=false;await main.getByRole("button",{name:"ثبت پرونده و انتخاب مشاور"}).click();await main.getByText("فعلاً مشاور دارای ظرفیت نیست.").waitFor();assert.equal(startsAt,undefined);await shot("no-coach");
+     await main.getByRole("heading",{name:"آزمون و ارتباط"}).waitFor();await main.getByRole("button",{name:"ماز",exact:true}).click();await main.getByRole("checkbox").check();await shot("exam-contact");
+     quota=false;await main.getByRole("button",{name:"ثبت پرونده و انتخاب مشاور"}).click();await main.getByText("فعلاً مشاور دارای ظرفیت نیست.").waitFor();await main.getByText("در انتظار تخصیص مشاور",{exact:true}).waitFor();assert.equal(startsAt,undefined);await shot("no-coach");
      quota=true;await main.getByRole("button",{name:"بررسی دوبارهٔ ظرفیت"}).click();await main.getByRole("button",{name:"انتخاب",exact:true}).click();assert.match(await main.locator(".purchaseCoachFields").innerText(),/ریاضی‌فیزیک، تجربی/);await shot("coach");
-     const submit=main.getByRole("button",{name:"انتخاب مشاور",exact:true});assert.equal(await submit.isDisabled(),true);await main.getByRole("checkbox").check();await submit.click();await main.getByRole("button",{name:"ورود به پنل",exact:true}).click();
-     await page.locator("main#content[aria-label=خانه]").waitFor();await nav("امور مالی");await main.getByText("طرح فعال",{exact:true}).waitFor();await main.getByRole("button",{name:"صورتحساب PDF"}).waitFor();assert.equal(await main.getByRole("button",{name:"صورتحساب PDF"}).count(),1);assert.equal(await main.locator(".financeHistory .financeReceipt").count(),0);await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);
+     const submit=main.getByRole("button",{name:"انتخاب مشاور",exact:true});assert.equal(await submit.isDisabled(),true);await main.getByRole("checkbox").check();await submit.click();await main.getByRole("button",{name:"ورود به پنل",exact:true}).waitFor();await shot("confirmed-completion");const sync=page.waitForResponse((response:any)=>response.url().endsWith("/api/desk"));await page.evaluate(()=>window.dispatchEvent(new Event("focus")));await sync;await main.getByRole("button",{name:"ورود به پنل",exact:true}).click();
+     await page.locator("main#content[aria-label=خانه]").waitFor();await nav("امور مالی");await (width<=480?main.locator(".accountFinanceSummary").getByText("فعال",{exact:true}):main.getByText("طرح فعال",{exact:true})).waitFor();await main.getByRole("button",{name:"صورتحساب PDF"}).waitFor();assert.equal(await main.getByRole("button",{name:"صورتحساب PDF"}).count(),1);assert.equal(await main.locator(".financeHistory .financeReceipt").count(),0);await shot("active");assert.equal(endsAt!-startsAt!,30*86400000);assert.equal(state,"active");assert.equal(calls.filter(x=>x==="purchase-v2/checkout").length,1);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(unknown,[]);results.push({name,width,scenario,theme,calls,state,errors,unknown});
    }catch(e){results.push({name,width,scenario,theme,calls,state,errors,unknown,error:String(e)});throw e;}

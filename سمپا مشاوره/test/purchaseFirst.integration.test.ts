@@ -29,6 +29,17 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  ]);
  await db("offers").insertMany([{tier:"base",amount:1990000,share:50,days:30,enabled:true},{tier:"smart",amount:2490000,share:50,days:30,enabled:true}]);
  const savedRuntime=app.locals.purchaseFirst;app.locals.purchaseFirst=createPurchaseFirstRuntime({now:()=>now,releaseEvidence:()=>evidence,tariffApproval:()=>"fixture-tariff-approval",newOrdersEnabled:()=>gate,humanitiesCoach:()=>hc.id,provider:()=>provider,transactionReady:async()=>true});t.after(()=>{app.locals.purchaseFirst=savedRuntime});
+ const diagnosticPath="/api/admin/purchase-v2/release-diagnostics";
+ await api.get(diagnosticPath).expect(401);
+ await api.get(diagnosticPath).set("Authorization",student.auth).expect(403);
+ gate=false;
+ const diagnostic=await api.get(diagnosticPath).set("Authorization",admin.auth).expect(200);
+ assert.equal(diagnostic.headers["cache-control"],"no-store");
+ assert.deepEqual(diagnostic.body,{available:false,blockers:[{code:"NEW_ORDERS_DISABLED",label:"پرچم انتشار سفارش‌های جدید فعال نیست"}]});
+ assert.deepEqual((await api.get("/api/purchase-v2/public").expect(200)).body,{available:false});
+ gate=true;
+ assert.deepEqual((await api.get(diagnosticPath).set("Authorization",admin.auth).expect(200)).body,{available:true,blockers:[]});
+ assert.deepEqual((await api.get("/api/purchase-v2/public").expect(200)).body,{available:true});
  const get=(a:typeof student,path:string)=>api.get("/api/purchase-v2/"+path).set("Authorization",a.auth);
  const post=(a:typeof student,path:string,body:object)=>api.post("/api/purchase-v2/"+path).set("Authorization",a.auth).send(body);
  const profile=(a:typeof student,grade="دوازدهم تجربی")=>api.post("/api/profile").set("Authorization",a.auth).send({grade,goal:"هدف آزمایشی",dailyMinutes:180,resources:"منبع نمونه",availability:"عصر",level:"متوسط",preferred:"",consent:true});

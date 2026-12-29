@@ -20,3 +20,4 @@
 
 /* UX-305 — approved UI refinement. */
 .adminPurchaseReview .apr-orders button{border:2px solid transparent;box-sizing:border-box}.adminPurchaseReview .apr-orders button[aria-pressed=true]{border-color:#8e2c72}
+.apr-release-blockers{margin:0;padding-inline-start:24px;line-height:1.75;color:var(--ink)}.apr-release-blockers li{padding-block:3px;overflow-wrap:anywhere}

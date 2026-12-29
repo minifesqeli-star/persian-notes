@@ -69,7 +69,7 @@ import { Alerts, usePulse } from "./Insights";
 import { Exams } from "./Exams";
 import { Finance } from "./Finance";
 import {PurchaseFirstFinance} from "./PurchaseFirstFinance";
-import {EligibleCoachChoice} from "./PurchaseJourney";
+import {EligibleCoachChoice,AssignedCompletion} from "./PurchaseJourney";
 import {readPurchaseMode} from "./purchaseFirstState";
 import "./purchaseFirst.css";
 import { lazy, Suspense, useEffect, useState, useRef, useMemo, Fragment } from "react";
@@ -123,6 +123,8 @@ export default function Desk() {
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
+  const [completion,setCompletion]=useState<{orderId:string;name:string}>();
+  const completionRef=useRef(completion);completionRef.current=completion;
   const modeForGate=readPurchaseMode(info?.purchaseV2);
   const paidSetup=setupPending(modeForGate);
   const focusedIntake=paidSetup&&!!modeForGate?.view?.grade;
@@ -136,6 +138,7 @@ export default function Desk() {
   const underlyingPage=useRef("خانه");
   if(!settingsOpen)underlyingPage.current=page;
   const workspacePage=settingsOpen?underlyingPage.current:page;
+  useEffect(()=>{if(workspacePage!=="پرونده")setCompletion(undefined);},[workspacePage]);
   // Expiry is enforced even on an already-open panel; focus/visibility and a
   // periodic server read also pick up confirmed payments, refunds and renewals.
   useEffect(()=>{
@@ -218,6 +221,7 @@ export default function Desk() {
       if(!info&&(query.has("payment")||query.has("purchase-v2")||!requested&&sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
       else if(destination.page!=="امور مالی")destination.page="پرونده";
     }
+    if(currentPage.current==="پرونده"&&completionRef.current?.orderId===mode?.view?.orderId&&mode?.view?.state==="active")destination.page="پرونده";
     if(!info||currentPage.current===pageAtStart){select(destination.sid);go(destination.page);}
     if (!info) history.replaceState({desk:user.id,...destination,
       ...(destination.page==="مدیریت" ? {section:normalizeAdminSection(requested?.section)} : {}),
@@ -455,9 +459,11 @@ export default function Desk() {
               pick={pick}
               load={load}
             />
+          ) : completion&&workspacePage==="پرونده"&&v2?.view?.orderId===completion.orderId&&["advisor-pending","active"].includes(v2.view.state) ? (
+            <AssignedCompletion name={completion.name} enter={async()=>{await load();setCompletion(undefined);if(currentPage.current==="پرونده")go("خانه");}}/>
           ) : v2&&!v2ServiceActive ? (
             v2.view?.state==="profile-pending"&&v2.view.field&&v2.view.orderId?(v2.view.grade?<StudentIntake key={v2.view.orderId} view={v2.view} student={s} accountName={user.name} saved={async()=>{await load();go("پرونده");}}/>:<Profile key={v2.view.orderId} s={s} purchaseField={v2.view.field} completingPurchase saved={async()=>{const r=readPurchaseMode(await api("purchase-v2/profile/complete",{orderId:v2.view!.orderId}));if(r?.view?.state!=="advisor-pending")throw Error("تکمیل پرونده هنوز تأیید نشده است.");await load();go("پرونده");}}/>):
-            v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} refresh={async()=>{await load();if(currentPage.current==="پرونده")go("خانه");}}/>:
+            v2.view?.state==="advisor-pending"?<EligibleCoachChoice key={v2.view.orderId} mode={v2} assigned={(orderId,name)=>setCompletion({orderId,name})}/>:
             v2.view?.state==="active"?<Feedback title="تخصیص مشاور در پنل هنوز همگام نشده است" body="اعتبار پرداخت و شروع خدمت تنها پس از تأیید سرور نمایش داده می‌شود." onClick={()=>load().catch(e=>fail(e.message))}/>:<Feedback title="وضعیت خرید نیاز به بررسی دارد" body="وضعیت اشتراک را در امور مالی بررسی کن." onClick={()=>go("امور مالی")}/>
           ) : workspacePage === "پرونده" || !s ? (
             <Profile
