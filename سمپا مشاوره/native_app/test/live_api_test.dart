@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sampa_consulting_native/live_api.dart';
 
@@ -7,6 +8,14 @@ class FakeApi implements LiveApi {
   @override Future<Map<String,dynamic>> request(String endpoint,{Map<String,dynamic>? body,String? bearer}) async {
     requests.add((endpoint:endpoint,body:body,bearer:bearer));
     return replies[endpoint]??<String,dynamic>{};
+  }
+}
+class ControlledApi implements LiveApi {
+  final requests=<String>[];
+  final pending=<String,Completer<Map<String,dynamic>>>{};
+  @override Future<Map<String,dynamic>> request(String endpoint,{Map<String,dynamic>? body,String? bearer}) {
+    requests.add(endpoint);
+    return pending.putIfAbsent(endpoint,()=>Completer<Map<String,dynamic>>()).future;
   }
 }
 const fakeToken='synthetic.session.candidate12345';
@@ -66,6 +75,34 @@ void main(){
     expect(script,contains('sessionStorage.setItem("sampa.consult.token"'));
     expect(script, isNot(contains('localStorage.setItem("sampa.consult.token"')));
     expect(script, isNot(contains('?token=')));
+  });
+  test('bootstrap is a distinct small same-origin document; landing never qualifies as dashboard',(){
+    expect(isBootstrap(bootstrapUri),true);
+    expect(isBootstrap(dashboardUri),false);
+    expect(isBootstrap(Uri.parse('https://example.invalid/offline.html')),false);
+    expect(isDashboard(dashboardUri),true);
+    expect(isDashboard(Uri.parse('$sampaOrigin/')),false);
+    expect(sessionTransferScript,contains('location.replace("$sampaOrigin/#/panel")'));
+    expect(sessionTransferScript,isNot(contains('location.reload')));
+    expect(dashboardReadyScript,contains("document.querySelector('.wrap.desk')"));
+    expect(sessionInstallScript(fakeToken,true),contains('location.pathname !== "/offline.html"'));
+  });
+  test('session validation starts all three requests without serial waits',()async{
+    final api=ControlledApi(),auth=AuthClient(api);
+    final f=auth.verifySession(fakeToken);
+    expect(api.requests,['auth/me','app/v1/contract','student-access']);
+    api.pending['auth/me']!.complete({'user':{'id':'synthetic'}});
+    api.pending['app/v1/contract']!.complete({'contractVersion':1,'language':'fa-IR','direction':'rtl'});
+    api.pending['student-access']!.complete({'staff':false,'endsAt':null});
+    await f;
+  });
+  test('concurrent public feature probes share an in-flight request',()async{
+    final api=ControlledApi(),auth=AuthClient(api);
+    final a=auth.features(),b=auth.features();
+    expect(api.requests,['auth/features']);
+    api.pending['auth/features']!.complete({'phoneVerification':true,'emailVerification':true,'consultDeferredName':true});
+    expect((await a).phone,true);expect((await b).phone,true);expect((await auth.features()).deferName,true);
+    expect(api.requests,['auth/features']);
   });
   test('logout revokes through existing authenticated endpoint',()async{
     final api=FakeApi();await AuthClient(api).logout(fakeToken);expect(api.requests.single.endpoint,'auth/logout');expect(api.requests.single.bearer,fakeToken);expect(api.requests.single.body,{});

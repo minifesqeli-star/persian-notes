@@ -56,7 +56,7 @@ jobs:
           cp -R "$source/lib" "$source/assets" "$source/test" "$project/"
           cp "$source/pubspec.yaml" "$source/pubspec.lock" "$project/"
           if [ "$TARGET_PLATFORM" = android ]; then
-            PROJECT_PATH="$project" python3 - <<'PY'
+            PROJECT_PATH="$project" SOURCE_PATH="$source" python3 - <<'PY'
           import os
           from pathlib import Path
           p=Path(os.environ['PROJECT_PATH'])/'android/app/src/main/AndroidManifest.xml'
@@ -64,19 +64,35 @@ jobs:
           s=s.replace('<application','<uses-permission android:name="android.permission.INTERNET" />\n    <application android:usesCleartextTraffic="false" android:allowBackup="false"',1)
           s=s.replace('android:label="sampa_consulting_native"','android:label="سمپا مشاوره"')
           p.write_text(s)
+          # Template Flutter logo must not survive as the installed app icon.
+          import shutil
+          app=p.parent
+          for existing in app.glob('res/mipmap-*/ic_launcher.png'):
+              existing.unlink()
+          target=app/'res/mipmap-xxxhdpi/ic_launcher.png'
+          target.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(Path(os.environ['PROJECT_PATH'])/'assets/app-192.png',target)
+          foreground=app/'res/drawable-nodpi/sampa_launcher_foreground.png'
+          foreground.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile(Path(os.environ['SOURCE_PATH']).parent/'public/icons/app-maskable-512.png',foreground)
+          adaptive=app/'res/mipmap-anydpi-v26/ic_launcher.xml'
+          adaptive.parent.mkdir(parents=True,exist_ok=True)
+          colors=app/'res/values/sampa_launcher_colors.xml'
+          colors.write_text('<resources><color name="sampa_launcher_background">#faf9fc</color></resources>')
+          adaptive.write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/sampa_launcher_background"/><foreground android:drawable="@drawable/sampa_launcher_foreground"/></adaptive-icon>')
           PY
           fi
           cd "$project"
           flutter pub get --enforce-lockfile
           flutter analyze
           flutter test
-      - name: Build Android candidate (debug signing only)
+      - name: Build optimized Android candidate (debug signing only)
         if: matrix.target == 'android'
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/sampa-connected-mobile"
-          flutter build apk --debug
+          flutter build apk --release --split-per-abi
       - name: Build unsigned iOS simulator candidate
         if: matrix.target == 'ios'
         shell: bash
@@ -85,12 +101,12 @@ jobs:
           cd "$RUNNER_TEMP/sampa-connected-mobile"
           flutter build ios --simulator --debug --no-codesign
           ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app "$RUNNER_TEMP/sampa-connected-ios-simulator.zip"
-      - name: Retain Android debug APK
+      - name: Retain optimized Android test APKs
         if: matrix.target == 'android'
         uses: actions/upload-artifact@v4
         with:
-          name: sampa-connected-android-debug
-          path: ${{ runner.temp }}/sampa-connected-mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: sampa-connected-android-optimized-test
+          path: ${{ runner.temp }}/sampa-connected-mobile/build/app/outputs/flutter-apk/app-*-release.apk
           if-no-files-found: error
           retention-days: 7
       - name: Retain unsigned iOS simulator

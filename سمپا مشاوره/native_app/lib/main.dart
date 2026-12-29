@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'live_api.dart';
@@ -17,6 +18,7 @@ class _SampaNativeAppState extends State<SampaNativeApp>{
   Entry entry=Entry.intro;
   String? token;
   late final AuthClient client=AuthClient(widget.api);
+  @override void initState(){super.initState();unawaited(client.features().then<void>((_) {},onError:(Object _){}));}
   void go(Entry e){setState(()=>entry=e);}
   void accept(String t){if(validToken(t)){setState((){token=t;entry=Entry.panel;});}}
   void end(){setState((){token=null;entry=Entry.login;});}

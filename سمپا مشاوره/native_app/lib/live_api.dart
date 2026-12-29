@@ -6,6 +6,11 @@ import 'dart:typed_data';
 /// Fixed production origin. No user-controlled or remote-configured API URL.
 const sampaOrigin = 'https://sampastudy.ir';
 const sessionKey = 'sampa.consult.token';
+const bootstrapPath = '/offline.html';
+final bootstrapUri = Uri.parse('$sampaOrigin$bootstrapPath');
+final dashboardUri = Uri.parse('$sampaOrigin/#/panel');
+bool isBootstrap(Uri? u)=>trustedOrigin(u)&&u!.path==bootstrapPath;
+bool isDashboard(Uri? u)=>trustedOrigin(u)&&u!.path=='/'&&u.fragment=='/panel';
 const allowedApi = <String>{
   'auth/features','auth/login','auth/register','auth/phone/start','auth/phone/confirm',
   'auth/email/start','auth/email/confirm','auth/password/forgot','auth/password/reset',
@@ -35,12 +40,13 @@ abstract interface class LiveApi {
   Future<Map<String,dynamic>> request(String endpoint,{Map<String,dynamic>? body,String? bearer});
 }
 class HttpsLiveApi implements LiveApi {
+  // Reuse TLS connections between OTP, auth, and authenticated validation requests.
+  final HttpClient _client=HttpClient()..connectionTimeout=const Duration(seconds:12)..idleTimeout=const Duration(seconds:30);
   @override
   Future<Map<String,dynamic>> request(String endpoint,{Map<String,dynamic>? body,String? bearer}) async {
     final uri=apiUri(endpoint);
-    final client=HttpClient()..connectionTimeout=const Duration(seconds:15);
     try {
-      final req=await client.openUrl(body==null?'GET':'POST',uri).timeout(const Duration(seconds:20));
+      final req=await _client.openUrl(body==null?'GET':'POST',uri).timeout(const Duration(seconds:20));
       req.followRedirects=false;
       req.headers.set(HttpHeaders.acceptHeader,'application/json');
       req.headers.set(HttpHeaders.cacheControlHeader,'no-store');
@@ -66,7 +72,6 @@ class HttpsLiveApi implements LiveApi {
       return data;
     } on ApiFailure {rethrow;} on TimeoutException {throw const ApiFailure('ارتباط با سرور طول کشید. دوباره تلاش کن.');}
     on Object {throw const ApiFailure('ارتباط با سرور برقرار نشد. اینترنت را بررسی کن.');}
-    finally {client.close(force:true);}
   }
 }
 bool validToken(Object? t)=>t is String && t.length>=20&&t.length<=8192&&RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(t);
@@ -104,7 +109,20 @@ class AuthFeatures{
 class AuthClient{
   AuthClient(this.api);
   final LiveApi api;
-  Future<AuthFeatures> features()async=>AuthFeatures.fromJson(await api.request('auth/features'));
+  AuthFeatures? _featureValue;
+  DateTime? _featureAt;
+  Future<AuthFeatures>? _featureFlight;
+  Future<AuthFeatures> features() {
+    final at=_featureAt,value=_featureValue;
+    if(at!=null&&value!=null&&DateTime.now().difference(at)<const Duration(seconds:60))return Future.value(value);
+    return _featureFlight??=_fetchFeatures();
+  }
+  Future<AuthFeatures> _fetchFeatures()async{
+    try{
+      final value=AuthFeatures.fromJson(await api.request('auth/features'));
+      _featureValue=value;_featureAt=DateTime.now();return value;
+    }finally{_featureFlight=null;}
+  }
   Future<void> startCode(bool phone,String contact)=>api.request(phone?'auth/phone/start':'auth/email/start',body:{(phone?'phone':'email'):contact}).then((_) {});
   Future<String> confirmCode(bool phone,String contact,String code)async{
     final result=await api.request(phone?'auth/phone/confirm':'auth/email/confirm',body:{(phone?'phone':'email'):contact,'code':code});
@@ -126,11 +144,14 @@ class AuthClient{
   Future<void> verifySession(String token)async{
     // Roles/entitlements are NEVER inferred from user selection or JWT claims.
     // These are server-authorized read-only requests; web panel independently checks all gates.
-    final me=await api.request('auth/me',bearer:token);
+    final results=await Future.wait([
+      api.request('auth/me',bearer:token),
+      api.request('app/v1/contract',bearer:token),
+      api.request('student-access',bearer:token),
+    ],eagerError:true);
+    final me=results[0],contract=results[1],access=results[2];
     if(me['user'] is! Map)throw const ApiFailure('نشست قابل تأیید نیست.');
-    final contract=await api.request('app/v1/contract',bearer:token);
     if(contract['contractVersion']!=1||contract['language']!='fa-IR'||contract['direction']!='rtl')throw const ApiFailure('نسخهٔ سرویس قابل تأیید نیست.');
-    final access=await api.request('student-access',bearer:token);
     if(access['staff'] is! bool||!access.containsKey('endsAt'))throw const ApiFailure('وضعیت دسترسی قابل تأیید نیست.');
   }
   Future<void> logout(String token)=>api.request('auth/logout',body:{},bearer:token).then((_) {});
@@ -142,11 +163,22 @@ class AuthClient{
 String sessionInstallScript(String token,bool dark){
   if(!validToken(token))throw const ApiFailure('نشست معتبر نیست.');
   return '''(() => {
-    if(location.origin !== "$sampaOrigin") return false;
+    if(location.origin !== "$sampaOrigin" || location.pathname !== "$bootstrapPath") return false;
     sessionStorage.setItem("$sessionKey", ${jsonEncode(token)});
     localStorage.setItem("consult.theme", "${dark?'dark':'light'}");
-    return true;
+    return sessionStorage.getItem("$sessionKey") === ${jsonEncode(token)};
   })()''';
 }
 const sessionPresentScript='''(() => location.origin === "$sampaOrigin" &&
   !!sessionStorage.getItem("$sessionKey"))()''';
+
+/// Readiness is not a page-finished callback: the actual authenticated Desk must mount.
+const dashboardReadyScript = """(() => location.origin === "$sampaOrigin" &&
+  location.pathname === '/' && location.hash === '#/panel' &&
+  !!sessionStorage.getItem("$sessionKey") &&
+  !!document.querySelector('.wrap.desk'))()""";
+
+const sessionTransferScript = '''(() => {
+  if(location.origin !== "$sampaOrigin" || location.pathname !== "$bootstrapPath" || !sessionStorage.getItem("$sessionKey"))return false;
+  location.replace("$sampaOrigin/#/panel");return true;
+})()''';

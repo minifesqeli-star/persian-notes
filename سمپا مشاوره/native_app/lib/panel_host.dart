@@ -26,7 +26,9 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   WebViewController get web=>_web!;
   bool created=false,installing=false,installed=false,ready=false,ending=false,paymentOpened=false,checking=false,saving=false;
   String? failure;
-  Timer? sessionTimer;
+  Timer? sessionTimer, bootTimer;
+  int bootAttempt=0;
+  int? pollingAttempt;
   final nonce=List.generate(24,(_)=>Random.secure().nextInt(256)).map((n)=>n.toRadixString(16).padLeft(2,'0')).join();
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_setup();}
   Future<bool> currentTrusted()async{try{return trustedOrigin(Uri.tryParse(await web.currentUrl()??''));}on Object{return false;}}
@@ -69,18 +71,27 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       await web.addJavaScriptChannel('SampaSaveFile',onMessageReceived:(message)=>unawaited(_saveFile(message.message)));
       await web.setNavigationDelegate(NavigationDelegate(
         onNavigationRequest:_navigate,
-        onPageStarted:(url){if(!trustedOrigin(Uri.tryParse(url))){_fail('آدرس صفحه معتبر نیست.');}},
+        onPageStarted:(url){
+          final uri=Uri.tryParse(url);
+          if(!trustedOrigin(uri)){_fail('آدرس صفحه معتبر نیست.');return;}
+          if(installed&&ready&&uri!.path=='/'&&mounted&&!ending){
+            setState((){ready=false;failure=null;});
+            _startBootDeadline();
+          }
+        },
         onPageFinished:(url)=>unawaited(_loaded(url)),
         onUrlChange:(_){if(installed)unawaited(_checkSession());},
         onWebResourceError:(error){if(error.isForMainFrame==true)_fail('بارگذاری پنل ممکن نشد. اینترنت را بررسی کن.');},
       ));
       if(!mounted)return;
-      setState((){created=true;});await web.loadRequest(Uri.parse('$sampaOrigin/'));
+      setState((){created=true;});
+      _startBootDeadline();
+      await web.loadRequest(bootstrapUri);
     }on Object{_fail('راه‌اندازی پنل ممکن نشد.');}
   }
   Future<NavigationDecision> _navigate(NavigationRequest request)async{
     final uri=Uri.tryParse(request.url);
-    if(trustedOrigin(uri))return NavigationDecision.navigate;
+    if(trustedOrigin(uri)){if(installed&&isBootstrap(uri))return NavigationDecision.prevent;return NavigationDecision.navigate;}
     if(!request.isMainFrame||!safeExternal(uri)||!installed||!await currentTrusted())return NavigationDecision.prevent;
     if(gatewayOrigin(uri)){
       // Exact gateway host and path. No auth header, token or cookies copied.
@@ -93,28 +104,71 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     }
     return NavigationDecision.prevent;
   }
+  void _startBootDeadline(){
+    bootTimer?.cancel();
+    bootAttempt++;
+    bootTimer=Timer(const Duration(seconds:35),(){
+      if(mounted&&!ready&&!ending)_fail('بارگذاری پنل طول کشید. دوباره تلاش کن.');
+    });
+  }
   Future<void> _loaded(String url)async{
     if(ending||!trustedOrigin(Uri.tryParse(url))||!await currentTrusted())return;
     if(!installed){
-      if(installing)return;installing=true;
+      if(installing||!isBootstrap(Uri.tryParse(url))||!isBootstrap(Uri.tryParse(await web.currentUrl()??'')))return;
+      installing=true;
       try{
         final result=await web.runJavaScriptReturningResult(sessionInstallScript(widget.token,widget.dark));
         if(result!=true&&result.toString()!='true'){_fail('نشست برقرار نشد.');return;}
         installed=true;
-        sessionTimer=Timer.periodic(const Duration(seconds:3),(_)=>unawaited(_checkSession()));
-        await web.runJavaScript('if(location.origin === "$sampaOrigin"){location.replace("/#/panel");location.reload();}');
-        // Reload the approved panel after token installation, matching web login.
+        // A real document navigation from a small same-origin page, never a hash-only
+        // change followed by a reload race on the already-mounted public landing.
+        await web.runJavaScript(sessionTransferScript);
+        unawaited(_awaitDesk(bootAttempt));
       }on Object{_fail('نشست برقرار نشد.');}
       finally{installing=false;}
+      return;
+    }
+    if(!ready){
+      if(Uri.tryParse(url)?.path=='/'&&Uri.tryParse(await web.currentUrl()??'')?.path=='/'){
+        try{
+          final session=await web.runJavaScriptReturningResult(sessionPresentScript);
+          if(session==false||session.toString()=='false'){await _end(revoke:false);return;}
+        }on Object{/* retain loading cover until a verified page mounts */}
+      }
+      unawaited(_awaitDesk(bootAttempt));
       return;
     }
     await _checkSession();
     if(ending||!await currentTrusted())return;
     try{await web.runJavaScript(_bridgeScript);}on Object{/* downloads remain explicit unsupported if bridge fails */}
-    if(mounted&&!ending)setState((){ready=true;failure=null;});
+  }
+  Future<void> _awaitDesk(int attempt)async{
+    if(pollingAttempt==attempt)return;
+    pollingAttempt=attempt;
+    try{
+      while(mounted&&!ending&&!ready&&failure==null&&attempt==bootAttempt){
+        if(await currentTrusted()){
+          final uri=Uri.tryParse(await web.currentUrl()??'');
+          if(isDashboard(uri)){
+            final r=await web.runJavaScriptReturningResult(dashboardReadyScript);
+            if(r==true||r.toString()=='true'){
+              if(!mounted||ending||attempt!=bootAttempt)return;
+              try{await web.runJavaScript(_bridgeScript);}on Object{/* explicit unsupported */}
+              bootTimer?.cancel();
+              sessionTimer?.cancel();
+              sessionTimer=Timer.periodic(const Duration(seconds:3),(_)=>unawaited(_checkSession()));
+              if(mounted&&!ending)setState((){ready=true;failure=null;});
+              return;
+            }
+          }
+        }
+        await Future<void>.delayed(const Duration(milliseconds:300));
+      }
+    }on Object{if(mounted&&!ending&&attempt==bootAttempt)_fail('پنل بارگذاری نشد.');}
+    finally{if(pollingAttempt==attempt)pollingAttempt=null;}
   }
   Future<void> _checkSession()async{
-    if(!installed||ending||checking)return;checking=true;
+    if(!installed||!ready||ending||checking)return;checking=true;
     try{
       if(!await currentTrusted())return;
       final r=await web.runJavaScriptReturningResult(sessionPresentScript);
@@ -171,23 +225,36 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
   }
   void _fail(String msg){if(mounted&&!ending)setState(()=>failure=msg);}
   Future<void> _end({required bool revoke})async{
-    if(ending)return;ending=true;sessionTimer?.cancel();
+    if(ending)return;ending=true;sessionTimer?.cancel();bootTimer?.cancel();bootAttempt++;
     if(revoke){try{await widget.auth.logout(widget.token);}on Object{/* local session still must end; UI does not claim global revocation */}}
     try{if(await currentTrusted()){await web.runJavaScript('if(location.origin === "$sampaOrigin"){sessionStorage.clear();}');}await web.clearCache();}on Object{/* discard view */}
     if(mounted)widget.onEnd();
   }
   Future<void> _retry()async{
-    if(ending)return;setState(()=>failure=null);
-    if(installed){try{await web.reload();}on Object{_fail('بارگذاری دوباره ممکن نشد.');}}
-    else{try{if(!created){await _setup();}else{await web.loadRequest(Uri.parse('$sampaOrigin/'));}}on Object{_fail('بارگذاری دوباره ممکن نشد.');}}
+    if(ending)return;
+    setState(()=>failure=null);
+    if(ready){
+      try{await web.reload();}on Object{_fail('بارگذاری دوباره ممکن نشد.');}
+      return;
+    }
+    _startBootDeadline();
+    try{
+      if(!created){await _setup();return;}
+      if(installed&&await currentTrusted()){
+        final present=await web.runJavaScriptReturningResult(sessionPresentScript);
+        if(present==true||present.toString()=='true'){await web.loadRequest(dashboardUri);unawaited(_awaitDesk(bootAttempt));return;}
+      }
+      installed=false;installing=false;
+      await web.loadRequest(bootstrapUri);
+    }on Object{_fail('بارگذاری دوباره ممکن نشد.');}
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed){if(paymentOpened){paymentOpened=false;unawaited(_retry());}else{unawaited(_checkSession());}}
   }
-  @override void dispose(){WidgetsBinding.instance.removeObserver(this);sessionTimer?.cancel();super.dispose();}
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);sessionTimer?.cancel();bootTimer?.cancel();bootAttempt++;super.dispose();}
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,_)async{
     if(didPop||ending)return;
-    if(installed&&await web.canGoBack()){await web.goBack();return;}
+    if(ready&&installed&&await web.canGoBack()){await web.goBack();return;}
     if(!context.mounted)return;
     final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('خروج از حساب؟'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('خروج'))]));
     if(confirm==true)await _end(revoke:true);
