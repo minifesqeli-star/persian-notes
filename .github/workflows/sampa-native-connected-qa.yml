@@ -34,6 +34,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Use JDK 21 for Android release lint
+        if: matrix.target == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install pinned Flutter
         shell: bash
         run: |
@@ -51,6 +57,10 @@ jobs:
           test ! -e "$project"
           flutter --version
           flutter config --no-analytics
+          if [ "$TARGET_PLATFORM" = android ]; then
+            java -version
+            flutter config --jdk-dir "$JAVA_HOME"
+          fi
           flutter create --platforms="$TARGET_PLATFORM" --project-name sampa_consulting_native --org ir.sampastudy --no-pub "$project"
           rm -rf "$project/lib" "$project/test" "$project/analysis_options.yaml"
           cp -R "$source/lib" "$source/assets" "$source/test" "$project/"
