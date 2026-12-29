@@ -17,12 +17,12 @@ const studentId="fixture-student",coachId="111111111111111111111111";
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined}),results:unknown[]=[];
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
-  for(const [scenario,theme] of [["full","light"],["full","dark"],["refund","light"]] as const){
+  for(const [scenario,theme] of [["full","light"],["full","dark"],["refund","light"],["auto","light"]] as const){
    if(process.env.PURCHASE_FIRST_QA_CASE&&process.env.PURCHASE_FIRST_QA_CASE!==scenario+"-"+theme+"-"+name)continue;
    let draftState:any=null,draftStep=0;
    let linkExpiresAt:number|undefined,state="registered",paymentRequestState="none",buyerApproved=scenario==="full",buyerRequested=false,paid=false,profile:any=null,field="experimental",tier="base",startsAt:number|undefined,endsAt:number|undefined,gate=true,quota=true;
    let calls:string[]=[],errors:string[]=[],unknown:string[]=[];
-   const summary=()=>({mode:"v2",newOrdersEnabled:gate,buyerApproved,buyerStatus:buyerApproved?"approved":buyerRequested?"pending":"not-requested",view:{result:"ready",newPurchaseAllowed:["registered","failed","cancelled","refunded","expired"].includes(state),order:state==="registered"?null:{id:"fixture-order",tier,state,field,grade:"دوازدهم",amountToman:1190000,paymentRequestState,linkExpiresAt,startsAt,endsAt},journey:{state},message:""}});
+   const summary=()=>({mode:"v2",newOrdersEnabled:gate,buyerApproved,buyerAutoCheckAvailable:scenario==="auto"&&!buyerApproved,buyerStatus:buyerApproved?"approved":buyerRequested?"pending":"not-requested",view:{result:"ready",newPurchaseAllowed:["registered","failed","cancelled","refunded","expired"].includes(state),order:state==="registered"?null:{id:"fixture-order",tier,state,field,grade:"دوازدهم",amountToman:1190000,paymentRequestState,linkExpiresAt,startsAt,endsAt},journey:{state},message:""}});
    const context=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
    try{
     await context.addInitScript(()=>sessionStorage.setItem("sampa.consult.token","fixture-only"));
@@ -34,7 +34,7 @@ try{
       const path=u.pathname.slice(5);
       if(method==="POST"){
        calls.push(path);const payload=route.request().postDataJSON();
-       if(path==="purchase-v2/buyer/request"){assert.deepEqual(payload,{});buyerRequested=true;return json(summary());}
+       if(path==="purchase-v2/buyer/request"){if(scenario==="auto"){assert.deepEqual(payload,{autoCheckConsent:true});if(buyerRequested)buyerApproved=true;}else assert.deepEqual(payload,{});buyerRequested=true;return json(summary());}
        if(path==="purchase-v2/eligibility"){return json({field:payload.field,available:quota});}
        if(path==="purchase-v2/quote"){assert.equal(payload.grade,"دوازدهم");assert.equal(state,"registered");assert.equal(payload.tier,"base");assert.ok(quota);field=payload.field;tier=payload.tier;return json({checkoutReady:buyerApproved,quote:{id:buyerApproved?"fixture-bound-quote":"fixture-preview-quote",tier,field,grade:"دوازدهم",amountToman:1190000,listAmountToman:1190000,discountToman:0,periodDays:30,expiresAt:Date.now()+120000,termsVersion,termsDigest,introductory:false},terms:{version:termsVersion,content:terms,contentDigest:termsDigest}});}
        if(path==="purchase-v2/checkout"){assert.equal(payload.quoteId,"fixture-bound-quote");assert.equal(payload.displayedAmountToman,1190000);assert.equal(payload.termsVersion,termsVersion);assert.equal(payload.termsDigest,termsDigest);assert.equal(payload.confirmed,true);state="awaiting-payment";return json(summary());}
@@ -79,7 +79,21 @@ try{
     await main.getByRole("button",{name:"انتخاب طرح",exact:true}).click();await main.getByText("طرح مشاوره",{exact:true}).waitFor();await shot("plans");
     await main.getByRole("button",{name:/همراه پایه/}).click();await main.getByRole("button",{name:"ادامه خرید",exact:true}).click();
     await main.getByText("مرور سفارش",{exact:true}).waitFor();await shot("quote");
-    if(!buyerApproved){assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).count(),0);await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت درخواست خرید",exact:true}).click();await main.getByRole("button",{name:"در انتظار تأیید خرید",exact:true}).waitFor();assert.equal(buyerRequested,true);assert.equal(calls.includes("purchase-v2/checkout"),false);await shot("neutral-review");buyerApproved=true;await main.getByRole("button",{name:"به‌روزرسانی",exact:true}).click();await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).waitFor({timeout:30000});}
+    if(!buyerApproved){
+     assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).count(),0);
+     await main.getByRole("checkbox").check();
+     if(scenario==="auto"){
+      assert.equal(await main.getByRole("button",{name:"بررسی دستی",exact:true}).count(),1);
+      await main.getByRole("button",{name:"تأیید خودکار خریدار",exact:true}).click();
+     }else await main.getByRole("button",{name:"ثبت درخواست خرید",exact:true}).click();
+     await main.getByRole("button",{name:"در انتظار بررسی خریدار",exact:true}).waitFor();
+     assert.equal(buyerRequested,true);assert.equal(calls.includes("purchase-v2/checkout"),false);await shot("neutral-review");
+     if(scenario==="auto"){
+      await main.getByRole("button",{name:"بررسی خودکار دوباره",exact:true}).click();
+     }else{buyerApproved=true;await main.getByRole("button",{name:"به‌روزرسانی",exact:true}).click();}
+     await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).waitFor({timeout:30000});
+     if(scenario==="auto")assert.equal(calls.filter(x=>x==="purchase-v2/buyer/request").length,2);
+    }
     else{assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).isDisabled(),true);await main.getByRole("checkbox").check();}
     await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).click();
     await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();assert.equal(startsAt,undefined);await shot("pending");
