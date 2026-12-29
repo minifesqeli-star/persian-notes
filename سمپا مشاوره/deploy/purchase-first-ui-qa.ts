@@ -18,6 +18,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 try{
  for(const [name,width,height] of [["desktop",1366,900],["tablet",820,1180],["phone",390,844],["compact",320,720]] as const){
   for(const [scenario,theme] of [["full","light"],["full","dark"],["refund","light"]] as const){
+   if(process.env.PURCHASE_FIRST_QA_CASE&&process.env.PURCHASE_FIRST_QA_CASE!==scenario+"-"+theme+"-"+name)continue;
    let draftState:any=null,draftStep=0;
    let linkExpiresAt:number|undefined,state="registered",paymentRequestState="none",buyerApproved=scenario==="full",buyerRequested=false,paid=false,profile:any=null,field="experimental",tier="base",startsAt:number|undefined,endsAt:number|undefined,gate=true,quota=true;
    let calls:string[]=[],errors:string[]=[],unknown:string[]=[];
@@ -33,10 +34,10 @@ try{
       const path=u.pathname.slice(5);
       if(method==="POST"){
        calls.push(path);const payload=route.request().postDataJSON();
-       if(path==="purchase-v2/buyer/request"){assert.equal(payload.buyerType,"guardian");buyerRequested=true;return json(summary());}
+       if(path==="purchase-v2/buyer/request"){assert.deepEqual(payload,{});buyerRequested=true;return json(summary());}
        if(path==="purchase-v2/eligibility"){return json({field:payload.field,available:quota});}
-       if(path==="purchase-v2/quote"){assert.equal(payload.grade,"دوازدهم");assert.equal(state,"registered");assert.ok(buyerApproved);assert.equal(payload.tier,"base");assert.ok(quota);field=payload.field;tier=payload.tier;return json({quote:{id:"fixture-quote",tier,field,grade:"دوازدهم",amountToman:1190000,listAmountToman:1190000,discountToman:0,periodDays:30,expiresAt:Date.now()+120000,termsVersion,termsDigest,introductory:false},terms:{version:termsVersion,content:terms,contentDigest:termsDigest}});}
-       if(path==="purchase-v2/checkout"){assert.equal(payload.quoteId,"fixture-quote");assert.equal(payload.displayedAmountToman,1190000);assert.equal(payload.termsVersion,termsVersion);assert.equal(payload.termsDigest,termsDigest);assert.equal(payload.confirmed,true);state="awaiting-payment";return json(summary());}
+       if(path==="purchase-v2/quote"){assert.equal(payload.grade,"دوازدهم");assert.equal(state,"registered");assert.equal(payload.tier,"base");assert.ok(quota);field=payload.field;tier=payload.tier;return json({checkoutReady:buyerApproved,quote:{id:buyerApproved?"fixture-bound-quote":"fixture-preview-quote",tier,field,grade:"دوازدهم",amountToman:1190000,listAmountToman:1190000,discountToman:0,periodDays:30,expiresAt:Date.now()+120000,termsVersion,termsDigest,introductory:false},terms:{version:termsVersion,content:terms,contentDigest:termsDigest}});}
+       if(path==="purchase-v2/checkout"){assert.equal(payload.quoteId,"fixture-bound-quote");assert.equal(payload.displayedAmountToman,1190000);assert.equal(payload.termsVersion,termsVersion);assert.equal(payload.termsDigest,termsDigest);assert.equal(payload.confirmed,true);state="awaiting-payment";return json(summary());}
        if(path==="purchase-v2/payment/request"){assert.equal(payload.orderId,"fixture-order");assert.equal(state,"awaiting-payment");paymentRequestState="tracked";linkExpiresAt=Date.now()+300000;return json({state:summary(),linkExpiresAt});}
        if(path==="purchase-v2/payment/check"){assert.equal(state,"awaiting-payment");if(paid){state="profile-pending";paymentRequestState="verified";}return json(summary());}
        if(path==="purchase-v2/profile/draft"){assert.equal(state,"profile-pending");assert.equal(payload.orderId,"fixture-order");draftState=payload.draft;draftStep=payload.step;return json({ok:true});}
@@ -74,12 +75,13 @@ try{
     await main.getByText("اطلاعات تحصیلی",{exact:true}).waitFor();await shot("locked");
     await main.getByRole("button",{name:"دوازدهم",exact:true}).click();
     await main.getByRole("button",{name:"علوم تجربی",exact:true}).click();
-    if(!buyerApproved){await main.getByLabel("نوع خریدار").selectOption("guardian");await main.getByRole("button",{name:"درخواست بررسی خریدار"}).click();await main.getByRole("button",{name:"درخواست بررسی ثبت شد"}).waitFor();assert.equal(buyerRequested,true);assert.equal(await main.getByRole("button",{name:"انتخاب طرح",exact:true}).isDisabled(),true);buyerApproved=true;await main.getByRole("button",{name:"بررسی وضعیت تأیید"}).click();}
+    assert.equal(await main.getByLabel("نوع خریدار").count(),0);assert.equal(await main.getByRole("button",{name:"انتخاب طرح",exact:true}).isEnabled(),true);
     await main.getByRole("button",{name:"انتخاب طرح",exact:true}).click();await main.getByText("طرح مشاوره",{exact:true}).waitFor();await shot("plans");
     await main.getByRole("button",{name:/همراه پایه/}).click();await main.getByRole("button",{name:"ادامه خرید",exact:true}).click();
     await main.getByText("مرور سفارش",{exact:true}).waitFor();await shot("quote");
-    assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).isDisabled(),true);
-    await main.getByRole("checkbox").check();await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).click();
+    if(!buyerApproved){assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).count(),0);await main.getByRole("checkbox").check();await main.getByRole("button",{name:"ثبت درخواست خرید",exact:true}).click();await main.getByRole("button",{name:"در انتظار تأیید خرید",exact:true}).waitFor();assert.equal(buyerRequested,true);assert.equal(calls.includes("purchase-v2/checkout"),false);await shot("neutral-review");buyerApproved=true;await main.getByRole("button",{name:"به‌روزرسانی",exact:true}).click();await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).waitFor({timeout:30000});}
+    else{assert.equal(await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).isDisabled(),true);await main.getByRole("checkbox").check();}
+    await main.getByRole("button",{name:"پرداخت با زیبال",exact:true}).click();
     await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();assert.equal(startsAt,undefined);await shot("pending");
     await main.getByRole("button",{name:"بررسی وضعیت پرداخت"}).click();await main.getByText("در انتظار تأیید پرداخت",{exact:true}).waitFor();assert.equal(state,"awaiting-payment");
     assert.equal(await page.getByRole("button",{name:"پرونده",exact:true}).count(),0);

@@ -20,7 +20,7 @@ import {createCapacityState,availableForField,type CapacityState,type CapacityHo
 import {type PurchaseAggregateV2,beginPurchase,confirmPurchase,completePurchaseProfile,activatePurchase,failPurchase,requestPurchaseRefund,blocksNewPurchase} from "../purchaseAggregateV2";
 import {type OrderServiceV2,type ServerQuote,type StudyField,type ServiceTier,type VerifiedPaymentEvidence} from "../orderServiceV2";
 import {readStudentPurchase} from "../purchaseReadModel";
-import {issuePurchaseQuote,type BuyerDecision} from "./purchaseQuotePolicy";
+import {issuePurchaseQuote,previewPurchaseQuote,type BuyerDecision} from "./purchaseQuotePolicy";
 import {publicSupplierRegistryUrl,type OwnerPublication,type LegalReleaseEvidence} from "./legalReleasePolicy";
 import {inspectPurchaseRelease,describeReleaseBlockers} from "./purchaseReleaseDiagnostics";
 import {zibalConfig,zibalClient} from "./zibal";
@@ -33,7 +33,7 @@ const startSchema=z.object({quoteId:rid,displayedAmountToman:z.number().int().po
 const orderInput=z.object({orderId:rid}).strict();
 const reviewRef=z.string().trim().min(1).max(120).refine(v=>!/@|https?:|www\.|\d{7,}|[۰-۹]{7,}/i.test(v));
 const buyerType=z.enum(["self-adult","guardian"]);
-type BuyerRow={studentId:string;buyerType:z.infer<typeof buyerType>;status:"pending"|"approved"|"declined";requestedAt:number;decisionId?:string;reviewRef?:string;validUntil?:number;reviewedAt?:number;actor?:string};
+type BuyerRow={studentId:string;buyerType:z.infer<typeof buyerType>|"unclassified";status:"pending"|"approved"|"declined";requestedAt:number;decisionId?:string;reviewRef?:string;validUntil?:number;reviewedAt?:number;actor?:string};
 type QuoteRow={quote:ServerQuote;terms:{version:string;content:string;contentDigest:string};offerShare:number;buyerDecisionId:string};
 type Attempt={id:string;orderId:string;phase:"requesting"|"tracked"|"verifying"|"verified"|"review";createdAt:number;updatedAt:number;trackId?:string;url?:string;evidence?:VerifiedPaymentEvidence};
 type VerifiedProvider={request:(id:string,amount:number)=>Promise<{trackId:string;url:string}>;verify:(id:string,trackId:string,amount:number)=>Promise<string|undefined>};
@@ -57,7 +57,7 @@ function isConfirmed(order:OrderServiceV2){return ["verified","refund-pending","
 function openOrder(orders:OrderServiceV2[],now:number){return orders.find(o=>blocksNewPurchase(o,now));}
 async function ownOrders(studentId:string,session?:ClientSession){return await c("orders").find({studentId},{projection:{_id:0},...options(session)}).sort({createdAt:-1}).toArray() as unknown as OrderServiceV2[];}
 async function buyer(studentId:string,session?:ClientSession){return await c("buyers").findOne({studentId},options(session)) as unknown as BuyerRow|null;}
-function approvedBuyer(b:BuyerRow|null,now:number):b is BuyerRow&{decisionId:string;validUntil:number}{return !!b&&b.status==="approved"&&!!b.decisionId&&Number.isSafeInteger(b.validUntil)&&b.validUntil!>now;}
+function approvedBuyer(b:BuyerRow|null,now:number):b is BuyerRow&{decisionId:string;validUntil:number}{return !!b&&b.status==="approved"&&["self-adult","guardian"].includes(b.buyerType)&&!!b.decisionId&&Number.isSafeInteger(b.validUntil)&&b.validUntil!>now;}
 async function caseFor(studentId:string,session?:ClientSession){return db("cases").findOne({student:studentId},options(session));}
 async function legacyConflict(studentId:string,orders:OrderServiceV2[],session?:ClientSession) {
   const prior=await db("orders").findOne({student:studentId,purchaseVersion:{$ne:2}},{projection:{_id:1},...options(session)});
@@ -152,11 +152,14 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     const buyerStatus=buyerApproved?"approved":b?.status==="approved"?"expired":b?.status||"not-requested";
     return {mode,newOrdersEnabled:mode==="v2"&&gate&&!legacy,buyerApproved,buyerStatus,view:view?{...view,newPurchaseAllowed:view.newPurchaseAllowed&&!upgradePending,order:view.order?{...view.order,paymentRequestState:attempt?.phase||"none",linkExpiresAt:attempt?paymentLinkExpiry(attempt.createdAt):undefined}:null}:null};
   }
-  async function requireNew(studentId:string,s:ClientSession){
+  async function requireNewContext(studentId:string,s:ClientSession){
     const terms=await released();need(terms,"V2_CLOSED");
     const now=d.now(),orders=await ownOrders(studentId,s);need(!await legacyConflict(studentId,orders,s),"LEGACY_EXISTING");need(!openOrder(orders,now),"STUDENT_PURCHASE_UNRESOLVED");need(!await db("orders").findOne({student:studentId,kind:"upgrade",checkoutStudent:studentId},{session:s}),"STUDENT_PURCHASE_UNRESOLVED");
-    const b=await buyer(studentId,s);need(approvedBuyer(b,now),"BUYER_NOT_CONFIRMED");
+    const b=await buyer(studentId,s);
     return {terms,b,orders,now};
+  }
+  async function requireNew(studentId:string,s:ClientSession){
+    const ctx=await requireNewContext(studentId,s);need(approvedBuyer(ctx.b,ctx.now),"BUYER_NOT_CONFIRMED");return {...ctx,b:ctx.b};
   }
   async function eligibility(studentId:string,field:StudyField){
     return transaction(async s=>{
@@ -168,11 +171,13 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
   }
   async function quote(studentId:string,input:{tier:ServiceTier;field:StudyField;grade:IntakeGrade;code?:string}){
     return transaction(async s=>{
-      const {terms,b,orders,now}=await requireNew(studentId,s);
+      const {terms,b,orders,now}=await requireNewContext(studentId,s);
       const offer=await db("offers").findOne({tier:input.tier,enabled:true},{session:s});need(offer&&offer.days===30&&Number.isSafeInteger(offer.amount)&&Number.isSafeInteger(offer.share)&&offer.share>=0&&offer.share<=100,"QUOTE_UNAVAILABLE");
       const priorPaid=orders.some(isConfirmed)||!!await db("orders").findOne({student:studentId,paid:true},{session:s});
       const approval=d.tariffApproval()!;
-      const priced=issuePurchaseQuote({id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision,firstPurchase:{studentId,status:priorPaid?"ineligible":"eligible",reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),terms});
+      const pricingInput={id:ids(),studentId,field:input.field,tier:input.tier,now,quoteLifetimeMs:10*60000,tariff:{tier:input.tier,active:true,periodDays:30 as const,version:String(offer._id)+":"+offer.amount+":"+approval,approvalRef:approval,listAmountToman:offer.amount,firstAmountToman:firstMonthPrice({tier:input.tier,amount:offer.amount,days:offer.days})},firstPurchase:{studentId,status:priorPaid?"ineligible" as const:"eligible" as const,reviewRef:"verified-order-history-v2"},capacity:await capacitySnapshot(d,studentId,orders,s,now),terms};
+      const confirmed=approvedBuyer(b,now);
+      const priced=confirmed?issuePurchaseQuote({...pricingInput,buyer:{studentId,decisionId:b.decisionId,status:"approved",validUntil:b.validUntil} satisfies BuyerDecision}):previewPurchaseQuote(pricingInput);
       const coupon=input.code?await db("coupons").findOne({code:input.code,expires:{$gt:new Date(now)}},{session:s}):null;
       if(input.code)need(coupon&&Number.isInteger(coupon.percent)&&coupon.percent>=1&&coupon.percent<=95,"COUPON_INVALID");
       const discounted=coupon?Number((BigInt(priced.amountToman)*BigInt(100-coupon.percent)+99n)/100n):priced.amountToman;
@@ -180,9 +185,9 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const fiscal=await orderPrice(pricedGrade.listAmountToman,pricedGrade.amountToman,now,s);
       const q:ServerQuote=fiscal?{...pricedGrade,fiscal,amountToman:Number(fiscal.total)}:pricedGrade;
       const contract={version:terms.version,content:terms.content,contentDigest:terms.contentDigest};
-      await c("quotes").insertOne({studentId,quote:q,terms:contract,offerShare:offer.share,buyerDecisionId:b.decisionId},{session:s});
+      if(confirmed)await c("quotes").insertOne({studentId,quote:q,terms:contract,offerShare:offer.share,buyerDecisionId:b.decisionId},{session:s});
       const {studentId:privateId,fiscal:snapshot,...display}=q;
-      return {quote:{...display,...(snapshot?{vatToman:Number(snapshot.vat),vatAdded:snapshot.mode==="exclusive"}:{})},terms:contract};
+      return {checkoutReady:confirmed,quote:{...display,...(snapshot?{vatToman:Number(snapshot.vat),vatAdded:snapshot.mode==="exclusive"}:{})},terms:contract};
     });
   }
   async function checkout(studentId:string,input:z.infer<typeof startSchema>){
@@ -375,19 +380,20 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
       const before=await aggregate(d,studentId,s,d.now());await persist(before,requestPurchaseRefund(before,{orderId,requestId:ids(),requestedAt:d.now()}),s);
     });return state(studentId);
   }
-  async function requestBuyer(studentId:string,type:z.infer<typeof buyerType>){
+  async function requestBuyer(studentId:string,type:z.infer<typeof buyerType>|"unclassified"="unclassified"){
     need(await released(),"V2_CLOSED");
     await transaction(async s=>{
       need(!await legacyConflict(studentId,await ownOrders(studentId,s),s),"LEGACY_EXISTING");
-      const b=await buyer(studentId,s);if(approvedBuyer(b,d.now())||b?.status==="pending"&&b.buyerType===type)return;
+      const b=await buyer(studentId,s);if(approvedBuyer(b,d.now())||b?.status==="pending")return;
       await c("buyers").replaceOne({studentId},{studentId,buyerType:type,status:"pending",requestedAt:d.now()},{upsert:true,session:s});
     });return state(studentId);
   }
-  async function decideBuyer(actor:string,input:{studentId:string;decision:"approved"|"declined";reviewRef:string;validUntil?:number;confirmed:true}){
+  async function decideBuyer(actor:string,input:{studentId:string;decision:"approved"|"declined";buyerType?:z.infer<typeof buyerType>;reviewRef:string;validUntil?:number;confirmed:true}){
     await transaction(async s=>{
       const b=await buyer(input.studentId,s);need(b&&b.status==="pending"&&input.studentId!==actor,"BUYER_REQUEST_REQUIRED");
       const now=d.now();need(input.decision!=="approved"||Number.isSafeInteger(input.validUntil)&&input.validUntil!>now&&input.validUntil!<=now+90*DAY,"BUYER_NOT_CONFIRMED");
-      const decision={studentId:input.studentId,buyerType:b.buyerType,status:input.decision,decisionId:ids(),reviewRef:input.reviewRef,reviewedAt:now,actor,requestedAt:b.requestedAt,...(input.decision==="approved"?{validUntil:input.validUntil}:{})};
+      const reviewedType=input.buyerType??b.buyerType;need(input.decision!=="approved"||reviewedType!=="unclassified","BUYER_NOT_CONFIRMED");
+      const decision={studentId:input.studentId,buyerType:reviewedType,status:input.decision,decisionId:ids(),reviewRef:input.reviewRef,reviewedAt:now,actor,requestedAt:b.requestedAt,...(input.decision==="approved"?{validUntil:input.validUntil}:{})};
       await c("buyer_decisions").insertOne({...decision},{session:s});
       await c("buyers").updateOne({studentId:input.studentId,status:"pending"},{$set:decision},{session:s});
     });
@@ -434,14 +440,14 @@ export function createPurchaseFirstRouter(){
   router.get("/coaches",handle((r,s)=>r.coaches(s)));
   router.post("/coach/select",handle((r,s,req)=>r.selectCoach(s,z.object({orderId:rid,coachId:uid,startServiceConfirmed:z.literal(true)}).strict().parse(req.body))));
   router.post("/refund/request",handle((r,s,req)=>r.refund(s,orderInput.parse(req.body).orderId)));
-  router.post("/buyer/request",handle((r,s,req)=>r.requestBuyer(s,z.object({buyerType}).strict().parse(req.body).buyerType)));
+  router.post("/buyer/request",handle((r,s,req)=>r.requestBuyer(s,z.object({buyerType:buyerType.optional()}).strict().parse(req.body).buyerType)));
   return router;
 }
 export function createPurchaseFirstAdminRouter(){
   const router=Router();
   router.get("/release-diagnostics",async(req,res)=>{res.set("Cache-Control","no-store");try{res.json(await purchaseFirstFor(req).releaseDiagnostics());}catch(e){response(res,e);}});
   router.get("/review",async(req,res)=>{try{res.json(await purchaseFirstFor(req).adminReview());}catch(e){response(res,e);}});
-  router.post("/buyer-decision",async(req:Req,res)=>{try{const input=z.object({studentId:uid,decision:z.enum(["approved","declined"]),reviewRef,validUntil:z.number().int().optional(),confirmed:z.literal(true)}).strict().parse(req.body);await purchaseFirstFor(req).decideBuyer(req.user!.id,input);res.json({ok:true});}catch(e){response(res,e);}});
+  router.post("/buyer-decision",async(req:Req,res)=>{try{const input=z.object({studentId:uid,decision:z.enum(["approved","declined"]),buyerType:buyerType.optional(),reviewRef,validUntil:z.number().int().optional(),confirmed:z.literal(true)}).strict().parse(req.body);await purchaseFirstFor(req).decideBuyer(req.user!.id,input);res.json({ok:true});}catch(e){response(res,e);}});
   return router;
 }
 export async function purchaseFirstCallback(req:Request,res:Response){

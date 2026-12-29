@@ -18,7 +18,7 @@
 .purchaseLock{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent);text-align:center;padding:12px}
 .purchaseLock svg{width:35px;height:35px;color:var(--accent)}
 .purchaseLock small,.purchaseOrderHeader span,.purchaseCoachList small,.purchaseTerms small{color:var(--muted);font-size:.83rem}
-.purchaseSupport{color:var(--accent);font-size:.86rem;justify-self:start}
+.purchaseSupport{color:var(--accent);font-size:.86rem;justify-self:center;text-align:center;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 .purchaseOrder,.purchaseEligibility,.purchaseTerms,.purchaseRefund,.purchaseCoachChoice{display:grid;gap:12px}
 .purchaseOrderHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .purchaseActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
