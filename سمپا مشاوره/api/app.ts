@@ -86,10 +86,16 @@ if (process.env.TRUSTED_PROXY_CIDRS)
       .map((s) => s.trim())
       .filter(Boolean),
   );
+const defaultContentSecurityPolicy =
+  "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'";
+// 0.2.8 Android saves generated PDF/ICS blobs via fetch(blobURL). The SPA
+// panel is a hash route of /, invisible to HTTP routing. Permit object-URL
+// reads only on this HTML entry while preserving every default directive,
+// including the restriction to same-origin network connections.
+const spaEntryContentSecurityPolicy = defaultContentSecurityPolicy + "; connect-src 'self' blob:";
 app.use((req, res, next) => {
   res.set({
-    "Content-Security-Policy":
-      "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+    "Content-Security-Policy":defaultContentSecurityPolicy,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
   });
@@ -595,7 +601,7 @@ if (verification && !/^[a-zA-Z0-9_-]{10,256}$/.test(verification))
   throw Error("Use only the Search Console HTML tag content value");
 app.get("/",handle(async (_, res) => {
   const html = await publicDocument("index", publicOffers);
-  res.set("Cache-Control", "private, no-store").type("html").send(verification
+  res.set({"Cache-Control":"private, no-store","Content-Security-Policy":spaEntryContentSecurityPolicy}).type("html").send(verification
     ? html.replace("</head>", '<meta name="google-site-verification" content="' + verification + '"></head>')
     : html);
 }));
