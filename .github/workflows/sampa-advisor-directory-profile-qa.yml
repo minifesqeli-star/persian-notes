@@ -1,0 +1,48 @@
+name: Sampa advisor directory profile QA
+on:
+  push:
+    branches:
+      - dot/advisor-directory-profile-refresh-20261230
+permissions:
+  contents: read
+jobs:
+  local-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --no-audit --no-fund
+        working-directory: سمپا مشاوره
+      - name: Compile real website and run profile publication tests
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: |
+          npm run build
+          node --import tsx --test test/coachRosterPublication.test.ts test/coachRoster.test.ts test/publicCoach.test.ts test/publicCoachPage.test.ts test/publicCoachPage.integration.test.ts
+      - name: Install pinned browser only in runner
+        working-directory: سمپا مشاوره
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Validate owner-approved directory in four responsive viewports
+        working-directory: سمپا مشاوره
+        env:
+          OWNER_ROSTER_QA: '1'
+          NODE_ENV: test
+        run: node --import tsx deploy/coach-roster-visual-qa.mjs dist
+      - name: Validate real local profile routes and synthetic authorization guards
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+          MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
+        run: node --import tsx deploy/public-coach-profile-qa.ts
