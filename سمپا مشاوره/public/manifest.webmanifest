@@ -3,7 +3,7 @@
   "short_name": "سمپا مشاوره",
   "dir": "rtl",
   "lang": "fa",
-  "start_url": "/",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#33203f",

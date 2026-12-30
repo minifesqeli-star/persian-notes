@@ -438,7 +438,7 @@ export default function AuthPage({
         password,
       });
       sessionStorage.setItem(token, data.token);
-      location.reload();
+      location.replace("/app/" + location.search);
     } catch (e) {
       setBanner({ tone: "error", text: (e as Error).message });
     } finally {
@@ -608,7 +608,7 @@ export default function AuthPage({
         marketingOptIn: marketing,
       });
       sessionStorage.setItem(token, data.token);
-      location.reload();
+      location.replace("/app/" + location.search);
     } catch (e) {
       setBanner({ tone: "error", text: (e as Error).message });
     } finally {

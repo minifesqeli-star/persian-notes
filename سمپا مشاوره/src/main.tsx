@@ -1,3 +1,4 @@
+import { panelPath } from "./appPath";
 import { inform } from "./Prompt";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense } from "react";
@@ -23,8 +24,14 @@ installThemedSelectFallback();
 
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
-if (new URLSearchParams(location.search).has("payment") && !sessionStorage.getItem(token) && !location.hash) {
-  history.replaceState(null,"",location.pathname+location.search+"#/login");
+const query = new URLSearchParams(location.search);
+const signedIn = !!sessionStorage.getItem(token);
+const legacy = /^#\/(login|signup|panel)$/.exec(location.hash)?.[1];
+if (legacy || location.pathname === "/app/" ||
+    (location.pathname === "/" && (query.has("payment") || query.has("purchase-v2")))) {
+  const mode = legacy === "signup" ? "signup" : "login";
+  const target = signedIn ? panelPath(location.search) : "/app/" + mode + "/" + location.search;
+  history.replaceState(history.state, "", target);
 }
 const page = publicPage(location.pathname);
 const Desk = lazy(() => import("./Desk"));

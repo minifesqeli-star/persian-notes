@@ -130,7 +130,7 @@ export function Landing({
   function showAuth(mode: "login" | "signup") {
     toggle(false);
     setAuth(mode);
-    if (location.hash !== "#/" + mode) history.pushState(null, "", "#/" + mode);
+    history.pushState(null, "", "/app/" + mode + "/" + location.search);
     window.scrollTo(0, 0);
   }
   if (auth)
@@ -141,7 +141,7 @@ export function Landing({
         onSwitch={(signup) => {
           const mode = signup ? "signup" : "login";
           setAuth(mode);
-          history.replaceState(null, "", location.pathname.startsWith("/app/") ? "/app/"+mode+"/"+location.search : "#/" + mode);
+          history.replaceState(null, "", "/app/"+mode+"/"+location.search);
         }}
         onHome={() => {
           if (location.pathname.startsWith("/app/")) { location.assign("/"); return; }

@@ -234,8 +234,8 @@ if (
 )
   throw Error("Missing public HTML");
 // Keep account entry points outside the public sitemap and its canonical graph.
-for (const [mode, label] of [["login", "ورود"], ["signup", "ثبت‌نام"]]) {
-  const dir = "dist/app/" + mode;
+for (const [mode, label] of [["login", "ورود"], ["signup", "ثبت‌نام"], ["", "پنل"]]) {
+  const dir = mode ? "dist/app/" + mode : "dist/app";
   await mkdir(dir, {recursive:true});
   await writeFile(dir + "/index.html", template
     .replace(/<title>.*?<\/title>/, '<title>' + label + ' | ' + brand + '</title><meta name="robots" content="noindex,nofollow">')

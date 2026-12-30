@@ -161,8 +161,8 @@ async function publicOffers() {
 app.get("/api/offers", handle(async (_,res) => { res.json(await publicOffers()); }));
 app.get("/api/purchase-v2/public",handle(async(req,res)=>{res.json({available:!!await purchaseFirstFor(req).released()});}));
 app.get("/api/payments/zibal-v2",handle(async(req,res)=>{
-  try{if(await upgradeCallback(req.query.trackId,purchaseFirstFor(req)))return res.redirect("/?purchase-v2=return#/panel");}
-  catch{return res.redirect("/?purchase-v2=review#/panel");}
+  try{if(await upgradeCallback(req.query.trackId,purchaseFirstFor(req)))return res.redirect("/app/?purchase-v2=return");}
+  catch{return res.redirect("/app/?purchase-v2=review");}
   return purchaseFirstCallback(req,res);
 }));
 app.post("/api/payments/callback", callback);

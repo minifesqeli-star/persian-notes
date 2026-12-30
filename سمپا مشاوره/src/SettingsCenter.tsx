@@ -86,7 +86,7 @@ export function SettingsCenter(p:Props){
  <Group title="مشخصات حساب"><div className="settingsCenterValueRow"><span>نام حساب</span><bdi>{accountName}</bdi></div>{!coach&&allowed.includes("پرونده")&&nav(UserRoundedIcon,"پرونده تحصیلی","پرونده",true)}
  {avatar?.enabled&&!customPhoto&&<label className="settingsCenterChoice"><span>ظاهر آواتار</span><select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async e=>{if(avatarSaving)return;setAvatarSaving(true);failAvatar("");try{onAvatarChange(await api("account-avatar",{preference:e.target.value}));}catch(error){failAvatar(error instanceof Error?error.message:"ذخیره نشد.");}finally{setAvatarSaving(false);}}}><option value="none">بدون انتخاب</option><option value="girl">دخترانه</option><option value="boy">پسرانه</option></select></label>}
  {avatarError&&<small role="alert">{avatarError}</small>}</Group>
- <Group title="دسترسی به حساب">{link(LockKeyholeIcon,"بازیابی رمز عبور","/#/login")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group></>}
+ <Group title="دسترسی به حساب">{link(LockKeyholeIcon,"بازیابی رمز عبور","/app/login/")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group></>}
  {page==="تنظیمات ظاهر"&&<Appearance/>}
  {page==="تنظیمات اعلان"&&<Notifications uid={uid}/>}
  {page==="تنظیمات حریم خصوصی"&&<><Group title="اطلاعات و حریم خصوصی">{link(ShieldCheckIcon,"سیاست حریم خصوصی","/privacy.html")}{nav(PenNewSquareIcon,"درخواست اصلاح اطلاعات")}{nav(TrashBinTrashIcon,"درخواست حذف اطلاعات")}</Group><Group title="شرایط خدمات">{link(DocumentTextIcon,"شرایط استفاده و انصراف","/terms.html")}</Group></>}

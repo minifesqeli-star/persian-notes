@@ -26,7 +26,7 @@ export const telegramActivityTypes=Object.keys(telegramActivityLabels) as Telegr
 export const telegramActivityType=(v:unknown): v is TelegramActivityType=>typeof v==="string"&&Object.hasOwn(telegramActivityLabels,v);
 // Fixed existing authenticated entry point; no deep links carrying student ids,
 // secrets or per-recipient tracking. Server authorization remains unchanged.
-export const telegramAdminLink="https://sampastudy.ir/#/panel";
+export const telegramAdminLink="https://sampastudy.ir/app/";
 const tehranDate=new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-arabext",{timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function displayTehran(at:Date){
  if(!(at instanceof Date)||!Number.isFinite(at.getTime()))throw Error("Invalid activity metadata");

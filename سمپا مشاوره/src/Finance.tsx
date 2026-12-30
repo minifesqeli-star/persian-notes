@@ -1,3 +1,4 @@
+import { panelPath } from "./appPath";
 import {usePhoneLayout} from "./preferences";
 import {AccountFinanceSummary,AccountFinanceGroups,AccountFinanceHistory,AccountFinanceSupport,AccountFinanceCompare,AccountStatusHeading,AccountOrderAmount,AccountLinkClock} from "./AccountFinanceMobile";
 import {StudentUpgrade} from "./StudentUpgrade";
@@ -176,7 +177,7 @@ export function Finance({
     catch{/* retry the local refresh; no bank-dependent block */}finally{locked.current=false;setAutoChecking(false);}
   });
   useEffect(() => {
-    if (returned) history.replaceState(history.state, "", "/#/panel");
+    if (returned) history.replaceState(history.state, "", panelPath());
     void refresh();
     const back = (e: PageTransitionEvent) => {
       if (e.persisted) {

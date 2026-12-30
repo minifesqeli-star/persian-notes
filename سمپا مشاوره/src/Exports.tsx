@@ -17,7 +17,7 @@ export function PlanFormatPicker({p,copyLink=false}:{p:Plan;copyLink?:boolean}){
  const [open,show]=useState(false);
  return <><button type="button" className="sp-action planFormatTrigger" aria-haspopup="dialog" onClick={()=>show(true)}><FileTextIcon aria-hidden="true"/><span>فرمت‌های دیگر</span><AltArrowLeftIcon aria-hidden="true"/></button>{open&&<Modal title="فرمت دریافت" close={()=>show(false)}><div className="sp-sheet sp-formats"><Exports p={p} downloadsOnly={!copyLink} compact/></div></Modal>}</>;
 }
-export const programLink = "https://sampastudy.ir/?plan=1#/login";
+export const programLink = "https://sampastudy.ir/app/login/?plan=1";
 export function Exports({
   p,
   expanded = false,

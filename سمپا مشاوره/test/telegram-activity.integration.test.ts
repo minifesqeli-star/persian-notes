@@ -23,7 +23,7 @@ function fixture(){
   const method=url.split("/").at(-1)!;calls.push(method);const payload=JSON.parse(String(init?.body));
   if(method==="getChat"){assert.deepEqual(payload,{chat_id:chatId});return Response.json({ok:true,result:{...chat,type:privateType}});}
   if(method==="getUpdates"){assert.deepEqual(payload,{limit:100,timeout:0,allowed_updates:["message"]});return Response.json({ok:true,result:receive});}
-  assert.equal(method,"sendMessage");assert.equal(payload.chat_id,chatId);assert.deepEqual(Object.keys(payload).sort(),["chat_id","disable_notification","link_preview_options","protect_content","reply_markup","text"]);assert.equal(payload.protect_content,true);assert.equal(payload.link_preview_options.is_disabled,true);assert.equal(typeof payload.disable_notification,"boolean");assert.deepEqual(payload.reply_markup,{inline_keyboard:[[{text:"ورود به پنل مدیریت",url:"https://sampastudy.ir/#/panel"}]]});sent.push(payload);
+  assert.equal(method,"sendMessage");assert.equal(payload.chat_id,chatId);assert.deepEqual(Object.keys(payload).sort(),["chat_id","disable_notification","link_preview_options","protect_content","reply_markup","text"]);assert.equal(payload.protect_content,true);assert.equal(payload.link_preview_options.is_disabled,true);assert.equal(typeof payload.disable_notification,"boolean");assert.deepEqual(payload.reply_markup,{inline_keyboard:[[{text:"ورود به پنل مدیریت",url:"https://sampastudy.ir/app/"}]]});sent.push(payload);
   const response=outcomes.shift();if(response instanceof Error)throw response;return response??Response.json({ok:true,result:{chat,message_id:sent.length}});
  };
  return {transport:createTelegramTransport(config,fakeFetch),sent,calls,outcomes,setReceive:(r:unknown[])=>{receive=r;},setPrivate:(s:string)=>{privateType=s;}};
@@ -102,7 +102,7 @@ test("real durable Mongo worker: authorization, activation cutoff, projection, d
  for(let k=0;k<4;k++){now=add(134_000+[0,31_000,92_000,213_000][k]);f.outcomes.push(Response.json({ok:false,error_code:500},{status:500}));worker=createTelegramActivityWorker(config,f.transport,clock);assert.equal(await worker.tick(),k===3?"dead":"retry");}
  assert.equal(f.sent.length,priorSent+4);assert.equal((await db("telegram_activity_delivery").findOne({eventId:exhausted}))?.reason,"retry-exhausted");
  // No content or internal ids from any event can be present in Telegram payload.
- for(const payload of f.sent){const raw=JSON.stringify(payload);assert.ok(!raw.includes("PRIVATE_"));for(const id of [a,b,c,d,e,exhausted])assert.ok(!raw.includes(id));assert.ok(raw.includes("https://sampastudy.ir/#/panel"));assert.match(String(payload.text),/[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}، ساعت [۰-۹]{2}:[۰-۹]{2} \(تهران\)/);assert.ok(!String(payload.text).includes(chatId));}
+ for(const payload of f.sent){const raw=JSON.stringify(payload);assert.ok(!raw.includes("PRIVATE_"));for(const id of [a,b,c,d,e,exhausted])assert.ok(!raw.includes(id));assert.ok(raw.includes("https://sampastudy.ir/app/"));assert.match(String(payload.text),/[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}، ساعت [۰-۹]{2}:[۰-۹]{2} \(تهران\)/);assert.ok(!String(payload.text).includes(chatId));}
  // Wrong binding is refused and does not probe/send to provider.
  const wrong={...config,binding:"f".repeat(64)};const calls=f.calls.length;assert.equal(await createTelegramActivityWorker(wrong,f.transport,clock).tick(),"unbound");assert.equal(f.calls.length,calls);
  // Invalid private verification pauses (no queue send), repeated tick bounded.

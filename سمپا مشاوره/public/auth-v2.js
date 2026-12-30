@@ -188,7 +188,7 @@
   }
   function switchMode(mode) {
     lastHash = "#/" + mode;
-    history.pushState(null, "", entryMode() ? "/app/" + mode + "/" + location.search : lastHash);
+    if (entryMode() !== mode) history.pushState(null, "", "/app/" + mode + "/" + location.search);
     document.title = mode === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
   }
   function isAuthHash(hash) {
@@ -1338,7 +1338,7 @@
     api("auth/register", payload)
       .then(function (data) {
         sessionStorage.setItem(TOKEN_KEY, data.token);
-        location.reload();
+        location.replace("/app/" + location.search);
       })
       .catch(function (err) {
         s.busy = false;
@@ -1371,7 +1371,7 @@
     })
       .then(function (data) {
         sessionStorage.setItem(TOKEN_KEY, data.token);
-        location.reload();
+        location.replace("/app/" + location.search);
       })
       .catch(function (err) {
         l.busy = false;
@@ -1495,6 +1495,76 @@
       });
   }
 
+  // Three mobile scenes from native_app 0.2.8. No delay on payment returns.
+  var closeIntro;
+  function showIntro() {
+    var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var query = new URLSearchParams(location.search);
+    if (!mobile || query.has("payment") || query.has("purchase-v2") ||
+        sessionStorage.getItem("sampa.introSeen") || closeIntro) return;
+
+    var slides = [
+      ["هر روز، یه قدم جلوتر.", "از برنامه تا تحلیل آزمون"],
+      ["برنامه‌ای برای تو.", "متناسب با زمان و هدف تو"],
+      ["از اشتباهت یاد بگیر.", "تحلیل آزمون و پیگیری پیشرفت"]
+    ];
+    var intro = document.createElement("main");
+    intro.className = "av-intro";
+    intro.innerHTML = '<div><h1></h1><p></p></div><div class="av-scene" aria-hidden="true"></div>' +
+      '<div class="av-steps">' + slides.map(function (slide, i) {
+        return '<button type="button" data-slide="' + i + '" aria-label="' + slide[0] + '"><span></span></button>';
+      }).join("") + '</div>' +
+      '<button type="button" data-action="to-signup">ثبت‌نام دانش‌آموز</button>' +
+      '<button type="button" data-action="to-login">ورود به حساب</button>';
+    shell.classList.add("av-welcome");
+    shell.appendChild(intro);
+    var timer, index, touch;
+    var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var steps = intro.querySelectorAll("[data-slide]");
+    function show(i) {
+      clearTimeout(timer);
+      index = (i + slides.length) % slides.length;
+      intro.querySelector("h1").textContent = slides[index][0];
+      intro.querySelector("p").textContent = slides[index][1];
+      intro.querySelector(".av-scene").innerHTML =
+        '<img src="/intro/' + index + '-light.svg" alt=""><img src="/intro/' + index + '-dark.svg" alt="">';
+      steps.forEach(function (step, n) {
+        step.setAttribute("aria-pressed", String(n === index));
+        step.classList.toggle("passed", n < index);
+      });
+      if (!reduced.matches && !document.hidden)
+        timer = setTimeout(function () { show(index + 1); }, 3800);
+    }
+    function resume() { show(index); }
+    document.addEventListener("visibilitychange", resume);
+    reduced.addEventListener("change", resume);
+    intro.addEventListener("click", function (event) {
+      var step = event.target.closest("[data-slide]");
+      if (step) show(Number(step.dataset.slide));
+      if (event.target.closest("[data-action]")) {
+        sessionStorage.setItem("sampa.introSeen", "1");
+        closeIntro();
+      }
+    });
+    intro.addEventListener("touchstart", function (e) { touch = e.touches[0]; }, {passive:true});
+    intro.addEventListener("touchend", function (e) {
+      if (!touch) return;
+      var dx = e.changedTouches[0].clientX - touch.clientX;
+      if (Math.abs(dx) > Math.max(40, Math.abs(e.changedTouches[0].clientY - touch.clientY)))
+        show(index + Math.sign(dx));
+    });
+    closeIntro = function () {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      reduced.removeEventListener("change", resume);
+      shell.classList.remove("av-welcome");
+      intro.remove();
+      closeIntro = null;
+    };
+    show(0);
+  }
+
   function activate(routeName, opts) {
     if (!shell) buildShell();
     if (sessionStorage.getItem(TOKEN_KEY)) return;
@@ -1512,6 +1582,7 @@
     document.title =
       routeName === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
     render({ scrollTop: true });
+    showIntro();
     if (S.route === "signup" && S.signup.stage === "verify") {
       var first = shell.querySelector(".av-otp input");
       if (first) first.focus();
@@ -1520,6 +1591,7 @@
 
   function deactivate(goHome) {
     if (!active) return;
+    if (closeIntro) closeIntro();
     active = false;
     if (resendTimer) {
       clearInterval(resendTimer);
@@ -1541,7 +1613,7 @@
   function checkRoute() {
     var hash = authHash();
     if (entryMode() && sessionStorage.getItem(TOKEN_KEY)) {
-      location.replace("/" + location.search);
+      location.replace("/app/" + location.search);
       return;
     }
     if (hash === lastHash && (active || !isAuthHash(hash))) return;
@@ -1630,7 +1702,7 @@
   function boot() {
     appTitle = document.title || appTitle;
     if (entryMode() && sessionStorage.getItem(TOKEN_KEY)) {
-      location.replace("/" + location.search);
+      location.replace("/app/" + location.search);
       return;
     }
     if (sessionStorage.getItem(TOKEN_KEY)) {

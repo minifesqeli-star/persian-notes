@@ -26,24 +26,7 @@ const devices = [
 function DeviceIcon({ device }: { device: Device }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      {device === "windows" ? (
-        <path d="M2 3h9v8H2zm10.5 0H22v8h-9.5zM2 12.5h9V21H2zm10.5 0H22V21h-9.5z" />
-      ) : device === "android" ? (
-        <>
-          <path
-            d="M5.2 4.7 8 9.3M18.8 4.7 16 9.3"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <path
-            fillRule="evenodd"
-            d="M1 18a11 11 0 0 1 22 0H1Zm6-5a1 1 0 1 0 .01 2A1 1 0 0 0 7 13Zm10 0a1 1 0 1 0 .01 2A1 1 0 0 0 17 13Z"
-          />
-        </>
-      ) : (
-        <path d="M16.8 1.1c.2 2.8-2 5.3-4.8 5.4 0-2.8 2-5 4.8-5.4ZM20.9 8.6c-3.5 2-3.7 6.8.6 8.5-.8 2.2-2.8 5.7-5 5.7-1.6 0-2.2-.9-4.2-.9-1.9 0-2.7.9-4.1.9C5.4 22.8 2 16.7 2.7 12c.5-3 2.8-5.4 5.7-5.4 1.7 0 3 1 4 1 1.1 0 2.4-1.1 4.3-1.1 1.8 0 3.2.7 4.2 2.1Z" />
-      )}
+      <use href={"/platforms.svg#" + device} />
     </svg>
   );
 }

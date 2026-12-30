@@ -3,7 +3,7 @@ import {constants} from 'node:fs';
 import {dirname,isAbsolute} from 'node:path';
 import {randomBytes} from 'node:crypto';
 
-const PANEL='https://sampastudy.ir/#/panel';
+const PANEL='https://sampastudy.ir/app/';
 const API='https://sampastudy.ir/api/support-v03/telegram';
 const DAY=86400000;
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(v);

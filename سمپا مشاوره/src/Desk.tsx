@@ -1,5 +1,6 @@
-import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
 import "./mobilePageBack.css";
+import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
+import { panelPath } from "./appPath";
 import {NativeAccountNotices} from "./NativeAccountNotices";
 import {askUser} from "./Prompt";
 import {SettingsCenter} from "./SettingsCenter";
@@ -181,15 +182,15 @@ function DeskContent() {
     if (!info || !user) return;
     const state = { desk: user.id, page, sid };
     const previous = history.state;
-    if (previous?.desk !== user.id || location.hash !== "#/panel")
-      history.replaceState(state, "", "/#/panel");
+    if (previous?.desk !== user.id || location.pathname + location.hash !== panelPath())
+      history.replaceState(state, "", panelPath());
     else if (previous.page !== page || previous.sid !== sid)
-      history.pushState(state, "", "/#/panel");
+      history.pushState(state, "", panelPath());
     const back = (e: PopStateEvent) => {
       if (e.state?.desk === user.id) {
         const destination=resolveDeskDestination({role:user.role,coach:!!info.coach,cases:info.cases,requested:e.state,subscriptionLocked:lockedStudent});
         const next=()=>{select(destination.sid);go(destination.page);};
-        if(destination.page!=="پرونده")afterProfileExit(next,()=>history.pushState({desk:user.id,page,sid},"","/#/panel"));else next();
+        if(destination.page!=="پرونده")afterProfileExit(next,()=>history.pushState({desk:user.id,page,sid},"",panelPath()));else next();
       }
     };
     window.addEventListener("popstate", back);
@@ -232,7 +233,7 @@ function DeskContent() {
     if(!info||currentPage.current===pageAtStart){select(destination.sid);go(destination.page);}
     if (!info) history.replaceState({desk:user.id,...destination,
       ...(destination.page==="مدیریت" ? {section:normalizeAdminSection(requested?.section)} : {}),
-    },"", query.has("payment") ? "/?" + new URLSearchParams({payment:query.get("payment")||""}).toString() + "#/panel" : "/#/panel");
+    },"", panelPath(query.has("payment") ? "?" + new URLSearchParams({payment:query.get("payment")||""}) : ""));
     setClock(Date.now());
     desk(overview);
     refresh((v) => v + 1);

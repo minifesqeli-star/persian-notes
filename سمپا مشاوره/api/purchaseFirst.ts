@@ -602,8 +602,8 @@ export function createPurchaseFirstAdminRouter(){
   return router;
 }
 export async function purchaseFirstCallback(req:Request,res:Response){
-  try{await purchaseFirstFor(req).callback(String(req.query.trackId||""));res.redirect("/?purchase-v2=return#/panel");}
-  catch{res.redirect("/?purchase-v2=review#/panel");}
+  try{await purchaseFirstFor(req).callback(String(req.query.trackId||""));res.redirect("/app/?purchase-v2=return");}
+  catch{res.redirect("/app/?purchase-v2=review");}
 }
 let transactionReadyAt=0,transactionReady=false;
 async function replicaReady(){

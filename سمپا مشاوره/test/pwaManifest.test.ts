@@ -12,7 +12,7 @@ async function pngDimensions(path: string) {
 test("PWA uses stable same-origin identity and real branded PNG icons", async () => {
   const m = JSON.parse(await readFile(join(root,"manifest.webmanifest"),"utf8"));
   assert.equal(m.id,"/");
-  assert.equal(m.start_url,"/");
+  assert.equal(m.start_url,"/app/");
   assert.equal(m.scope,"/");
   assert.equal(m.display,"standalone");
   assert.equal(m.dir,"rtl");
