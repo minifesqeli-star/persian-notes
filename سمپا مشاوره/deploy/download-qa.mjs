@@ -18,6 +18,37 @@ const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
+async function checkArtwork(page) {
+  const width = page.viewportSize().width;
+  await page.waitForFunction(() =>
+    [".dl-mascot", ".dl-screen img"].every(
+      (selector) => document.querySelector(selector)?.naturalWidth > 0,
+    ),
+  );
+  // Measure in phone coordinates so the tilt does not change the clearance.
+  const gap = await page.locator(".dl-device").evaluate((device) => {
+    const mascot = device.querySelector(".dl-mascot");
+    const camera = device.querySelector(".dl-status i");
+    return camera.offsetTop - (mascot.offsetTop + mascot.offsetHeight);
+  });
+  assert.ok(gap >= 2, "Camera clearance at " + width + "px on " + page.url());
+  const art = await page.locator(".dl-art").boundingBox();
+  const mascot = await page.locator(".dl-mascot").boundingBox();
+  assert.ok(mascot.y >= art.y, "Cropped mascot at " + width);
+  if (await page.locator(".dl-banner").count()) {
+    assert.equal(await page.locator(".dl-qr").count(), 0);
+    return;
+  }
+  const qr = await page.locator(".dl-qr").boundingBox();
+  if (width <= 760) {
+    assert.equal(qr, null);
+  } else {
+    const phone = await page.locator(".dl-screen").boundingBox();
+    assert.ok(qr.x >= art.x + 10 && qr.width >= 104, "QR size at " + width);
+    assert.ok(qr.x + qr.width + 12 <= phone.x, "QR clearance at " + width);
+  }
+}
+
 const errors = [];
 try {
   for (const [width, device, agent] of [
@@ -43,11 +74,7 @@ try {
     await page.goto(base + "/download.html");
     await page.locator("#dl-view-" + device).waitFor();
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(
-      () =>
-        document.querySelector(".dl-device")?.querySelector("img")
-          .naturalWidth > 0,
-    );
+    await checkArtwork(page);
     await page.screenshot({
       path: out + "/" + width + ".png",
       animations: "disabled",
@@ -77,6 +104,22 @@ try {
       );
     await page.locator('label[for="dl-android"]').click();
     await page.locator("#dl-view-android").waitFor();
+    if (width === 1366) {
+      const toggle = page.locator(".sp-header-actions button.icon").first();
+      for (const theme of ["light", "dark"]) {
+        if (theme === "dark") await toggle.click();
+        const preview = page.locator(
+          '.dl-screen img[src$="-' + theme + '.webp"]',
+        );
+        await preview.evaluate((image) => image.decode());
+        await checkArtwork(page);
+        await page.screenshot({
+          path: out + "/desktop-" + theme + ".png",
+          animations: "disabled",
+        });
+      }
+      await toggle.click();
+    }
     await page.locator('label[for="dl-ios"]').click();
     await page.locator("#dl-view-ios").waitFor();
     assert.equal(await page.locator(".dl-channel:visible").count(), 0);
@@ -90,9 +133,7 @@ try {
     const banner = page.locator("#download");
     await banner.scrollIntoViewIfNeeded();
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(
-      () => document.querySelector(".dl-device img")?.naturalWidth > 0,
-    );
+    await checkArtwork(page);
     await banner.screenshot({
       path: out + "/banner-" + width + ".png",
       animations: "disabled",

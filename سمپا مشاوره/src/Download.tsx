@@ -1,10 +1,14 @@
 import { Fragment, useState } from "react";
 import {
   AltArrowDownIcon,
+  BatteryFullIcon,
   CheckCircleIcon,
+  CodeScanIcon,
   DownloadIcon,
+  WiFiHighIcon,
 } from "@solar-icons/react/bold-duotone";
 import { LinkArrow } from "./LinkArrow";
+import { usePreferences } from "./preferences";
 import {
   detectDevice,
   installWebApp,
@@ -44,38 +48,39 @@ function DeviceIcon({ device }: { device: Device }) {
   );
 }
 
-// A compact illustration with sample schedule entries, independent of user data.
+// Student WebView from 0.2.8+10 (cc65b5c), rendered with synthetic study data.
 function AppArtwork({ compact = false }: { compact?: boolean }) {
+  const { dark } = usePreferences();
+  const loading = compact ? "lazy" : "eager";
   return (
     <div className="dl-art">
       <div className="dl-orbit" aria-hidden="true" />
-      <div className="dl-device" aria-hidden="true">
+      <div className="dl-device">
         <img
+          className="dl-mascot"
           src="/mascot.webp"
           width="720"
           height="460"
-          loading={compact ? "lazy" : "eager"}
+          loading={loading}
           alt=""
           aria-hidden="true"
         />
         <div className="dl-screen">
-          <div className="dl-status">
+          <div className="dl-status" aria-hidden="true">
             <span>۹:۴۱</span>
             <i />
-            <span>▰</span>
+            <span>
+              <WiFiHighIcon />
+              <BatteryFullIcon />
+            </span>
           </div>
-          <div className="dl-day">
-            <b>برنامهٔ امروز</b>
-            <span>۲ از ۳</span>
-            <i />
-          </div>
-          {["زیست‌شناسی", "شیمی", "ریاضی"].map((item, index) => (
-            <div className="dl-task" key={item}>
-              <i />
-              {item}
-              <small>{["۸:۰۰", "۱۰:۳۰", "۱۴:۰۰"][index]}</small>
-            </div>
-          ))}
+          <img
+            src={dark ? "/panel-028-dark.webp" : "/panel-028-light.webp"}
+            width="720"
+            height="1472"
+            loading={loading}
+            alt="مسیر امروز در برنامهٔ سمپا، با نمودار پیشرفت و فعالیت‌های درسی"
+          />
         </div>
       </div>
       {!compact && (
@@ -86,7 +91,10 @@ function AppArtwork({ compact = false }: { compact?: boolean }) {
             src="/download-qr.svg"
             alt="کد QR صفحه دانلود سمپا مشاوره"
           />
-          <figcaption>اسکن با موبایل</figcaption>
+          <figcaption>
+            <CodeScanIcon aria-hidden="true" />
+            اسکن با موبایل
+          </figcaption>
         </figure>
       )}
     </div>

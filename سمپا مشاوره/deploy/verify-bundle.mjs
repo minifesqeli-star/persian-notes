@@ -13,6 +13,8 @@ const files = new Set(execFileSync("tar", ["-tzf", archive], {encoding:"utf8"}).
 const prefix = "sampa-consulting/";
 for (const required of ["deploy/FINANCE-2.fa.md","finance-assets/brand.svg","finance-assets/Hasti-Heavy.ttf","finance-assets/Sahel.ttf","api/migrate.mjs","RELEASE-MANIFEST.json","README.md","api/start.mjs","api/start-telegram.mjs","deploy/ADMIN-TELEGRAM-ACTIVITY.fa.md","deploy/ADMIN-ACTIVITY.fa.md","deploy/ADMIN-MOBILE-UX.fa.md","deploy/ADMIN-MOBILE-RESEARCH-V2.fa.md","deploy/ADMIN-MOBILE-REFINEMENT.fa.md","deploy/SAMPA-TELEGRAM-OPERATIONS-RESEARCH.fa.md","deploy/sampa-telegram-activity-bundle.service","dist/index.html","dist/offline.html","dist/sitemap.xml","dist/robots.txt","dist/download.html","dist/download-qr.svg","dist/app/login/index.html","dist/app/signup/index.html","dist/sample-answer-sheet.png","deploy/QA-GATE.fa.md","deploy/qa-environment-preflight.mjs","deploy/ROADMAP-CANDIDATE.fa.md"])
   assert(files.has(prefix+required), "Missing bundle file: "+required);
+for (const theme of ["light", "dark"])
+  assert(files.has(prefix+"dist/panel-028-"+theme+".webp"), "Missing download screen: "+theme);
 for (const guide of researchGuides.filter((g)=>g.indexable===false))
   assert(!files.has(prefix+"dist/"+guide.slug+".html"), "Editorial draft in deployable bundle: "+guide.slug);
 for(const file of files) {
