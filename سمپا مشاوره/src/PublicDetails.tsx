@@ -593,7 +593,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                     {c.profile.rank && (
                       <small className="sp-coach-rank">
                         رتبه {fa(c.profile.rank)}
-                        {c.profile.rankContext && <span> · {c.profile.rankContext}</span>}
+                        {c.profile.rankContext && c.profile.rankContext !== "طبق معرفی رسمی سمپا" && <span> · {c.profile.rankContext}</span>}
                       </small>
                     )}
                     {c.profile.followUp && <small>{c.profile.followUp}</small>}
