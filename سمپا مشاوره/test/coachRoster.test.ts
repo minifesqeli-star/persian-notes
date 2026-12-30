@@ -19,7 +19,7 @@ test("wrong student field is excluded, unknown names rely on reviewed fields",()
 test("confirmed educational details retain the four exact declared ranks without inventing scope",()=>{
  for(const [name,rank] of [["سینا پیرزاد",597],["پرهام حاجی آقا",1186],["مهدیس مالکی",589],["سارا اصولی",386]] as const){
   const entry=confirmedCoachRoster(name);
-  assert.equal(entry?.education,"دانشجوی دندان‌پزشکی ارومیه");
+  assert.equal(entry?.education,name==="سارا اصولی"?"دانشجوی دندان‌پزشکی دانشگاه علوم پزشکی ارومیه":"دانشجوی دندان‌پزشکی ارومیه");
   assert.equal(entry?.declaredRank,rank);
  }
  assert.equal(confirmedCoachRoster("آرمین کهندل")?.declaredRank,undefined);
