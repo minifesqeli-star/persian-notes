@@ -586,21 +586,18 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                 {!!c.serviceFields?.length && <span className="sp-coach-fields">
                   {c.serviceFields.map(field=><span key={field}>{coachFieldLabel(field)}</span>)}
                 </span>}
-                {c.profile ? (
+                {c.profile?.rank ? (
                   <div className="sp-coach-details">
-                    {c.profile.rank && (
-                      <small className="sp-coach-rank">
-                        رتبه {fa(c.profile.rank)}
-                        {c.profile.rankContext && c.profile.rankContext !== "طبق معرفی رسمی سمپا" && <span> · {c.profile.rankContext}</span>}
-                      </small>
-                    )}
-                    {c.profile.followUp && <small>{c.profile.followUp.split(/\n+/)[0]}</small>}
+                    <small className="sp-coach-rank">
+                      رتبه {fa(c.profile.rank)}
+                      {c.profile.rankContext && c.profile.rankContext !== "طبق معرفی رسمی سمپا" && <span> · {c.profile.rankContext}</span>}
+                    </small>
                   </div>
-                ) : (
+                ) : !c.profile ? (
                   <p className="sp-coach-placeholder">
                     پذیرش بر اساس ظرفیت
                   </p>
-                )}
+                ) : null}
                 {!loading && !unavailable && publicCoachProfileHref(c) ? (
                   <a
                     className="sp-btn sp-btn-primary sp-btn-sm"

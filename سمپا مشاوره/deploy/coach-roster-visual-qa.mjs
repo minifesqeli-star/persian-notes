@@ -45,9 +45,10 @@ try{
    await page.evaluate(()=>document.fonts.ready);
    await cards.first().scrollIntoViewIfNeeded();
    const geometry=await cards.evaluateAll(xs=>xs.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
-   if(name==="desktop")assert(geometry.every(r=>Math.abs(r.y-geometry[0].y)<3),"Five desktop cards should be a single row");
+   if(name==="desktop")assert(geometry.every(r=>Math.abs(r.y-geometry[0].y)<3&&Math.abs(r.h-geometry[0].h)<3),"Five desktop cards should share a row and height");
    assert(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)),"Roster overflow on "+name);
-   assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/متن قدیمی تکراری/);
+   assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/متن قدیمی تکراری|پیگیری نمونه|سلام، من مهدیس هستم|سلام! من دانشجوی دندان‌پزشکی/);
+   assert.equal(await page.locator(".sp-coach-details small:not(.sp-coach-rank)").count(),0);
    if(!ownerRoster)assert.match(await cards.first().innerText(),/رتبه/);
    if(ownerRoster){
     assert.equal(await page.locator(".sp-coach-avatar img").count(),5);
@@ -63,6 +64,9 @@ try{
      assert.equal(await introduction.getAttribute("href"),"/coach/"+roster[i].uid);
      assert.ok((await introduction.getAttribute("class")).includes("sp-btn-primary"));
      assert.equal(await card.locator("a.sp-btn").count(),1);
+     assert.equal(await card.locator(".sp-coach-details").count(),roster[i].profile.rank?1:0);
+     if(roster[i].profile.rank)assert.match(await card.locator(".sp-coach-rank").innerText(),/رتبه/);
+     assert.ok((await introduction.boundingBox()).height>=44);
     }
     assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/مشاور تحصیلی|ثبت ترجیح مشاور/);
    }else{
