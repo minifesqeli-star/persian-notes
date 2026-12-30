@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'live_api.dart';
 import 'theme_preference.dart';
 import 'native_push.dart';
+import 'panel_file_bridge.dart';
 
 WebViewController _panelController()=>WebViewController(onPermissionRequest:(request){
   // The plugin callback does not expose a frame origin, so fail closed.
@@ -309,7 +310,9 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     window.dispatchEvent(new Event('sampa-native-push-ready'));
   ''':'';
   String get _bridgeScript=>'''(() => {
-    if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey") || window.__sampaNativeBridge) return;
+    if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey")) return;
+    ${panelFileBridgeScript(nonce)};
+    if(window.__sampaNativeBridge) return;
     window.__sampaNativeBridge=true;
     $nativePushBridgeScript;
     $nativePanelTopInsetScript;
@@ -323,20 +326,6 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     new MutationObserver(reportTheme).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     window.addEventListener('sampa-preference-change', reportTheme);
     window.addEventListener('storage', reportTheme);
-    const original=HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click=function(){
-      if(this.download && this.href.startsWith("blob:$sampaOrigin/")){
-        const target=this.href, name=this.download;
-        fetch(target).then(r=>r.blob()).then(blob=>{
-          if(blob.size<=0 || blob.size>26214400)return;
-          const reader=new FileReader();
-          reader.onload=()=>SampaSaveFile.postMessage(JSON.stringify({nonce:"$nonce",name:name,type:blob.type,data:String(reader.result).split(",")[1]}));
-          reader.readAsDataURL(blob);
-        }).catch(()=>{});
-        return;
-      }
-      return original.call(this);
-    };
     document.addEventListener("click", e=>{
       const a=e.target.closest?.("a[target=_blank]");
       if(a){if(a.href.startsWith("https:"))a.target="_self";else e.preventDefault();}
@@ -398,23 +387,46 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       if(next!=panelDark){setState(()=>panelDark=next);await web.setBackgroundColor(panelBackground);}
     }on Object{/* ignore malformed/stale messages */}
   }
+  void _fileSaveMessage(String text){
+    if(mounted&&!ending)ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content:Text(text)));
+  }
   Future<void> _saveFile(String message)async{
-    if(saving||ending||!installed||!await currentTrusted()||message.length>36*1024*1024)return;
-    saving=true;
+    if(ending||!installed||!mounted||message.length>36*1024*1024||!await currentTrusted())return;
+    if(ending||!installed||!mounted)return;
     try{
       final obj=jsonDecode(message);
-      if(obj is! Map||obj['nonce']!=nonce||obj['name'] is! String||obj['data'] is! String||obj['type'] is! String)return;
+      if(obj is! Map||obj['nonce']!=nonce)return;
+      if(obj['error'] is String){
+        switch(obj['error']){
+          case 'size':_fileSaveMessage('حجم فایل نامعتبر است؛ حداکثر ۲۵ مگابایت.');break;
+          case 'unavailable':_fileSaveMessage('فایل در دسترس نیست؛ دوباره خروجی بگیر.');break;
+          case 'read':_fileSaveMessage('خواندن فایل ممکن نشد؛ دوباره تلاش کن.');break;
+        }
+        return;
+      }
+      if(saving){_fileSaveMessage('ابتدا ذخیره فایل قبلی را تمام کن.');return;}
+      if(obj['name'] is! String||obj['data'] is! String||obj['type'] is! String){
+        _fileSaveMessage('فایل معتبر نیست.');return;
+      }
       final name=(obj['name'] as String).replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'),'-');
       final type=(obj['type'] as String).split(';').first.toLowerCase();
       const types={'application/pdf','text/calendar','text/csv','application/zip','image/jpeg','image/png','image/webp','image/heic','image/heif','audio/mpeg','audio/mp4','audio/webm','application/octet-stream'};
-      if(name.isEmpty||name.length>128||!types.contains(type)||!RegExp(r'\.(pdf|ics|csv|zip|jpe?g|png|webp|heic|heif|mp3|m4a|webm)$',caseSensitive:false).hasMatch(name))return;
-      final data=base64Decode(obj['data'] as String);if(data.isEmpty||data.length>25*1024*1024||!mounted)return;
-      final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('ذخیره فایل'),content:Text(name),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('ذخیره'))]));
-      if(allow==true&&mounted&&await currentTrusted()){
-        await FilePicker.saveFile(dialogTitle:'ذخیره فایل',fileName:name,bytes:Uint8List.fromList(data),mimeType:type);
+      if(name.isEmpty||name.length>128||!types.contains(type)||!RegExp(r'\.(pdf|ics|csv|zip|jpe?g|png|webp|heic|heif|mp3|m4a|webm)$',caseSensitive:false).hasMatch(name)){
+        _fileSaveMessage('نوع یا نام فایل پشتیبانی نمی‌شود.');return;
       }
-    }on Object{if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ذخیره فایل ممکن نشد.')));}
-    finally{saving=false;}
+      final data=base64Decode(obj['data'] as String);
+      if(data.isEmpty||data.length>25*1024*1024){_fileSaveMessage('حجم فایل نامعتبر است؛ حداکثر ۲۵ مگابایت.');return;}
+      if(!mounted||ending||!installed)return;
+      saving=true;
+      try{
+        final allow=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('ذخیره فایل'),content:Text(name),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('انصراف')),TextButton(onPressed:()=>Navigator.pop(ctx,true),style:TextButton.styleFrom(foregroundColor:themeAction(panelDark)),child:const Text('ذخیره'))]));
+        if(allow==true&&mounted&&!ending&&installed&&await currentTrusted()){
+          if(!mounted||ending||!installed)return;
+          final saved=await FilePicker.saveFile(dialogTitle:'ذخیره فایل',fileName:name,bytes:Uint8List.fromList(data),mimeType:type);
+          if(saved!=null)_fileSaveMessage('فایل ذخیره شد.');
+        }
+      }finally{saving=false;}
+    }on Object{_fileSaveMessage('ذخیره فایل ممکن نشد؛ دوباره تلاش کن.');}
   }
   void _fail(String msg){bootTimer?.cancel();autoTimer?.cancel();lateTimer?.cancel();lateProbeAllowed=false;if(mounted&&!ending)setState(()=>failure=msg);}
   Future<void> _end({required bool revoke})async{
