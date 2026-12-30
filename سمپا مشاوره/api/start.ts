@@ -1,5 +1,5 @@
 import {drainNativePush} from "./nativePush";
-import {publishOwnerApprovedRoster} from "./coachRosterPublication";
+import {publishOwnerApprovedRoster,refreshOwnerApprovedRosterBios} from "./coachRosterPublication";
 import {verifyFinanceMode} from "./economy/store";
 import {checkUpgradeDues} from "./planUpgrade";
 import { checkDuePayments, isTestMerchant } from "./zibal";
@@ -44,6 +44,7 @@ const reconcileFiles=()=>reconcileExamFiles().catch(()=>console.warn("exam file 
 void reconcileFiles();
 setInterval(reconcileFiles,60_000).unref();
 await publishOwnerApprovedRoster().catch(()=>console.warn("Approved coach roster publication delayed"));
+await refreshOwnerApprovedRosterBios(true).catch(()=>console.warn("Approved coach introduction refresh delayed"));
 const verifyEconomy = () =>
   inspectDaily().catch(() =>
     console.warn("economy reconciliation unavailable"),

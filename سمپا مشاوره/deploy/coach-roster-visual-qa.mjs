@@ -27,6 +27,7 @@ try{
     const url=new URL(route.request().url());
     if(url.origin!==origin||route.request().method()!=="GET")return route.abort();
     if(url.pathname==="/api/coaches")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(roster)});
+    if(url.pathname==="/api/purchase-v2/public")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({available:true})});
     if(url.pathname.startsWith("/api/"))return route.fulfill({status:503,contentType:"application/json",body:"{}"});
     const p=resolve(root,url.pathname==="/"? "index.html": "."+decodeURIComponent(url.pathname));
     if(relative(root,p).startsWith(".."+sep)||p===root)return route.abort();
@@ -40,6 +41,7 @@ try{
    const cards=page.locator(".sp-coach");
    await cards.first().waitFor({state:"visible"});
    assert.equal(await cards.count(),5);
+   assert.equal(await page.locator("#coaches .sp-sec-head p").innerText(),"اینجا درباره مشاورات اطلاعات کسب کن!");
    await page.evaluate(()=>document.fonts.ready);
    await cards.first().scrollIntoViewIfNeeded();
    const geometry=await cards.evaluateAll(xs=>xs.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));

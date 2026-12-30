@@ -34,6 +34,7 @@ try {
       "start-telegram": "api/startTelegram.ts",
       migrate: "api/economy/migrate.ts",
       "launch-offers": "api/launchOffersCommand.ts",
+      "coach-profile-owner-update": "deploy/coach-profile-owner-update.ts",
     },
     outdir: join(dest, "api"),
     outExtension: { ".js": ".mjs" },
@@ -128,6 +129,7 @@ try {
   for (const file of [
     "consulting.env.example",
     "FINANCE-2.fa.md",
+    "COACH-PROFILES.fa.md",
     "ADMIN-TELEGRAM-ACTIVITY.fa.md",
     "ADMIN-ACTIVITY.fa.md",
     "ADMIN-MOBILE-UX.fa.md",

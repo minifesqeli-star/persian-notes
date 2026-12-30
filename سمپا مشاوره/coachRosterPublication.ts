@@ -36,22 +36,30 @@ export function rosterPublicationCandidates(rows:readonly Row[],eligible:Readonl
 // Candidate for the one-time owner-approved introduction refresh. It only
 // updates untouched profiles seeded by the previous roster publication. Manual
 // approval, drafts, withdrawal and duplicate names take precedence.
-export const ROSTER_BIO_UPDATE_VERSION="2026-12-30-owner-approved-introductions";
+export const ROSTER_BIO_UPDATE_VERSION="2026-12-30-owner-approved-full-introductions";
+const SHORT_BIO_UPDATE_VERSION="2026-12-30-owner-approved-introductions";
+const previousShortBios:Readonly<Record<string,string>>={
+  "مهدیس مالکی": "در مشاوره با صبر، مسئولیت‌پذیری و تعهد پیش می‌روم. ابتدا توانایی‌های هر دانش‌آموز را می‌شناسم و با پیگیری مستمر، در روزهای سخت هم همراهش هستم. تلاش می‌کنم تجربه‌های خودم را در مسیر مطالعه و کنکور با او به اشتراک بگذارم.",
+  "سارا اصولی": "برای هر دانش‌آموز ابتدا شرایط تحصیلی‌اش را می‌شناسم، عملکرد آزمون‌ها و نقاط قوت و ضعفش را بررسی می‌کنم و راهکار متناسب می‌دهم. کمک می‌کنم روش درست مطالعه، شناخت اشتباهات و مدیریت زمان را یاد بگیرد و با استمرار و اعتمادبه‌نفس پیش برود."
+};
 type BioRow=Row&{publicProfileDraft?:unknown};
 export function rosterBioRefreshCandidates(rows:readonly BioRow[],eligible:ReadonlySet<string>,at:string){
  const targets=["سارا اصولی","مهدیس مالکی"] as const;
- const result:{uid:string;name:string;previous:ApprovedCoachProfile;profile:ApprovedCoachProfile}[]=[];
+ const result:{uid:string;name:string;previous:ApprovedCoachProfile;previousVersion:string;profile:ApprovedCoachProfile}[]=[];
  for(const name of targets){
   const matching=rows.filter(row=>typeof row.name==="string"&&normalizeCoachRosterName(row.name)===name);
   if(matching.length!==1)continue;
   const row=matching[0],entry=confirmedCoachRoster(name),uid=APPROVED_ROSTER_UIDS[name];
-  if(row.name!==name||row.uid!==uid||row.active!==true||!eligible.has(uid)||row.publicProfileWithdrawnAt||row.publicProfileDraft||row.publicProfileRosterVersion!==ROSTER_PUBLICATION_VERSION||!entry?.photoPath||!entry.education||!entry.followUp||!entry.rankContext||entry.declaredRank===undefined)continue;
+  if(row.name!==name||row.uid!==uid||row.active!==true||!eligible.has(uid)||row.publicProfileWithdrawnAt||row.publicProfileDraft||![ROSTER_PUBLICATION_VERSION,SHORT_BIO_UPDATE_VERSION].includes(String(row.publicProfileRosterVersion))||!entry?.photoPath||!entry.education||!entry.followUp||!entry.rankContext||entry.declaredRank===undefined)continue;
   const old=readApprovedCoachProfile(row.publicProfile);
-  if(!old||old.education!=="دانشجوی دندان‌پزشکی ارومیه"||old.photoPath!==entry.photoPath||old.rank!==entry.declaredRank||old.rankContext!=="طبق معرفی رسمی سمپا"||old.followUp!==""||old.fields.length!==entry.fields.length||!entry.fields.every(field=>old.fields.includes(field)))continue;
+  if(!old||old.photoPath!==entry.photoPath||old.rank!==entry.declaredRank||old.fields.length!==entry.fields.length||!entry.fields.every(field=>old.fields.includes(field)))continue;
+  const original=row.publicProfileRosterVersion===ROSTER_PUBLICATION_VERSION&&old.education==="دانشجوی دندان‌پزشکی ارومیه"&&old.rankContext==="طبق معرفی رسمی سمپا"&&old.followUp==="";
+  const shortened=old.education===entry.education&&old.rankContext===entry.rankContext&&old.followUp===previousShortBios[name];
+  if(!original&&!shortened)continue;
   // Refuse unknown/manual profile properties rather than silently dropping them.
   if(Object.keys(row.publicProfile as object).some(k=>!Object.prototype.hasOwnProperty.call(old,k)))continue;
   const profile=reviewedCoachProfile({...old,education:entry.education,rankContext:entry.rankContext,followUp:entry.followUp},true,at);
-  result.push({uid,name,previous:old,profile});
+  result.push({uid,name,previous:old,previousVersion:String(row.publicProfileRosterVersion),profile});
  }
  return result;
 }

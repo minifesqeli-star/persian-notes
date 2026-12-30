@@ -36,9 +36,9 @@ test("owner-approved Sara and Mahdis introductions use supplied biographies and 
  const mahdis=updates.find(x=>x.name==="مهدیس مالکی")!.profile;
  assert.equal(sara.rankContext,"منطقه دو کنکور تجربی");
  assert.equal(mahdis.rankContext,"منطقه دو کنکور تجربی");
- assert.match(sara.followUp,/مدیریت زمان/);assert.match(sara.followUp,/اعتمادبه‌نفس/);
+ assert.match(sara.followUp,/از زمانت بهترین استفاده/);assert.match(sara.followUp,/اعتمادبه‌نفس/);
  assert.match(mahdis.followUp,/پیگیری مستمر/);assert.match(mahdis.followUp,/روزهای سخت/);
- assert.ok(sara.followUp.length<=240&&mahdis.followUp.length<=240);
+ assert.equal(sara.followUp.length,639);assert.equal(mahdis.followUp.length,599);assert.match(sara.followUp,/هدفمون فقط رسیدن به رتبه بهتر نیست/);assert.match(mahdis.followUp,/هدفم اینه که با انتقال تجربه‌های خودم/);
  assert.equal(updates[0].profile.followUp,"");assert.equal(updates[1].profile.followUp,"");assert.equal(updates[2].profile.followUp,"");
 });
 
@@ -53,4 +53,18 @@ test("bio refresh is restricted to exact owner-bound, untouched approved profile
  for(const change of [{active:false},{uid:"f".repeat(24)},{publicProfileWithdrawnAt:at},{publicProfileDraft:{}},{publicProfileRosterVersion:ROSTER_BIO_UPDATE_VERSION},{publicProfile:{...row.publicProfile,followUp:"ویرایش دستی"}},{publicProfile:undefined}])assert.equal(rosterBioRefreshCandidates([{...row,...change}],ids,at).length,0);
  assert.equal(rosterBioRefreshCandidates([row,{...row,uid:"f".repeat(24)}],ids,at).length,0);
  assert.equal(rosterBioRefreshCandidates([row],new Set(),at).length,0);
+});
+
+test("both prior exact shortened versions migrate; manual text override never migrates",()=>{
+ const official=Object.entries(APPROVED_ROSTER_UIDS).map(([name,uid])=>({name,uid,active:true}));
+ const ids=new Set(official.map(x=>x.uid));
+ const shortened={"مهدیس مالکی":"در مشاوره با صبر، مسئولیت‌پذیری و تعهد پیش می‌روم. ابتدا توانایی‌های هر دانش‌آموز را می‌شناسم و با پیگیری مستمر، در روزهای سخت هم همراهش هستم. تلاش می‌کنم تجربه‌های خودم را در مسیر مطالعه و کنکور با او به اشتراک بگذارم.","سارا اصولی":"برای هر دانش‌آموز ابتدا شرایط تحصیلی‌اش را می‌شناسم، عملکرد آزمون‌ها و نقاط قوت و ضعفش را بررسی می‌کنم و راهکار متناسب می‌دهم. کمک می‌کنم روش درست مطالعه، شناخت اشتباهات و مدیریت زمان را یاد بگیرد و با استمرار و اعتمادبه‌نفس پیش برود."} as Record<string,string>;
+ const seeded=rosterPublicationCandidates(official,ids,at).filter(x=>shortened[x.name]).map(({uid,name,profile})=>({uid,name,active:true,publicProfile:{...profile,followUp:shortened[name]},publicProfileRosterVersion:"2026-12-30-owner-approved-introductions"}));
+ for(const row of seeded){
+  for(const previousVersion of [ROSTER_PUBLICATION_VERSION,"2026-12-30-owner-approved-introductions"]){
+   const candidate=rosterBioRefreshCandidates([{...row,publicProfileRosterVersion:previousVersion}],ids,at);
+   assert.equal(candidate.length,1);assert.equal(candidate[0].previousVersion,previousVersion);assert.ok(candidate[0].profile.followUp.length>500);
+  }
+  assert.equal(rosterBioRefreshCandidates([{...row,publicProfile:{...row.publicProfile,followUp:"متن تازهٔ مدیر"}}],ids,at).length,0);
+ }
 });

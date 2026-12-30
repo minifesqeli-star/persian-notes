@@ -28,7 +28,14 @@ jobs:
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: |
           npm run build
-          node --import tsx --test test/coachRosterPublication.test.ts test/coachRoster.test.ts test/publicCoach.test.ts test/publicCoachPage.test.ts test/publicCoachPage.integration.test.ts
+          node --import tsx --test test/coachRosterPublication.test.ts test/coachRosterPublication.integration.test.ts test/coachRoster.test.ts test/publicCoach.test.ts test/publicCoachPage.test.ts test/publicCoachPage.integration.test.ts
+      - name: Verify standalone release contains the guarded profile refresh
+        working-directory: سمپا مشاوره
+        env:
+          NODE_ENV: test
+        run: |
+          npm run release
+          npm run test:bundle
       - name: Install pinned browser only in runner
         working-directory: سمپا مشاوره
         run: |

@@ -10,7 +10,7 @@ export const coachProfileDraft = z.object({
   photoPath:z.string().regex(/^\/coaches\/[a-zA-Z0-9_-]{1,80}\.(?:webp|png|jpg|jpeg)$/).optional(),
   rank:z.number().int().positive().max(9999999).optional(),
   rankContext:publicText(140).default(""),
-  followUp:publicText(240).default(""),
+  followUp:publicText(2000).default(""),
 }).refine(value=>value.rank===undefined||value.rankContext.length>0,"برای رتبه، سال/رشته یا دامنهٔ رتبه را مشخص کنید.");
 export type CoachProfileDraft=z.infer<typeof coachProfileDraft>;
 export type ApprovedCoachProfile=CoachProfileDraft & {approvedAt:string};

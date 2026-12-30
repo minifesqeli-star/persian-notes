@@ -520,9 +520,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
               : unavailable
                 ? "دریافت فهرست مشاورها موقتاً ممکن نشد."
                 : coaches.length
-                  ? purchaseFirst
-                    ? "انتخاب مشاور پس از خرید و تکمیل پرونده"
-                    : "انتخاب مشاور به ظرفیت بستگی دارد."
+                  ? "اینجا درباره مشاورات اطلاعات کسب کن!"
                   : "فعلاً مشاور فعالی در فهرست نیست."}
           </p>
         </div>
@@ -596,7 +594,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                         {c.profile.rankContext && c.profile.rankContext !== "طبق معرفی رسمی سمپا" && <span> · {c.profile.rankContext}</span>}
                       </small>
                     )}
-                    {c.profile.followUp && <small>{c.profile.followUp}</small>}
+                    {c.profile.followUp && <small>{c.profile.followUp.split(/\n+/)[0]}</small>}
                   </div>
                 ) : (
                   <p className="sp-coach-placeholder">

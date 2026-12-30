@@ -141,6 +141,7 @@ try {
     "/api/start.mjs",
     "/api/start-telegram.mjs",
     "/api/migrate.mjs",
+    "/api/coach-profile-owner-update.mjs",
     "/api/admin.mjs",
   ]) {
     assert.ok([401, 404].includes((await fetch(base + path)).status), path);

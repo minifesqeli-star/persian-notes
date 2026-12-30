@@ -24,7 +24,8 @@ export function renderPublicCoachPage(coach?:PublishedCoachProfile, photoExists=
     profile.education?fact(icons.book,"تحصیلات",e(profile.education)):"",
     profile.rank!==undefined?fact(icons["solar-medal-ribbon"],"رتبهٔ اعلام‌شده و بازبینی‌شده",'<strong class="pc-rank">'+fa(profile.rank)+'</strong><span class="pc-rank-context">'+e(profile.rankContext)+'</span>'):"",
   ].filter(Boolean).join("");
-  const follow=profile.followUp?'<section class="pc-follow"><div class="pc-section-title">'+icons.chat+'<h2>شیوهٔ پیگیری</h2></div><p>'+e(profile.followUp)+'</p></section>':"";
+  const introduction=profile.followUp.split(/\n+/).map(paragraph=>paragraph.trim()).filter(Boolean);
+  const follow=introduction.length?'<section class="pc-follow"><div class="pc-section-title">'+icons.chat+'<h2>معرفی و شیوهٔ مشاوره</h2></div>'+introduction.map(paragraph=>paragraph==="چطور کمکت کنم؟"?"<h3>"+e(paragraph)+"</h3>":"<p>"+e(paragraph)+"</p>").join("")+'</section>':"";
   // UX-011: the public profile follows the same release decision as the purchase entry point.
   const requestTitle=purchaseFirstAvailable?"مسیر انتخاب مشاور":"انتخاب مشاور";
   const requestCopy=purchaseFirstAvailable?"پس از ساخت حساب، پرداخت تأییدشده و تکمیل پرونده، می‌توانی مشاور دارای ظرفیت را انتخاب کنی. معرفی این مشاور به معنی رزرو ظرفیت نیست.":"می‌توانی این مشاور را هنگام ثبت‌نام به‌عنوان ترجیح مشخص کنی. تخصیص پس از بررسی رشته، ظرفیت و طرح انجام می‌شود.";
