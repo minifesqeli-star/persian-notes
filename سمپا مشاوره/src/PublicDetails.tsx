@@ -593,6 +593,7 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                     {c.profile.rank && (
                       <small className="sp-coach-rank">
                         رتبه {fa(c.profile.rank)}
+                        {c.profile.rankContext && <span> · {c.profile.rankContext}</span>}
                       </small>
                     )}
                     {c.profile.followUp && <small>{c.profile.followUp}</small>}
@@ -602,29 +603,28 @@ function CoachDirectory({ purchaseFirst }: { purchaseFirst: boolean }) {
                     پذیرش بر اساس ظرفیت
                   </p>
                 )}
-                {!loading && !unavailable && publicCoachProfileHref(c) && (
+                {!loading && !unavailable && publicCoachProfileHref(c) ? (
                   <a
-                    className="sp-coach-profile-link"
+                    className="sp-btn sp-btn-primary sp-btn-sm"
                     href={publicCoachProfileHref(c)}
-                    aria-label={"معرفی کامل " + c.name}
+                    aria-label={"معرفی مشاوران: " + c.name}
                   >
-                    معرفی کامل مشاور <LinkArrow />
+                    معرفی مشاوران <LinkArrow />
                   </a>
-                )}
-                <button
-                  type="button"
-                  className="sp-btn sp-btn-secondary sp-btn-sm"
-                  disabled={loading || unavailable}
-                  onClick={() => {
-                    if (loading || unavailable) return;
-                    if (!purchaseFirst)
+                ) : !purchaseFirst && !c.profile ? (
+                  <button
+                    type="button"
+                    className="sp-btn sp-btn-secondary sp-btn-sm"
+                    disabled={loading || unavailable}
+                    onClick={() => {
+                      if (loading || unavailable) return;
                       sessionStorage.setItem("preferred", c.uid);
-                    go();
-                  }}
-                >
-                  {purchaseFirst ? "ساخت حساب و ادامه" : "انتخاب مشاور"}
-                  <LinkArrow />
-                </button>
+                      go();
+                    }}
+                  >
+                    انتخاب مشاور <LinkArrow />
+                  </button>
+                ) : null}
               </article>
             ))}
           </div>

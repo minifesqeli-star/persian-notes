@@ -53,10 +53,14 @@ try{
     for(let i=0;i<names.length;i++){
      const card=cards.filter({has:page.getByRole("heading",{name:names[i],exact:true})});
      assert.equal(await card.count(),1);
-     assert.match(await card.locator(".sp-coach-name").innerText(),i===0?/دانشجوی فقه و حقوق تهران/:/دانشجوی دندان‌پزشکی ارومیه/);
+     assert.match(await card.locator(".sp-coach-name").innerText(),i===0?/دانشجوی فقه و حقوق تهران/:/دانشجوی دندان‌پزشکی (?:دانشگاه علوم پزشکی )?ارومیه/);
      assert.equal(await card.locator("img").getAttribute("src"),roster[i].profile.photoPath);
-     assert.equal(await card.getByRole("button",{name:"انتخاب مشاور",exact:true}).count(),1);
-     assert.equal(await card.getByRole("link",{name:"معرفی کامل "+names[i],exact:true}).count(),1);
+     assert.equal(await card.getByRole("button",{name:"انتخاب مشاور",exact:true}).count(),0);
+     const introduction=card.getByRole("link",{name:"معرفی مشاوران: "+names[i],exact:true});
+     assert.equal(await introduction.count(),1);
+     assert.equal(await introduction.getAttribute("href"),"/coach/"+roster[i].uid);
+     assert.ok((await introduction.getAttribute("class")).includes("sp-btn-primary"));
+     assert.equal(await card.locator("a.sp-btn").count(),1);
     }
     assert.doesNotMatch(await page.locator(".sp-coaches").innerText(),/مشاور تحصیلی|ثبت ترجیح مشاور/);
    }else{
