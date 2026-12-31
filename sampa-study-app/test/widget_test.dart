@@ -96,18 +96,108 @@ void main() {
     state.dispose();
   });
   testWidgets(
+      'seats follow the table while keeping the original model and pose',
+      (tester) async {
+    await size(tester, 390);
+    final catalog = await AvatarCatalog.load();
+    const layouts = <int, List<(TableAngle?, bool)>>{
+      2: [(TableAngle.diagonal, false), (TableAngle.rearDiagonal, true)],
+      4: [
+        (TableAngle.diagonal, false),
+        (TableAngle.diagonal, true),
+        (TableAngle.rearDiagonal, true),
+        (TableAngle.rearDiagonal, false)
+      ],
+      // The center of the far row uses the original portrait.
+      6: [
+        (TableAngle.diagonal, false),
+        (null, false),
+        (TableAngle.diagonal, true),
+        (TableAngle.profile, true),
+        (TableAngle.rear, false),
+        (TableAngle.nearSide, false)
+      ]
+    };
+    for (final count in layouts.keys) {
+      final avatars = List.generate(count,
+          (i) => Avatar(model: i, hair: 1, skin: 2, outfit: 3, accessory: 4));
+      final centers = <int, Offset>{};
+      for (final resting in [false, true]) {
+        final group = StudyGroup(
+            id: 'room$count',
+            name: '',
+            inviteCode: '',
+            preferences: GroupPreferences(capacity: count, lightingAuto: false),
+            members: [
+              for (int i = 0; i < count; i++)
+                Member(
+                    id: 'm$i',
+                    alias: '',
+                    avatar: avatars[i],
+                    seat: i,
+                    status: resting ? 'break' : 'studying',
+                    totalSeconds: 3600,
+                    sessionSeconds: 0,
+                    milestone: 1)
+            ]);
+        await tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+                body: LiveRoom(
+                    group: group,
+                    userId: '',
+                    catalog: catalog,
+                    fresh: true,
+                    reduceMotion: true))));
+        await tester.pumpAndSettle();
+        for (int i = 0; i < count; i++) {
+          final match = find.byWidgetPredicate(
+              (w) => w is AvatarVisual && identical(w.avatar, avatars[i]));
+          final art = tester.widget<AvatarVisual>(match);
+          final (expected, mirror) = layouts[count]![i];
+          expect(art.tableAngle, expected);
+          if (expected != null) expect(art.flip, mirror);
+          expect(art.pose, resting ? 'break' : 'm1');
+          final center = tester.getCenter(match);
+          if (resting) {
+            // The original front portrait compensates for small pose offsets.
+            if (expected != null) expect(center, centers[i]);
+          } else {
+            centers[i] = center;
+          }
+          final files = tester
+              .widgetList<Image>(
+                  find.descendant(of: match, matching: find.byType(Image)))
+              .map((image) => (image.image as AssetImage).assetName);
+          if (expected == null) {
+            expect(files, contains(catalog.base(avatars[i], art.pose)));
+          } else {
+            final stem = 'assets/table/m${i}_${art.pose}';
+            expect(files, containsAll(['$stem.webp', '${stem}_tint.webp']));
+          }
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
       'live room uses real seat member data and milestone asset selection; exports QA screenshot',
       (tester) async {
     await size(tester, 390);
     final catalog = await AvatarCatalog.load();
     expect(catalog.has('assets/room.webp'), isTrue);
     for (int model = 0; model < 6; model++) {
-      for (final pose in ['study', 'break', 'm1', 'm3', 'm7', 'm12'])
+      for (final pose in ['study', 'break', 'm1', 'm3', 'm7', 'm12']) {
         expect(catalog.has('assets/poses/model${model}_$pose.webp'), isTrue);
+        expect(catalog.has('assets/table/m${model}_$pose.webp'), isTrue);
+        expect(catalog.has('assets/table/m${model}_${pose}_tint.webp'), isTrue);
+      }
     }
     final group = StudyGroup(
         id: 'fixture',
         name: 'میز آزمون تصویری',
+        preferences: const GroupPreferences(lightingAuto: false),
         inviteCode: 'FIXTURE',
         members: [
           Member.fromJson({
@@ -191,10 +281,10 @@ void main() {
           'assets/solar/$icon.png',
         'assets/room-table-occlusion.webp',
         'assets/room-chair-occlusion.webp',
-        'assets/poses/model0_m12.webp',
+        'assets/table/m0_m12.webp',
         'assets/poses/model1_m3.webp',
-        'assets/poses/model2_m1.webp',
-        'assets/poses/model4_m7.webp',
+        'assets/table/m2_break.webp',
+        'assets/table/m4_m7.webp',
         'assets/masks/model1_m3_outfit.webp'
       ].map((asset) => precacheImage(AssetImage(asset), context)));
     });

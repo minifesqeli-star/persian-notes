@@ -194,7 +194,7 @@ class SettingsPage extends StatelessWidget {
             },
             child: const Text('مجوزها')),
         Text(
-            'SamPa Study · 0.1.2${_shortCommit().isEmpty ? '' : ' · ${_shortCommit()}'}',
+            'SamPa Study · 0.1.3${_shortCommit().isEmpty ? '' : ' · ${_shortCommit()}'}',
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr),
       ]);

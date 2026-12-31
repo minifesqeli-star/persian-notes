@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'api.dart';
 import 'controller.dart';
@@ -7,32 +8,35 @@ import 'design.dart';
 import 'models.dart';
 import 'group_admin.dart';
 
-// Calibrated to the seat cushions in the 400 x 500 room artwork. The
-// backdrop, tint, table and chair masks all share this coordinate system.
+// Seat centers in the original 400 x 500 room. The turntable's (0,0,0)
+// is the point of contact with the cushion, even when arms or head move.
 class _SeatAnchor {
-  final double x, y, height;
-  final bool far;
-  const _SeatAnchor(this.x, this.y, this.height, {this.far = false});
-  double get top => y - height * .70;
+  final double x, y, scale;
+  final TableAngle angle;
+  const _SeatAnchor(this.x, this.y, this.scale, this.angle);
+  bool get far => angle == TableAngle.front || angle == TableAngle.diagonal;
+  bool get flip =>
+      x > 200 && angle != TableAngle.rear && angle != TableAngle.front;
+  double get top => y - scale * 230;
 }
 
 const _sixSeats = [
-  _SeatAnchor(93, 248, 128, far: true),
-  _SeatAnchor(196, 237, 129, far: true),
-  _SeatAnchor(299, 238, 127, far: true),
-  _SeatAnchor(340, 325, 142),
-  _SeatAnchor(206, 352, 155),
-  _SeatAnchor(79, 344, 144),
+  _SeatAnchor(94, 249, .406, TableAngle.diagonal),
+  _SeatAnchor(196, 238, .39, TableAngle.front),
+  _SeatAnchor(300, 240, .405, TableAngle.diagonal),
+  _SeatAnchor(342, 324, .444, TableAngle.profile),
+  _SeatAnchor(211, 361, .457, TableAngle.rear),
+  _SeatAnchor(76, 350, .46, TableAngle.nearSide),
 ];
 const _twoSeats = [
-  _SeatAnchor(109, 266, 146, far: true),
-  _SeatAnchor(257, 336, 169),
+  _SeatAnchor(102, 266, .45, TableAngle.diagonal),
+  _SeatAnchor(270, 339, .516, TableAngle.rearDiagonal),
 ];
 const _fourSeats = [
-  _SeatAnchor(99, 254, 145, far: true),
-  _SeatAnchor(298, 250, 145, far: true),
-  _SeatAnchor(300, 351, 162),
-  _SeatAnchor(97, 351, 162),
+  _SeatAnchor(99, 254, .45, TableAngle.diagonal),
+  _SeatAnchor(297, 251, .45, TableAngle.diagonal),
+  _SeatAnchor(299, 355, .498, TableAngle.rearDiagonal),
+  _SeatAnchor(99, 355, .498, TableAngle.rearDiagonal),
 ];
 List<_SeatAnchor> _seatAnchors(int count) => count == 2
     ? _twoSeats
@@ -82,6 +86,106 @@ List<RoomTablePlan> groupTablePlans(StudyGroup group) {
   ];
 }
 
+/// The original masks stop at the edge of the tabletop. The front post and
+/// armrests are closer to the camera than the knees in the back row.
+class _BackFurniture extends CustomClipper<Path> {
+  final int chairs;
+  const _BackFurniture(this.chairs);
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    if (chairs == 2) {
+      path
+        ..moveTo(131, 301)
+        ..lineTo(171, 301)
+        ..lineTo(170, 366)
+        ..cubicTo(169, 382, 132, 382, 131, 366)
+        ..close()
+        ..moveTo(56, 240)
+        ..quadraticBezierTo(56, 246, 85, 256)
+        ..quadraticBezierTo(99, 260, 100, 274)
+        ..lineTo(102, 303)
+        ..lineTo(92, 303)
+        ..lineTo(90, 275)
+        ..quadraticBezierTo(90, 267, 83, 265)
+        ..quadraticBezierTo(53, 254, 56, 240)
+        ..close();
+    } else if (chairs == 4) {
+      path
+        ..moveTo(58, 237)
+        ..quadraticBezierTo(58, 230, 82, 246)
+        ..quadraticBezierTo(92, 249, 92, 273)
+        ..lineTo(93, 297)
+        ..lineTo(84, 297)
+        ..lineTo(83, 260)
+        ..quadraticBezierTo(84, 255, 75, 251)
+        ..quadraticBezierTo(56, 243, 58, 237)
+        ..close()
+        ..moveTo(338, 229)
+        ..quadraticBezierTo(339, 234, 320, 244)
+        ..quadraticBezierTo(312, 246, 312, 254)
+        ..lineTo(310, 281)
+        ..lineTo(303, 282)
+        ..lineTo(304, 252)
+        ..quadraticBezierTo(304, 242, 311, 240)
+        ..quadraticBezierTo(337, 224, 338, 229)
+        ..close();
+    }
+    return path.transform(
+        Matrix4.diagonal3Values(size.width / 400, size.height / 500, 1)
+            .storage);
+  }
+
+  @override
+  bool shouldReclip(_BackFurniture oldClipper) => oldClipper.chairs != chairs;
+}
+
+/// Camera-space contact shadows follow the seat, never the pose's silhouette.
+class _ContactShadows extends CustomPainter {
+  final List<_SeatAnchor> seats;
+  const _ContactShadows(this.seats);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 400, size.height / 500);
+    final paint = Paint();
+    void spot(double x, double y, double rx, double ry, int color) {
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.scale(rx, ry);
+      paint.shader =
+          RadialGradient(colors: [Color(color), const Color(0x001d0c10)])
+              .createShader(const Rect.fromLTWH(-1, -1, 2, 2));
+      canvas.drawCircle(Offset.zero, 1, paint);
+      canvas.restore();
+    }
+
+    for (final a in seats) {
+      final s = a.scale;
+      spot(a.x, a.y + 3, 86 * s, 36 * s, 0x97210909);
+      final dx = s * (a.flip ? -1 : 1);
+      if (a.angle == TableAngle.diagonal) {
+        spot(a.x + 67 * dx, a.y + 122 * s, 64 * s, 27 * s, 0x7d210909);
+      } else if (a.angle == TableAngle.profile ||
+          a.angle == TableAngle.nearSide) {
+        spot(
+            a.x + 94 * dx,
+            a.y + (a.angle == TableAngle.profile ? 106 : 86) * s,
+            54 * s,
+            28 * s,
+            0x9c210909);
+      } else if (a.angle == TableAngle.rearDiagonal) {
+        spot(a.x + 70 * dx, a.y + 78 * s, 57 * s, 26 * s, 0x75210909);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ContactShadows oldDelegate) =>
+      !listEquals(seats, oldDelegate.seats);
+}
+
 /// The baked chair masks include pieces of the tabletop and even the
 /// background between the armrests. Keep those behind the reader, and
 /// reveal only the curved backrest and front rail over their lap.
@@ -102,23 +206,28 @@ class _FrontFurniture extends CustomClipper<Path> {
         ..lineTo(195, 440)
         ..close();
     } else if (chairs == 4) {
+      // The four-seat cutout includes the empty cushion and excludes part
+      // of the pink chair's front leg. Trace the visible rails on the room
+      // itself, keeping the shoes behind the post and over the cushion.
       path
-        ..moveTo(20, 279)
-        ..lineTo(59, 293)
-        ..quadraticBezierTo(76, 301, 82, 326)
-        ..quadraticBezierTo(105, 326, 110, 347)
-        ..lineTo(160, 373)
-        ..lineTo(160, 440)
-        ..lineTo(16, 440)
-        ..close();
-      path
-        ..moveTo(248, 359)
-        ..quadraticBezierTo(256, 333, 272, 343)
+        ..moveTo(30, 308)
+        ..cubicTo(32, 283, 77, 291, 81, 326)
+        ..cubicTo(101, 328, 117, 338, 106, 380)
+        ..lineTo(96, 423)
+        ..lineTo(21, 423)
+        ..close()
+        ..moveTo(249, 404)
+        ..lineTo(258, 351)
+        ..quadraticBezierTo(259, 338, 273, 340)
         ..lineTo(301, 351)
-        ..cubicTo(309, 313, 335, 295, 352, 294)
-        ..lineTo(382, 279)
-        ..lineTo(390, 440)
-        ..lineTo(245, 440)
+        ..cubicTo(304, 318, 339, 283, 359, 299)
+        ..lineTo(385, 326)
+        ..lineTo(389, 434)
+        ..lineTo(303, 434)
+        ..lineTo(300, 363)
+        ..lineTo(269, 350)
+        ..quadraticBezierTo(266, 348, 265, 355)
+        ..lineTo(257, 404)
         ..close();
     } else {
       path.addRect(const Rect.fromLTWH(0, 0, 400, 500));
@@ -271,38 +380,107 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
                   final w = constraints.maxWidth, h = constraints.maxHeight;
                   final animate = !(widget.reduceMotion ||
                       MediaQuery.disableAnimationsOf(ctx));
-                  Widget texture(String suffix) => Positioned.fill(
-                      child: roomArtworkLayer(groupRoomAsset(
-                          widget.catalog, light, suffix, chairs)));
-                  Widget tint(String suffix, int style, List<Color> colors) =>
-                      Positioned.fill(
-                          child: roomStyleLayer(widget.catalog, light, chairs,
-                              suffix, style, colors));
+                  Widget room() => RoomArtwork(
+                      catalog: widget.catalog,
+                      preferences: prefs,
+                      chairs: chairs,
+                      light: light,
+                      fit: BoxFit.fill);
                   Widget seat(int i) {
                     final member = occupied[i];
                     if (member == null) return const SizedBox.shrink();
                     final anchor = anchors[i];
-                    final reader = SeatedAvatar(
-                        key: ValueKey(member.id),
-                        avatar: member.avatar,
-                        catalog: widget.catalog,
-                        pose: livePose(member.visualSeconds,
-                            onBreak: member.status == 'break'),
-                        cushion: Offset(w * anchor.x / 400, h * anchor.y / 500),
-                        height: h * anchor.height / 500,
-                        faceRight: anchor.x < 200,
-                        animate: animate);
-                    // The front-facing chair backs hide the feet completely.
-                    // End inside the cushion, so toes never protrude under it.
-                    if (!anchor.far && (chairs == 2 || chairs == 6 && i == 4)) {
-                      return Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 0,
-                          height: h * (anchor.y + 16) / 500,
-                          child: ClipRect(child: reader));
+                    final pose = livePose(member.visualSeconds,
+                        onBreak: member.status == 'break');
+                    final unit = anchor.scale * w / 400;
+                    // The rear middle chair looks straight at the camera.
+                    // Keep the exact, full-resolution original in this seat.
+                    if (anchor.angle == TableAngle.front ||
+                        !widget.catalog.has(
+                            'assets/table/m${member.avatar.model}_$pose.webp')) {
+                      return Positioned.fill(
+                          key: ValueKey(member.id),
+                          child: SeatedAvatar(
+                              avatar: member.avatar,
+                              catalog: widget.catalog,
+                              pose: pose,
+                              cushion: Offset(
+                                  w * anchor.x / 400, h * anchor.y / 500),
+                              height: 350 * unit,
+                              faceRight: anchor.x < 200,
+                              animate: animate));
                     }
-                    return Positioned.fill(child: reader);
+                    final size = 416 * unit;
+                    return Positioned(
+                      key: ValueKey(member.id),
+                      left: w * anchor.x / 400 - size / 2,
+                      top: h * anchor.y / 500 - 262 * unit,
+                      width: size,
+                      height: size,
+                      child: AnimatedSwitcher(
+                        duration: animate
+                            ? const Duration(milliseconds: 220)
+                            : Duration.zero,
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        child: AvatarVisual(
+                          key: ValueKey(
+                              (member.avatar.model, pose, anchor.angle)),
+                          avatar: member.avatar,
+                          catalog: widget.catalog,
+                          pose: pose,
+                          tableAngle: anchor.angle,
+                          flip: anchor.flip,
+                        ),
+                      ),
+                    );
+                  }
+
+                  Widget row({required bool far}) {
+                    final people = Stack(fit: StackFit.expand, children: [
+                      for (int i = 0; i < anchors.length; i++)
+                        if (anchors[i].far == far) seat(i),
+                    ]);
+                    if (!far && chairs == 4) {
+                      return Stack(fit: StackFit.expand, children: [
+                        people,
+                        ClipPath(
+                            clipper: _FrontFurniture(chairs), child: room()),
+                      ]);
+                    }
+                    // A decoded avatar may arrive before the matching desk
+                    // or chair. Never paint its legs over missing furniture.
+                    final piece = far ? 'table' : 'chair';
+                    final asset = groupRoomAsset(
+                        widget.catalog, light, '-$piece-occlusion', chairs);
+                    return Image.asset(asset,
+                        fit: BoxFit.fill,
+                        excludeFromSemantics: true,
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => people,
+                        frameBuilder: (context, layer, frame, _) {
+                          final cover = Stack(fit: StackFit.expand, children: [
+                            layer,
+                            roomStyleLayer(
+                                widget.catalog,
+                                light,
+                                chairs,
+                                '-$piece-front-tint',
+                                far ? prefs.tableStyle : prefs.chairStyle,
+                                far ? tableStyleColors : chairStyleColors)
+                          ]);
+                          return Stack(fit: StackFit.expand, children: [
+                            Opacity(
+                                opacity: frame == null ? 0 : 1, child: people),
+                            if (far)
+                              cover
+                            else
+                              ClipPath(
+                                  clipper: _FrontFurniture(chairs),
+                                  child: cover),
+                          ]);
+                        });
                   }
 
                   Widget ownTag(int i) {
@@ -336,7 +514,7 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
                         left: (w * anchor.x / 400 - 11)
                             .clamp(2, w - 24)
                             .toDouble(),
-                        top: h * (anchor.y - anchor.height * .16) / 500,
+                        top: h * (anchor.y - anchor.scale * 54) / 500,
                         child: Semantics(
                             label: 'صندلی خارج از ظرفیت گروه',
                             child: Container(
@@ -351,24 +529,18 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
 
                   return Stack(fit: StackFit.expand, children: [
                     ColoredBox(color: ctx.c.surfaceContainerHighest),
-                    texture(''),
-                    tint('-room-tint', prefs.roomStyle, roomStyleColors),
-                    tint('-table-tint', prefs.tableStyle, tableStyleColors),
-                    tint('-chair-tint', prefs.chairStyle, chairStyleColors),
-                    for (int i = 0; i < anchors.length; i++)
-                      if (anchors[i].far) seat(i),
-                    texture('-table-occlusion'),
-                    tint('-table-front-tint', prefs.tableStyle,
-                        tableStyleColors),
-                    for (int i = 0; i < anchors.length; i++)
-                      if (!anchors[i].far) seat(i),
-                    ClipPath(
-                        clipper: _FrontFurniture(chairs),
-                        child: Stack(fit: StackFit.expand, children: [
-                          texture('-chair-occlusion'),
-                          tint('-chair-front-tint', prefs.chairStyle,
-                              chairStyleColors),
-                        ])),
+                    room(),
+                    Positioned.fill(
+                        child: IgnorePointer(
+                            child: CustomPaint(
+                                painter: _ContactShadows([
+                      for (int i = 0; i < anchors.length; i++)
+                        if (occupied.containsKey(i)) anchors[i]
+                    ])))),
+                    row(far: true),
+                    if (chairs != 6)
+                      ClipPath(clipper: _BackFurniture(chairs), child: room()),
+                    row(far: false),
                     for (final entry in occupied.entries)
                       if (entry.key < anchors.length &&
                           entry.value.id == widget.userId)

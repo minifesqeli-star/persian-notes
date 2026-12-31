@@ -131,6 +131,8 @@ void main() {
     final fixture = {
       'id': 'fixture',
       'name': 'گروه نمونه',
+      'lightingAuto': false,
+      'theme': 1,
       'inviteCode': 'CODE',
       'members': [
         {
@@ -234,13 +236,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('گروه نمونه'), findsOneWidget);
     await screenshot(tester, key, 'group-room-fixture', [
-      'assets/room.webp',
-      'assets/room-table-occlusion.webp',
-      'assets/room-chair-occlusion.webp',
-      'assets/poses/model0_m12.webp',
+      'assets/room-dusk.webp',
+      'assets/room-dusk-table-occlusion.webp',
+      'assets/room-dusk-chair-occlusion.webp',
+      'assets/table/m0_m12.webp',
       'assets/poses/model1_m3.webp',
-      'assets/poses/model2_m1.webp',
-      'assets/poses/model4_m7.webp',
+      'assets/table/m2_break.webp',
+      'assets/table/m4_m7.webp',
       'assets/masks/model1_m3_outfit.webp',
       for (int i = 0; i < 6; i++) 'assets/avatars/model$i.webp'
     ]);

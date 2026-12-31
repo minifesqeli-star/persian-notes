@@ -162,7 +162,7 @@ void main() {
             '-chair-front-tint'
           ])
             groupRoomAsset(catalog, light, suffix, chairs),
-          for (int i = 0; i < 6; i++) 'assets/poses/model${i}_study.webp'
+          for (int i = 0; i < 6; i++) 'assets/table/m${i}_study.webp'
         ].where(catalog.has).toList();
         await capture(t, key, 'group-${capacity}-seat-fixture', paths);
       }

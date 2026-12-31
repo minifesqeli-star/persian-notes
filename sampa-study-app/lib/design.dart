@@ -472,17 +472,82 @@ class AvatarCatalog {
   }
 }
 
+/// Matching columns of the orthographic turntable in tools/table/table.cpp.
+/// The camera looks down 21 degrees, independent of the seat's bearing.
+enum TableAngle { diagonal, profile, nearSide, rearDiagonal, rear, front }
+
+class _TableArt extends StatelessWidget {
+  final Avatar avatar;
+  final TableAngle angle;
+  final String pose;
+  const _TableArt(this.avatar, this.pose, this.angle);
+
+  @override
+  Widget build(BuildContext context) {
+    final stem = 'assets/table/m${avatar.model}_$pose';
+    // Fit one full-height cell, without decoding and laying out five widgets.
+    final alignment = Alignment(2 * angle.index / TableAngle.rear.index - 1, 0);
+    Widget layer(String file) => Image.asset(file,
+        alignment: alignment,
+        fit: BoxFit.fitHeight,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true);
+    final hair = colorsHair[avatar.hair],
+        skin = colorsSkin[avatar.skin],
+        outfit = colorsOutfit[avatar.outfit];
+    return Stack(fit: StackFit.expand, children: [
+      layer('$stem.webp'),
+      // The lossless RGB selector stores hair, skin and fabric coverage.
+      // One filtered layer preserves shading without three separate masks.
+      if (avatar.hair + avatar.skin + avatar.outfit > 0)
+        ColorFiltered(
+          colorFilter: ColorFilter.matrix([
+            hair.r,
+            skin.r,
+            outfit.r,
+            0,
+            0,
+            hair.g,
+            skin.g,
+            outfit.g,
+            0,
+            0,
+            hair.b,
+            skin.b,
+            outfit.b,
+            0,
+            0,
+            if (avatar.hair > 0) .26 else 0,
+            if (avatar.skin > 0) .26 else 0,
+            if (avatar.outfit > 0) .26 else 0,
+            0,
+            0,
+          ]),
+          child: layer('${stem}_tint.webp'),
+        ),
+      if (avatar.accessory > 0)
+        FractionallySizedBox(
+          widthFactor: .67,
+          heightFactor: .74,
+          child: CustomPaint(painter: _BadgePainter(avatar.accessory, true)),
+        ),
+    ]);
+  }
+}
+
 class AvatarVisual extends StatelessWidget {
   final Avatar avatar;
   final String? pose;
   final AvatarCatalog catalog;
   final bool flip;
+  final TableAngle? tableAngle;
   final bool decorative;
   const AvatarVisual(
       {super.key,
       required this.avatar,
       required this.catalog,
       this.pose,
+      this.tableAngle,
       this.flip = false,
       this.decorative = true});
   @override
@@ -491,6 +556,14 @@ class AvatarVisual extends StatelessWidget {
         pose != null && !catalog.has(catalog.base(avatar, pose))
             ? 'study'
             : pose;
+    final angle = tableAngle;
+    if (angle != null &&
+        angle != TableAngle.front &&
+        effectivePose != null &&
+        catalog.has('assets/table/m${avatar.model}_$effectivePose.webp')) {
+      final art = _TableArt(avatar, effectivePose, angle);
+      return flip ? Transform.flip(flipX: true, child: art) : art;
+    }
     final path = catalog.base(avatar, effectivePose);
     return Semantics(
         excludeSemantics: decorative,
