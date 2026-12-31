@@ -1531,11 +1531,28 @@
     var wide = matchMedia("(min-width: 760px) and (min-height: 480px)");
     var scene = intro.querySelector(".av-scene");
     var steps = intro.querySelectorAll("[data-slide]");
+    var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var copy = intro.querySelector(".av-intro-copy");
+    var track = intro.querySelector(".av-steps");
+    var lastFrame;
+    function fitScene() {
+      if (!wide.matches || !wideScene || !intro.isConnected) return;
+      var frame = [index, scene.clientWidth, scene.clientHeight,
+        copy.offsetTop + copy.offsetHeight, track.offsetTop, reduced.matches];
+      if (frame[3] >= frame[4] || frame.join() === lastFrame) return;
+      lastFrame = frame.join();
+      wideScene(scene, ...frame);
+    }
+    var resize = new ResizeObserver(fitScene);
+    resize.observe(scene);
+    resize.observe(copy);
+    reduced.addEventListener("change", fitScene);
 
     function draw() {
       if (wide.matches && wideScene) {
-        scene.innerHTML = wideScene(index);
+        fitScene();
       } else if (!wide.matches || wideScene === null) {
+        lastFrame = null;
         scene.innerHTML = '<img src="/intro/' + index + '-light.svg" alt=""><img src="/intro/' + index + '-dark.svg" alt="">';
       }
     }
@@ -1561,7 +1578,7 @@
       accent.textContent = slides[index][1];
       title.append(slides[index][0], accent);
       subtitle.textContent = slides[index][2];
-      intro.querySelector(".av-intro-copy").replaceChildren(title, subtitle);
+      copy.replaceChildren(title, subtitle);
       draw();
       steps.forEach(function (step, n) {
         step.setAttribute("aria-pressed", String(n === index));
@@ -1602,6 +1619,8 @@
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
       wide.removeEventListener("change", layout);
+      reduced.removeEventListener("change", fitScene);
+      resize.disconnect();
       shell.classList.remove("av-welcome");
       intro.remove();
       closeIntro = null;

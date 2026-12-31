@@ -63,22 +63,36 @@ try {
     assert.equal(await play.count(),0);
     assert.equal(await shell.locator("form").count(),0);
     if(wide) {
-      await intro.locator(".wi-orb").waitFor();
+      await intro.locator(".wi-plane").waitFor();
       await selected.focus();
       await page.keyboard.press("ArrowLeft");
       assert.equal(await selected.getAttribute("data-slide"),"1");
       await page.keyboard.press("ArrowRight");
       assert.equal(await selected.getAttribute("data-slide"),"0");
       if(platform==="Windows") {
-        for(const slide of [1,2,0,1])
+        for(const slide of [1,2,0,1]) {
           await intro.locator('[aria-pressed=true][data-slide="'+slide+'"]').waitFor({timeout:8000});
+          // An advancing progress bar alone cannot catch a frozen illustration.
+          if(slide===2) continue;
+          const selector = slide===0 ? ".wi-plane" : ".wi-pencil";
+          const start = await intro.locator(selector).evaluate(el=>el.getScreenCTM().e);
+          await page.waitForFunction(({selector,start,direction})=>{
+            const el = document.querySelector(selector);
+            return el && (el.getScreenCTM().e-start)*direction > innerWidth*.18;
+          },{selector,start,direction:slide===0?1:-1},{timeout:4200});
+        }
       }
     }
     for(const i of [0,1,2]){
       await intro.locator("[data-slide='"+i+"']").click();
       if(wide){
-        await intro.locator([".wi-orb",".wi-hand",".wi-lens"][i]).waitFor();
+        await intro.locator([".wi-plane",".wi-pencil",".wi-lens"][i]).waitFor();
         assert.equal(await intro.locator(".av-scene>svg").count(),1);
+        assert.ok(await intro.locator(".av-scene>svg").evaluate(el=>{
+          const box = el.getBoundingClientRect();
+          return Math.abs(box.left)<1 && Math.abs(box.top)<1 &&
+            Math.abs(box.width-innerWidth)<1 && Math.abs(box.height-innerHeight)<1;
+        }),platform+" scene "+i+" should fill the viewport");
       }else{
         const img = intro.locator("img:visible");
         await img.evaluate(el=>el.decode());
