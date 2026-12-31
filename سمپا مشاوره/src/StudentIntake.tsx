@@ -27,7 +27,7 @@ function TimeChoice({label,value,onChange}:{label:"از"|"تا";value:string;onC
  const apply=(time:string)=>{onChange(time);cancel();};
  return <div className="intakeTimeField"><b>{label}</b><button type="button" ref={trigger} className="intakeTimeTrigger" aria-label={label+"، انتخاب ساعت"+(value?"، "+localDigits(value):"")} aria-haspopup="dialog" aria-expanded={open} onClick={start}><ClockCircleIcon aria-hidden="true"/><span dir="ltr">{value?localDigits(value):"—:—"}</span></button>
  {open&&<Modal title={label==="از"?"ساعت شروع":"ساعت پایان"} close={cancel}><div className="intakeTimePicker" dir="rtl">
-  <p>ساعت را به صورت ۲۴ ساعته وارد کن.</p><div className="intakeTimeDigits">
+  <div className="intakeTimeDigits">
    <label>ساعت<input autoComplete="off" type="text" inputMode="numeric" dir="ltr" maxLength={2} placeholder="۰۰" value={localDigits(hour)} onChange={e=>setHour(twoDigits(e.target.value))} aria-label="ساعت" /></label>
    <span aria-hidden="true">:</span>
    <label>دقیقه<input autoComplete="off" type="text" inputMode="numeric" dir="ltr" maxLength={2} placeholder="۰۰" value={localDigits(minute)} onChange={e=>setMinute(twoDigits(e.target.value))} aria-label="دقیقه" /></label>
