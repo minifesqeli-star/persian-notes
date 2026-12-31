@@ -42,8 +42,7 @@ class _NativeAuthPreviewState extends State<NativeAuthPreview> {
       ])),
   ]);
   Widget progress()=>Row(children:[
-    text(step==1?'مرحله ۱ از ۲':'مرحله ۲ از ۲',size:12,color:muted,weight:FontWeight.w700),
-    const Spacer(),
+    Expanded(child:text(step==1?'مرحله ۱ از ۲':'مرحله ۲ از ۲',size:12,color:muted,weight:FontWeight.w700)),
     for(var i=1;i<=2;i++) Padding(padding:const EdgeInsetsDirectional.only(start:6),
       child:Container(height:4,width:44,decoration:BoxDecoration(
         borderRadius:BorderRadius.circular(99),
@@ -96,8 +95,8 @@ class _NativeAuthPreviewState extends State<NativeAuthPreview> {
         Padding(padding:const EdgeInsets.fromLTRB(18,10,18,8),child:Row(children:[
           SvgPicture.asset('assets/brand.svg',width:86,height:50,
             colorFilter:widget.dark?const ColorFilter.mode(Colors.white,BlendMode.srcIn):null,excludeFromSemantics:true),
-          const Spacer(),TextButton(onPressed:()=>Navigator.pop(context),
-            child:Row(children:[text('بازگشت به پنل',weight:FontWeight.w700),const SizedBox(width:6),icon('arrow',size:18)])),
+          const SizedBox(width:12),Expanded(child:Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>Navigator.pop(context),
+            child:Row(mainAxisSize:MainAxisSize.min,children:[Flexible(child:text('بازگشت به پنل',weight:FontWeight.w700)),const SizedBox(width:6),icon('arrow',size:18)])))),
         ])),
         Expanded(child:SingleChildScrollView(padding:EdgeInsets.all(wide?24:12),
           child:Center(child:ConstrainedBox(constraints:BoxConstraints(maxWidth:cardWidth),

@@ -4,7 +4,8 @@ import { createRoot } from "react-dom/client";
 import { lazy, Suspense } from "react";
 import {publicPage} from "./publicRoutes";
 import { Landing } from "./Landing";
-import { token, Preloader } from "./ui";
+import { api, token, Preloader } from "./ui";
+import {beginPanelStartup} from "../panelReadCache";
 import "./style.css";
 import "./experience.css";
 import "./navigation.css";
@@ -39,6 +40,8 @@ import { finish } from "./Bridge";
 finish()
     .catch((e) => inform(e.message))
     .finally(() => {
+      const current=sessionStorage.getItem(token);
+      if(page==="home"&&current)beginPanelStartup(current,signal=>api("auth/me",undefined,signal),signal=>api("desk",undefined,signal));
       createRoot(document.getElementById("root")!).render(
         <Recovery>
           <Utilities />

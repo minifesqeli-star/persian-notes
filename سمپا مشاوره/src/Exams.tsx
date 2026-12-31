@@ -18,6 +18,7 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import {createLatestRequestGate} from "../latestRequestGate";
+import type {PanelReadCache} from "../panelReadCache";
 import { api, fa, Field, Form, token } from "./ui";
 import { Context } from "./types";
 import { Question, Result, sheet } from "../academic";
@@ -48,11 +49,11 @@ type Scores = {
 type Review = { items: Question[]; answers: number[] };
 export function Library({
   admin = false,
-  start,mobileStudent=false,compactCoach=false,
+  start,mobileStudent=false,compactCoach=false,caseReads,
 }: {
   admin?: boolean;
   start?: (r: Resource) => void;
-  mobileStudent?:boolean;compactCoach?:boolean;
+  mobileStudent?:boolean;compactCoach?:boolean;caseReads?:PanelReadCache;
 }) {
   const [entries, set] = useState<Resource[]>([]),
     [error, fail] = useState(""),
@@ -64,13 +65,13 @@ export function Library({
   const load = async () => {
     setLoading(true);
     fail("");
-    try { set(await api(admin ? "admin/library" : "catalog")); }
+    try { set(await (!admin&&caseReads?caseReads.read<Resource[]>("catalog",()=>api("catalog")):api(admin?"admin/library":"catalog"))); }
     catch (e) { fail((e as Error).message); }
     finally { setLoading(false); }
   };
   useEffect(() => {
     void load();
-  }, [admin]);
+  }, [admin,caseReads]);
   useEffect(()=>{if(preview){previewRef.current?.focus({preventScroll:true});previewRef.current?.scrollIntoView({block:"start"});}},[preview?._id]);
   const stateOf=(r:Resource)=>r.hidden?"بایگانی":r.publicationState==="draft"?"پیش‌نویس":r.publicationState==="published"?"منتشرشده":"نیازمند بازبینی حقوق";
   const normalized=(v:string)=>v.trim().toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c]/g,"");
@@ -352,7 +353,8 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
     {current&&!reviewing&&<TaskPage title={current.title} close={()=>setDetail(undefined)}>{renderBody(current,true)}</TaskPage>}
   </section>;
 }
-export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMessage }: {
+export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMessage,caseReads }: {
+  caseReads?: PanelReadCache;
   ctx: Context;
   prepareMessage: (text: string) => void;
   onChat: () => void;
@@ -363,7 +365,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
   const { s, coach, base, reload, notify } = ctx,
     path = "exams/" + s.student,
     advisor = "advisor/" + s.student;
-  const [data, set] = useState<Scores>(),
+  const [data, set] = useState<Scores | undefined>(()=>caseReads?.peek<Scores>(path)),
     [error, fail] = useState(""),
     [ai, answer] = useState(""),
     [allowed, allow] = useState(!!s.ai),
@@ -407,15 +409,15 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
     });
   };
   const requests=useRef(createLatestRequestGate());
-  const load = async () => {
+  const load = async (force=true) => {
     const generation=requests.current.begin();
     try{
-      const latest=await api(path);
+      const latest=caseReads?await caseReads.read<Scores>(path,()=>api(path),force):await api(path);
       if(requests.current.isCurrent(generation)){set(latest);fail("");}
-    }catch(error){if(requests.current.isCurrent(generation))throw error;}
+    }catch(error){if(requests.current.isCurrent(generation)){if([401,403].includes((error as {status?:number})?.status||0))set(undefined);throw error;}}
   };
   useEffect(() => {
-    load().catch((e) => fail(e.message));
+    load(false).catch((e) => fail(e.message));
     let active = true;
     setExternalEligible(false);
     setExternalConsent(false);
@@ -424,7 +426,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
       if (active) { setExternalEligible(v.eligible === true); setExternalConsent(v.consented === true); setPlanningConsentRequired(v.planningConsentRequired === true); allow(v.consented === true); }
     }).catch(() => {});
     return () => { active = false;requests.current.invalidate(); };
-  }, [advisor]);
+  }, [advisor,caseReads]);
   if (!data&&(phone||compactCoach))return <section className="phoneExamLoading" aria-busy={!error}>{error?<><p role="alert">دریافت آزمون‌ها ناموفق بود. اتصال را بررسی کن.</p><button type="button" className="primary" onClick={()=>{fail("");load().catch(e=>fail(e.message))}}>تلاش مجدد</button></>:<><p role="status">در حال دریافت آزمون‌ها…</p><div className="phoneExamSkel" aria-hidden="true"><i/><i/><i/></div></>}</section>;
   if (!data) return error ? (
     <div className="panel" role="alert">
@@ -493,7 +495,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
       </div>
       <div hidden={tab!=="tools"} className="examSection">
       <div className="studentExamTools">
-      <Library mobileStudent={phone||compactCoach} compactCoach={compactCoach} start={coach ? undefined : start} />
+      <Library caseReads={caseReads} mobileStudent={phone||compactCoach} compactCoach={compactCoach} start={coach ? undefined : start} />
       {!compactCoach&&metadata}
       <FilesContainer className={phone||compactCoach?"phoneExamFiles":"panel"} ref={phone||compactCoach?undefined:filesPanel}>
         {compactCoach?<h3 ref={coachFiles} tabIndex={-1} className="coachFileHeading">فایل کارنامه · {fa(data.files.length)}</h3>:phone?<div className="phoneFileHead"><b>فایل کارنامه</b><button type="button" className="sendExamFile" onClick={()=>setUploadOpen(true)}><UploadIcon/>ارسال فایل</button></div>:<summary>

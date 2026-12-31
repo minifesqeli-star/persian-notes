@@ -8,6 +8,7 @@ import {isSettingsRoute} from "../settingsRoutes";
 import {usePhoneLayout} from "./preferences";
 import "./accountSettings.css";
 import {createLatestRequestGate} from "../latestRequestGate";
+import {PanelReadCache,readPanelIdentity,takePanelStartup} from "../panelReadCache";
 import type {AvatarInfo} from "../avatarKit";
 import {ClayAvatar} from "./ClayAvatar";
 import type { Picker } from "./PhonePlanner";
@@ -64,7 +65,6 @@ import { Roster } from "./Roster";
 import "./workspace.css";
 import { PdfButton } from "./PdfButton";
 import { StudentPlan } from "./StudentPlan";
-import { Admin } from "./Admin";
 import "./coach.css";
 import "./coachFlow.css";
 import "./planDelivery.css";
@@ -89,13 +89,15 @@ import {
 import { api, token, fa, Brand, Theme, Form, Field, Preloader } from "./ui";
 import { Student, Context, Coach, RecordData, Version } from "./types";
 import { tasksFor, times, when } from "../plan";
-import { Planner } from "./Planner";
 import "./panels.css";
 import "./conversationWorkspace.css";
 import "./studentMobileConversation.css";
 import { conversationFeed, reportId, type Room, type MessageFilter } from "./conversationFeed";
 import type {ExamPlanHandoff} from "../examPlanHandoff";
 import ChatSessions from "./ChatSessions";
+const Admin=lazy(()=>import("./Admin").then(m=>({default:m.Admin})));
+const loadPlanner=()=>import("./Planner");
+const Planner=lazy(()=>loadPlanner().then(m=>({default:m.Planner})));
 const CoachCaseMobile=lazy(()=>import("./CoachCaseMobile"));
 const CoachFinance = lazy(() =>
   import("./FinanceHub").then(({ CoachFinance }) => ({
@@ -131,6 +133,13 @@ function DeskContent() {
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
   const [completion,setCompletion]=useState<{orderId:string;name:string}>();
+  const currentSession=sessionStorage.getItem(token);
+  const readScope=JSON.stringify([user?.id,user?.role,info?.coach?.uid,sid,revision]);
+  const caseReads=useMemo(()=>new PanelReadCache(()=>!!currentSession&&sessionStorage.getItem(token)===currentSession),[currentSession,readScope]);
+  useEffect(()=>()=>caseReads.invalidate(),[caseReads]);
+  const overviewRequests=useRef(createLatestRequestGate());
+  useEffect(()=>()=>overviewRequests.current.invalidate(),[]);
+
   const completionRef=useRef(completion);completionRef.current=completion;
   const modeForGate=readPurchaseMode(info?.purchaseV2);
   const paidSetup=setupPending(modeForGate);
@@ -206,7 +215,16 @@ function DeskContent() {
   }, [user?.id, page, sid, homeVisit]);
   const load = async () => {
     const pageAtStart=currentPage.current;
-    const { user } = await api("auth/me");
+    const requestedToken=sessionStorage.getItem(token);
+    const generation=overviewRequests.current.begin();
+    const pair = await (takePanelStartup<{user:Identity},Overview>(requestedToken)??readPanelIdentity(
+      ()=>api("auth/me"),()=>api("desk") as Promise<Overview>)).catch(error=>{
+        if(requestedToken===sessionStorage.getItem(token)&&overviewRequests.current.isCurrent(generation))throw error;
+        return undefined;
+      });
+    if(!pair)return;
+    const [{user},overview]=pair;
+    if(!requestedToken||sessionStorage.getItem(token)!==requestedToken||!overviewRequests.current.isCurrent(generation))return;
     login(user);
     for (const key of [
       "sampa.signupName",
@@ -214,7 +232,6 @@ function DeskContent() {
       "sampa.checkoutDraft",
     ])
       sessionStorage.removeItem(key);
-    const overview: Overview = await api("desk");
     const query=new URLSearchParams(location.search);
     const requested=info ? {page,sid} : history.state?.desk===user.id ? history.state : undefined;
     const mode=readPurchaseMode(overview.purchaseV2);
@@ -322,7 +339,7 @@ function DeskContent() {
           </div>
         </header>
         <main id="content" tabIndex={-1} aria-label="مدیریت">
-          <Admin economy={!!info.economy} />
+          <Suspense fallback={<Preloader/>}><Admin economy={!!info.economy} /></Suspense>
         </main>
       </div>
     );
@@ -499,7 +516,8 @@ function DeskContent() {
             <Case
               students={info.cases}
               switchStudent={select}
-              key={s.student}
+              key={JSON.stringify([user.id,user.role,s.student,s.coach,s.closed,coach])}
+              caseReads={caseReads}
               {...{ s, coach, page:workspacePage, go, notify, revision, homeVisit,fromRoster }}
               name={user.name}
             />
@@ -528,13 +546,14 @@ type Props = Picker &
     revision: number;
     homeVisit: number;
     fromRoster?:boolean;
+    caseReads:PanelReadCache;
   };
 function Case(props: Props) {
   const phoneStudent = usePhoneLayout() && !props.coach;
   const compact=usePlanCompactLayout(),compactPlan=compact&&!props.coach;
   const { coach, s, page, go, notify, revision } = props,
     base = "study/" + s.student;
-  const [data, set] = useState<RecordData>(),
+  const [data, set] = useState<RecordData | undefined>(()=>props.caseReads.peek<RecordData>(base)),
     [error, fail] = useState(""),
     [history, show] = useState<Version>(),
     [historyLoading, loadingHistory] = useState(false),[examHandoff,setExamHandoff]=useState<ExamPlanHandoff>();
@@ -563,21 +582,40 @@ function Case(props: Props) {
   }
   const historyRequests=useRef(createLatestRequestGate());
   const requests=useRef(createLatestRequestGate());
-  const reload = async () => {
+  const reload = async (force=true) => {
     const generation=requests.current.begin();
     try{
-      const latest=await api(base);
+      const latest=await props.caseReads.read<RecordData>(base,()=>api(base),force);
       if(requests.current.isCurrent(generation)){set(latest);fail("");}
     }catch(error){if(requests.current.isCurrent(generation))throw error;}
   };
   useEffect(() => {
     show(undefined);
     loadingHistory(false);
-    reload().catch((e) => fail(e.message));
+    reload(false).catch((e) => fail(e.message));
     return ()=>{requests.current.invalidate();historyRequests.current.invalidate();};
-  }, [page, revision]);
+  }, [page, revision,props.caseReads]);
   useEffect(()=>{if(page!=="برنامه")setExamHandoff(undefined)},[page]);
   useCaseLive(s.student,s.coach,s.closed,reload);
+  // The next common tab is warmed only after actual authorized case data is
+  // present; idle scheduling avoids competing with the initial home render.
+  const prefetchScope=useRef<PanelReadCache>();
+  useEffect(()=>{
+    if(!data||!s.coach||s.closed||document.hidden||page!=="خانه"||prefetchScope.current===props.caseReads)return;
+    const path="exams/"+s.student;
+    const attempt=()=>{
+      prefetchScope.current=props.caseReads;
+      void props.caseReads.read(path,()=>api(path)).catch(()=>{});
+      if(coach)void loadPlanner().catch(()=>{});
+    };
+    if(typeof window.requestIdleCallback==="function"){
+      const id=window.requestIdleCallback(attempt,{timeout:1200});
+      return ()=>window.cancelIdleCallback(id);
+    }
+    const timer=window.setTimeout(attempt,300);
+    return ()=>window.clearTimeout(timer);
+  },[data,s.coach,s.closed,s.student,page,props.caseReads,coach]);
+
   if(coach&&compact&&(page==="خانه"||page==="گزارش‌ها"))return <Suspense fallback={<div role="status" aria-label="در حال بارگذاری پرونده"/>}><CoachCaseMobile key={page+props.homeVisit} {...props} switchStudent={id=>{props.switchStudent(id);go("خانه")}} base={base} data={data} error={error} reload={reload} startOnReports={page==="گزارش‌ها"} openPlan={()=>go("برنامه")} openExam={()=>go("آزمون")} openChat={room=>chat(room||"all")} openReportChat={report=>chat("all",reportId(report))} openRoster={()=>go("دانش‌آموزان")} retry={()=>reload().catch(e=>fail(e.message))}/></Suspense>;
   if(compactPlan&&page==="برنامه"&&error)return <section className="student-plan sp-load-error" role="alert"><div className="sp-empty"><span><QuestionCircleIcon aria-hidden="true"/></span><h2>برنامه بارگذاری نشد</h2><button className="primary" onClick={()=>reload().catch(e=>fail(e.message))}>تلاش دوباره</button></div></section>;
   if(compactPlan&&page==="برنامه"&&!data)return <section className="student-plan sp-loading" role="status" aria-label="در حال بارگذاری"><i/><i/><i/></section>;
@@ -622,17 +660,17 @@ function Case(props: Props) {
   const ctx = { ...props, base, data, reload };
   if (page === "برنامه" && coach)
     return (
-      <Planner
+      <Suspense fallback={<Preloader/>}><Planner
         {...ctx}
         examHandoff={examHandoff?.student===s.student?examHandoff:undefined}
         discardExamHandoff={()=>setExamHandoff(undefined)}
         studentView={(plan) => (
           <Timeline {...ctx} version={{ plan, _id: "preview", at: "" }} />
         )}
-      />
+      /></Suspense>
     );
   if (page === "آزمون")
-    return <Exams key={s.student} ctx={ctx} prepareMessage={prepareExamMessage} selected={examSelection} selectResult={selectExam} onChat={() => chat("exam")}
+    return <Exams key={s.student} ctx={ctx} caseReads={props.caseReads} prepareMessage={prepareExamMessage} selected={examSelection} selectResult={selectExam} onChat={() => chat("exam")}
       onPlan={coach ? v => { if (v.student===s.student) {setExamHandoff(v);go("برنامه");} } : undefined} />;
   if (page === "گفت‌وگو")
     return <Conversation {...ctx} entry={entry} target={target} drafts={drafts} setDrafts={setDrafts} openExam={() => go("آزمون")} />;
@@ -655,13 +693,13 @@ function Case(props: Props) {
       {next&&<button onClick={()=>chat("meeting")}><CalendarDateIcon aria-hidden="true"/><span><b>{next.body||"جلسه بعدی"}</b><small>{stamp(next.date!)}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>}
       {latest&&<button onClick={()=>chat(latest.kind==="message"?"all":"exam")}><ChatSquareIcon aria-hidden="true"/><span><b>آخرین پیام</b><small>{latest.body.slice(0,90)}</small></span><AltArrowLeftIcon aria-hidden="true"/></button>}
     </section>}
-    <Countdown open={()=>go("آزمون")}/>
+    <Countdown caseReads={props.caseReads} open={()=>go("آزمون")}/>
   </> : <>
     {next && <button onClick={() => chat("meeting")}>جلسه بعدی • {stamp(next.date!)} • {next.body}</button>}
     {latest && <button className="row split" onClick={() => chat(latest.kind === "message" ? "all" : "exam")}>
       آخرین پیام • {latest.body.slice(0, 90)}<small>{stamp(latest.at)}</small>
     </button>}
-    {!coach && <Countdown open={() => go("آزمون")} />}
+    {!coach && <Countdown caseReads={props.caseReads} open={() => go("آزمون")} />}
     {coach && (
       <details className="panel coachCaseDetails">
           <summary>مشخصات و محدودیت‌ها</summary>

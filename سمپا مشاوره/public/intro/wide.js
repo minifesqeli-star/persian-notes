@@ -21,6 +21,8 @@ function cloud(x, y, size) {
 // The flight, drawn line and checkpoint positions use the same path.
 function journey({w, top, band}) {
   const pitch = w / 4;
+  const stationScale = Math.min(1, pitch / 138);
+  const cloudScale = Math.min(1, pitch / 168);
   const rise = band * .235;
   const floor = top + band * .868;
   const radius = Math.min(87, pitch * .22);
@@ -34,7 +36,7 @@ function journey({w, top, band}) {
   const duration = Math.min(5.2, 4.6 * (1 + 190/w));
   const stations = Array.from({length:4}, (_,i)=>{
     const x = (i+.5) * pitch, y = floor - i*rise;
-    return `<g class="wi-stop" transform="translate(${x} ${y})">
+    return `<g class="wi-stop" transform="translate(${x} ${y}) scale(${stationScale})">
       <circle r="39" fill="none" stroke="var(--wi-violet)" stroke-width="1.6" opacity=".29"/>
       <circle r="24" fill="var(--intro-bg)" stroke="var(--wi-violet)" stroke-width="4"/>
       <circle r="8" fill="var(--wi-violet)"/>
@@ -46,10 +48,10 @@ function journey({w, top, band}) {
     </g>`;
   }).join('');
   const art = `
-    ${cloud(w*.08, top+band*.32, 1.48)}
-    ${cloud(w*.298, top+band*.21, .61)}
-    ${cloud(w*.732, top+band*.91, .82)}
-    ${cloud(w*.997, top+band*.79, 1.8)}
+    ${cloud(w*.08, top+band*.32, 1.48*cloudScale)}
+    ${cloud(w*.298, top+band*.21, .61*cloudScale)}
+    ${cloud(w*.732, top+band*.91, .82*cloudScale)}
+    ${cloud(w*.997, top+band*.79, 1.8*cloudScale)}
     <g fill="none" stroke-linecap="round">
       <path d="${path}" stroke="var(--wi-mist)" stroke-width="123"/>
       <path d="${path}" stroke="url(#wi-dots)" stroke-width="123" opacity=".44"/>
@@ -103,11 +105,14 @@ function journey({w, top, band}) {
 function calendar({w, top, band}) {
   const days = ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
   const stride = Math.min(w/7.9, band*.48);
-  const height = Math.min(band*.68, stride*4.4);
+  const height = w<700 ? Math.min(band*.80, stride*5.7) : Math.min(band*.68, stride*4.4);
   const header = Math.min(78,height*.3);
   const rows = Math.max(1,Math.min(3,Math.floor((height-header)/122)));
   const active = Math.floor(rows/2);
   const row = (height-header)/rows;
+  const tileScale = Math.min(1,stride/112,row/110);
+  const half = 43*tileScale;
+  const rx = 18*tileScale;
   const angle = -Math.min(3.4, band*9/w);
   const x = i => w/2 + (3-i)*stride;
   const start = top + band*.54 - height/2;
@@ -115,8 +120,8 @@ function calendar({w, top, band}) {
   // Reserve the entire pencil silhouette, including the raised eraser
   // on the highest corner of the rotated sheet.
   const clearance = start-top+nib-67-w*Math.sin(-angle*Math.PI/180)/2;
-  const pencilScale = Math.min(1.05,clearance/237);
-  const tick = [[-32,-2],[-10,19],[36,-30]];
+  const pencilScale = Math.max(.22,Math.min(1.05,clearance/237,tileScale*1.35));
+  const tick = [[-32,-2],[-10,19],[36,-30]].map(([x,y])=>[x*tileScale,y*tileScale]);
   const check = tick.map(([a,b])=>[a,b].join(' ')).join('L');
   const step = .84;
   const positions = [];
@@ -134,24 +139,24 @@ function calendar({w, top, band}) {
     const extra = Array.from({length:rows},(_,j)=>{
       if (j === active) return '';
       return `<g transform="translate(0 ${header+row*(j+.5)})">
-        <rect x="-43" y="-43" width="86" height="86" rx="18" fill="var(--wi-mist)"/>
-        ${j<active?`<path d="${i===2 || i===5?'M-14 0h28':'M'+check}" fill="none" stroke="var(--wi-print)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+        <rect x="${-half}" y="${-half}" width="${2*half}" height="${2*half}" rx="${rx}" fill="var(--wi-mist)"/>
+        ${j<active?`<path d="${i===2 || i===5?'M-14 0h28':'M'+check}" fill="none" stroke="var(--wi-print)" stroke-width="${8*tileScale}" stroke-linecap="round" stroke-linejoin="round"/>`:''}
       </g>`;
     }).join('');
     return `<g transform="translate(${x(i)} 0)">
       ${extra}
       <path d="M${-stride/2} 0v${height}" class="wi-rule" stroke-width="1.6"/>
-      <text y="${header*.74}" text-anchor="middle" fill="var(--wi-ink)" font-family="Sahel" font-weight="700" font-size="${Math.min(22,stride*.17)}">${day}</text>
+      <text y="${header*.74}" text-anchor="middle" fill="var(--wi-ink)" font-family="Sahel" font-weight="700" font-size="${Math.min(22,stride*.19)}">${day}</text>
       <g transform="translate(0 ${nib})">
-        <rect x="-43" y="-43" width="86" height="86" rx="18" fill="var(--wi-mist)" stroke="var(--wi-rule)" stroke-width="2"/>
-        ${i<5?`<rect class="wi-date" style="--delay:${delay-.26}s" x="-43" y="-43" width="86" height="86" rx="18" fill="#dcfa69"/>
-        <path d="M${check}" pathLength="1" class="wi-mark wi-tick" stroke-width="9" style="--delay:${delay}s"/>`:''}
+        <rect x="${-half}" y="${-half}" width="${2*half}" height="${2*half}" rx="${rx}" fill="var(--wi-mist)" stroke="var(--wi-rule)" stroke-width="2"/>
+        ${i<5?`<rect class="wi-date" style="--delay:${delay-.26}s" x="${-half}" y="${-half}" width="${2*half}" height="${2*half}" rx="${rx}" fill="#dcfa69"/>
+        <path d="M${check}" pathLength="1" class="wi-mark wi-tick" stroke-width="${9*tileScale}" style="--delay:${delay}s"/>`:''}
       </g>
     </g>`;
   }).join('');
   move(4.62,x(4)+66,nib-64);
   move(5.2,x(4)+71,nib-67);
-  const spine = days.map((_,i)=>[-1,1].map(side=>`<g transform="translate(${x(i)+side*8} 0)">
+  const spine = days.map((_,i)=>[-1,1].map(side=>`<g transform="translate(${x(i)+side*8*tileScale} 0) scale(${tileScale})">
     <circle cy="17" r="7" fill="var(--wi-deep)"/>
     <path d="M0 17V-9C0-39 16-30 16-4" stroke="var(--wi-ink)" fill="none" stroke-width="8" stroke-linecap="round"/>
     <path d="M-1 14V-9Q-1-24 8-24" stroke="var(--wi-lilac)" fill="none" stroke-width="2.4" stroke-linecap="round"/>
@@ -164,7 +169,7 @@ function calendar({w, top, band}) {
       <path d="M-60 ${header}h${w+120}M${x(0)+stride/2} 0v${height}" class="wi-rule" stroke-width="2"/>
       ${spine}${tiles}
       <g class="wi-pencil" transform="translate(${x(4)+71} ${nib-67})">
-        <g transform="rotate(34) scale(${pencilScale})" stroke="#331547" stroke-width="3" stroke-linejoin="round">
+        <g transform="rotate(${w<700?-30:34}) scale(${pencilScale})" stroke="#331547" stroke-width="3" stroke-linejoin="round">
           <path d="M3 4L-15-41V-245Q-15-256-4-256H16Q27-256 27-245V-41Z" transform="translate(8 4)" fill="#391852" stroke="none" opacity=".14"/>
           <path d="M0 0L-21-46V-227H21V-46Z" fill="#ffe1b6"/>
           <path d="M-21-222H21V-46L10-53 0-46-11-53-21-46Z" fill="#a96eda"/>
@@ -185,7 +190,8 @@ function calendar({w, top, band}) {
 // Keep the scan and magnification in their original local coordinates.
 // The graph now extends through both edges instead of ending at a card.
 function insights({w, top, band}) {
-  const scale = Math.min(1.37, band/428);
+  const compact = w < 700;
+  const scale = Math.min(1.37, band*.54/268,compact?w/525:Infinity);
   const width = w/scale;
   const left = 337-width/2;
   const base = 259 + band*.49/scale;
@@ -213,7 +219,7 @@ function insights({w, top, band}) {
       </g>
       <clipPath id="wi-glass"><circle cx="337" cy="259" r="103"/></clipPath>
     </defs>
-    <g transform="translate(${w/2} ${top+band*.43}) scale(${scale}) translate(-337 -259)">
+    <g transform="translate(${w*(compact?.45:.5)} ${top+band*.43}) scale(${scale}) translate(-337 -259)">
       <use href="#wi-chart"/>
       <g class="wi-lens">
         <path d="M417 339l139 139" stroke="#45205d" stroke-width="40" stroke-linecap="round"/>
@@ -235,14 +241,25 @@ function insights({w, top, band}) {
 }
 
 const scenes = [journey, calendar, insights];
-export function wideScene(root, index, width, height, start, end, reduce) {
-  const scale = Math.min(width/990,(end-start)/354);
-  const w = width/scale, h = height/scale;
+// A single full-viewport SVG, not an aspect-ratio-contained image. The art
+// strip is measured from the real copy/actions and may deliberately bleed to
+// the edge. For short landscape it takes the free side, never the controls.
+export function wideScene(root, index, width, height, start, end, reduce,
+  artLeft = 0, artWidth = width, compact = false) {
+  const scale = Math.min(artWidth/(compact?480:990),(end-start)/(compact?320:354));
+  if (!Number.isFinite(scale) || scale <= 0) return;
+  const viewW = width/scale, viewH = height/scale;
+  const w = artWidth/scale;
   const top = start/scale, band = (end-start)/scale;
+  const left = artLeft/scale;
   const {art,play} = scenes[index]({w,top,band});
-  root.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-    <defs>${definitions}</defs>
-    ${art}
+  root.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewW} ${viewH}" aria-hidden="true">
+    <defs>${definitions}
+      <clipPath id="wi-safe-art" clipPathUnits="userSpaceOnUse"><rect x="${left}" y="${top}" width="${w}" height="${band}"/></clipPath>
+      <linearGradient id="wi-ambient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--wi-mist)" stop-opacity=".44"/><stop offset=".48" stop-color="var(--intro-bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--wi-mist)" stop-opacity=".23"/></linearGradient>
+    </defs>
+    <rect width="${viewW}" height="${viewH}" fill="url(#wi-ambient)"/>
+    <g clip-path="url(#wi-safe-art)"><g transform="translate(${left} 0)">${art}</g></g>
   </svg>`;
   if (!reduce && play && root.animate) play(root);
 }

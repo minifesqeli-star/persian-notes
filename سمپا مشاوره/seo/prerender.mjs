@@ -1,5 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { statSync } from "node:fs";
+import { panelPreloadFiles,insertPanelPreload } from "./nativePreload.mjs";
 await mkdir("build", { recursive: true });
 await mkdir("build/editorial-preview", { recursive: true });
 await build({
@@ -226,6 +228,17 @@ function metadata(p) {
   );
 }
 const template = await readFile("dist/index.html", "utf8");
+// Native WebView already opens this unauthenticated, no-account-data document
+// while credentials are entered. Compile/fetch only the content-hashed shell
+// and Desk imports, never execute a module, call an API or persist credentials.
+const builtManifest=JSON.parse(await readFile("dist/.vite/manifest.json","utf8"));
+const nativePreload=panelPreloadFiles(builtManifest,file=>{
+  try{return statSync("dist/"+file).size;}catch{return 0;}
+});
+if(!nativePreload.files.length)throw Error("Missing native panel preload assets");
+const offline=await readFile("dist/offline.html","utf8");
+await writeFile("dist/offline.html",insertPanelPreload(offline,nativePreload.files));
+
 const css = template.match(/<link rel="stylesheet"[^>]+>/g)?.join("") || "";
 if (
   !css ||

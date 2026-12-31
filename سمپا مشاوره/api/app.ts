@@ -611,8 +611,12 @@ app.get("/coaches.html",handle(async (_, res) => {
   const html = await publicDocument("coaches", () => eligiblePublicCoaches());
   res.set("Cache-Control", "private, no-store").type("html").send(html);
 }));
-app.use("/app", (_,res,next) => {
+app.use("/app", (req,res,next) => {
   res.set({"X-Robots-Tag":"noindex, nofollow","Cache-Control":"private, no-store"});
+  // The direct account shell now also opens in the native WebView. Preserve the
+  // existing root SPA-only same-origin Blob download permission; no external
+  // connect-src relaxation, and login/signup retain their original CSP.
+  if(req.path==="/")res.set("Content-Security-Policy",spaEntryContentSecurityPolicy);
   next();
 });
 app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released()));
@@ -620,6 +624,12 @@ app.use(
   express.static(root, {
     setHeaders(res, file) {
       if (file.startsWith(root + "app/")) return;
+      // Vite emits these JS/CSS files with content hashes. Reuse them across
+      // trusted app/WebView entries without repeated conditional round trips.
+      // All HTML, API, credentials and purchase/account responses stay uncached.
+      if(file.startsWith(root+"assets/")&&/^(?:[A-Za-z0-9_-]+-)?[A-Za-z0-9_-]{8}\.(?:js|css)$/.test(file.slice((root+"assets/").length)))
+        res.setHeader("Cache-Control","public, max-age=31536000, immutable");
+
       if (
         file.endsWith(".html") ||
         file.endsWith("sitemap.xml") ||

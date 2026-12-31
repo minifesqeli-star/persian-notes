@@ -1502,8 +1502,8 @@
       });
   }
 
-  // Keep the mobile sequence for compact windows. Tablets, desktop browsers
-  // and installed PWAs share the same session and login/signup routes.
+  // All web viewport sizes share the full-bleed introduction and continue
+  // through the existing login/signup routes.
   var closeIntro;
   function showIntro() {
     var query = new URLSearchParams(location.search);
@@ -1520,6 +1520,7 @@
     intro.className = "av-intro";
     intro.innerHTML = '<div class="av-intro-copy"></div>' +
       '<div class="av-scene" aria-hidden="true"></div>' +
+      '<div class="av-intro-art-space" aria-hidden="true"></div>' +
       '<div class="av-steps" role="group" aria-label="معرفی سمپا">' + slides.map(function (slide, i) {
         return '<button type="button" data-slide="' + i + '" aria-label="' + slide[0] + slide[1] + '"><span></span></button>';
       }).join("") + '</div>' +
@@ -1529,45 +1530,63 @@
     shell.appendChild(intro);
     var index = 0, touch, wideScene, timer;
     var wide = matchMedia("(min-width: 760px) and (min-height: 480px)");
+    var shortLandscape = matchMedia("(orientation: landscape) and (max-height: 479px) and (min-width: 540px)");
     var scene = intro.querySelector(".av-scene");
     var steps = intro.querySelectorAll("[data-slide]");
     var reduced = matchMedia("(prefers-reduced-motion: reduce)");
     var copy = intro.querySelector(".av-intro-copy");
-    var track = intro.querySelector(".av-steps");
+    var artSpace = intro.querySelector(".av-intro-art-space");
     var lastFrame;
     function fitScene() {
-      if (!wide.matches || !wideScene || !intro.isConnected) return;
-      var frame = [index, scene.clientWidth, scene.clientHeight,
-        copy.offsetTop + copy.offsetHeight, track.offsetTop, reduced.matches];
-      if (frame[3] >= frame[4] || frame.join() === lastFrame) return;
+      if (!intro.isConnected) return;
+      // All artwork shares the actual poster canvas. The measured empty band
+      // excludes headline, theme control, progress and both live CTAs.
+      var box = scene.getBoundingClientRect();
+      var safe = artSpace.getBoundingClientRect();
+      var artLeft = 0;
+      var artWidth = shortLandscape.matches ? safe.right - box.left : box.width;
+      var top = safe.top - box.top + 6;
+      var bottom = safe.bottom - box.top - 6;
+      var frame = [index, box.width, box.height, top, bottom, reduced.matches,
+        artLeft, artWidth, !wide.matches];
+      if (!box.width || top >= bottom || frame.join() === lastFrame) return;
       lastFrame = frame.join();
-      wideScene(scene, ...frame);
+      if (wideScene) {
+        wideScene(scene, ...frame);
+      } else {
+        scene.style.setProperty("--fallback-top", top + "px");
+        scene.style.setProperty("--fallback-width", artWidth + "px");
+        scene.style.setProperty("--fallback-height", (bottom - top) + "px");
+        scene.style.setProperty("--fallback-right", (box.width - artWidth - artLeft) + "px");
+        if (scene.dataset.fallbackSlide !== String(index)) {
+          scene.dataset.fallbackSlide = String(index);
+          scene.innerHTML = '<img src="/intro/' + index + '-light.svg" alt=""><img src="/intro/' + index + '-dark.svg" alt="">';
+        }
+      }
     }
     var resize = new ResizeObserver(fitScene);
     resize.observe(scene);
     resize.observe(copy);
+    resize.observe(artSpace);
     reduced.addEventListener("change", fitScene);
 
     function draw() {
-      if (wide.matches && wideScene) {
-        fitScene();
-      } else if (!wide.matches || wideScene === null) {
-        lastFrame = null;
-        scene.innerHTML = '<img src="/intro/' + index + '-light.svg" alt=""><img src="/intro/' + index + '-dark.svg" alt="">';
-      }
+      fitScene();
     }
     function layout() {
-      intro.classList.toggle("av-wide", wide.matches);
-      if (wide.matches && wideScene === undefined) {
+      // Draw the same real motion artwork on mobile, tablet and desktop.
+      // The local SVG fallback never obstructs sign-in if a module is missing.
+      if (wideScene === undefined) {
+        wideScene = null;
         import("/intro/wide.js").then(function (art) {
           wideScene = art.wideScene;
-          if (intro.isConnected && wide.matches) draw();
+          lastFrame = null;
+          if (intro.isConnected) draw();
         }).catch(function () {
           // A stale deployment or interrupted asset request must not block login.
-          wideScene = null;
-          if (intro.isConnected && wide.matches) draw();
         });
       }
+      lastFrame = null;
       show(index);
     }
     function show(i) {
@@ -1589,7 +1608,7 @@
     function schedule() {
       clearTimeout(timer);
       if (!document.hidden)
-        timer = setTimeout(function () { show(index + 1); }, wide.matches ? 5200 : 3800);
+        timer = setTimeout(function () { show(index + 1); }, 5200);
     }
     intro.addEventListener("click", function (event) {
       var step = event.target.closest("[data-slide]");
@@ -1615,10 +1634,12 @@
     });
     document.addEventListener("visibilitychange", schedule);
     wide.addEventListener("change", layout);
+    shortLandscape.addEventListener("change", layout);
     closeIntro = function () {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
       wide.removeEventListener("change", layout);
+      shortLandscape.removeEventListener("change", layout);
       reduced.removeEventListener("change", fitScene);
       resize.disconnect();
       shell.classList.remove("av-welcome");

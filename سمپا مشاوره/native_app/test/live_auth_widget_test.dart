@@ -21,6 +21,11 @@ void main(){
       expect(find.text('ثبت‌نام دانش‌آموز'),findsOneWidget);
       await tester.tap(find.text('ورود به حساب'));await tester.pumpAndSettle();
       expect(find.text('خوش برگشتی!'),findsOneWidget);expect(find.byType(TextFormField),findsNWidgets(2));
+      final titleTop=tester.getTopLeft(find.text('خوش برگشتی!')).dy;
+      final footBottom=tester.getBottomLeft(find.text('پشتیبانی')).dy;
+      expect(titleTop,lessThan(100));
+      expect(footBottom,greaterThan(size.height-94));
+      expect(footBottom,lessThan(size.height));
       final fields=tester.widgetList<TextFormField>(find.byType(TextFormField));
       expect(fields.every((x)=>x.controller?.text.isEmpty==true),true);
       expect(find.byTooltip('نمایش رمز'),findsOneWidget);
@@ -31,14 +36,36 @@ void main(){
       await tester.pumpWidget(const SizedBox.shrink());await tester.pump();
     });
   }
+  testWidgets('short viewport can scroll to login action without overflow',(tester)async{
+    await tester.binding.setSurfaceSize(const Size(320,400));addTearDown(()=>tester.binding.setSurfaceSize(null));
+    final api=NoNetwork();await tester.pumpWidget(SampaNativeApp(api:api));await tester.pump();
+    await tester.ensureVisible(find.text('ورود به حساب'));
+    await tester.tap(find.text('ورود به حساب'));await tester.pumpAndSettle();
+    expect(find.text('خوش برگشتی!'),findsOneWidget);
+    await tester.ensureVisible(find.text('وارد شو'));await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.text('وارد شو')).dy,lessThanOrEqualTo(400));
+    expect(tester.takeException(),isNull);
+    await tester.pumpWidget(const SizedBox.shrink());await tester.pump();
+  });
   testWidgets('student signup contact -> code -> details, deferred name and blank fields',(tester)async{
     await tester.binding.setSurfaceSize(const Size(390,844));addTearDown(()=>tester.binding.setSurfaceSize(null));
     final api=NoNetwork();await tester.pumpWidget(SampaNativeApp(api:api));await tester.pump();
     await tester.tap(find.text('ثبت‌نام دانش‌آموز'));await tester.pumpAndSettle();
     expect(find.text('شماره موبایل'),findsOneWidget);
+    expect(find.text('ادامه با ایمیل'),findsOneWidget);
+    expect(find.text('یا'),findsOneWidget);
+    expect(find.byType(Divider),findsNothing);
+    expect(tester.getBottomLeft(find.text('دریافت کد تأیید')).dy,
+      lessThan(tester.getTopLeft(find.text('ادامه با ایمیل')).dy));
+
+    expect(tester.getTopLeft(find.text('ساخت حساب کاربری')).dy,lessThan(100));
+    expect(tester.getCenter(find.text('مرحله ۱ از ۲')).dx,lessThan(195));
+    expect(tester.getCenter(find.text('ساخت حساب کاربری')).dx,greaterThan(195));
+    expect(tester.getBottomLeft(find.text('پشتیبانی')).dy,greaterThan(750));
     await tester.enterText(find.byType(TextFormField).first,'۰۹۱۲۰۰۰۰۰۰۰');
     await tester.tap(find.text('دریافت کد تأیید'));await tester.pumpAndSettle();
     expect(find.text('تأیید کد'),findsNWidgets(2));
+    expect(find.text('مرحله ۲ از ۲'),findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first,'123456');
     await tester.tap(find.text('تأیید کد').last);await tester.pumpAndSettle();
     expect(find.text('حسابت رو کامل کن'),findsOneWidget);

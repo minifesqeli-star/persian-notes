@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import type {PanelReadCache} from "../panelReadCache";
 import { api, fa } from "./ui";
 import { parseDate, serial, today } from "../plan";
-export function Countdown({ open }: { open: () => void }) {
+export function Countdown({ open,caseReads }: { open: () => void;caseReads:PanelReadCache }) {
   const [next, set] = useState<{ title: string; days: number }>();
   useEffect(() => {
     let active = true;
-    api("catalog")
+    caseReads.read<{title:string;kind:string;date:string}[]>("catalog",()=>api("catalog"))
       .then((items: { title: string; kind: string; date: string }[]) => {
         const now = serial(today());
         const exams = items
@@ -25,7 +26,7 @@ export function Countdown({ open }: { open: () => void }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [caseReads]);
   return next ? (
     <button className="row split" onClick={open}>
       <b>آزمون پیش رو • {next.title}</b>

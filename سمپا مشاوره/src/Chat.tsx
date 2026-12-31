@@ -30,6 +30,7 @@ const clock = (ms: number) => {
 };
 export function useCaseLive(student:string,coach:string|undefined,closed:boolean|undefined,reload:()=>Promise<void>) {
   const path = "live/" + student;
+  const latestReload=useRef(reload);latestReload.current=reload;
   useEffect(() => {
     if (!coach || closed) return;
     const stop = new AbortController();
@@ -47,17 +48,17 @@ export function useCaseLive(student:string,coach:string|undefined,closed:boolean
           throw Error();
         const reader = r.body!.getReader();
         while (!stop.signal.aborted && !(await reader.read()).done) {
-          if (!document.hidden) await reload();
+          if (!document.hidden) await latestReload.current();
         }
       } catch {
         if (!stop.signal.aborted && !document.hidden)
-          await reload().catch(() => {});
+          await latestReload.current().catch(() => {});
       }
       if (!stop.signal.aborted) timer = window.setTimeout(watch, 4000);
     }
     watch();
     const refresh = () => {
-      if (!document.hidden) reload().catch(() => {});
+      if (!document.hidden) latestReload.current().catch(() => {});
     };
     document.addEventListener("visibilitychange", refresh);
     return () => {
