@@ -298,6 +298,18 @@ void main() {
             'assets/poses/model0_study.webp',
             'assets/avatars/model0.webp',
             'assets/room.webp',
+            for (final name in [
+              ...studyIconNames.values.toSet(),
+              'home',
+              'groups',
+              'focus',
+              'stats',
+              'more',
+              'profile',
+              'moon',
+              'sun'
+            ])
+              'assets/solar/$name.png',
           ]) await precacheImage(AssetImage(path), key.currentContext!);
         });
         await tester.pump(const Duration(milliseconds: 300));
@@ -353,13 +365,22 @@ void main() {
       'زمان‌دار',
       'پومودورو'
     ]) {
-      final chip = find.widgetWithText(ChoiceChip, mode);
+      final ids = {
+        'آزاد': 'free',
+        'کرنومتر': 'stopwatch',
+        'تمرکز عمیق': 'deep',
+        'زمان‌دار': 'timed',
+        'پومودورو': 'pomodoro'
+      };
+      await tester.tap(find.byKey(const Key('focus-mode-picker')));
+      await tester.pumpAndSettle();
+      final chip = find.byKey(Key('focus-mode-${ids[mode]}'));
       expect(chip.hitTestable(), findsOneWidget, reason: 'mode control $mode');
       await tester.tap(chip);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'mode $mode');
     }
-    expect(find.text('چرخه مطالعه و استراحت'), findsOneWidget);
+    expect(find.text('تنظیم چرخه'), findsOneWidget);
     expect(find.byKey(const Key('start-focus')).hitTestable(), findsOneWidget);
     await tester.tap(find.byKey(const Key('start-focus')));
     await tester.pumpAndSettle();
@@ -386,6 +407,9 @@ void main() {
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
+    final rtlPlay = tester.widget<Transform>(
+        find.byKey(ValueKey('subject-play-${state.subjects.first.id}')));
+    expect(rtlPlay.transform.entry(0, 0), -1);
     final quick = find.byTooltip('شروع سریع ۲۵ دقیقه · زیست‌شناسی');
     await tester.ensureVisible(quick);
     await tester.tap(quick);
@@ -445,6 +469,105 @@ void main() {
     await tester.scrollUntilVisible(find.text('پارت‌ها'), 180,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('پارت ۱'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+  testWidgets(
+      'focus menu subject picker, saved preset, advanced controls and daily timeline',
+      (tester) async {
+    await size(tester, 390);
+    int now = DateTime(2026, 12, 31, 9).millisecondsSinceEpoch;
+    final state = StudyController(MemoryStore(),
+        now: () => now, observeLifecycle: false, automaticTick: false);
+    await state.init();
+    final catalog = await AvatarCatalog.load();
+    final boundaryKey = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+        key: boundaryKey, child: StudyApp(state: state, catalog: catalog)));
+    Future<void> capture(String name) async {
+      await tester.runAsync(() async {
+        await Future.wait([
+          ...studyIconNames.values.toSet(),
+          'home',
+          'groups',
+          'focus',
+          'stats',
+          'more',
+          'profile',
+          'moon',
+          'sun'
+        ].map((name) => precacheImage(AssetImage('assets/solar/$name.png'),
+            boundaryKey.currentContext!)));
+      });
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.runAsync(() async {
+        final render = boundaryKey.currentContext!.findRenderObject()
+            as RenderRepaintBoundary;
+        final img = await render.toImage(pixelRatio: 2);
+        final data = await img.toByteData(format: ui.ImageByteFormat.png);
+        final folder = Directory('test-output');
+        await folder.create(recursive: true);
+        if (data != null)
+          await File('${folder.path}/$name.png')
+              .writeAsBytes(data.buffer.asUint8List());
+        img.dispose();
+      });
+    }
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-home')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('زیست‌شناسی').first);
+    await tester.pumpAndSettle();
+    await capture('focus-subject-picker');
+    await tester.tap(find.text('شیمی').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('focus-mode-picker')));
+    await tester.pumpAndSettle();
+    await capture('focus-mode-picker');
+    await tester.tap(find.byKey(const Key('focus-mode-pomodoro')));
+    await tester.pumpAndSettle();
+    await capture('focus-pomodoro');
+    await tester.tap(find.byKey(const Key('focus-mode-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('focus-mode-free')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('تنظیمات جلسه'), 130,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('تنظیمات جلسه'));
+    await tester.pumpAndSettle();
+    expect(find.text('نمای آرام'), findsOneWidget);
+    await tester.tap(find.byTooltip('بستن تنظیمات جلسه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-focus')));
+    await tester.pumpAndSettle();
+    expect(state.session?.subject, 'شیمی');
+    expect(state.session?.plan.mode, 'free');
+    now += 9 * 60000;
+    state.tick();
+    await state.finishSession();
+    state.dismissCompletion();
+    await tester.pumpAndSettle();
+    expect(state.presetFor('chem')?.mode, 'free');
+    await tester.tap(find.text('آمار').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('ریتم امروز'), 150,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('ریتم امروز'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('بازه‌های ۱۰ دقیقه‌ای'), findsOneWidget);
+    await capture('focus-timeline');
+    await tester.tap(find.byTooltip('بستن نمودار'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('خانه').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('شروع سریع آزاد · شیمی'));
+    await tester.pumpAndSettle();
+    expect(state.session?.plan.mode, 'free');
+    expect(state.session?.subject, 'شیمی');
+    expect(state.session?.groupId, '');
+
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();

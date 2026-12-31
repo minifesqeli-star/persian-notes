@@ -8,6 +8,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -70,6 +71,31 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(response.getheader("Cache-Control"), "no-store")
             self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
             return response_data
+
+    def test_public_campaigns_are_reviewed_scoped_and_tokenless(self):
+        import time
+        now = int(time.time() * 1000)
+        config = Path(self.tmp.name) / "campaigns.json"
+        valid = {"id": "test", "placement": "home", "enabled": True,
+                 "reviewed": True, "category": "education", "audience": "all_ages",
+                 "title": "نمونه", "detail": "کتاب آموزشی", "url": "https://education.example.org/books",
+                 "startsAt": now - 60_000, "expiresAt": now + 60_000}
+        config.write_text(json.dumps({"allowedHosts": ["education.example.org"], "campaigns": [
+            dict(valid, id="bad", url="https://unapproved.example.org"),
+            dict(valid, id="unsafe", url="https://education.example.org/?tracker=1"),
+            dict(valid, id="expired", expiresAt=now - 100),
+            dict(valid, id="unreviewed", reviewed=False),
+            dict(valid, id="restricted", audience="adults"),
+            valid, dict(valid, id="other"), dict(valid, id="stats", placement="stats"), dict(valid, id="completion", placement="completion"), dict(valid, id="popup", placement="popup"),
+        ]}), encoding="utf-8")
+        with patch.dict(os.environ, {"STUDY_CAMPAIGNS_FILE": str(config)}):
+            result = self.call("GET", "/v1/campaigns")
+            self.assertEqual([x["id"] for x in result["campaigns"]], ["test", "stats", "completion", "popup"])
+            self.assertTrue(all(x["sponsored"] for x in result["campaigns"]))
+            self.assertNotIn("reviewed", result["campaigns"][0])
+            self.call("POST", "/v1/campaigns", status=401)
+            config.write_text("invalid", encoding="utf-8")
+            self.assertEqual(self.call("GET", "/v1/campaigns"), {"campaigns": []})
 
     def account(self, alias="نیلوفر", model=0):
         value = self.call("POST", "/v1/accounts", {"alias": alias, "avatar": {"model": model, "hair": 2, "skin": 3, "outfit": 4, "accessory": 1}}, status=201)

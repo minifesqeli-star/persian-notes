@@ -78,13 +78,16 @@ String milestoneDescription(int hours) {
 
 /// Stopwatch parts are derived from cumulative net-time marks, not wall
 /// timestamps. A final unmarked tail remains a real final part.
-List<int> lapDurations(List<int> marks,int elapsed,{bool includeTail=true}){
-  final durations=<int>[];var prior=0;
-  for(final mark in marks){
-    if(mark<=prior||mark>elapsed)continue;
-    durations.add(mark-prior);prior=mark;
+List<int> lapDurations(List<int> marks, int elapsed,
+    {bool includeTail = true}) {
+  final durations = <int>[];
+  var prior = 0;
+  for (final mark in marks) {
+    if (mark <= prior || mark > elapsed) continue;
+    durations.add(mark - prior);
+    prior = mark;
   }
-  if(includeTail&&elapsed>prior)durations.add(elapsed-prior);
+  if (includeTail && elapsed > prior) durations.add(elapsed - prior);
   return durations;
 }
 
@@ -171,7 +174,7 @@ class StudyRecord {
       this.spans = const [],
       this.mode = 'timed',
       this.roundsCompleted = 0,
-      this.lapSeconds=const [],
+      this.lapSeconds = const [],
       this.syncError = ''});
   factory StudyRecord.fromJson(Object? raw) {
     final m = mapOf(raw);
@@ -187,7 +190,11 @@ class StudyRecord {
         syncError: textOf(m['syncError']),
         mode: studyModes.contains(m['mode']) ? m['mode'] as String : 'timed',
         roundsCompleted: _bounded(m['roundsCompleted'], 12),
-        lapSeconds:listOf(m['lapSeconds']).map((v)=>_bounded(v,86400)).where((v)=>v>0).take(101).toList(),
+        lapSeconds: listOf(m['lapSeconds'])
+            .map((v) => _bounded(v, 86400))
+            .where((v) => v > 0)
+            .take(101)
+            .toList(),
         spans: listOf(m['spans'])
             .map(StudySpan.fromJson)
             .where((s) => s.endMs > s.startMs)
@@ -205,7 +212,7 @@ class StudyRecord {
         'syncError': syncError,
         'mode': mode,
         'roundsCompleted': roundsCompleted,
-        'lapSeconds':lapSeconds,
+        'lapSeconds': lapSeconds,
         'spans': spans.map((s) => s.toJson()).toList()
       };
   Map<String, dynamic> toRemote() => {
@@ -227,7 +234,7 @@ class StudyRecord {
       syncError: error ?? syncError,
       mode: mode,
       roundsCompleted: roundsCompleted,
-      lapSeconds:lapSeconds,
+      lapSeconds: lapSeconds,
       spans: spans);
   int secondsOn(DateTime day) {
     if (spans.isEmpty)
@@ -237,13 +244,87 @@ class StudyRecord {
     final start = localDay(day).millisecondsSinceEpoch;
     final end =
         DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
-    var ms = 0;
+    // Allocate whole seconds by cumulative net time, not by rounding
+    // each day independently. A sub-second split at local midnight must
+    // not lose a recorded second when the two days are added together.
+    var before = 0, through = 0;
     for (final span in spans) {
-      ms += math.max(
-          0, math.min(end, span.endMs) - math.max(start, span.startMs));
+      before += math.max(0, math.min(start, span.endMs) - span.startMs);
+      through += math.max(0, math.min(end, span.endMs) - span.startMs);
     }
-    return math.min(elapsedSeconds, ms ~/ 1000);
+    final limitMs = elapsedSeconds * 1000;
+    return math.min(limitMs, through) ~/ 1000 -
+        math.min(limitMs, before) ~/ 1000;
   }
+}
+
+/// Absolute, local-day study bins. Only recorded study spans are used; old
+/// summary-only records never invent time-of-day cells. Overlapping spans are
+/// merged and each record is bounded by its verified net duration.
+class StudyTimeBin {
+  final DateTime start, end;
+  final int milliseconds;
+  const StudyTimeBin(this.start, this.end, this.milliseconds);
+  int get seconds => milliseconds ~/ 1000;
+}
+
+List<StudyTimeBin> studyTimeline(DateTime day, Iterable<StudyRecord> records) {
+  final from = DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
+  final until =
+      DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
+  List<StudySpan> merge(List<StudySpan> intervals) {
+    intervals.sort((a, b) => a.startMs.compareTo(b.startMs));
+    final result = <StudySpan>[];
+    for (final span in intervals) {
+      if (span.endMs <= span.startMs) continue;
+      if (result.isNotEmpty && span.startMs <= result.last.endMs) {
+        final last = result.removeLast();
+        result.add(StudySpan(last.startMs, math.max(last.endMs, span.endMs)));
+      } else {
+        result.add(span);
+      }
+    }
+    return result;
+  }
+
+  final intervals = <StudySpan>[];
+  for (final record in records) {
+    if (record.spans.isEmpty ||
+        record.elapsedSeconds <= 0 ||
+        record.endedAt < from ||
+        record.startedAt >= until) continue;
+    int left = record.elapsedSeconds * 1000;
+    for (final span in merge(record.spans
+        .map((span) => StudySpan(math.max(record.startedAt, span.startMs),
+            math.min(record.endedAt, span.endMs)))
+        .toList())) {
+      if (left <= 0) break;
+      final length = math.min(left, span.endMs - span.startMs);
+      left -= length;
+      final start = math.max(from, span.startMs);
+      final end = math.min(until, span.startMs + length);
+      if (end > start) intervals.add(StudySpan(start, end));
+    }
+  }
+  final segments = merge(intervals);
+  final bins = <StudyTimeBin>[];
+  int cursor = 0;
+  for (int at = from; at < until; at += 600000) {
+    final end = math.min(until, at + 600000);
+    while (cursor < segments.length && segments[cursor].endMs <= at) {
+      cursor++;
+    }
+    var amount = 0;
+    for (var j = cursor;
+        j < segments.length && segments[j].startMs < end;
+        j++) {
+      amount += math.max(0,
+          math.min(end, segments[j].endMs) - math.max(at, segments[j].startMs));
+    }
+    bins.add(StudyTimeBin(DateTime.fromMillisecondsSinceEpoch(at),
+        DateTime.fromMillisecondsSinceEpoch(end), amount));
+  }
+  return bins;
 }
 
 /// Stores net accumulated milliseconds and a wall-clock anchor. A running
@@ -268,7 +349,7 @@ class StudySession {
       required this.running,
       this.remoteEligible = false,
       this.spans = const [],
-      this.lapMarks=const [],
+      this.lapMarks = const [],
       this.plan = const FocusPlan()});
   int get limitMs => (targetSeconds > 0 ? targetSeconds : 86400) * 1000;
   int get stageLimitMs => plan.isPomodoro
@@ -300,7 +381,7 @@ class StudySession {
         running: run,
         remoteEligible: remoteEligible,
         plan: plan,
-        lapMarks:lapMarks,
+        lapMarks: lapMarks,
         spans: updated);
   }
 
@@ -316,12 +397,22 @@ class StudySession {
       running: running,
       remoteEligible: remoteEligible,
       spans: spans,
-      lapMarks:lapMarks,
+      lapMarks: lapMarks,
       plan: next);
-  StudySession withLapMarks(List<int> marks)=>StudySession(
-    id:id,subject:subject,goal:goal,groupId:groupId,startedAt:startedAt,
-    accumulatedMs:accumulatedMs,runningSince:runningSince,targetSeconds:targetSeconds,
-    running:running,remoteEligible:remoteEligible,spans:spans,plan:plan,lapMarks:marks);
+  StudySession withLapMarks(List<int> marks) => StudySession(
+      id: id,
+      subject: subject,
+      goal: goal,
+      groupId: groupId,
+      startedAt: startedAt,
+      accumulatedMs: accumulatedMs,
+      runningSince: runningSince,
+      targetSeconds: targetSeconds,
+      running: running,
+      remoteEligible: remoteEligible,
+      spans: spans,
+      plan: plan,
+      lapMarks: marks);
 
   StudySession withoutRemote() => StudySession(
       id: id,
@@ -335,7 +426,7 @@ class StudySession {
       running: running,
       remoteEligible: false,
       plan: plan,
-      lapMarks:lapMarks,
+      lapMarks: lapMarks,
       spans: spans);
   factory StudySession.fromJson(Object? raw) {
     final m = mapOf(raw);
@@ -350,8 +441,14 @@ class StudySession {
         targetSeconds: _bounded(m['targetSeconds'], 86400),
         running: m['running'] == true,
         remoteEligible: m['remoteEligible'] == true,
-        lapMarks:(listOf(m['lapMarks']).map((v)=>_bounded(v,86400))
-          .where((v)=>v>0).toSet().toList()..sort()).take(100).toList(),
+        lapMarks: (listOf(m['lapMarks'])
+                .map((v) => _bounded(v, 86400))
+                .where((v) => v > 0)
+                .toSet()
+                .toList()
+              ..sort())
+            .take(100)
+            .toList(),
         plan: FocusPlan.fromJson(m['plan'],
             targetSeconds: _bounded(m['targetSeconds'], 86400)),
         spans: listOf(m['spans'])
@@ -371,7 +468,7 @@ class StudySession {
         'running': running,
         'remoteEligible': remoteEligible,
         'plan': plan.toJson(),
-        'lapMarks':lapMarks,
+        'lapMarks': lapMarks,
         'spans': spans.map((s) => s.toJson()).toList()
       };
 }

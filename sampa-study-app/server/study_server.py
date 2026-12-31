@@ -6,6 +6,7 @@ attendance. Never deploy directly on the Internet without TLS at a proxy.
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import hashlib
 import json
@@ -927,6 +928,70 @@ class StudyHTTPServer(ThreadingHTTPServer):
             self._threads_available.release()
 
 
+# Direct, manually reviewed contextual campaigns. Nothing is selected using
+# account data, study history, advertising identifiers or third-party SDKs.
+def public_campaigns(now: int, config_path: str | None = None) -> list[dict[str, Any]]:
+    path = config_path if config_path is not None else os.environ.get("STUDY_CAMPAIGNS_FILE", "")
+    if not path:
+        return []
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(450_001)
+        if len(raw) > 450_000:
+            return []
+        config = json.loads(raw.decode("utf-8"), object_pairs_hook=object_no_duplicate_keys, parse_constant=reject_constant)
+        if not isinstance(config, dict):
+            return []
+        hosts = config.get("allowedHosts", [])
+        items = config.get("campaigns", [])
+        if not isinstance(hosts, list) or not isinstance(items, list):
+            return []
+        out: list[dict[str, Any]] = []
+        placements = set()
+        for item in items[:50]:
+            if not isinstance(item, dict) or item.get("enabled") is not True or item.get("reviewed") is not True:
+                continue
+            if item.get("audience") != "all_ages" or item.get("category") not in ("education", "stationery", "books", "productivity"):
+                continue
+            ident, placement = item.get("id"), item.get("placement")
+            title, detail, link = item.get("title"), item.get("detail"), item.get("url")
+            begin, end = item.get("startsAt"), item.get("expiresAt")
+            if not isinstance(ident, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", ident):
+                continue
+            if placement not in ("home", "stats", "completion", "popup") or placement in placements:
+                continue
+            if not isinstance(title, str) or not 1 <= len(title.strip()) <= 50 or not isinstance(detail, str) or len(detail) > 100:
+                continue
+            if type(begin) is not int or type(end) is not int or not begin <= now < end:
+                continue
+            if not isinstance(link, str) or len(link) > 500:
+                continue
+            try:
+                url = urlsplit(link)
+                if (url.scheme != "https" or not url.hostname or url.hostname not in hosts
+                    or not re.fullmatch(r"[a-zA-Z0-9.-]+", url.hostname) or "." not in url.hostname
+                    or url.username or url.password or url.port not in (None, 443) or url.query or url.fragment):
+                    continue
+            except ValueError:
+                continue
+            view = {"id": ident, "placement": placement, "title": title.strip(), "detail": detail.strip(),
+                    "url": link, "sponsored": True, "expiresAt": end}
+            art = item.get("artBase64")
+            if isinstance(art, str) and len(art) <= 96_000:
+                try:
+                    blob = base64.b64decode(art, validate=True)
+                    if len(blob) <= 72_000 and (blob.startswith(b"\x89PNG\r\n\x1a\n")
+                        or blob.startswith(b"\xff\xd8") or (blob[:4] == b"RIFF" and blob[8:12] == b"WEBP")):
+                        view["artBase64"] = art
+                except ValueError:
+                    pass
+            placements.add(placement)
+            out.append(view)
+        return out
+    except (OSError, ValueError, UnicodeError, RecursionError, TypeError):
+        return []
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "SampaStudy/1"
@@ -1013,6 +1078,8 @@ class Handler(BaseHTTPRequestHandler):
         limiter = self.server.limiter
         if not limiter.allow("ip:" + self.client_address[0], 600):
             raise ApiError(429, "rate_limited", "Too many requests. Try again shortly.")
+        if p == "/v1/campaigns" and method in ("GET", "HEAD"):
+            return 200, {"campaigns": public_campaigns(int(time.time() * 1000))}
         if p in ("/v1/accounts", "/v1/accounts/recover") and method == "POST":
             if not limiter.allow("public:" + self.client_address[0], 30):
                 raise ApiError(429, "rate_limited", "Too many account requests. Try again shortly.")

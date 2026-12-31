@@ -1,0 +1,6 @@
+services:
+  api:
+    environment:
+      STUDY_CAMPAIGNS_FILE: /etc/sampa-study/campaigns.json
+    volumes:
+      - ./campaigns:/etc/sampa-study:ro

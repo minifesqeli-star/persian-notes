@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'api.dart';
 import 'models.dart';
 import 'routine.dart';
@@ -48,18 +50,20 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   final ApiFactory _apiFactory;
   final bool observeLifecycle;
   final bool automaticTick;
-  StudyController(this.store,
-      {int Function()? now,
-      ApiFactory? apiFactory,
-      this.observeLifecycle = true,
-      this.automaticTick = true})
-      : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
+  StudyController(
+    this.store, {
+    int Function()? now,
+    ApiFactory? apiFactory,
+    this.observeLifecycle = true,
+    this.automaticTick = true,
+  })  : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
         _apiFactory =
             apiFactory ?? ((base, token) => StudyApi(base, token: token));
   final ValueNotifier<int> seconds = ValueNotifier(0);
   final ValueNotifier<int> restSeconds = ValueNotifier(0);
   final Stopwatch _segment = Stopwatch();
   Timer? _timer;
+  DateTime? _lastDisplayDay;
   Future<void> _writes = Future.value();
   Future<void> _presenceQueue = Future.value();
   Future<void> _nativeQueue = Future.value();
@@ -72,8 +76,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       quietMode = false,
       profileSet = false;
   bool backgroundPresence = false, _nativeHeartbeat = false;
-  static const _focusService =
-      MethodChannel('ir.sampastudy.study/focus_service');
+  static const _focusService = MethodChannel(
+    'ir.sampastudy.study/focus_service',
+  );
   bool syncProfilePending = false,
       storageFailed = false,
       onlineAuthExpired = false;
@@ -82,6 +87,26 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   int goalMinutes = 180;
   int consecutiveGoalDays = 5;
   List<Subject> subjects = [...defaultSubjects];
+  final Map<String, FocusPlan> _focusPresets = {};
+  String? _lastFocusSubjectId;
+  String? get lastFocusSubjectId =>
+      subjects.any((s) => s.id == _lastFocusSubjectId)
+          ? _lastFocusSubjectId
+          : null;
+  FocusPlan? presetFor(String subjectId) =>
+      subjects.any((s) => s.id == subjectId)
+          ? _focusPresets[subjectId]?.fresh
+          : null;
+  FocusPlan quickPlanFor(String subjectId) =>
+      presetFor(subjectId) ?? const FocusPlan();
+  int todaySubjectSeconds(String subject) {
+    final day = DateTime.fromMillisecondsSinceEpoch(_now());
+    return displayRecords
+        .where((r) => r.subject == subject)
+        .fold(0, (a, r) => a + r.secondsOn(day));
+  }
+
+  DateTime get today => DateTime.fromMillisecondsSinceEpoch(_now());
   List<StudyRecord> records = [];
   StudySession? session;
   StudyRecord? lastCompleted;
@@ -103,6 +128,26 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   bool get hasService => parseApiBase(apiBase) != null;
   bool get sessionBusy => _writingSession || _finishing;
   int get totalSeconds => records.fold(0, (a, r) => a + r.elapsedSeconds);
+
+  /// Read-only, local projection of a running or paused session. It uses
+  /// exactly the same net spans and integer seconds as final completion
+  /// without inserting history, scheduling sync, or writing to storage.
+  StudyRecord? get liveStudyRecord {
+    final s = session;
+    if (s == null || records.any((r) => r.id == s.id)) return null;
+    final elapsedMs = _elapsedMs();
+    if (elapsedMs < 1000) return null;
+    return _sessionRecord(s, _now(), elapsedMs, pending: false);
+  }
+
+  /// Real completed records plus an optional in-memory study projection.
+  /// Only use for time displays. History, export, and sync use [records].
+  Iterable<StudyRecord> get displayRecords sync* {
+    yield* records;
+    final live = liveStudyRecord;
+    if (live != null) yield live;
+  }
+
   // The online character uses the same achievement baseline as the group.
   // Guest history is deliberately private; only pending post-consent sessions
   // can be added optimistically and they reconcile once accepted.
@@ -121,7 +166,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       records.where((r) => r.syncError.isNotEmpty).length;
   String get userId => remoteUser?.id ?? '';
   int secondsOn(DateTime day) =>
-      records.fold(0, (a, r) => a + r.secondsOn(day));
+      displayRecords.fold(0, (a, r) => a + r.secondsOn(day));
   List<StudyRecord> periodRecords(int days) {
     final now = DateTime.fromMillisecondsSinceEpoch(_now());
     final from = DateTime(now.year, now.month, now.day - days + 1);
@@ -133,8 +178,10 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   int periodSeconds(int days) {
     final now = DateTime.fromMillisecondsSinceEpoch(_now());
     var n = 0;
-    for (var i = 0; i < days; i++) {
-      n += secondsOn(DateTime(now.year, now.month, now.day - i));
+    for (final record in displayRecords) {
+      for (var i = 0; i < days; i++) {
+        n += record.secondsOn(DateTime(now.year, now.month, now.day - i));
+      }
     }
     return n;
   }
@@ -142,7 +189,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   Map<String, int> subjectTotals(int days) {
     final now = DateTime.fromMillisecondsSinceEpoch(_now());
     final out = <String, int>{};
-    for (final r in periodRecords(days)) {
+    for (final r in displayRecords) {
       var amount = 0;
       for (var i = 0; i < days; i++) {
         amount += r.secondsOn(DateTime(now.year, now.month, now.day - i));
@@ -179,15 +226,26 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
             .where((s) => s.id.isNotEmpty && s.name.isNotEmpty)
             .toList();
         if (savedSubjects.isNotEmpty) subjects = savedSubjects;
+        final rawPresets = mapOf(m['focusPresets']);
+        for (final item in subjects) {
+          final rawPreset = rawPresets[item.id];
+          if (rawPreset is Map)
+            _focusPresets[item.id] = FocusPlan.fromJson(rawPreset).fresh;
+        }
+        final savedLast = textOf(m['lastFocusSubjectId']);
+        if (_focusPresets.containsKey(savedLast))
+          _lastFocusSubjectId = savedLast;
         final ids = <String>{};
         records = listOf(m['records'])
             .map(StudyRecord.fromJson)
-            .where((r) =>
-                r.id.isNotEmpty &&
-                r.startedAt > 0 &&
-                r.endedAt >= r.startedAt &&
-                r.elapsedSeconds > 0 &&
-                ids.add(r.id))
+            .where(
+              (r) =>
+                  r.id.isNotEmpty &&
+                  r.startedAt > 0 &&
+                  r.endedAt >= r.startedAt &&
+                  r.elapsedSeconds > 0 &&
+                  ids.add(r.id),
+            )
             .toList();
         records.sort((a, b) => b.endedAt.compareTo(a.endedAt));
         if (m['session'] != null) {
@@ -233,6 +291,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       else
         await persist();
     }
+    _lastDisplayDay = localDay(today);
     if (observeLifecycle) WidgetsBinding.instance.addObserver(this);
     if (automaticTick)
       _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
@@ -255,23 +314,30 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         'goalDays': consecutiveGoalDays,
         'apiBase': apiBase,
         'subjects': subjects.map((s) => s.toJson()).toList(),
+        'focusPresets': {
+          for (final e in _focusPresets.entries) e.key: e.value.fresh.toJson(),
+        },
+        'lastFocusSubjectId': lastFocusSubjectId,
         'records': records.map((r) => r.toJson()).toList(),
         'session': session?.toJson(),
         'remoteUser': remoteUser?.toJson(),
-        'syncProfilePending': syncProfilePending
+        'syncProfilePending': syncProfilePending,
       };
   Future<void> persist() {
     final json = jsonEncode(_snapshot());
     final result = _writes.then((_) => store.write(json));
-    _writes = result.then((_) {
-      if (storageFailed) {
-        storageFailed = false;
+    _writes = result.then(
+      (_) {
+        if (storageFailed) {
+          storageFailed = false;
+          _changed();
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        storageFailed = true;
         _changed();
-      }
-    }, onError: (Object error, StackTrace stack) {
-      storageFailed = true;
-      _changed();
-    });
+      },
+    );
     return _writes;
   }
 
@@ -286,12 +352,18 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final plan = session?.plan;
     if (plan == null || !plan.resting) return 0;
     return math.max(
-        0,
-        (plan.restDurationSeconds * 1000 - plan.restElapsedAt(_now()) + 999) ~/
-            1000);
+      0,
+      (plan.restDurationSeconds * 1000 - plan.restElapsedAt(_now()) + 999) ~/
+          1000,
+    );
   }
 
   void tick() {
+    final day = localDay(today);
+    if (_lastDisplayDay != day) {
+      _lastDisplayDay = day;
+      _changed();
+    }
     final s = session;
     if (s != null) {
       final elapsed = _elapsedMs();
@@ -304,25 +376,32 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       if (foreground && s.groupId.isNotEmpty && cloudReady) {
-        final currentMilestone =
-            reachedMilestone((remoteUser?.totalSeconds ?? 0) + seconds.value);
+        final currentMilestone = reachedMilestone(
+          (remoteUser?.totalSeconds ?? 0) + seconds.value,
+        );
         if (currentMilestone != _lastReportedMilestone ||
             (!_nativeHeartbeat && _now() - _lastPresenceAt >= 30000)) {
           _lastReportedMilestone = currentMilestone;
-          unawaited(_postPresence(
-              s.groupId, s.running ? 'studying' : 'break', seconds.value));
+          unawaited(
+            _postPresence(
+              s.groupId,
+              s.running ? 'studying' : 'break',
+              seconds.value,
+            ),
+          );
         }
         if (_now() - _lastGroupFetch >= 12000) unawaited(refreshActiveGroup());
       }
     }
   }
 
-  Future<bool> startSession(
-      {required String subject,
-      required int targetSeconds,
-      String goal = '',
-      String groupId = '',
-      FocusPlan? plan}) async {
+  Future<bool> startSession({
+    required String subject,
+    required int targetSeconds,
+    String goal = '',
+    String groupId = '',
+    FocusPlan? plan,
+  }) async {
     if (session != null || sessionBusy || _disconnecting) return false;
     _writingSession = true;
     final now = _now();
@@ -336,25 +415,34 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         : FocusPlan.fromJson(plan.toJson(), targetSeconds: targetSeconds);
     _lastReportedMilestone = reachedMilestone(remoteUser?.totalSeconds ?? 0);
     session = StudySession(
-        id: newId(),
-        subject: subject,
-        goal: goal,
-        groupId: groupId,
-        startedAt: now,
-        accumulatedMs: 0,
-        runningSince: now,
-        targetSeconds:
-            (plan == null ? targetSeconds : configured.totalTargetSeconds)
-                .clamp(0, 86400)
-                .toInt(),
-        running: true,
-        remoteEligible: cloudReady,
-        plan: configured.copyWith(
-            round: 1,
-            resting: false,
-            restRunning: false,
-            restStartedAt: 0,
-            restAccumulatedMs: 0));
+      id: newId(),
+      subject: subject,
+      goal: goal,
+      groupId: groupId,
+      startedAt: now,
+      accumulatedMs: 0,
+      runningSince: now,
+      targetSeconds:
+          (plan == null ? targetSeconds : configured.totalTargetSeconds)
+              .clamp(0, 86400)
+              .toInt(),
+      running: true,
+      remoteEligible: cloudReady,
+      plan: configured.copyWith(
+        round: 1,
+        resting: false,
+        restRunning: false,
+        restStartedAt: 0,
+        restAccumulatedMs: 0,
+      ),
+    );
+    if (groupId.isEmpty) {
+      final match = subjects.where((s) => s.name == subject).firstOrNull;
+      if (match != null) {
+        _focusPresets[match.id] = configured.fresh;
+        _lastFocusSubjectId = match.id;
+      }
+    }
     seconds.value = 0;
     restSeconds.value = 0;
     _segment
@@ -378,8 +466,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final now = _now();
     if (s.plan.resting) {
       if (_restRemaining() > 0) {
-        session = s
-            .withPlan(s.plan.restCheckpoint(now, running: !s.plan.restRunning));
+        session = s.withPlan(
+          s.plan.restCheckpoint(now, running: !s.plan.restRunning),
+        );
         restSeconds.value = _restRemaining();
         await persist();
       }
@@ -402,8 +491,13 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _writingSession = false;
     _changed();
     if (s.groupId.isNotEmpty) {
-      unawaited(_postPresence(
-          s.groupId, s.running ? 'break' : 'studying', seconds.value));
+      unawaited(
+        _postPresence(
+          s.groupId,
+          s.running ? 'break' : 'studying',
+          seconds.value,
+        ),
+      );
       unawaited(_updateNative());
     }
   }
@@ -472,8 +566,10 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final next = math.min(43200, current.targetSeconds + minutes * 60);
     if (next == current.targetSeconds) return false;
     _writingSession = true;
-    session = current.withPlan(current.plan.copyWith(focusSeconds: next),
-        targetSeconds: next);
+    session = current.withPlan(
+      current.plan.copyWith(focusSeconds: next),
+      targetSeconds: next,
+    );
     await persist();
     _writingSession = false;
     _changed();
@@ -492,9 +588,10 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final prior = current.lapMarks.isEmpty ? 0 : current.lapMarks.last;
     if (elapsed <= prior) return false;
     _writingSession = true;
-    session = current
-        .checkpoint(_now(), ms, run: true)
-        .withLapMarks([...current.lapMarks, elapsed]);
+    session = current.checkpoint(_now(), ms, run: true).withLapMarks([
+      ...current.lapMarks,
+      elapsed,
+    ]);
     _segment
       ..reset()
       ..start();
@@ -505,44 +602,57 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
+  StudyRecord _sessionRecord(StudySession s, int now, int elapsedMs,
+      {required bool pending}) {
+    final finished = s.checkpoint(now, elapsedMs, run: false);
+    final spanEnd = finished.spans.isEmpty ? now : finished.spans.last.endMs;
+    final end = math.max(
+      s.startedAt + (elapsedMs ~/ 1000) * 1000,
+      math.min(now, spanEnd),
+    );
+    return StudyRecord(
+      id: s.id,
+      subject: s.subject,
+      goal: s.goal,
+      groupId: s.groupId,
+      startedAt: s.startedAt,
+      endedAt: end,
+      elapsedSeconds: elapsedMs ~/ 1000,
+      mode: s.plan.mode,
+      roundsCompleted: s.plan.isPomodoro
+          ? math.min(s.plan.rounds, elapsedMs ~/ 1000 ~/ s.plan.focusSeconds)
+          : 0,
+      lapSeconds: s.plan.mode == 'stopwatch'
+          ? lapDurations(s.lapMarks, elapsedMs ~/ 1000)
+          : const [],
+      pending: pending,
+      spans: finished.spans,
+    );
+  }
+
   Future<StudyRecord?> finishSession() async {
     final s = session;
     if (s == null || _finishing || _writingSession) return null;
     _finishing = true;
     final now = _now();
     final elapsedMs = _elapsedMs();
-    final finished = s.checkpoint(now, elapsedMs, run: false);
     _segment.stop();
     _segment.reset();
     session = null;
-    seconds.value = 0;
-    restSeconds.value = 0;
     StudyRecord? record;
     if (elapsedMs >= 1000 && !records.any((r) => r.id == s.id)) {
-      final spanEnd = finished.spans.isEmpty ? now : finished.spans.last.endMs;
-      final end = math.max(
-          s.startedAt + (elapsedMs ~/ 1000) * 1000, math.min(now, spanEnd));
-      record = StudyRecord(
-          id: s.id,
-          subject: s.subject,
-          goal: s.goal,
-          groupId: s.groupId,
-          startedAt: s.startedAt,
-          endedAt: end,
-          elapsedSeconds: elapsedMs ~/ 1000,
-          mode: s.plan.mode,
-          roundsCompleted: s.plan.isPomodoro
-              ? math.min(
-                  s.plan.rounds, elapsedMs ~/ 1000 ~/ s.plan.focusSeconds)
-              : 0,
-          lapSeconds: s.plan.mode == 'stopwatch'
-              ? lapDurations(s.lapMarks, elapsedMs ~/ 1000)
-              : const [],
-          pending: s.remoteEligible && cloudReady,
-          spans: finished.spans);
+      record = _sessionRecord(
+        s,
+        now,
+        elapsedMs,
+        pending: s.remoteEligible && cloudReady,
+      );
       records.insert(0, record);
       lastCompleted = record;
     }
+    // Listeners must see the completed record before the live counter clears.
+    seconds.value = 0;
+    restSeconds.value = 0;
     // Remove active state and record completion in the same serialized snapshot.
     await persist();
     activeGroup = null;
@@ -710,6 +820,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> removeSubject(String id) async {
     if (subjects.length <= 1) return;
     subjects.removeWhere((s) => s.id == id);
+    _focusPresets.remove(id);
+    if (_lastFocusSubjectId == id) _lastFocusSubjectId = null;
     await persist();
     _changed();
   }
@@ -727,7 +839,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> setApiBase(String text) async {
     if (hasAccount)
       throw const StudyApiException(
-          409, 'برای تغییر نشانی ابتدا از حساب آنلاین خارج شوید.');
+        409,
+        'برای تغییر نشانی ابتدا از حساب آنلاین خارج شوید.',
+      );
     final uri = parseApiBase(text);
     if (text.trim().isNotEmpty && uri == null)
       throw const StudyApiException(400, 'نشانی HTTPS معتبر وارد کنید.');
@@ -736,15 +850,21 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _changed();
   }
 
-  Future<T> withApi<T>(Future<T> Function(StudyApi) action,
-      {bool auth = true}) async {
+  Future<T> withApi<T>(
+    Future<T> Function(StudyApi) action, {
+    bool auth = true,
+  }) async {
     final base = parseApiBase(apiBase);
     if (base == null)
       throw const StudyApiException(
-          0, 'هنوز نشانی سرویس گروه‌ها تنظیم نشده است.');
+        0,
+        'هنوز نشانی سرویس گروه‌ها تنظیم نشده است.',
+      );
     if (auth && !cloudReady)
       throw const StudyApiException(
-          401, 'ابتدا حساب آنلاین ایجاد یا بازیابی کنید.');
+        401,
+        'ابتدا حساب آنلاین ایجاد یا بازیابی کنید.',
+      );
     final client = _apiFactory(base, auth ? _token : null);
     try {
       return await action(client);
@@ -843,8 +963,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       if (syncProfilePending) {
         final snapshotAlias = alias;
         final snapshotAvatar = avatar;
-        final r =
-            await withApi((a) => a.updateMe(snapshotAlias, snapshotAvatar));
+        final r = await withApi(
+          (a) => a.updateMe(snapshotAlias, snapshotAvatar),
+        );
         final u = _parseUser(r);
         if (u.id == userId) remoteUser = u;
         if (alias == snapshotAlias && identical(avatar, snapshotAvatar))
@@ -860,11 +981,14 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
             'overlapping_session',
             'idempotency_conflict',
             'pre_account_session',
-            'future_session'
+            'future_session',
           ].contains(e.code)) {
             records = records
-                .map((x) =>
-                    x.id == record.id ? x.withPending(false, error: e.code) : x)
+                .map(
+                  (x) => x.id == record.id
+                      ? x.withPending(false, error: e.code)
+                      : x,
+                )
                 .toList();
             await persist();
             continue;
@@ -875,11 +999,12 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         if (total is num && remoteUser != null) {
           final user = remoteUser!;
           remoteUser = RemoteUser(
-              id: user.id,
-              alias: user.alias,
-              avatar: user.avatar,
-              totalSeconds: total.toInt(),
-              milestone: reachedMilestone(total.toInt()));
+            id: user.id,
+            alias: user.alias,
+            avatar: user.avatar,
+            totalSeconds: total.toInt(),
+            milestone: reachedMilestone(total.toInt()),
+          );
         }
         records = records
             .map((x) => x.id == record.id ? x.withPending(false) : x)
@@ -910,7 +1035,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> leaveGroup(String id) async {
     if (session?.groupId == id) {
       throw const StudyApiException(
-          409, 'پیش از خروج، جلسهٔ گروهی را پایان دهید.');
+        409,
+        'پیش از خروج، جلسهٔ گروهی را پایان دهید.',
+      );
     }
     await withApi((a) => a.leaveGroup(id));
   }
@@ -990,8 +1117,13 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       if (cloudReady) {
         unawaited(sync());
         if (session?.groupId.isNotEmpty == true) {
-          unawaited(_postPresence(session!.groupId,
-              session!.running ? 'studying' : 'break', seconds.value));
+          unawaited(
+            _postPresence(
+              session!.groupId,
+              session!.running ? 'studying' : 'break',
+              seconds.value,
+            ),
+          );
           unawaited(_updateNative());
         }
       }
