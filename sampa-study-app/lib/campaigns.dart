@@ -223,14 +223,14 @@ Future<void> showCampaignPopup(
     barrierLabel: 'بستن تبلیغ',
     builder: (ctx) => Dialog(
       key: const ValueKey('campaign-popup'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: ctx.c.surface,
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Expanded(child: Text('تبلیغات', style: ctx.t.bodySmall)),
@@ -255,16 +255,16 @@ Future<void> showCampaignPopup(
                   onTap: () => Navigator.pop(ctx, true),
                   child: ExcludeSemantics(
                       child: AspectRatio(
-                    aspectRatio: 2,
+                    aspectRatio: 4 / 3,
                     child: item.art == null
-                        ? _BillboardArtwork(item: item)
+                        ? _PopupArtwork(item: item)
                         : Container(
                             color: ctx.c.surfaceContainerHighest,
                             child: Image.memory(item.art!,
                                 fit: BoxFit.contain,
                                 cacheWidth: 1080,
                                 errorBuilder: (_, __, ___) =>
-                                    _BillboardArtwork(item: item))),
+                                    _PopupArtwork(item: item))),
                   )),
                 ),
               ),
@@ -354,6 +354,87 @@ class CampaignSlot extends StatelessWidget {
 
 /// A billboard, not a feature card: all design lives inside the visual;
 /// the disclosure and independently tappable close control sit above it.
+/// Larger, almost-square creative for the occasional popup. Keep the whole
+/// graphic tappable and avoid adding any controls inside its creative.
+class _PopupArtwork extends StatelessWidget {
+  final StudyCampaign item;
+  const _PopupArtwork({required this.item});
+  @override
+  Widget build(BuildContext context) {
+    const bg = Color(0xff133b5d), tint = Color(0xffc7e9ff);
+    return ColoredBox(
+      color: bg,
+      child: Stack(fit: StackFit.expand, children: [
+        Positioned.fill(child: CustomPaint(painter: _BillboardGeometry(tint))),
+        FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+              width: 350,
+              height: 262.5,
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(19, 14, 19, 14),
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                            width: 125,
+                            height: 115,
+                            child:
+                                Stack(alignment: Alignment.center, children: [
+                              Transform.rotate(
+                                  angle: -.14,
+                                  child: Container(
+                                      width: 91,
+                                      height: 96,
+                                      decoration: BoxDecoration(
+                                          color: tint.withValues(alpha: .13),
+                                          border: Border.all(
+                                              color:
+                                                  tint.withValues(alpha: .58)),
+                                          borderRadius:
+                                              BorderRadius.circular(23)))),
+                              Transform.rotate(
+                                  angle: .13,
+                                  child: Container(
+                                      width: 84,
+                                      height: 90,
+                                      decoration: BoxDecoration(
+                                          color: tint,
+                                          borderRadius:
+                                              BorderRadius.circular(20)),
+                                      child: const StudySolar('Link',
+                                          size: 52, color: bg))),
+                            ])),
+                        const SizedBox(height: 15),
+                        Text(item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            textScaler: TextScaler.noScaling,
+                            style: const TextStyle(
+                                fontFamily: 'Hasti',
+                                fontSize: 29,
+                                color: Colors.white,
+                                height: 1.15)),
+                        const SizedBox(height: 8),
+                        if (item.detail.isNotEmpty)
+                          Text(item.detail,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              textScaler: TextScaler.noScaling,
+                              style: const TextStyle(
+                                  fontFamily: 'Sahel',
+                                  fontSize: 14.5,
+                                  height: 1.35,
+                                  color: tint)),
+                      ]))),
+        ),
+      ]),
+    );
+  }
+}
+
 class _BillboardArtwork extends StatelessWidget {
   final StudyCampaign item;
   const _BillboardArtwork({required this.item});

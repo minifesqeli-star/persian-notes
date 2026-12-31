@@ -339,7 +339,20 @@ void main() {
     expect(find.byKey(const ValueKey('campaign-home')), findsNothing);
     expect(tester.getSize(find.byTooltip('بستن تبلیغ')).width,
         greaterThanOrEqualTo(44));
+    final popup = tester.getSize(find.byKey(const ValueKey('campaign-popup')));
+    expect(popup.height, greaterThan(280));
+    expect(popup.width, greaterThanOrEqualTo(340));
     await capture('campaign-popup');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.byTooltip('بستن تبلیغ')).top,
+        greaterThanOrEqualTo(0));
+    expect(tester.getRect(find.byTooltip('بستن تبلیغ')).bottom, lessThan(640));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('بستن تبلیغ'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('campaign-popup')), findsNothing);
