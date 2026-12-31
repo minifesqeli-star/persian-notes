@@ -135,6 +135,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       if(!_current(attempt))return;
       await web.addJavaScriptChannel('SampaSaveFile',onMessageReceived:(message){if(identical(_web,web))unawaited(_saveFile(message.message));}).timeout(PanelBootRecovery.probeTimeout);
       await web.addJavaScriptChannel('SampaPanelTheme',onMessageReceived:(message){if(identical(_web,web))unawaited(_panelTheme(message.message));}).timeout(PanelBootRecovery.probeTimeout);
+      await web.addJavaScriptChannel('SampaUpdate',onMessageReceived:(message){if(identical(_web,web))unawaited(_openUpdate(message.message));}).timeout(PanelBootRecovery.probeTimeout);
       if(nativePushClientEnabled)await web.addJavaScriptChannel('SampaDevicePush',onMessageReceived:(message){if(identical(_web,web))unawaited(_devicePush(message.message));}).timeout(PanelBootRecovery.probeTimeout);
       if(!_current(attempt))return;
       await web.setNavigationDelegate(NavigationDelegate(
@@ -232,7 +233,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     // theme bridge's platform callback, which can arrive late on real devices.
     setState((){ready=true;failure=null;});
     unawaited(_syncWebSystem(osDark));
-    unawaited(web.runJavaScript(_bridgeScript).timeout(PanelBootRecovery.probeTimeout).catchError((Object _){}));
+    unawaited(_installBridge());
   }
   Future<void> _loaded(String url)async{
     if(ending||!trustedOrigin(Uri.tryParse(url)))return;
@@ -249,7 +250,7 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     }
     await _checkSession();
     if(ending||!await currentTrusted())return;
-    try{await web.runJavaScript(_bridgeScript).timeout(PanelBootRecovery.probeTimeout);}on Object{/* optional bridge */}
+    await _installBridge();
   }
   Future<void> _awaitBootstrap(int attempt)async{
     if(bootstrapAttempt==attempt)return;
@@ -313,7 +314,10 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
     if(location.origin !== "$sampaOrigin" || !sessionStorage.getItem("$sessionKey")) return;
     ${panelFileBridgeScript(nonce)};
     if(window.__sampaNativeBridge) return;
+    window.__sampaNativeApp={protocol:1};
+    window.__sampaNativeUpdate=(path)=>{if(location.origin==="$sampaOrigin"&&typeof path==="string")SampaUpdate.postMessage(JSON.stringify({nonce:"$nonce",path}));};
     window.__sampaNativeBridge=true;
+    window.dispatchEvent(new Event('sampa-native-app-info'));
     $nativePushBridgeScript;
     $nativePanelTopInsetScript;
     const reportTheme=()=>{try{
@@ -335,6 +339,35 @@ class _PanelHostState extends State<PanelHost> with WidgetsBindingObserver {
       return null;
     };
   })()''';
+  Future<void> _installBridge()async{
+    try{
+      await web.runJavaScript(_bridgeScript).timeout(PanelBootRecovery.probeTimeout);
+      final info=await const MethodChannel('ir.sampastudy/app_info').invokeMapMethod<String,dynamic>('version').timeout(const Duration(seconds:2));
+      if(info==null||ending||!installed||!await currentTrusted())return;
+      final version=info['version'],code=info['versionCode'];
+      if(info['packageName']!='ir.sampastudy.sampa_consulting_native'||version is! String||!RegExp(r'^\d{1,3}\.\d{1,3}\.\d{1,3}$').hasMatch(version)||code is! int||code<1||code>2100000000)return;
+      final payload=jsonEncode({'protocol':1,'packageName':info['packageName'],'version':version,'versionCode':code});
+      await web.runJavaScript('''(() => {
+        if(location.origin!=="$sampaOrigin"||!sessionStorage.getItem("$sessionKey"))return;
+        window.__sampaNativeApp=$payload;
+        window.dispatchEvent(new Event('sampa-native-app-info'));
+      })()''').timeout(PanelBootRecovery.probeTimeout);
+    }on Object{/* Optional update info never delays the authenticated panel. */}
+  }
+  Future<void> _openUpdate(String message)async{
+    if(ending||!installed||!ready||message.length>240||!await currentTrusted())return;
+    try{
+      final request=jsonDecode(message);
+      if(request is! Map||request['nonce']!=nonce||request['path'] is! String)return;
+      final path=request['path'] as String;
+      if(!RegExp(r'^/downloads/consulting/SamPa-Consulting-[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}-arm64\.apk$').hasMatch(path))return;
+      final uri=Uri.parse('$sampaOrigin$path');
+      if(!await currentTrusted()||ending)return;
+      if(!await launchUrl(uri,mode:LaunchMode.externalApplication)&&mounted){
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('باز کردن لینک دانلود ممکن نشد.')));
+      }
+    }on Object{/* No download to an untrusted target. */}
+  }
   bool openingAnnouncement=false;
   Future<void> _openPendingAnnouncement()async{
     if(ending||openingAnnouncement)return;openingAnnouncement=true;

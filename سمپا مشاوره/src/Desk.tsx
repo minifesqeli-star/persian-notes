@@ -1,3 +1,4 @@
+import {useAndroidUpdate,AndroidUpdatePrompt} from "./AndroidUpdate";
 import "./mobilePageBack.css";
 import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
 import { panelPath } from "./appPath";
@@ -133,6 +134,7 @@ function DeskContent() {
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
   const [completion,setCompletion]=useState<{orderId:string;name:string}>();
+  const update=useAndroidUpdate(!!user&&!!info);
   const currentSession=sessionStorage.getItem(token);
   const readScope=JSON.stringify([user?.id,user?.role,info?.coach?.uid,sid,revision]);
   const caseReads=useMemo(()=>new PanelReadCache(()=>!!currentSession&&sessionStorage.getItem(token)===currentSession),[currentSession,readScope]);
@@ -147,7 +149,8 @@ function DeskContent() {
   const student=!!user&&!!info&&!info.coach&&user.role!=="admin";
   const lockedStudent=student&&!paidSetup&&expiredService(info?.serviceEndsAt,clock);
   const allowSupport=requestedPage==="پشتیبانی"&&user?.role!=="admin";
-  const page=allowSupport?"پشتیبانی":lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
+  const allowUpdate=requestedPage==="به‌روزرسانی"&&user?.role==="admin";
+  const page=allowUpdate?"به‌روزرسانی":allowSupport?"پشتیبانی":lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
   const profileExit=useRef<(()=>Promise<boolean>)|undefined>(),profileNavPending=useRef(false);
   const phone=usePhoneLayout();
@@ -313,7 +316,7 @@ function DeskContent() {
   const v2Invalid=declaredV2&&!purchaseMode;
   const v2ServiceActive=v2?.view?.state==="active"&&!!s?.coach&&!s.closed;
   const serviceNav=!lockedStudent&&((!v2&&!v2Invalid)||v2ServiceActive);
-  if (user.role === "admin" && page === "مدیریت")
+  if (user.role === "admin" && (page === "مدیریت"||page==="به‌روزرسانی"))
     return (
       <div className="wrap desk adminDesk">
         <header>
@@ -326,6 +329,7 @@ function DeskContent() {
               role="مدیر مجموعه"
               page={page}
               logout={logout}
+              openUpdates={update.installed.kind!=="web"?()=>navigate("به‌روزرسانی"):undefined}
               switchPanel={() =>
                 go(
                   info.coach
@@ -339,8 +343,9 @@ function DeskContent() {
           </div>
         </header>
         <main id="content" tabIndex={-1} aria-label="مدیریت">
-          <Suspense fallback={<Preloader/>}><Admin economy={!!info.economy} /></Suspense>
+          {page==="به‌روزرسانی"?<SettingsCenter update={update} key={user.id} page="به‌روزرسانی" go={()=>go("مدیریت")} name={user.name} accountName={user.name} role="مدیر" coach={false} allowed={[]} onAvatarChange={updateAvatar} logout={logout} previousPage="مدیریت" uid={user.id}/>:<Suspense fallback={<Preloader/>}><Admin economy={!!info.economy} /></Suspense>}
         </main>
+        <AndroidUpdatePrompt info={update} enabled={page==="مدیریت"}/>
       </div>
     );
   const items = [
@@ -396,6 +401,7 @@ function DeskContent() {
               coach ? "مشاور" : user.role === "admin" ? "مدیر" : "دانش‌آموز"
             }
             page={displayName}
+            openUpdates={update.installed.kind!=="web"&&!phone?()=>navigate("به‌روزرسانی"):undefined}
             openSettings={phone&&!lockedStudent&&!focusedIntake?()=>navigate("تنظیمات حساب"):undefined}
             logout={logout}
           />
@@ -527,10 +533,11 @@ function DeskContent() {
         </main>
         {settingsOpen&&isSettingsRoute(page)&&<main className={"settingsCenterMain"+(page==="پشتیبانی"?" support03-main":"")} id="settings-content" tabIndex={-1} aria-label="تنظیمات سراسری">
           <h1 className="sr-only">تنظیمات سراسری</h1>
-          <SettingsCenter key={user.id} restricted={lockedStudent||paidSetup} returnPage={lockedStudent?"امور مالی":paidSetup?"پرونده":"بیشتر"} page={page} go={navigate} name={coach?(info.coach?.name||user.name):(s?.name||user.name)} accountName={user.name} role={coach?"مشاور":"دانش‌آموز"} grade={coach?undefined:s?.grade} coach={coach} selectedStudent={coach?s?.name:undefined} allowed={items.map(([name])=>name)} avatar={info.avatar} customPhoto={info.coach?.publicProfile?.photoPath} onAvatarChange={updateAvatar} logout={logout} previousPage={workspacePage} uid={user.id}/>
+          <SettingsCenter update={update} key={user.id} restricted={lockedStudent||paidSetup} returnPage={lockedStudent?"امور مالی":paidSetup?"پرونده":"بیشتر"} page={page} go={navigate} name={coach?(info.coach?.name||user.name):(s?.name||user.name)} accountName={user.name} role={coach?"مشاور":"دانش‌آموز"} grade={coach?undefined:s?.grade} coach={coach} selectedStudent={coach?s?.name:undefined} allowed={items.map(([name])=>name)} avatar={info.avatar} customPhoto={info.coach?.publicProfile?.photoPath} onAvatarChange={updateAvatar} logout={logout} previousPage={workspacePage} uid={user.id}/>
         </main>}
 
       </div>
+      <AndroidUpdatePrompt info={update} enabled={!settingsOpen&&!focusedIntake}/>
       {notice && (
         <div className="toast" role="status">
           {notice}

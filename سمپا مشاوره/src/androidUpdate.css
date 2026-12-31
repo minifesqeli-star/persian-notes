@@ -1,0 +1,7 @@
+.appUpdatePanel{display:grid;gap:12px;padding:4px 0}
+.appUpdatePanel dl{margin:0;display:grid;gap:0;border:1px solid var(--line);border-radius:16px;padding:0 12px}
+.appUpdatePanel dl div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.appUpdatePanel dl div+div{border-top:1px solid var(--line)}
+.appUpdatePanel dd{margin:0;font-weight:700;text-align:end;overflow-wrap:anywhere}
+.updateActions{display:grid;gap:8px}.updateActions a,.updateActions button,.updateCheck{min-height:44px;display:flex;justify-content:center;align-items:center;gap:8px;text-align:center}
+.updateActions input{max-width:100%;width:100%;box-sizing:border-box;font-size:12px}

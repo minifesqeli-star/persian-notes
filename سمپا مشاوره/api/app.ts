@@ -1,3 +1,4 @@
+import {createAndroidReleaseRouter} from "./androidRelease";
 import {adminActivity,adminActivityIndexes,recordActivity} from "./adminActivity";
 import {supportV03,supportV03Indexes} from "./supportV03Router";
 import { publicDocument } from "./publicSearch";
@@ -619,6 +620,7 @@ app.use("/app", (req,res,next) => {
   if(req.path==="/")res.set("Content-Security-Policy",spaEntryContentSecurityPolicy);
   next();
 });
+app.use("/downloads/consulting",createAndroidReleaseRouter());
 app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released()));
 app.use(
   express.static(root, {

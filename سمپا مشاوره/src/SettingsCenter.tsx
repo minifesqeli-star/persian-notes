@@ -1,3 +1,4 @@
+import {AndroidUpdatePanel,versionStatus,type AndroidUpdateState} from "./AndroidUpdate";
 import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {
@@ -20,7 +21,7 @@ import {ticketReference} from "./ticketStatus";
 import "./settingsCenter.css";
 import {SupportInbox,useSupportUnread} from "./SupportInbox";
 type Icon=typeof UserRoundedIcon;
-type Props={page:SettingsRoute;go:(page:string)=>void;name:string;accountName:string;role:string;grade?:string;coach:boolean;selectedStudent?:string;allowed:readonly string[];avatar?:AvatarInfo;customPhoto?:string;onAvatarChange:(avatar:AvatarInfo)=>void;logout:()=>void;previousPage:string;uid:string;restricted?:boolean;returnPage?:string;};
+type Props={update?:AndroidUpdateState;page:SettingsRoute;go:(page:string)=>void;name:string;accountName:string;role:string;grade?:string;coach:boolean;selectedStudent?:string;allowed:readonly string[];avatar?:AvatarInfo;customPhoto?:string;onAvatarChange:(avatar:AvatarInfo)=>void;logout:()=>void;previousPage:string;uid:string;restricted?:boolean;returnPage?:string;};
 function Row({icon:Icon,label,value,go,danger=false,href,route}:{icon:Icon;label:string;value?:string;go?:()=>void;danger?:boolean;href?:string;route?:string}){
  const content=<><span className="settingsCenterIcon"><Icon aria-hidden="true"/></span><strong>{label}</strong>{value&&<small className="settingsCenterValue">{value}</small>}<AltArrowLeftIcon aria-hidden="true" className="settingsCenterChevron"/></>;
  const cls="settingsCenterRow"+(danger?" settingsDanger":"");
@@ -77,7 +78,7 @@ export function SettingsCenter(p:Props){
  {coach?allowed.includes("آزمون")&&nav(StarsIcon,"آزمون دانش‌آموز","آزمون",true,selectedStudent):allowed.includes("پرونده")&&nav(UserRoundedIcon,"پرونده تحصیلی","پرونده",true)}
  {!coach&&finance}
  </Group>
- <Group title="تنظیمات">{nav(PaletteIcon,"ظاهر و دسترسی‌پذیری","تنظیمات ظاهر")}{nav(BellIcon,"اعلان‌ها","تنظیمات اعلان")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group>
+ <Group title="تنظیمات">{nav(PaletteIcon,"ظاهر و دسترسی‌پذیری","تنظیمات ظاهر")}{nav(BellIcon,"اعلان‌ها","تنظیمات اعلان")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}{p.update&&p.update.installed.kind!=="web"&&nav(RefreshIcon,"به‌روزرسانی","به‌روزرسانی",false,versionStatus(p.update))}</Group>
  <Group title="راهنما">{nav(QuestionCircleIcon,"پشتیبانی","پشتیبانی",true,unread>0?unread.toLocaleString("fa-IR"):undefined)}</Group>
  <div className="settingsExit"><Row icon={LogoutIcon} label="خروج از حساب" go={openLogout} danger/></div>
  </>:<>
@@ -88,6 +89,7 @@ export function SettingsCenter(p:Props){
  {avatarError&&<small role="alert">{avatarError}</small>}</Group>
  <Group title="دسترسی به حساب">{link(LockKeyholeIcon,"بازیابی رمز عبور","/app/login/")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group></>}
  {page==="تنظیمات ظاهر"&&<Appearance/>}
+ {page==="به‌روزرسانی"&&p.update&&<AndroidUpdatePanel info={p.update}/>}
  {page==="تنظیمات اعلان"&&<Notifications uid={uid}/>}
  {page==="تنظیمات حریم خصوصی"&&<><Group title="اطلاعات و حریم خصوصی">{link(ShieldCheckIcon,"سیاست حریم خصوصی","/privacy.html")}{nav(PenNewSquareIcon,"درخواست اصلاح اطلاعات")}{nav(TrashBinTrashIcon,"درخواست حذف اطلاعات")}</Group><Group title="شرایط خدمات">{link(DocumentTextIcon,"شرایط استفاده و انصراف","/terms.html")}</Group></>}
  {page==="درخواست اصلاح اطلاعات"&&<Request key={page} kind="اصلاح اطلاعات حساب"/>}

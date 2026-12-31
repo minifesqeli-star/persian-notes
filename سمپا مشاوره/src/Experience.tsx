@@ -161,7 +161,7 @@ export function Account({
   logout,
   switchPanel,
   publicName,
-  avatar,onAvatarChange,customPhoto,openSettings,
+  avatar,onAvatarChange,customPhoto,openSettings,openUpdates,
 }: {
   name: string;
   role: string;
@@ -173,6 +173,7 @@ export function Account({
   logout: () => void;
   switchPanel?: () => void;
   openSettings?:()=>void;
+  openUpdates?:()=>void;
 }) {
   const displayName = publicName?.trim() || name;
   const accountName = name.trim() !== displayName.trim() ? name : undefined;
@@ -251,6 +252,7 @@ export function Account({
                   <span className="accountRole">{role}</span>
                 </div>
               </div>
+              {openUpdates&&<button className="accountAction" onClick={()=>{set("");openUpdates()}}><SettingsIcon aria-hidden="true"/><span>به‌روزرسانی</span><AltArrowLeftIcon aria-hidden="true"/></button>}
               {switchPanel && <button className="accountAction" onClick={()=>{set("");switchPanel();}}><UserRoundedIcon aria-hidden="true"/><span>پنل شخصی</span><AltArrowLeftIcon aria-hidden="true"/></button>}
               {avatar?.enabled&&!customPhoto&&onAvatarChange&&<>
                 <label className="accountAvatarPreference" title="اختیاری؛ تصویر پیش‌فرض در پنل و گفت‌وگو نمایش داده می‌شود.">

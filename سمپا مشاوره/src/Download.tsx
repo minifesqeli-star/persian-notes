@@ -1,3 +1,4 @@
+import {useAndroidRelease} from "./androidReleaseState";
 import { Fragment, useState } from "react";
 import {
   AltArrowDownIcon,
@@ -123,11 +124,12 @@ const channels = {
 };
 
 function Channel({ name }: { name: keyof typeof channels }) {
-  const href = links[name];
+  const {state}=useAndroidRelease(name==="android");
+  const href=name==="android"?(state.status==="ready"?state.release.downloadPath:""):links[name];
   const content = (
     <>
       <span>{channels[name]}</span>
-      {href ? <DownloadIcon aria-hidden="true" /> : <small>به‌زودی</small>}
+      {href ? <DownloadIcon aria-hidden="true" /> : <small>{name==="android"&&state.status==="loading"?"در حال بررسی":"به‌زودی"}</small>}
     </>
   );
   return href ? (

@@ -55,6 +55,16 @@ class MainActivity:FlutterActivity(){
     override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent)}
     override fun configureFlutterEngine(flutterEngine: FlutterEngine){
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"ir.sampastudy/app_info").setMethodCallHandler{call,result->
+            if(call.method!="version"){result.notImplemented();return@setMethodCallHandler}
+            try {
+                @Suppress("DEPRECATION")
+                val info=packageManager.getPackageInfo(packageName,0)
+                @Suppress("DEPRECATION")
+                val code=if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()
+                result.success(mapOf("packageName" to packageName,"version" to info.versionName,"versionCode" to code))
+            } catch (_:Exception){result.error("version_unavailable",null,null)}
+        }
         if(!SampaPushState.compileOnly(this))SampaPushState.channel(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"ir.sampastudy/native_push").setMethodCallHandler{call,result->
             if(SampaPushState.compileOnly(this)){result.success(mapOf("supported" to false));return@setMethodCallHandler}
