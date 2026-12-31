@@ -128,7 +128,7 @@ function Channel({ name }: { name: keyof typeof channels }) {
   const href=name==="android"?(state.status==="ready"?state.release.downloadPath:""):links[name];
   const content = (
     <>
-      <span>{channels[name]}</span>
+      <span>{channels[name]}{name==="android"&&state.status==="ready"&&<> · <bdi>{state.release.version}</bdi></>}</span>
       {href ? <DownloadIcon aria-hidden="true" /> : <small>{name==="android"&&state.status==="loading"?"در حال بررسی":"به‌زودی"}</small>}
     </>
   );

@@ -6,14 +6,15 @@
 2. در سرور انتشار، پوشهٔ ثابت /srv/sampa-consulting/releases/android را در دسترس سرویس وب قرار دهید. متغیر محیطی CONSULT_ANDROID_RELEASE_DIR=/srv/sampa-consulting/releases/android را تنظیم و سرویس را راه‌اندازی مجدد کنید (در Docker مسیر را به‌صورت volume فقط‌خواندنی برای وب mount کنید).
 3. پس از انتقال APK، از مسیر سمپا مشاوره اجرا کنید:
 
-    python3 deploy/activate-android-release.py /path/to/SamPa-Consulting-0.3.3-arm64.apk /srv/sampa-consulting/releases/android
+    python3 deploy/activate-android-release.py /path/to/SamPa-Consulting-1.0.0-arm64.apk /srv/sampa-consulting/releases/android
 
 این ابزار امضای ثابت مالک، شناسهٔ بسته، معماری ARM64 و نسخهٔ رو به افزایش را بررسی می‌کند. ابتدا APK و سپس manifest را اتمیک می‌نویسد. کلید امضا یا گذرواژه روی سرور وب لازم نیست. API تا وقتی فایل واقعی با اندازه و SHA-256 یکسان قابل خواندن نباشد، نسخه‌ای منتشر نمی‌کند.
 
-4. صحت خروجی عمومی را بررسی کنید:
+4. صحت خروجی عمومی را بررسی کنید. نسخهٔ مورد انتظار در این انتشار 1.0.0 با versionCode برابر 2015 است. پس از تأیید این دو مسیر، صفحهٔ دانلود را باز کنید و لینک واقعی نسخهٔ 1.0.0 را بررسی کنید:
 
     curl -fsS https://sampastudy.ir/downloads/consulting/latest.json
-    curl -fI https://sampastudy.ir/downloads/consulting/SamPa-Consulting-0.3.3-arm64.apk
+    curl -fI https://sampastudy.ir/downloads/consulting/SamPa-Consulting-1.0.0-arm64.apk
+    https://sampastudy.ir/download.html?platform=android
 
 صفحهٔ عمومی /download.html و به‌روزرسانی داخل اپ هر دو از همین manifest استفاده می‌کنند. برای نسخه‌های بعد فقط APK جدید امضاشده را با همین فرمان فعال کنید؛ نیازی به بازسازی وب برای تغییر نسخه نیست. اگر APK از دسترس خارج شود، بخش به‌روزرسانی دیگر آن را تبلیغ نمی‌کند. نصب روی گوشی واقعی و دریافت از شبکه واقعی باید قبل از اعلام انتشار آزمایش شود.
 

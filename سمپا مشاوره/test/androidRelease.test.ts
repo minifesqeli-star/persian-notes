@@ -7,10 +7,10 @@ import {join} from "node:path";
 import express from "express";
 import {ANDROID_PACKAGE,androidFilename,parseAndroidRelease,installedAndroid,updateStatus} from "../androidRelease";
 import {createAndroidReleaseRouter} from "../api/androidRelease";
-const bytes=Buffer.from("synthetic fixture only"),version="0.3.3",versionCode=2014,filename=androidFilename(version);
+const bytes=Buffer.from("synthetic fixture only"),version="1.0.0",versionCode=2015,filename=androidFilename(version);
 const release={version,versionCode,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex"),downloadPath:"/downloads/consulting/"+filename};
 test("compare actual installed code; legacy only when fixed newer release; browser and unknown never popup",()=>{
- assert.equal(updateStatus(installedAndroid({protocol:1,packageName:ANDROID_PACKAGE,version:"0.3.2",versionCode:2013},true),release),"available");
+ assert.equal(updateStatus(installedAndroid({protocol:1,packageName:ANDROID_PACKAGE,version:"0.3.3",versionCode:2014},true),release),"available");
  assert.equal(updateStatus(installedAndroid({protocol:1,packageName:ANDROID_PACKAGE,version,versionCode},true),release),"current");
  assert.equal(updateStatus(installedAndroid(undefined,true),release),"available");
  assert.equal(updateStatus(installedAndroid({protocol:1},true),release),"unknown");

@@ -1,7 +1,7 @@
 name: sampa_consulting_native
 description: SamPa Consulting connected mobile candidate (native authentication plus approved responsive panel).
 publish_to: none
-version: 0.3.3+14
+version: 1.0.0+15
 environment:
   sdk: ">=3.13.0 <4.0.0"
   flutter: ">=3.50.0"
