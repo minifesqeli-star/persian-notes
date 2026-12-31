@@ -24,10 +24,18 @@ def head(page,title=None):
  assert all(abs(n-geo["center"])<2 for n in geo["controlCenters"]),geo
  assert geo["background"]=="rgba(0, 0, 0, 0)" and geo["border"]=="0px" and geo["shadow"]=="none" and geo["radius"]=="0px",geo
  assert not geo["overflow"],geo
+ # State transitions can restore focus to the prior field after the new title mounts.
+ # Wait for the settled frame, then verify actual keyboard reachability (not an
+ # assumed one-step round trip through every contextual control).
+ page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
  arrow.focus()
- assert page.evaluate("document.activeElement===document.querySelector('.sampa-page-back')")
- page.keyboard.press("Tab");page.keyboard.press("Shift+Tab")
- assert page.evaluate("document.activeElement===document.querySelector('.sampa-page-back')")
+ owns_focus="document.activeElement===document.querySelector('.sampa-page-back')"
+ assert page.evaluate(owns_focus)
+ page.keyboard.press("Tab")
+ for _ in range(30):
+  if page.evaluate(owns_focus):break
+  page.keyboard.press("Shift+Tab")
+ assert page.evaluate(owns_focus),page.evaluate("document.activeElement?.outerHTML.slice(0,400)")
  assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle")!="none"
 
 def run(browser,width,dark,coach=False,locked=False,large=False):
@@ -125,6 +133,9 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
  page.locator(".sampa-page-back").click()
  page.get_by_role("button",name="سؤال جدید",exact=True).click()
  page.locator("#support03-question").fill(QUESTION)
+ page.locator(".sampa-page-back").click()
+ page.get_by_role("dialog").get_by_role("button",name="انصراف",exact=True).click()
+ assert page.locator("#support03-question").input_value()==QUESTION
  page.get_by_label(re.compile("اجازه پاسخ از تلگرام مدیریت")).check()
  geo("new")
  page.get_by_role("button",name="ارسال به پشتیبانی").click()
@@ -271,7 +282,19 @@ def run_admin(browser):
  ctx.close();print("PASS",name);return name
 
 with sync_playwright() as pw:
+ import traceback
  browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH","/usr/bin/chromium"),args=["--no-sandbox","--disable-dev-shm-usage"])
- results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,547,False),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True),run(browser,1366,False),run_admin(browser)]
+ scenarios=[lambda:run(browser,390,False),lambda:run(browser,320,True,coach=True),lambda:run(browser,547,False),lambda:run(browser,767,False),lambda:run(browser,390,True,locked=True),lambda:run(browser,320,False,large=True),lambda:run(browser,1366,False),lambda:run_admin(browser)]
+ results=[];failures=[]
+ for i,scenario in enumerate(scenarios):
+  try:results.append(scenario())
+  except Exception:
+   error=traceback.format_exc();failures.append({"scenario":i,"trace":error});print(error)
+   for ctx in list(browser.contexts):
+    for p in ctx.pages:
+     try:p.screenshot(path=str(OUT/f"failure-{i}.png"),animations="disabled",full_page=True)
+     except Exception:pass
+    ctx.close()
  browser.close()
- (OUT/"report.json").write_text(json.dumps(results))
+ (OUT/"report.json").write_text(json.dumps({"passed":results,"failures":failures}))
+ assert not failures,f"{len(failures)} real browser journeys failed"

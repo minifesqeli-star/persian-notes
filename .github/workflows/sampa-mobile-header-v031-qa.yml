@@ -2,7 +2,7 @@ name: SamPa mobile header v0.3.1 candidate QA
 on:
   push:
     branches:
-      - dot/mobile-header-v031-20261231
+      - dot/mobile-header-v031-verified-20261231
   workflow_dispatch:
 permissions:
   contents: read
