@@ -12,6 +12,7 @@ import "./studyHome.css";
 import "./studyTrend.css";
 import "./mobileStudentHome.css";
 import {usePhoneLayout} from "./preferences";
+import {useStudentLayout} from "./StudentAdaptive";
 import {todayTrack} from "../studyTrack";
 import {stamp} from "./Goals";
 import {CompletionRing} from "./PlanOverview";
@@ -63,17 +64,18 @@ export function ReportDesk({
   const [expanded, expand] = useState("");
   const dayView = useRef<HTMLDivElement>(null);
   const tabBase = useId();
-  const phone = usePhoneLayout() && !coach;
+  const layout=useStudentLayout(),compact=usePhoneLayout();
+  const phone = (compact||layout.student) && !coach,wide=layout.wide&&!coach;
   const [tab, go] = useState<HomeTab>(startOnReports ? "reports" : "day"),
     [offset, shift] = useState(0),
     [filter, pick] = useState("همه"),
     [subject, choose] = useState(""),
     [date, set] = useState(-1);
-  useEffect(()=>{if(!phone && tab==="hub")go("reports")},[phone,tab]);
-  const subpage=phone&&tab!=="day"&&tab!=="hub";
-  const back=()=>{expand("");go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())};
-  const menu = phone ? phoneSections : sections;
-  const active = phone && tab !== "day" ? "hub" : tab==="hub" ? "reports" : tab;
+  useEffect(()=>{if((!phone||wide)&&tab==="hub")go("reports")},[phone,wide,tab]);
+  const subpage=phone&&!wide&&tab!=="day"&&tab!=="hub";
+  const back=()=>{const dest=wide?"day":"hub";expand("");go(dest);requestAnimationFrame(()=>document.getElementById(tabBase+"-"+dest)?.focus())};
+  const menu = phone&&!wide ? phoneSections : sections;
+  const active = phone && !wide && tab !== "day" ? "hub" : tab==="hub" ? "reports" : tab;
   const currentDay = phone && version ? todayTrack(version,data.reports,today()) : undefined;
   const start = when(saturday(), offset * 7),
     todaySerial = serial(today()),
@@ -135,7 +137,7 @@ export function ReportDesk({
     fa(Math.floor(m / 60)) + " ساعت و " + fa(m % 60) + " دقیقه";
   return (
     <>
-    <div className={"coachFlow reportDesk" + (!coach ? " reportDesk--student" : "")+(phone ? " phoneStudentHome" : "")}>
+    <div className={"coachFlow reportDesk" + (!coach ? " reportDesk--student" : "")+(phone ? " phoneStudentHome" : "")+(wide?" studentWideHome":"")} data-home-section={wide?tab:undefined}>
       {!phone && header(() => {
         expand("");
         go("day");
@@ -175,7 +177,7 @@ export function ReportDesk({
         <section className="phoneHubSummary"><div><small>{when(today()).caption.split(" ")[0]} {stamp(when(today()))}</small><h2>{currentDay?.count ? fa(currentDay.minutes)+" دقیقه" : "—"}</h2><p>{currentDay?.count ? fa(currentDay.tests)+" تست · "+fa(currentDay.done)+" فعالیت تکمیل شده" : "برنامه‌ای برای امروز ثبت نشده"}</p></div>{!!currentDay?.count&&<CompletionRing done={currentDay.done} count={currentDay.count} label="پیشرفت روز"/>}</section>
         <div className="phoneHubLinks">{sections.slice(1).map(({id,icon:Icon})=><button key={id} onClick={()=>{expand("");go(id)}}><Icon aria-hidden="true"/><strong>{({reports:"گزارش‌ها",follow:"پیگیری فعالیت‌ها",subjects:"عملکرد درس‌ها",history:"تاریخچه برنامه"} as Record<string,string>)[id]}</strong><AltArrowLeftIcon aria-hidden="true"/></button>)}</div>
       </div>}
-      {phone&&tab==="reports"&&<MobileReport ctx={ctx} discuss={discuss} back={()=>{go("hub");requestAnimationFrame(()=>document.getElementById(tabBase+"-hub")?.focus())}} follow={()=>{choose("");pick("نیاز به پیگیری");go("follow")}}/>}
+      {phone&&tab==="reports"&&<MobileReport ctx={ctx} discuss={discuss} back={back} follow={()=>{choose("");pick("نیاز به پیگیری");go("follow")}}/>}
       {tab === "reports" && !phone && (
         <div className="flowBody">
           {highlights(go)}
@@ -400,8 +402,9 @@ export function ReportDesk({
       )}
       {tab === "history" && (phone&&phoneHistory?phoneHistory(back):<div className="flowBody">{children}</div>)}
       </div>
+      {wide&&tab==="day"&&<div className="studentDayExtras">{dayExtras}</div>}
     </div>
-    {(tab === "day" || (phone&&tab==="hub")) && dayExtras}
+    {!wide&&(tab === "day" || (phone&&tab==="hub")) && dayExtras}
     </>
   );
 }

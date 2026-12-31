@@ -1,4 +1,5 @@
 import {useMobilePageBack} from "./MobilePageBack";
+import {useStudentLayout} from "./StudentAdaptive";
 import {useEffect,useRef,useState,ReactNode} from "react";
 import {AltArrowLeftIcon,CalendarDateIcon,FilterIcon,FileDownloadIcon,CheckCircleIcon,ClockCircleIcon,ClipboardCheckIcon,PenNewSquareIcon,BookBookmarkIcon,HistoryIcon} from "@solar-icons/react/bold-duotone";
 import {tasksFor,when,serial,today} from "../plan";
@@ -38,16 +39,18 @@ export function MobileFollow({ctx,entries,filter,subject,pick,choose,track,back,
 }
 
 export function MobileHistory({ctx,back,render,openPlan}:{ctx:Context;back:()=>void;render:(v:Version)=>ReactNode;openPlan?:()=>void}){
+ const {wide}=useStudentLayout();
  const {data,base}=ctx,[selected,select]=useState<Version>(),[pending,load]=useState(""),[error,fail]=useState("");
  const gate=useRef(createLatestRequestGate());
  useEffect(()=>()=>{gate.current.invalidate()},[]);
  const current=data.current;
  async function open(id:string){const request=gate.current.begin();fail("");if(current?._id===id){select(current);load("");return}load(id);try{const v=await api(base+"/history/"+id);if(gate.current.isCurrent(request)){if(v?._id!==id)throw Error("نسخه پیدا نشد");select(v)}}catch{if(gate.current.isCurrent(request))fail(id)}finally{if(gate.current.isCurrent(request))load("")}}
  function goBack(){gate.current.invalidate();select(undefined);load("");fail("")}
- return <section className="mobileHomeDetails mobileHistory"><HomeSectionHead title={selected?"جزئیات نسخه":"تاریخچه برنامه"} back={selected?goBack:back} priority={selected?20:10}/>
- {selected?<div className="mh-version-detail"><small className="mh-version-label">{selected._id===current?._id?"نسخه جاری":"نسخه قبلی"} · {stamp(selected.at)} · فقط مشاهده</small>{render(selected._id===current?._id?current:selected)}</div>:<>
+ return <section className="mobileHomeDetails mobileHistory" data-adaptive-detail={wide&&!!selected||undefined}><HomeSectionHead title={selected&&!wide?"جزئیات نسخه":"تاریخچه برنامه"} back={selected&&!wide?goBack:back} priority={selected&&!wide?20:10}/>
+ {selected&&<div className="mh-version-detail"><small className="mh-version-label">{selected._id===current?._id?"نسخه جاری":"نسخه قبلی"} · {stamp(selected.at)} · فقط مشاهده</small>{render(selected._id===current?._id?current:selected)}</div>}
+ {(!selected||wide)&&<>
  {!!data.versions.length&&<div className="mh-toolbar"><b>نسخه‌های منتشرشده</b><small>{fa(data.versions.length)} نسخه</small></div>}
- {!data.versions.length?<HomeEmpty kind="history" action={openPlan}/>:<div className="mh-version-list">{data.versions.map(v=><button key={v._id} onClick={()=>open(v._id)} disabled={!!pending} aria-label={(v.plan.meta.title||"برنامه مطالعه")+"، "+stamp(v.at)}><span className="mh-state"><CalendarDateIcon/></span><span className="mh-version-info"><small className={v._id===current?._id?"active":""}>{v._id===current?._id?"نسخه جاری":"نسخه قبلی"}</small><b>{v.plan.meta.title||"برنامهٔ مطالعه"}</b><small>{when(v.plan.startDate).caption} تا {when(v.plan.startDate,v.plan.weeksCount*7-1).caption} · {stamp(v.at)}</small></span><AltArrowLeftIcon/></button>)}</div>}
+ {!data.versions.length?<HomeEmpty kind="history" action={openPlan}/>:<div className="mh-version-list">{data.versions.map(v=><button key={v._id} onClick={()=>open(v._id)} aria-current={wide&&selected?._id===v._id?"true":undefined} disabled={!!pending} aria-label={(v.plan.meta.title||"برنامه مطالعه")+"، "+stamp(v.at)}><span className="mh-state"><CalendarDateIcon/></span><span className="mh-version-info"><small className={v._id===current?._id?"active":""}>{v._id===current?._id?"نسخه جاری":"نسخه قبلی"}</small><b>{v.plan.meta.title||"برنامهٔ مطالعه"}</b><small>{when(v.plan.startDate).caption} تا {when(v.plan.startDate,v.plan.weeksCount*7-1).caption} · {stamp(v.at)}</small></span><AltArrowLeftIcon/></button>)}</div>}
  {pending&&<p role="status">در حال دریافت نسخه…</p>}{error&&<div className="mh-error" role="alert">دریافت نسخه انجام نشد.<button onClick={()=>open(error)}>تلاش دوباره</button></div>}
  </>}</section>
 }

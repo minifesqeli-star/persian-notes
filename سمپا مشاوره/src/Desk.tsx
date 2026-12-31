@@ -1,5 +1,7 @@
 import {useAndroidUpdate,AndroidUpdatePrompt} from "./AndroidUpdate";
 import "./mobilePageBack.css";
+import {StudentLayoutProvider,useStudentLayout} from "./StudentAdaptive";
+import "./studentAdaptive.css";
 import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
 import { panelPath } from "./appPath";
 import {NativeAccountNotices} from "./NativeAccountNotices";
@@ -48,7 +50,7 @@ import {
   CheckReadIcon,
   ChatSquareReplayIcon,
   AltArrowRightIcon,
-  FileTextIcon,HistoryIcon,QuestionCircleIcon,MenuDotsIcon,
+  FileTextIcon,HistoryIcon,QuestionCircleIcon,MenuDotsIcon,TuningIcon,
 } from "@solar-icons/react/bold-duotone";
 import { metrics } from "./Progress";
 import { normalize } from "./adminData";
@@ -120,7 +122,7 @@ const timeOnly = (time: string) =>
     timeStyle: "short",
     timeZone: "Asia/Tehran",
   });
-export default function Desk() {return <MobileBackProvider><DeskContent/></MobileBackProvider>}
+export default function Desk() {return <DeskContent/>}
 function DeskContent() {
   const [user, login] = useState<Identity>(),
     [info, desk] = useState<Overview>(),
@@ -153,7 +155,8 @@ function DeskContent() {
   const page=allowUpdate?"به‌روزرسانی":allowSupport?"پشتیبانی":lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
   const profileExit=useRef<(()=>Promise<boolean>)|undefined>(),profileNavPending=useRef(false);
-  const phone=usePhoneLayout();
+  const phone=usePhoneLayout(),compactStudentWindow=usePhoneLayout(767);
+  const wideStudent=student&&!compactStudentWindow;
   const settingsOpen=isSettingsRoute(page);
   const underlyingPage=useRef("خانه");
   if(!settingsOpen)underlyingPage.current=page;
@@ -318,7 +321,7 @@ function DeskContent() {
   const serviceNav=!lockedStudent&&((!v2&&!v2Invalid)||v2ServiceActive);
   if (user.role === "admin" && (page === "مدیریت"||page==="به‌روزرسانی"))
     return (
-      <div className="wrap desk adminDesk">
+      <MobileBackProvider><div className="wrap desk adminDesk">
         <header>
           <MobileBackSlot><Brand /></MobileBackSlot>
           <div className="row">
@@ -346,7 +349,7 @@ function DeskContent() {
           {page==="به‌روزرسانی"?<SettingsCenter update={update} key={user.id} page="به‌روزرسانی" go={()=>go("مدیریت")} name={user.name} accountName={user.name} role="مدیر" coach={false} allowed={[]} onAvatarChange={updateAvatar} logout={logout} previousPage="مدیریت" uid={user.id}/>:<Suspense fallback={<Preloader/>}><Admin economy={!!info.economy} /></Suspense>}
         </main>
         <AndroidUpdatePrompt info={update} enabled={page==="مدیریت"}/>
-      </div>
+      </div></MobileBackProvider>
     );
   const items = [
     ...(s&&serviceNav ? [["خانه", coach ? UserRoundedIcon : HomeSmileIcon]] : []),
@@ -374,7 +377,7 @@ function DeskContent() {
     go("خانه");
   };
   return (
-    <div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")}>
+    <StudentLayoutProvider student={student} wide={wideStudent}><MobileBackProvider expanded={wideStudent}><div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")+(wideStudent?" studentAdaptive":"")} data-student-route={wideStudent?page:undefined}>
       <header>
         <MobileBackSlot><div className="row brandLine">
           <Brand />
@@ -402,14 +405,14 @@ function DeskContent() {
             }
             page={displayName}
             openUpdates={update.installed.kind!=="web"&&!phone?()=>navigate("به‌روزرسانی"):undefined}
-            openSettings={phone&&!lockedStudent&&!focusedIntake?()=>navigate("تنظیمات حساب"):undefined}
+            openSettings={(phone||wideStudent)&&!lockedStudent&&!focusedIntake?()=>navigate("تنظیمات حساب"):undefined}
             logout={logout}
           />
         </div>
       </header>
-      {!lockedStudent&&!focusedIntake && <MobileNav items={items} page={navPage} go={navigate} />}
+      {!lockedStudent&&!focusedIntake&&!wideStudent && <MobileNav items={items} page={navPage} go={navigate} />}
       <div className="body">
-        {!lockedStudent&&!focusedIntake && <aside aria-label="منوی پنل" style={settingsOpen?{display:"none"}:undefined}>
+        {!lockedStudent&&!focusedIntake && <aside aria-label="منوی پنل" style={settingsOpen&&!wideStudent?{display:"none"}:undefined}>
           <small className="navLabel">{coach ? "پنل مشاور" : "پنل شخصی"}</small>
           {coach &&
             s &&
@@ -453,7 +456,8 @@ function DeskContent() {
               <span className="deskNavText">{label}</span>
             </button>;
           })}
-          {user.role!=="admin"&&<button type="button" aria-label="پشتیبانی" onClick={()=>navigate("پشتیبانی")}><QuestionCircleIcon aria-hidden="true"/><span className="deskNavText">پشتیبانی</span></button>}
+          {user.role!=="admin"&&<button type="button" aria-label="پشتیبانی" aria-current={wideStudent&&page==="پشتیبانی"?"page":undefined} onClick={()=>navigate("پشتیبانی")}><QuestionCircleIcon aria-hidden="true"/><span className="deskNavText">پشتیبانی</span></button>}
+          {wideStudent&&<button type="button" aria-label="بیشتر" aria-current={settingsOpen&&page!=="پشتیبانی"?"page":undefined} onClick={()=>navigate("بیشتر")}><TuningIcon aria-hidden="true"/><span className="deskNavText">بیشتر</span></button>}
         </aside>}
         <main id="content" tabIndex={-1} aria-label={displayName} style={settingsOpen?{display:"none"}:undefined}>
           <MobileBackScope enabled={!settingsOpen}>
@@ -543,7 +547,7 @@ function DeskContent() {
           {notice}
         </div>
       )}
-    </div>
+    </div></MobileBackProvider></StudentLayoutProvider>
   );
 }
 type Props = Picker &
@@ -556,8 +560,9 @@ type Props = Picker &
     caseReads:PanelReadCache;
   };
 function Case(props: Props) {
-  const phoneStudent = usePhoneLayout() && !props.coach;
-  const compact=usePlanCompactLayout(),compactPlan=compact&&!props.coach;
+  const layout=useStudentLayout(),phone=usePhoneLayout();
+  const phoneStudent = (phone||layout.student) && !props.coach;
+  const compact=usePlanCompactLayout(),compactPlan=(compact||layout.student)&&!props.coach;
   const { coach, s, page, go, notify, revision } = props,
     base = "study/" + s.student;
   const [data, set] = useState<RecordData | undefined>(()=>props.caseReads.peek<RecordData>(base)),
@@ -963,7 +968,8 @@ function Timeline({
   const [refreshing, setRefreshing] = useState(false);
   const refreshingRef = useRef(false);
   const timer = useClock(base);
-  const mobileReport = usePhoneLayout()&&!coach&&!archive;
+  const studentLayout=useStudentLayout(),reportPhone=usePhoneLayout();
+  const mobileReport = (reportPhone||studentLayout.student)&&!coach&&!archive;
   const compactExports=usePlanCompactLayout()&&!coach&&archive;
 
   if (!p || !version)
@@ -1250,7 +1256,8 @@ function Conversation(ctx: Context & Picker & {
   // Leave the shared phone/layout boundary alone for every other route.
   const [compactChat,setCompactChat]=useState(()=>typeof window!=="undefined"&&matchMedia("(max-width:767px)").matches);
   useEffect(()=>{const media=matchMedia("(max-width:767px)"),sync=()=>setCompactChat(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync)},[]);
-  const mobileChat = phone||compactChat;
+  const studentLayout=useStudentLayout();
+  const mobileChat = phone||compactChat||studentLayout.student;
   const mobileCoach=coach&&mobileChat;
   const conversationName=coach?ctx.s.name:ctx.s.coachName?.trim()||"مشاور";
   const [channel, switchTo] = useState<Room>(ctx.entry);
@@ -1277,7 +1284,7 @@ function Conversation(ctx: Context & Picker & {
   const [finding, find] = useState(false);
   const [picker,setPicker]=useState(false);
   const pickerButton=useRef<HTMLButtonElement>(null);
-  const focusedMobile = mobileChat && (!!filter || finding);
+  const focusedMobile = mobileChat && !studentLayout.wide && (!!filter || finding);
   const list = useMemo(
     () => conversationFeed(data, ctx.s.student, channel, coach, filter),
     [data, ctx.s.student, channel, coach, filter],

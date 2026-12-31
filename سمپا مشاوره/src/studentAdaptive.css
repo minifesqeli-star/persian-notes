@@ -1,0 +1,214 @@
+/* Student-only adaptive desktop/tablet workspace. The CSS class exists only
+   above the phone layout window boundary and never on coach/admin shells. */
+@media screen {
+ .wrap.desk.studentAdaptive {
+  --rail:94px;--workspace-gap:18px;--workspace-pad:clamp(16px,2.2vw,32px);
+  width:min(100%,1600px);padding:0 var(--workspace-pad) 28px;margin-inline:auto;min-width:0;
+ }
+ .desk.studentAdaptive>header{height:auto;min-height:76px;display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);margin:0;width:100%;background:var(--bg);position:sticky;top:0;z-index:18}
+ .desk.studentAdaptive>header>.row{min-width:0;align-items:center;flex-wrap:nowrap}
+ .desk.studentAdaptive>header>.row:not(.brandLine){flex:none;gap:8px}
+ .desk.studentAdaptive>header>.row:not(.brandLine)>:is(.icon,.account){min-width:44px;min-height:44px}
+ .desk.studentAdaptive>header .brandLine{align-items:center;gap:14px;min-width:0}
+ .desk.studentAdaptive>header .brandLine>span{display:block;min-width:0;overflow-wrap:anywhere;white-space:normal;font:700 1rem/1.6 Sahel,Vazir}
+ .desk.studentAdaptive>header .sampa-page-context{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+ .desk.studentAdaptive>header .sampa-page-back{appearance:none;display:inline-grid;place-items:center;position:relative;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;flex:none;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px;color:var(--accent)}
+ .desk.studentAdaptive>header .sampa-page-back::before,.desk.studentAdaptive>header .sampa-page-back::after{content:"";position:absolute;display:block;box-sizing:border-box}
+ .desk.studentAdaptive>header .sampa-page-back::before{width:19px;height:2px;background:currentColor;left:12px;top:21px}
+ .desk.studentAdaptive>header .sampa-page-back::after{width:11px;height:11px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);right:13px;top:16.5px}
+ .desk.studentAdaptive>header .sampa-page-title{margin:0;font:400 clamp(1.05rem,2vw,1.35rem)/1.6 Hasti,Sahel,sans-serif;min-width:0;overflow-wrap:anywhere}
+ .desk.studentAdaptive>.body{display:grid!important;grid-template-columns:var(--rail) minmax(0,1fr);align-items:start;gap:var(--workspace-gap);margin:20px auto 0;width:100%;min-width:0}
+ .desk.studentAdaptive>.body:not(:has(>aside)){grid-template-columns:minmax(0,1fr)}
+ .desk.studentAdaptive>.body>aside{width:100%;position:sticky;top:92px;display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:0;padding:4px 5px 8px 0;border:0;border-inline-end:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;overflow-y:auto;overflow-x:hidden;max-height:calc(100dvh - 106px)}
+ .desk.studentAdaptive>.body>aside>.navLabel{display:none}
+ .desk.studentAdaptive>.body>aside>button{flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;width:100%;min-height:62px;padding:7px 4px;color:var(--muted);background:transparent;box-shadow:none;border:1px solid transparent;border-radius:13px;line-height:1.55;text-align:center;white-space:normal;overflow-wrap:anywhere;font:700 .77rem/1.5 Sahel,Vazir}
+ .desk.studentAdaptive>.body>aside>button svg{width:24px;height:24px;flex:none}
+ .desk.studentAdaptive>.body>aside>button[aria-current="page"]{background:#281137;color:var(--lime);border-color:#281137}
+ .desk.studentAdaptive>.body>aside>button[aria-current="page"] svg{color:inherit}
+ .dark .desk.studentAdaptive>.body>aside>button[aria-current="page"]{background:#57326d;color:#ddfa77;border-color:#80579a}
+ .desk.studentAdaptive>.body>aside>button:focus-visible,.desk.studentAdaptive :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ .desk.studentAdaptive>.body>main{width:100%;min-width:0;max-width:none;padding:0;margin:0;overflow:visible}
+ .desk.studentAdaptive>.body>main[style*="display: none"]{display:none!important}
+ .desk.studentAdaptive>.body>.settingsCenterMain{width:100%;max-width:960px;margin-inline:auto;padding:0;min-width:0}
+ .desk.studentAdaptive.subscriptionLocked>.body{grid-template-columns:minmax(0,1fr);max-width:1050px}
+ .desk.studentAdaptive :is(.phoneStudentHome,.student-plan,.phoneExamSecondary,.mobileStudentProfile,.accountFinanceMobile){min-width:0;max-width:none;width:100%;margin-inline:0}
+ /* One dashboard, directly accessible reports instead of a phone-only hub. */
+ .desk.studentAdaptive .studyHome .studentWideHome{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+ .desk.studentAdaptive .studyHome .studentWideHome .homeTabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0;padding:4px;background:var(--soft);border-radius:15px}
+ .desk.studentAdaptive .studyHome .studentWideHome .homeTabs button{min-height:48px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;padding:6px;gap:5px;color:var(--muted);border-radius:11px;border:1px solid transparent;line-height:1.5;overflow-wrap:anywhere;white-space:normal;font:700 .84rem/1.55 Sahel,Vazir}
+ .desk.studentAdaptive .studyHome .studentWideHome .homeTabs button[aria-selected="true"]{background:var(--card);border-color:var(--line);color:var(--accent);box-shadow:none}
+ .desk.studentAdaptive .studyHome .studentWideHome .homeTabs button[aria-selected="true"]::after{display:none}
+ .desk.studentAdaptive .studentWideHome .homeTabPanel{min-width:0}
+ .desk.studentAdaptive .studentDayExtras{display:grid;gap:18px;align-content:start;min-width:0}
+ .desk.studentAdaptive .studentDayExtras .phoneHomeFollow{margin:0}
+ .desk.studentAdaptive .phoneDaySummary{min-height:150px;padding:20px;grid-template-columns:minmax(0,1fr) 100px}
+ .desk.studentAdaptive .phoneDaySummary .trackRing{width:100px}
+ .desk.studentAdaptive .phoneDayMetrics small{font-size:.77rem}
+ .desk.studentAdaptive .phoneDayHeading{margin-top:18px}
+ .desk.studentAdaptive .trackPath .trackStep{min-height:76px}
+ .desk.studentAdaptive .mobileReportJournal,.desk.studentAdaptive .mobileHomeDetails{width:100%;min-width:0}
+ .desk.studentAdaptive .mobileReportJournal .mr-days button{min-height:60px}
+ .desk.studentAdaptive .mr-summary,.desk.studentAdaptive .mh-summary{padding:18px}
+ .desk.studentAdaptive .mr-row{grid-template-columns:40px minmax(0,1fr) 100px;gap:12px}
+ .desk.studentAdaptive .mr-action button{min-width:92px}
+ .desk.studentAdaptive .mr-summary small,.desk.studentAdaptive .mr-row small,.desk.studentAdaptive .mh-toolbar small,.desk.studentAdaptive .mh-follow-info small{font-size:.79rem}
+ .desk.studentAdaptive .mr-row>div>span{font-size:.88rem}
+ .desk.studentAdaptive .mobileStudyTrend .mst-panel{display:grid;gap:16px;min-width:0}
+ .desk.studentAdaptive .mobileStudyTrend .mst-hero{align-self:start;min-width:0}
+ .desk.studentAdaptive .mobileStudyTrend .mst-cubes{direction:rtl}
+ .desk.studentAdaptive .mobileStudyTrend .mst-row{min-height:54px}
+ .desk.studentAdaptive .mh-version-list button{min-height:75px}
+ /* Program: date list and selected day use same component/state; thumbnail rail
+    is shown only when the actual workspace fits the detail beside it. */
+ .desk.studentAdaptive .student-plan{container:studentPlan / inline-size}
+ .desk.studentAdaptive .sp-delivery{width:100%;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:0;overflow:hidden}
+ .desk.studentAdaptive .sp-hero{border-radius:0;min-height:180px;padding:24px}
+ .desk.studentAdaptive .sp-actions{display:grid;align-content:center;gap:12px;padding:20px}
+ .desk.studentAdaptive .sp-actions button{min-height:48px}
+ .desk.studentAdaptive .sp-view{display:grid;gap:14px;min-width:0}
+ .desk.studentAdaptive .sp-inline-days{display:none}
+ .desk.studentAdaptive .sp-main-day{display:grid;min-width:0;gap:8px}
+ .desk.studentAdaptive .sp-view .sp-rows{min-width:0}
+ .desk.studentAdaptive .sp-view .sp-task-row,.desk.studentAdaptive .sp-view .sp-week-row{min-height:64px}
+ .sp-main-day{display:contents}
+ .desk.studentAdaptive .sp-view .sp-inline-days .sp-week-row[aria-pressed=true]{background:var(--soft);border-inline-start:3px solid var(--accent)}
+ /* Exam: real result list and selected record remain in one workspace. */
+ .desk.studentAdaptive .studentExamWorkspace{container:examWorkspace/inline-size}
+ .desk.studentAdaptive .studentExamResults{min-width:0}
+ .desk.studentAdaptive .studentExamResult summary[aria-current=true]{background:var(--soft);border-inline-start:3px solid var(--accent)}
+ .desk.studentAdaptive .adaptiveExamDetail{padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);min-width:0;align-self:start}
+ .desk.studentAdaptive .adaptiveExamDetail h3{margin:0 0 12px;font:400 1.22rem/1.5 Hasti,Sahel,sans-serif;overflow-wrap:anywhere}
+ .desk.studentAdaptive .studentExamTools{min-width:0;gap:16px}
+ .desk.studentAdaptive .phoneExamSecondary .examPageHead{justify-content:flex-end;min-height:44px}
+ .desk.studentAdaptive .phoneExamSecondary .examPageHead button{width:auto;min-width:44px;min-height:44px}
+ .desk.studentAdaptive .examSheet--phone :is(.sheetBoard,.phoneSheetHeader){max-width:850px;margin-inline:auto}
+ /* Conversation canvas keeps controls, channel navigation and the editor live. */
+ .desk.studentAdaptive .studentMobileConversation.studentConversation{border:1px solid var(--line);border-radius:18px;min-height:420px;max-height:none;isolation:isolate;position:relative;display:flex;flex-direction:column;flex:initial;height:calc(100dvh - 130px)}
+ .desk.studentAdaptive .studentConversation .flowHead{padding:12px 16px;min-height:66px;border-bottom:1px solid var(--line);background:var(--card);border-radius:18px 18px 0 0}
+ .desk.studentAdaptive .studentConversation .chatThreadFrame{min-height:0;flex:1 1 auto}
+ .desk.studentAdaptive .studentConversation .thread{height:100%;min-height:0;overflow-y:auto}
+ .desk.studentAdaptive .studentConversation .compose{padding:10px 14px}
+ .desk.studentAdaptive .studentConversation .chatItems .bubbleMsg{max-width:min(76%,620px)}
+ /* Settings remain named, flat groups and not another secondary dialog. */
+ .desk.studentAdaptive .settingsCenter{max-width:none}
+ .desk.studentAdaptive .settingsCenter[data-settings-root]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+ .desk.studentAdaptive .settingsCenter[data-settings-root] .settingsIdentity{grid-column:1/-1;min-height:90px}
+ .desk.studentAdaptive .settingsCenterGroup{margin:0 0 20px}
+ .desk.studentAdaptive .settingsCenter[data-settings-root] .settingsCenterGroup{margin:0}
+ .desk.studentAdaptive .settingsCenterGroup h3{font-size:.82rem}
+ .desk.studentAdaptive .settingsCenterRow strong{font-size:.99rem}
+ .desk.studentAdaptive .settingsExit{grid-column:1/-1}
+ .desk.studentAdaptive .settingsThemes{max-width:560px}
+ .desk.studentAdaptive .settingsCenterSwitch,.desk.studentAdaptive .settingsCenterValueRow{font-size:.94rem}
+ .desk.studentAdaptive .mobileStudentProfile .mobileIntakeOverview{max-width:none}
+ .desk.studentAdaptive .mobileStudentProfile .mobileProfileRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+ .desk.studentAdaptive .mobileIntakeEditor,.desk.studentAdaptive .mobileLegacyEditor{max-width:820px;margin-inline:auto;width:100%}
+ .desk.studentAdaptive .accountFinanceMobile{max-width:940px;margin-inline:auto}
+ .desk.studentAdaptive .accountFinanceMobile :is(.accountFinanceOffers,.accountPlanChoices){display:grid;gap:8px}
+ .desk.studentAdaptive .accountFinanceMobile :is(.accountFinanceReceipt,.accountFinanceReceipt button){min-height:48px}
+ .desk.studentAdaptive .support03-main{max-width:none}
+ .desk.studentAdaptive .support03{max-width:900px;margin-inline:auto}
+ .desk.studentAdaptive :is(.mobileHomeDetails,.mobileReportJournal,.student-plan,.phoneExamSecondary,.accountFinanceMobile,.settingsCenter,.mobileStudentProfile) :is(input,textarea,select){max-width:100%;min-width:0}
+ .studentAdaptive :is([aria-selected=true],[aria-current=page],[aria-pressed=true]){scroll-margin-block:90px 20px}
+ .desk.studentAdaptive .toast{bottom:22px}
+}
+@media(min-width:1050px){
+ .wrap.desk.studentAdaptive{--rail:176px;--workspace-gap:24px}
+ .desk.studentAdaptive>.body>aside>button{flex-direction:row;align-items:center;justify-content:flex-start;text-align:start;padding:9px 13px;gap:11px;min-height:50px;font-size:.89rem}
+ .desk.studentAdaptive .studentWideHome[data-home-section=day]{grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr);align-items:start}
+ .desk.studentAdaptive .studentWideHome[data-home-section=day]>.homeTabs{grid-column:1/-1}
+ .desk.studentAdaptive .studentConversation .flowNav{position:absolute;inset-inline-start:0;top:67px;width:150px;display:flex;flex-direction:column;margin:0;padding:12px 8px;border-radius:0;border-inline-end:1px solid var(--line);height:calc(100% - 67px);background:var(--card);align-items:stretch;gap:7px;overflow:auto}
+ .desk.studentAdaptive .studentConversation .flowNav button{flex:none;text-align:start;justify-content:flex-start;padding:8px 12px}
+ .desk.studentAdaptive .studentConversation:not(.mobileChatFocused)>:not(.flowHead,.flowNav){margin-inline-start:150px;max-width:calc(100% - 150px)}
+ .desk.studentAdaptive .mobileStudyTrend .mst-panel{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+ .desk.studentAdaptive .mobileHistory[data-adaptive-detail=true]{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:16px;align-items:start}
+ .desk.studentAdaptive .mobileHistory[data-adaptive-detail=true]>.mh-toolbar{grid-column:1;grid-row:1}
+ .desk.studentAdaptive .mobileHistory[data-adaptive-detail=true]>.mh-version-list{grid-column:1;grid-row:2}
+ .desk.studentAdaptive .mobileHistory[data-adaptive-detail=true]>.mh-version-detail{grid-column:2;grid-row:1/4;min-width:0}
+ .desk.studentAdaptive .mobileHistory .mh-version-list button[aria-current=true]{background:var(--soft);border-inline-start:3px solid var(--accent)}
+}
+@container studentPlan (min-width:700px){
+ .studentAdaptive .sp-view[data-adaptive-detail=true]{grid-template-columns:minmax(230px,1fr) minmax(0,2fr);align-items:start}
+ .studentAdaptive .sp-view>.sp-preview-title,.studentAdaptive .sp-view>.sp-tabs,.studentAdaptive .sp-view>[role=status]{grid-column:1/-1}
+ .studentAdaptive .sp-view .sp-inline-days{display:grid;grid-column:1;min-width:0;max-height:65dvh;overflow-y:auto;align-content:start;border-inline-end:1px solid var(--line);padding-inline-end:12px}
+ .studentAdaptive .sp-view .sp-main-day{grid-column:2}
+ .studentAdaptive .sp-view .sp-inline-days .sp-week-row{grid-template-columns:40px minmax(0,1fr) 16px;gap:7px}
+ .studentAdaptive .sp-view .sp-inline-days .sp-week-row>small{grid-column:2;grid-row:2;text-align:start}
+}
+@container examWorkspace (min-width:720px){
+ .studentAdaptive .studentExamResults[data-adaptive-detail=true]{grid-template-columns:minmax(245px,1fr) minmax(0,1.6fr);align-items:start;gap:14px}
+ .studentAdaptive .studentExamResults>.examResultsHeading,.studentAdaptive .studentExamResults>.phoneResultSearch{grid-column:1/-1}
+ .studentAdaptive .studentExamResults>.examResultList{grid-column:1;min-width:0}
+ .studentAdaptive .studentExamResults>.adaptiveExamDetail{grid-column:2;min-width:0}
+ .studentAdaptive .studentExamTools{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+}
+@media(max-width:900px) and (min-width:768px){
+ .desk.studentAdaptive .studentWideHome .homeTabs button{font-size:.78rem}
+ .desk.studentAdaptive .sp-delivery{grid-template-columns:minmax(0,1fr)}
+ .desk.studentAdaptive .sp-hero{border-radius:16px 16px 0 0;min-height:130px}
+ .desk.studentAdaptive .settingsCenter[data-settings-root]{gap:14px}
+}
+@media(min-width:768px){
+ body:has(.studentAdaptive) .quickStudyReport{inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(560px,calc(100% - 40px));max-width:none;max-height:calc(100dvh - 36px);border:1px solid var(--line);border-radius:20px}
+ body:has(.studentAdaptive) .quickStudyReport .qr-grab{display:none}
+ body:has(.studentAdaptive) .quickStudyReport .qr-body{padding:18px}
+}
+@media(forced-colors:active){
+ .desk.studentAdaptive>.body>aside>button[aria-current="page"]{background:Highlight;color:HighlightText;border-color:HighlightText}
+}
+@media print{.desk.studentAdaptive>header,.desk.studentAdaptive>.body>aside{display:none!important}.desk.studentAdaptive>.body{display:block!important}}
+.mr-calendar-summary,.mr-activity-list{display:contents}
+@media(min-width:1050px){
+ .desk.studentAdaptive .mobileReportJournal [data-report-view=daily]{display:grid;grid-template-columns:minmax(265px,1fr) minmax(0,1.55fr);gap:22px;align-items:start}
+ .desk.studentAdaptive .mr-calendar-summary,.desk.studentAdaptive .mr-activity-list{display:block;min-width:0}
+ .desk.studentAdaptive .mr-activity-list .mr-section{margin-top:0}
+ .desk.studentAdaptive .mr-calendar-summary .mr-days button{min-height:56px}
+ .desk.studentAdaptive .mr-calendar-summary .mr-summary{padding:14px}
+}
+/* Explicitly override the legacy report container rules; the header belongs to
+   the activity list, not the progress panel. */
+.desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone{display:block;min-width:0}
+.desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackBody{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone :is(.phoneDaySummary,.phoneDayHeading,.trackActivities,.trackBottom){grid-column:auto;grid-row:auto;min-width:0}
+.desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .phoneDayHeading{margin-top:0}
+.desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackActivities{border:0;padding:0}
+.desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackBottom{padding:10px 0}
+@media (min-width:960px) and (max-width:1049px){
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackBody{grid-template-columns:minmax(275px,.8fr) minmax(0,1.3fr);column-gap:20px;row-gap:12px}
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .phoneDaySummary{grid-column:1;grid-row:1/3}
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .phoneDayHeading{grid-column:2;grid-row:1}
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackActivities{grid-column:2;grid-row:2/4}
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackBottom{grid-column:1;grid-row:3}
+}
+.desk.studentAdaptive .accountFinanceMobile{max-width:760px}
+.desk.studentAdaptive .studentExamResult summary .examResultPercent{font:700 clamp(1.05rem,2vw,1.45rem)/1.45 Sahel,Vazir,sans-serif;white-space:nowrap;letter-spacing:normal}
+.desk.studentAdaptive .studentExamResult summary .examResultTitle{min-width:0;overflow-wrap:anywhere}
+.desk.studentAdaptive .studentExamResult summary .scorePreview{min-width:0}
+/* At the minimum supported phone width, fit the existing edit button within its
+   own grid cell without reducing the 44px touch height. */
+@media (max-width:350px){.desk .mobileReportJournal .mr-row{grid-template-columns:32px minmax(0,1fr) 70px}.desk .mobileReportJournal .mr-action button{max-width:100%;min-width:0}}
+@media (min-width:960px) and (max-width:1049px){
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackBody{grid-template-rows:minmax(44px,max-content) 142px minmax(0,1fr)}
+ .desk.studentAdaptive .studyHome .phoneStudentHome .dailyTrack--phone .trackBottom{align-self:start}
+}
+@container studentPlan (min-width:700px){
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row{grid-template-columns:42px minmax(0,1fr) 18px;grid-template-rows:auto auto;column-gap:12px;row-gap:5px;padding:10px 8px;align-items:center;text-align:start;min-height:84px;border-inline-start:3px solid transparent;box-sizing:border-box}
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row[aria-pressed=true]{border-inline-start-color:var(--accent)}
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row>.sp-number{grid-column:1;grid-row:1/3;min-width:0}
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row>span:nth-child(2){grid-column:2;grid-row:1;display:grid;gap:4px;min-width:0;text-align:start;overflow-wrap:anywhere;white-space:normal}
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row>span:nth-child(2)>:is(b,small){display:block;line-height:1.55}
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row>small{grid-column:2;grid-row:2;justify-self:start;line-height:1.5}
+ .desk.studentAdaptive .student-plan.sp-view .sp-inline-days .sp-week-row>svg{grid-column:3;grid-row:1/3;justify-self:end}
+}
+@media (min-width:1050px){
+ .desk.studentAdaptive .studentMobileConversation.studentConversation .flowNav{padding-inline:12px;box-sizing:border-box}
+ .desk.studentAdaptive:not(.mentorDesk,.adminDesk) .studentMobileConversation.studentConversation .flowNav button{padding-inline:12px;justify-content:flex-start;text-align:start;min-height:44px;white-space:normal}
+}
+/* The view itself is the named container; grid of the container cannot style
+   itself through @container, so position its own columns at the true window fit. */
+@media (min-width:960px){
+ .desk.studentAdaptive .student-plan.sp-view[data-adaptive-detail=true]{grid-template-columns:minmax(245px,1fr) minmax(0,1.55fr);align-items:start;gap:14px 20px}
+ .desk.studentAdaptive .student-plan.sp-view[data-adaptive-detail=true]>:is(.sp-preview-title,.sp-tabs,[role=status]){grid-column:1/-1}
+ .desk.studentAdaptive .student-plan.sp-view[data-adaptive-detail=true]>.sp-inline-days{grid-column:1;grid-row:auto}
+ .desk.studentAdaptive .student-plan.sp-view[data-adaptive-detail=true]>.sp-main-day{grid-column:2;grid-row:auto}
+}

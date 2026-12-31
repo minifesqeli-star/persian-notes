@@ -1,5 +1,6 @@
 import { panelPath } from "./appPath";
 import {usePhoneLayout} from "./preferences";
+import {useStudentLayout} from "./StudentAdaptive";
 import {AccountFinanceSummary,AccountFinanceGroups,AccountFinanceHistory,AccountFinanceSupport,AccountFinanceCompare,AccountStatusHeading,AccountOrderAmount,AccountLinkClock} from "./AccountFinanceMobile";
 import {StudentUpgrade} from "./StudentUpgrade";
 import type {UpgradeProjection} from "../planUpgrade";
@@ -109,7 +110,7 @@ export function Finance({
   openProfile?: () => void;
   owner: string;
 }) {
-  const phone=usePhoneLayout(),[detail,setDetail]=useState<"upgrade"|"next"|undefined>();
+  const layout=useStudentLayout(),phoneMode=usePhoneLayout(),phone=phoneMode||layout.student,[detail,setDetail]=useState<"upgrade"|"next"|undefined>();
   const [draft] = useState(() => readDraft(owner));
   const [account, set] = useState<Account>(),
     [error, fail] = useState(""),

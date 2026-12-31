@@ -1,5 +1,6 @@
 import {buyerAuthorityStatement} from "../buyerAuthority";
 import {usePhoneLayout} from "./preferences";
+import {useStudentLayout} from "./StudentAdaptive";
 import {AccountFinanceSummary,AccountFinanceGroups,AccountFinanceHistory,AccountFinanceSupport,AccountDetailHeading,AccountFacts,AccountStatusHeading,AccountOrderAmount,AccountLinkClock} from "./AccountFinanceMobile";
 import {intakeGrades,type IntakeGrade} from "../studentIntake";
 import {AltArrowRightIcon,AltArrowLeftIcon,CheckCircleIcon} from "@solar-icons/react/bold-duotone";
@@ -26,7 +27,7 @@ import {recoveryOrderLink,paymentLinkLive} from "../paymentRecovery";
 
 export function PurchaseFirstFinance({mode,onRefresh,go}:{mode:PurchaseMode;onRefresh:()=>Promise<void>;go:(page:string)=>void}){
  const view=mode.view,state=view?.state||"registered";
- const phone=usePhoneLayout(),[showAccountCheckout,setShowAccountCheckout]=useState(false),[detail,setDetail]=useState<"upgrade"|"next"|"refund"|undefined>();
+ const layout=useStudentLayout(),phoneMode=usePhoneLayout(),phone=phoneMode||layout.student,[showAccountCheckout,setShowAccountCheckout]=useState(false),[detail,setDetail]=useState<"upgrade"|"next"|"refund"|undefined>();
  const linkAlive=usePaymentLinkAlive(view?.linkExpiresAt);
  const expired=state==="awaiting-payment"&&!!view?.orderId&&view.paymentRequestState!=="none"&&!linkAlive;
  const canRequest=view?.paymentRequestState==="none"||view?.paymentRequestState==="tracked"&&linkAlive;

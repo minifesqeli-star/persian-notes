@@ -21,6 +21,7 @@ import {fieldNames,type PurchaseView} from "./purchaseFirstState";
 import {StudentIntake,MobileProfileHero,MobileProfileRow,MobileProfileServices} from "./StudentIntake";
 import {askUser} from "./Prompt";
 import {usePhoneLayout} from "./preferences";
+import {useStudentLayout} from "./StudentAdaptive";
 import "./mobileStudentProfile.css";
 import type { StudyField } from "../orderServiceV2";
 
@@ -118,7 +119,8 @@ export function Profile({
 }) {
   const phone=usePhoneLayout(),[compact,setCompact]=useState(()=>typeof window!=="undefined"&&matchMedia("(max-width:767px)").matches);
   useEffect(()=>{const media=matchMedia("(max-width:767px)"),sync=()=>setCompact(media.matches);media.addEventListener("change",sync);sync();return()=>media.removeEventListener("change",sync);},[]);
-  const mobileService=(phone||compact)&&!completingPurchase,structured=intakeView?.state==="active"&&!!intakeView.grade&&!!s,
+  const layout=useStudentLayout();
+  const mobileService=(phone||compact||layout.student)&&!completingPurchase,structured=intakeView?.state==="active"&&!!intakeView.grade&&!!s,
     mobileActive=mobileService&&structured,mobileLegacy=mobileService&&!!refreshProfile&&!!s&&!structured;
   const [legacyEditing,setLegacyEditing]=useState(false),[legacySaved,setLegacySaved]=useState(false);
   const legacyAsking=useRef(false);

@@ -1,4 +1,5 @@
 import {useMobilePageBack} from "./MobilePageBack";
+import {useStudentLayout} from "./StudentAdaptive";
 import {useEffect,useRef,useState,useId} from "react";
 import {AltArrowLeftIcon,AltArrowDownIcon,ShareIcon} from "@solar-icons/react/bold-duotone";
 import {fa} from "./ui";
@@ -27,7 +28,8 @@ function TrendRow({days,max,weekly=false,open}:{days:TrendDay[];max:number;weekl
  <span className="mst-value" data-missing={minutes===null}>{minutes===null?"بدون گزارش":fa(minutes)}</span><AltArrowLeftIcon aria-hidden="true"/></button>
 }
 export function MobileStudyTrend({m,now,target,hasPlan,back,openPlan,openReport,notify,coachCase=false}:{coachCase?:boolean;m:TrendStats;now:number;target:number;hasPlan:boolean;back:()=>void;openPlan?:()=>void;openReport?:()=>void;notify:(s:string)=>void}){
- const [period,setPeriod]=useState<TrendPeriod>(coachCase?60:30),[prior,setPrior]=useState(false),[stats,showStats]=useState(false);
+ const {wide}=useStudentLayout();
+ const [period,setPeriod]=useState<TrendPeriod>(coachCase||wide?60:30),[prior,setPrior]=useState(false),[stats,showStats]=useState(false);
  const [detail,setDetail]=useState<TrendDay[]|null>(null),[group,setGroup]=useState<TrendDay[]|null>(null),[sharing,setSharing]=useState(false),[busy,setBusy]=useState(false);
  const statsId=useId(),head=useRef<HTMLHeadingElement>(null),shareRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{head.current?.focus({preventScroll:true});head.current?.scrollIntoView({block:"start",behavior:"instant"})},[]);

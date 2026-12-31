@@ -1,5 +1,6 @@
 import {ScoreStrip} from "./AnswerRow";
 import {usePhoneLayout} from "./preferences";
+import {useStudentLayout} from "./StudentAdaptive";
 import { PlannerDrawer } from "./PlannerDrawer";
 import "./examStudent.css";
 import "./adminLibrary.css";
@@ -287,6 +288,7 @@ function QuestionBreakdown({ rows,open,compactCoach=false }: { rows: Result["row
 }
 
 function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFiles,newSheet,reviewing=false,compactCoach=false,phone=false}: {phone?:boolean;compactCoach?:boolean;reviewing?:boolean;openFiles:()=>void;newSheet:()=>void;results:Result[];prepareMessage:(text:string)=>void;analyze:(id:string)=>void;onReview:(r:Result)=>void;coach:boolean}) {
+  const layout=useStudentLayout(),wide=layout.wide&&!coach;
   const [detail,setDetail]=useState<string>();
   const [query, search] = useState("");
   const term = normalize(query);
@@ -323,8 +325,8 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
       {!compactBody&&reviewButton}{!compactBody&&actions}
     </div>;
   };
-  const current=phone&&results.find(r=>r._id===detail);
-  return <section className="studentExamResults">
+  const current=phone&&(results.find(r=>r._id===detail)||(wide?filtered[0]:undefined));
+  return <section className="studentExamResults" data-adaptive-detail={wide&&!!results.length||undefined}>
     {(!phone||!!results.length)&&<div className="examResultsHeading">
       <button type="button" className="addResult" onClick={newSheet}><ClipboardCheckIcon aria-hidden="true"/>ثبت پاسخ‌نامه</button>
       <button type="button" className="discussScore" onClick={openFiles}><DocumentTextIcon aria-hidden="true"/>{coach ? "فایل‌های کارنامه" : "ارسال کارنامه"}</button>
@@ -338,7 +340,7 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
       {!filtered.length && <p role="status">کارنامه‌ای پیدا نشد. <button type="button" onClick={()=>search("")}>پاک کردن جست‌وجو</button></p>}
       <div className="examResultList">
         {filtered.map(r=><details className="studentExamResult" key={r._id}>
-          <summary onClick={e=>{if(phone){e.preventDefault();setDetail(r._id)}}}>
+          <summary aria-current={wide&&current&&current._id===r._id?"true":undefined} onClick={e=>{if(phone){e.preventDefault();setDetail(r._id)}}}>
             <span className="examResultTitle"><b>{r.title}</b><small>{r.source&&r.source!=="نامشخص"?r.source:fa(r.correct+r.wrong+r.blank)+" سؤال"}{r.examDate?" · "+examDay(r.examDate):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>کلید رسمی تأیید نشده</small>}</span>
             {phone&&<span className="phoneResultCounts"><span>{fa(r.correct)} درست</span><span>{fa(r.wrong)} غلط</span><span>{fa(r.blank)} نزده</span></span>}<span className="scorePreview">
               <strong className="examResultPercent"><bdi>{fa(r.percent)}٪</bdi></strong>
@@ -350,7 +352,7 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
         </details>)}
       </div>
     </>}
-    {current&&!reviewing&&<TaskPage title={current.title} close={()=>setDetail(undefined)}>{renderBody(current,true)}</TaskPage>}
+    {current&&!reviewing&&(wide?<div className="adaptiveExamDetail"><h3>{current.title}</h3>{renderBody(current,true)}</div>:<TaskPage title={current.title} close={()=>setDetail(undefined)}>{renderBody(current,true)}</TaskPage>)}
   </section>;
 }
 export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMessage,caseReads }: {
@@ -379,7 +381,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
     }>(),
     [review, show] = useState<Review>();
   const [section, setTab] = useState("");
-  const compactCoach=usePhoneLayout(767)&&coach,phone=usePhoneLayout()&&!coach;
+  const layout=useStudentLayout(),compactCoach=usePhoneLayout(767)&&coach,compactStudent=usePhoneLayout(),phone=(compactStudent||layout.student)&&!coach;
   const tab = section || (phone||compactCoach||data?.results.length ? "results" : "sheet");
   const [revision, resetSheet] = useState(0);
   const [paperIndex,setPaperIndex]=useState(0),[paperReview,setPaperReview]=useState(false),[uploadOpen,setUploadOpen]=useState(false),[uploadBlocked,setUploadBlocked]=useState(false);

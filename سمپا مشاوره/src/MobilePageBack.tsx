@@ -5,8 +5,8 @@ const Registry=createContext<((e:Entry)=>()=>void)|null>(null);
 const Current=createContext<Entry|undefined>(undefined);
 
 /** A deeper mounted route takes precedence; unmount removes its own registration. */
-export function MobileBackProvider({children}:{children:ReactNode}){
- const mobile=usePhoneLayout(767),[entries,set]=useState<Entry[]>([]);
+export function MobileBackProvider({children,expanded=false}:{children:ReactNode;expanded?:boolean}){
+ const compact=usePhoneLayout(767),mobile=compact||expanded,[entries,set]=useState<Entry[]>([]);
  const register=useCallback((entry:Entry)=>{
   set(rows=>[...rows,entry]);
   return()=>set(rows=>rows.filter(e=>e!==entry));

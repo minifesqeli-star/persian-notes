@@ -71,7 +71,7 @@ export function SettingsCenter(p:Props){
  const link=(icon:Icon,label:string,href:string)=><Row icon={icon} label={label} href={href}/>;
  const finance=allowed.includes("امور مالی")&&nav(WalletIcon,coach?"امور مالی":"اشتراک و پرداخت","امور مالی",true);
  const openLogout=async()=>{if(await askUser("از حساب خارج می‌شوی؟","پیش از خروج مطمئن شو تغییراتت ذخیره شده‌اند.","خروج"))logout();};
- return <section className="settingsCenter" aria-label="تنظیمات سراسری">
+ return <section className="settingsCenter" data-settings-root={page==="بیشتر"||undefined} aria-label="تنظیمات سراسری">
  {page==="بیشتر"?<>
  <button type="button" className="settingsIdentity" onClick={()=>go("تنظیمات حساب")}>{identity}<AltArrowLeftIcon aria-hidden="true"/></button>
  <Group title={coach?"خدمات":"خدمات من"}>{coach&&finance}
