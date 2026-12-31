@@ -50,6 +50,22 @@ function price(offer: PublicOffer) {
   );
 }
 
+// The same advertised amount, currency and period for both public pages.
+export function publicOfferSchema(offer: PublicOffer, url: string) {
+  const plan = plans[publicPlanTiers.indexOf(offer.tier)];
+  return {
+    "@type": "Offer",
+    name: plan.name,
+    description:
+      (offer.firstMonth ? "ماه اول" : "هزینه دوره") +
+      " · " + money(offer.days) + " روز" +
+      (offer.firstMonth ? " · تمدید " + money(offer.amount) + " تومان" : ""),
+    price: (offer.firstMonth ?? offer.amount) * 10,
+    priceCurrency: "IRR",
+    url,
+  };
+}
+
 // Only advertised prices after the same validation, tax and first-month policy
 // as /api/offers. This presentation cannot select a plan or create an order.
 export function withPublicPrices(html: string, raw: unknown) {
@@ -60,22 +76,7 @@ export function withPublicPrices(html: string, raw: unknown) {
     (_, tier) => {
       const offer = offers.find((row) => row.tier === tier);
       if (!offer) return '<span class="sp-no-price">تعرفهٔ فعال ندارد</span>';
-      const plan = plans[publicPlanTiers.indexOf(tier)];
-      schema.push({
-        "@type": "Offer",
-        name: plan.name,
-        description:
-          (offer.firstMonth ? "ماه اول" : "هزینه دوره") +
-          " · " +
-          money(offer.days) +
-          " روز" +
-          (offer.firstMonth
-            ? " · تمدید " + money(offer.amount) + " تومان"
-            : ""),
-        price: (offer.firstMonth ?? offer.amount) * 10,
-        priceCurrency: "IRR",
-        url: "https://sampastudy.ir/#name-" + tier,
-      });
+      schema.push(publicOfferSchema(offer, "https://sampastudy.ir/#name-" + tier));
       return price(offer);
     },
   );
@@ -124,8 +125,28 @@ export function withPublicRoster(html: string, raw: unknown) {
   );
 }
 
-// Every visitor receives the same HTML. A slow catalogue cannot hold up the
-// static page. No stored snapshot can outlive a change in price or eligibility.
+// Every visitor receives the same document. No stored snapshot can outlive
+// a price or eligibility change. On errors/malformed data/timeout use the
+// numeric-claim-free generated fallback rather than a stale result.
+export async function freshPublicSnapshot(
+  document: string,
+  read: () => Promise<unknown>,
+  decorate: (document: string, raw: unknown) => string,
+) {
+  const timeout = new AbortController();
+  try {
+    const data = await Promise.race([
+      read(),
+      delay(1200, undefined, { signal: timeout.signal, ref: false }),
+    ]);
+    return data === undefined ? document : decorate(document, data);
+  } catch {
+    return document;
+  } finally {
+    timeout.abort();
+  }
+}
+
 export async function publicDocument(
   name: "index" | "coaches",
   read: () => Promise<unknown>,
@@ -134,19 +155,5 @@ export async function publicDocument(
     new URL("../dist/" + name + ".html", import.meta.url),
     "utf8",
   );
-  const timeout = new AbortController();
-  try {
-    const data = await Promise.race([
-      read(),
-      delay(1200, undefined, { signal: timeout.signal, ref: false }),
-    ]);
-    if (data === undefined) return html;
-    return name === "index"
-      ? withPublicPrices(html, data)
-      : withPublicRoster(html, data);
-  } catch {
-    return html;
-  } finally {
-    timeout.abort();
-  }
+  return freshPublicSnapshot(html, read, name === "index" ? withPublicPrices : withPublicRoster);
 }

@@ -372,3 +372,11 @@ body.reading {
 .reading .studyGuideTable th { background:var(--soft); font-weight:700; }
 .reading .studyGuideTable td { background:var(--card); }
 @media(max-width:480px) { .reading .studyGuideTable table { font-size:.77rem; } .reading .studyGuideTable :is(th,td) { padding:7px 5px; } }
+
+/* Per-tier live tariffs in the same comparison grid. Keep labels and figures
+   separate at phone widths rather than forcing long lines or extra scroll. */
+.reading[data-page="plans"] .planPriceLine{display:block;min-width:0;margin-block:0 6px}
+.reading[data-page="plans"] .planPriceLine:last-child{margin-block-end:0}
+.reading[data-page="plans"] .planPriceLine small,.reading[data-page="plans"] .planPriceLine strong{display:block;overflow-wrap:anywhere}
+.reading[data-page="plans"] .planPriceLine small{font-size:.77em;color:var(--muted)}
+.reading[data-page="plans"] .planPriceLine strong{font-size:.92em;line-height:1.55}

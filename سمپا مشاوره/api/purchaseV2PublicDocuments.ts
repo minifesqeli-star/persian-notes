@@ -101,7 +101,11 @@ const defaultRead:ReadDocument = (name) => readFile(new URL("../dist/"+name+".ht
 /** Mount before static files, using the SAME trusted resolver as the public
  * availability indicator. Undefined, bad content, or unavailable build
  * assets fall through to the unchanged generated legacy public documents. */
-export function createPurchaseV2PublicDocuments(resolveTerms:ResolveTerms,readDocument:ReadDocument=defaultRead) {
+export function createPurchaseV2PublicDocuments(
+  resolveTerms:ResolveTerms,
+  readDocument:ReadDocument=defaultRead,
+  decoratePlans?: (html:string)=>Promise<string>,
+) {
   const router=Router();
   for(const name of documentNames) router.get("/"+name+".html",async(req,res,next)=>{
     try {
@@ -111,8 +115,13 @@ export function createPurchaseV2PublicDocuments(resolveTerms:ResolveTerms,readDo
       const updated=renderPurchaseV2PublicDocument(html,name,terms);
       if(!updated)return next();
       // Never cache a public-mode response across release-state changes.
+      let document=updated;
+      // Pricing is only a public read-only decoration AFTER the existing
+      // independent V2 policy decision. A price failure must not discard the
+      // approved V2 copy or divert the user into the legacy purchase flow.
+      if(name==="plans"&&decoratePlans)try{document=await decoratePlans(document)}catch{}
       res.set("Cache-Control","private, no-store");
-      res.type("html").send(updated);
+      res.type("html").send(document);
     }catch { next(); }
   });
   return router;

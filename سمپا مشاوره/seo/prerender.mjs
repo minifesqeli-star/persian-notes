@@ -19,6 +19,7 @@ const { home, detailPages, logo, footer, homeSearch, posts, paths, plans, buyerQ
 console.log("Public HTML", home.length);
 import { searchMeta } from "./searchMeta.mjs";
 import { pages } from "./pages.mjs";
+import { llmsTariffFallback } from "./planComparison.mjs";
 import { buildSeoInventory } from "./inventory.mjs";
 import { readingEditorial, readingContents, legalVersionNotice } from "./readingMeta.mjs";
 import { configuredSupportContact } from "./support.mjs";
@@ -152,7 +153,7 @@ function metadata(p) {
       "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
     }));
   }
-  if (!p.slug)
+  if (!p.slug || p.slug === "plans")
     graph.push(
       {
         "@type": "Service",
@@ -167,7 +168,8 @@ function metadata(p) {
         },
       },
     );
-  else
+  if (p.slug === "plans") page.about = {"@id":origin+"/#consulting"};
+  if (p.slug)
     graph.push({
       "@type": "BreadcrumbList",
       itemListElement: [
@@ -277,7 +279,7 @@ for (const p of data) {
     css +
     '<script src="/reading-theme.js"></script><link rel="stylesheet" href="/reading.css"><link rel="stylesheet" href="/reading-shell.css"></head><body class="reading" id="page-top" data-page="' + esc(p.slug) + '"' + (compactReading.has(p.slug) ? ' data-reading-compact="true"' : "") + '><header>' +
     logo + '<div class="reading-header-actions">' + themeControl +
-    (p.slug === "about" ? '<a class="btn primary" href="/app/login/">ورود به پنل</a>' : p.slug === "plans" ? '<a class="btn primary" href="/#plans">مشاهدهٔ قیمت‌ها</a>' : '<a class="btn primary" href="/app/signup/">درخواست مشاوره</a>') +
+    (p.slug === "about" ? '<a class="btn primary" href="/app/login/">ورود به پنل</a>' : p.slug === "plans" ? '<a class="btn primary" href="#current-prices">مشاهدهٔ قیمت‌ها</a>' : '<a class="btn primary" href="/app/signup/">درخواست مشاوره</a>') +
     '</div></header><main><nav aria-label="مسیر صفحه"><a href="/">سمپا مشاوره</a>' +
     (guide ? ' / <a href="/guides.html">مجلهٔ سمپا</a>' : "") +
     " / " +
@@ -323,7 +325,7 @@ await writeFile(
     [main, ...detailPages, ...data].filter((p) => p.indexable !== false)
       .map((p) => "- [" + p.title + "](" + origin + loc(p) + ")")
       .join("\n") +
-    "\n",
+    "\n" + llmsTariffFallback,
 );
 
 await writeFile("build/seo-inventory.json", JSON.stringify({ scope: "generated HTML only; no Search Console verification", pages: buildSeoInventory([main, ...detailPages, ...data], origin) }, null, 2));

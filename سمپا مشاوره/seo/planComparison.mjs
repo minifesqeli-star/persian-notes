@@ -1,4 +1,6 @@
 const escape = (text) => String(text ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+export const llmsTariffHeading = "## تعرفه‌های جاری طرح‌های سمپا مشاوره";
+export const llmsTariffFallback = "\n"+llmsTariffHeading+"\n\nتعرفهٔ جاری در این پاسخ قابل تأیید نیست. [مقایسهٔ طرح‌ها](https://sampastudy.ir/plans.html)\n";
 // Feature text comes from the same curated plans shown in the public homepage.
 // The amount, dates and availability must remain linked to the active offer, not duplicated.
 export function planComparison(plans) {
@@ -24,7 +26,7 @@ export function planComparison(plans) {
     '<table role="table"><caption>مقایسه خدمات سه طرح مشاوره</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">ویژگی</th>' +
     plans.map(p=>'<th scope="col" role="columnheader">'+escape(p.name)+'</th>').join("")+'</tr></thead><tbody role="rowgroup">'+
     rows.map(([label,...values])=>'<tr role="row"><th scope="row" role="rowheader">'+escape(label)+'</th>'+values.map(v=>'<td role="cell">'+escape(v)+'</td>').join("")+'</tr>').join("")+
-    '<tr role="row"><th scope="row" role="rowheader">قیمت شروع، تمدید و مدت</th><td colspan="3" role="cell"><a href="/#plans">مشاهدهٔ تعرفه و مدت طرح‌ها</a></td></tr>'+
+    '<tr role="row" id="current-prices"><th scope="row" role="rowheader">قیمت شروع، تمدید و مدت</th>'+["base","smart","all"].map(tier=>'<td role="cell" data-plan-price-tier="'+tier+'" id="plan-'+tier+'">تعرفهٔ جاری قابل تأیید نیست</td>').join("")+'</tr>'+
     '<tr role="row"><th scope="row" role="rowheader">پوشش و تعداد آزمون‌های مؤسسات</th><td colspan="3" role="cell">تعداد و مؤسسات تحت پوشش را پیش از خرید در سفارش بررسی کن.</td></tr>'+
-    '</tbody></table></div><p><small>مقایسهٔ طرح به معنی خرید یا رزرو قطعی نیست.</small></p>';
+    '</tbody></table></div><p><a href="/#plans">مشاهدهٔ طرح‌ها در صفحهٔ اصلی</a></p><p><small>مقایسهٔ طرح به معنی خرید یا رزرو قطعی نیست.</small></p>';
 }

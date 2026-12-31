@@ -5,11 +5,11 @@ import { publicDocument } from "./publicSearch";
 import {nativePush,nativeAnnouncementsAdmin,nativePushIndexes} from "./nativePush";
 import {notificationPreferences,notificationPreferenceIndexes} from "./notificationPreferences";
 import { coachServiceFields, coachMatchesGrade, confirmedCoachRoster } from "../coachRoster";
-import {displayedOffers} from "./economy/pricing";
+import {publicOffers} from "./publicOffers";
+import {createPublicTariffDocuments,decoratePublicPlans} from "./publicTariffs";
 import {studentServiceEndsAt,workspaceAccess,requireStudentService} from "./studentAccess";
 import {upgradeCallback} from "./planUpgrade";
 import {effectiveCycleTier} from "./upgradeCycle";
-import { firstMonthPrice } from "./launchPricing";
 import {avatarInfo,initAvatarIndexes,readAvatarPreferences,saveAvatarPreference} from "./avatar";
 import {clayAvatarPath} from "../avatarKit";
 import {createPurchaseV2PublicDocuments} from "./purchaseV2PublicDocuments";
@@ -146,19 +146,7 @@ app.get("/api/coaches/:uid/profile",handle(async(req,res)=>{
   if(!profile)res.status(404).json({error:"معرفی عمومی مشاور در دسترس نیست."});
   else res.json(profile);
 }));
-async function publicOffers() {
-  const offers = await db("offers")
-    .find({ enabled: true }, { projection: { _id: 0, tier: 1, amount: 1, days: 1 } })
-    .toArray();
-  return displayedOffers(offers.map((offer) => ({
-    ...offer,
-    firstMonth: firstMonthPrice({
-      tier: String(offer.tier),
-      amount: Number(offer.amount),
-      days: Number(offer.days),
-    }),
-  })));
-}
+
 app.get("/api/offers", handle(async (_,res) => { res.json(await publicOffers()); }));
 app.get("/api/purchase-v2/public",handle(async(req,res)=>{res.json({available:!!await purchaseFirstFor(req).released()});}));
 app.get("/api/payments/zibal-v2",handle(async(req,res)=>{
@@ -621,7 +609,10 @@ app.use("/app", (req,res,next) => {
   next();
 });
 app.use("/downloads/consulting",createAndroidReleaseRouter());
-app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released()));
+app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released(),undefined,html=>decoratePublicPlans(html,publicOffers)));
+// V2 (when independently released) has already decorated the approved copy.
+// Otherwise serve the generated legacy comparison with today's public tariffs.
+app.use(createPublicTariffDocuments(publicOffers));
 // An error document is never a successful indexed landing page, even when
 // requested by filename. The static server and API handlers retain precedence.
 function sendWebNotFound(_: express.Request, res: express.Response) {
