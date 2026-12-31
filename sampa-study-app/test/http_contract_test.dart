@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study/api.dart';
+import 'package:study/controller.dart';
+import 'controller_test.dart' show MemoryStore;
 import 'package:study/models.dart';
 
 void main() {
@@ -27,6 +29,33 @@ void main() {
     final anon = StudyApi(base);
     StudyApi? a, b, outsider;
     try {
+      // Exercise the same entry paths as the forms against the real loopback API.
+      final store = MemoryStore();
+      final first =
+          StudyController(store, automaticTick: false, observeLifecycle: false);
+      await first.init();
+      await first.setApiBase(base.toString());
+      final code = await first.createAccount(
+          name: '  ماهان ', character: const Avatar(model: 3));
+      expect(code, matches(RegExp(r'^[A-Za-z0-9_-]{43}$')));
+      expect(store.value, isNot(contains(code!)));
+      expect(first.welcomed, isTrue);
+      final original = first.userId;
+      await first.disconnect();
+      expect(store.token, isNull);
+      first.dispose();
+      final again =
+          StudyController(store, automaticTick: false, observeLifecycle: false);
+      await again.init();
+      expect(again.welcomed, isTrue);
+      expect(again.hasAccount, isFalse);
+      await again.recoverAccount(code);
+      expect(again.userId, original);
+      expect(again.cloudReady, isTrue);
+      expect(again.avatar.model, 3);
+      expect(again.alias, 'ماهان');
+      await again.disconnect(delete: true);
+      again.dispose();
       final av =
           const Avatar(model: 5, hair: 2, skin: 1, outfit: 4, accessory: 3);
       final ar = await anon.createAccount('سرو', av);

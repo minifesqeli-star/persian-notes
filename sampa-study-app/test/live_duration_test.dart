@@ -173,6 +173,7 @@ void main() {
     final state = StudyController(CountingStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     final name = state.subjects.first.name;
     final subjectKey = Key('subject-total-${state.subjects.first.id}');

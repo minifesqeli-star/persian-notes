@@ -193,6 +193,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => clock, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     await state.setTheme('light');
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

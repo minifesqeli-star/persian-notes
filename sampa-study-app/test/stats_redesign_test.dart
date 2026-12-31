@@ -82,6 +82,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     await state.setTheme('light');
     final names = ['زیست‌شناسی', 'شیمی', 'ریاضی', 'فیزیک', 'مطالعه آزاد'];
     int counter = 0;
@@ -173,6 +174,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();

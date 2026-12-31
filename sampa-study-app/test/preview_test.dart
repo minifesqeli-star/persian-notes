@@ -77,6 +77,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     await state.saveProfile(
         'کاربر نمونه', const Avatar(model: 0, accessory: 1, outfit: 2));
     final catalog = await AvatarCatalog.load();
@@ -218,6 +219,7 @@ void main() {
                   headers: {'content-type': 'application/json; charset=utf-8'});
             })));
     await state.init();
+    await state.completeWelcome();
     await state.setApiBase('https://study.invalid/');
     await state.saveProfile('شما', const Avatar(model: 0, accessory: 1));
     await state.createAccount();

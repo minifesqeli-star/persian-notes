@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'access.dart';
 import 'controller.dart';
 import 'design.dart';
 import 'models.dart';
@@ -9,12 +9,10 @@ import 'models.dart';
 class AvatarEditor extends StatefulWidget {
   final StudyController state;
   final AvatarCatalog catalog;
-  final bool forAccount;
   const AvatarEditor({
     super.key,
     required this.state,
     required this.catalog,
-    this.forAccount = false,
   });
   @override
   State<AvatarEditor> createState() => _AvatarEditorState();
@@ -47,10 +45,6 @@ class _AvatarEditorState extends State<AvatarEditor> {
       setState(() => avatar = Avatar(model: i, accessory: avatar.accessory));
   Future<void> save() async {
     if (!(form.currentState?.validate() ?? true)) return;
-    if (widget.forAccount && alias.text.trim().isEmpty) {
-      notice(context, 'نام مستعار وارد کنید.');
-      return;
-    }
     setState(() => saving = true);
     try {
       await state.saveProfile(alias.text.trim(), avatar);
@@ -362,18 +356,14 @@ class _AvatarEditorState extends State<AvatarEditor> {
                   ),
                   const SizedBox(height: 18),
                   if (step == 0) ...[
-                    if (widget.forAccount || !state.profileSet) ...[
+                    if (!state.profileSet) ...[
                       TextFormField(
                         controller: alias,
-                        maxLength: 32,
+                        maxLength: 40,
                         decoration: const InputDecoration(
                           labelText: 'نام مستعار',
                           counterText: '',
                         ),
-                        validator: (v) =>
-                            widget.forAccount && (v?.trim().isEmpty ?? true)
-                            ? 'نام مستعار وارد کنید.'
-                            : null,
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -387,11 +377,10 @@ class _AvatarEditorState extends State<AvatarEditor> {
                           setState(() => step = 1);
                       },
                     ),
-                    if (!widget.forAccount)
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('بعداً انتخاب می‌کنم'),
-                      ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('بعداً انتخاب می‌کنم'),
+                    ),
                   ] else ...[
                     Wrap(
                       spacing: 8,
@@ -410,10 +399,10 @@ class _AvatarEditorState extends State<AvatarEditor> {
                     const SizedBox(height: 16),
                     optionPage(),
                     const SizedBox(height: 22),
-                    if (!widget.forAccount && state.profileSet)
+                    if (state.profileSet)
                       TextFormField(
                         controller: alias,
-                        maxLength: 32,
+                        maxLength: 40,
                         decoration: const InputDecoration(
                           labelText: 'نام مستعار',
                           counterText: '',
@@ -436,46 +425,6 @@ class _AvatarEditorState extends State<AvatarEditor> {
   );
 }
 
-Future<void> showRecoveryCode(BuildContext context, String code) async {
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => AlertDialog(
-      title: const Text('کد بازیابی حساب'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'این کد محرمانه را در جای امن نگه دارید. با آن می‌توانید حساب را روی دستگاه دیگر بازیابی کنید.',
-            ),
-            const SizedBox(height: 16),
-            SelectableText(
-              code,
-              textDirection: TextDirection.ltr,
-              style: ctx.t.titleMedium,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: code));
-            if (ctx.mounted) notice(ctx, 'کد بازیابی کپی شد.');
-          },
-          icon: const StudyIcon(Icons.copy_rounded),
-          label: const Text('کپی'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('ذخیره کردم'),
-        ),
-      ],
-    ),
-  );
-}
-
 class AccountScreen extends StatefulWidget {
   final StudyController state;
   final AvatarCatalog catalog;
@@ -487,85 +436,6 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   bool busy = false;
   StudyController get state => widget.state;
-  Future<void> _service() async {
-    final result = await askText(
-      context,
-      'نشانی سرویس گروه‌ها',
-      'نشانی HTTPS',
-      initial: state.apiBase,
-      max: 200,
-      keyboardType: TextInputType.url,
-    );
-    if (result == null || !mounted) return;
-    try {
-      await state.setApiBase(result);
-      if (mounted) setState(() {});
-    } on StudyApiException catch (e) {
-      if (mounted) notice(context, e.message);
-    }
-  }
-
-  Future<void> _create() async {
-    if (!state.hasService) {
-      await _service();
-      if (!state.hasService || !mounted) return;
-    }
-    final saved = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AvatarEditor(
-          state: state,
-          catalog: widget.catalog,
-          forAccount: true,
-        ),
-      ),
-    );
-    if (saved != true || !mounted) return;
-    final ok = await confirm(
-      context,
-      'حساب آنلاین',
-      'نام مستعار، کاراکتر و جلسات جدید برای همگام‌سازی و گروه‌ها به سرویس واردشده ارسال می‌شوند. جلسات قبلی مهمان روی دستگاه می‌مانند.',
-      action: 'ساخت حساب',
-    );
-    if (!ok || !mounted) return;
-    setState(() => busy = true);
-    try {
-      final code = await state.createAccount();
-      if (mounted && code != null) await showRecoveryCode(context, code);
-    } on StudyApiException catch (e) {
-      if (mounted) notice(context, e.message);
-    } catch (_) {
-      if (mounted) notice(context, 'ساخت حساب کامل نشد. دوباره تلاش کنید.');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> _recover() async {
-    if (!state.hasService) {
-      await _service();
-      if (!state.hasService || !mounted) return;
-    }
-    final code = await askText(
-      context,
-      'بازیابی حساب',
-      'کد محرمانه',
-      max: 256,
-      obscure: true,
-      action: 'بازیابی',
-    );
-    if (code == null || !mounted) return;
-    setState(() => busy = true);
-    try {
-      final next = await state.recoverAccount(code);
-      if (mounted && next != null) await showRecoveryCode(context, next);
-    } on StudyApiException catch (e) {
-      if (mounted) notice(context, e.message);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Future<void> _disconnect({required bool delete}) async {
     if (!await confirm(
           context,
@@ -581,6 +451,7 @@ class _AccountScreenState extends State<AccountScreen> {
     setState(() => busy = true);
     try {
       await state.disconnect(delete: delete);
+      if (mounted) Navigator.pop(context);
     } on StudyApiException catch (e) {
       if (mounted) notice(context, e.message);
     } catch (_) {
@@ -634,18 +505,6 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  if (!state.hasService) ...[
-                    const Text(
-                      'برای گروه‌های زنده، نشانی سرور خصوصی سمپا Study لازم است. مطالعه شخصی بدون اتصال کار می‌کند.',
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (!state.hasAccount)
-                    Secondary(
-                      'تنظیم نشانی سرویس',
-                      icon: Icons.link_rounded,
-                      onPressed: busy ? null : _service,
-                    ),
                   if (state.hasService) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -657,16 +516,9 @@ class _AccountScreenState extends State<AccountScreen> {
                   ],
                   const SizedBox(height: 18),
                   if (!state.cloudReady) ...[
-                    if (!state.hasAccount)
-                      Primary(
-                        'ساخت حساب آنلاین',
-                        onPressed: busy ? null : _create,
-                      ),
-                    const SizedBox(height: 10),
-                    Secondary(
-                      'بازیابی با کد',
-                      onPressed: busy ? null : _recover,
-                    ),
+                    Primary('ورود با کد بازیابی',
+                      onPressed: busy ? null : () => openStudyAccess(
+                          context, state, widget.catalog, signUp: false, settings: true)),
                   ] else ...[
                     Text(
                       'سوابق آنلاین: ${durationOf(state.remoteUser?.totalSeconds ?? 0)}',

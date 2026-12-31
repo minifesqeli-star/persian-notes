@@ -15,6 +15,8 @@ import 'room.dart';
 import 'settings.dart';
 import 'study_pages.dart';
 import 'stats.dart';
+import 'welcome.dart';
+import 'access.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,8 +56,12 @@ class StudyApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home:
-              StudyShell(state: state, catalog: catalog, campaigns: campaigns),
+          home: state.welcomed ||
+                  state.hasAccount ||
+                  state.session != null ||
+                  state.lastCompleted != null
+              ? StudyShell(state: state, catalog: catalog, campaigns: campaigns)
+              : StudyWelcome(state: state, catalog: catalog),
         ),
       );
 }
@@ -187,6 +193,11 @@ class _StudyShellState extends State<StudyShell> with WidgetsBindingObserver {
   }
 
   Future<void> account() async {
+    if (!state.hasAccount) {
+      await openStudyAccess(context, state, catalog,
+          signUp: true, settings: true);
+      return;
+    }
     await Navigator.push<void>(
       context,
       MaterialPageRoute(

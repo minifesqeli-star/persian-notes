@@ -44,6 +44,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
@@ -66,6 +67,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
@@ -226,6 +228,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
@@ -253,6 +256,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
@@ -287,6 +291,7 @@ void main() {
       final state = StudyController(MemoryStore(),
           observeLifecycle: false, automaticTick: false);
       await state.init();
+      await state.completeWelcome();
       await state.setTheme(theme);
       final catalog = await AvatarCatalog.load();
       final key = GlobalKey();
@@ -355,6 +360,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
@@ -406,6 +412,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     await tester.pumpWidget(StudyApp(state: state, catalog: catalog));
     await tester.pumpAndSettle();
@@ -429,6 +436,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     await state.startSession(
         subject: 'ریاضی',
         targetSeconds: 3600,
@@ -451,6 +459,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     await state.startSession(
         subject: 'ریاضی',
         targetSeconds: 0,
@@ -483,6 +492,7 @@ void main() {
     final state = StudyController(MemoryStore(),
         now: () => now, observeLifecycle: false, automaticTick: false);
     await state.init();
+    await state.completeWelcome();
     final catalog = await AvatarCatalog.load();
     final boundaryKey = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(

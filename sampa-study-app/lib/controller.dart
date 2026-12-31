@@ -11,6 +11,13 @@ import 'api.dart';
 import 'models.dart';
 import 'routine.dart';
 
+/// Registration succeeded remotely. Let the user save their code even if
+/// secure storage fails locally. Never include it in the error message.
+class UnsavedStudyAccount implements Exception {
+  final String recoveryCode;
+  const UnsavedStudyAccount(this.recoveryCode);
+}
+
 abstract class StudyStore {
   Future<String?> read();
   Future<void> write(String value);
@@ -71,6 +78,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   bool _nativeMightBeRunning = false, _disconnecting = false;
   Future<void>? _syncing;
   bool _disposed = false, _finishing = false, _writingSession = false;
+  bool welcomed = false;
   bool foreground = true,
       reduceMotion = false,
       quietMode = false,
@@ -112,7 +120,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   StudyRecord? lastCompleted;
   RemoteUser? remoteUser;
   String? _token;
-  String apiBase = const String.fromEnvironment('STUDY_API_BASE');
+  static const serviceOrigin = 'https://focus.sampastudy.ir';
+  String apiBase = const String.fromEnvironment('STUDY_API_BASE',
+      defaultValue: serviceOrigin);
   String? lastSyncError;
   String? presenceError;
   StudyGroup? activeGroup;
@@ -205,6 +215,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       final raw = await store.read();
       if (raw != null) {
         final m = mapOf(jsonDecode(raw));
+        // Existing installations predate onboarding, including local guests.
+        welcomed = m['welcomed'] != false;
         theme = ['system', 'light', 'dark'].contains(m['theme'])
             ? m['theme'] as String
             : 'system';
@@ -303,6 +315,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Map<String, dynamic> _snapshot() => {
+        'welcomed': welcomed,
         'theme': theme,
         'alias': alias,
         'avatar': avatar.toJson(),
@@ -826,6 +839,13 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _changed();
   }
 
+  Future<void> completeWelcome() async {
+    if (welcomed) return;
+    welcomed = true;
+    await persist();
+    _changed();
+  }
+
   Future<void> saveProfile(String newAlias, Avatar next) async {
     alias = newAlias.trim().isEmpty ? 'مهمان' : newAlias.trim();
     avatar = next;
@@ -882,12 +902,15 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
 
   RemoteUser _parseUser(Map<String, dynamic> r) =>
       RemoteUser.fromJson(r['user'] ?? r);
-  Future<String?> createAccount() async {
+  Future<String?> createAccount({String? name, Avatar? character}) async {
     if (hasAccount)
       throw const StudyApiException(409, 'حساب آنلاین از قبل وجود دارد.');
-    if (alias.trim().isEmpty || alias == 'مهمان')
+    final requested = (name ?? alias).trim();
+    if (requested.isEmpty || requested == 'مهمان')
       throw const StudyApiException(400, 'نام مستعار انتخاب کنید.');
-    final r = await withApi((a) => a.createAccount(alias, avatar), auth: false);
+    final r = await withApi(
+        (a) => a.createAccount(requested, character ?? avatar),
+        auth: false);
     return _acceptAccount(r);
   }
 
@@ -903,8 +926,22 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final token = textOf(r['token']);
     if (user.id.isEmpty || token.isEmpty)
       throw const StudyApiException(0, 'پاسخ سرویس معتبر نبود.');
-    await store.writeToken(token);
+    final recovery = textOf(r['recoveryCode']);
+    try {
+      await store.writeToken(token);
+    } catch (_) {
+      if (recovery.isNotEmpty) throw UnsavedStudyAccount(recovery);
+      rethrow;
+    }
     _token = token;
+    welcomed = true;
+    // A code can belong to a different account after an expired session.
+    // Never submit the previous account's pending records as this user.
+    if (remoteUser != null && user.id != remoteUser!.id) {
+      records = records.map((r) => r.withPending(false)).toList();
+      activeGroup = null;
+      activeGroupFresh = false;
+    }
     remoteUser = user;
     alias = user.alias;
     avatar = user.avatar;
@@ -915,7 +952,6 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     if (session != null) session = session!.withoutRemote();
     await persist();
     _changed();
-    final recovery = textOf(r['recoveryCode']);
     return recovery.isEmpty ? null : recovery;
   }
 

@@ -6,6 +6,7 @@ import 'campaigns.dart';
 import 'design.dart';
 import 'models.dart';
 import 'study_pages.dart';
+import 'welcome.dart';
 
 class SettingsPage extends StatelessWidget {
   final StudyController state;
@@ -229,6 +230,11 @@ class SettingsPage extends StatelessWidget {
             onTap: () => copyRecords(context, state.records),
           ),
           const Divider(),
+          row(context, Icons.play_arrow_rounded, 'معرفی برنامه',
+              onTap: () => Navigator.push<void>(context,
+                  MaterialPageRoute(builder: (_) => StudyWelcome(
+                      state: state, catalog: catalog, replay: true)))),
+          const Divider(),
           if (campaigns != null) ...[
             row(context, Icons.menu_book_outlined, 'خانواده سمپا',
                 onTap: () => Navigator.push<void>(
@@ -278,7 +284,7 @@ class SettingsPage extends StatelessWidget {
             child: const Text('مجوزها'),
           ),
           Text(
-            'SamPa Study · 0.1.3${const bool.fromEnvironment('STUDY_QA_PREVIEW') ? ' · آزمایشی' : ''}${_shortCommit().isEmpty ? '' : ' · ${_shortCommit()}'}',
+            'SamPa Study · 0.1.4${const bool.fromEnvironment('STUDY_QA_PREVIEW') ? ' · آزمایشی' : ''}${_shortCommit().isEmpty ? '' : ' · ${_shortCommit()}'}',
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr,
           ),
