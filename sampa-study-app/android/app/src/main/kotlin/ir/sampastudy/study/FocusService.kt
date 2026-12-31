@@ -9,13 +9,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.SystemClock
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 /** Opt-in, visible ongoing focus timer. It retains no account credentials on disk.
  * A verified active service sends low-frequency presence heartbeats while locked;
@@ -31,19 +32,33 @@ class FocusService : Service() {
     }
     data class Snapshot(
         val group: String, val base: String, val token: String,
-        val status: String, val elapsed: Long, val target: Long, val anchor: Long,
-        val nextRest: Long = 0, val remainingRest: Long = 0
+        val status: String, val elapsedMs: Long, val limitMs: Long, val anchor: Long,
+        val nextRestMs: Long, val remainingRestMs: Long,
+        val restRunning: Boolean, val countDown: Boolean
     ) {
-        fun seconds(): Long {
-            val delta = if (status == "studying") ((SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L) / 1000L) else 0L
-            val limit = if (target > 0) target else 86400L
-            return (elapsed.coerceAtLeast(0L) + delta).coerceAtMost(limit)
+        fun netMs(now: Long): Long {
+            val delta = if (status == "studying") (now - anchor).coerceAtLeast(0) else 0L
+            return (elapsedMs + delta).coerceAtMost(limitMs)
         }
-        fun restSecondsLeft(): Long = if (status == "break" && remainingRest > 0) {
-            (remainingRest - (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L) / 1000L).coerceAtLeast(0L)
-        } else 0L
+
+        // Match the paused Flutter display without changing net time sent to the server.
+        fun pausedSeconds(): Long = when {
+            remainingRestMs > 0 -> (remainingRestMs + 999) / 1000
+            countDown -> ((limitMs - elapsedMs).coerceAtLeast(0) + 999) / 1000
+            else -> elapsedMs / 1000
+        }
+
+        // Signed so a late wake-up consumes the right portion of a break.
+        fun untilBoundary(now: Long): Long? = when {
+            status == "studying" -> limitMs - elapsedMs - (now - anchor)
+            restRunning -> remainingRestMs - (now - anchor)
+            else -> null
+        }
     }
-    private val worker = Executors.newSingleThreadScheduledExecutor()
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+    private val refresh = Runnable { refreshPresence() }
     @Volatile private var current: Snapshot? = null
     @Volatile private var stopping = false
     override fun onCreate() {
@@ -55,51 +70,65 @@ class FocusService : Service() {
                 setShowBadge(false)
             })
         }
-        worker.scheduleWithFixedDelay({
-            val s = current ?: return@scheduleWithFixedDelay
-            if (stopping) return@scheduleWithFixedDelay
-            val sec = s.seconds()
-            val cap = if (s.target > 0) s.target else 86400L
-            if (s.status == "studying" && sec >= cap) {
-                if (current !== s) return@scheduleWithFixedDelay
-                val delay = ((SystemClock.elapsedRealtime() - s.anchor) / 1000L - (cap - s.elapsed)).coerceAtLeast(0)
-                val remaining = (s.nextRest - delay).coerceAtLeast(0)
-                if (remaining > 0) {
-                    // Pomodoro rest starts but the next study round NEVER starts automatically.
-                    val rest = s.copy(status="break", elapsed=sec, target=0, anchor=SystemClock.elapsedRealtime(),
-                        nextRest=0, remainingRest=remaining)
-                    current=rest; post(rest,"break",sec); if(current===rest&&!stopping) notify(rest)
-                } else { current = null; post(s, "offline", 0); stopSelf() }
-            } else if (s.status == "break" && s.remainingRest > 0 && s.restSecondsLeft()==0L) {
-                if(current===s){current=null;post(s,"offline",0);stopSelf()}
-            } else {
-                post(s, s.status, sec)
-                if (current === s && !stopping) notify(s)
-            }
-        }, 1, 30, TimeUnit.SECONDS)
     }
+
+    // Only the main thread advances the stage. A slow HTTP call cannot
+    // hold the notification timer or overwrite a more recent pause/resume.
+    private fun refreshPresence() {
+        handler.removeCallbacks(refresh)
+        val s = current ?: return
+        val now = SystemClock.elapsedRealtime()
+        val left = s.untilBoundary(now)
+        if (left != null && left <= 0) {
+            if (s.status == "studying" && s.nextRestMs + left > 0) {
+                val rest = s.copy(status = "break", elapsedMs = s.limitMs, anchor = now,
+                    remainingRestMs = s.nextRestMs + left, nextRestMs = 0, restRunning = true)
+                current = rest
+                notify(rest)
+                refreshPresence()
+            } else {
+                stopPresence()
+            }
+            return
+        }
+        worker.execute {
+            if (!stopping && current === s) post(s, s.status, s.netMs(SystemClock.elapsedRealtime()) / 1000)
+        }
+        handler.postDelayed(refresh, minOf(30_000L, left ?: 30_000L))
+    }
+
+    private fun stopPresence() {
+        handler.removeCallbacks(refresh)
+        val old = current
+        stopping = true
+        current = null
+        // Never leave a running chronometer visible during the final HTTP call.
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        worker.execute {
+            if (old != null && stopping) post(old, "offline", 0)
+            handler.post { if (stopping && current == null) stopSelf() }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) {
-            val old = current
-            stopping = true
-            current = null
-            worker.execute {
-                if (old != null) post(old, "offline", 0)
-                if (stopping && current == null) stopSelf()
-            }
+            stopPresence()
             return START_NOT_STICKY
         }
         if (intent?.action != UPDATE) { stopSelf(); return START_NOT_STICKY }
         val rawStatus = intent.getStringExtra("status") ?: "studying"
         if (rawStatus !in setOf("studying", "break")) { stopSelf(); return START_NOT_STICKY }
+        val age = (System.currentTimeMillis() - intent.getLongExtra("sampledAtMs", 0L)).coerceIn(0L, 10_000L)
         val s = Snapshot(
             intent.getStringExtra("groupId").orEmpty(), intent.getStringExtra("baseUrl").orEmpty(),
             intent.getStringExtra("token").orEmpty(), rawStatus,
-            intent.getLongExtra("elapsedSeconds", 0).coerceIn(0, 86400),
-            intent.getLongExtra("targetSeconds", 0).coerceIn(0,86400),
-            SystemClock.elapsedRealtime(),
-            intent.getLongExtra("nextRestSeconds", 0).coerceIn(0,10800),
-            intent.getLongExtra("restRemainingSeconds",0).coerceIn(0,10800)
+            intent.getLongExtra("elapsedMs", 0).coerceIn(0, 86_400_000),
+            intent.getLongExtra("targetSeconds", 0).takeIf { it in 1..86400 }?.times(1000L) ?: 86_400_000L,
+            SystemClock.elapsedRealtime() - age,
+            intent.getLongExtra("nextRestSeconds", 0).coerceIn(0, 10800) * 1000,
+            intent.getLongExtra("restRemainingMs", 0).coerceIn(0, 10_800_000),
+            intent.getBooleanExtra("restRunning", false),
+            intent.getBooleanExtra("countDown", false) && intent.getLongExtra("targetSeconds", 0) > 0
         )
         stopping = false; current = s; active = true
         try {
@@ -107,7 +136,7 @@ class FocusService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
                 startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(ID, n)
-            worker.execute { if (!stopping && current === s) post(s, s.status, s.seconds()) }
+            refreshPresence()
         } catch (_: Exception) { stopSelf() }
         return START_NOT_STICKY
     }
@@ -115,15 +144,29 @@ class FocusService : Service() {
         val intent = Intent(this, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val click = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
-        val elapsed = s.seconds()
-        val h = elapsed / 3600; val m = elapsed / 60 % 60
-        val time = if (h > 0) "%d:%02d".format(h, m) else "%d دقیقه".format(m)
-        val restLeft = s.restSecondsLeft()
-        val detail = if(s.status=="break" && s.remainingRest>0)
-            "%d:%02d باقی‌مانده".format(restLeft/60,restLeft%60) else "مطالعه: $time"
-        builder.setSmallIcon(R.drawable.ic_study_notification).setContentTitle(if (s.status == "break") "استراحت" else "در حال مطالعه")
-            .setContentText(detail).setContentIntent(click).setOngoing(true).setOnlyAlertOnce(true)
+        val now = SystemClock.elapsedRealtime()
+        val left = s.untilBoundary(now)
+        val countdown = s.restRunning || s.countDown
+        val rest = s.status == "break" && (s.restRunning || s.remainingRestMs > 0)
+        val label = when {
+            rest -> "استراحت"
+            s.status == "break" -> "مطالعه در مکث"
+            else -> "در حال مطالعه"
+        }
+        builder.setSmallIcon(R.drawable.ic_study_notification).setContentTitle(label)
+            .setContentIntent(click).setOngoing(true).setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_STOPWATCH).setVisibility(Notification.VISIBILITY_PRIVATE)
+        if (left != null) {
+            // Android draws every second itself. Flutter's countdown rounds
+            // remaining partial seconds up, elapsed whole seconds down.
+            val offset = if (countdown) left.coerceAtLeast(0) + 999 else -s.netMs(now)
+            builder.setWhen(System.currentTimeMillis() + offset)
+                .setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(countdown)
+                .setContentText(if (countdown) "زمان باقی‌مانده" else "زمان خالص مطالعه")
+        } else {
+            val sec = s.pausedSeconds()
+            builder.setShowWhen(false).setContentText("%02d:%02d:%02d".format(sec / 3600, sec / 60 % 60, sec % 60))
+        }
         return builder.build()
     }
     private fun notify(s: Snapshot) {
@@ -157,6 +200,7 @@ class FocusService : Service() {
     }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onDestroy() {
+        handler.removeCallbacks(refresh)
         current = null; active = false
         worker.shutdownNow()
         stopForeground(STOP_FOREGROUND_REMOVE)

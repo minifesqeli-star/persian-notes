@@ -60,11 +60,15 @@ int reachedMilestone(int seconds) {
 
 String poseName(int seconds, {bool onBreak = false, bool celebrate = false}) {
   final milestone = reachedMilestone(seconds);
-  // Long-term milestone pose remains on the visual identity, including in groups.
-  // Normal break posture is used before the first milestone; higher milestones
-  // have priority to persist rather than disappearing on pause.
+  // Persistent achievement artwork for the profile and completion receipt.
+  // Seats in a running session use livePose to distinguish a real pause.
   return milestone == 0 ? (onBreak ? 'break' : 'study') : 'm$milestone';
 }
+
+// During a live pause the break drawing takes priority. The earned
+// milestone remains on the profile, completion screen and next study block.
+String livePose(int seconds, {required bool onBreak}) =>
+    onBreak ? 'break' : poseName(seconds);
 
 String milestoneDescription(int hours) {
   return switch (hours) {
@@ -154,7 +158,7 @@ class StudySpan {
 class StudyRecord {
   final String id, subject, goal, groupId, syncError;
   final int startedAt, endedAt, elapsedSeconds;
-  final bool pending;
+  final bool pending, restored;
   final List<StudySpan> spans;
   final String mode;
   final int roundsCompleted;
@@ -168,6 +172,7 @@ class StudyRecord {
       required this.endedAt,
       required this.elapsedSeconds,
       this.pending = false,
+      this.restored = false,
       this.spans = const [],
       this.mode = 'timed',
       this.roundsCompleted = 0,
@@ -184,6 +189,7 @@ class StudyRecord {
         endedAt: _int(m['endedAt']),
         elapsedSeconds: _bounded(m['elapsedSeconds'], 86400),
         pending: m['pending'] == true,
+        restored: m['restored'] == true,
         syncError: textOf(m['syncError']),
         mode: studyModes.contains(m['mode']) ? m['mode'] as String : 'timed',
         roundsCompleted: _bounded(m['roundsCompleted'], 12),
@@ -202,6 +208,7 @@ class StudyRecord {
         'endedAt': endedAt,
         'elapsedSeconds': elapsedSeconds,
         'pending': pending,
+        if (restored) 'restored': true,
         'syncError': syncError,
         'mode': mode,
         'roundsCompleted': roundsCompleted,
@@ -224,26 +231,40 @@ class StudyRecord {
       endedAt: endedAt,
       elapsedSeconds: elapsedSeconds,
       pending: value,
+      restored: restored,
       syncError: error ?? syncError,
       mode: mode,
       roundsCompleted: roundsCompleted,
       lapSeconds:lapSeconds,
       spans: spans);
   int secondsOn(DateTime day) {
+    if (restored && endedAt > startedAt) {
+      // The service only retains start/end and net duration. Match its
+      // cumulative split for overnight imports with unknown pause times.
+      int through(DateTime edge) =>
+          elapsedSeconds * (edge.millisecondsSinceEpoch.clamp(startedAt, endedAt) - startedAt) ~/
+          (endedAt - startedAt);
+      return through(DateTime(day.year, day.month, day.day + 1)) - through(localDay(day));
+    }
     if (spans.isEmpty)
       return dayEquals(DateTime.fromMillisecondsSinceEpoch(endedAt), day)
           ? elapsedSeconds
           : 0;
-    final start = localDay(day).millisecondsSinceEpoch;
-    final end =
-        DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
-    var ms = 0;
-    for (final span in spans) {
-      ms += math.max(
-          0, math.min(end, span.endMs) - math.max(start, span.startMs));
-    }
-    return math.min(elapsedSeconds, ms ~/ 1000);
+    return _netSecondsOn(day, spans, elapsedSeconds);
   }
+}
+
+// Subtract cumulative whole seconds at each midnight. Rounding each day's
+// partial span separately loses a second whenever a session straddles midnight.
+int _netSecondsOn(DateTime day, Iterable<StudySpan> spans, int limit) {
+  final start = localDay(day).millisecondsSinceEpoch;
+  final end = DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
+  var before = 0, through = 0;
+  for (final span in spans) {
+    before += math.max(0, math.min(start, span.endMs) - span.startMs);
+    through += math.max(0, math.min(end, span.endMs) - span.startMs);
+  }
+  return math.min(limit, through ~/ 1000) - math.min(limit, before ~/ 1000);
 }
 
 /// Stores net accumulated milliseconds and a wall-clock anchor. A running
@@ -278,6 +299,16 @@ class StudySession {
     final delta =
         running ? math.max(math.max(0, nowMs - runningSince), monotonicMs) : 0;
     return (accumulatedMs + delta).clamp(0, stageLimitMs).toInt();
+  }
+
+  int secondsOn(DateTime day, int elapsedSeconds) {
+    final activeMs = elapsedSeconds * 1000 - accumulatedMs;
+    return _netSecondsOn(
+        day,
+        running && activeMs > 0
+            ? spans.followedBy([StudySpan(runningSince, runningSince + activeMs)])
+            : spans,
+        elapsedSeconds);
   }
 
   StudySession checkpoint(int nowMs, int ms, {required bool run}) {

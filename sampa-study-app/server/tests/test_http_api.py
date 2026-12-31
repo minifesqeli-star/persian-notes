@@ -103,6 +103,22 @@ class ApiTest(unittest.TestCase):
             body["endedAt"] = end
         return self.call("POST", "/v1/sessions", body, account["token"], status=status)
 
+    def test_history_is_owner_only_and_contains_only_recorded_time(self):
+        a, b = self.account("سرو"), self.account("نیلوفر")
+        start = self.clock()
+        self.session(a, "first", 7)
+        self.session(a, "next", 13)
+        endpoint = "/v1/me/sessions/"
+        self.call("GET", endpoint + "0", status=401)
+        self.assertTrue(self.call("GET", "/v1/me", token=a["token"])["sessionHistory"])
+        data = self.call("GET", endpoint + "0", token=a["token"])
+        self.assertIsNone(data["nextBefore"])
+        self.assertEqual([r["id"] for r in data["sessions"]], ["next", "first"])
+        older = self.call("GET", endpoint + str(start + 7000), token=a["token"])
+        self.assertEqual(older["sessions"], [{"id": "first", "startedAt": start,
+                          "endedAt": start + 7000, "elapsedSeconds": 7}])
+        self.assertEqual(self.call("GET", endpoint + "0", token=b["token"])["sessions"], [])
+
     def test_account_avatar_and_private_access(self):
         a, b, outsider = self.account("سرو"), self.account("نیلوفر", 1), self.account("آفلاین", 2)
         group = self.group(a)

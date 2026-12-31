@@ -377,6 +377,84 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();
   });
+  testWidgets('all 36 seated poses keep the same hip and floor line',
+      (tester) async {
+    final catalog = await AvatarCatalog.load();
+    final baseline = <int, Rect>{};
+    for (final pose in ['study', 'break', 'm1', 'm3', 'm7', 'm12']) {
+      for (var model = 0; model < 6; model++) {
+        await tester.pumpWidget(MaterialApp(
+            home: Center(
+                child: SizedBox(
+                    width: 320,
+                    height: 400,
+                    child: PersonalStudyScene(
+                        avatar: Avatar(model: model),
+                        catalog: catalog,
+                        pose: pose,
+                        reduceMotion: true)))));
+        await tester.pump();
+        final sprite = find.byType(AvatarVisual);
+        final seat = tester.getRect(find.byType(SeatedAvatar));
+        expect(tester.widget<AvatarVisual>(sprite).pose, pose);
+        final rect = tester.getRect(sprite);
+        final atRest = baseline.putIfAbsent(model, () => rect);
+        expect((rect.bottom - atRest.bottom).abs(), lessThan(3));
+        expect((rect.center.dx - atRest.center.dx).abs(), lessThan(9));
+        expect((rect.top + .7 * rect.height - seat.top) / seat.height,
+            closeTo(.619, .006));
+        expect(
+            (rect.bottom - seat.top) / seat.height, inInclusiveRange(.80, .83));
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets(
+      'home and statistics follow focus seconds while the session is open',
+      (tester) async {
+    await size(tester, 390);
+    int now = DateTime(2026, 12, 31, 9).millisecondsSinceEpoch;
+    final state = StudyController(MemoryStore(),
+        now: () => now, observeLifecycle: false, automaticTick: false);
+    await state.init();
+    await state.startSession(subject: 'شیمی', targetSeconds: 0);
+    await tester.pumpWidget(
+        StudyApp(state: state, catalog: await AvatarCatalog.load()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('بازگشت'));
+    await tester.pumpAndSettle();
+    now += 32950;
+    state.tick();
+    await tester.pump();
+    expect(find.text(timeOf(32, secondsAlways: true)), findsWidgets);
+    final portrait = find.descendant(
+        of: find.byTooltip('ویرایش کاراکتر'),
+        matching: find.byType(PersonalStudyScene));
+    expect(tester.widget<PersonalStudyScene>(portrait).pose, 'study');
+    await state.togglePause();
+    await tester.pumpAndSettle();
+    expect(tester.widget<PersonalStudyScene>(portrait).pose, 'break');
+    await state.togglePause();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('آمار').last);
+    await tester.pumpAndSettle();
+    now += 1200;
+    state.tick();
+    await tester.pump();
+    expect(find.text(timeOf(34, secondsAlways: true)), findsWidgets);
+    await state.togglePause();
+    now += 15000;
+    state.tick();
+    await tester.pump();
+    expect(find.text(timeOf(34, secondsAlways: true)), findsWidgets);
+    await state.finishSession();
+    await tester.pumpAndSettle();
+    expect(state.periodSeconds(7), 34);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
   testWidgets('390px subject quick action directly starts default focus',
       (tester) async {
     await size(tester, 390);

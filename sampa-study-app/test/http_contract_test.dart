@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study/api.dart';
+import 'package:study/controller.dart';
+import 'controller_test.dart' show MemoryStore;
 import 'package:study/models.dart';
 
 void main() {
@@ -84,6 +86,23 @@ void main() {
       expect(stored.milestone, 12);
       expect(stored.avatar.toJson(), next.toJson());
       await a.leaveGroup(room.id);
+      // A fresh device recovers times from the owner's authenticated history.
+      final restored = StudyController(MemoryStore(),
+          now: () => now, automaticTick: false, observeLifecycle: false);
+      await restored.init();
+      await restored.setApiBase(base.toString());
+      await restored.recoverAccount(ar['recoveryCode'] as String);
+      await restored.sync();
+      expect(restored.lastSyncError, isNull);
+      expect(restored.records.length, 4);
+      expect(restored.records.every((r) => r.restored && !r.pending), isTrue);
+      expect(restored.periodSeconds(7), 43200);
+      expect(restored.visibleTotalSeconds, 43200);
+      await restored.sync();
+      expect(restored.records.length, 4);
+      await restored.disconnect();
+      expect(restored.records, isEmpty);
+      restored.dispose();
       expect((await b.group(room.id)).members.any((m) => m.id == id), isFalse);
     } finally {
       anon.close();

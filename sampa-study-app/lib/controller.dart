@@ -45,6 +45,7 @@ typedef ApiFactory = StudyApi Function(Uri base, String? token);
 class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   final StudyStore store;
   final int Function() _now;
+  final bool _useStopwatch;
   final ApiFactory _apiFactory;
   final bool observeLifecycle;
   final bool automaticTick;
@@ -53,7 +54,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       ApiFactory? apiFactory,
       this.observeLifecycle = true,
       this.automaticTick = true})
-      : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
+      : _useStopwatch = now == null,
+        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
         _apiFactory =
             apiFactory ?? ((base, token) => StudyApi(base, token: token));
   final ValueNotifier<int> seconds = ValueNotifier(0);
@@ -66,6 +68,9 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   int _nativeRevision = 0;
   bool _nativeMightBeRunning = false, _disconnecting = false;
   Future<void>? _syncing;
+  Timer? _retry;
+  int _retrySeconds = 5, _historyTotal = 0;
+  bool _syncAgain = false;
   bool _disposed = false, _finishing = false, _writingSession = false;
   bool foreground = true,
       reduceMotion = false,
@@ -84,7 +89,12 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   List<Subject> subjects = [...defaultSubjects];
   List<StudyRecord> records = [];
   StudySession? session;
-  StudyRecord? lastCompleted;
+  // The sync queue replaces immutable records after an acknowledgement.
+  // Always resolve the receipt from that same list, never a pending copy.
+  String? _lastCompletedId;
+  StudyRecord? get lastCompleted => _lastCompletedId == null
+      ? null
+      : records.where((r) => r.id == _lastCompletedId).firstOrNull;
   RemoteUser? remoteUser;
   String? _token;
   String apiBase = const String.fromEnvironment('STUDY_API_BASE');
@@ -112,18 +122,50 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
           records
               .where((r) => r.pending)
               .fold(0, (a, r) => a + r.elapsedSeconds);
-  int get todaySeconds =>
-      secondsOn(DateTime.fromMillisecondsSinceEpoch(_now()));
-  int get milestone => reachedMilestone(visibleTotalSeconds);
+  DateTime get today => DateTime.fromMillisecondsSinceEpoch(_now());
+  int get todaySeconds => secondsOn(today);
+  int get milestone => reachedMilestone(activeVisualSeconds);
   int get activeVisualSeconds => visibleTotalSeconds + seconds.value;
   int get pendingCount => records.where((r) => r.pending).length;
   int get conflictedCount =>
       records.where((r) => r.syncError.isNotEmpty).length;
   String get userId => remoteUser?.id ?? '';
-  int secondsOn(DateTime day) =>
-      records.fold(0, (a, r) => a + r.secondsOn(day));
+  Member? liveMember(StudyGroup group) {
+    final s = session;
+    if (s == null || s.groupId != group.id || !hasAccount) return null;
+    final own = group.members.where((m) => m.id == userId).firstOrNull;
+    if (own == null) return null;
+    return Member(
+        id: own.id,
+        alias: alias,
+        avatar: avatar,
+        role: own.role,
+        status: s.running ? 'studying' : 'break',
+        seat: own.seat,
+        totalSeconds: visibleTotalSeconds,
+        sessionSeconds: seconds.value,
+        milestone: milestone);
+  }
+
+  // Only completed records are persisted/uploaded. Add the open session
+  // once to live summaries using the same clock as the focus screen.
+  int secondsOn(DateTime day, {String? subject}) {
+    final open = session;
+    var total = open != null && (subject == null || subject == open.subject)
+        ? open.secondsOn(day, seconds.value)
+        : 0;
+    final from = localDay(day).millisecondsSinceEpoch;
+    final until =
+        DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
+    for (final r in records) {
+      if (r.endedAt < from || r.startedAt >= until) continue;
+      if (subject == null || subject == r.subject) total += r.secondsOn(day);
+    }
+    return total;
+  }
+
   List<StudyRecord> periodRecords(int days) {
-    final now = DateTime.fromMillisecondsSinceEpoch(_now());
+    final now = today;
     final from = DateTime(now.year, now.month, now.day - days + 1);
     return records
         .where((r) => r.endedAt >= from.millisecondsSinceEpoch)
@@ -131,7 +173,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   int periodSeconds(int days) {
-    final now = DateTime.fromMillisecondsSinceEpoch(_now());
+    final now = today;
     var n = 0;
     for (var i = 0; i < days; i++) {
       n += secondsOn(DateTime(now.year, now.month, now.day - i));
@@ -140,7 +182,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Map<String, int> subjectTotals(int days) {
-    final now = DateTime.fromMillisecondsSinceEpoch(_now());
+    final now = today;
     final out = <String, int>{};
     for (final r in periodRecords(days)) {
       var amount = 0;
@@ -149,6 +191,15 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       }
       if (amount > 0)
         out.update(r.subject, (v) => v + amount, ifAbsent: () => amount);
+    }
+    final open = session;
+    if (open != null) {
+      var live = 0;
+      for (var i = 0; i < days; i++) {
+        live += open.secondsOn(
+            DateTime(now.year, now.month, now.day - i), seconds.value);
+      }
+      if (live > 0) out[open.subject] = (out[open.subject] ?? 0) + live;
     }
     return out;
   }
@@ -198,10 +249,16 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         }
         if (m['remoteUser'] != null && hasService) {
           final u = RemoteUser.fromJson(m['remoteUser']);
-          final token = await store.readToken();
-          if (u.id.isNotEmpty && token != null && token.isNotEmpty) {
+          if (u.id.isNotEmpty) {
+            // A temporarily unavailable keystore must not erase the outbox.
             remoteUser = u;
-            _token = token;
+            if (m['historyTotal'] is int) _historyTotal = m['historyTotal'];
+            onlineAuthExpired = true;
+            final token = await store.readToken();
+            if (token != null && token.isNotEmpty) {
+              _token = token;
+              onlineAuthExpired = false;
+            }
           }
         }
         syncProfilePending = m['syncProfilePending'] == true;
@@ -209,8 +266,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       storageFailed = true;
     }
-    if (!cloudReady) {
-      records = records.map((r) => r.withPending(false)).toList();
+    if (!hasAccount) {
+      _detachHistory();
       session = session?.withoutRemote();
     }
     if (session != null) {
@@ -234,8 +291,6 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         await persist();
     }
     if (observeLifecycle) WidgetsBinding.instance.addObserver(this);
-    if (automaticTick)
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
     // An explicitly connected account may reconcile its own pending events.
     if (cloudReady) unawaited(sync());
     if (backgroundPresence && session?.groupId.isNotEmpty == true)
@@ -258,6 +313,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         'records': records.map((r) => r.toJson()).toList(),
         'session': session?.toJson(),
         'remoteUser': remoteUser?.toJson(),
+        'historyTotal': _historyTotal,
         'syncProfilePending': syncProfilePending
       };
   Future<void> persist() {
@@ -276,11 +332,30 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _changed() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    _scheduleTick();
+    notifyListeners();
   }
 
-  int _elapsedMs() =>
-      session?.elapsedMsAt(_now(), monotonicMs: _segment.elapsedMilliseconds) ??
+  // A periodic timer started at application launch can lag by a whole
+  // second after a start, pause or restore. Re-arm on the net clock edge.
+  void _scheduleTick() {
+    if (!automaticTick || _disposed) return;
+    _timer?.cancel();
+    final s = session;
+    if (s == null) return;
+    final rest = s.plan.resting && s.plan.restRunning && restSeconds.value > 0;
+    if (!s.running && !rest && s.groupId.isEmpty) return;
+    final ms = rest ? s.plan.restElapsedAt(_now()) : _elapsedMs();
+    final behind = rest
+        ? restSeconds.value != s.plan.restDurationSeconds - ms ~/ 1000
+        : seconds.value != ms ~/ 1000;
+    _timer = Timer(Duration(milliseconds: behind ? 1 : 1000 - ms % 1000), tick);
+  }
+
+  int _elapsedMs([int? now]) =>
+      session?.elapsedMsAt(now ?? _now(),
+          monotonicMs: _useStopwatch ? _segment.elapsedMilliseconds : 0) ??
       0;
   int _restRemaining() {
     final plan = session?.plan;
@@ -309,12 +384,12 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         if (currentMilestone != _lastReportedMilestone ||
             (!_nativeHeartbeat && _now() - _lastPresenceAt >= 30000)) {
           _lastReportedMilestone = currentMilestone;
-          unawaited(_postPresence(
-              s.groupId, s.running ? 'studying' : 'break', seconds.value));
+          unawaited(_postPresence(s.groupId, s.running ? 'studying' : 'break'));
         }
         if (_now() - _lastGroupFetch >= 12000) unawaited(refreshActiveGroup());
       }
     }
+    _scheduleTick();
   }
 
   Future<bool> startSession(
@@ -330,7 +405,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       _writingSession = false;
       return false;
     }
-    lastCompleted = null;
+    _lastCompletedId = null;
     final configured = plan == null
         ? FocusPlan.fromJson(null, targetSeconds: targetSeconds)
         : FocusPlan.fromJson(plan.toJson(), targetSeconds: targetSeconds);
@@ -364,7 +439,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _writingSession = false;
     _changed();
     if (groupId.isNotEmpty) {
-      unawaited(_postPresence(groupId, 'studying', 0));
+      unawaited(_postPresence(groupId, 'studying'));
       unawaited(_updateNative());
     }
     return true;
@@ -374,8 +449,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final s = session;
     if (s == null || sessionBusy) return;
     _writingSession = true;
-    final ms = _elapsedMs();
     final now = _now();
+    final ms = _elapsedMs(now);
     if (s.plan.resting) {
       if (_restRemaining() > 0) {
         session = s
@@ -402,8 +477,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _writingSession = false;
     _changed();
     if (s.groupId.isNotEmpty) {
-      unawaited(_postPresence(
-          s.groupId, s.running ? 'break' : 'studying', seconds.value));
+      unawaited(_postPresence(s.groupId, s.running ? 'break' : 'studying'));
       unawaited(_updateNative());
     }
   }
@@ -417,7 +491,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     }
     _writingSession = true;
     final now = _now();
-    final ms = _elapsedMs();
+    final ms = _elapsedMs(now);
     final completed = current.checkpoint(now, ms, run: false);
     final actualEnd = completed.spans.isEmpty
         ? now
@@ -431,7 +505,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _writingSession = false;
     _changed();
     if (current.groupId.isNotEmpty) {
-      unawaited(_postPresence(current.groupId, 'break', seconds.value));
+      unawaited(_postPresence(current.groupId, 'break'));
       unawaited(_updateNative());
     }
   }
@@ -458,7 +532,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     _writingSession = false;
     _changed();
     if (current.groupId.isNotEmpty) {
-      unawaited(_postPresence(current.groupId, 'studying', seconds.value));
+      unawaited(_postPresence(current.groupId, 'studying'));
       unawaited(_updateNative());
     }
   }
@@ -488,12 +562,13 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         current.plan.mode != 'stopwatch' ||
         !current.running ||
         current.lapMarks.length >= 100) return false;
-    final ms = _elapsedMs(), elapsed = ms ~/ 1000;
+    final now = _now();
+    final ms = _elapsedMs(now), elapsed = ms ~/ 1000;
     final prior = current.lapMarks.isEmpty ? 0 : current.lapMarks.last;
     if (elapsed <= prior) return false;
     _writingSession = true;
     session = current
-        .checkpoint(_now(), ms, run: true)
+        .checkpoint(now, ms, run: true)
         .withLapMarks([...current.lapMarks, elapsed]);
     _segment
       ..reset()
@@ -510,7 +585,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     if (s == null || _finishing || _writingSession) return null;
     _finishing = true;
     final now = _now();
-    final elapsedMs = _elapsedMs();
+    final elapsedMs = _elapsedMs(now);
     final finished = s.checkpoint(now, elapsedMs, run: false);
     _segment.stop();
     _segment.reset();
@@ -538,10 +613,10 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
           lapSeconds: s.plan.mode == 'stopwatch'
               ? lapDurations(s.lapMarks, elapsedMs ~/ 1000)
               : const [],
-          pending: s.remoteEligible && cloudReady,
+          pending: s.remoteEligible && hasAccount,
           spans: finished.spans);
       records.insert(0, record);
-      lastCompleted = record;
+      _lastCompletedId = record.id;
     }
     // Remove active state and record completion in the same serialized snapshot.
     await persist();
@@ -550,7 +625,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     await _stopNative();
     // Queue offline for the old session before allowing another session to
     // start, so an old completion cannot mark the new same-group timer offline.
-    if (s.groupId.isNotEmpty) unawaited(_postPresence(s.groupId, 'offline', 0));
+    if (s.groupId.isNotEmpty) unawaited(_postPresence(s.groupId, 'offline'));
     _finishing = false;
     _changed();
     if (record?.pending == true) unawaited(sync());
@@ -558,7 +633,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void dismissCompletion() {
-    lastCompleted = null;
+    _lastCompletedId = null;
     _changed();
   }
 
@@ -639,12 +714,23 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
         // Check the revision again after asynchronous permission/availability.
         // A pending update can never resurrect a stopped session or old token.
         _nativeMightBeRunning = true;
+        final sampledAt = _now();
+        final elapsedMs = _elapsedMs(sampledAt);
+        final restMs = current.plan.resting
+            ? current.plan.restDurationSeconds * 1000 -
+                current.plan.restElapsedAt(sampledAt)
+            : 0;
         final ok = await _focusService.invokeMethod<bool>('update', {
           'groupId': current.groupId,
           'baseUrl': apiBase,
           'token': _token,
           'status': current.running ? 'studying' : 'break',
-          'elapsedSeconds': _elapsedMs() ~/ 1000,
+          'elapsedSeconds': elapsedMs ~/ 1000,
+          'sampledAtMs': sampledAt,
+          'elapsedMs': elapsedMs,
+          'restRemainingMs': restMs,
+          'restRunning': current.plan.resting && current.plan.restRunning,
+          'countDown': current.targetSeconds > 0,
           'targetSeconds':
               current.plan.resting ? 0 : current.stageLimitMs ~/ 1000,
           'nextRestSeconds': current.running && current.plan.hasNextRound
@@ -652,7 +738,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
               : 0,
           'restRemainingSeconds':
               current.plan.resting && current.plan.restRunning
-                  ? _restRemaining()
+                  ? (restMs + 999) ~/ 1000
                   : 0,
           'startedAtMs': current.startedAt,
         }).timeout(const Duration(seconds: 3), onTimeout: () => false);
@@ -783,30 +869,95 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     final token = textOf(r['token']);
     if (user.id.isEmpty || token.isEmpty)
       throw const StudyApiException(0, 'پاسخ سرویس معتبر نبود.');
+    final previous = _syncing;
+    if (previous != null) await previous;
+    final sameAccount = user.id == userId;
     await store.writeToken(token);
     _token = token;
+    if (!sameAccount) {
+      _detachHistory();
+      session = session?.withoutRemote();
+    }
     remoteUser = user;
     alias = user.alias;
     avatar = user.avatar;
     profileSet = true;
     onlineAuthExpired = false;
     syncProfilePending = false;
-    // Do not upload existing guest records or an already-running guest timer.
-    if (session != null) session = session!.withoutRemote();
+    lastSyncError = null;
     await persist();
     _changed();
+    if (pendingCount > 0 || _historyTotal != user.totalSeconds)
+      unawaited(sync());
     final recovery = textOf(r['recoveryCode']);
     return recovery.isEmpty ? null : recovery;
+  }
+
+  void _detachHistory() {
+    _historyTotal = 0;
+    records = [
+      for (final r in records)
+        if (!r.restored) r.pending ? r.withPending(false) : r
+    ];
+  }
+
+  // Local entries are richer and always win. Import only missing times
+  // after recovery or an unfamiliar online total, never as new uploads.
+  Future<void> _restoreHistory(RemoteUser user) async {
+    final imported = <String, StudyRecord>{};
+    var before = 0, sum = 0;
+    do {
+      final page = await withApi((a) => a.historyBefore(before));
+      final rows = listOf(page['sessions']);
+      for (final item in rows) {
+        final r = StudyRecord.fromJson(item);
+        if (r.id.isEmpty ||
+            r.elapsedSeconds < 1 ||
+            r.startedAt < 1 ||
+            r.endedAt - r.startedAt < r.elapsedSeconds * 1000 ||
+            (before != 0 && r.startedAt >= before) ||
+            imported.containsKey(r.id)) {
+          throw const StudyApiException(0, 'زمان جلسه نامعتبر است.');
+        }
+        imported[r.id] = StudyRecord(
+            id: r.id,
+            subject: 'مطالعهٔ بازیابی‌شده',
+            startedAt: r.startedAt,
+            endedAt: r.endedAt,
+            elapsedSeconds: r.elapsedSeconds,
+            restored: true);
+        sum += r.elapsedSeconds;
+      }
+      final next = page['nextBefore'];
+      if (next == null) break;
+      if (rows.isEmpty ||
+          next is! int ||
+          next != imported.values.last.startedAt) {
+        throw const StudyApiException(0, 'تاریخچه ناقص است.');
+      }
+      before = next;
+    } while (!_disposed && !_disconnecting && cloudReady);
+    if (_disposed || _disconnecting || userId != user.id || !cloudReady) return;
+    if (sum != user.totalSeconds) {
+      throw const StudyApiException(0, 'تاریخچه در حال به‌روزرسانی است.');
+    }
+    for (final r in records) {
+      imported.remove(r.id);
+    }
+    records.addAll(imported.values);
+    records.sort((a, b) => b.endedAt.compareTo(a.endedAt));
+    _historyTotal = sum;
   }
 
   Future<void> disconnect({bool delete = false}) async {
     if (_disconnecting) return;
     _disconnecting = true;
+    _retry?.cancel();
     try {
       final s = session;
       await _stopNative();
       if (s?.groupId.isNotEmpty == true && cloudReady)
-        await _postPresence(s!.groupId, 'offline', 0);
+        await _postPresence(s!.groupId, 'offline');
       // Let in-flight writes settle before unlinking, to avoid mixing account data.
       final syncing = _syncing;
       if (syncing != null) await syncing;
@@ -819,7 +970,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       lastSyncError = null;
       activeGroup = null;
       activeGroupFresh = false;
-      records = records.map((r) => r.withPending(false)).toList();
+      _detachHistory();
       if (session != null) session = session!.withoutRemote();
       await persist();
       _changed();
@@ -830,26 +981,51 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> sync() {
-    if (!cloudReady || _disconnecting) return Future.value();
+    if (!cloudReady || _disconnecting || _disposed) return Future.value();
     final existing = _syncing;
-    if (existing != null) return existing;
-    final work = _syncInner();
-    _syncing = work;
-    return work.whenComplete(() => _syncing = null);
+    if (existing != null) {
+      // A completion can arrive after this pass took its pending snapshot.
+      _syncAgain = true;
+      return existing;
+    }
+    _retry?.cancel();
+    return _syncing = _drainSync();
   }
 
-  Future<void> _syncInner() async {
+  Future<void> _drainSync() async {
     try {
-      if (syncProfilePending) {
-        final snapshotAlias = alias;
-        final snapshotAvatar = avatar;
-        final r =
-            await withApi((a) => a.updateMe(snapshotAlias, snapshotAvatar));
-        final u = _parseUser(r);
-        if (u.id == userId) remoteUser = u;
-        if (alias == snapshotAlias && identical(avatar, snapshotAvatar))
-          syncProfilePending = false;
-      }
+      do {
+        _syncAgain = false;
+        final retry = await _syncInner();
+        if (retry) {
+          if (foreground &&
+              cloudReady &&
+              !_disposed &&
+              !_disconnecting &&
+              (syncProfilePending ||
+                  pendingCount > 0 ||
+                  _historyTotal != remoteUser?.totalSeconds)) {
+            _retry = Timer(Duration(seconds: _retrySeconds), () {
+              if (foreground) unawaited(sync());
+            });
+            _retrySeconds = math.min(300, _retrySeconds * 2);
+          }
+          break;
+        }
+        _retrySeconds = 5;
+      } while (_syncAgain &&
+          !_disposed &&
+          cloudReady &&
+          !_disconnecting &&
+          (syncProfilePending || pendingCount > 0));
+    } finally {
+      _syncing = null;
+    }
+  }
+
+  Future<bool> _syncInner() async {
+    var retry = false;
+    try {
       for (final record in records.where((r) => r.pending).toList().reversed) {
         if (!cloudReady) break;
         Map<String, dynamic> r;
@@ -859,8 +1035,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
           if ([
             'overlapping_session',
             'idempotency_conflict',
-            'pre_account_session',
-            'future_session'
+            'pre_account_session'
           ].contains(e.code)) {
             records = records
                 .map((x) =>
@@ -872,33 +1047,62 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
           rethrow;
         }
         final total = r['totalSeconds'];
-        if (total is num && remoteUser != null) {
+        if (total is! int || total < record.elapsedSeconds) {
+          throw const StudyApiException(0, 'ثبت زمان تأیید نشد.');
+        }
+        if (_historyTotal + record.elapsedSeconds == total)
+          _historyTotal = total;
+        if (remoteUser != null) {
           final user = remoteUser!;
           remoteUser = RemoteUser(
               id: user.id,
               alias: user.alias,
               avatar: user.avatar,
-              totalSeconds: total.toInt(),
-              milestone: reachedMilestone(total.toInt()));
+              totalSeconds: total,
+              milestone: reachedMilestone(total));
         }
         records = records
             .map((x) => x.id == record.id ? x.withPending(false) : x)
             .toList();
         await persist();
       }
+      if (syncProfilePending) {
+        final snapshotAlias = alias;
+        final snapshotAvatar = avatar;
+        final r =
+            await withApi((a) => a.updateMe(snapshotAlias, snapshotAvatar));
+        final u = _parseUser(r);
+        if (u.id == userId) remoteUser = u;
+        if (alias == snapshotAlias && identical(avatar, snapshotAvatar))
+          syncProfilePending = false;
+      }
       if (cloudReady) {
         final r = await withApi((a) => a.me());
         final user = _parseUser(r);
-        if (user.id == userId) remoteUser = user;
+        if (user.id == userId) {
+          remoteUser = user;
+          // Previous API versions still support uploads, but not readback.
+          if (r['sessionHistory'] == true &&
+              _historyTotal != user.totalSeconds) {
+            await _restoreHistory(user);
+          }
+        }
       }
       lastSyncError = null;
     } on StudyApiException catch (e) {
-      lastSyncError = e.message;
+      retry = e.status == 0 ||
+          e.status == 408 ||
+          e.status == 429 ||
+          e.status >= 500 ||
+          e.code == 'future_session';
+      lastSyncError =
+          e.code == 'future_session' ? 'ساعت دستگاه را بررسی کنید.' : e.message;
     } catch (_) {
       lastSyncError = 'همگام‌سازی انجام نشد. اطلاعات روی دستگاه محفوظ است.';
     }
     await persist();
     _changed();
+    return retry;
   }
 
   Future<StudyGroup> fetchGroup(String id) => withApi((a) => a.group(id));
@@ -915,7 +1119,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     await withApi((a) => a.leaveGroup(id));
   }
 
-  Future<void> _postPresence(String id, String status, int elapsed) {
+  Future<void> _postPresence(String id, String status) {
     _lastPresenceAt = _now();
     final sessionId = session?.id;
     final queued = _presenceQueue.then((_) async {
@@ -928,7 +1132,10 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
               (session?.running == true ? 'studying' : 'break') != status))
         return;
       try {
-        final group = await withApi((a) => a.presence(id, status, elapsed));
+        // Measure at transmission time, not when this heartbeat was queued.
+        final net = status == 'offline' ? 0 : _elapsedMs() ~/ 1000;
+        final group = await withApi((a) => a.presence(id, status, net));
+        if (session?.id != sessionId) return;
         if (session?.groupId == id) {
           activeGroup = group;
           activeGroupFresh = true;
@@ -949,12 +1156,13 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> refreshActiveGroup() async {
     final id = session?.groupId ?? '';
+    final sessionId = session?.id;
     if (id.isEmpty || !cloudReady || _groupFetching) return;
     _groupFetching = true;
     _lastGroupFetch = _now();
     try {
       final group = await fetchGroup(id);
-      if (session?.groupId == id) {
+      if (session?.id == sessionId && session?.groupId == id) {
         activeGroup = group;
         activeGroupFresh = true;
       }
@@ -971,8 +1179,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
     foreground = state == AppLifecycleState.resumed;
     final s = session;
     if (s != null) {
-      final ms = _elapsedMs();
       final now = _now();
+      final ms = _elapsedMs(now);
       session = s.checkpoint(now, ms, run: s.running && !s.plan.resting);
       if (s.plan.resting) {
         session = session!.withPlan(s.plan.restCheckpoint(now));
@@ -990,8 +1198,8 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
       if (cloudReady) {
         unawaited(sync());
         if (session?.groupId.isNotEmpty == true) {
-          unawaited(_postPresence(session!.groupId,
-              session!.running ? 'studying' : 'break', seconds.value));
+          unawaited(_postPresence(
+              session!.groupId, session!.running ? 'studying' : 'break'));
           unawaited(_updateNative());
         }
       }
@@ -1007,6 +1215,7 @@ class StudyController extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _retry?.cancel();
     _segment.stop();
     if (observeLifecycle) WidgetsBinding.instance.removeObserver(this);
     seconds.dispose();

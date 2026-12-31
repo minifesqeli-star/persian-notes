@@ -21,11 +21,14 @@ class HomePage extends StatelessWidget {
       required this.quickStart,
       required this.configureSubject});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: state.seconds, builder: (context, _) => _summary(context));
+
+  Widget _summary(BuildContext context) {
     final done = state.todaySeconds;
     final target = state.goalMinutes * 60;
     final ratio = (done / target).clamp(0, 1).toDouble();
-    final today = DateTime.now();
+    final today = state.today;
     final studying = state.session != null;
     return PaddedList(children: [
       Row(children: [
@@ -50,7 +53,8 @@ class HomePage extends StatelessWidget {
               const Text('مطالعه خالص امروز',
                   style: TextStyle(color: Color(0xffe2dcf1), fontSize: 13)),
               const SizedBox(height: 5),
-              Text(durationOf(done),
+              Text(timeOf(done, secondsAlways: true),
+                  textDirection: TextDirection.ltr,
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 26,
@@ -61,42 +65,39 @@ class HomePage extends StatelessWidget {
                   style:
                       const TextStyle(color: Color(0xffe2dcf1), fontSize: 13)),
             ]);
+            // Crop the same seated scene to the head, hands and desktop.
+            // Keeping the desk in view also anchors the small home portrait.
+            final portrait = PersonalStudyScene(
+                avatar: state.avatar,
+                catalog: catalog,
+                pose: livePose(state.activeVisualSeconds,
+                    onBreak: state.session?.running == false),
+                reduceMotion: state.reduceMotion);
             final art = Semantics(
                 button: true,
                 label: 'ویرایش کاراکتر',
                 child: Tooltip(
                     message: 'ویرایش کاراکتر',
                     child: Material(
-                        type: MaterialType.transparency,
+                        color: const Color(0xff5d5277),
+                        shape: const CircleBorder(
+                            side: BorderSide(color: Color(0xff796889))),
+                        clipBehavior: Clip.antiAlias,
                         child: InkWell(
                             onTap: profile,
-                            borderRadius: BorderRadius.circular(55),
-                            child: SizedBox(
-                                width: 102,
-                                height: 100,
-                                child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Positioned.fill(
-                                          child: Container(
-                                              decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xff5d5277),
-                                                  borderRadius:
-                                                      BorderRadius.circular(55),
-                                                  border: Border.all(
-                                                      color: const Color(
-                                                          0xff796889))))),
-                                      Positioned.fill(
-                                          child: Padding(
-                                              padding: const EdgeInsets.all(4),
-                                              child: AvatarVisual(
-                                                  avatar: state.avatar,
-                                                  catalog: catalog,
-                                                  pose: poseName(state
-                                                      .visibleTotalSeconds)))),
-                                    ]))))));
-            return ctx.scaled || constraints.maxWidth < 220
+                            customBorder: const CircleBorder(),
+                            child: SizedBox.square(
+                                dimension: 100,
+                                child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: ClipOval(
+                                        child: FractionallySizedBox(
+                                            widthFactor: 1.55,
+                                            heightFactor: 1.94,
+                                            alignment:
+                                                const Alignment(-.60, -.40),
+                                            child: portrait))))))));
+            return ctx.scaled || constraints.maxWidth < 258
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -154,9 +155,7 @@ class HomePage extends StatelessWidget {
             Builder(builder: (ctx) {
               final subject = state.subjects[i];
               final color = subjectColors[subject.color];
-              final count = state.records
-                  .where((r) => r.subject == subject.name)
-                  .fold(0, (a, r) => a + r.secondsOn(today));
+              final count = state.secondsOn(today, subject: subject.name);
               final icon = switch (subject.name) {
                 'زیست‌شناسی' => Icons.eco_outlined,
                 'شیمی' => Icons.science_outlined,
@@ -184,11 +183,15 @@ class HomePage extends StatelessWidget {
                                   : color)),
                       title: Text(subject.name, style: ctx.t.titleMedium),
                       subtitle: ctx.scaled || MediaQuery.sizeOf(ctx).width < 350
-                          ? Text(durationOf(count), style: ctx.t.bodySmall)
+                          ? Text(timeOf(count, secondsAlways: true),
+                              textDirection: TextDirection.ltr,
+                              style: ctx.t.bodySmall)
                           : null,
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if (!ctx.scaled && MediaQuery.sizeOf(ctx).width >= 350)
-                          Text(durationOf(count), style: ctx.t.bodySmall),
+                          Text(timeOf(count, secondsAlways: true),
+                              textDirection: TextDirection.ltr,
+                              style: ctx.t.bodySmall),
                         const SizedBox(width: 4),
                         IconButton(
                             tooltip: 'شروع سریع ۲۵ دقیقه · ${subject.name}',
@@ -628,24 +631,11 @@ class FocusActive extends StatelessWidget {
                     : s.targetSeconds > 0
                         ? math.max(0, s.stageLimitMs ~/ 1000 - elapsed)
                         : elapsed;
-                final visualSeconds = state.visibleTotalSeconds + elapsed;
+                final visualSeconds = state.activeVisualSeconds;
                 final pose =
-                    poseName(visualSeconds, onBreak: !s.running || resting);
+                    livePose(visualSeconds, onBreak: !s.running || resting);
                 final group = state.activeGroup;
-                final own = group?.members
-                    .where((m) => m.id == state.userId)
-                    .firstOrNull;
-                final local = own == null
-                    ? null
-                    : Member(
-                        id: own.id,
-                        alias: state.alias,
-                        avatar: state.avatar,
-                        status: s.running ? 'studying' : 'break',
-                        seat: own.seat,
-                        totalSeconds: state.visibleTotalSeconds,
-                        sessionSeconds: elapsed,
-                        milestone: state.milestone);
+                final local = group == null ? null : state.liveMember(group);
                 final timerLabel = resting
                     ? (plan.longBreak ? 'استراحت بلند' : 'استراحت کوتاه')
                     : s.targetSeconds > 0
@@ -718,7 +708,7 @@ class FocusActive extends StatelessWidget {
                         minHeight: 6),
                   if (plan.isPomodoro) ...[
                     const SizedBox(height: 7),
-                    Text('مطالعه خالص: ${durationOf(elapsed)}',
+                    Text('مطالعه خالص: ${timeOf(elapsed, secondsAlways: true)}',
                         textAlign: TextAlign.center, style: ctx.t.bodySmall),
                   ],
                   if (resting && shown > 0)
@@ -912,7 +902,8 @@ class FocusComplete extends StatelessWidget {
       Expanded(
           child: PaddedList(children: [
         const SizedBox(height: 8),
-        Text(durationOf(r.elapsedSeconds),
+        Text(timeOf(r.elapsedSeconds, secondsAlways: true),
+            textDirection: TextDirection.ltr,
             textAlign: TextAlign.center,
             style: context.t.headlineLarge?.copyWith(
                 fontFamily: 'Sahel',
@@ -943,10 +934,14 @@ class FocusComplete extends StatelessWidget {
                 : 'یک قدم جلوتر',
             textAlign: TextAlign.center,
             style: context.t.titleMedium),
-        if (r.pending) ...[
+        if (r.pending || r.syncError.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('ثبت محلی · در انتظار همگام‌سازی',
-              textAlign: TextAlign.center, style: context.t.bodySmall)
+          Text(
+              r.pending
+                  ? 'ثبت محلی · در انتظار همگام‌سازی'
+                  : 'ثبت محلی · تداخل زمانی',
+              textAlign: TextAlign.center,
+              style: context.t.bodySmall)
         ],
         if (r.goal.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -1006,8 +1001,11 @@ class _StatsPageState extends State<StatsPage> {
   int days = 7;
   StudyController get state => widget.state;
   @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: state.seconds, builder: (context, _) => _summary(context));
+
+  Widget _summary(BuildContext context) {
+    final now = state.today;
     final total = state.periodSeconds(days);
     final target = state.goalMinutes * 60 * days;
     final progress = (total / target).clamp(0, 1).toDouble();
@@ -1041,7 +1039,8 @@ class _StatsPageState extends State<StatsPage> {
                   Text('مجموع مطالعه',
                       style: context.t.bodySmall
                           ?.copyWith(color: const Color(0xffe6e9fa))),
-                  Text(durationOf(total),
+                  Text(timeOf(total, secondsAlways: true),
+                      textDirection: TextDirection.ltr,
                       style: context.t.titleLarge
                           ?.copyWith(color: Colors.white, fontSize: 26)),
                   Text('هدف دوره: ${durationOf(target)}',
@@ -1163,7 +1162,8 @@ class _StatsPageState extends State<StatsPage> {
         for (final entry in bySubject) ...[
           Row(children: [
             Expanded(child: Text(entry.key, style: context.t.bodyMedium)),
-            Text(durationOf(entry.value), style: context.t.bodySmall)
+            Text(timeOf(entry.value, secondsAlways: true),
+                textDirection: TextDirection.ltr, style: context.t.bodySmall)
           ]),
           const SizedBox(height: 7),
           LinearProgressIndicator(
@@ -1193,8 +1193,8 @@ class _StatsPageState extends State<StatsPage> {
             title: Text(record.subject),
             subtitle: Text(
                 '${jalaliLabel(DateTime.fromMillisecondsSinceEpoch(record.endedAt))}${record.pending ? ' · در انتظار ارسال' : record.syncError.isNotEmpty ? ' · فقط محلی (تداخل)' : ''}'),
-            trailing: Text(durationOf(record.elapsedSeconds),
-                style: context.t.bodySmall),
+            trailing: Text(timeOf(record.elapsedSeconds, secondsAlways: true),
+                textDirection: TextDirection.ltr, style: context.t.bodySmall),
             onTap: () => showDialog<void>(
                 context: context,
                 builder: (ctx) => AlertDialog(
@@ -1204,7 +1204,10 @@ class _StatsPageState extends State<StatsPage> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(durationOf(record.elapsedSeconds)),
+                              Text(
+                                  timeOf(record.elapsedSeconds,
+                                      secondsAlways: true),
+                                  textDirection: TextDirection.ltr),
                               Text(jalaliLabel(
                                   DateTime.fromMillisecondsSinceEpoch(
                                       record.endedAt),
@@ -1258,7 +1261,11 @@ class MilestonesScreen extends StatelessWidget {
   const MilestonesScreen(
       {super.key, required this.state, required this.catalog});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([state, state.seconds]),
+      builder: (context, _) => _summary(context));
+
+  Widget _summary(BuildContext context) {
     final reached = state.milestone;
     final next = milestoneHours.where((h) => h > reached).firstOrNull;
     return Scaffold(
@@ -1270,12 +1277,13 @@ class MilestonesScreen extends StatelessWidget {
         Text(
             state.hasAccount ? 'مجموع مطالعه حساب آنلاین' : 'مجموع مطالعه خالص',
             style: context.t.bodySmall),
-        Text(durationOf(state.visibleTotalSeconds),
+        Text(timeOf(state.activeVisualSeconds, secondsAlways: true),
+            textDirection: TextDirection.ltr,
             style: context.t.titleLarge?.copyWith(fontSize: 28)),
         if (next != null) ...[
           const SizedBox(height: 8),
           LinearProgressIndicator(
-              value: (state.visibleTotalSeconds / (next * 3600))
+              value: (state.activeVisualSeconds / (next * 3600))
                   .clamp(0, 1)
                   .toDouble(),
               borderRadius: BorderRadius.circular(6)),
@@ -1292,7 +1300,7 @@ class MilestonesScreen extends StatelessWidget {
                       avatar: state.avatar,
                       catalog: catalog,
                       pose:
-                          poseName(state.visibleTotalSeconds, onBreak: true))),
+                          poseName(state.activeVisualSeconds, onBreak: true))),
               Text(
                   reached == 0
                       ? 'شروع مسیر'

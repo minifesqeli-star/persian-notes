@@ -461,7 +461,21 @@ class Store:
 
     def me(self, token: str) -> dict[str, Any]:
         with self.tx() as c:
-            return {"user": self.public_user(self.user(c, token))}
+            return {"user": self.public_user(self.user(c, token)), "sessionHistory": True}
+
+    def session_history(self, token: str, before: int) -> dict[str, Any]:
+        # Intervals never overlap for one owner, so started_at is a unique
+        # keyset cursor. No client-supplied user identifier is accepted.
+        with self.tx() as c:
+            user = self.user(c, token)
+            rows = c.execute(
+                "SELECT id,started_at,ended_at,elapsed_seconds FROM sessions "
+                "WHERE user_id=? AND started_at<? ORDER BY started_at DESC LIMIT 501",
+                (user["id"], before or 9_000_000_000_001)).fetchall()
+            items = [{"id": row["id"], "startedAt": row["started_at"],
+                      "endedAt": row["ended_at"], "elapsedSeconds": row["elapsed_seconds"]}
+                     for row in rows[:500]]
+            return {"sessions": items, "nextBefore": items[-1]["startedAt"] if len(rows) > 500 else None}
 
     def edit_me(self, token: str, data: dict[str, Any]) -> dict[str, Any]:
         fields(data, set(), {"alias", "avatar"})
@@ -1037,6 +1051,9 @@ class Handler(BaseHTTPRequestHandler):
             if not limiter.allow("join:" + sha(token), 20):
                 raise ApiError(429, "rate_limited", "Too many join attempts. Try again shortly.")
             return 200, store.join_group(token, self.body())
+        history = re.fullmatch(r"/v1/me/sessions/([0-9]{1,13})", p)
+        if history and method == "GET":
+            return 200, store.session_history(token, int(history.group(1)))
         if p == "/v1/sessions" and method == "POST":
             return 200, store.complete_session(token, self.body())
         management = re.fullmatch(r"/v1/groups/([^/]+)/(invite/rotate|requests/([^/]+)/(approve|reject)|members/([^/]+)(/role)?|transfer|request/cancel)", p)

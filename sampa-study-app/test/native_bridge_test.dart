@@ -112,11 +112,17 @@ void main() {
     expect(updates[0]['targetSeconds'], 60);
     expect(updates[0]['nextRestSeconds'], 60);
     expect(updates[0]['status'], 'studying');
-    now += 60000;
+    expect(updates[0]['sampledAtMs'], now);
+    expect(updates[0]['elapsedMs'], 0);
+    expect(updates[0]['countDown'], isTrue);
+    now += 60350;
     state.tick();
     await waitUpdates(2);
     expect(updates[1]['targetSeconds'], 0);
     expect(updates[1]['restRemainingSeconds'], 60);
+    expect(updates[1]['restRemainingMs'], 59650);
+    expect(updates[1]['restRunning'], isTrue);
+    expect(updates[1]['elapsedMs'], 60000);
     expect(updates[1]['status'], 'break');
     expect(updates[1]['elapsedSeconds'], 60);
     await state.nextRound();

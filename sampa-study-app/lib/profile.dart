@@ -493,7 +493,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             onPressed: busy ? null : _recover),
                       ] else ...[
                         Text(
-                            'سوابق آنلاین: ${durationOf(state.remoteUser?.totalSeconds ?? 0)}',
+                            'سوابق آنلاین: ${timeOf(state.remoteUser?.totalSeconds ?? 0, secondsAlways: true)}',
                             style: ctx.t.titleMedium),
                         if (state.pendingCount > 0)
                           Text(

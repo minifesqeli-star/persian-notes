@@ -698,6 +698,95 @@ class StudyNav extends StatelessWidget {
               ]))));
 }
 
+/// Register each drawing on the cushion, independently of its head, hands
+/// and props. Measured in the original 310 x 350 pose canvases (x, y).
+/// Columns: study, rest, 1 h, 3 h, 7 h, 12 h.
+const _hips = [
+  [(162, 247), (169, 245), (161, 245), (158, 245), (162, 245), (162, 246)],
+  [(160, 246), (168, 244), (159, 244), (155, 244), (160, 244), (159, 245)],
+  [(151, 245), (151, 245), (152, 245), (144, 245), (151, 245), (151, 245)],
+  [(153, 244), (151, 246), (152, 244), (150, 245), (154, 245), (151, 245)],
+  [(158, 245), (162, 244), (161, 245), (157, 245), (163, 245), (160, 245)],
+  [(155, 245), (155, 245), (155, 245), (156, 245), (155, 245), (155, 245)],
+];
+
+/// Takes a complete room as its coordinate space. Furniture occlusion is
+/// applied by the room, never by trimming a fixed fraction of the person.
+class SeatedAvatar extends StatelessWidget {
+  final Avatar avatar;
+  final AvatarCatalog catalog;
+  final String pose;
+  final Offset cushion;
+  final double height;
+  final bool faceRight, animate;
+  const SeatedAvatar(
+      {super.key,
+      required this.avatar,
+      required this.catalog,
+      required this.pose,
+      required this.cushion,
+      required this.height,
+      required this.faceRight,
+      required this.animate});
+
+  @override
+  Widget build(BuildContext context) {
+    final actual = catalog.has(catalog.base(avatar, pose)) ? pose : 'study';
+    final index =
+        const ['study', 'break', 'm1', 'm3', 'm7', 'm12'].indexOf(actual);
+    final model = avatar.model;
+    final (x, y) = _hips[model][math.max(0, index)];
+    // Models 0, 1 and 4 have their knees to the viewer's left.
+    final kneesLeft = model == 0 || model == 1 || model == 4;
+    final mirror = faceRight == kneesLeft;
+    final scale = height / 350;
+    final shoeX = (const [125, 133, 164, 170, 125, 158][model] - x) * scale;
+    return AnimatedSwitcher(
+      duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: Stack(
+        key: ValueKey((
+          actual,
+          avatar.model,
+          avatar.skin,
+          avatar.hair,
+          avatar.outfit,
+          avatar.accessory
+        )),
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+              left: cushion.dx + (mirror ? -shoeX : shoeX) - 70 * scale,
+              top: cushion.dy + (329 - y) * scale,
+              width: 140 * scale,
+              height: 24 * scale,
+              child: const FittedBox(
+                  fit: BoxFit.fill,
+                  child: SizedBox.square(
+                      dimension: 48,
+                      child: DecoratedBox(
+                          decoration: BoxDecoration(
+                              gradient: RadialGradient(colors: [
+                        Color(0x65301b25),
+                        Color(0x00301b25)
+                      ])))))),
+          Positioned(
+              left: cushion.dx - (mirror ? 310 - x : x) * scale,
+              top: cushion.dy - y * scale,
+              width: 310 * scale,
+              height: height,
+              child: AvatarVisual(
+                  avatar: avatar,
+                  catalog: catalog,
+                  pose: actual,
+                  flip: mirror)),
+        ],
+      ),
+    );
+  }
+}
+
 /// The same seated avatar used at shared seats, composited into the approved
 /// personal study room. The desk layer occludes legs; no network or new art is
 /// generated while studying. Its scene is decorative; timer/status remain
@@ -716,24 +805,15 @@ class PersonalStudyScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final animate = !(reduceMotion || MediaQuery.disableAnimationsOf(context));
-    Widget visual() => AnimatedSwitcher(
-        duration: animate ? const Duration(milliseconds: 260) : Duration.zero,
-        child: AvatarVisual(
-            key: ValueKey('$pose:${avatar.toJson()}'),
-            avatar: avatar,
-            catalog: catalog,
-            pose: pose));
     if (!catalog.has('assets/personal/room.webp') ||
         !catalog.has('assets/personal/desk-occlusion.webp')) {
-      return visual();
+      return AvatarVisual(avatar: avatar, catalog: catalog, pose: pose);
     }
     const ratio = .8;
     return LayoutBuilder(builder: (ctx, constraints) {
       final width =
           math.min(constraints.maxWidth, constraints.maxHeight * ratio);
       final height = width / ratio;
-      final spriteHeight = height * .59;
-      final spriteWidth = spriteHeight * 310 / 350;
       return Center(
           child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
@@ -743,12 +823,14 @@ class PersonalStudyScene extends StatelessWidget {
                   child: Stack(fit: StackFit.expand, children: [
                     Image.asset('assets/personal/room.webp',
                         fit: BoxFit.fill, excludeFromSemantics: true),
-                    Positioned(
-                        left: width * .36 - spriteWidth / 2,
-                        top: height * .20,
-                        width: spriteWidth,
-                        height: spriteHeight,
-                        child: visual()),
+                    SeatedAvatar(
+                        avatar: avatar,
+                        catalog: catalog,
+                        pose: pose,
+                        cushion: Offset(width * .39, height * .619),
+                        height: height * .638,
+                        faceRight: true,
+                        animate: animate),
                     Image.asset('assets/personal/desk-occlusion.webp',
                         fit: BoxFit.fill, excludeFromSemantics: true),
                   ]))));

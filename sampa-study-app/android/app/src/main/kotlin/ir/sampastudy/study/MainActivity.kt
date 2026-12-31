@@ -53,7 +53,10 @@ class MainActivity : FlutterActivity() {
                         listOf("groupId", "baseUrl", "token", "status").forEach { key ->
                             intent.putExtra(key, (args[key] as? String).orEmpty().take(4096))
                         }
-                        listOf("elapsedSeconds", "targetSeconds", "startedAtMs", "nextRestSeconds", "restRemainingSeconds").forEach { key ->
+                        listOf("restRunning", "countDown").forEach { key ->
+                            intent.putExtra(key, args[key] == true)
+                        }
+                        listOf("elapsedMs", "targetSeconds", "sampledAtMs", "nextRestSeconds", "restRemainingMs").forEach { key ->
                             intent.putExtra(key, (args[key] as? Number)?.toLong() ?: 0L)
                         }
                         try {

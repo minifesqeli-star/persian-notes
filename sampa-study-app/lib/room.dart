@@ -7,32 +7,32 @@ import 'design.dart';
 import 'models.dart';
 import 'group_admin.dart';
 
+// Calibrated to the seat cushions in the 400 x 500 room artwork. The
+// backdrop, tint, table and chair masks all share this coordinate system.
 class _SeatAnchor {
-  final double x, top, height;
-  final bool far, crop, flip;
-  const _SeatAnchor(this.x, this.top, this.height,
-      {this.far = false, this.crop = false, this.flip = false});
+  final double x, y, height;
+  final bool far;
+  const _SeatAnchor(this.x, this.y, this.height, {this.far = false});
+  double get top => y - height * .70;
 }
 
 const _sixSeats = [
-  _SeatAnchor(.195, .335, .23, far: true, crop: true),
-  _SeatAnchor(.485, .305, .23, far: true),
-  _SeatAnchor(.75, .320, .23, far: true, crop: true),
-  _SeatAnchor(.885, .44, .27, flip: true),
-  _SeatAnchor(.53, .50, .27, flip: true),
-  _SeatAnchor(.155, .46, .27),
+  _SeatAnchor(93, 248, 128, far: true),
+  _SeatAnchor(196, 237, 129, far: true),
+  _SeatAnchor(299, 238, 127, far: true),
+  _SeatAnchor(340, 325, 142),
+  _SeatAnchor(206, 352, 155),
+  _SeatAnchor(79, 344, 144),
 ];
-// Matching art-specific anchors; lock unavailable physical chairs where the
-// final table capacity is odd. Actual membership IDs remain stable globally.
 const _twoSeats = [
-  _SeatAnchor(.245, .325, .255, far: true, crop: true),
-  _SeatAnchor(.705, .385, .30, flip: true),
+  _SeatAnchor(109, 266, 146, far: true),
+  _SeatAnchor(257, 336, 169),
 ];
 const _fourSeats = [
-  _SeatAnchor(.225, .325, .235, far: true, crop: true),
-  _SeatAnchor(.765, .325, .235, far: true, crop: true, flip: true),
-  _SeatAnchor(.785, .485, .275, flip: true),
-  _SeatAnchor(.20, .485, .275),
+  _SeatAnchor(99, 254, 145, far: true),
+  _SeatAnchor(298, 250, 145, far: true),
+  _SeatAnchor(300, 351, 162),
+  _SeatAnchor(97, 351, 162),
 ];
 List<_SeatAnchor> _seatAnchors(int count) => count == 2
     ? _twoSeats
@@ -82,12 +82,54 @@ List<RoomTablePlan> groupTablePlans(StudyGroup group) {
   ];
 }
 
-class _FarSeatCrop extends CustomClipper<Rect> {
-  const _FarSeatCrop();
+/// The baked chair masks include pieces of the tabletop and even the
+/// background between the armrests. Keep those behind the reader, and
+/// reveal only the curved backrest and front rail over their lap.
+class _FrontFurniture extends CustomClipper<Path> {
+  final int chairs;
+  const _FrontFurniture(this.chairs);
   @override
-  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width, size.height * .80);
+  Path getClip(Size size) {
+    final path = Path();
+    if (chairs == 2) {
+      path
+        ..moveTo(199, 335)
+        ..quadraticBezierTo(207, 309, 231, 323)
+        ..lineTo(263, 330)
+        ..cubicTo(274, 285, 310, 290, 324, 266)
+        ..lineTo(350, 248)
+        ..lineTo(365, 440)
+        ..lineTo(195, 440)
+        ..close();
+    } else if (chairs == 4) {
+      path
+        ..moveTo(20, 279)
+        ..lineTo(59, 293)
+        ..quadraticBezierTo(76, 301, 82, 326)
+        ..quadraticBezierTo(105, 326, 110, 347)
+        ..lineTo(160, 373)
+        ..lineTo(160, 440)
+        ..lineTo(16, 440)
+        ..close();
+      path
+        ..moveTo(248, 359)
+        ..quadraticBezierTo(256, 333, 272, 343)
+        ..lineTo(301, 351)
+        ..cubicTo(309, 313, 335, 295, 352, 294)
+        ..lineTo(382, 279)
+        ..lineTo(390, 440)
+        ..lineTo(245, 440)
+        ..close();
+    } else {
+      path.addRect(const Rect.fromLTWH(0, 0, 400, 500));
+    }
+    return path.transform(
+        Matrix4.diagonal3Values(size.width / 400, size.height / 500, 1)
+            .storage);
+  }
+
   @override
-  bool shouldReclip(covariant _FarSeatCrop oldClipper) => false;
+  bool shouldReclip(_FrontFurniture oldClipper) => chairs != oldClipper.chairs;
 }
 
 /// Private room layout follows real capacity and stable global seats. Large
@@ -239,36 +281,35 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
                   Widget seat(int i) {
                     final member = occupied[i];
                     if (member == null) return const SizedBox.shrink();
-                    final anchor = anchors[i],
-                        height = h * anchor.height,
-                        width = height * 310 / 350;
-                    final pose = poseName(member.visualSeconds,
-                        onBreak: member.status == 'break');
-                    return Positioned(
-                        left: w * anchor.x - width / 2,
-                        top: h * anchor.top,
-                        width: width,
-                        height: height,
-                        child: ClipRect(
-                            clipper: anchor.crop ? const _FarSeatCrop() : null,
-                            child: AnimatedSwitcher(
-                                duration: animate
-                                    ? const Duration(milliseconds: 260)
-                                    : Duration.zero,
-                                child: AvatarVisual(
-                                    key: ValueKey(
-                                        '${member.id}:$pose:${member.avatar.toJson()}'),
-                                    avatar: member.avatar,
-                                    catalog: widget.catalog,
-                                    pose: pose,
-                                    flip: anchor.flip))));
+                    final anchor = anchors[i];
+                    final reader = SeatedAvatar(
+                        key: ValueKey(member.id),
+                        avatar: member.avatar,
+                        catalog: widget.catalog,
+                        pose: livePose(member.visualSeconds,
+                            onBreak: member.status == 'break'),
+                        cushion: Offset(w * anchor.x / 400, h * anchor.y / 500),
+                        height: h * anchor.height / 500,
+                        faceRight: anchor.x < 200,
+                        animate: animate);
+                    // The front-facing chair backs hide the feet completely.
+                    // End inside the cushion, so toes never protrude under it.
+                    if (!anchor.far && (chairs == 2 || chairs == 6 && i == 4)) {
+                      return Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: h * (anchor.y + 16) / 500,
+                          child: ClipRect(child: reader));
+                    }
+                    return Positioned.fill(child: reader);
                   }
 
                   Widget ownTag(int i) {
-                    final anchor = anchors[i], x = w * anchor.x;
+                    final anchor = anchors[i], x = w * anchor.x / 400;
                     const width = 48.0;
                     return Positioned(
-                        top: h * anchor.top - 14,
+                        top: h * anchor.top / 500 - 16,
                         left:
                             (x - width / 2).clamp(2, w - width - 2).toDouble(),
                         width: width,
@@ -292,8 +333,10 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
                   Widget locked(int i) {
                     final anchor = anchors[i];
                     return Positioned(
-                        left: (w * anchor.x - 11).clamp(2, w - 24).toDouble(),
-                        top: h * (anchor.top + anchor.height * .54),
+                        left: (w * anchor.x / 400 - 11)
+                            .clamp(2, w - 24)
+                            .toDouble(),
+                        top: h * (anchor.y - anchor.height * .16) / 500,
                         child: Semantics(
                             label: 'صندلی خارج از ظرفیت گروه',
                             child: Container(
@@ -319,9 +362,13 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
                         tableStyleColors),
                     for (int i = 0; i < anchors.length; i++)
                       if (!anchors[i].far) seat(i),
-                    texture('-chair-occlusion'),
-                    tint('-chair-front-tint', prefs.chairStyle,
-                        chairStyleColors),
+                    ClipPath(
+                        clipper: _FrontFurniture(chairs),
+                        child: Stack(fit: StackFit.expand, children: [
+                          texture('-chair-occlusion'),
+                          tint('-chair-front-tint', prefs.chairStyle,
+                              chairStyleColors),
+                        ])),
                     for (final entry in occupied.entries)
                       if (entry.key < anchors.length &&
                           entry.value.id == widget.userId)
@@ -392,12 +439,15 @@ class GroupPreview extends StatelessWidget {
                         light: effectiveGroupLighting(
                             group.preferences, DateTime.now()))))
       else
-        LiveRoom(
-            group: group,
-            userId: state.userId,
-            catalog: catalog,
-            fresh: fresh,
-            reduceMotion: state.reduceMotion),
+        ListenableBuilder(
+            listenable: Listenable.merge([state, state.seconds]),
+            builder: (_, __) => LiveRoom(
+                group: group,
+                userId: state.userId,
+                catalog: catalog,
+                fresh: fresh,
+                localMember: state.liveMember(group),
+                reduceMotion: state.reduceMotion)),
     ]);
   }
 }
@@ -426,8 +476,8 @@ class MemberRoster extends StatelessWidget {
               width: width,
               child: InkWell(
                   borderRadius: BorderRadius.circular(11),
-                  onTap: () => showMember(
-                      ctx, member, member.id == state.userId, fresh, catalog),
+                  onTap: () =>
+                      showMember(ctx, member, group, state, fresh, catalog),
                   child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 50),
                       child: Padding(
@@ -482,47 +532,54 @@ class MemberRoster extends StatelessWidget {
   }
 }
 
-Future<void> showMember(BuildContext context, Member member, bool own,
-        bool fresh, AvatarCatalog catalog) =>
+Future<void> showMember(BuildContext context, Member saved, StudyGroup group,
+        StudyController state, bool fresh, AvatarCatalog catalog) =>
     showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
-        builder: (ctx) => SafeArea(
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  SizedBox(
-                      height: 190,
-                      child: AvatarVisual(
-                          avatar: member.avatar,
-                          catalog: catalog,
-                          pose: poseName(member.visualSeconds,
-                              onBreak: member.status == 'break'))),
-                  HText(own ? '${member.alias} (شما)' : member.alias),
-                  Text(
-                      '${fresh ? member.statusLabel : 'وضعیت حضور نامشخص'} · ${groupRoleLabel(member.role)}',
-                      style: ctx.t.bodyMedium),
-                  const SizedBox(height: 14),
-                  if (member.milestone > 0)
-                    Sheet(
-                        child: Row(children: [
-                      Icon(Icons.workspace_premium_outlined,
-                          color: ctx.c.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Text(
-                              'دستاورد ${fa(member.milestone)} ساعت · ${milestoneDescription(member.milestone)}'))
-                    ])),
-                  if (fresh &&
-                      member.status != 'offline' &&
-                      member.sessionSeconds > 0) ...[
-                    const SizedBox(height: 12),
-                    Text('این جلسه: ${durationOf(member.sessionSeconds)}')
-                  ],
-                  const SizedBox(height: 16),
-                  Secondary('بستن', onPressed: () => Navigator.pop(ctx)),
-                ]))));
+        builder: (ctx) => ListenableBuilder(
+            listenable: Listenable.merge([state, state.seconds]),
+            builder: (ctx, _) {
+              final own = saved.id == state.userId;
+              final member = own ? state.liveMember(group) ?? saved : saved;
+              return SafeArea(
+                  child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        SizedBox(
+                            height: 190,
+                            child: AvatarVisual(
+                                avatar: member.avatar,
+                                catalog: catalog,
+                                pose: livePose(member.visualSeconds,
+                                    onBreak: member.status == 'break'))),
+                        HText(own ? '${member.alias} (شما)' : member.alias),
+                        Text(
+                            '${fresh ? member.statusLabel : 'وضعیت حضور نامشخص'} · ${groupRoleLabel(member.role)}',
+                            style: ctx.t.bodyMedium),
+                        const SizedBox(height: 14),
+                        if (member.milestone > 0)
+                          Sheet(
+                              child: Row(children: [
+                            Icon(Icons.workspace_premium_outlined,
+                                color: ctx.c.primary),
+                            const SizedBox(width: 12),
+                            Expanded(
+                                child: Text(
+                                    'دستاورد ${fa(member.milestone)} ساعت · ${milestoneDescription(member.milestone)}'))
+                          ])),
+                        if (fresh &&
+                            member.status != 'offline' &&
+                            member.sessionSeconds > 0) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                              'این جلسه: ${timeOf(member.sessionSeconds, secondsAlways: true)}')
+                        ],
+                        const SizedBox(height: 16),
+                        Secondary('بستن', onPressed: () => Navigator.pop(ctx)),
+                      ])));
+            }));
 
 class GroupsPage extends StatefulWidget {
   final StudyController state;

@@ -12,3 +12,4 @@ android/app/key.properties
 .env
 server/*.sqlite*
 server/__pycache__/
+test-output/

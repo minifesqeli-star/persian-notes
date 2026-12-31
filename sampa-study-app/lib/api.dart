@@ -101,6 +101,8 @@ class StudyApi {
   Future<Map<String, dynamic>> recover(String code) =>
       request('POST', 'v1/accounts/recover', {'recoveryCode': code});
   Future<Map<String, dynamic>> me() => request('GET', 'v1/me');
+  Future<Map<String, dynamic>> historyBefore(int before) =>
+      request('GET', 'v1/me/sessions/$before');
   Future<Map<String, dynamic>> updateMe(String alias, Avatar avatar) =>
       request('PATCH', 'v1/me', {'alias': alias, 'avatar': avatar.toJson()});
   Future<Map<String, dynamic>> deleteMe() => request('DELETE', 'v1/me');
