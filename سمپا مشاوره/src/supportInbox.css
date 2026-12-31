@@ -73,3 +73,7 @@
 @media(max-width:350px){.support03{gap:9px}.support03 .support03-item{grid-template-columns:22px minmax(0,1fr) minmax(48px,24%);gap:6px;padding-inline:1px}.support03-side{font-size:.66rem}.support03-filters button{font-size:.76rem}.support03-item-body strong{font-size:.91rem}.support03-message{max-width:94%;padding:10px}}
 @media(prefers-reduced-motion:reduce){.support03 *{transition:none!important;animation:none!important}}
 @media(forced-colors:active){.support03 .support03-primary,.support03-status,.support03-message{border:1px solid CanvasText}.support03-filters button[aria-pressed=true]{border-bottom-color:Highlight}}
+
+.support03-consent>span{display:grid;gap:2px}.support03-consent-hint{font-size:.72rem;line-height:1.55;color:var(--muted)}
+.support03-message .support03-telegram-approve{min-height:44px;background:var(--card);color:var(--accent);border:1px solid var(--line);border-radius:8px;font-size:.81rem;padding:6px 9px;white-space:normal;overflow-wrap:anywhere;box-shadow:none}.support03-message .support03-telegram-status{font-size:.73rem;line-height:1.6;text-align:start;justify-content:flex-start}
+@media(max-width:767px){.desk:has(.support03-new,.support03-detail)>.mobile-tabs{display:none}}

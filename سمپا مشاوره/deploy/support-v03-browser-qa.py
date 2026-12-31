@@ -98,7 +98,7 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
  page.locator(".support03-back").click()
  page.get_by_role("button",name="سؤال جدید",exact=True).click()
  page.locator("#support03-question").fill(QUESTION)
- page.get_by_label("ارسال متن سؤال به تلگرام مدیریت").check()
+ page.get_by_label(re.compile("اجازه پاسخ از تلگرام مدیریت")).check()
  geo("new")
  page.get_by_role("button",name="ارسال به پشتیبانی").click()
  page.get_by_text("خطای نمونه برای آزمون تکرار").wait_for()
@@ -108,7 +108,7 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
  page.get_by_role("button",name="ارسال پاسخ",exact=True).click()
  page.get_by_text("هنوز برطرف نشده.",exact=True).wait_for()
  page.locator(".support03-back").click()
- page.locator(".support03-list").wait_for()
+ page.locator("section.support03.support03-list").wait_for()
  page.locator(".support03-back").click()
  if locked:
   page.locator(".lockedSupportEntry button").wait_for()
@@ -119,8 +119,65 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
  ctx.close()
  print("PASS",name)
  return name
+def run_admin(browser):
+ name="390-admin-exact-approval"
+ ctx=browser.new_context(viewport={"width":390,"height":844},has_touch=True,reduced_motion="reduce",service_workers="block")
+ ctx.add_init_script("sessionStorage.setItem('sampa.consult.token','synthetic-only');globalThis.__name=function(fn){return fn};")
+ p=ctx.new_page(); errors=[];unknown=[];calls=[];p.on("pageerror",lambda e: errors.append(str(e)))
+ tid=str(uuid.uuid4());eid=str(uuid.uuid4());other=str(uuid.uuid4())
+ review_token="9999999999999."+"a"*64
+ approved=False
+ tech="یک ابزار عادی در رابط آزمایشی درست نمایش داده نمی‌شود."
+ def item():
+  return {"id":tid,"category":"technical","subject":"مشکل فنی","status":"open","createdAt":STAMP,"updatedAt":STAMP,"version":2,"readVersion":0,"unreadCount":0,"preview":tech,"lastDirection":"user","role":"student","messages":[{"id":eid,"direction":"user","text":tech,"at":STAMP,"version":1,"telegramApproval":{"eligible":True,"approved":approved,"autoAllowed":False,"bound":True,"canApprove":not approved,**({} if approved else {"reviewToken":review_token})}},{"id":other,"direction":"user","text":"پیام نمونه بدون مجوز","at":STAMP,"version":2,"telegramApproval":{"eligible":False,"approved":False,"autoAllowed":False,"bound":True,"canApprove":False}}]}
+ def route(r):
+  nonlocal approved
+  u=urlparse(r.request.url)
+  if u.scheme+"://"+u.netloc!=ORIGIN:return r.abort()
+  def out(v,status=200):return r.fulfill(status=status,content_type="application/json",body=json.dumps(v,ensure_ascii=False))
+  path=u.path;method=r.request.method
+  if path.startswith("/api/"):
+   if path=="/api/auth/me":return out({"user":{"id":"333333333333333333333333","name":"مدیر نمونه","role":"admin"}})
+   if path=="/api/desk":return out({"economy":False,"cases":[],"coach":None})
+   if path=="/api/auth/admin-session":return out({"verified":True,"configured":True,"remaining":300})
+   if path=="/api/admin/overview":return out({"coaches":[],"cases":[],"registeredAccounts":[],"publishedPlanCases":0})
+   if path=="/api/admin/finance":return out({"orders":[],"offers":[]})
+   if path=="/api/admin/insights":return out([0,0,0,0,0,0,0])
+   if path=="/api/admin/office":return out({"costs":[],"coupons":[],"logs":[],"tickets":[],"plans":[],"reviews":[],"times":{},"monthly":[],"expenses":[]})
+   if path=="/api/pulse":return out([])
+   base="/api/admin/support-v03/tickets"
+   if path==base:return out({"tickets":[{k:v for k,v in item().items() if k!="messages"}],"nextCursor":None})
+   if path==base+"/"+tid and method=="GET":return out({"ticket":item()})
+   if path==base+"/"+tid+"/telegram-approve" and method=="POST":
+    b=r.request.post_data_json;calls.append(b)
+    assert b=={"eventId":eid,"expectedVersion":2,"reviewToken":review_token,"confirm":True},b
+    approved=True;return out({"ticket":item(),"replayed":False})
+   unknown.append(path);return out([])
+  if method!="GET":return r.abort()
+  f=(ROOT/("index.html" if path=="/" else path.lstrip("/"))).resolve()
+  if not f.is_relative_to(ROOT) or not f.is_file():return r.fulfill(status=404,body="not found")
+  return r.fulfill(status=200,content_type=mimetypes.guess_type(str(f))[0] or "application/octet-stream",body=f.read_bytes())
+ ctx.route("**/*",route)
+ p.goto(ORIGIN+"/#/panel");p.locator(".adminDesk .admin").wait_for()
+ p.locator('.adminCapsule button[aria-label="ابزارهای مدیریت"]').click()
+ p.locator('.adminToolList button[data-tool="support"]').click()
+ p.locator('.support03-admin .support03-item').first.click()
+ p.get_by_text(tech,exact=True).wait_for()
+ button=p.get_by_role("button",name="فعال کردن پاسخ از تلگرام",exact=True)
+ assert button.count()==1
+ button.click();p.get_by_role("dialog").get_by_role("button",name="انصراف",exact=True).click();assert calls==[]
+ button.click();p.get_by_role("dialog").get_by_role("button",name="تأیید",exact=True).click()
+ p.get_by_text("امکان پاسخ به همین اعلان فعال شد.",exact=True).wait_for()
+ assert button.count()==0 and len(calls)==1
+ assert p.get_by_text("پاسخ از تلگرام مجاز است.",exact=True).is_visible()
+ assert not p.evaluate("document.documentElement.scrollWidth>innerWidth+1")
+ p.screenshot(path=str(OUT/(name+".png")),animations="disabled",full_page=True)
+ assert errors==[],errors
+ assert unknown==[],unknown
+ ctx.close();print("PASS",name);return name
+
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH","/usr/bin/chromium"),args=["--no-sandbox","--disable-dev-shm-usage"])
- results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True)]
+ results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True),run_admin(browser)]
  browser.close()
  (OUT/"report.json").write_text(json.dumps(results))

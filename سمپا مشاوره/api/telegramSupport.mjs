@@ -22,6 +22,7 @@ export function notice(ticket){
  const allow=ticket.telegramReplyAllowed===true&&['student','coach'].includes(ticket.role)&&categoryAllowed(ticket.category)&&typeof ticket.message==='string'&&ticket.message.trim().length>0&&ticket.message.length<=1200;
  return {
   replyAllowed:allow,
+  approvalEligible:['student','coach'].includes(ticket.role)&&categoryAllowed(ticket.category),
   text:allow
    ? ['سمپا مشاوره | پیام پشتیبانی',fixedRole(ticket.role),`شناسه: ${ticket.id}`,'',ticket.message,'','برای پاسخ به همین پیام Reply بزن.'].join('\n')
    : ['سمپا مشاوره | درخواست پشتیبانی',fixedRole(ticket.role),`شناسه: ${ticket.id}`,'برای بررسی وارد پنل مدیریت شو.'].join('\n'),
@@ -52,7 +53,7 @@ function empty(binding){return {version:1,binding,offset:0,events:{}}}
 function safeState(raw,binding){
  if(raw?.version!==1||raw.binding!==binding||!Number.isSafeInteger(raw.offset)||raw.offset<0||!raw.events||Object.getPrototypeOf(raw.events)!==Object.prototype||Object.keys(raw.events).length>5000)throw Error('Support state invalid');
  for(const [eventId,entry] of Object.entries(raw.events)){
-  if(!id(eventId)||!id(entry.ticketId)||!['sending','sent','acked','uncertain','dead'].includes(entry.phase)||typeof entry.replyAllowed!=='boolean'||!Number.isSafeInteger(entry.at)||(entry.phase==='sent'||entry.phase==='acked')&&!msgId(entry.messageId))throw Error('Support state invalid');
+  if(!id(eventId)||!id(entry.ticketId)||!['sending','sent','acked','uncertain','dead'].includes(entry.phase)||typeof entry.replyAllowed!=='boolean'||(entry.approvalEligible!==undefined&&typeof entry.approvalEligible!=='boolean')||!Number.isSafeInteger(entry.at)||(entry.phase==='sent'||entry.phase==='acked')&&!msgId(entry.messageId))throw Error('Support state invalid');
  }
  return raw;
 }
@@ -90,6 +91,7 @@ export function makeSupportAPI(serviceToken,chatId,fetcher=fetch){
  return {
   queue:()=>call('/queue?chatId='+encodeURIComponent(chatId)),
   bind:body=>call('/bind-message',{...body,messageId:String(body.messageId)}),
+  authorization:body=>call('/reply-authorization',{...body,messageId:String(body.messageId),telegramMessageId:String(body.telegramMessageId)}),
   reply:body=>call('/reply',{...body,replyToMessageId:String(body.replyToMessageId),telegramMessageId:String(body.telegramMessageId)}),
  };
 }
@@ -147,7 +149,7 @@ export function createSupportWorker({chatId,state,api,telegram,isBound,now=()=>D
      else return 'api-pending';
     }else if(!e&&now()>=nextSendAt&&Object.keys(s.events).length<5000){
      if(!await isBound()||!await telegram.verifyPrivate())return 'unbound';
-     e={ticketId:ticket.id,phase:'sending',replyAllowed:n.replyAllowed,at:now()};
+     e={ticketId:ticket.id,phase:'sending',replyAllowed:n.replyAllowed,approvalEligible:n.approvalEligible,at:now()};
      Object.defineProperty(s.events,ticket.eventId,{value:e,enumerable:true,writable:true,configurable:true});
      await state.write(s);
      const sent=await telegram.send(n.text);
@@ -168,19 +170,35 @@ export function createSupportWorker({chatId,state,api,telegram,isBound,now=()=>D
    for(const u of updates.sort((a,b)=>a.update_id-b.update_id)){
     if(!Number.isSafeInteger(u?.update_id)||u.update_id<0||u.update_id<s.offset)continue;
     const m=u.message;
-    let result=null,matching;
+    let result=null,denied=false;
     if(owner(m,chatId)&&msgId(m.message_id)&&ordinaryReply(m)&&privateChat(m.reply_to_message?.chat,chatId)&&msgId(m.reply_to_message?.message_id)){
-     matching=Object.entries(s.events).find(([,e])=>e.phase==='acked'&&e.replyAllowed&&e.messageId===m.reply_to_message.message_id);
-     if(matching){
-      result=await api.reply({ticketId:matching[1].ticketId,eventId:matching[0],replyToMessageId:matching[1].messageId,telegramMessageId:m.message_id,text:m.text});
-      if(!committed(result)&&!permanent(result))return 'api-pending';
+     const matches=Object.entries(s.events).filter(([,e])=>e.phase==='acked'&&e.messageId===m.reply_to_message.message_id);
+     // A local mapping identifies the exact, durably bound notification. It is
+     // not authorization: the portal can grant or revoke approval after delivery.
+     if(matches.length===1){
+      const [eventId,e]=matches[0];
+      // Newly known sensitive/guest notices are never eligible. Existing state
+      // (pre-upgrade) lacks this boolean; exact server authorization decides.
+      if(e.approvalEligible===false){denied=true;}
+      else{
+       if(!await isBound()||!await telegram.verifyPrivate())return 'unbound';
+       const auth=await api.authorization({ticketId:e.ticketId,eventId,messageId:e.messageId,telegramMessageId:m.message_id});
+       if(auth?.code===200&&auth.json?.ok===true&&typeof auth.json.telegramReplyAllowed==='boolean'){
+        if(!auth.json.telegramReplyAllowed)denied=true;
+        else{
+         result=await api.reply({ticketId:e.ticketId,eventId,replyToMessageId:e.messageId,telegramMessageId:m.message_id,text:m.text});
+         if(!committed(result)&&!permanent(result))return 'api-pending';
+        }
+       }else if(permanent(auth)){denied=true;}
+       else{return 'api-pending';}
+      }
      }
     }
     s.offset=u.update_id+1;await state.write(s);
     // Only durable successful commit gets success confirmation. Never echo text.
-    if(result&&await isBound()&&await telegram.verifyPrivate()){
+    if((result||denied)&&await isBound()&&await telegram.verifyPrivate()){
      if(committed(result))await telegram.send('پاسخ ثبت شد.',m.message_id);
-     else if(permanent(result))await telegram.send('این پاسخ ثبت نشد. در پنل مدیریت پیگیری کن.',m.message_id);
+     else if(denied||permanent(result))await telegram.send('این پاسخ ثبت نشد. در پنل مدیریت پیگیری کن.',m.message_id);
     }
    }
    return 'idle';

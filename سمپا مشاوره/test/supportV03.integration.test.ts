@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {MongoClient} from "mongodb";
 import {MongoMemoryServer} from "mongodb-memory-server";
-import {createSupportV03Store,supportTelegramMessage,type SupportTicketDocument} from "../api/supportV03Service";
+import {createSupportV03Store,supportTelegramMessage,supportTelegramManualEligible,type SupportTicketDocument} from "../api/supportV03Service";
 
 test("ordinary support: durable replay, own-ticket isolation, atomic followups, exact Telegram link and read state",async t=>{
  const mongo=await MongoMemoryServer.create();
@@ -76,4 +76,101 @@ test("only exact consented safe phrases relay; free-form, personal or sensitive 
  assert.equal(supportTelegramMessage(ticket,{...m,relayConsent:false}),undefined);
  assert.equal(supportTelegramMessage({...ticket,category:"billing"},m),undefined);
  assert.equal(supportTelegramMessage({...ticket,status:"resolved"},m),undefined);
+});
+
+test("arbitrary opted-in technical content stays private; exact one-time admin review authorizes one Telegram reply",async t=>{
+ const mongo=await MongoMemoryServer.create();
+ const client=new MongoClient(mongo.getUri());await client.connect();
+ t.after(async()=>{await client.close();await mongo.stop();});
+ const c=client.db("support-v03-approval-fixtures").collection<SupportTicketDocument>("tickets");
+ let now=new Date();
+ const store=createSupportV03Store(c,{},()=>now);
+ await store.indexes();
+ const actor={uid:"111111111111111111111111",role:"student" as const};
+ const admin="222222222222222222222222",differentAdmin="333333333333333333333333";
+ const scope={binding:"a".repeat(64),chatId:"1234567",boundAt:new Date(+now-1000)};
+ const arbitrary="وقتی روی دکمه ذخیره در صفحه تنظیمات می‌زنم خطای ناشناخته می‌بینم.";
+ const receipt=await store.create(actor,{category:"technical",text:arbitrary,requestId:"ordinary-approval-1",telegramConsent:true});
+ const id=receipt.ticket.id,eventId=receipt.ticket.messages[0].id;
+ const q=await store.queue(scope);
+ assert.equal(q.tickets[0].eventId,eventId);
+ assert.equal(q.tickets[0].telegramReplyAllowed,false);
+ assert.equal("message" in q.tickets[0],false);
+ assert.equal(JSON.stringify(q).includes(arbitrary),false);
+ const bind=await store.bind(scope,id,eventId,"1001");assert.equal(bind.telegramReplyAllowed,false);
+ const reply={ticketId:id,eventId,replyToMessageId:"1001",telegramMessageId:"2001",text:"Synthetic response after approval"};
+ assert.equal((await store.replyAuthorization(scope,id,eventId,"1001","2001")).telegramReplyAllowed,false);
+ await assert.rejects(store.telegramReply(scope,reply),{code:"REPLY_BINDING_REQUIRED"});
+ await assert.rejects(store.replyAuthorization(scope,id,eventId,"1002","2001"),{code:"REPLY_BINDING_REQUIRED"});
+ assert.equal("telegramApproval" in (await store.detail(actor.uid,id)).ticket.messages[0],false);
+ const view=await store.adminDetail(admin,id,scope),m=view.ticket.messages[0];
+ assert.equal(m.text,arbitrary);
+ assert.ok("telegramApproval" in m&&m.telegramApproval?.canApprove&&m.telegramApproval.reviewToken);
+ const reviewToken=m.telegramApproval!.reviewToken!;
+ const approval={eventId,expectedVersion:view.ticket.version,reviewToken};
+ await assert.rejects(store.approve(admin,id,{...approval,reviewToken:"invalid"},scope),{code:"TELEGRAM_REVIEW_REQUIRED"});
+ await assert.rejects(store.approve(differentAdmin,id,approval,scope),{code:"TELEGRAM_REVIEW_REQUIRED"});
+ await assert.rejects(store.approve(admin,id,{...approval,eventId:"12345678-0000-4000-8000-123456789abc"},scope),{code:"TICKET_NOT_FOUND"});
+ await assert.rejects(store.approve(admin,id,approval,null),{code:"TELEGRAM_BINDING_REQUIRED"});
+ const approved=await store.approve(admin,id,approval,scope);
+ assert.equal(approved.replayed,false);
+ assert.equal((await store.approve(admin,id,approval,scope)).replayed,true);
+ assert.equal((await store.replyAuthorization(scope,id,eventId,"1001","2001")).telegramReplyAllowed,true);
+ assert.equal((await store.bind(scope,id,eventId,"1001")).telegramReplyAllowed,true);
+ const replies=await Promise.all(Array.from({length:6},()=>store.telegramReply(scope,reply)));
+ assert.equal(replies.filter(x=>!x.replayed).length,1);
+ assert.equal((await store.replyAuthorization(scope,id,eventId,"1001","2001")).telegramReplyAllowed,true);
+ assert.equal((await store.replyAuthorization(scope,id,eventId,"1001","2002")).telegramReplyAllowed,false);
+ await assert.rejects(store.telegramReply(scope,{...reply,text:"changed reply"}),{code:"REQUEST_REUSED"});
+ await assert.rejects(store.telegramReply(scope,{...reply,telegramMessageId:"2002"}),{code:"REPLY_BINDING_REQUIRED"});
+ assert.equal((await store.telegramReply(scope,reply)).replayed,true);
+ const rebound={...scope,boundAt:new Date(+now+1)};
+ await assert.rejects(store.replyAuthorization(rebound,id,eventId,"1001","2001"),{code:"REPLY_BINDING_REQUIRED"});
+ await assert.rejects(store.telegramReply(rebound,reply),{code:"REPLY_BINDING_REQUIRED"});
+ const fixtures=[
+  {category:"billing" as const,text:arbitrary,telegramConsent:true},
+  {category:"counseling" as const,text:arbitrary,telegramConsent:true},
+  {category:"other" as const,text:arbitrary,telegramConsent:true},
+  {category:"technical" as const,text:arbitrary,telegramConsent:false},
+  {category:"technical" as const,text:"اعتراض به نقض حریم خصوصی",telegramConsent:true},
+  {category:"technical" as const,text:"تراکنش بانکی بررسی شود",telegramConsent:true},
+  {category:"technical" as const,text:arbitrary+" user@example.invalid",telegramConsent:true},
+ ];
+ for(let i=0;i<fixtures.length;i++){
+  const r=await store.create(actor,{...fixtures[i],requestId:"denied-fixture-"+i});
+  const e=r.ticket.messages[0].id,b=await store.bind(scope,r.ticket.id,e,String(1100+i));
+  assert.equal(b.telegramReplyAllowed,false);
+  const a=await store.adminDetail(admin,r.ticket.id,scope),message=a.ticket.messages[0];
+  assert.ok("telegramApproval" in message);assert.equal(message.telegramApproval?.canApprove,false);
+  assert.equal(message.telegramApproval?.reviewToken,undefined);
+  await assert.rejects(store.approve(admin,r.ticket.id,{eventId:e,expectedVersion:r.ticket.version,reviewToken},scope),{code:"TELEGRAM_APPROVAL_NOT_ALLOWED"});
+ }
+ const closing=await store.create(actor,{category:"technical",text:arbitrary,requestId:"closing-ticket-1",telegramConsent:true});
+ const ce=closing.ticket.messages[0].id;await store.bind(scope,closing.ticket.id,ce,"1200");
+ const cv=await store.adminDetail(admin,closing.ticket.id,scope),cm=cv.ticket.messages[0];
+ assert.ok("telegramApproval" in cm&&cm.telegramApproval?.reviewToken);
+ const closingApproval={eventId:ce,expectedVersion:cv.ticket.version,reviewToken:cm.telegramApproval!.reviewToken!};
+ await store.reply(admin,closing.ticket.id,{text:"Resolved",requestId:"close-request-1",next:"resolved"});
+ await assert.rejects(store.approve(admin,closing.ticket.id,closingApproval,scope),{code:"TELEGRAM_APPROVAL_NOT_ALLOWED"});
+ assert.equal((await store.replyAuthorization(scope,closing.ticket.id,ce,"1200","2200")).telegramReplyAllowed,false);
+ const stale=await store.create(actor,{category:"technical",text:arbitrary,requestId:"stale-ticket-1",telegramConsent:true});
+ const se=stale.ticket.messages[0].id;await store.bind(scope,stale.ticket.id,se,"1300");
+ const sv=await store.adminDetail(admin,stale.ticket.id,scope),sm=sv.ticket.messages[0];
+ assert.ok("telegramApproval" in sm&&sm.telegramApproval?.reviewToken);
+ now=new Date(+now+11*60*1000);
+ await assert.rejects(store.approve(admin,stale.ticket.id,{eventId:se,expectedVersion:sv.ticket.version,reviewToken:sm.telegramApproval!.reviewToken!},scope),{code:"TELEGRAM_REVIEW_REQUIRED"});
+});
+
+test("manual candidate classifier is narrow: arbitrary technical opt-in only, known sensitive, identifiers and wrong category fail closed",()=>{
+ const ticket={category:"technical" as const,status:"open" as const};
+ const m={direction:"user" as const,relayConsent:true,text:"وقتی روی دکمه ذخیره می‌زنم خطای ناشناخته می‌بینم."};
+ assert.equal(supportTelegramManualEligible(ticket,m),true);
+ assert.equal(supportTelegramMessage(ticket,m),undefined);
+ for(const text of [m.text+" ۰۹۱۲۳۴۵۶۷۸۹",m.text+" user@example.invalid","شکایت از مشاور","درخواست بررسی حریم خصوصی","پرداخت بانک مشکل دارد","کارنامه و نمره آزمون","رمز عبور من","https://example.invalid","دارو و درمان"]){
+  assert.equal(supportTelegramManualEligible(ticket,{...m,text}),false);
+  assert.equal(supportTelegramMessage(ticket,{...m,text}),undefined);
+ }
+ for(const category of ["billing","counseling","other"] as const)assert.equal(supportTelegramManualEligible({...ticket,category},m),false);
+ assert.equal(supportTelegramManualEligible({...ticket,status:"resolved"},m),false);
+ assert.equal(supportTelegramManualEligible(ticket,{...m,relayConsent:false}),false);
 });

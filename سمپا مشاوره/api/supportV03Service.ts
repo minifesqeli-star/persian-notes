@@ -1,4 +1,4 @@
-import {createHash,randomUUID} from "node:crypto";
+import {createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from "node:crypto";
 import type {Collection,Filter} from "mongodb";
 
 export const categories=["technical","billing","counseling","other"] as const;
@@ -12,6 +12,7 @@ export type Message={
  requestKey:string;requestHash:string;relayConsent?:boolean;
  telegramBinding?:string;telegramChatId?:string;telegramMessageId?:string;
  telegramReplyAllowed?:boolean;replyToEventId?:string;
+ telegramApproval?:{adminUid:string;approvedAt:Date;binding:string;chatId:string;boundAt:Date;noticeId:string;messageHash:string;reviewedVersion:number};
 };
 type Ticket={
  id:string;uid:string;role:Role;category:Category;subject:string;status:Status;
@@ -52,9 +53,81 @@ export function supportTelegramMessage(t:Pick<Ticket,"category"|"status">,m:Pick
  return safePhrases.get(normalize(m.text));
 }
 const eligible=(t:Ticket,m:Message)=>supportTelegramMessage(t,m)!==undefined;
+const consented=(t:Pick<Ticket,"category"|"status">,m:Pick<Message,"direction"|"relayConsent"|"text">)=>m.direction==="user"&&m.relayConsent===true&&["technical","other"].includes(t.category)&&t.status!=="resolved";
+// The human approval path is deliberately narrower than ordinary ticketing.
+// Other categories or recognizable private/complaint/payment details stay in
+// the panel even if an operator accidentally presses approval. This is a risk
+// reduction, not a redaction scheme; arbitrary raw text NEVER leaves the API.
+export function supportTelegramManualEligible(t:Pick<Ticket,"category"|"status">,m:Pick<Message,"direction"|"relayConsent"|"text">){
+ if(t.category!=="technical"||!consented(t,m))return false;
+ const v=normalize(m.text).replace(/[۰-۹٠-٩]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".includes(d)?"۰۱۲۳۴۵۶۷۸۹".indexOf(d):"٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+ return !(/(?:https?:|www\.|@|\d{4,}|(?:\d[ -]){5,}\d|شکایت|اعتراض|حریم خصوصی|اطلاعات شخصی|محرمانه|سوءاستفاده|اذیت|آزار|تهدید|تخلف|پرداخت|تراکنش|بانک|شماره کارت|کد ملی|شماره تماس|شماره موبایل|ایمیل|آدرس منزل|رمز عبور|پسورد|کد تایید|کد تأیید|رمز یکبار|کارنامه|رتبه کنکور|معدل|نمره|مشاورم|مشاوره|بیماری|دارو|پزشک|درمان|نشانی|نام خانوادگی)/iu.test(v));
+}
+const currentNotice=(scope:TelegramScope,m:Message,messageId:string)=>m.direction==="user"&&m.at>=scope.boundAt&&m.telegramBinding===scope.binding&&m.telegramChatId===scope.chatId&&m.telegramMessageId===messageId;
+const messageHash=(m:Message)=>hash([m.id,m.text,m.version,m.relayConsent===true]);
+const manualUsed=(t:Ticket,m:Message)=>t.messages.some(r=>r.direction==="support"&&r.replyToEventId===m.id);
+function manualAllowed(t:Ticket,m:Message,scope:TelegramScope){
+ const a=m.telegramApproval;
+ return supportTelegramManualEligible(t,m)&&!!m.telegramMessageId&&currentNotice(scope,m,m.telegramMessageId)&&!!a&&a.binding===scope.binding&&a.chatId===scope.chatId&&+a.boundAt===+scope.boundAt&&a.noticeId===m.telegramMessageId&&a.messageHash===messageHash(m)&&!manualUsed(t,m);
+}
+function replyAllowed(t:Ticket,m:Message,scope:TelegramScope,messageId:string){
+ return currentNotice(scope,m,messageId)&&consented(t,m)&&(eligible(t,m)&&m.telegramReplyAllowed===true||manualAllowed(t,m,scope));
+}
 const telegramKey=(scope:TelegramScope,kind:"notice"|"reply",msg:string)=>hash([scope.binding,scope.chatId,kind,msg]);
 
 export function createSupportV03Store(c:Collection<Ticket>,hooks:Hooks={},now=()=>new Date()){
+ // Review tokens are ephemeral and server-local. They are never stored in
+ // ticket records or sent to the bot. A restart safely requires a fresh view.
+ const reviewKey=randomBytes(32);
+ const REVIEW_TTL=10*60*1000;
+ const signedReview=(adminUid:string,t:Ticket,m:Message,scope:TelegramScope,expires:number)=>createHmac("sha256",reviewKey).update(JSON.stringify([adminUid,t.id,m.id,t.version,messageHash(m),scope.binding,scope.chatId,+scope.boundAt,m.telegramMessageId,expires])).digest("hex");
+ const reviewToken=(adminUid:string,t:Ticket,m:Message,scope:TelegramScope)=>{
+  const expires=+now()+REVIEW_TTL;return expires+"."+signedReview(adminUid,t,m,scope,expires);
+ };
+ function verifyReview(token:string,adminUid:string,t:Ticket,m:Message,scope:TelegramScope){
+  const [exp,sig,...extra]=token.split("."),expires=Number(exp),at=+now();
+  return extra.length===0&&/^\d{10,16}$/.test(exp)&&/^[a-f0-9]{64}$/.test(sig??"")&&Number.isSafeInteger(expires)&&expires>=at&&expires<=at+REVIEW_TTL&&timingSafeEqual(Buffer.from(sig,"hex"),Buffer.from(signedReview(adminUid,t,m,scope,expires),"hex"));
+ }
+ function adminView(t:Ticket,adminUid:string,scope:TelegramScope|null){
+  return {...detail(t),messages:detail(t).messages.map(v=>{
+   const m=t.messages.find(x=>x.id===v.id)!;
+   if(m.direction!=="user")return v;
+   const bound=!!scope&&!!m.telegramMessageId&&currentNotice(scope,m,m.telegramMessageId);
+   const opted=consented(t,m),autoAllowed=bound&&eligible(t,m)&&m.telegramReplyAllowed===true;
+   const approved=!!scope&&manualAllowed(t,m,scope);
+   const canApprove=bound&&supportTelegramManualEligible(t,m)&&!autoAllowed&&!approved&&!manualUsed(t,m);
+   return {...v,telegramApproval:{eligible:opted,approved,autoAllowed,bound,canApprove,used:manualUsed(t,m),...(canApprove&&scope?{reviewToken:reviewToken(adminUid,t,m,scope)}:{})}};
+  })};
+ }
+ async function adminDetail(adminUid:string,id:string,scope:TelegramScope|null){return {ticket:adminView(await current(id),adminUid,scope)};}
+ async function approve(adminUid:string,id:string,input:{eventId:string;expectedVersion:number;reviewToken:string},scope:TelegramScope|null){
+  if(!scope)return bad("TELEGRAM_BINDING_REQUIRED",403);
+  const t=await current(id),m=t.messages.find(x=>x.id===input.eventId);
+  if(!m||m.direction!=="user")return bad("TICKET_NOT_FOUND",404);
+  if(!supportTelegramManualEligible(t,m)||!m.telegramMessageId||!currentNotice(scope,m,m.telegramMessageId)||manualUsed(t,m)||eligible(t,m))return bad("TELEGRAM_APPROVAL_NOT_ALLOWED",409);
+  if(t.version!==input.expectedVersion||!verifyReview(input.reviewToken,adminUid,t,m,scope))return bad("TELEGRAM_REVIEW_REQUIRED",409);
+  if(manualAllowed(t,m,scope))return {ticket:adminView(t,adminUid,scope),replayed:true};
+  const approval={adminUid,approvedAt:now(),binding:scope.binding,chatId:scope.chatId,boundAt:scope.boundAt,noticeId:m.telegramMessageId,messageHash:messageHash(m),reviewedVersion:t.version};
+  const result=await c.updateOne({id,version:t.version,status:{$ne:"resolved"},messages:{$elemMatch:{id:m.id,direction:"user",relayConsent:true,telegramBinding:scope.binding,telegramChatId:scope.chatId,telegramMessageId:m.telegramMessageId,telegramApproval:{$exists:false}}}},
+   {$set:{"messages.$.telegramApproval":approval}},majority);
+  if(!result.modifiedCount){
+   const after=await current(id),source=after.messages.find(x=>x.id===m.id);
+   if(after.version===t.version&&source&&manualAllowed(after,source,scope))return {ticket:adminView(after,adminUid,scope),replayed:true};
+   return bad("CONCURRENT_UPDATE",409);
+  }
+  return {ticket:adminView(await current(id),adminUid,scope),replayed:false};
+ }
+ async function replyAuthorization(scope:TelegramScope,id:string,eventId:string,messageId:string,telegramMessageId:string){
+  const t=await current(id),m=t.messages.find(x=>x.id===eventId&&x.direction==="user");
+  if(!m)return bad("TICKET_NOT_FOUND",404);
+  if(!currentNotice(scope,m,messageId))return bad("REPLY_BINDING_REQUIRED",409);
+  // Exact replay is still allowed after the one-time authorization is used,
+  // since the append endpoint compares the original request hash before
+  // acknowledging the already committed write. No new reply is authorized.
+  const prior=t.messages.find(x=>x.direction==="support"&&x.requestKey==="telegram:"+telegramKey(scope,"reply",telegramMessageId));
+  if(prior)return {ok:true,telegramReplyAllowed:prior.replyToEventId===eventId&&prior.telegramBinding===scope.binding&&prior.telegramChatId===scope.chatId&&prior.telegramMessageId===telegramMessageId};
+  return {ok:true,telegramReplyAllowed:replyAllowed(t,m,scope,messageId)};
+ }
  async function indexes(){
   await c.createIndex({id:1},{unique:true});
   await c.createIndex({uid:1,createRequest:1},{unique:true});
@@ -107,6 +180,10 @@ export function createSupportV03Store(c:Collection<Ticket>,hooks:Hooks={},now=()
  async function append(id:string,uid:string|undefined,params:{direction:"user"|"support";text:string;requestKey:string;requestHash:string;next:Status;relayConsent?:boolean;scope?:TelegramScope;eventId?:string;replyToMessageId?:string;telegramMessageId?:string}){
   for(let n=0;n<12;n++){
    const t=await current(id,uid);
+   const scope=params.scope,source=scope?t.messages.find(m=>m.id===params.eventId):undefined;
+   // Historical replay is safe only while the exact private notice still
+   // belongs to the current binding generation. Rotation never authorizes it.
+   if(scope&&(!source||!params.replyToMessageId||!currentNotice(scope,source,params.replyToMessageId)))return bad("REPLY_BINDING_REQUIRED",409);
    const prior=t.messages.find(m=>m.requestKey===params.requestKey);
    if(prior){
     if(prior.requestHash!==params.requestHash)return bad("REQUEST_REUSED",409);
@@ -114,8 +191,7 @@ export function createSupportV03Store(c:Collection<Ticket>,hooks:Hooks={},now=()
    }
    if(t.messages.length>=MAX_MESSAGES)return bad("TICKET_MESSAGE_LIMIT",409);
    if(params.direction==="user"&&t.status==="resolved")return bad("TICKET_CLOSED",409);
-   const scope=params.scope,source=scope?t.messages.find(m=>m.id===params.eventId):undefined;
-   if(scope&&(!source||source.telegramBinding!==scope.binding||source.telegramChatId!==scope.chatId||source.telegramMessageId!==params.replyToMessageId||source.telegramReplyAllowed!==true||!eligible(t,source)))return bad("REPLY_BINDING_REQUIRED",409);
+   if(scope&&(!source||!params.replyToMessageId||!replyAllowed(t,source,scope,params.replyToMessageId)))return bad("REPLY_BINDING_REQUIRED",409);
    const at=now(),m:Message={id:randomUUID(),direction:params.direction,text:params.text,at,version:t.version+1,requestKey:params.requestKey,requestHash:params.requestHash,...(params.direction==="user"?{relayConsent:params.relayConsent===true}:{}),...(scope?{replyToEventId:source!.id,telegramBinding:scope.binding,telegramChatId:scope.chatId,telegramMessageId:params.telegramMessageId}: {})};
    try{
     const updated=await c.findOneAndUpdate({id,...(uid?{uid}:{}),version:t.version},{
@@ -151,7 +227,7 @@ export function createSupportV03Store(c:Collection<Ticket>,hooks:Hooks={},now=()
   if(!m||m.at<scope.boundAt||+m.at<+now()-24*60*60*1000)return bad("TICKET_NOT_FOUND",404);
   if(m.telegramMessageId){
    if(m.telegramBinding!==scope.binding||m.telegramChatId!==scope.chatId||m.telegramMessageId!==messageId)return bad("TELEGRAM_ID_REUSED",409);
-   return {ok:true,replayed:true,telegramReplyAllowed:m.telegramReplyAllowed===true};
+   return {ok:true,replayed:true,telegramReplyAllowed:replyAllowed(t,m,scope,messageId)};
   }
   if(t.telegramKeys?.includes(telegramKey(scope,"notice",messageId)))return bad("TELEGRAM_ID_REUSED",409);
   const allowed=eligible(t,m);
@@ -163,7 +239,7 @@ export function createSupportV03Store(c:Collection<Ticket>,hooks:Hooks={},now=()
   }catch(e){if(duplicate(e))return bad("TELEGRAM_ID_REUSED",409);throw e;}
   if(!result.modifiedCount){
    const next=await current(id),saved=next.messages.find(x=>x.id===eventId);
-   if(saved?.telegramBinding===scope.binding&&saved.telegramChatId===scope.chatId&&saved.telegramMessageId===messageId)return {ok:true,replayed:true,telegramReplyAllowed:saved.telegramReplyAllowed===true};
+   if(saved?.telegramBinding===scope.binding&&saved.telegramChatId===scope.chatId&&saved.telegramMessageId===messageId)return {ok:true,replayed:true,telegramReplyAllowed:replyAllowed(next,saved,scope,messageId)};
    return bad("CONCURRENT_UPDATE",409);
   }
   return {ok:true,replayed:false,telegramReplyAllowed:allowed};
@@ -172,7 +248,7 @@ export function createSupportV03Store(c:Collection<Ticket>,hooks:Hooks={},now=()
   const r=await append(input.ticketId,undefined,{direction:"support",text:input.text,requestKey:"telegram:"+telegramKey(scope,"reply",input.telegramMessageId),requestHash:hash([input.ticketId,input.eventId,input.replyToMessageId,input.text]),next:"waiting",scope,eventId:input.eventId,replyToMessageId:input.replyToMessageId,telegramMessageId:input.telegramMessageId});
   return {ok:true,replayed:r.replayed};
  }
- return {indexes,create,list,detail:async(uid:string|undefined,id:string)=>({ticket:detail(await current(id,uid))}),followup,read,reply,queue,bind,telegramReply};
+ return {indexes,create,list,detail:async(uid:string|undefined,id:string)=>({ticket:detail(await current(id,uid))}),followup,read,reply,queue,bind,telegramReply,adminDetail,approve,replyAuthorization};
 }
 export type SupportStore=ReturnType<typeof createSupportV03Store>;
 export type SupportTicketDocument=Ticket;
