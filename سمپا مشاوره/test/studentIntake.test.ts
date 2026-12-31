@@ -1,8 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chooseChallenge,emptyIntake,intakeError,intakeProjection,intakeSubjects,type StudentIntake} from "../studentIntake";
+import {chooseChallenge,chooseExam,normalizeIntakeExams,displayIntakeExams,retainLegacyIntakeExams,emptyIntake,intakeError,intakeProjection,intakeSubjects,type StudentIntake} from "../studentIntake";
 import {confirmedIntake,intakeDraftSchema} from "../api/studentIntake";
-const fixture=(field:"experimental"|"math"|"humanities"):StudentIntake=>({...emptyIntake(),firstName:"نام",lastName:"نمونه",goal:"کنکور و نهایی",levels:Object.fromEntries(intakeSubjects[field].map(s=>[s,"متوسط"])),capacity:[0,120,240,60,360,0,480],fixed:"yes",blocks:[{title:"مدرسه",days:[1,2],start:"07:30",end:"14:00"}],exam:"ماز",actualMinutes:100,actualTests:40,challenges:["تمرکز","مرور"]});
+const fixture=(field:"experimental"|"math"|"humanities"):StudentIntake=>({...emptyIntake(),firstName:"نام",lastName:"نمونه",goal:"کنکور و نهایی",levels:Object.fromEntries(intakeSubjects[field].map(s=>[s,"متوسط"])),capacity:[0,120,240,60,360,0,480],fixed:"yes",blocks:[{title:"مدرسه",days:[1,2],start:"07:30",end:"14:00"}],exam:["ماز"],actualMinutes:100,actualTests:40,challenges:["تمرکز","مرور"]});
 test("only field-specific courses, explicit unknown supported, no arbitrary course or overall level guesses",()=>{
  for(const field of ["experimental","math","humanities"] as const){
   const d=fixture(field);d.levels[intakeSubjects[field][0]]="نامشخص";
@@ -30,4 +30,38 @@ test("multi-select challenge 'none' is mutually exclusive; optional metrics omit
  const d=fixture("math");d.goal="امتحانات نهایی";assert.equal(intakeProjection(d,"math","دوازدهم").intake.actualTests,null);
  assert.equal(intakeDraftSchema.safeParse(emptyIntake()).success,true);
  assert.throws(()=>confirmedIntake(emptyIntake(),"math","دوازدهم"));
+});
+
+test("exam multiselect accepts only known providers, with explicit none exclusive",()=>{
+ assert.deepEqual(emptyIntake().exam,[]);
+ assert.deepEqual(chooseExam(chooseExam(["ماز"],"قلم‌چی"),"سایر"),["ماز","قلم‌چی","سایر"]);
+ assert.deepEqual(chooseExam(["ماز","قلم‌چی"],"شرکت نمی‌کنم"),["شرکت نمی‌کنم"]);
+ assert.deepEqual(chooseExam(["شرکت نمی‌کنم"],"ماز"),["ماز"]);
+ assert.deepEqual(chooseExam(["ماز"],"ماز"),[]);
+ const d=fixture("math");
+ const exams=["ماز","قلم‌چی","سایر"] as const;
+ const projected=confirmedIntake({...d,exam:[...exams]},"math","یازدهم");
+ assert.deepEqual(projected.intake.exam,exams);
+ assert.equal(projected.exams,"ماز، قلم‌چی، سایر");
+ for(const bad of [["ماز","ماز"],["ماز","شرکت نمی‌کنم"],["unknown"],[{}],null,{exam:["ماز"]}]){
+  assert.equal(intakeDraftSchema.safeParse({...d,exam:bad}).success,false);
+ }
+ assert.equal(intakeDraftSchema.safeParse({...d,exam:[]}).success,true);
+ assert.throws(()=>confirmedIntake({...d,exam:[]},"math","یازدهم"),/PROFILE_EVIDENCE_REQUIRED/);
+ assert.equal(confirmedIntake({...d,exam:["شرکت نمی‌کنم"]},"math","یازدهم").exams,"شرکت نمی‌کنم");
+});
+test("legacy scalars normalize; old clients retain already-selected multiple providers",()=>{
+ const d=fixture("experimental");
+ assert.deepEqual(normalizeIntakeExams("ماز"),["ماز"]);
+ assert.deepEqual(normalizeIntakeExams(""),[]);
+ assert.equal(displayIntakeExams("قلم‌چی"),"قلم‌چی");
+ assert.deepEqual(intakeDraftSchema.parse({...d,exam:"ماز"}).exam,["ماز"]);
+ assert.deepEqual(intakeDraftSchema.parse({...d,exam:""}).exam,[]);
+ assert.deepEqual(confirmedIntake({...d,exam:"ماز"},"experimental","دوازدهم").intake.exam,["ماز"]);
+ assert.equal(confirmedIntake({...d,exam:"شرکت نمی‌کنم"},"experimental","دوازدهم").exams,"شرکت نمی‌کنم");
+ assert.deepEqual(retainLegacyIntakeExams(["ماز"],["ماز","قلم‌چی"],true),["ماز","قلم‌چی"]);
+ assert.deepEqual(retainLegacyIntakeExams([],["ماز","قلم‌چی"],true),["ماز","قلم‌چی"]);
+ assert.deepEqual(retainLegacyIntakeExams(["سایر"],["ماز","قلم‌چی"],true),["ماز","قلم‌چی","سایر"]);
+ assert.deepEqual(retainLegacyIntakeExams(["شرکت نمی‌کنم"],["ماز","قلم‌چی"],true),["شرکت نمی‌کنم"]);
+ assert.deepEqual(retainLegacyIntakeExams(["ماز"],["ماز","قلم‌چی"],false),["ماز"]);
 });

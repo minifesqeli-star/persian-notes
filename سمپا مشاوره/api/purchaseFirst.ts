@@ -1,6 +1,6 @@
 import {recordActivity} from "./adminActivity";
 import {confirmedIntake,intakeDraftSchema,intakeGradeSchema} from "./studentIntake";
-import {intakeGradeText,type IntakeGrade,type StudentIntake} from "../studentIntake";
+import {intakeGradeText,normalizeIntakeExams,retainLegacyIntakeExams,type IntakeGrade,type StudentIntake} from "../studentIntake";
 import { coachServiceFields } from "../coachRoster";
 import {finance2} from "./economy/store";
 import {orderPrice} from "./economy/pricing";
@@ -444,23 +444,27 @@ export function createPurchaseFirstRuntime(d:RuntimeDependencies){
     need(serviceAuthorized(order)&&order.quote.grade,"PAYMENT_REQUIRED");
     need(!order.profile,"PROFILE_EVIDENCE_REQUIRED");
     const result=await c("intake_drafts").findOne({studentId,orderId},{projection:{_id:0,draft:1,step:1}});
-    return {draft:result?.draft??null,step:result?.step??0};
+    return {draft:result?.draft?{...result.draft,exam:normalizeIntakeExams(result.draft.exam)}:null,step:result?.step??0};
   }
-  async function saveIntakeDraft(studentId:string,input:{orderId:string;draft:StudentIntake;step:number}){
+  async function saveIntakeDraft(studentId:string,input:{orderId:string;draft:StudentIntake;step:number;legacyExamScalar?:boolean}){
     const order=await ownOrder(studentId,input.orderId);
     need(serviceAuthorized(order)&&order.quote.grade&&!order.profile,"PAYMENT_REQUIRED");
     // Draft is separate from case and entitlement evidence, never readable by counselors.
     const expiry=new Date(d.now()+30*DAY);
-    await c("intake_drafts").updateOne({studentId,orderId:input.orderId},{$set:{draft:input.draft,step:input.step,expiresAt:expiry}},{upsert:true});
+    const previous=input.legacyExamScalar?await c("intake_drafts").findOne({studentId,orderId:input.orderId},{projection:{"draft.exam":1}}):null;
+    const draft={...input.draft,exam:retainLegacyIntakeExams(input.draft.exam,previous?.draft?.exam,input.legacyExamScalar===true)};
+    await c("intake_drafts").updateOne({studentId,orderId:input.orderId},{$set:{draft,step:input.step,expiresAt:expiry}},{upsert:true});
     return {ok:true};
   }
-  async function saveIntake(studentId:string,input:{orderId:string;draft:StudentIntake;consent:true}){
+  async function saveIntake(studentId:string,input:{orderId:string;draft:StudentIntake;consent:true;legacyExamScalar?:boolean}){
     await transaction(async s=>{
       const order=await ownOrder(studentId,input.orderId,s),now=d.now();
       need(serviceAuthorized(order)&&order.quote.grade,"PAYMENT_REQUIRED");
       need(openOrder(await ownOrders(studentId,s),now)?.id===order.id,"ORDER_NOT_FOUND");
-      const p=confirmedIntake(input.draft,order.quote.field,order.quote.grade);
       const row=await caseFor(studentId,s);
+      const previousDraft=input.legacyExamScalar&&!order.profile?await c("intake_drafts").findOne({studentId,orderId:order.id},{projection:{"draft.exam":1},session:s}):null;
+      const exam=retainLegacyIntakeExams(input.draft.exam,order.profile?row?.intake?.exam:previousDraft?.draft?.exam,input.legacyExamScalar===true);
+      const p=confirmedIntake({...input.draft,exam},order.quote.field,order.quote.grade);
       const revision=order.profile?.revisionId||ids(),completedAt=order.profile?.completedAt||now;
       const updated={...p,preferred:order.activation?row?.preferred||order.activation.coachId:"",updated:new Date(now),v2ProfileOrder:order.id,v2ProfileRevision:revision,v2ProfileCompletedAt:completedAt};
       await db("cases").updateOne({student:studentId},{$set:updated,$setOnInsert:{coach:"",created:new Date(now),level:"",resources:""}},{upsert:true,session:s});
@@ -580,8 +584,8 @@ export function createPurchaseFirstRouter(){
   router.post("/eligibility",handle((r,s,req)=>r.eligibility(s,z.object({field:fields}).strict().parse(req.body).field)));
   router.post("/quote",handle((r,s,req)=>r.quote(s,z.object({tier:tiers,field:fields,grade:intakeGradeSchema,code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,30}$/).optional()}).strict().parse(req.body))));
   router.get("/profile/draft",handle((r,s,req)=>r.intakeDraft(s,rid.parse(req.query.orderId))));
-  router.post("/profile/draft",handle((r,s,req)=>r.saveIntakeDraft(s,z.object({orderId:rid,draft:intakeDraftSchema,step:z.number().int().min(0).max(5)}).strict().parse(req.body))));
-  router.post("/profile/intake",handle((r,s,req)=>r.saveIntake(s,z.object({orderId:rid,draft:intakeDraftSchema,consent:z.literal(true)}).strict().parse(req.body))));
+  router.post("/profile/draft",handle((r,s,req)=>r.saveIntakeDraft(s,{...z.object({orderId:rid,draft:intakeDraftSchema,step:z.number().int().min(0).max(5)}).strict().parse(req.body),legacyExamScalar:typeof req.body?.draft?.exam==="string"})));
+  router.post("/profile/intake",handle((r,s,req)=>r.saveIntake(s,{...z.object({orderId:rid,draft:intakeDraftSchema,consent:z.literal(true)}).strict().parse(req.body),legacyExamScalar:typeof req.body?.draft?.exam==="string"})));
   router.post("/checkout",handle((r,s,req)=>r.checkout(s,startSchema.parse(req.body))));
   router.post("/payment/request",handle((r,s,req)=>r.requestPayment(s,orderInput.parse(req.body).orderId)));
   router.post("/payment/check",handle((r,s,req)=>r.checkPayment(s,orderInput.parse(req.body).orderId)));

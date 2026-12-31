@@ -89,7 +89,7 @@
 [data-profile-section=capacity] .intakeReadonly{background:#281137;color:#fff;justify-content:space-between;font-size:.92rem}
 [data-profile-section=capacity] .intakeReadonly>b{color:#ddfa77;font-size:1.04rem}
 .desk .mobileIntakeEditor .intakeBlock{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:5px 0 13px;background:transparent}
-.mobileIntakeEditor .intakeBlockHead{align-items:flex-end}
+.mobileIntakeEditor .intakeBlockHead{align-items:center}
 .mobileIntakeEditor .intakeBlockHead button{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;color:var(--alert)}
 .mobileIntakeEditor .intakeDayOptions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .desk .mobileIntakeEditor .intakeDayOptions button{min-width:0;min-height:44px;padding:5px 3px;white-space:normal;overflow-wrap:anywhere;font-size:.82rem;border:1px solid #9b8aa9}

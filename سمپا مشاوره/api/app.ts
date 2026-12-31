@@ -49,6 +49,7 @@ export const app = express();
 app.locals.purchaseFirst=productionPurchaseFirst();
 app.locals.consultRegistrationEvent=(uid:string)=>recordActivity({type:"registered",actorRole:"student",actorId:uid,key:uid});
 app.enable("consulting password admin");
+app.enable("consulting branded email");
 export async function init() {
   await indexes();
   await adminActivityIndexes();

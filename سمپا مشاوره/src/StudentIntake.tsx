@@ -1,9 +1,9 @@
 import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState} from "react";
 import {AltArrowLeftIcon,AltArrowRightIcon,CheckCircleIcon,CheckReadIcon,ClockCircleIcon,CalendarDateIcon,Book2Icon,UserRoundedIcon,AddCircleIcon,TrashBinTrashIcon,StarsIcon,UsersGroupRoundedIcon,ClipboardPenIcon} from "@solar-icons/react/bold-duotone";
-import {api,fa} from "./ui";
+import {api,fa,Modal} from "./ui";
 import {readPurchaseMode,type PurchaseView} from "./purchaseFirstState";
-import {emptyIntake,intakeDays,intakeLevels,intakeGoals,intakeSubjects,intakeChallenges,intakeExams,intakeCallTimes,intakeStepNames,intakeError,intakeMinutes,chooseChallenge,intakeGradeText,type StudentIntake as Draft} from "../studentIntake";
+import {emptyIntake,intakeDays,intakeLevels,intakeGoals,intakeSubjects,intakeChallenges,intakeExams,intakeCallTimes,intakeStepNames,intakeError,intakeMinutes,chooseChallenge,intakeGradeText,normalizeIntakeExams,chooseExam,displayIntakeExams,type StudentIntake as Draft} from "../studentIntake";
 import type {Student} from "./types";
 import {ClayAvatar} from "./ClayAvatar";
 import {askUser} from "./Prompt";
@@ -15,7 +15,27 @@ const num=(v:string)=>v.trim()===""?null:Number(ascii(v));
 const profileSections=["identity","levels","habits","capacity","fixed","contact"] as const;
 const profileTitles=["نام و هدف","سطح درس‌ها","عادت‌ها و چالش‌های مطالعه","زمان آزاد هر روز","محدودیت‌های ثابت","آزمون و ارتباط"];
 const localDigits=(v:number|string|null)=>v==null?"":String(v).replace(/[0-9]/g,n=>"۰۱۲۳۴۵۶۷۸۹"[+n]);
-const timeInput=(v:string)=>{const a=ascii(v).replace(/[^0-9]/g,"").slice(0,4);return a.length>2?a.slice(0,2)+":"+a.slice(2):a;};
+const twoDigits=(v:string)=>ascii(v).replace(/[^0-9]/g,"").slice(0,2);
+function TimeChoice({label,value,onChange}:{label:"از"|"تا";value:string;onChange:(value:string)=>void}){
+ const [open,setOpen]=useState(false),[hour,setHour]=useState(""),[minute,setMinute]=useState("");
+ const trigger=useRef<HTMLButtonElement>(null),navigating=useRef(false);
+ const start=()=>{const parts=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);setHour(parts?.[1]||"");setMinute(parts?.[2]||"");history.pushState({...history.state,sampaIntakeTimePicker:true},"");setOpen(true);};
+ const close=()=>{navigating.current=false;setOpen(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));};
+ const cancel=()=>{if(navigating.current)return;if(history.state?.sampaIntakeTimePicker===true){navigating.current=true;history.back();}else close();};
+ const valid=hour!==""&&minute!==""&&Number(hour)<=23&&Number(minute)<=59;
+ useEffect(()=>{if(!open)return;const back=(event:PopStateEvent)=>{event.stopImmediatePropagation();close();};window.addEventListener("popstate",back,true);return()=>window.removeEventListener("popstate",back,true);},[open]);
+ const apply=(time:string)=>{onChange(time);cancel();};
+ return <div className="intakeTimeField"><b>{label}</b><button type="button" ref={trigger} className="intakeTimeTrigger" aria-label={label+"، انتخاب ساعت"+(value?"، "+localDigits(value):"")} aria-haspopup="dialog" aria-expanded={open} onClick={start}><ClockCircleIcon aria-hidden="true"/><span dir="ltr">{value?localDigits(value):"—:—"}</span></button>
+ {open&&<Modal title={label==="از"?"ساعت شروع":"ساعت پایان"} close={cancel}><div className="intakeTimePicker" dir="rtl">
+  <p>ساعت را به صورت ۲۴ ساعته وارد کن.</p><div className="intakeTimeDigits">
+   <label>ساعت<input autoComplete="off" type="text" inputMode="numeric" dir="ltr" maxLength={2} placeholder="۰۰" value={localDigits(hour)} onChange={e=>setHour(twoDigits(e.target.value))} aria-label="ساعت" /></label>
+   <span aria-hidden="true">:</span>
+   <label>دقیقه<input autoComplete="off" type="text" inputMode="numeric" dir="ltr" maxLength={2} placeholder="۰۰" value={localDigits(minute)} onChange={e=>setMinute(twoDigits(e.target.value))} aria-label="دقیقه" /></label>
+  </div><p className="intakeTimeHint">ساعت ۰۰ تا ۲۳ · دقیقه ۰۰ تا ۵۹</p>
+  <div className="intakeTimeActions"><button type="button" className="intakeTimeClear" onClick={()=>apply("")}>پاک کردن</button><button type="button" onClick={cancel}>انصراف</button><button type="button" className="primary" disabled={!valid} onClick={()=>apply(hour.padStart(2,"0")+":"+minute.padStart(2,"0"))}>تأیید</button></div>
+ </div></Modal>}</div>;
+}
+const normalizedDraft=(d:Draft):Draft=>({...d,exam:normalizeIntakeExams(d.exam)});
 const stepTitles=["خودت رو معرفی کن","سطح درسی تو","عادت‌های مطالعه","زمان آزاد هر روز","محدودیت‌های ثابت","آزمون و ارتباط"];
 const stepIcons=[UserRoundedIcon,Book2Icon,CheckReadIcon,ClockCircleIcon,CalendarDateIcon,CheckCircleIcon];
 const labels:Record<string,string>={"تمرکز":"حواس‌پرتی حین مطالعه","استمرار":"پایبندی به برنامه","مرور":"فراموشی مطالب","تست‌زنی":"حل و سرعت تست","تحلیل آزمون":"بررسی غلط و نزده","مدیریت زمان":"تقسیم زمان مطالعه","شروع مطالعه":"اهمال در شروع"};
@@ -23,7 +43,7 @@ function Choice({name,values,value,onChange,compact=false}:{name:string;values:r
  return <div className={"intakeChoices "+(compact?"compact":"")} role="group" aria-label={name}>{values.map(v=><button type="button" aria-pressed={value===v} key={v} onClick={()=>onChange(v)}>{v}{value===v&&<CheckCircleIcon aria-hidden="true"/>}</button>)}</div>;
 }
 function formInitial(name:string,s?:Student,active=false):Draft{
- if(s?.intake)return s.intake;
+ if(s?.intake)return normalizedDraft(s.intake);
  const [firstName="",...last]=name==="کاربر سمپا"?[]:name.trim().split(/\s+/);
  const goal=active?intakeGoals.find(g=>g===s?.goal):undefined;
  return {...emptyIntake(),firstName,lastName:last.join(" "),...(goal?{goal}:{})};
@@ -45,8 +65,8 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
  const base=useRef(draft);
  const bodyRef=useRef<HTMLDivElement>(null),asking=useRef(false);
  const title=useRef<HTMLHeadingElement>(null),queue=useRef<Promise<unknown>>(Promise.resolve()),dirty=useRef(false),flight=useRef(false),skip=useRef(false);
- useEffect(()=>{if(active)return;let alive=true;setLoaded(false);setResumeStep(undefined);setError("");api("purchase-v2/profile/draft?orderId="+encodeURIComponent(orderId)).then(r=>{if(!alive)return;if(r.draft){const i=Number.isInteger(r.step)?Math.max(0,Math.min(5,r.step)):0;setDraft(r.draft);setStep(i);setResumeStep(i);setStatus("saved");}dirty.current=false;setLoaded(true);}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;};},[active,orderId,loadRetry]);
- useEffect(()=>{if(mobile&&!editing&&!busy&&confirmed!=="stale"&&student?.intake){base.current=student.intake;setDraft(student.intake);}},[mobile,editing,busy,confirmed,student?.intake]);
+ useEffect(()=>{if(active)return;let alive=true;setLoaded(false);setResumeStep(undefined);setError("");api("purchase-v2/profile/draft?orderId="+encodeURIComponent(orderId)).then(r=>{if(!alive)return;if(r.draft){const i=Number.isInteger(r.step)?Math.max(0,Math.min(5,r.step)):0;setDraft(normalizedDraft(r.draft));setStep(i);setResumeStep(i);setStatus("saved");}dirty.current=false;setLoaded(true);}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;};},[active,orderId,loadRetry]);
+ useEffect(()=>{if(mobile&&!editing&&!busy&&confirmed!=="stale"&&student?.intake){base.current=normalizedDraft(student.intake);setDraft(base.current);}},[mobile,editing,busy,confirmed,student?.intake]);
  useEffect(()=>{if(mobile&&dirty.current)setEditing(true);},[mobile]);
  useEffect(()=>{if(!mobile||!editing)return;const guard=(e:BeforeUnloadEvent)=>{if(dirty.current){e.preventDefault();e.returnValue="";}};window.addEventListener("beforeunload",guard);return()=>window.removeEventListener("beforeunload",guard);},[mobile,editing]);
  const focusSection=()=>requestAnimationFrame(()=>title.current?.focus());
@@ -87,7 +107,7 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
  [Book2Icon,"سطح درس‌ها",intakeSubjects[field].some(s=>draft.levels[s])?fa(intakeSubjects[field].filter(s=>draft.levels[s]).length)+" درس · خودارزیابی":"ثبت نشده",1],
  [ClockCircleIcon,"زمان آزاد",done?intakeMinutes(total)+" در هفته":"تکمیل نشده",3],
  [CalendarDateIcon,"محدودیت‌های ثابت",draft.fixed==="yes"?fa(draft.blocks.length)+" محدودیت ثبت شده":draft.fixed==="no"?"ندارم":"ثبت نشده",4],
- [CalendarDateIcon,"آزمون و ارتباط",[draft.exam,draft.callTime&&"تماس "+draft.callTime].filter(Boolean).join(" · ")||"ثبت نشده",5],
+ [CalendarDateIcon,"آزمون و ارتباط",[displayIntakeExams(draft.exam),draft.callTime&&"تماس "+draft.callTime].filter(Boolean).join(" · ")||"ثبت نشده",5],
  ] as const; const canEdit=!busy&&confirmed!=="stale";
  return <section className="mobileIntakeOverview" aria-label="پروندهٔ من">
   {confirmed==="saved"&&<p className="mobileProfileNotice saved" role="status">تغییرات ذخیره شد.</p>}
@@ -138,11 +158,11 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
     <fieldset><legend>مدرسه، کلاس یا محدودیت ثابت {!mobile&&<small>الزامی</small>}</legend><Choice name="محدودیت" values={["دارم","ندارم"]} value={draft.fixed==="yes"?"دارم":draft.fixed==="no"?"ندارم":""} onChange={v=>{if(v==="ندارم"){dirty.current=true;setDraft(d=>({...d,fixed:"no",blocks:[]}));}else{dirty.current=true;setDraft(d=>({...d,fixed:"yes",blocks:d.blocks.length?d.blocks:[{title:"",days:[],start:"",end:""}]}));}setError("");}}/></fieldset>
     {draft.fixed==="yes"&&<>{draft.blocks.map((block,i)=>{
       const edit=(patch:Partial<typeof block>)=>update("blocks",draft.blocks.map((b,j)=>j===i?{...b,...patch}:b));
-      return <div className="intakeBlock" key={i}><div className="intakeBlockHead"><label>نام محدودیت<input value={block.title} maxLength={80} onChange={e=>edit({title:e.target.value})} placeholder="مثلاً مدرسه"/></label><button aria-label={"حذف محدودیت "+fa(i+1)} type="button" onClick={()=>update("blocks",draft.blocks.filter((_,j)=>j!==i))}><TrashBinTrashIcon/></button></div><div role="group" aria-label="روزهای محدودیت" className="intakeDayOptions">{intakeDays.map((day,j)=><button type="button" key={day} aria-label={day} aria-pressed={block.days.includes(j)} onClick={()=>edit({days:block.days.includes(j)?block.days.filter(x=>x!==j):[...block.days,j]})}>{mobile?day:day.slice(0,1)}</button>)}</div><div className="intakeTwo"><label>از<input type={mobile?"text":"time"} inputMode={mobile?"numeric":undefined} aria-label={mobile?"از، ساعت ۲۴ ساعته":undefined} maxLength={mobile?5:undefined} dir={mobile?"ltr":undefined} value={mobile?localDigits(block.start):block.start} onChange={e=>edit({start:mobile?timeInput(e.target.value):e.target.value})}/></label><label>تا<input type={mobile?"text":"time"} inputMode={mobile?"numeric":undefined} aria-label={mobile?"تا، ساعت ۲۴ ساعته":undefined} maxLength={mobile?5:undefined} dir={mobile?"ltr":undefined} value={mobile?localDigits(block.end):block.end} onChange={e=>edit({end:mobile?timeInput(e.target.value):e.target.value})}/></label></div></div>;
+      return <div className="intakeBlock" key={i}><div className="intakeBlockHead"><label htmlFor={"intake-block-title-"+i}>نام محدودیت</label><input id={"intake-block-title-"+i} value={block.title} maxLength={80} onChange={e=>edit({title:e.target.value})} placeholder="مثلاً مدرسه"/><button aria-label={"حذف محدودیت "+fa(i+1)} type="button" onClick={()=>update("blocks",draft.blocks.filter((_,j)=>j!==i))}><TrashBinTrashIcon/></button></div><div role="group" aria-label="روزهای محدودیت" className="intakeDayOptions">{intakeDays.map((day,j)=><button type="button" key={day} aria-label={day} aria-pressed={block.days.includes(j)} onClick={()=>edit({days:block.days.includes(j)?block.days.filter(x=>x!==j):[...block.days,j]})}>{mobile?day:day.slice(0,1)}</button>)}</div><div className="intakeTwo"><TimeChoice label="از" value={block.start} onChange={start=>edit({start})}/><TimeChoice label="تا" value={block.end} onChange={end=>edit({end})}/></div></div>;
     })}{draft.blocks.length<12&&<button type="button" className="intakeAdd" onClick={()=>update("blocks",[...draft.blocks,{title:"",days:[],start:"",end:""}])}><AddCircleIcon/> افزودن زمان ثابت</button>}</>}
   </>}
   {step===5&&<>
-    <fieldset><legend>آزمون آزمایشی {!mobile&&<small>الزامی</small>}</legend><Choice compact name="آزمون" values={intakeExams} value={draft.exam} onChange={v=>update("exam",v as Draft["exam"])}/></fieldset>
+    <fieldset><legend>آزمون آزمایشی <small>چند انتخاب</small></legend><div className="intakeChoices compact" role="group" aria-label="آزمون">{intakeExams.map(v=><button type="button" key={v} aria-pressed={draft.exam.includes(v)} onClick={()=>update("exam",chooseExam(draft.exam,v))}>{v}{draft.exam.includes(v)&&<CheckCircleIcon aria-hidden="true"/>}</button>)}</div></fieldset>
     <fieldset><legend>زمان مناسب تماس <small>اختیاری</small></legend><Choice compact name="زمان تماس" values={mobile?[...intakeCallTimes,"بدون ترجیح"]:intakeCallTimes} value={mobile?draft.callTime||"بدون ترجیح":draft.callTime} onChange={v=>update("callTime",v==="بدون ترجیح"||v===draft.callTime?"":v as Draft["callTime"])}/></fieldset>
     <label>توضیحات تکمیلی <small>اختیاری</small><textarea maxLength={1000} value={draft.notes} onChange={e=>update("notes",e.target.value)} placeholder="نکته‌ای که مشاور باید بدونه"/></label>
     <label className="profileConsent"><input type="checkbox" name={mobile?"consent":undefined} checked={consent} onChange={e=>{if(mobile)dirty.current=true;setConsent(e.target.checked);}}/><span>دسترسی مشاور تخصیص‌یافته به اطلاعات تحصیلی را تأیید می‌کنم.</span></label>

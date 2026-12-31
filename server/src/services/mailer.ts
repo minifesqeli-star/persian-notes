@@ -17,7 +17,7 @@ import { env } from '../config/env.js';
  * provider is connected — the log is server-side only, never a response.
  */
 
-export type MailArgs = { to: string; subject: string; text: string; html: string };
+export type MailArgs = { to: string; subject: string; text: string; html: string; senderName?: string };
 export type MailResult =
   | { ok: true }
   | { ok: false; reason: 'not_configured' | 'provider_error'; detail?: string };
@@ -50,6 +50,8 @@ export async function sendMail(args: MailArgs): Promise<MailResult> {
   }
 
   const from = parseFrom(env.mail.from);
+  // Branding changes only the display name, never the configured provider-verified address.
+  const senderName = args.senderName ?? from.name;
   const signal = AbortSignal.timeout(TIMEOUT_MS);
 
   try {
@@ -61,7 +63,7 @@ export async function sendMail(args: MailArgs): Promise<MailResult> {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: env.mail.from,
+          from: args.senderName ? `${senderName} <${from.email}>` : env.mail.from,
           to: [args.to],
           subject: args.subject,
           text: args.text,
@@ -83,7 +85,7 @@ export async function sendMail(args: MailArgs): Promise<MailResult> {
         Accept: 'application/json',
       },
       body: JSON.stringify({
-        sender: { name: from.name, email: from.email },
+        sender: { name: senderName, email: from.email },
         to: [{ email: args.to }],
         subject: args.subject,
         htmlContent: args.html,

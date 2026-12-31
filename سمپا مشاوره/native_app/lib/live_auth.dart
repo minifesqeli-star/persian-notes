@@ -158,7 +158,38 @@ class _LiveAuthPageState extends State<LiveAuthPage>{
     ]]),
   );
   Future<void> legal(String path)async{await launchUrl(Uri.parse('$sampaOrigin/$path'),mode:LaunchMode.externalApplication);}
-  Widget terms()=>Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[text('با ساخت حساب، ',size:12,color:muted),link('شرایط استفاده',()=>legal('terms.html')),text(' و ',size:12,color:muted),link('حریم خصوصی',()=>legal('privacy.html')),text('سمپا رو می‌پذیری.',size:12,color:muted)]);
+  Widget terms()=>LayoutBuilder(builder:(context,constraints){
+    // Retain the complete wording and the independent 48dp legal tap targets.
+    // Fit only the ordinary size; larger system text is allowed to wrap.
+    final scaler=MediaQuery.textScalerOf(context);
+    const segments=['با ساخت حساب، ','شرایط استفاده',' و ','حریم خصوصی','سمپا رو می‌پذیری.'];
+    final isLink=[false,true,false,true,false];
+    TextStyle style(double size,bool link)=>TextStyle(fontFamily:'Sahel',fontSize:size,fontWeight:link?FontWeight.w700:FontWeight.w400,height:1.55,color:link?accent:muted);
+    double width(double size){
+      var total=0.0;
+      for(var i=0;i<segments.length;i++){
+        final painter=TextPainter(text:TextSpan(text:segments[i],style:style(size,isLink[i])),textDirection:TextDirection.rtl,textScaler:scaler,maxLines:1)..layout();
+        final measured=painter.width;
+        painter.dispose();
+        final padded=measured+4;
+        total+=isLink[i]?(padded<48?48.0:padded):measured;
+      }
+      return total;
+    }
+    var size=11.0;
+    if(scaler.scale(11)<=11.001){
+      while(size>10&&width(size)>constraints.maxWidth-2){size-=0.25;}
+    }
+    Widget part(int i){
+      if(!isLink[i])return Text(segments[i],style:style(size,false));
+      return TextButton(
+        onPressed:busy?null:()=>legal(i==1?'terms.html':'privacy.html'),
+        style:TextButton.styleFrom(minimumSize:const Size(44,48),padding:const EdgeInsets.symmetric(horizontal:2),foregroundColor:accent,tapTargetSize:MaterialTapTargetSize.padded,visualDensity:VisualDensity.standard),
+        child:Text(segments[i],style:style(size,true)),
+      );
+    }
+    return Wrap(key:const ValueKey('registration-consent'),crossAxisAlignment:WrapCrossAlignment.center,children:[for(var i=0;i<segments.length;i++)part(i)]);
+  });
   Widget footer()=>Wrap(alignment:WrapAlignment.center,spacing:12,children:[link('پشتیبانی',()=>legal('about.html#direct-support')),if(stage!=AuthStage.details)...[link('حریم خصوصی',()=>legal('privacy.html')),link('قوانین',()=>legal('terms.html'))]]);
   Widget passwordField({bool second=false,String? label,bool login=false})=>field(label:label??(second?'تکرار رمز عبور':'رمز عبور'),controller:second?confirm:password,secret:true,second:second,autofill:[login?AutofillHints.password:AutofillHints.newPassword],validator:(v)=>second?(v==password.text&&v!.isNotEmpty?null:'تکرار رمز با رمز عبور یکسان نیست.'):(login?(v?.isNotEmpty==true?null:'رمز عبور رو وارد کن.'):(v?.length??0)>=8?null:'حداقل ۸ کاراکتر وارد کن.'));
   String get heading=>switch(stage){AuthStage.login=>'خوش برگشتی!',AuthStage.contact=>'ساخت حساب کاربری',AuthStage.verify=>'تأیید کد',AuthStage.details=>'حسابت رو کامل کن',AuthStage.resetContact=>'بازیابی رمز عبور',AuthStage.resetCode=>'کد بازیابی رو وارد کن',AuthStage.resetPassword=>'رمز تازه انتخاب کن'};

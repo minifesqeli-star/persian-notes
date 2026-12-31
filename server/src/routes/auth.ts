@@ -5,10 +5,7 @@ import { z } from 'zod';
 import { randomInt, randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import { User, type IUser } from '../models/User.js';
 import { sendMail, mailConfigured } from '../services/mailer.js';
-import {
-  verificationMessage as buildVerificationEmail,
-  passwordResetMessage as buildPasswordResetEmail,
-} from '../services/verificationEmail.js';
+import { authenticationCodeMessage } from '../services/consultingVerificationEmail.js';
 import { allowed, clearLimit } from '../services/authLimits.js';
 import { confirmFactor, endAdminSession, factorStatus, isOperator } from '../services/adminFactor.js';
 import { PendingEmail } from '../models/PendingEmail.js';
@@ -406,13 +403,9 @@ function verifyCodeHash(userId: string, code: string): string {
   return createHash('sha256').update(`${userId}:${code}:${env.jwtSecret}`).digest('hex');
 }
 
-function verificationMessage(name: string, code: string) {
-  return buildVerificationEmail(name, code, env.mail.publicUrl);
-}
-
 
 // Reserve delivery before sending. Release only this reservation on mail failure.
-async function issueVerificationCode(user: IUser) {
+async function issueVerificationCode(user: IUser, consulting: boolean) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const hash = verifyCodeHash(String(user._id), code);
   const reserved = await User.updateOne({
@@ -421,7 +414,7 @@ async function issueVerificationCode(user: IUser) {
   }, { $set: { emailVerifyCodeHash: hash, emailVerifyExpiresAt: new Date(Date.now() + VERIFY_TTL_MS),
     emailVerifySentAt: new Date(), emailVerifyAttempts: 0 } });
   if (!reserved.matchedCount) throw new ApiError(429, 'برای ارسال مجدد کمی صبر کنید.');
-  const result = await sendMail({ to: user.email, ...verificationMessage(user.name, code) });
+  const result = await sendMail({ to: user.email, ...authenticationCodeMessage(consulting, 'verify', user.name, code, VERIFY_TTL_MS, env.mail.publicUrl) });
   if (!result.ok) await User.updateOne({ _id: user._id, emailVerifyCodeHash: hash },
     { $set: { emailVerifySentAt: null, emailVerifyCodeHash: null, emailVerifyExpiresAt: null } });
   return result;
@@ -483,7 +476,7 @@ router.post(
       throw err;
     });
 
-    const sent = await sendMail({ to: email, ...verificationMessage('', code) });
+    const sent = await sendMail({ to: email, ...authenticationCodeMessage(req.app.enabled('consulting branded email'), 'verify', '', code, PENDING_TTL_MS, env.mail.publicUrl) });
     if (!sent.ok) {
       await PendingEmail.deleteOne({ email, codeHash: verifyCodeHash(email, code) });
       throw new ApiError(503, 'ارسال ایمیل در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.');
@@ -648,7 +641,7 @@ router.post(
     if (wait > 0) {
       throw new ApiError(429, `برای ارسال دوباره ${Math.ceil(wait / 1000)} ثانیه صبر کنید.`);
     }
-    const result = await issueVerificationCode(user);
+    const result = await issueVerificationCode(user, req.app.enabled('consulting branded email'));
     if (!result.ok) {
       throw new ApiError(503, 'ارسال ایمیل در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.');
     }
@@ -778,7 +771,7 @@ router.post(
 
     const sent = wantsPhone
       ? await sendVerificationSms(phone, code)
-      : await sendMail({ to: resetEmail, ...buildPasswordResetEmail(user.name, code, env.mail.publicUrl) });
+      : await sendMail({ to: resetEmail, ...authenticationCodeMessage(req.app.enabled('consulting branded email'), 'reset', user.name, code, RESET_TTL_MS, env.mail.publicUrl) });
     if (!sent.ok) {
       await PasswordReset.deleteOne({ email: resetEmail, codeHash: resetCodeHash(resetEmail, code) });
       throw new ApiError(

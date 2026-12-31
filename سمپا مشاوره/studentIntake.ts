@@ -11,6 +11,33 @@ export const intakeLevels=["ضعیف","متوسط","قوی","نامشخص"] as c
 export const intakeGoals=["کنکور","امتحانات نهایی","کنکور و نهایی"] as const;
 export const intakeChallenges=["تمرکز","استمرار","مرور","تست‌زنی","تحلیل آزمون","مدیریت زمان","شروع مطالعه","موردی ندارم"] as const;
 export const intakeExams=["ماز","قلم‌چی","سایر","شرکت نمی‌کنم"] as const;
+export type IntakeExam=typeof intakeExams[number];
+const noExam:IntakeExam="شرکت نمی‌کنم";
+const isIntakeExam=(value:unknown):value is IntakeExam=>typeof value==="string"&&intakeExams.includes(value as IntakeExam);
+/** Read old scalar intake records without pretending unknown values were selected. */
+export function normalizeIntakeExams(value:unknown):IntakeExam[]{
+ const values=Array.isArray(value)?value:[value];
+ const unique=[...new Set(values.filter(isIntakeExam))];
+ return unique.length>1?unique.filter(x=>x!==noExam):unique;
+}
+/** UI toggles: choosing "none" clears providers, choosing a provider clears "none". */
+export function chooseExam(values:unknown,v:IntakeExam):IntakeExam[]{
+ const selected=normalizeIntakeExams(values);
+ if(selected.includes(v))return selected.filter(x=>x!==v);
+ if(v===noExam)return [v];
+ return [...selected.filter(x=>x!==noExam),v];
+}
+export const displayIntakeExams=(value:unknown)=>normalizeIntakeExams(value).join("، ");
+/** Reject duplicates, arbitrary labels and mixed none on untrusted writes. */
+export const validIntakeExams=(values:unknown):values is IntakeExam[]=>Array.isArray(values)&&values.every(isIntakeExam)&&new Set(values).size===values.length&&!(values.includes(noExam)&&values.length>1);
+/** Legacy one-provider clients cannot express removal from an existing multi-selection.
+ * Keep earlier providers while saving unrelated fields; explicit none still clears them.
+ * Upgraded array clients are always authoritative, including an empty draft. */
+export function retainLegacyIntakeExams(incoming:IntakeExam[],previous:unknown,legacyScalar:boolean):IntakeExam[]{
+ const prior=normalizeIntakeExams(previous);
+ if(!legacyScalar||prior.length<2||incoming.includes(noExam))return incoming;
+ return [...new Set([...prior,...incoming])];
+}
 export const intakeCallTimes=["صبح","ظهر","عصر","شب"] as const;
 export const fieldGradeNames:Record<StudyField,string>={experimental:"تجربی",math:"ریاضی",humanities:"انسانی"};
 export type StudyBlock={title:string;days:number[];start:string;end:string};
@@ -21,9 +48,9 @@ export type StudentIntake={
  challenges:(typeof intakeChallenges[number])[];
  capacity:(number|null)[];
  fixed:"yes"|"no"|"";blocks:StudyBlock[];
- exam:typeof intakeExams[number]|"";callTime:typeof intakeCallTimes[number]|"";notes:string;
+ exam:IntakeExam[];callTime:typeof intakeCallTimes[number]|"";notes:string;
 };
-export const emptyIntake=():StudentIntake=>({firstName:"",lastName:"",goal:"",levels:{},actualMinutes:null,actualTests:null,challenges:[],capacity:Array(7).fill(null),fixed:"",blocks:[],exam:"",callTime:"",notes:""});
+export const emptyIntake=():StudentIntake=>({firstName:"",lastName:"",goal:"",levels:{},actualMinutes:null,actualTests:null,challenges:[],capacity:Array(7).fill(null),fixed:"",blocks:[],exam:[],callTime:"",notes:""});
 export const intakeGradeText=(grade:IntakeGrade,field:StudyField)=>grade+" "+fieldGradeNames[field];
 export function chooseChallenge(values:StudentIntake["challenges"],v:StudentIntake["challenges"][number]){
  if(values.includes(v))return values.filter(x=>x!==v);
@@ -46,7 +73,10 @@ export function intakeError(d:StudentIntake,field:StudyField,step:number):string
   if(d.fixed==="yes"&&d.blocks.some((b,i)=>d.blocks.slice(i+1).some(x=>b.days.some(day=>x.days.includes(day))&&timeValue(b.start)<timeValue(x.end)&&timeValue(x.start)<timeValue(b.end))))return "بازه‌های ثابت در یک روز با هم هم‌پوشانی دارند.";
   if(d.fixed==="yes"&&d.capacity.some((n,day)=>Number(n)+d.blocks.filter(b=>b.days.includes(day)).reduce((sum,b)=>sum+timeValue(b.end)-timeValue(b.start),0)>1440))return "زمان آزاد و محدودیت‌های ثابت نباید از ۲۴ ساعت روز بیشتر شوند.";
  }
- if(step===5&&!intakeExams.includes(d.exam as any))return "آزمون آزمایشی را مشخص کن.";
+ if(step===5){
+  const values=typeof d.exam==="string"?[d.exam]:d.exam;
+  if(!validIntakeExams(values)||!values.length)return "آزمون آزمایشی را مشخص کن.";
+ }
 }
 export function intakeProjection(d:StudentIntake,field:StudyField,grade:IntakeGrade){
  const total=d.capacity.reduce<number>((n,v)=>n+(v??0),0),rating={"ضعیف":"نیاز به تمرین","متوسط":"متوسط","قوی":"مسلط","نامشخص":""} as const;
@@ -54,6 +84,6 @@ export function intakeProjection(d:StudentIntake,field:StudyField,grade:IntakeGr
  // Preserve explicit self-rating by subject. Do not invent an overall learner level.
  const studyCapacity=Object.fromEntries(intakeDays.map((day,i)=>[day,d.capacity[i]]));
  const availability=intakeDays.map((day,i)=>day+": "+intakeMinutes(d.capacity[i]??0)).join("، ")+(d.fixed==="yes"?"؛ محدودیت‌ها: "+d.blocks.map(b=>b.title+" ("+b.days.map(i=>intakeDays[i]).join("، ")+"، "+b.start+" تا "+b.end+")").join("، "):"؛ محدودیت ثابت ندارد");
- const normalized={...d,actualTests:d.goal==="امتحانات نهایی"?null:d.actualTests,levels,firstName:d.firstName.trim(),lastName:d.lastName.trim()};
- return {name:normalized.firstName+" "+normalized.lastName,grade:intakeGradeText(grade,field),goal:d.goal,weekly:total/60,dailyMinutes:Math.round(total/7),subjects:intakeSubjects[field].map(subject=>({subject,rating:rating[levels[subject]],strong:"",weak:""})),availability,exams:d.exam,studyCapacity,intake:normalized,consent:true};
+ const normalized={...d,exam:normalizeIntakeExams(d.exam),actualTests:d.goal==="امتحانات نهایی"?null:d.actualTests,levels,firstName:d.firstName.trim(),lastName:d.lastName.trim()};
+ return {name:normalized.firstName+" "+normalized.lastName,grade:intakeGradeText(grade,field),goal:d.goal,weekly:total/60,dailyMinutes:Math.round(total/7),subjects:intakeSubjects[field].map(subject=>({subject,rating:rating[levels[subject]],strong:"",weak:""})),availability,exams:displayIntakeExams(normalized.exam),studyCapacity,intake:normalized,consent:true};
 }

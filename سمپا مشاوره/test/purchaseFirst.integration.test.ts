@@ -123,20 +123,40 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  await profile(student).expect(409);
  await post(second,"profile/draft",{orderId,draft:form("experimental"),step:0}).expect(404);
  const draft=form("experimental");await post(student,"profile/draft",{orderId,draft,step:3}).expect(200);
- assert.equal((await get(student,"profile/draft?orderId="+orderId).expect(200)).body.step,3);
+ let savedDraft=(await get(student,"profile/draft?orderId="+orderId).expect(200)).body;
+ assert.equal(savedDraft.step,3);assert.deepEqual(savedDraft.draft.exam,["ماز"]);
+ // A historical scalar database draft is readable without a destructive migration.
+ await db("purchase_v2_intake_drafts").updateOne({studentId:student.id,orderId},{$set:{"draft.exam":"قلم‌چی"}});
+ assert.deepEqual((await get(student,"profile/draft?orderId="+orderId).expect(200)).body.draft.exam,["قلم‌چی"]);
+ const selectedExams=["ماز","قلم‌چی","سایر"];
+ for(const invalid of [["ماز","ماز"],["ماز","شرکت نمی‌کنم"],["نامعتبر"]]){
+  await post(student,"profile/draft",{orderId,draft:{...draft,exam:invalid},step:5}).expect(400);
+  await post(student,"profile/intake",{orderId,draft:{...draft,exam:invalid},consent:true}).expect(400);
+ }
+ await post(student,"profile/draft",{orderId,draft:{...draft,exam:selectedExams},step:5}).expect(200);
+ assert.deepEqual((await get(student,"profile/draft?orderId="+orderId).expect(200)).body.draft.exam,selectedExams);
+ // Older scalar client may submit another section; preserve multi-provider evidence.
+ await post(student,"profile/draft",{orderId,draft:{...draft,notes:"نمونه"},step:5}).expect(200);
+ assert.deepEqual((await get(student,"profile/draft?orderId="+orderId).expect(200)).body.draft.exam,selectedExams);
+ assert.deepEqual((await db("purchase_v2_intake_drafts").findOne({studentId:student.id,orderId}))?.draft.exam,selectedExams);
+ await post(student,"profile/intake",{orderId,draft:{...draft,exam:[]},consent:true}).expect(409);
  assert.equal(await db("cases").countDocuments({student:student.id}),0);
  await post(student,"profile/intake",{orderId,draft:{...draft,levels:{}},consent:true}).expect(409);
  await post(student,"profile/intake",{orderId,draft:{...draft,challenges:["تمرکز","موردی ندارم"]},consent:true}).expect(409);
  await post(student,"profile/intake",{orderId,draft,consent:true}).expect(200);
  assert.equal(await db("purchase_v2_intake_drafts").countDocuments({studentId:student.id}),0);
- const stored=await db("cases").findOne({student:student.id});assert.deepEqual(stored?.intake.capacity,draft.capacity);assert.equal(stored?.name,"آزمایشی نمونه");assert.equal(stored?.weekly,24.5);assert.deepEqual(stored?.intake.challenges,["تمرکز","مرور"]);
+ const stored=await db("cases").findOne({student:student.id});assert.deepEqual(stored?.intake.capacity,draft.capacity);assert.equal(stored?.name,"آزمایشی نمونه");assert.equal(stored?.weekly,24.5);assert.deepEqual(stored?.intake.challenges,["تمرکز","مرور"]);assert.deepEqual(stored?.intake.exam,selectedExams);assert.equal(stored?.exams,"ماز، قلم‌چی، سایر");
  assert.equal((await post(student,"profile/complete",{orderId}).expect(200)).body.view.journey.state,"advisor-pending");
  const allowed=(await get(student,"coaches").expect(200)).body.coaches;assert.deepEqual(allowed.map((x:any)=>x.uid),[mc.id]);
  await post(student,"coach/select",{orderId,coachId:hc.id,startServiceConfirmed:true}).expect(409);
  await post(student,"coach/select",{orderId,coachId:mc.id}).expect(400);
  const assigned=(await post(student,"coach/select",{orderId,coachId:mc.id,startServiceConfirmed:true}).expect(200)).body;
  assert.equal(assigned.view.journey.state,"active");assert.equal(assigned.view.order.endsAt-assigned.view.order.startsAt,30*DAY);assert.equal(await level(student.id),1);
- assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
+ assert.equal((await db("cases").findOne({student:student.id}))?.coach,mc.id);
+ const assignedCase=(await api.get("/api/desk").set("Authorization",mc.auth).expect(200)).body.cases.find((r:any)=>r.student===student.id);
+ assert.deepEqual(assignedCase.intake.exam,selectedExams);assert.equal(assignedCase.exams,"ماز، قلم‌چی، سایر");
+ assert.equal((await api.get("/api/desk").set("Authorization",hc.auth).expect(200)).body.cases.some((r:any)=>r.student===student.id),false);
+ assert.equal(await db("orders").countDocuments({student:student.id}),1);assert.equal((await db("orders").findOne({student:student.id}))?.v2OrderId,orderId);
  // An active, section-only edit submits the full intake atomically. No new
  // order, activation, assignment, profile revision or entitlement is created.
  const beforeActive=await db("cases").findOne({student:student.id}),beforeOrder=await db("purchase_v2_orders").findOne({studentId:student.id}),beforeReceipt=await db("orders").findOne({student:student.id});
@@ -152,6 +172,10 @@ test("actual purchase-first HTTP journey with independent mock provider, replica
  assert.deepEqual(await db("purchase_v2_orders").findOne({studentId:student.id}),beforeOrder);
  assert.deepEqual(await db("orders").findOne({student:student.id}),beforeReceipt);
  assert.equal(await level(student.id),1);
+ await post(student,"profile/intake",{orderId,draft:{...sectionEdit,exam:["شرکت نمی‌کنم"]},consent:true}).expect(200);
+ assert.deepEqual((await db("cases").findOne({student:student.id}))?.intake.exam,["شرکت نمی‌کنم"]);
+ await post(student,"profile/intake",{orderId,draft:{...sectionEdit,exam:selectedExams},consent:true}).expect(200);
+ assert.equal((await db("cases").findOne({student:student.id}))?.exams,"ماز، قلم‌چی، سایر");
  await post(student,"profile/draft",{orderId,draft:sectionEdit,step:2}).expect(409);
  assert.equal(await db("purchase_v2_intake_drafts").countDocuments({studentId:student.id}),0);
  const fiscalOrder=await db("orders").findOne({student:student.id});
