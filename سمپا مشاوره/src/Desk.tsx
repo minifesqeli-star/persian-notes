@@ -1,3 +1,4 @@
+import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
 import {NativeAccountNotices} from "./NativeAccountNotices";
 import {askUser} from "./Prompt";
 import {SettingsCenter} from "./SettingsCenter";
@@ -114,7 +115,8 @@ const timeOnly = (time: string) =>
     timeStyle: "short",
     timeZone: "Asia/Tehran",
   });
-export default function Desk() {
+export default function Desk() {return <MobileBackProvider><DeskContent/></MobileBackProvider>}
+function DeskContent() {
   const [user, login] = useState<Identity>(),
     [info, desk] = useState<Overview>(),
     [sid, select] = useState(""),
@@ -122,6 +124,7 @@ export default function Desk() {
     [clock,setClock]=useState(Date.now),
     [legacySetup,setLegacySetup]=useState(false),
     [homeVisit, revisitHome] = useState(0),
+    [fromRoster,setFromRoster]=useState(false),
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [revision, refresh] = useState(0);
@@ -162,7 +165,7 @@ export default function Desk() {
     void guard().then(ok=>{if(ok)action();else cancel?.();}).finally(()=>{profileNavPending.current=false;});
   }
   function navigate(destination: string) {
-    const next=()=>{if (destination === "خانه" && page === destination)revisitHome((n) => n + 1);go(destination);};
+    const next=()=>{setFromRoster(false);if (destination === "خانه" && page === destination)revisitHome((n) => n + 1);go(destination);};
     if(destination!=="پرونده")afterProfileExit(next);else next();
   }
   const navPage = settingsOpen?"بیشتر":page === "گزارش‌ها" ? "خانه" : page;
@@ -295,7 +298,7 @@ export default function Desk() {
     return (
       <div className="wrap desk adminDesk">
         <header>
-          <Brand />
+          <MobileBackSlot><Brand /></MobileBackSlot>
           <div className="row">
             <Theme />
             <Account
@@ -342,16 +345,17 @@ export default function Desk() {
       ),
     );
   const pick = (id: string) => {
+    setFromRoster(true);
     select(id);
     go("خانه");
   };
   return (
     <div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")}>
       <header>
-        <div className="row brandLine">
+        <MobileBackSlot><div className="row brandLine">
           <Brand />
           {page!=="پشتیبانی"&&<span>{displayName}</span>}
-        </div>
+        </div></MobileBackSlot>
         <div className="row">
           {!lockedStudent&&!focusedIntake&&<Alerts
             key={user.id}
@@ -427,6 +431,7 @@ export default function Desk() {
           {user.role!=="admin"&&<button type="button" aria-label="پشتیبانی" onClick={()=>navigate("پشتیبانی")}><QuestionCircleIcon aria-hidden="true"/><span className="deskNavText">پشتیبانی</span></button>}
         </aside>}
         <main id="content" tabIndex={-1} aria-label={displayName} style={settingsOpen?{display:"none"}:undefined}>
+          <MobileBackScope enabled={!settingsOpen}>
           <h1 className="sr-only">{displayName}</h1>
           {(lockedStudent||focusedIntake)&&<div className="lockedSupportEntry"><button type="button" onClick={()=>navigate("پشتیبانی")}><QuestionCircleIcon aria-hidden="true"/> پشتیبانی</button></div>}
           {focusedIntake&&page==="پرونده"&&<div className="intakeReceiptRow"><button type="button" className="intakeReceiptLink" onClick={()=>navigate("امور مالی")}><WalletIcon aria-hidden="true"/> رسید خرید</button></div>}
@@ -493,11 +498,12 @@ export default function Desk() {
               students={info.cases}
               switchStudent={select}
               key={s.student}
-              {...{ s, coach, page:workspacePage, go, notify, revision, homeVisit }}
+              {...{ s, coach, page:workspacePage, go, notify, revision, homeVisit,fromRoster }}
               name={user.name}
             />
           )}
           {(lockedStudent||focusedIntake)&&<NativeAccountNotices/>}
+          </MobileBackScope>
         </main>
         {settingsOpen&&isSettingsRoute(page)&&<main className={"settingsCenterMain"+(page==="پشتیبانی"?" support03-main":"")} id="settings-content" tabIndex={-1} aria-label="تنظیمات سراسری">
           <h1 className="sr-only">تنظیمات سراسری</h1>
@@ -519,6 +525,7 @@ type Props = Picker &
     go: (p: string) => void;
     revision: number;
     homeVisit: number;
+    fromRoster?:boolean;
   };
 function Case(props: Props) {
   const phoneStudent = usePhoneLayout() && !props.coach;
@@ -1301,6 +1308,7 @@ function Conversation(ctx: Context & Picker & {
     changeChannel(channel);
     requestAnimationFrame(() => conversationRef.current?.querySelector<HTMLButtonElement>('.chatTool[aria-label="'+tool+'"]')?.focus({preventScroll:true}));
   };
+  const sharedChatBack=useMobilePageBack({title:finding?"جست‌وجو":filter==="media"?"فایل‌ها":"سنجاق‌ها",onBack:closeFocused,enabled:focusedMobile,priority:30,label:finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو"});
   const replyTo = (id: string) => {
     changeChannel(channel === "exam" ? "exam" : "all");
     respond(id);
@@ -1452,8 +1460,8 @@ function Conversation(ctx: Context & Picker & {
   return (
     <div ref={conversationRef} data-room={channel} className={"coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")+(mobileChat?" studentMobileConversation":"")+(focusedMobile?" mobileChatFocused":"")}>
           {focusedMobile ? <div className="mobileChatFocusHead">
-            <button type="button" className="chatTool mobileChatBack" aria-label={finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو"} onClick={closeFocused}><AltArrowRightIcon aria-hidden="true"/></button>
-            {finding?<input ref={searchInput} className="chatSearch" type="search" dir="rtl" aria-label={channel==="meeting"?"جست‌وجو در جلسه‌ها":channel==="private"?"جست‌وجو در یادداشت‌ها":"جست‌وجو در پیام‌ها"} placeholder="جست‌وجو…" value={query} onChange={e=>changeQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();closeFocused();}}}/>:<h3>{filter==="media"?"فایل‌ها":"سنجاق‌ها"}</h3>}
+            {!sharedChatBack&&<button type="button" className="chatTool mobileChatBack" aria-label={finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو"} onClick={closeFocused}><AltArrowRightIcon aria-hidden="true"/></button>}
+            {finding?<input ref={searchInput} className="chatSearch" type="search" dir="rtl" aria-label={channel==="meeting"?"جست‌وجو در جلسه‌ها":channel==="private"?"جست‌وجو در یادداشت‌ها":"جست‌وجو در پیام‌ها"} placeholder="جست‌وجو…" value={query} onChange={e=>changeQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();closeFocused();}}}/>:!sharedChatBack?<h3>{filter==="media"?"فایل‌ها":"سنجاق‌ها"}</h3>:null}
             {!finding&&<small role="status">{fa(filtered.length)} {filter==="media"?"فایل":"پیام"}</small>}
           </div> : <div className="flowHead">
             {finding ? (

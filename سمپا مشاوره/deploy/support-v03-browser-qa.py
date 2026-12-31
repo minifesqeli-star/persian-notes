@@ -10,9 +10,26 @@ OUT.mkdir(parents=True,exist_ok=True)
 ORIGIN="https://support-fixture.invalid"
 STAMP=datetime.now(timezone.utc).isoformat()
 STUDENT={"student":"111111111111111111111111","coach":"222222222222222222222222","name":"دانش‌آموز نمونه","grade":"دوازدهم تجربی","goal":"کنکور","level":"متوسط","availability":"عصر","resources":"نمونه","preferred":"","weekly":21,"dailyMinutes":180,"serviceState":"active"}
-CASE={"current":None,"versions":[],"draft":None,"events":[],"reports":[],"templates":[],"planStatus":"waiting"}
+CASE=json.loads((OUT/"case-fixture.json").read_text()) if (OUT/"case-fixture.json").is_file() else {"current":None,"versions":[],"draft":None,"events":[],"reports":[],"templates":[],"planStatus":"waiting"}
 QUESTION="وقتی دانلود PDF برنامه رو می‌زنم، فایل دانلود نمی‌شه."
 ANSWER="سلام! برنامه رو باز کن و دوباره روی دانلود PDF بزن."
+def head(page,title=None):
+ arrow=page.locator(".desk > header .sampa-page-back")
+ arrow.wait_for()
+ assert arrow.count()==1
+ if title:assert page.locator(".sampa-page-title").inner_text()==title
+ geo=page.evaluate("""() => {let h=document.querySelector('.desk > header'),a=h.querySelector('.sampa-page-back'),t=h.querySelector('.sampa-page-title'),r=a.getBoundingClientRect(),tr=t.getBoundingClientRect(),hr=h.getBoundingClientRect(),c=getComputedStyle(a);let controls=[...h.querySelectorAll(':scope > .row:not(.brandLine) > :is(.icon,.account)')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());return {width:r.width,height:r.height,right:r.right,edge:hr.right,titleRight:tr.right,arrowLeft:r.left,center:r.top+r.height/2,controlCenters:controls.map(x=>x.top+x.height/2),titleLeft:tr.left,controlsRight:Math.max(0,...controls.map(x=>x.right)),background:c.backgroundColor,border:c.borderTopWidth,shadow:c.boxShadow,radius:c.borderRadius,overflow:document.documentElement.scrollWidth>innerWidth+1}}""")
+ assert geo["width"]>=44 and geo["height"]>=44 and abs(geo["right"]-geo["edge"])<20,geo
+ assert geo["titleRight"]<=geo["arrowLeft"]+1 and geo["titleLeft"]>=geo["controlsRight"]-1,geo
+ assert all(abs(n-geo["center"])<2 for n in geo["controlCenters"]),geo
+ assert geo["background"]=="rgba(0, 0, 0, 0)" and geo["border"]=="0px" and geo["shadow"]=="none" and geo["radius"]=="0px",geo
+ assert not geo["overflow"],geo
+ arrow.focus()
+ assert page.evaluate("document.activeElement===document.querySelector('.sampa-page-back')")
+ page.keyboard.press("Tab");page.keyboard.press("Shift+Tab")
+ assert page.evaluate("document.activeElement===document.querySelector('.sampa-page-back')")
+ assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle")!="none"
+
 def run(browser,width,dark,coach=False,locked=False,large=False):
  name=f'{width}-{"dark" if dark else "light"}-{"coach" if coach else "student"}-{"locked" if locked else "active"}-{"large" if large else "normal"}'
  ctx=browser.new_context(viewport={"width":width,"height":844},has_touch=width<=767,reduced_motion="reduce",service_workers="block")
@@ -36,7 +53,7 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
    if path=="/api/desk":return out({"coach":{"uid":STUDENT["coach"],"name":"مشاور نمونه","active":True} if coach else None,"cases":[STUDENT],"economy":False,"serviceEndsAt":None if locked else 9999999999999,"avatar":{"enabled":True,"path":"/avatars/clay-boy-01.webp","preference":"boy"}})
    if path=="/api/student-access":return out({"endsAt":None if locked else 9999999999999})
    if path.endswith('/watch'):return r.fulfill(status=200,content_type="text/event-stream",body="")
-   if path.startswith('/api/study/'):return out(CASE)
+   if path.startswith('/api/study/'):return out(CASE["current"] if "/history/" in path else CASE)
    if path in ["/api/catalog","/api/pulse","/api/service","/api/coaches"]:return out([])
    if path=="/api/billing":return out({"offers":[],"orders":[],"level":0,"on":True})
    if path.startswith("/api/advisor/"):return out({"eligible":False,"available":False})
@@ -84,6 +101,7 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
   page.locator('.settingsCenterRow[data-route="پشتیبانی"] .settingsCenterValue').wait_for()
   page.locator('.settingsCenterRow[data-route="پشتیبانی"]').click()
  def geo(stage):
+  head(page,{"list":"پشتیبانی","new":"سؤال جدید","detail":"دانلود برنامه PDF"}.get(stage))
   result=page.evaluate("""() => ({overflow:document.documentElement.scrollWidth>innerWidth+1,visibleWorkspace:!!document.querySelector("#content")?.getClientRects().length,targets:[...document.querySelectorAll(".support03 button")].filter(e=>e.getClientRects().length).map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}))})""")
   assert not result["overflow"],(name,stage,result)
   assert not result["visibleWorkspace"],(name,stage,result)
@@ -95,7 +113,7 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
  page.locator(".support03-item").first.click()
  page.get_by_text(ANSWER,exact=True).wait_for()
  geo("detail")
- page.locator(".support03-back").click()
+ page.locator(".sampa-page-back").click()
  page.get_by_role("button",name="سؤال جدید",exact=True).click()
  page.locator("#support03-question").fill(QUESTION)
  page.get_by_label(re.compile("اجازه پاسخ از تلگرام مدیریت")).check()
@@ -107,13 +125,65 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
  page.get_by_role("textbox",name="پاسخ",exact=True).fill("هنوز برطرف نشده.")
  page.get_by_role("button",name="ارسال پاسخ",exact=True).click()
  page.get_by_text("هنوز برطرف نشده.",exact=True).wait_for()
- page.locator(".support03-back").click()
+ page.locator(".sampa-page-back").click()
  page.locator("section.support03.support03-list").wait_for()
- page.locator(".support03-back").click()
+ page.locator(".sampa-page-back").click()
  if locked:
   page.locator(".lockedSupportEntry button").wait_for()
   assert page.locator(".phoneCapsuleNav").count()==0
- else:page.locator('.settingsCenterRow[data-route="پشتیبانی"]').wait_for()
+ else:
+  page.locator('.settingsCenterRow[data-route="پشتیبانی"]').wait_for()
+  assert page.locator(".sampa-page-back").count()==0
+  for route,title in [("ظاهر و دسترسی‌پذیری","ظاهر و دسترسی‌پذیری"),("اعلان‌ها","اعلان‌ها"),("حریم خصوصی","حریم خصوصی")]:
+   page.get_by_role("button",name=route,exact=True).click()
+   head(page,title)
+   if route=="حریم خصوصی":
+    for request in ["درخواست اصلاح اطلاعات","درخواست حذف اطلاعات"]:
+     page.get_by_role("button",name=request,exact=True).click()
+     head(page,request);page.locator(".sampa-page-back").click();head(page,title)
+   page.locator(".sampa-page-back").click()
+   page.locator('.settingsCenterRow[data-route="پشتیبانی"]').wait_for()
+  assert page.locator(".sampa-page-back").count()==0
+  # The underlying route is preserved while settings is open. Changing tabs must
+  # clear stale back registrations; the real nav drives every journey.
+  nav=page.locator(".phoneCapsuleNav")
+  if CASE["current"] and not large:
+   if coach:
+    nav.locator('[data-route="دانش‌آموزان"]').click()
+    page.locator("button.profileLink").first.click()
+    head(page,"پرونده دانش‌آموز")
+    for title in ["گزارش مطالعه","عملکرد درس‌ها","مشخصات و ظرفیت","نسخه‌های برنامه","پیگیری فعالیت‌ها"]:
+     page.locator('.cc-linkrow[data-cc-focus="'+title+'"]').click();head(page,title)
+     if title=="نسخه‌های برنامه":
+      page.locator(".cc-content[data-view=history] button").filter(has_text="برنامهٔ هفتگی نمونه").first.click()
+      head(page,"نسخه برنامه");page.locator(".sampa-page-back").click();head(page,title)
+     page.locator(".sampa-page-back").click();head(page,"پرونده دانش‌آموز")
+    page.locator(".sampa-page-back").click();page.locator("button.profileLink").first.wait_for()
+    assert page.locator(".sampa-page-back").count()==0
+   else:
+    nav.locator('[data-route="برنامه"]').click()
+    page.get_by_role("button",name="مشاهدهٔ برنامه").click();head(page,"برنامهٔ هفتگی نمونه")
+    page.locator(".sampa-page-back").click();page.get_by_role("button",name="مشاهدهٔ برنامه").wait_for()
+    assert page.locator(".sampa-page-back").count()==0
+    if width<=480:
+     nav.locator('[data-route="خانه"]').click()
+     page.get_by_role("tab",name="گزارش و روند").click()
+     for title,header in [("گزارش‌ها","گزارش مطالعه"),("پیگیری فعالیت‌ها","پیگیری فعالیت‌ها"),("عملکرد درس‌ها","عملکرد درس‌ها"),("تاریخچه برنامه","تاریخچه برنامه")]:
+      page.locator(".phoneHubLinks").get_by_role("button",name=title,exact=True).click();head(page,header)
+      if title=="تاریخچه برنامه":
+       page.locator(".mh-version-list button").first.click();head(page,"جزئیات نسخه")
+       page.locator(".sampa-page-back").click();head(page,header)
+      page.locator(".sampa-page-back").click();page.locator(".phoneHubLinks").wait_for()
+     nav.locator('[data-route="آزمون"]').click()
+     page.get_by_role("button",name="پاسخ‌نامه",exact=True).click();head(page,"ثبت پاسخ‌نامه")
+     page.locator(".sampa-page-back").click();page.locator(".studentExamResults").wait_for()
+   nav.locator('[data-route="گفت‌وگو"]').click()
+   page.get_by_role("button",name="فایل‌ها",exact=True).click();head(page,"فایل‌ها")
+   page.locator(".sampa-page-back").click()
+   page.get_by_role("button",name="جست‌وجو",exact=True).click();head(page,"جست‌وجو")
+   page.locator(".sampa-page-back").click()
+   page.get_by_role("button",name="جست‌وجو",exact=True).wait_for()
+   assert page.locator(".sampa-page-back").count()==0
  assert errors==[],(name,errors)
  assert unknown==[],(name,unknown)
  ctx.close()
@@ -161,11 +231,13 @@ def run_admin(browser):
  p.goto(ORIGIN+"/#/panel");p.locator(".adminDesk .admin").wait_for()
  p.locator('.adminCapsule button[aria-label="ابزارهای مدیریت"]').click()
  p.locator('.adminToolList button[data-tool="support"]').click()
+ head(p)
  p.locator('.support03-admin .support03-item').first.click()
  # The list preview contains the same exact text while the asynchronous detail GET is pending.
  # Wait for the actual detail thread, not the matching list preview.
  thread=p.locator(".support03-admin .support03-thread")
  thread.get_by_text(tech,exact=True).wait_for()
+ head(p,"مشکل فنی")
  assert thread.locator("article").count()==2
  button=thread.get_by_role("button",name="فعال کردن پاسخ از تلگرام",exact=True)
  button.wait_for(state="visible")
@@ -178,6 +250,12 @@ def run_admin(browser):
  assert button.count()==0 and len(calls)==1
  assert p.get_by_text("پاسخ از تلگرام مجاز است.",exact=True).is_visible()
  assert not p.evaluate("document.documentElement.scrollWidth>innerWidth+1")
+ p.locator(".sampa-page-back").click()
+ p.locator(".support03-admin .support03-item").first.wait_for()
+ head(p)
+ p.locator(".sampa-page-back").click()
+ p.locator(".adminToolList").wait_for()
+ assert p.locator(".sampa-page-back").count()==0
  p.screenshot(path=str(OUT/(name+".png")),animations="disabled",full_page=True)
  assert errors==[],errors
  assert unknown==[],unknown
@@ -185,6 +263,6 @@ def run_admin(browser):
 
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH","/usr/bin/chromium"),args=["--no-sandbox","--disable-dev-shm-usage"])
- results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True),run_admin(browser)]
+ results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,547,False),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True),run_admin(browser)]
  browser.close()
  (OUT/"report.json").write_text(json.dumps(results))

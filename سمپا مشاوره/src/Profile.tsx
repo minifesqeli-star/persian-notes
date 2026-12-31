@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import {intakeDays,intakeMinutes} from "../studentIntake";
 import { coachFieldText, coachMatchesGrade } from "../coachRoster";
 import { useEffect, useRef, useState } from "react";
@@ -211,6 +212,7 @@ export function Profile({
       const base=legacyBase.current;set(base.data);setHours(base.hours);setMins(base.mins);agree(false);fail("");setLegacyEditing(false);return true;
     }finally{legacyAsking.current=false;}
   }
+  const sharedBack=useMobilePageBack({title:step===3?"وضعیت دروس و ترجیحات":titles[step],onBack:exitLegacy,enabled:mobileLegacy&&legacyEditing&&serviceView==="profile",disabled:busy,priority:20,label:"بازگشت به پرونده"});
   useEffect(()=>{
     if(!mobileLegacy||!legacyEditing)return;
     registerExit?.(exitLegacy);
@@ -314,7 +316,7 @@ export function Profile({
         <h2>{completingPurchase ? "تکمیل پروندهٔ تحصیلی" : s ? "پروندهٔ من" : "درخواست مشاوره"}</h2>
       </div>}
       {completingPurchase&&purchaseField&&<p className="purchaseProfileStatus" role="status"><CheckCircleIcon aria-hidden="true"/> پرداخت تأیید شده؛ دوره هنوز آغاز نشده است.</p>}
-      {structured&&intakeView&&s?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={mobileActive&&refreshProfile?refreshProfile:saved} active mobile={mobileActive} service={selectServiceView} avatarPath={accountAvatarPath} registerExit={registerExit}/>:mobileLegacy&&!legacyEditing&&s?<section className="mobileIntakeOverview mobileLegacyOverview" aria-label="پروندهٔ من">
+      {structured&&intakeView&&s?<StudentIntake view={intakeView} student={s} accountName={s.name} saved={mobileActive&&refreshProfile?refreshProfile:saved} active mobile={mobileActive} service={selectServiceView} avatarPath={accountAvatarPath} registerExit={registerExit} headerActive={serviceView==="profile"}/>:mobileLegacy&&!legacyEditing&&s?<section className="mobileIntakeOverview mobileLegacyOverview" aria-label="پروندهٔ من">
         {legacySaved&&!saveConfirmed&&<p className="mobileProfileNotice saved" role="status">تغییرات ذخیره شد.</p>}
         {saveConfirmed&&<div className="mobileProfileNotice" role="status">ذخیره تأیید شد؛ نمایش پرونده هنوز به‌روز نیست.<button type="button" disabled={busy} data-profile-action="refresh" onClick={()=>void refreshLegacy()}>به‌روزرسانی پرونده</button></div>}
         <MobileProfileHero name={s.name} detail={[data.grade,data.goal].filter(Boolean).join(" · ")} avatarPath={s.avatarPath||accountAvatarPath} edit={()=>openLegacy(0)} disabled={busy||saveConfirmed} label="ویرایش اطلاعات تحصیلی"/>
@@ -388,7 +390,7 @@ export function Profile({
           }
         }}
       >
-        {mobileLegacy?<div className="intakeTitle"><h2 ref={title} tabIndex={-1}>{step===3?"وضعیت دروس و ترجیحات":titles[step]}</h2><button type="button" data-profile-action="back" aria-label="بازگشت به پرونده" disabled={busy} onClick={()=>void exitLegacy()}><AltArrowRightIcon aria-hidden="true"/></button></div>:<h3 ref={title} tabIndex={-1} aria-live="polite">{titles[step]}</h3>}
+        {mobileLegacy?<div className={sharedBack?"sr-only":"intakeTitle"}><h2 ref={title} tabIndex={-1}>{step===3?"وضعیت دروس و ترجیحات":titles[step]}</h2>{!sharedBack&&<button type="button" data-profile-action="back" aria-label="بازگشت به پرونده" disabled={busy} onClick={()=>void exitLegacy()}><AltArrowRightIcon aria-hidden="true"/></button>}</div>:<h3 ref={title} tabIndex={-1} aria-live="polite">{titles[step]}</h3>}
         {step === 0 && (
           <>
             <div className="pair">

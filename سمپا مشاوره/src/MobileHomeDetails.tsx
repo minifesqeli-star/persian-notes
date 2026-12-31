@@ -1,3 +1,4 @@
+import {MobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState,ReactNode} from "react";
 import {AltArrowLeftIcon,CalendarDateIcon,FilterIcon,FileDownloadIcon,CheckCircleIcon,ClockCircleIcon,ClipboardCheckIcon,PenNewSquareIcon,BookBookmarkIcon,HistoryIcon} from "@solar-icons/react/bold-duotone";
 import {tasksFor,when,serial,today} from "../plan";
@@ -12,7 +13,7 @@ import "./mobileHomeDetails.css";
 type Task=ReturnType<typeof tasksFor>[number];
 type Entry={t:Task;r?:Report;d:ReturnType<typeof when>;status:string};
 const emptyMessages={follow:"هنوز فعالیتی برای پیگیری ثبت نشده",subjects:"هنوز برنامه‌ای منتشر نشده",history:"هنوز نسخه‌ای از برنامه منتشر نشده"};
-export function HomeSectionHead({title,back}:{title:string;back:()=>void}){return <div className="mh-details-title"><h2>{title}</h2><button aria-label="بازگشت" onClick={back}><AltArrowLeftIcon/></button></div>}
+export function HomeSectionHead({title,back,priority=10}:{title:string;back?:()=>void;priority?:number}){return <MobilePageBack title={title} onBack={()=>back?.()} enabled={!!back} priority={priority}><div className="mh-details-title"><h2>{title}</h2>{back&&<button aria-label="بازگشت" onClick={back}><AltArrowLeftIcon/></button>}</div></MobilePageBack>}
 export function HomeEmpty({kind,children,action,label="برنامه‌های من",filtered=false}:{kind:keyof typeof emptyMessages;children?:ReactNode;action?:()=>void;label?:string;filtered?:boolean}){return <div className="mh-empty" role="status">{filtered?<FilterIcon aria-hidden="true"/>:<img src={"/mentor-empty-"+kind+".webp"} alt="" width="140" height="140" onError={e=>{e.currentTarget.hidden=true}}/>}<b>{children||emptyMessages[kind]}</b>{action&&<button className="primary" type="button" onClick={action}>{label}</button>}</div>}
 const need=(status:string)=>status==="ناتمام"||status==="بدون گزارش";
 export function MobileFollow({ctx,entries,filter,subject,pick,choose,track,back,openPlan}:{ctx:Context;entries:Entry[];filter:string;subject:string;pick:(s:string)=>void;choose:(s:string)=>void;track:(t:Task)=>ReactNode;back:()=>void;openPlan?:()=>void}){
@@ -43,7 +44,7 @@ export function MobileHistory({ctx,back,render,openPlan}:{ctx:Context;back:()=>v
  const current=data.current;
  async function open(id:string){const request=gate.current.begin();fail("");if(current?._id===id){select(current);load("");return}load(id);try{const v=await api(base+"/history/"+id);if(gate.current.isCurrent(request)){if(v?._id!==id)throw Error("نسخه پیدا نشد");select(v)}}catch{if(gate.current.isCurrent(request))fail(id)}finally{if(gate.current.isCurrent(request))load("")}}
  function goBack(){gate.current.invalidate();select(undefined);load("");fail("")}
- return <section className="mobileHomeDetails mobileHistory"><HomeSectionHead title={selected?"جزئیات نسخه":"تاریخچه برنامه"} back={selected?goBack:back}/>
+ return <section className="mobileHomeDetails mobileHistory"><HomeSectionHead title={selected?"جزئیات نسخه":"تاریخچه برنامه"} back={selected?goBack:back} priority={selected?20:10}/>
  {selected?<div className="mh-version-detail"><small className="mh-version-label">{selected._id===current?._id?"نسخه جاری":"نسخه قبلی"} · {stamp(selected.at)} · فقط مشاهده</small>{render(selected._id===current?._id?current:selected)}</div>:<>
  {!!data.versions.length&&<div className="mh-toolbar"><b>نسخه‌های منتشرشده</b><small>{fa(data.versions.length)} نسخه</small></div>}
  {!data.versions.length?<HomeEmpty kind="history" action={openPlan}/>:<div className="mh-version-list">{data.versions.map(v=><button key={v._id} onClick={()=>open(v._id)} disabled={!!pending} aria-label={(v.plan.meta.title||"برنامه مطالعه")+"، "+stamp(v.at)}><span className="mh-state"><CalendarDateIcon/></span><span className="mh-version-info"><small className={v._id===current?._id?"active":""}>{v._id===current?._id?"نسخه جاری":"نسخه قبلی"}</small><b>{v.plan.meta.title||"برنامهٔ مطالعه"}</b><small>{when(v.plan.startDate).caption} تا {when(v.plan.startDate,v.plan.weeksCount*7-1).caption} · {stamp(v.at)}</small></span><AltArrowLeftIcon/></button>)}</div>}

@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import FinanceConsole from "./FinanceConsole";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -116,6 +117,7 @@ export function CoachFinance({
       serial.current++;
     };
   }, [coach]);
+  useMobilePageBack({title:"امور مالی",onBack:()=>back?.(),enabled:!!(coach&&back&&(error||(busy&&!rows.length))),priority:10});
   if (coach && error)
     return (
       <div role="alert" className="panel stack">
@@ -191,6 +193,10 @@ function exportOrders(
   link.download = "sampa-finance.csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+}
+function CoachFinanceHeading({title,onBack,priority,refreshLabel,busy,refresh}:{title:string;onBack:()=>void;priority:number;refreshLabel:string;busy:boolean;refresh:()=>unknown}){
+  const shared=useMobilePageBack({title,onBack,priority});
+  return <div className="cfHeading" style={shared?{justifyContent:"flex-end"}:undefined}>{!shared&&<><button type="button" aria-label="بازگشت" onClick={onBack}><AltArrowRightIcon/></button><h2>{title}</h2></>}<button type="button" aria-label={refreshLabel} disabled={busy} onClick={refresh}><RefreshIcon/></button></div>;
 }
 export function FinanceHub({
   owner,
@@ -375,12 +381,12 @@ export function FinanceHub({
     "گزارش دوره": d?.status ? state(d.status) : undefined,
   };
   if(d?.finance2)return <FinanceConsole d={d} load={load} busy={busy} mobileCoach={mobile} back={back} adminData={admin?.data}/>;
-  const heading=(title:string, onBack:()=>void)=><div className="cfHeading"><button type="button" aria-label="بازگشت" onClick={onBack}><AltArrowRightIcon/></button><h2>{title}</h2><button type="button" aria-label={refreshLabel} disabled={account?.busy||busy} onClick={refresh??refreshMarket}><RefreshIcon/></button></div>;
+  const heading=(title:string, onBack:()=>void,priority=10)=><CoachFinanceHeading title={title} onBack={onBack} priority={priority} refreshLabel={refreshLabel} busy={!!(account?.busy||busy)} refresh={refresh??refreshMarket}/>;
   if(mobile&&economy&&!d)return <section className="cfMobile">{heading("امور مالی",()=>back?.())}{error?<p role="alert">{error}<button onClick={()=>load()}>بارگذاری دوباره</button></p>:<p role="status">در حال دریافت امور مالی…</p>}</section>;
   const wallet = <><SCMMarket d={d} live={live} failed={!!error} busy={busy||(economy&&!d)} settle={()=>change(mobile?"تبدیل SCM":settlements)} coachSummary/><>{d?.scm?.distribution?<CoinDonut d={d} admin={false} busy={busy} load={load} coachSummary/>:d?.scm?.v?<p role="status">هنوز دادهٔ سهم اعضا ثبت نشده است.</p>:null}</></>;
   const hero=(label:string, amount:number, foot?:React.ReactNode)=><div className="cfMoney"><small>{label}</small><strong>{fa(amount)} <span>تومان</span></strong>{foot&&<footer>{foot}</footer>}</div>;
   const recent=(title:string,list:Order[]) => <section className="cfSection"><h3>{title}</h3>{list.length?rows(list):<div className="cfEmpty"><img src="/finance-empty-history.webp" alt=""/><b>تراکنشی ثبت نشده</b></div>}</section>;
-  if(mobile&&receipt&&coach){const close=()=>{details(undefined);reviewCash(false);sentCash(false);}; const successful=sent||!!receipt.requested; return <section className="cfMobile" aria-label="جزئیات تراکنش">{heading(sent?"درخواست تسویه":review?"بررسی درخواست":"جزئیات تراکنش",review&&!sent?()=>reviewCash(false):close)}{hero(review||sent?"مبلغ درخواست":"سهم شما",receipt.payout,<b>{successful?requested:settlementState(receipt)}</b>)}{sent?<><p role="status" className="cfNotice">درخواست ثبت شد؛ در انتظار بررسی تسویه.</p><button className="primary" onClick={()=>change(settlements)}>مشاهده تسویه‌ها</button></>:<><section className="cfFacts"><h3>{review?"جزئیات درخواست":"اطلاعات خرید"}</h3>{[["دانش‌آموز",student(receipt.student)],["طرح",tiers[receipt.tier]],["تاریخ خرید",date(receipt.at)],["مبلغ اشتراک",asMoney(receipt.amount)],["سهم مشاور",asMoney(receipt.payout)],...(receipt.requested?[["درخواست",date(receipt.requested)]]:[]),...(receipt.settled?[["پرداخت",date(receipt.settled)]]:[]),...(receipt.receipt?[["شماره رسید",receipt.receipt]]:[])].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</section>{awaiting(receipt)&&!receipt.requested&&!review&&<button className="primary" onClick={()=>reviewCash(true)}>درخواست تسویه</button>}{review&&awaiting(receipt)&&!receipt.requested&&<><Form label="تأیید و ثبت درخواست" save={async()=>{await api("service/settlement",{order:receipt._id}); sentCash(true); await coach.refresh();}}><p className="cfNotice">ثبت درخواست به معنی واریز نیست.</p></Form><button onClick={()=>reviewCash(false)}>بازگشت و بررسی</button></>}</>}</section>}
+  if(mobile&&receipt&&coach){const close=()=>{details(undefined);reviewCash(false);sentCash(false);}; const successful=sent||!!receipt.requested; return <section className="cfMobile" aria-label="جزئیات تراکنش">{heading(sent?"درخواست تسویه":review?"بررسی درخواست":"جزئیات تراکنش",review&&!sent?()=>reviewCash(false):close,review||sent?30:20)}{hero(review||sent?"مبلغ درخواست":"سهم شما",receipt.payout,<b>{successful?requested:settlementState(receipt)}</b>)}{sent?<><p role="status" className="cfNotice">درخواست ثبت شد؛ در انتظار بررسی تسویه.</p><button className="primary" onClick={()=>change(settlements)}>مشاهده تسویه‌ها</button></>:<><section className="cfFacts"><h3>{review?"جزئیات درخواست":"اطلاعات خرید"}</h3>{[["دانش‌آموز",student(receipt.student)],["طرح",tiers[receipt.tier]],["تاریخ خرید",date(receipt.at)],["مبلغ اشتراک",asMoney(receipt.amount)],["سهم مشاور",asMoney(receipt.payout)],...(receipt.requested?[["درخواست",date(receipt.requested)]]:[]),...(receipt.settled?[["پرداخت",date(receipt.settled)]]:[]),...(receipt.receipt?[["شماره رسید",receipt.receipt]]:[])].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</section>{awaiting(receipt)&&!receipt.requested&&!review&&<button className="primary" onClick={()=>reviewCash(true)}>درخواست تسویه</button>}{review&&awaiting(receipt)&&!receipt.requested&&<><Form label="تأیید و ثبت درخواست" save={async()=>{await api("service/settlement",{order:receipt._id}); sentCash(true); await coach.refresh();}}><p className="cfNotice">ثبت درخواست به معنی واریز نیست.</p></Form><button onClick={()=>reviewCash(false)}>بازگشت و بررسی</button></>}</>}</section>}
 
   return (
     <section
@@ -391,7 +397,7 @@ export function FinanceHub({
         admin ? "امور مالی مجموعه" : coach ? "امور مالی مشاور" : "امور مالی من"
       }
     >
-      {mobile&&heading(primary.includes(page)?"امور مالی":page,()=>primary.includes(page)?back?.():["گردش کیف پول","تبدیل SCM"].includes(page)?change("کیف پول"):change(overview))}
+      {mobile&&heading(primary.includes(page)?"امور مالی":page,()=>primary.includes(page)?back?.():["گردش کیف پول","تبدیل SCM"].includes(page)?change("کیف پول"):change(overview),primary.includes(page)?10:["گردش کیف پول","تبدیل SCM"].includes(page)?30:20)}
       {(!mobile||primary.includes(page))&&<div className="finTop">
         <nav aria-label="بخش‌های امور مالی">
           {primary.map((t) => (

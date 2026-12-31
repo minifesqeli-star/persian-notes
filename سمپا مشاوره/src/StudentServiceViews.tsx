@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { StarsIcon, UsersGroupRoundedIcon, ClipboardPenIcon, CheckCircleIcon, AltArrowRightIcon, AltArrowLeftIcon } from "@solar-icons/react/bold-duotone";
 import { api, fa } from "./ui";
@@ -55,7 +56,10 @@ export function StudentServiceViews({view,hasCase,hasCoach,showRequests,mobile=f
   };
   const pendingChange=rows?.find(row=>row.kind==="تغییر مشاور"&&!row.closed);
   const choices=hasCase?otherKinds:accountKinds;
-  const serviceTitle=(title:string,id:string,Icon:typeof StarsIcon,onBack=back)=><div className="pageIntro studentServiceTitle">{!mobile&&<span className="symbol"><Icon aria-hidden="true"/></span>}<h2 id={id} tabIndex={mobile?-1:undefined}>{title}</h2>{mobile&&<button type="button" aria-label="بازگشت به پرونده" data-profile-action="service-back" onClick={onBack}><AltArrowRightIcon aria-hidden="true"/></button>}</div>;
+  const leaveRequest=()=>{setRequestForm(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-profile-action="new-request"]')?.focus());};
+  const pageTitle=view==="rating"?"رضایت از مشاور":view==="change"?"تغییر مشاور":requestForm?"درخواست جدید":"درخواست‌های من";
+  const sharedBack=useMobilePageBack({title:pageTitle,onBack:()=>view==="requests"&&requestForm?leaveRequest():back?.(),enabled:mobile&&view!=="profile"&&(view==="requests"||hasCase)&&!!back,priority:view==="requests"&&requestForm?30:20,label:view==="requests"&&requestForm?"بازگشت به درخواست‌های من":"بازگشت به پرونده"});
+  const serviceTitle=(title:string,id:string,Icon:typeof StarsIcon,onBack=back)=>{const promoted=sharedBack&&id==="service-"+view+"-title";return <div className={promoted?"sr-only":"pageIntro studentServiceTitle"}>{!mobile&&<span className="symbol"><Icon aria-hidden="true"/></span>}<h2 id={id} tabIndex={mobile?-1:undefined}>{title}</h2>{mobile&&!promoted&&<button type="button" aria-label="بازگشت به پرونده" data-profile-action="service-back" onClick={onBack}><AltArrowRightIcon aria-hidden="true"/></button>}</div>};
   const empty=(image:string,text:string)=>mobile?<div className="mobileProfileEmpty" role="status"><img src={image} alt="" loading="lazy"/><h3>{text}</h3></div>:<p className="serviceUnavailable" role="status">{text}</p>;
   const showForm=()=>{setRequestForm(true);requestAnimationFrame(()=>document.getElementById("service-requests-title")?.focus({preventScroll:true}));};
   return <div className={"studentServiceViews"+(mobile?" mobileServicePanel":"")} hidden={view==="profile"}>
@@ -91,7 +95,7 @@ export function StudentServiceViews({view,hasCase,hasCoach,showRequests,mobile=f
       </>}
     </section>}
     <section id="student-service-requests" className="panel studentServicePage" hidden={view!=="requests"} aria-labelledby="service-requests-title">
-      {serviceTitle(mobile&&requestForm?"درخواست جدید":"درخواست‌های من","service-requests-title",ClipboardPenIcon,mobile&&requestForm?()=>{setRequestForm(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-profile-action="new-request"]')?.focus());}:back)}
+      {serviceTitle(mobile&&requestForm?"درخواست جدید":"درخواست‌های من","service-requests-title",ClipboardPenIcon,mobile&&requestForm?leaveRequest:back)}
       {mobile&&!requestForm&&<button type="button" className="primary mobileNewRequest" data-profile-action="new-request" onClick={showForm}>درخواست جدید <AltArrowLeftIcon aria-hidden="true"/></button>}
       <form hidden={mobile&&!requestForm} onSubmit={e=>void submitRequest(e,kind,reason,false)} className="studentServiceForm" aria-busy={!!requestBusy&&requestBusy!=="تغییر مشاور"}>
         {!mobile&&<h3>درخواست جدید</h3>}

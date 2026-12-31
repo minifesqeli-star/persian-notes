@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   WalletIcon,
@@ -419,9 +420,12 @@ export default function FinanceConsole({
   const myStatement=d.statements.find((s:Data)=>s.period===p);
   const heroAmount=(v:any)=><>{cash(v).replace(" تومان","")}{v!=null&&<span> تومان</span>}</>;
   const detail=mobile&&tab===personal?d.statements.find((s:Data)=>s._id===statementId):undefined;
+  const mobileTitle=detail?"صورت‌حساب":tab===overview?"امور مالی":tab;
+  const mobileBack=()=>detail?setStatementId(undefined):tab===overview?back?.():[contract,rates].includes(tab)?switchTab(tools):switchTab(overview);
+  const sharedBack=useMobilePageBack({title:mobileTitle,onBack:mobileBack,enabled:mobile,priority:detail||[contract,rates].includes(tab)?30:tab===overview?10:20});
   return (
     <section className={"f2"+(mobile?" cfMobile":"")+(detail?" cfStatementDetail":"")}  dir="rtl" aria-label="امور مالی">
-      {mobile&&<div className="cfHeading"><button aria-label="بازگشت" onClick={()=>detail?setStatementId(undefined):tab===overview?back?.():[contract,rates].includes(tab)?switchTab(tools):switchTab(overview)}><AltArrowRightIcon/></button><h2>{detail?"صورت‌حساب":tab===overview?"امور مالی":tab}</h2><button aria-label="به‌روزرسانی" disabled={busy} onClick={()=>load(p)}><RefreshIcon/></button></div>}
+      {mobile&&<div className="cfHeading" style={sharedBack?{justifyContent:"flex-end"}:undefined}>{!sharedBack&&<><button aria-label="بازگشت" onClick={mobileBack}><AltArrowRightIcon/></button><h2>{mobileTitle}</h2></>}<button aria-label="به‌روزرسانی" disabled={busy} onClick={()=>load(p)}><RefreshIcon/></button></div>}
       <header className="f2head">
         <div>
           <WalletIcon />

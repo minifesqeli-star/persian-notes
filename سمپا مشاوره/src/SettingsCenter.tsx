@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {
  AltArrowLeftIcon,AltArrowRightIcon,UserRoundedIcon,WalletIcon,StarsIcon,
@@ -60,13 +61,15 @@ export function SettingsCenter(p:Props){
  const {page,go,name,accountName,role,grade,coach,selectedStudent,allowed,avatar,customPhoto,onAvatarChange,logout,previousPage,uid}=p;
  const [avatarSaving,setAvatarSaving]=useState(false),[avatarError,failAvatar]=useState("");
  const unread=useSupportUnread(uid,page==="بیشتر");
+ const heading=page==="تنظیمات حساب"?"حساب کاربری":page==="تنظیمات ظاهر"?"ظاهر و دسترسی‌پذیری":page==="تنظیمات اعلان"?"اعلان‌ها":page==="تنظیمات حریم خصوصی"?"حریم خصوصی":page;
+ const back=()=>go(page==="درخواست اصلاح اطلاعات"||page==="درخواست حذف اطلاعات"?"تنظیمات حریم خصوصی":page==="راهنما و پشتیبانی"?"پشتیبانی":"بیشتر");
+ const sharedBack=useMobilePageBack({title:heading,onBack:back,label:"بازگشت به تنظیمات",enabled:page!=="بیشتر"&&page!=="پشتیبانی",priority:20});
  if(page==="پشتیبانی")return <SupportInbox key={uid} uid={uid} back={()=>go(p.returnPage||"بیشتر")} guide={()=>p.restricted?window.open("/about.html#direct-support","_blank","noopener,noreferrer"):go("راهنما و پشتیبانی")}/>;
  const identity=<><span className="settingsAvatar"><ClayAvatar path={customPhoto||avatar?.path} name={name} fallback={<UserRoundedIcon/>}/></span><span className="settingsIdentityText"><strong><bdi>{name}</bdi></strong><small>{role}{page==="بیشتر"&&grade?" · "+grade:""}</small></span></>;
  const nav=(icon:Icon,label:string,route=label,scoped=false,value?:string)=><Row icon={icon} label={label} route={scoped?route:undefined} value={value} go={()=>go(route)}/>;
  const link=(icon:Icon,label:string,href:string)=><Row icon={icon} label={label} href={href}/>;
  const finance=allowed.includes("امور مالی")&&nav(WalletIcon,coach?"امور مالی":"اشتراک و پرداخت","امور مالی",true);
  const openLogout=async()=>{if(await askUser("از حساب خارج می‌شوی؟","پیش از خروج مطمئن شو تغییراتت ذخیره شده‌اند.","خروج"))logout();};
- const heading=page==="تنظیمات حساب"?"حساب کاربری":page==="تنظیمات ظاهر"?"ظاهر و دسترسی‌پذیری":page==="تنظیمات اعلان"?"اعلان‌ها":page==="تنظیمات حریم خصوصی"?"حریم خصوصی":page;
  return <section className="settingsCenter" aria-label="تنظیمات سراسری">
  {page==="بیشتر"?<>
  <button type="button" className="settingsIdentity" onClick={()=>go("تنظیمات حساب")}>{identity}<AltArrowLeftIcon aria-hidden="true"/></button>
@@ -78,7 +81,7 @@ export function SettingsCenter(p:Props){
  <Group title="راهنما">{nav(QuestionCircleIcon,"پشتیبانی","پشتیبانی",true,unread>0?unread.toLocaleString("fa-IR"):undefined)}</Group>
  <div className="settingsExit"><Row icon={LogoutIcon} label="خروج از حساب" go={openLogout} danger/></div>
  </>:<>
- <div className="settingsCenterHeading"><h2>{heading}</h2><button type="button" aria-label="بازگشت به تنظیمات" onClick={()=>go(page==="درخواست اصلاح اطلاعات"||page==="درخواست حذف اطلاعات"?"تنظیمات حریم خصوصی":page==="راهنما و پشتیبانی"?"پشتیبانی":"بیشتر")}><AltArrowRightIcon aria-hidden="true"/></button></div>
+ {!sharedBack&&<div className="settingsCenterHeading"><h2>{heading}</h2><button type="button" aria-label="بازگشت به تنظیمات" onClick={back}><AltArrowRightIcon aria-hidden="true"/></button></div>}
  {page==="تنظیمات حساب"&&<><div className="settingsIdentity settingsIdentityStatic">{identity}</div>
  <Group title="مشخصات حساب"><div className="settingsCenterValueRow"><span>نام حساب</span><bdi>{accountName}</bdi></div>{!coach&&allowed.includes("پرونده")&&nav(UserRoundedIcon,"پرونده تحصیلی","پرونده",true)}
  {avatar?.enabled&&!customPhoto&&<label className="settingsCenterChoice"><span>ظاهر آواتار</span><select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async e=>{if(avatarSaving)return;setAvatarSaving(true);failAvatar("");try{onAvatarChange(await api("account-avatar",{preference:e.target.value}));}catch(error){failAvatar(error instanceof Error?error.message:"ذخیره نشد.");}finally{setAvatarSaving(false);}}}><option value="none">بدون انتخاب</option><option value="girl">دخترانه</option><option value="boy">پسرانه</option></select></label>}

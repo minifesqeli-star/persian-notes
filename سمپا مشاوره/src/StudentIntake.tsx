@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState} from "react";
 import {AltArrowLeftIcon,AltArrowRightIcon,CheckCircleIcon,CheckReadIcon,ClockCircleIcon,CalendarDateIcon,Book2Icon,UserRoundedIcon,AddCircleIcon,TrashBinTrashIcon,StarsIcon,UsersGroupRoundedIcon,ClipboardPenIcon} from "@solar-icons/react/bold-duotone";
 import {api,fa} from "./ui";
@@ -37,7 +38,7 @@ export function MobileProfileServices({service,busy}:{service?:(view:StudentServ
  const rows=[[StarsIcon,"رضایت از مشاور","rating"],[UsersGroupRoundedIcon,"تغییر مشاور","change"],[ClipboardPenIcon,"درخواست‌های من","requests"]] as const;
  return <><h3 className="mobileProfileGroupTitle">خدمات مشاوره</h3><div className="mobileProfileRows">{rows.map(([Icon,label,id])=><button type="button" key={id} data-profile-service={id} disabled={busy} onClick={()=>service?.(id)}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><b>{label}</b><AltArrowLeftIcon aria-hidden="true"/></button>)}</div></>;
 }
-export function StudentIntake({view,student,accountName,saved,active=false,mobile=false,service,avatarPath,registerExit}:{view:PurchaseView;student?:Student;accountName:string;saved:()=>Promise<void>;active?:boolean;mobile?:boolean;service?:(view:StudentServiceView)=>void;avatarPath?:string;registerExit?:(guard?:()=>Promise<boolean>)=>void}){
+export function StudentIntake({view,student,accountName,saved,active=false,mobile=false,service,avatarPath,registerExit,headerActive=true}:{view:PurchaseView;student?:Student;accountName:string;saved:()=>Promise<void>;active?:boolean;mobile?:boolean;service?:(view:StudentServiceView)=>void;avatarPath?:string;registerExit?:(guard?:()=>Promise<boolean>)=>void;headerActive?:boolean}){
  const field=view.field!,grade=view.grade!,orderId=view.orderId!;
  const [draft,setDraft]=useState<Draft>(()=>formInitial(accountName,student,active)),[step,setStep]=useState(0),[loaded,setLoaded]=useState(active),[status,setStatus]=useState<"idle"|"saving"|"saved"|"failed">("idle"),[error,setError]=useState(""),[busy,setBusy]=useState(false),[consent,setConsent]=useState(active),[loadRetry,retryLoad]=useState(0);
  const [resumeStep,setResumeStep]=useState<number>(),[editing,setEditing]=useState(false),[confirmed,setConfirmed]=useState<"idle"|"saved"|"stale">("idle");
@@ -52,6 +53,7 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
  const open=(i:number)=>{if(busy||confirmed==="stale")return;setStep(i);setDraft(base.current);setConsent(true);setError("");setEditing(true);dirty.current=false;focusSection();};
  const exit=async()=>{if(busy||flight.current||asking.current)return false;asking.current=true;try{if(dirty.current&&!(await askUser("تغییرات ذخیره نشده","بدون ذخیره به پرونده برگردی؟","بازگشت بدون ذخیره")))return false;dirty.current=false;setDraft(base.current);setConsent(true);setError("");setEditing(false);return true;}finally{asking.current=false;}};
  const back=async()=>{if(await exit())requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-profile-edit="'+profileSections[step]+'"]')?.focus());};
+ const sharedBack=useMobilePageBack({title:profileTitles[step],onBack:back,enabled:active&&mobile&&editing&&headerActive,disabled:busy,priority:20,label:"بازگشت به پرونده"});
  useEffect(()=>{if(mobile&&editing&&registerExit){registerExit(exit);return()=>registerExit(undefined);}},[mobile,editing,busy,registerExit]);
  useEffect(()=>{if(bodyRef.current)bodyRef.current.inert=mobile&&busy;},[mobile,busy,editing]);
  const refreshConfirmed=async()=>{if(flight.current)return;flight.current=true;setBusy(true);try{await saved();setConfirmed("saved");}catch{setConfirmed("stale");}finally{flight.current=false;setBusy(false);}};
@@ -111,7 +113,7 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
  }
  return <section className={mobile?"intakeShell mobileIntakeEditor":"panel intakeShell"} data-profile-section={mobile?profileSections[step]:undefined} dir="rtl" aria-label={mobile?"ویرایش پرونده":"تکمیل پرونده تحصیلی"}>
   {!mobile&&<div className="intakeHeader"><div><small>{active?"ویرایش پرونده":"پرونده تحصیلی"}</small><b>{fa(step+1)} از {fa(6)}</b></div><div className="intakeProgress" aria-label={"مرحله "+fa(step+1)+" از ۶"}>{intakeStepNames.map((x,i)=><i key={x} data-done={i<=step}/>)}</div></div>}
-  <div className="intakeTitle">{!mobile&&<span><Icon aria-hidden="true"/></span>}<h2 ref={title} tabIndex={-1}>{mobile?profileTitles[step]:stepTitles[step]}</h2>{mobile&&<button type="button" data-profile-action="back" aria-label="بازگشت به پرونده" disabled={busy} onClick={()=>void back()}><AltArrowRightIcon aria-hidden="true"/></button>}</div>
+  <div className={sharedBack?"sr-only":"intakeTitle"}>{!mobile&&<span><Icon aria-hidden="true"/></span>}<h2 ref={title} tabIndex={-1}>{mobile?profileTitles[step]:stepTitles[step]}</h2>{mobile&&!sharedBack&&<button type="button" data-profile-action="back" aria-label="بازگشت به پرونده" disabled={busy} onClick={()=>void back()}><AltArrowRightIcon aria-hidden="true"/></button>}</div>
   <div className="intakeBody" aria-busy={busy} ref={bodyRef}>
   {step===0&&<>
     <div className="intakeTwo"><label>نام {!mobile&&<small>الزامی</small>}<input autoComplete="given-name" maxLength={50} value={draft.firstName} onChange={e=>update("firstName",e.target.value)}/></label><label>نام خانوادگی {!mobile&&<small>الزامی</small>}<input autoComplete="family-name" maxLength={50} value={draft.lastName} onChange={e=>update("lastName",e.target.value)}/></label></div>

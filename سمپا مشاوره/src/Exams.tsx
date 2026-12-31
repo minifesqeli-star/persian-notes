@@ -481,7 +481,7 @@ export function Exams({ ctx, onChat, onPlan, selected, selectResult, prepareMess
           <button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}><Icon aria-hidden="true"/>{title}</button>)}
       </div>
       <div hidden={tab!=="sheet"} className="examSection">
-        <ExamSheet phone={phone} compactCoach={compactCoach} key={revision} path={path} coach={coach} back={()=>move("results")} refresh={async()=>{
+        <ExamSheet phone={phone} compactCoach={compactCoach} headerActive={tab==="sheet"} key={revision} path={path} coach={coach} back={()=>move("results")} refresh={async()=>{
           await load();
           selectResult(undefined);
           resetSheet(current=>current+1);

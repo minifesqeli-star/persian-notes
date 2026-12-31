@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import { useRef, useState, type FormEvent } from "react";
 import {
   AltArrowLeftIcon,
@@ -27,9 +28,10 @@ type Props = {
   compactCoach?:boolean;
   refresh: () => Promise<void>;
   back?:()=>void;
+  headerActive?:boolean;
 };
 
-export function ExamSheet({ path, coach, refresh,back,compactCoach=false,phone=false }: Props) {
+export function ExamSheet({ path, coach, refresh,back,compactCoach=false,phone=false,headerActive=true }: Props) {
   const compact=phone||compactCoach,[info,showInfo]=useState(false),[reviewing,setReviewing]=useState(false);
   const [meta,setMeta]=useState<Record<string,FormDataEntryValue>>({}),[date,setDate]=useState(""),[datePartial,setDatePartial]=useState(false),[rule,setRule]=useState(false);
   const [size, setSize] = useState("10");
@@ -41,6 +43,7 @@ export function ExamSheet({ path, coach, refresh,back,compactCoach=false,phone=f
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const sharedBack=useMobilePageBack({title:"ثبت پاسخ‌نامه",onBack:()=>back?.(),enabled:phone&&!coach&&headerActive&&!!back&&!saved,disabled:busy,priority:20,label:"بازگشت به آزمون‌ها"});
   const lock = useRef(false);
   const grid = useRef<HTMLDivElement>(null);
   const count = +size || 1;
@@ -195,7 +198,7 @@ export function ExamSheet({ path, coach, refresh,back,compactCoach=false,phone=f
   const step=info?2:keyMode?1:0;
   return (
     <form className={"examSheet"+(compact?" examSheet--phone":"")+(compactCoach?" examSheet--coachCompact":"")} onSubmit={submit} noValidate>
-      {phone&&<div className="examSheetStage"><div><small>{"ثبت پاسخ‌نامه"}</small><small>{fa(step+1)} از ۳</small></div><div aria-hidden="true">{[0,1,2].map(n=><i key={n} data-done={n<=step}/>)}</div><div className="sheetStageTitle"><h2>{["پاسخ‌نامهٔ من","کلید صحیح",reviewing?"مرور کارنامه":"مشخصات آزمون"][step]}</h2>{back&&<button type="button" aria-label="بازگشت به آزمون‌ها" onClick={back}><AltArrowRightIcon aria-hidden="true"/></button>}</div></div>}
+      {phone&&<div className="examSheetStage"><div><small className={sharedBack?"sr-only":undefined}>{"ثبت پاسخ‌نامه"}</small><small style={sharedBack?{marginInlineStart:"auto"}:undefined}>{fa(step+1)} از ۳</small></div><div aria-hidden="true">{[0,1,2].map(n=><i key={n} data-done={n<=step}/>)}</div><div className="sheetStageTitle"><h2>{["پاسخ‌نامهٔ من","کلید صحیح",reviewing?"مرور کارنامه":"مشخصات آزمون"][step]}</h2>{back&&!sharedBack&&<button type="button" aria-label="بازگشت به آزمون‌ها" onClick={back}><AltArrowRightIcon aria-hidden="true"/></button>}</div></div>}
       <fieldset disabled={busy} className="sheetPaper" hidden={compact&&info} aria-label="پاسخ‌نامه">
         <div className="sheetTop">
           <b>تعداد سؤال</b>

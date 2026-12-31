@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState,useId} from "react";
 import {AltArrowLeftIcon,AltArrowDownIcon,ShareIcon} from "@solar-icons/react/bold-duotone";
 import {fa} from "./ui";
@@ -32,6 +33,7 @@ export function MobileStudyTrend({m,now,target,hasPlan,back,openPlan,openReport,
  useEffect(()=>{head.current?.focus({preventScroll:true});head.current?.scrollIntoView({block:"start",behavior:"instant"})},[]);
  const all=trendDays(m,now),rows=rangeDays(all,period,prior),groups=trendGroups(rows,period),max=trendAxis(groups,period),total=rangeSum(rows),hasData=m.reported.some(Boolean);
  const selected=detail&&rangeSum(detail);
+ const sharedBack=useMobilePageBack({title:"روند مطالعه",onBack:back,enabled:!coachCase});
  function viewGroup(g:TrendDay[]){setGroup(g.length>1?g:null);setDetail(g)}
  function closeDetail(){setDetail(null);setGroup(null)}
  const statsRows:[string,string][]=[
@@ -45,7 +47,7 @@ export function MobileStudyTrend({m,now,target,hasPlan,back,openPlan,openReport,
  if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
  }catch(e){if((e as Error).name!=="AbortError")notify("ساخت تصویر ممکن نشد")}finally{setBusy(false)}}
  return <section className="mobileHomeDetails mobileStudyTrend" dir="rtl">
- <div className={"mh-details-title mst-title"+(coachCase?" cc-trend-toolbar":"")}><h2 className={coachCase?"sr-only":undefined} tabIndex={-1} ref={head}>روند مطالعه</h2><div className="mst-title-actions">{hasData&&<button type="button" className="mst-share" aria-label="اشتراک تصویر بدون نام" onClick={()=>setSharing(true)}><ShareIcon/></button>}{!coachCase&&<button aria-label="بازگشت" onClick={back}><AltArrowLeftIcon/></button>}</div></div>
+ <div className={sharedBack&&!hasData?"sr-only":"mh-details-title mst-title"+(coachCase?" cc-trend-toolbar":"")}><h2 className={coachCase||sharedBack?"sr-only":undefined} tabIndex={-1} ref={head}>روند مطالعه</h2><div className="mst-title-actions" style={sharedBack?{marginInlineStart:"auto"}:undefined}>{hasData&&<button type="button" className="mst-share" aria-label="اشتراک تصویر بدون نام" onClick={()=>setSharing(true)}><ShareIcon/></button>}{!coachCase&&!sharedBack&&<button aria-label="بازگشت" onClick={back}><AltArrowLeftIcon/></button>}</div></div>
  {!hasData?<div className="mst-empty"><img src="/mentor-empty-trend.webp" alt="" width="180" height="180"/><b>هنوز گزارشی ثبت نشده</b>{(hasPlan?openReport:openPlan)&&<button type="button" className="primary" onClick={hasPlan?openReport:openPlan}>{hasPlan?(coachCase?"گزارش مطالعه":"ثبت گزارش"):(coachCase?"برنامه‌ساز":"برنامه‌های من")}</button>}</div>:<>
  <div className="mst-periods" role="group" aria-label="بازه مطالعه">{periods.map(n=><button type="button" key={n} aria-pressed={period===n} onClick={()=>{setPeriod(n);setPrior(false);showStats(false)}}>{fa(n)} روز{prior&&n===period?" قبل":""}</button>)}</div>
  <div className="mst-panel"><Cubes days={rows}/><div className="mst-chart"><div className="mst-chart-head"><b>{period===7?"مطالعهٔ روزانه":"مطالعهٔ هفتگی"}</b><small>۰ تا {fa(max)} دقیقه</small></div><div className="mst-rows">{groups.map(g=><TrendRow key={g[0].offset} days={g} max={max} weekly={period!==7} open={()=>viewGroup(g)}/>)}</div>{period!==7&&rows.length%7!==0&&<div className="mst-partial-note">بازهٔ پایانی: {fa(rows.length%7)} روز</div>}</div></div>

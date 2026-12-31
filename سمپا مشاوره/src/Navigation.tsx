@@ -1,3 +1,4 @@
+import {useMobilePageBack} from "./MobilePageBack";
 import { useEffect, useId, useLayoutEffect, useRef, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AltArrowRightIcon } from "@solar-icons/react/bold-duotone";
@@ -97,14 +98,15 @@ export function TaskPage({
       });
     };
   }, []);
+  const sharedBack=useMobilePageBack({title,onBack:close,priority:50});
   const view = (
     <section className="taskPage panel stack" aria-labelledby={id}>
-      <div className="taskHeading">
-        <button type="button" onClick={close}>
+      <div className={sharedBack?"taskHeadingShared":"taskHeading"}>
+        {!sharedBack&&<button type="button" onClick={close}>
           <AltArrowRightIcon />
           بازگشت
-        </button>
-        <h2 tabIndex={-1} ref={heading} id={id}>
+        </button>}
+        <h2 className={sharedBack?"sr-only":undefined} tabIndex={-1} ref={heading} id={id}>
           {title}
         </h2>
       </div>

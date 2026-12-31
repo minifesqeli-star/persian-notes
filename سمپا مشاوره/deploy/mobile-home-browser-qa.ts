@@ -159,7 +159,7 @@ try{
       await journal.locator(".mr-metrics button").last().click();
       await journal.locator(".mr-bar").first().click();await journal.locator(".mr-record").waitFor();
       const bounds=await journal.evaluate(el=>({overflow:document.documentElement.scrollWidth>innerWidth+1,targets:[...el.querySelectorAll("button:not(:disabled)")].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height]})}));assert(!bounds.overflow);assert(bounds.targets.every(([w,h])=>w>=24&&h>=44));
-      await journal.getByRole("button",{name:"بازگشت به گزارش و روند"}).click();
+      assert.equal(await p.locator('.sampa-page-back[aria-label="بازگشت به گزارش و روند"]').count(),1);await p.locator('.sampa-page-back[aria-label="بازگشت به گزارش و روند"]').click();
     }else{
       assert.equal(await tabs.count(),0);
       const screen=root.locator(selector).first();
@@ -191,17 +191,17 @@ try{
          await trend.getByRole("button",{name:"۶۰ روز",exact:true}).click();
          assert.equal(await trend.locator(".mst-cubes i").count(),60);
          assert.deepEqual(await trend.locator(".mst-cubes i").evaluateAll((els:HTMLElement[])=>els.map(e=>Number(e.dataset.offset))),Array.from({length:60},(_,i)=>i));
-         await trend.getByRole("button",{name:"بازگشت",exact:true}).click();await screen.waitFor();
+         assert.equal(await p.locator('.sampa-page-back[aria-label="بازگشت"]').count(),1);await p.locator('.sampa-page-back[aria-label="بازگشت"]').click();await screen.waitFor();
        }
       }else if(name==="تاریخچه برنامه"&&scenario==="active"){
         assert.equal(await screen.locator(".mh-version-list button").count(),2);await p.screenshot({path:resolve(out,w+"-history-"+dark+".png")});
-        await screen.locator(".mh-version-list button").last().click();await screen.locator(".archiveOverview").waitFor();assert.match(await screen.locator(".archiveOverview").innerText(),/برنامهٔ قبلی نمونه/);await screen.getByRole("button",{name:"بازگشت",exact:true}).click();
+        await screen.locator(".mh-version-list button").last().click();await screen.locator(".archiveOverview").waitFor();assert.match(await screen.locator(".archiveOverview").innerText(),/برنامهٔ قبلی نمونه/);assert.equal(await p.locator('.sampa-page-back[aria-label="بازگشت"]').count(),1);await p.locator('.sampa-page-back[aria-label="بازگشت"]').click();
         await screen.locator(".mh-version-list button").first().click();await screen.locator(".archiveOverview").waitFor();await p.screenshot({path:resolve(out,w+"-history-detail-"+dark+".png")});assert.equal(await screen.getByRole("button",{name:"ویرایش گزارش",exact:true}).count(),0);
-        await screen.getByRole("button",{name:"بازگشت",exact:true}).click();
+        assert.equal(await p.locator('.sampa-page-back[aria-label="بازگشت"]').count(),1);await p.locator('.sampa-page-back[aria-label="بازگشت"]').click();
       }
       if(scenario==="waiting"){const img=screen.locator(".mh-empty img").first();await img.waitFor();assert(await img.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0));await p.screenshot({path:resolve(out,w+"-"+name+"-empty.png")});}
       const overflow=await screen.evaluate(el=>document.documentElement.scrollWidth>innerWidth+1);assert(!overflow);
-      await root.getByRole("button",{name:"بازگشت",exact:true}).click();
+      assert.equal(await p.locator('.sampa-page-back[aria-label="بازگشت"]').count(),1);await p.locator('.sampa-page-back[aria-label="بازگشت"]').click();
     }
    }
    await tabs.first().click();

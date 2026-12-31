@@ -11,7 +11,7 @@ export function StudentPlanChange({plan,busy,onSave,onChoose,accountEntry=false,
   const selected=selectedPlanChange(plan);
   const targetOption=plan.options.find(o=>o.tier===target);
   if(accountEntry&&focused)return <section className="accountFocused" aria-label="تغییر و ارتقای طرح">
-   <AccountDetailHeading title="طرح دوره بعد" back={onBack}/>
+   <AccountDetailHeading title="طرح دوره بعد" disabled={busy} back={onBack}/>
    {selected&&!editing?<><AccountFacts rows={[["انتخاب دوره بعد",tiers[selected.tier]],["تعرفه امروز",fa(selected.amountToman)+" تومان"],["پایان دوره فعلی",date(new Date(plan.endsAt).toISOString())]]}/><p className="accountNotice info">انتخاب ذخیره شد؛ پرداختی انجام نشده.</p><button className="primary" type="button" onClick={()=>edit(true)}>ویرایش انتخاب</button>{onChoose&&<button type="button" className="primary" disabled={busy} onClick={()=>onChoose(selected.tier)}>ادامه خرید</button>}<button type="button" className="planChangeCancel" disabled={busy} onClick={()=>{onSave(null);setTarget("");}}>حذف انتخاب دوره بعد</button></>:<>
     <AccountFacts rows={[["پایان دوره",date(new Date(plan.endsAt).toISOString())],["طرح فعلی",tiers[plan.currentTier]]]}/>
     {plan.selectedTier&&!selected&&<p role="status">طرح انتخاب‌شده فعلاً در دسترس نیست؛ می‌توانی انتخابت را تغییر دهی.</p>}
