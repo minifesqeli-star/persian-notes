@@ -1,0 +1,109 @@
+name: study
+description: SamPa Study — مطالعه، تمرکز و هم‌مطالعه
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.2
+  http: ^1.2.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/room.webp
+    - assets/room-table-occlusion.webp
+    - assets/room-chair-occlusion.webp
+    - assets/room-dusk.webp
+    - assets/room-dusk-table-occlusion.webp
+    - assets/room-dusk-chair-occlusion.webp
+    - assets/room-night.webp
+    - assets/room-night-table-occlusion.webp
+    - assets/room-night-chair-occlusion.webp
+    - assets/room-2-chair-front-tint.webp
+    - assets/room-2-chair-occlusion.webp
+    - assets/room-2-chair-tint.webp
+    - assets/room-2-dusk-chair-front-tint.webp
+    - assets/room-2-dusk-chair-occlusion.webp
+    - assets/room-2-dusk-chair-tint.webp
+    - assets/room-2-dusk-room-tint.webp
+    - assets/room-2-dusk-table-front-tint.webp
+    - assets/room-2-dusk-table-occlusion.webp
+    - assets/room-2-dusk-table-tint.webp
+    - assets/room-2-dusk.webp
+    - assets/room-2-night-chair-front-tint.webp
+    - assets/room-2-night-chair-occlusion.webp
+    - assets/room-2-night-chair-tint.webp
+    - assets/room-2-night-room-tint.webp
+    - assets/room-2-night-table-front-tint.webp
+    - assets/room-2-night-table-occlusion.webp
+    - assets/room-2-night-table-tint.webp
+    - assets/room-2-night.webp
+    - assets/room-2-room-tint.webp
+    - assets/room-2-table-front-tint.webp
+    - assets/room-2-table-occlusion.webp
+    - assets/room-2-table-tint.webp
+    - assets/room-2.webp
+    - assets/room-4-chair-front-tint.webp
+    - assets/room-4-chair-occlusion.webp
+    - assets/room-4-chair-tint.webp
+    - assets/room-4-dusk-chair-front-tint.webp
+    - assets/room-4-dusk-chair-occlusion.webp
+    - assets/room-4-dusk-chair-tint.webp
+    - assets/room-4-dusk-room-tint.webp
+    - assets/room-4-dusk-table-front-tint.webp
+    - assets/room-4-dusk-table-occlusion.webp
+    - assets/room-4-dusk-table-tint.webp
+    - assets/room-4-dusk.webp
+    - assets/room-4-night-chair-front-tint.webp
+    - assets/room-4-night-chair-occlusion.webp
+    - assets/room-4-night-chair-tint.webp
+    - assets/room-4-night-room-tint.webp
+    - assets/room-4-night-table-front-tint.webp
+    - assets/room-4-night-table-occlusion.webp
+    - assets/room-4-night-table-tint.webp
+    - assets/room-4-night.webp
+    - assets/room-4-room-tint.webp
+    - assets/room-4-table-front-tint.webp
+    - assets/room-4-table-occlusion.webp
+    - assets/room-4-table-tint.webp
+    - assets/room-4.webp
+    - assets/room-chair-front-tint.webp
+    - assets/room-chair-tint.webp
+    - assets/room-dusk-chair-front-tint.webp
+    - assets/room-dusk-chair-tint.webp
+    - assets/room-dusk-room-tint.webp
+    - assets/room-dusk-table-front-tint.webp
+    - assets/room-dusk-table-tint.webp
+    - assets/room-hall2.webp
+    - assets/room-hall3.webp
+    - assets/room-hall4.webp
+    - assets/room-night-chair-front-tint.webp
+    - assets/room-night-chair-tint.webp
+    - assets/room-night-room-tint.webp
+    - assets/room-night-table-front-tint.webp
+    - assets/room-night-table-tint.webp
+    - assets/room-room-tint.webp
+    - assets/room-table-front-tint.webp
+    - assets/room-table-tint.webp
+    - assets/avatars/
+    - assets/poses/
+    - assets/masks/
+    - assets/personal/
+  fonts:
+    - family: Sahel
+      fonts:
+        - asset: assets/fonts/Sahel.ttf
+        - asset: assets/fonts/Sahel-Bold.ttf
+          weight: 700
+    - family: Hasti
+      fonts:
+        - asset: assets/fonts/Hasti-Heavy.ttf

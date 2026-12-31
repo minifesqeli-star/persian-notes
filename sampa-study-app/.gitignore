@@ -1,0 +1,14 @@
+.dart_tool/
+.flutter-plugins*
+build/
+android/.gradle/
+android/local.properties
+android/app/key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.pass
+.env
+server/*.sqlite*
+server/__pycache__/

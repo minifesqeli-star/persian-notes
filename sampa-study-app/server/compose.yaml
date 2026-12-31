@@ -1,0 +1,39 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      STUDY_BIND: 0.0.0.0
+      STUDY_PORT: "8765"
+      STUDY_DB: /data/study.sqlite3
+    volumes:
+      - study_data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 256m
+    expose:
+      - "8765"
+    # No public port: only Caddy may contact API on the private network.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      STUDY_DOMAIN: ${STUDY_DOMAIN:?Set a dedicated HTTPS domain in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  study_data:
+  caddy_data:
+  caddy_config:

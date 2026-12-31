@@ -1,0 +1,9 @@
+{$STUDY_DOMAIN} {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+    }
+    reverse_proxy api:8765
+    # No access log: never record membership IDs, invite codes or credentials.
+}
