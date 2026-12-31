@@ -33,3 +33,5 @@ test("message preview explicitly requires opt in; bounded text and controls remo
  assert.equal(Array.from(pushNoticeBody(prefs,"messages","ا".repeat(200))!).length,100);
  assert.doesNotMatch(pushNoticeBody(prefs,"exams","private exam answer")!,/private/);
 });
+
+test("only support unlocks under expired subscription, payment return still wins",()=>{const cases=[{student:"s",coach:"c"}]; const input={role:"user",coach:false,cases,subscriptionLocked:true}; assert.equal(isSettingsRoute("پشتیبانی"),true);assert.equal(resolveDeskDestination({...input,requested:{page:"پشتیبانی",sid:"s"}}).page,"پشتیبانی");assert.equal(resolveDeskDestination({...input,requested:{page:"پشتیبانی",sid:"wrong"}}).page,"امور مالی");assert.equal(resolveDeskDestination({...input,requested:{page:"پشتیبانی",sid:"s"},paymentReturn:true}).page,"امور مالی");assert.equal(resolveDeskDestination({...input,requested:{page:"بیشتر",sid:"s"}}).page,"امور مالی");});

@@ -24,13 +24,15 @@ export function resolveDeskDestination(input:{
   const selected=typeof requested?.sid==="string"&&requested.sid
     ? cases.find(c=>c.student===requested.sid) : first;
   const explicitlyInvalid=!!requested?.sid && (typeof requested.sid!=="string"||!selected);
-  if (!admin&&!coach&&(input.subscriptionLocked||input.paymentReturn)) return {page:"امور مالی",sid:first?.student||""};
+  if (!admin&&!coach&&input.paymentReturn) return {page:"امور مالی",sid:first?.student||""};
+  if (!admin&&!coach&&input.subscriptionLocked) return {page:requested?.page==="پشتیبانی"&&!explicitlyInvalid?"پشتیبانی":"امور مالی",sid:first?.student||""};
   if (!admin&&!coach&&input.planRequest&&first?.coach&&!first.closed) return {page:"برنامه",sid:first.student};
   if (requested && !explicitlyInvalid) {
     const savedPage=requested.page==="اقتصاد سمپا"?"امور مالی":requested.page;
     if(savedPage==="مدیریت"&&admin) return {page:savedPage,sid:""};
     if(savedPage==="دانش‌آموزان"&&coach) return {page:savedPage,sid:""};
     if(savedPage==="پرونده"&&!coach) return {page:savedPage,sid:selected?.student||""};
+    if(savedPage==="پشتیبانی"&&admin)return fallback();
     if(isSettingsRoute(savedPage))return {page:savedPage,sid:selected?.student||""};
     if(savedPage==="امور مالی") return {page:savedPage,sid:selected?.student||""};
     if(typeof savedPage==="string"&&casePages.has(savedPage)&&selected) {

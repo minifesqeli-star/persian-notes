@@ -1,3 +1,4 @@
+import {SupportAdminInbox} from "./SupportInbox";
 import {NativeAnnouncementsAdmin} from "./NativeAnnouncements";
 import { confirmedCoachRoster, coachServiceFields, coachFieldText } from "../coachRoster";
 import { TaskPage } from "./Navigation";
@@ -500,8 +501,8 @@ function Console({
       {tab===4&&mobile&&(!tool?<section className="adminToolList" aria-label="ابزارهای مدیریت">{[{title:"مدیریت و ارتباطات",ids:["activity","support","announcements"]},{title:"منابع و آموزش",ids:["library","knowledge","template"]}].map(group=><section className="adminToolGroup" key={group.title}><h2>{group.title}</h2>{tools.filter(t=>group.ids.includes(t.id)).map(({id,label,hint,Icon})=><button type="button" key={id} data-tool={id} onClick={()=>openTool(id)}><span className="adminToolSymbol"><Icon aria-hidden="true"/></span><span><b>{label}</b>{hint&&<small>{hint}</small>}</span><ArrowLeftIcon aria-hidden="true"/></button>)}</section>)}</section>:<button ref={toolBackRef} className="adminToolBack ghost" onClick={backTool}><AltArrowRightIcon aria-hidden="true"/> بازگشت به ابزارها</button>)}
       {tab===4&&(!mobile||tool==="activity")&&<>{mobile?<AdminActivity actors={[...lifecycleRows.map(r=>({id:r.student,name:r.name,role:"student"})),...coaches.map(c=>({id:c.uid,name:c.name,role:"coach"}))]}/>:<details className="panel" onToggle={e=>setDesktopActivity(e.currentTarget.open)}><summary>فعالیت‌های مجموعه</summary>{desktopActivity&&<AdminActivity actors={[...lifecycleRows.map(r=>({id:r.student,name:r.name,role:"student"})),...coaches.map(c=>({id:c.uid,name:c.name,role:"coach"}))]}/>}</details>}</>}
       {tab === 4 && (!mobile||tool==="announcements") && <NativeAnnouncementsAdmin standalone={mobile}/>}
-      {tab===4&&mobile&&tool==="support"&&<Office data={data} tab={0} standalone compactSupport/>}
-      {tab===4&&!mobile&&<Office data={data} tab={tab} compactSupport={mobile}/> }
+      {tab===4&&mobile&&tool==="support"&&<><SupportAdminInbox/><Office data={data} tab={0} standalone compactSupport/></>}
+      {tab===4&&!mobile&&<><SupportAdminInbox/><Office data={data} tab={tab} compactSupport={mobile}/></>}
       {tab === 3 ? (
         <Suspense fallback={<p role="status">در حال دریافت امور مالی…</p>}>
           <FinanceHub

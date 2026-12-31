@@ -23,6 +23,8 @@ async function check(width:number,mode:"neutral"|"selected"|"broken"|"all-broken
    if(u.pathname.startsWith("/api/")){
     if(method==="POST"&&u.pathname===`/api/live/${student.student}/seen`)return json({ok:true});
     if(method!=="GET"){mutations.push(method+" "+u.pathname);return json({error:"read-only fixture"},409);}
+    if(u.pathname==="/api/support-v03/tickets")return json({tickets:[],nextCursor:null,unreadTotal:0});
+    if(u.pathname==="/api/support-v03/status")return json({available:true,telegramRelayAvailable:false});
     if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
     if(u.pathname==="/api/desk")return json({coach:null,cases:[mode==="all-broken"?{...student,coachName:undefined}:student],economy:false,serviceEndsAt,avatar:{enabled:true,path:mode==="neutral"?undefined:clay,preference:mode==="neutral"?"none":"girl"}});
     if(u.pathname==="/api/student-access")return json({endsAt:serviceEndsAt});

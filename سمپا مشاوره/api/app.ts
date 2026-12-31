@@ -1,4 +1,5 @@
 import {adminActivity,adminActivityIndexes,recordActivity} from "./adminActivity";
+import {supportV03,supportV03Indexes} from "./supportV03Router";
 import { publicDocument } from "./publicSearch";
 import {nativePush,nativeAnnouncementsAdmin,nativePushIndexes} from "./nativePush";
 import {notificationPreferences,notificationPreferenceIndexes} from "./notificationPreferences";
@@ -53,6 +54,7 @@ export async function init() {
   await initAvatarIndexes();
   await notificationPreferenceIndexes();
   await nativePushIndexes();
+  await supportV03Indexes();
   await bridgeIndexes();
   await db("coupons").createIndex({ code: 1 }, { unique: true });
   await db("ratings").createIndex({ student: 1, coach: 1 }, { unique: true });
@@ -86,10 +88,13 @@ if (process.env.TRUSTED_PROXY_CIDRS)
       .map((s) => s.trim())
       .filter(Boolean),
   );
+const defaultContentSecurityPolicy =
+  "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'";
+// Root SPA HTML only: existing Android 0.2.8 object-URL PDF/ICS reads.
+const spaEntryContentSecurityPolicy = defaultContentSecurityPolicy + "; connect-src 'self' blob:";
 app.use((req, res, next) => {
   res.set({
-    "Content-Security-Policy":
-      "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+    "Content-Security-Policy":defaultContentSecurityPolicy,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
   });
@@ -178,8 +183,10 @@ app.get("/api/payments/zibal", handle(async(req,res,next)=>{
 }));
 app.get("/api/bridge", (_, res) => res.json({ enabled: enabled() }));
 app.post("/api/bridge/login", redeem);
+app.use("/api/support-v03/telegram",supportV03.service);
 app.use("/api", requireAuth);
 app.use("/api",requireStudentService);
+app.use("/api/support-v03",supportV03.user);
 app.get("/api/student-access",handle(async(req:Req,res)=>res.json(await workspaceAccess(req))));
 app.use("/api/account-notifications",notificationPreferences);
 app.use("/api/native-push",nativePush);
@@ -343,6 +350,7 @@ app.post(
   }),
 );
 app.use("/api/admin", requireAdmin, audit);
+app.use("/api/admin/support-v03",supportV03.operator);
 app.use("/api/admin/activity",adminActivity);
 app.use("/api/admin/native-announcements",nativeAnnouncementsAdmin);
 app.use("/api/admin/purchase-v2",createPurchaseFirstAdminRouter());
@@ -595,7 +603,7 @@ if (verification && !/^[a-zA-Z0-9_-]{10,256}$/.test(verification))
   throw Error("Use only the Search Console HTML tag content value");
 app.get("/",handle(async (_, res) => {
   const html = await publicDocument("index", publicOffers);
-  res.set("Cache-Control", "private, no-store").type("html").send(verification
+  res.set({"Cache-Control":"private, no-store","Content-Security-Policy":spaEntryContentSecurityPolicy}).type("html").send(verification
     ? html.replace("</head>", '<meta name="google-site-verification" content="' + verification + '"></head>')
     : html);
 }));

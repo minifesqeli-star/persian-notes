@@ -1,4 +1,4 @@
-export const settingsRoutes=["بیشتر","تنظیمات حساب","تنظیمات ظاهر","تنظیمات اعلان","تنظیمات حریم خصوصی","راهنما و پشتیبانی","درخواست اصلاح اطلاعات","درخواست حذف اطلاعات"] as const;
+export const settingsRoutes=["بیشتر","تنظیمات حساب","تنظیمات ظاهر","تنظیمات اعلان","تنظیمات حریم خصوصی","راهنما و پشتیبانی","پشتیبانی","درخواست اصلاح اطلاعات","درخواست حذف اطلاعات"] as const;
 export type SettingsRoute=typeof settingsRoutes[number];
 export const isSettingsRoute=(page:unknown):page is SettingsRoute=>typeof page==="string"&&(settingsRoutes as readonly string[]).includes(page);
 export function mobilePrimaryOrder(names:readonly string[],coach:boolean):string[]{

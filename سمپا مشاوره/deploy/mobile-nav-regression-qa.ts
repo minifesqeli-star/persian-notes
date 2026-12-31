@@ -31,6 +31,8 @@ async function run(width:number,theme:string,large:boolean,exercise=false){
  await ctx.route("**/*",async (route:any)=>{const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
   if(u.pathname.startsWith("/api/")){
     if(method==="POST"&&u.pathname===`/api/live/${student.student}/seen`)return json({ok:true});if(method!=="GET"){mutations.push(method+" "+u.pathname);return json({error:"read-only fixture"},409);}
+    if(u.pathname==="/api/support-v03/tickets")return json({tickets:[],nextCursor:null,unreadTotal:0});
+    if(u.pathname==="/api/support-v03/status")return json({available:true,telegramRelayAvailable:false});
     if(u.pathname==="/api/auth/me")return json({user:{id:student.student,name:student.name,role:"user"}});
     if(u.pathname==="/api/desk")return json({coach:null,cases:[student],economy:false,serviceEndsAt:endsAt,avatar:{enabled:true,path:"/avatars/clay-boy-01.webp",preference:"boy"}});
     if(u.pathname==="/api/student-access")return json({endsAt});

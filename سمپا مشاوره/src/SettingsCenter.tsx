@@ -17,8 +17,9 @@ import {askUser} from "./Prompt";
 import {helpText} from "./Experience";
 import {ticketReference} from "./ticketStatus";
 import "./settingsCenter.css";
+import {SupportInbox,useSupportUnread} from "./SupportInbox";
 type Icon=typeof UserRoundedIcon;
-type Props={page:SettingsRoute;go:(page:string)=>void;name:string;accountName:string;role:string;grade?:string;coach:boolean;selectedStudent?:string;allowed:readonly string[];avatar?:AvatarInfo;customPhoto?:string;onAvatarChange:(avatar:AvatarInfo)=>void;logout:()=>void;previousPage:string;uid:string;};
+type Props={page:SettingsRoute;go:(page:string)=>void;name:string;accountName:string;role:string;grade?:string;coach:boolean;selectedStudent?:string;allowed:readonly string[];avatar?:AvatarInfo;customPhoto?:string;onAvatarChange:(avatar:AvatarInfo)=>void;logout:()=>void;previousPage:string;uid:string;restricted?:boolean;returnPage?:string;};
 function Row({icon:Icon,label,value,go,danger=false,href,route}:{icon:Icon;label:string;value?:string;go?:()=>void;danger?:boolean;href?:string;route?:string}){
  const content=<><span className="settingsCenterIcon"><Icon aria-hidden="true"/></span><strong>{label}</strong>{value&&<small className="settingsCenterValue">{value}</small>}<AltArrowLeftIcon aria-hidden="true" className="settingsCenterChevron"/></>;
  const cls="settingsCenterRow"+(danger?" settingsDanger":"");
@@ -58,6 +59,8 @@ function Request({kind}:{kind:"اصلاح اطلاعات حساب"|"حذف اط�
 export function SettingsCenter(p:Props){
  const {page,go,name,accountName,role,grade,coach,selectedStudent,allowed,avatar,customPhoto,onAvatarChange,logout,previousPage,uid}=p;
  const [avatarSaving,setAvatarSaving]=useState(false),[avatarError,failAvatar]=useState("");
+ const unread=useSupportUnread(uid,page==="بیشتر");
+ if(page==="پشتیبانی")return <SupportInbox key={uid} uid={uid} back={()=>go(p.returnPage||"بیشتر")} guide={()=>p.restricted?window.open("/about.html#direct-support","_blank","noopener,noreferrer"):go("راهنما و پشتیبانی")}/>;
  const identity=<><span className="settingsAvatar"><ClayAvatar path={customPhoto||avatar?.path} name={name} fallback={<UserRoundedIcon/>}/></span><span className="settingsIdentityText"><strong><bdi>{name}</bdi></strong><small>{role}{page==="بیشتر"&&grade?" · "+grade:""}</small></span></>;
  const nav=(icon:Icon,label:string,route=label,scoped=false,value?:string)=><Row icon={icon} label={label} route={scoped?route:undefined} value={value} go={()=>go(route)}/>;
  const link=(icon:Icon,label:string,href:string)=><Row icon={icon} label={label} href={href}/>;
@@ -72,10 +75,10 @@ export function SettingsCenter(p:Props){
  {!coach&&finance}
  </Group>
  <Group title="تنظیمات">{nav(PaletteIcon,"ظاهر و دسترسی‌پذیری","تنظیمات ظاهر")}{nav(BellIcon,"اعلان‌ها","تنظیمات اعلان")}{nav(ShieldCheckIcon,"حریم خصوصی","تنظیمات حریم خصوصی")}</Group>
- <Group title="پشتیبانی">{nav(QuestionCircleIcon,"راهنما و پشتیبانی")}</Group>
+ <Group title="راهنما">{nav(QuestionCircleIcon,"پشتیبانی","پشتیبانی",true,unread>0?unread.toLocaleString("fa-IR"):undefined)}</Group>
  <div className="settingsExit"><Row icon={LogoutIcon} label="خروج از حساب" go={openLogout} danger/></div>
  </>:<>
- <div className="settingsCenterHeading"><h2>{heading}</h2><button type="button" aria-label="بازگشت به تنظیمات" onClick={()=>go(page==="درخواست اصلاح اطلاعات"||page==="درخواست حذف اطلاعات"?"تنظیمات حریم خصوصی":"بیشتر")}><AltArrowRightIcon aria-hidden="true"/></button></div>
+ <div className="settingsCenterHeading"><h2>{heading}</h2><button type="button" aria-label="بازگشت به تنظیمات" onClick={()=>go(page==="درخواست اصلاح اطلاعات"||page==="درخواست حذف اطلاعات"?"تنظیمات حریم خصوصی":page==="راهنما و پشتیبانی"?"پشتیبانی":"بیشتر")}><AltArrowRightIcon aria-hidden="true"/></button></div>
  {page==="تنظیمات حساب"&&<><div className="settingsIdentity settingsIdentityStatic">{identity}</div>
  <Group title="مشخصات حساب"><div className="settingsCenterValueRow"><span>نام حساب</span><bdi>{accountName}</bdi></div>{!coach&&allowed.includes("پرونده")&&nav(UserRoundedIcon,"پرونده تحصیلی","پرونده",true)}
  {avatar?.enabled&&!customPhoto&&<label className="settingsCenterChoice"><span>ظاهر آواتار</span><select aria-label="ظاهر آواتار" value={avatar.preference} disabled={avatarSaving} onChange={async e=>{if(avatarSaving)return;setAvatarSaving(true);failAvatar("");try{onAvatarChange(await api("account-avatar",{preference:e.target.value}));}catch(error){failAvatar(error instanceof Error?error.message:"ذخیره نشد.");}finally{setAvatarSaving(false);}}}><option value="none">بدون انتخاب</option><option value="girl">دخترانه</option><option value="boy">پسرانه</option></select></label>}

@@ -1,0 +1,11 @@
+export type SupportConfig = {serviceToken:string;statePath:string};
+export type SupportEventState={version:number;binding:string;offset:number;events:Record<string,{ticketId:string;phase:string;replyAllowed:boolean;at:number;messageId?:number}>};
+export type SupportState={read():Promise<SupportEventState>;write(s:SupportEventState):Promise<void>};
+export type SupportApi={queue():Promise<unknown>;bind(body:Record<string,unknown>):Promise<unknown>;reply(body:Record<string,unknown>):Promise<unknown>};
+export type SupportTelegram={verifyPrivate():Promise<boolean>;send(text:string,replyToMessageId?:number):Promise<unknown>;updates(offset:number):Promise<unknown>};
+export function notice(ticket:unknown):{text:string;replyAllowed:boolean}|null;
+export function readSupportConfig(env?:NodeJS.ProcessEnv):Promise<SupportConfig|null>;
+export function localSupportState(path:string,binding:string):SupportState;
+export function makeSupportAPI(serviceToken:string,chatId:string,fetcher?:typeof fetch):SupportApi;
+export function makeSupportTelegram(config:{token:string;chatId:string},fetcher?:typeof fetch):SupportTelegram;
+export function createSupportWorker(options:{chatId:string;state:SupportState;api:SupportApi;telegram:SupportTelegram;isBound:()=>Promise<boolean>;now?:()=>number}):{tick():Promise<string>};

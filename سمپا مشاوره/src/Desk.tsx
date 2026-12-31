@@ -132,14 +132,15 @@ export default function Desk() {
   const focusedIntake=paidSetup&&!!modeForGate?.view?.grade;
   const student=!!user&&!!info&&!info.coach&&user.role!=="admin";
   const lockedStudent=student&&!paidSetup&&expiredService(info?.serviceEndsAt,clock);
-  const page=lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
+  const allowSupport=requestedPage==="پشتیبانی"&&user?.role!=="admin";
+  const page=allowSupport?"پشتیبانی":lockedStudent?"امور مالی":paidSetup&&requestedPage!=="امور مالی"?"پرونده":requestedPage;
   const currentPage=useRef(page);currentPage.current=page;
   const profileExit=useRef<(()=>Promise<boolean>)|undefined>(),profileNavPending=useRef(false);
   const phone=usePhoneLayout();
   const settingsOpen=isSettingsRoute(page);
   const underlyingPage=useRef("خانه");
   if(!settingsOpen)underlyingPage.current=page;
-  const workspacePage=settingsOpen?underlyingPage.current:page;
+  const workspacePage=settingsOpen?(lockedStudent?"امور مالی":paidSetup?"پرونده":underlyingPage.current):page;
   useEffect(()=>{if(workspacePage!=="پرونده")setCompletion(undefined);},[workspacePage]);
   // Expiry is enforced even on an already-open panel; focus/visibility and a
   // periodic server read also pick up confirmed payments, refunds and renewals.
@@ -166,7 +167,7 @@ export default function Desk() {
   }
   const navPage = settingsOpen?"بیشتر":page === "گزارش‌ها" ? "خانه" : page;
   const displayName =
-    info?.coach && page === "برنامه"
+    page==="پشتیبانی"?"پشتیبانی":info?.coach && page === "برنامه"
       ? "برنامه‌ساز"
       : info?.coach && navPage === "خانه"
         ? "پروندهٔ دانش‌آموز"
@@ -221,7 +222,7 @@ export default function Desk() {
     });
     if(!overview.coach&&user.role!=="admin"&&setupPending(mode)){
       if(!info&&(query.has("payment")||query.has("purchase-v2")||!requested&&sessionStorage.getItem("sampa.selectedOffer")))destination.page="امور مالی";
-      else if(destination.page!=="امور مالی")destination.page="پرونده";
+      else if(destination.page!=="امور مالی"&&destination.page!=="پشتیبانی")destination.page="پرونده";
     }
     if(currentPage.current==="پرونده"&&completionRef.current?.orderId===mode?.view?.orderId&&mode?.view?.state==="active")destination.page="پرونده";
     if(!info||currentPage.current===pageAtStart){select(destination.sid);go(destination.page);}
@@ -349,7 +350,7 @@ export default function Desk() {
       <header>
         <div className="row brandLine">
           <Brand />
-          <span>{displayName}</span>
+          {page!=="پشتیبانی"&&<span>{displayName}</span>}
         </div>
         <div className="row">
           {!lockedStudent&&!focusedIntake&&<Alerts
@@ -423,9 +424,11 @@ export default function Desk() {
               <span className="deskNavText">{label}</span>
             </button>;
           })}
+          {user.role!=="admin"&&<button type="button" aria-label="پشتیبانی" onClick={()=>navigate("پشتیبانی")}><QuestionCircleIcon aria-hidden="true"/><span className="deskNavText">پشتیبانی</span></button>}
         </aside>}
         <main id="content" tabIndex={-1} aria-label={displayName} style={settingsOpen?{display:"none"}:undefined}>
           <h1 className="sr-only">{displayName}</h1>
+          {(lockedStudent||focusedIntake)&&<div className="lockedSupportEntry"><button type="button" onClick={()=>navigate("پشتیبانی")}><QuestionCircleIcon aria-hidden="true"/> پشتیبانی</button></div>}
           {focusedIntake&&page==="پرونده"&&<div className="intakeReceiptRow"><button type="button" className="intakeReceiptLink" onClick={()=>navigate("امور مالی")}><WalletIcon aria-hidden="true"/> رسید خرید</button></div>}
           {info.coach?.limited && (
             <small>سطح محدود • انتشار برنامه و عملیات گروهی غیرفعال است.</small>
@@ -496,9 +499,9 @@ export default function Desk() {
           )}
           {(lockedStudent||focusedIntake)&&<NativeAccountNotices/>}
         </main>
-        {settingsOpen&&isSettingsRoute(page)&&<main className="settingsCenterMain" id="settings-content" tabIndex={-1} aria-label="تنظیمات سراسری">
+        {settingsOpen&&isSettingsRoute(page)&&<main className={"settingsCenterMain"+(page==="پشتیبانی"?" support03-main":"")} id="settings-content" tabIndex={-1} aria-label="تنظیمات سراسری">
           <h1 className="sr-only">تنظیمات سراسری</h1>
-          <SettingsCenter page={page} go={navigate} name={coach?(info.coach?.name||user.name):(s?.name||user.name)} accountName={user.name} role={coach?"مشاور":"دانش‌آموز"} grade={coach?undefined:s?.grade} coach={coach} selectedStudent={coach?s?.name:undefined} allowed={items.map(([name])=>name)} avatar={info.avatar} customPhoto={info.coach?.publicProfile?.photoPath} onAvatarChange={updateAvatar} logout={logout} previousPage={workspacePage} uid={user.id}/>
+          <SettingsCenter key={user.id} restricted={lockedStudent||paidSetup} returnPage={lockedStudent?"امور مالی":paidSetup?"پرونده":"بیشتر"} page={page} go={navigate} name={coach?(info.coach?.name||user.name):(s?.name||user.name)} accountName={user.name} role={coach?"مشاور":"دانش‌آموز"} grade={coach?undefined:s?.grade} coach={coach} selectedStudent={coach?s?.name:undefined} allowed={items.map(([name])=>name)} avatar={info.avatar} customPhoto={info.coach?.publicProfile?.photoPath} onAvatarChange={updateAvatar} logout={logout} previousPage={workspacePage} uid={user.id}/>
         </main>}
 
       </div>

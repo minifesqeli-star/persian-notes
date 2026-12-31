@@ -57,7 +57,9 @@ async function fixture(scenario="active",width=390,h=height(width),extra:{dark?:
  if(method!=="GET"){blocked.push(method+" "+u.pathname);return json({error:"Read-only fixture"},409);}
  if(extra.delay&&u.pathname===extra.delay)await new Promise(r=>setTimeout(r,850));
  if(extra.fail&&u.pathname===extra.fail&&failCount++===0)return json({error:"دریافت اطلاعات نمونه ناموفق بود"},503);
- if(u.pathname==="/api/auth/me")return json({user:{id:extra.coach?student.coach:student.student,name:extra.coach?"مشاور نمونه":student.name,role:"user"}});
+ if(u.pathname==="/api/support-v03/tickets")return json({tickets:[],nextCursor:null,unreadTotal:0});
+    if(u.pathname==="/api/support-v03/status")return json({available:true,telegramRelayAvailable:false});
+    if(u.pathname==="/api/auth/me")return json({user:{id:extra.coach?student.coach:student.student,name:extra.coach?"مشاور نمونه":student.name,role:"user"}});
  if(u.pathname==="/api/desk")return json({coach:extra.coach?{uid:student.coach,name:"مشاور نمونه",active:true}:null,economy:false,cases:[student],avatar:{enabled:true,preference:"boy",path:extra.coach?"/avatars/clay-boy-03.webp":"/avatars/clay-boy-01.webp"},serviceEndsAt:extra.locked?null:Date.now()+14*86400000});
  if(u.pathname==="/api/student-access")return json({endsAt:extra.locked?null:Date.now()+14*86400000});
  if(u.pathname===("/api/study/"+student.student))return json(record);

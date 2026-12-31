@@ -150,6 +150,7 @@ try {
   ]) {
     await cp("deploy/" + file, join(dest, "deploy", file));
   }
+  await cp("deploy/support-v03-telegram", join(dest,"deploy/support-v03-telegram"),{recursive:true});
   const backup = join(dest, "deploy/sampa-consult-backup.service");
   await writeFile(
     backup,

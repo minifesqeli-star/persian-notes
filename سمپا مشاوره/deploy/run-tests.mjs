@@ -9,7 +9,7 @@ if (!["all", "unit", "integration"].includes(mode)) {
 }
 const dir = resolve("test");
 const files = (await readdir(dir))
-  .filter((name) => name.endsWith(".test.ts"))
+  .filter((name) => name.endsWith(".test.ts") || name.endsWith(".test.mjs"))
   .sort();
 if (!files.length) throw new Error("No test files found; run from the consulting workspace.");
 
