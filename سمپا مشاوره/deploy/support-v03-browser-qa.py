@@ -162,9 +162,16 @@ def run_admin(browser):
  p.locator('.adminCapsule button[aria-label="ابزارهای مدیریت"]').click()
  p.locator('.adminToolList button[data-tool="support"]').click()
  p.locator('.support03-admin .support03-item').first.click()
- p.get_by_text(tech,exact=True).wait_for()
- button=p.get_by_role("button",name="فعال کردن پاسخ از تلگرام",exact=True)
+ # The list preview contains the same exact text while the asynchronous detail GET is pending.
+ # Wait for the actual detail thread, not the matching list preview.
+ thread=p.locator(".support03-admin .support03-thread")
+ thread.get_by_text(tech,exact=True).wait_for()
+ assert thread.locator("article").count()==2
+ button=thread.get_by_role("button",name="فعال کردن پاسخ از تلگرام",exact=True)
+ button.wait_for(state="visible")
  assert button.count()==1
+ assert button.locator("xpath=..").get_by_text(tech,exact=True).count()==1
+ assert thread.locator("article").filter(has_text="پیام نمونه بدون مجوز").get_by_role("button",name="فعال کردن پاسخ از تلگرام",exact=True).count()==0
  button.click();p.get_by_role("dialog").get_by_role("button",name="انصراف",exact=True).click();assert calls==[]
  button.click();p.get_by_role("dialog").get_by_role("button",name="تأیید",exact=True).click()
  p.get_by_text("امکان پاسخ به همین اعلان فعال شد.",exact=True).wait_for()
