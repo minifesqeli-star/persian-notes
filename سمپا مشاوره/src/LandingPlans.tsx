@@ -28,7 +28,7 @@ export function LandingPlans({
   showAuth,
 }: {
   purchaseFirst: boolean;
-  showAuth: (mode: "login" | "signup") => void;
+  showAuth: (mode: "login" | "signup", intent?: "checkout") => void;
 }) {
   const [offerState, setOfferState] = useState(() => {
     const offers = publicSnapshot("offers");
@@ -251,7 +251,7 @@ export function LandingPlans({
           onContinue={(tier, mode) => {
             sessionStorage.setItem("sampa.selectedOffer", tier);
             setCheckoutTier(null);
-            showAuth(mode);
+            showAuth(mode, "checkout");
           }}
         />
       )}

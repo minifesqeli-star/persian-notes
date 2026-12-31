@@ -32,7 +32,11 @@ if (legacy || location.pathname === "/app/" ||
     (location.pathname === "/" && (query.has("payment") || query.has("purchase-v2")))) {
   const mode = legacy === "signup" ? "signup" : "login";
   const target = signedIn ? panelPath(location.search) : "/app/" + mode + "/" + location.search;
-  history.replaceState(history.state, "", target);
+  // Explicit legacy sign-in/sign-up bookmarks already specify the form.
+  const entryState = legacy === "login" || legacy === "signup"
+    ? { ...history.state, sampaAuthIntent: "legacy" }
+    : history.state;
+  history.replaceState(entryState, "", target);
 }
 const page = publicPage(location.pathname);
 const Desk = lazy(() => import("./Desk"));

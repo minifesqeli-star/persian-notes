@@ -193,9 +193,21 @@
     var mode = entryMode();
     return mode ? "#/" + mode : location.hash;
   }
+  function authIntent() {
+    var state = history.state;
+    return state && state.sampaAuthIntent;
+  }
+  function markAuthIntent(intent) {
+    history.replaceState(Object.assign({}, history.state, { sampaAuthIntent: intent }), "", location.href);
+  }
   function switchMode(mode) {
     lastHash = "#/" + mode;
-    if (entryMode() !== mode) history.pushState(null, "", "/app/" + mode + "/" + location.search);
+    // Keep an explicit continuation in this history entry and across form tabs,
+    // but do not mute a later independent visit to the web entry.
+    if (entryMode() !== mode) {
+      var intent = authIntent();
+      history.pushState(intent ? { sampaAuthIntent: intent } : null, "", "/app/" + mode + "/" + location.search);
+    }
     document.title = mode === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
   }
   function isAuthHash(hash) {
@@ -1505,11 +1517,17 @@
   // All web viewport sizes share the full-bleed introduction and continue
   // through the existing login/signup routes.
   var closeIntro;
-  function showIntro() {
+  function directAuthEntry() {
     var query = new URLSearchParams(location.search);
-    if (query.has("payment") || query.has("purchase-v2") || query.has("coach") ||
-        query.has("plan") || sessionStorage.getItem("sampa.selectedOffer") ||
-        sessionStorage.getItem("sampa.introSeen") || closeIntro) return;
+    var intent = authIntent();
+    // An old sessionStorage introSeen flag must not skip the poster for a new
+    // independent visit; only this history entry's explicit intent can do so.
+    return query.has("payment") || query.has("purchase-v2") || query.has("coach") ||
+      query.has("plan") || intent === "checkout" || intent === "legacy" ||
+      intent === "continue" || (!entryMode() && isAuthHash(location.hash));
+  }
+  function showIntro() {
+    if (directAuthEntry() || closeIntro) return;
 
     var slides = [
       ["هر روز، یه قدم ", "جلوتر.", "از برنامه تا تحلیل آزمون"],
@@ -1568,7 +1586,11 @@
     resize.observe(scene);
     resize.observe(copy);
     resize.observe(artSpace);
-    reduced.addEventListener("change", fitScene);
+    function motionPreferenceChanged() {
+      fitScene();
+      schedule();
+    }
+    reduced.addEventListener("change", motionPreferenceChanged);
 
     function draw() {
       fitScene();
@@ -1607,14 +1629,16 @@
     }
     function schedule() {
       clearTimeout(timer);
-      if (!document.hidden)
+      if (!document.hidden && !reduced.matches)
         timer = setTimeout(function () { show(index + 1); }, 5200);
     }
     intro.addEventListener("click", function (event) {
       var step = event.target.closest("[data-slide]");
       if (step && Number(step.dataset.slide) !== index) show(Number(step.dataset.slide));
       if (event.target.closest("[data-action]")) {
-        sessionStorage.setItem("sampa.introSeen", "1");
+        // A CTA is an explicit choice, scoped to this history entry. Reload
+        // or switching between forms must not reopen the introduction.
+        markAuthIntent("continue");
         closeIntro();
       }
     });
@@ -1640,7 +1664,7 @@
       document.removeEventListener("visibilitychange", schedule);
       wide.removeEventListener("change", layout);
       shortLandscape.removeEventListener("change", layout);
-      reduced.removeEventListener("change", fitScene);
+      reduced.removeEventListener("change", motionPreferenceChanged);
       resize.disconnect();
       shell.classList.remove("av-welcome");
       intro.remove();
@@ -1665,7 +1689,11 @@
     lastHash = authHash();
     document.title =
       routeName === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
-    showIntro();
+    if (directAuthEntry()) {
+      if (closeIntro) closeIntro();
+    } else {
+      showIntro();
+    }
     render({ scrollTop: true });
     if (S.route === "signup" && S.signup.stage === "verify") {
       var first = shell.querySelector(".av-otp input");

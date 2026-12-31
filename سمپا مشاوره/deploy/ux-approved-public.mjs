@@ -100,7 +100,7 @@ try{
  for(const theme of ["light","dark"]) for(const w of widths.filter(w=>theme==="light"||[320,390,768,1366].includes(w))){
   const ctx=await browser.newContext({viewport:{width:w,height:heights(w)},serviceWorkers:"block",reducedMotion:"reduce"});
   try {
-   await ctx.addInitScript(()=>sessionStorage.setItem("sampa.introSeen","1"));
+   await ctx.addInitScript(()=>{sessionStorage.setItem("sampa.introSeen","1");history.replaceState({...history.state,sampaAuthIntent:"continue"},"",location.href)});
    if(theme==="dark")await ctx.addInitScript(()=>localStorage.setItem("consult.theme","dark"));
    await local(ctx);const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
    const views=["login","signup","checkout-links",...(w<=380?["signup-error"]:[]),...(w<=760?["home"]:[]),...(w<=670?["plans-table"]:[])];

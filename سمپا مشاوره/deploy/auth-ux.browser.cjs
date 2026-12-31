@@ -206,7 +206,7 @@ const snapshot = async (page,variant,width,stage) => {
       const p = await context.newPage();
       const requests = [];
       const current = variant.label.startsWith('after');
-      await context.addInitScript(()=>sessionStorage.setItem("sampa.introSeen","1"));
+      await context.addInitScript(()=>{sessionStorage.setItem("sampa.introSeen","1");history.replaceState({...history.state,sampaAuthIntent:"continue"},"",location.href)});
       if(variant.dark) await context.addInitScript(()=>{localStorage.setItem('consult.theme','dark');});
       await p.route('**/*', async route => {
         const u = new URL(route.request().url()), rel = u.pathname.slice(1) || 'index.html';
@@ -350,7 +350,7 @@ const snapshot = async (page,variant,width,stage) => {
     // Phone registration synthetic provider and email-without-verification fixtures.
     for (const variant of variants) for (const width of [390,1366]) for (const phoneEnabled of [true,false]) {
       const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
-      await context.addInitScript(()=>sessionStorage.setItem("sampa.introSeen","1"));
+      await context.addInitScript(()=>{sessionStorage.setItem("sampa.introSeen","1");history.replaceState({...history.state,sampaAuthIntent:"continue"},"",location.href)});
       if(variant.dark) await context.addInitScript(()=>{localStorage.setItem('consult.theme','dark');});
       const page=await context.newPage();
       const requests=[];

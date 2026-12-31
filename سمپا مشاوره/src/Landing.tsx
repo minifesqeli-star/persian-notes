@@ -127,10 +127,10 @@ export function Landing({
     return () => controller.abort();
   }, [home]);
 
-  function showAuth(mode: "login" | "signup") {
+  function showAuth(mode: "login" | "signup", intent?: "checkout") {
     toggle(false);
     setAuth(mode);
-    history.pushState(null, "", "/app/" + mode + "/" + location.search);
+    history.pushState(intent ? { sampaAuthIntent: intent } : null, "", "/app/" + mode + "/" + location.search);
     window.scrollTo(0, 0);
   }
   if (auth)
