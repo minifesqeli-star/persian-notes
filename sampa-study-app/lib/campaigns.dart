@@ -223,6 +223,7 @@ Future<void> showCampaignPopup(
     barrierLabel: 'بستن تبلیغ',
     builder: (ctx) => Dialog(
       key: const ValueKey('campaign-popup'),
+      alignment: const Alignment(0, -.18),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: ctx.c.surface,

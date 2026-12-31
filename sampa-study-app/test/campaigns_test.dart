@@ -342,7 +342,11 @@ void main() {
     final popup = tester.getSize(find.byKey(const ValueKey('campaign-popup')));
     expect(popup.height, greaterThan(280));
     expect(popup.width, greaterThanOrEqualTo(340));
+    final posterRect =
+        tester.getRect(find.byKey(const ValueKey('billboard-popup')));
+    print('QA_POPUP_POSTER_CENTER=${posterRect.center.dy}');
     await capture('campaign-popup');
+    expect(posterRect.center.dy, lessThan(425));
     tester.view.physicalSize = const Size(320, 640);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pumpAndSettle();
