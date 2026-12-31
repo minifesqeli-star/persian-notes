@@ -54,11 +54,35 @@ export function rosterBioRefreshCandidates(rows:readonly BioRow[],eligible:Reado
   const old=readApprovedCoachProfile(row.publicProfile);
   if(!old||old.photoPath!==entry.photoPath||old.rank!==entry.declaredRank||old.fields.length!==entry.fields.length||!entry.fields.every(field=>old.fields.includes(field)))continue;
   const original=row.publicProfileRosterVersion===ROSTER_PUBLICATION_VERSION&&old.education==="دانشجوی دندان‌پزشکی ارومیه"&&old.rankContext==="طبق معرفی رسمی سمپا"&&old.followUp==="";
-  const shortened=old.education===entry.education&&old.rankContext===entry.rankContext&&old.followUp===previousShortBios[name];
+  const shortened=(old.education===entry.education||(name==="سارا اصولی"&&old.education==="دانشجوی دندان‌پزشکی دانشگاه علوم پزشکی ارومیه"))&&old.rankContext===entry.rankContext&&old.followUp===previousShortBios[name];
   if(!original&&!shortened)continue;
   // Refuse unknown/manual profile properties rather than silently dropping them.
   if(Object.keys(row.publicProfile as object).some(k=>!Object.prototype.hasOwnProperty.call(old,k)))continue;
   const profile=reviewedCoachProfile({...old,education:entry.education,rankContext:entry.rankContext,followUp:entry.followUp},true,at);
+  result.push({uid,name,previous:old,previousVersion:String(row.publicProfileRosterVersion),profile});
+ }
+ return result;
+}
+
+// 31 December: new first-person introductions for the two named advisors;
+// shorten Sara's public education label without altering her approved bio.
+// Only previously owner-seeded exact profiles migrate; a manual edit, draft,
+// withdrawal, duplicate identity or inactive/blocked account always wins.
+export const ROSTER_DEC31_UPDATE_VERSION="2026-12-31-owner-approved-introductions";
+export function rosterDec31RefreshCandidates(rows:readonly BioRow[],eligible:ReadonlySet<string>,at:string){
+ const result:{uid:string;name:string;previous:ApprovedCoachProfile;previousVersion:string;profile:ApprovedCoachProfile}[]=[];
+ for(const name of ["سینا پیرزاد","پرهام حاجی آقا","سارا اصولی"] as const){
+  const matching=rows.filter(row=>typeof row.name==="string"&&normalizeCoachRosterName(row.name)===name);
+  if(matching.length!==1)continue;
+  const row=matching[0],entry=confirmedCoachRoster(name),uid=APPROVED_ROSTER_UIDS[name];
+  if(row.name!==name||row.uid!==uid||row.active!==true||!eligible.has(uid)||row.publicProfileWithdrawnAt||row.publicProfileDraft||!entry?.photoPath||!entry.education||!entry.followUp||entry.declaredRank===undefined)continue;
+  const old=readApprovedCoachProfile(row.publicProfile);
+  if(!old||old.photoPath!==entry.photoPath||old.rank!==entry.declaredRank||old.fields.length!==entry.fields.length||!entry.fields.every(field=>old.fields.includes(field)))continue;
+  if(Object.keys(row.publicProfile as object).some(k=>!Object.prototype.hasOwnProperty.call(old,k)))continue;
+  const wasSaraFull=name==="سارا اصولی"&&row.publicProfileRosterVersion===ROSTER_BIO_UPDATE_VERSION&&old.education==="دانشجوی دندان‌پزشکی دانشگاه علوم پزشکی ارومیه"&&old.rankContext===entry.rankContext&&old.followUp===entry.followUp;
+  const wasBlank=(name==="سینا پیرزاد"||name==="پرهام حاجی آقا")&&row.publicProfileRosterVersion===ROSTER_PUBLICATION_VERSION&&old.education===entry.education&&old.rankContext==="طبق معرفی رسمی سمپا"&&old.followUp==="";
+  if(!wasSaraFull&&!wasBlank)continue;
+  const profile=reviewedCoachProfile({...old,education:entry.education,followUp:entry.followUp},true,at);
   result.push({uid,name,previous:old,previousVersion:String(row.publicProfileRosterVersion),profile});
  }
  return result;

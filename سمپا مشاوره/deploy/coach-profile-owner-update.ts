@@ -11,7 +11,7 @@ async function main(){
  const apply=args[0]==="--apply";
  const {candidates,changed}=await refreshOwnerApprovedRosterBios(apply);
  for(const {name,profile} of candidates)console.log(name+": "+(apply?"apply":"dry-run")+"; رتبه "+profile.rank+"، "+profile.rankContext+"؛ "+profile.followUp);
- for(const name of ["سارا اصولی","مهدیس مالکی"])if(!candidates.some(c=>c.name===name))console.log(name+": unchanged; already updated, manually reviewed, withdrawn, inactive, or missing. Check the existing admin profile if necessary.");
+ for(const name of ["سارا اصولی","مهدیس مالکی","سینا پیرزاد","پرهام حاجی آقا"])if(!candidates.some(c=>c.name===name))console.log(name+": unchanged; already updated, manually reviewed, withdrawn, inactive, or missing. Check the existing admin profile if necessary.");
  console.log("Updated records: "+changed);
 }
 try{await main()}catch{console.error("Profile refresh stopped. Check database connection, input and deployment configuration.");process.exitCode=1}finally{await mongoose.disconnect();}

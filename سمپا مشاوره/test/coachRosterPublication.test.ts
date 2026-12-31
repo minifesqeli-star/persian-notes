@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {rosterPublicationCandidates,rosterBioRefreshCandidates,APPROVED_ROSTER_UIDS,ROSTER_PUBLICATION_VERSION,ROSTER_BIO_UPDATE_VERSION} from "../coachRosterPublication";
+import {rosterPublicationCandidates,rosterBioRefreshCandidates,APPROVED_ROSTER_UIDS,ROSTER_PUBLICATION_VERSION,ROSTER_BIO_UPDATE_VERSION,ROSTER_DEC31_UPDATE_VERSION,rosterDec31RefreshCandidates} from "../coachRosterPublication";
 const names=["آرمین کهندل","پرهام حاجی آقا","سینا پیرزاد","مهدیس مالکی","سارا اصولی"];
 const rows=names.map((name,i)=>({name,uid:String(i+1).padStart(24,"0"),active:true}));
 const eligible=new Set(rows.map(r=>r.uid));
@@ -13,7 +13,7 @@ test("five explicitly approved existing accounts are assigned exact individual p
  assert.deepEqual(updates[0].profile.fields,["انسانی"]);
  assert.equal(updates[0].profile.rank,undefined);
  for(const u of updates.slice(1)){
-  assert.equal(u.profile.education,u.name==="سارا اصولی"?"دانشجوی دندان‌پزشکی دانشگاه علوم پزشکی ارومیه":"دانشجوی دندان‌پزشکی ارومیه");
+  assert.equal(u.profile.education,"دانشجوی دندان‌پزشکی ارومیه");
   assert.deepEqual(u.profile.fields,["ریاضی","تجربی"]);
  }
  assert.deepEqual(updates.map(x=>x.profile.photoPath),["/coaches/armin-kohandel.webp","/coaches/parham-haji-agha.webp","/coaches/sina-pirzad.webp","/coaches/mahdis-maleki.webp","/coaches/sara-osouli.webp"]);
@@ -39,7 +39,7 @@ test("owner-approved Sara and Mahdis introductions use supplied biographies and 
  assert.match(sara.followUp,/از زمانت بهترین استفاده/);assert.match(sara.followUp,/اعتمادبه‌نفس/);
  assert.match(mahdis.followUp,/پیگیری مستمر/);assert.match(mahdis.followUp,/روزهای سخت/);
  assert.equal(sara.followUp.length,639);assert.equal(mahdis.followUp.length,599);assert.match(sara.followUp,/هدفمون فقط رسیدن به رتبه بهتر نیست/);assert.match(mahdis.followUp,/هدفم اینه که با انتقال تجربه‌های خودم/);
- assert.equal(updates[0].profile.followUp,"");assert.equal(updates[1].profile.followUp,"");assert.equal(updates[2].profile.followUp,"");
+ assert.equal(updates[0].profile.followUp,"");assert.match(updates[1].profile.followUp,/ورودی ۱۴۰۴/);assert.match(updates[2].profile.followUp,/قرار نیست این مسیر رو به‌تنهایی طی کنید/);
 });
 
 test("bio refresh is restricted to exact owner-bound, untouched approved profiles",()=>{
@@ -66,5 +66,31 @@ test("both prior exact shortened versions migrate; manual text override never mi
    assert.equal(candidate.length,1);assert.equal(candidate[0].previousVersion,previousVersion);assert.ok(candidate[0].profile.followUp.length>500);
   }
   assert.equal(rosterBioRefreshCandidates([{...row,publicProfile:{...row.publicProfile,followUp:"متن تازهٔ مدیر"}}],ids,at).length,0);
+ }
+});
+
+test("Dec 31 introductions migrate exact previous published profiles and preserve Sara's full biography",()=>{
+ const official=Object.entries(APPROVED_ROSTER_UIDS).map(([name,uid])=>({name,uid,active:true}));
+ const ids=new Set(official.map(x=>x.uid));
+ const targets=["سینا پیرزاد","پرهام حاجی آقا","سارا اصولی"];
+ const seeded=rosterPublicationCandidates(official,ids,at).filter(x=>targets.includes(x.name)).map(({uid,name,profile})=>({uid,name,active:true,publicProfile:name==="سارا اصولی"?{...profile,education:"دانشجوی دندان‌پزشکی دانشگاه علوم پزشکی ارومیه"}:{...profile,followUp:""},publicProfileRosterVersion:name==="سارا اصولی"?ROSTER_BIO_UPDATE_VERSION:ROSTER_PUBLICATION_VERSION}));
+ const refreshed=rosterDec31RefreshCandidates(seeded,ids,at);
+ assert.deepEqual(refreshed.map(x=>x.name),targets);
+ for(const x of refreshed){
+  assert.equal(x.profile.education,"دانشجوی دندان‌پزشکی ارومیه");
+  assert.equal(x.profile.rank,x.previous.rank);assert.equal(x.profile.photoPath,x.previous.photoPath);assert.deepEqual(x.profile.fields,x.previous.fields);
+  assert.doesNotMatch(x.profile.followUp,/\p{Extended_Pictographic}/u);
+  if(x.name==="سارا اصولی")assert.equal(x.profile.followUp,x.previous.followUp);
+  else assert.ok(x.profile.followUp.length>300);
+ }
+ assert.match(refreshed[0].profile.followUp,/بررسی کنیم/);
+ assert.match(refreshed[1].profile.followUp,/ورودی ۱۴۰۴/);
+ assert.equal(rosterDec31RefreshCandidates(refreshed.map(x=>({uid:x.uid,name:x.name,active:true,publicProfile:x.profile,publicProfileRosterVersion:ROSTER_DEC31_UPDATE_VERSION})),ids,at).length,0);
+ for(const row of seeded){
+  for(const override of [{active:false},{uid:"f".repeat(24)},{publicProfileDraft:{}},{publicProfileWithdrawnAt:at},{publicProfileRosterVersion:"manual"},{publicProfile:{...row.publicProfile,followUp:"ویرایش دستی"}},{publicProfile:{...row.publicProfile,unknown:"keep"}}]){
+   assert.equal(rosterDec31RefreshCandidates([{...row,...override}],ids,at).length,0);
+  }
+  assert.equal(rosterDec31RefreshCandidates([row,{...row,uid:"f".repeat(24)}],ids,at).length,0);
+  assert.equal(rosterDec31RefreshCandidates([row],new Set(),at).length,0);
  }
 });
