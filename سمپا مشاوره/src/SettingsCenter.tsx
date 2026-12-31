@@ -1,3 +1,4 @@
+import {useStudentLayout} from "./StudentAdaptive";
 import {AndroidUpdatePanel,versionStatus,type AndroidUpdateState} from "./AndroidUpdate";
 import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState,type ReactNode} from "react";
@@ -59,6 +60,7 @@ function Request({kind}:{kind:"اصلاح اطلاعات حساب"|"حذف اط�
  <a href="/about.html#direct-support" target="_blank" rel="noopener noreferrer">پیگیری از پشتیبانی</a></section>;
 }
 export function SettingsCenter(p:Props){
+ const {desktop}=useStudentLayout();
  const {page,go,name,accountName,role,grade,coach,selectedStudent,allowed,avatar,customPhoto,onAvatarChange,logout,previousPage,uid}=p;
  const [avatarSaving,setAvatarSaving]=useState(false),[avatarError,failAvatar]=useState("");
  const unread=useSupportUnread(uid,page==="بیشتر");
@@ -71,7 +73,8 @@ export function SettingsCenter(p:Props){
  const link=(icon:Icon,label:string,href:string)=><Row icon={icon} label={label} href={href}/>;
  const finance=allowed.includes("امور مالی")&&nav(WalletIcon,coach?"امور مالی":"اشتراک و پرداخت","امور مالی",true);
  const openLogout=async()=>{if(await askUser("از حساب خارج می‌شوی؟","پیش از خروج مطمئن شو تغییراتت ذخیره شده‌اند.","خروج"))logout();};
- return <section className="settingsCenter" data-settings-root={page==="بیشتر"||undefined} aria-label="تنظیمات سراسری">
+ const content=<>
+
  {page==="بیشتر"?<>
  <button type="button" className="settingsIdentity" onClick={()=>go("تنظیمات حساب")}>{identity}<AltArrowLeftIcon aria-hidden="true"/></button>
  <Group title={coach?"خدمات":"خدمات من"}>{coach&&finance}
@@ -95,5 +98,9 @@ export function SettingsCenter(p:Props){
  {page==="درخواست اصلاح اطلاعات"&&<Request key={page} kind="اصلاح اطلاعات حساب"/>}
  {page==="درخواست حذف اطلاعات"&&<Request key={page} kind="حذف اطلاعات"/>}
  {page==="راهنما و پشتیبانی"&&<Group title="راهنما"><details className="settingsHelp"><summary><QuestionCircleIcon aria-hidden="true"/> راهنمای {previousPage}<AltArrowLeftIcon aria-hidden="true"/></summary><p>{helpText[previousPage]||"از منوی پنل بخش مورد نظر را انتخاب کن."}</p></details>{link(UserCircleIcon,"تماس با پشتیبانی","/about.html#direct-support")}{link(DocumentTextIcon,"شرایط استفاده و انصراف","/terms.html")}</Group>}
- </>}</section>;
+ </>}
+ </>;
+ return <section className={"settingsCenter"+(desktop?" desktopSettings":"")} data-settings-root={page==="بیشتر"||undefined} aria-label="تنظیمات سراسری">
+ {desktop&&page!=="بیشتر"&&<nav className="desktopSettingsNav desktopSurface" aria-label="دسته‌های تنظیمات"><button type="button" onClick={()=>go("بیشتر")}>تنظیمات</button>{([["تنظیمات حساب","حساب کاربری",UserRoundedIcon],["تنظیمات ظاهر","ظاهر و دسترسی‌پذیری",PaletteIcon],["تنظیمات اعلان","اعلان‌ها",BellIcon],["تنظیمات حریم خصوصی","حریم خصوصی",ShieldCheckIcon]] as const).map(([route,label,Icon])=><button key={route} type="button" aria-current={page===route?"page":undefined} onClick={()=>go(route)}><Icon aria-hidden="true"/>{label}</button>)}</nav>}
+ {desktop&&page!=="بیشتر"?<div className="desktopSettingsPane">{content}</div>:content}</section>;
 }

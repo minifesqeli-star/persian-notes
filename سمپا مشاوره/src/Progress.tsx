@@ -1,3 +1,4 @@
+import {useStudentLayout} from "./StudentAdaptive";
 import {analyticsMetricRows,reportAnalytics} from "./reportAnalytics";
 import { reportFor } from "../revisions";
 import { Report, Context } from "./types";
@@ -120,6 +121,7 @@ export function Progress({
   mini?: boolean;
   phone?:boolean;back?:()=>void;openSubject?:(subject:string)=>void;openPlan?:()=>void;openReport?:()=>void;
 }) {
+  const {desktop}=useStudentLayout();
   const { data, s, notify } = ctx,
     rows = data.reports;
   const now = Date.now(), m = metrics(analyticsMetricRows(data), now),
@@ -190,7 +192,7 @@ export function Progress({
     });
     if(phone){
       if(trend)return <MobileStudyTrend m={m} now={now} target={target} hasPlan={!!data.current} back={()=>{showTrend(false);requestAnimationFrame(()=>trendButton.current?.focus())}} openPlan={openPlan} openReport={openReport} notify={notify}/>;
-      const detail=subjects.find(s=>s.subject===chosen);
+      const detail=subjects.find(s=>s.subject===chosen)||(desktop?subjects[0]:undefined);
       const accuracyText=(a:ReturnType<typeof subjectResponseAccuracy>,has:boolean)=>!has?"بدون گزارش":a.incomplete?"اطلاعات ناقص":a.percent===undefined?"قابل محاسبه نیست":fa(a.percent)+"٪";
       const v=(s:typeof subjects[number])=>kind==="done"?s.done:kind==="actual"?s.actual:s.tests;
       const limit=(s:typeof subjects[number])=>kind==="done"?s.total:kind==="actual"?s.planned:s.plannedTests;
@@ -199,17 +201,17 @@ export function Progress({
       <HomeSectionHead title="عملکرد درس‌ها" back={back}/>
       {!subjects.length?<HomeEmpty kind="subjects" action={openPlan}>{data.current?"فعالیت درسی ثبت نشده":undefined}</HomeEmpty>:<>
       <div className="mh-toolbar"><b>برنامه جاری</b><small>{fa(subjects.length)} درس</small></div>
-      <div className="mh-tabs mh-subject-tabs" role="group" aria-label="شاخص عملکرد">{([["done","اجرا"],["actual","مطالعه"],["tests","تست"]] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>pickKind(k)}>{label}</button>)}</div>
+      <div hidden={desktop} className="mh-tabs mh-subject-tabs" role="group" aria-label="شاخص عملکرد">{([["done","اجرا"],["actual","مطالعه"],["tests","تست"]] as const).map(([k,label])=><button key={k} aria-pressed={kind===k} onClick={()=>pickKind(k)}>{label}</button>)}</div>
       {!subjects.some(s=>s.reported)&&<HomeEmpty kind="subjects" action={openReport} label="ثبت گزارش">هنوز گزارشی ثبت نشده</HomeEmpty>}
-      <div className="mh-subject-list">{subjects.map(s=><button key={s.subject} type="button" className="mh-subject-row" onClick={()=>choose(s.subject)} aria-label={"جزئیات "+s.label}>
+      {desktop?<div className="desktopSubjectWorkspace"><div className="desktopSurface"><table className="desktopDataTable"><thead><tr><th>درس</th><th>اجرا</th><th>مطالعه</th><th>تست</th><th>دقت</th></tr></thead><tbody>{subjects.map(s=><tr key={s.subject} data-selected={detail?.subject===s.subject||undefined}><th scope="row"><button className="desktopExamSelect" type="button" aria-pressed={detail?.subject===s.subject} onClick={()=>choose(s.subject)}><b>{s.label}</b><small>{s.reported?fa(s.reported)+"/"+fa(s.total)+" گزارش":"بدون گزارش"}</small></button></th><td>{s.reported?fa(s.done):"—"} / {fa(s.total)}</td><td>{s.reported?fa(s.actual):"—"} / {fa(s.planned)} د</td><td>{s.reported?fa(s.tests):"—"} / {fa(s.plannedTests)}</td><td>{accuracyText(s.accuracy,!!s.reported)}</td></tr>)}</tbody></table></div>{detail&&<section className="desktopSurface desktopSubjectInspector"><div className="desktopCommand"><h2>{detail.label}</h2></div><div className="mh-detail-content"><dl className="mh-detail-facts"><div><dt>انجام فعالیت</dt><dd>{detail.reported?fa(detail.done):"—"} از {fa(detail.total)}</dd></div><div><dt>گزارش ثبت‌شده</dt><dd>{fa(detail.reported)} از {fa(detail.total)}</dd></div><div><dt>مطالعه</dt><dd>{detail.reported?fa(detail.actual):"—"} / {fa(detail.planned)}</dd></div><div><dt>تست</dt><dd>{detail.reported?fa(detail.tests):"—"}</dd></div></dl><div className="mh-toolbar"><b>دقت پاسخ‌ها</b><small>{accuracyText(detail.accuracy,!!detail.reported)}</small></div><button className="primary" onClick={()=>openSubject?.(detail.subject)}>فعالیت‌های این درس</button></div></section>}</div>:<div className="mh-subject-list">{subjects.map(s=><button key={s.subject} type="button" className="mh-subject-row" onClick={()=>choose(s.subject)} aria-label={"جزئیات "+s.label}>
       <div className="mh-subject-head"><span className="mh-state"><BookBookmarkIcon/></span><b>{s.label}</b><AltArrowLeftIcon/></div>
       <div className="mh-subject-values"><span><strong>{s.reported?fa(v(s)):"—"}</strong> از {fa(kind==="tests"?s.plannedTests:limit(s))} {unit}</span><small>{s.reported?fa(s.reported)+"/"+fa(s.total)+" گزارش":"بدون گزارش"}</small></div>
       {s.reported?<progress aria-label={unit+" "+s.label} max={Math.max(1,limit(s),v(s))} value={v(s)} aria-valuetext={fa(v(s))+" از "+fa(limit(s))+" "+unit}/>:<span className="mh-progress-missing"/>}
-      <small>دقت: {accuracyText(s.accuracy,!!s.reported)}</small></button>)}</div>
+      <small>دقت: {accuracyText(s.accuracy,!!s.reported)}</small></button>)}</div>}
       </>}
       {!!weak.length&&<aside className="mh-review"><b>پیشنهاد مرور</b><small>تسلط ثبت‌شده</small><ul>{weak.slice(0,8).map(topic=><li key={topic}>{topic}</li>)}</ul></aside>}
       <button ref={trendButton} type="button" className="mst-entry" onClick={()=>showTrend(true)}><ChartSquareIcon aria-hidden="true"/> روند مطالعه<AltArrowLeftIcon aria-hidden="true"/></button>
-      {detail&&<PlannerDrawer compact title={detail.label} close={()=>choose(null)}><div className="mh-detail-content"><dl className="mh-detail-facts"><div><dt>انجام فعالیت</dt><dd>{detail.reported?fa(detail.done):"—"} از {fa(detail.total)}</dd></div><div><dt>گزارش ثبت‌شده</dt><dd>{fa(detail.reported)} از {fa(detail.total)}</dd></div><div><dt>مطالعه</dt><dd>{detail.reported?fa(detail.actual):"—"} / {fa(detail.planned)}</dd></div><div><dt>تست</dt><dd>{detail.reported?fa(detail.tests):"—"}</dd></div></dl><div className="mh-toolbar"><b>دقت پاسخ‌ها</b><small>{accuracyText(detail.accuracy,!!detail.reported)}</small></div><button className="primary" onClick={()=>{choose(null);openSubject?.(detail.subject)}}>فعالیت‌های این درس</button></div></PlannerDrawer>}
+      {!desktop&&detail&&<PlannerDrawer compact title={detail.label} close={()=>choose(null)}><div className="mh-detail-content"><dl className="mh-detail-facts"><div><dt>انجام فعالیت</dt><dd>{detail.reported?fa(detail.done):"—"} از {fa(detail.total)}</dd></div><div><dt>گزارش ثبت‌شده</dt><dd>{fa(detail.reported)} از {fa(detail.total)}</dd></div><div><dt>مطالعه</dt><dd>{detail.reported?fa(detail.actual):"—"} / {fa(detail.planned)}</dd></div><div><dt>تست</dt><dd>{detail.reported?fa(detail.tests):"—"}</dd></div></dl><div className="mh-toolbar"><b>دقت پاسخ‌ها</b><small>{accuracyText(detail.accuracy,!!detail.reported)}</small></div><button className="primary" onClick={()=>{choose(null);openSubject?.(detail.subject)}}>فعالیت‌های این درس</button></div></PlannerDrawer>}
       </section>
     }
     return (

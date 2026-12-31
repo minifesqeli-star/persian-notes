@@ -53,7 +53,7 @@ export function ReportDesk({
   discuss: (report: Report) => void;
   dayExtras?: ReactNode;
   header: (openToday: () => void, section: Section) => ReactNode;
-  track: (task?: ReturnType<typeof tasksFor>[number]) => ReactNode;
+  track: (task?: ReturnType<typeof tasksFor>[number],extras?:ReactNode) => ReactNode;
   highlights: (openTab: (tab: "follow" | "subjects") => void) => ReactNode;
   children: ReactNode;
   phoneHistory?: (back:()=>void)=>ReactNode;
@@ -65,7 +65,7 @@ export function ReportDesk({
   const dayView = useRef<HTMLDivElement>(null);
   const tabBase = useId();
   const layout=useStudentLayout(),compact=usePhoneLayout();
-  const phone = (compact||layout.student) && !coach,wide=layout.wide&&!coach;
+  const phone = (compact||layout.student) && !coach,wide=layout.wide&&!coach,desktop=layout.desktop&&!coach;
   const [tab, go] = useState<HomeTab>(startOnReports ? "reports" : "day"),
     [offset, shift] = useState(0),
     [filter, pick] = useState("همه"),
@@ -172,7 +172,7 @@ export function ReportDesk({
         ))}
       </div>}
       <div id={tabBase + "-panel"} role={subpage?undefined:"tabpanel"} aria-labelledby={subpage?undefined:tabBase + "-" + active} className="homeTabPanel">
-      {tab === "day" && <div ref={dayView} tabIndex={-1} aria-label="برنامهٔ امروز">{track()}</div>}
+      {tab === "day" && <div ref={dayView} tabIndex={-1} aria-label="برنامهٔ امروز">{track(undefined,desktop&&currentDay?dayExtras:undefined)}</div>}
       {phone && tab === "hub" && <div className="phoneHomeHub">
         <section className="phoneHubSummary"><div><small>{when(today()).caption.split(" ")[0]} {stamp(when(today()))}</small><h2>{currentDay?.count ? fa(currentDay.minutes)+" دقیقه" : "—"}</h2><p>{currentDay?.count ? fa(currentDay.tests)+" تست · "+fa(currentDay.done)+" فعالیت تکمیل شده" : "برنامه‌ای برای امروز ثبت نشده"}</p></div>{!!currentDay?.count&&<CompletionRing done={currentDay.done} count={currentDay.count} label="پیشرفت روز"/>}</section>
         <div className="phoneHubLinks">{sections.slice(1).map(({id,icon:Icon})=><button key={id} onClick={()=>{expand("");go(id)}}><Icon aria-hidden="true"/><strong>{({reports:"گزارش‌ها",follow:"پیگیری فعالیت‌ها",subjects:"عملکرد درس‌ها",history:"تاریخچه برنامه"} as Record<string,string>)[id]}</strong><AltArrowLeftIcon aria-hidden="true"/></button>)}</div>
@@ -402,7 +402,7 @@ export function ReportDesk({
       )}
       {tab === "history" && (phone&&phoneHistory?phoneHistory(back):<div className="flowBody">{children}</div>)}
       </div>
-      {wide&&tab==="day"&&<div className="studentDayExtras">{dayExtras}</div>}
+      {wide&&tab==="day"&&(!desktop||!currentDay)&&<div className="studentDayExtras">{dayExtras}</div>}
     </div>
     {!wide&&(tab === "day" || (phone&&tab==="hub")) && dayExtras}
     </>

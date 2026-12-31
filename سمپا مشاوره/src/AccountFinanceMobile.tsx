@@ -1,3 +1,4 @@
+import {useStudentLayout} from "./StudentAdaptive";
 import {useMobilePageBack} from "./MobilePageBack";
 import {WalletIcon,CheckCircleIcon,CalendarIcon,AltArrowLeftIcon,ChatSquareIcon,ClockCircleIcon,DangerTriangleIcon,AltArrowRightIcon} from "@solar-icons/react/bold-duotone";
 import {fa} from "./ui";
@@ -19,6 +20,8 @@ export function AccountFinanceSummary({state,name,endsAt,remaining,period,emptyA
  </section>;
 }
 export function AccountFinanceHistory({orders}:{orders:Order[]}){
+ const {desktop}=useStudentLayout();
+ if(desktop&&orders.length)return <section className="accountFinanceHistory desktopSurface" aria-label="سوابق مالی"><div className="desktopCommand"><h2>سوابق مالی</h2><small>{fa(orders.length)} تراکنش</small></div><table className="desktopDataTable"><thead><tr><th>طرح و تاریخ</th><th>مبلغ (تومان)</th><th>وضعیت</th><th>رسید</th></tr></thead><tbody>{orders.map(o=>{const paid=o.paid&&o.paymentState!=="duplicate-review"&&o.upgradeState!=="review";return <tr key={o._id}><th scope="row"><b>{o.kind==="upgrade"?"ارتقا به ":""}{tiers[o.tier]}</b><small>{date(o.at)}</small>{o.paid&&o.until&&<small>اعتبار تا {date(o.until)}</small>}{paymentReferences(o).map(([label,value])=><small key={label}>{label} <bdi>{value}</bdi></small>)}</th><td><strong>{fa(o.amount)}</strong></td><td><span className="desktopStatus" data-state={paid?"done":"pending"}>{paid?o.paymentState==="complimentary"?"اشتراک رایگان":"پرداخت‌شده":orderState(o)}</span></td><td>{o.paid?<Invoice order={o} compact/>:"—"}</td></tr>})}</tbody></table></section>;
  return <section className="accountFinanceHistory" aria-label="سوابق مالی"><h3>سوابق مالی</h3><div className="accountFinanceReceipts">
  {!orders.length?<div className="accountFinanceEmpty"><p>هنوز تراکنشی ثبت نشده است.</p><img src="/finance-empty-history.webp" width={88} height={88} alt=""/></div>:orders.map(o=>{
  const paid=o.paid&&o.paymentState!=="duplicate-review"&&o.upgradeState!=="review";

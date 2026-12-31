@@ -2,6 +2,7 @@ import {useAndroidUpdate,AndroidUpdatePrompt} from "./AndroidUpdate";
 import "./mobilePageBack.css";
 import {StudentLayoutProvider,useStudentLayout} from "./StudentAdaptive";
 import "./studentAdaptive.css";
+
 import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
 import { panelPath } from "./appPath";
 import {NativeAccountNotices} from "./NativeAccountNotices";
@@ -157,6 +158,11 @@ function DeskContent() {
   const profileExit=useRef<(()=>Promise<boolean>)|undefined>(),profileNavPending=useRef(false);
   const phone=usePhoneLayout(),compactStudentWindow=usePhoneLayout(767);
   const wideStudent=student&&!compactStudentWindow;
+  const compactDesktopWindow=usePhoneLayout(1199);
+  const desktopWanted=wideStudent&&!compactDesktopWindow;
+  const [desktopReady,setDesktopReady]=useState(false);
+  useEffect(()=>{if(!desktopWanted||desktopReady)return;let active=true;import("./studentDesktop.css").then(()=>{if(active)setDesktopReady(true)}).catch(()=>{});return()=>{active=false}},[desktopWanted,desktopReady]);
+  const desktopStudent=desktopWanted&&desktopReady;
   const settingsOpen=isSettingsRoute(page);
   const underlyingPage=useRef("خانه");
   if(!settingsOpen)underlyingPage.current=page;
@@ -377,7 +383,7 @@ function DeskContent() {
     go("خانه");
   };
   return (
-    <StudentLayoutProvider student={student} wide={wideStudent}><MobileBackProvider expanded={wideStudent}><div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")+(wideStudent?" studentAdaptive":"")} data-student-route={wideStudent?page:undefined}>
+    <StudentLayoutProvider student={student} wide={wideStudent} desktop={desktopStudent}><MobileBackProvider expanded={wideStudent}><div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")+(wideStudent?" studentAdaptive":"")+(desktopStudent?" studentDesktop":"")} data-student-route={wideStudent?page:undefined}>
       <header>
         <MobileBackSlot><div className="row brandLine">
           <Brand />
@@ -770,13 +776,14 @@ function Case(props: Props) {
           );
         }}
         highlights={(openTab) => <Highlights ctx={ctx} openTab={openTab} />}
-        track={(task) => (
+        track={(task,desktopExtras) => (
           <Timeline
             key={data.current?._id}
             {...ctx}
             version={data.current}
             track={task ?? "today"}
             phoneHome={phoneStudent && !task}
+            desktopExtras={desktopExtras}
             openPlan={()=>go("برنامه")}
           />
         )}
@@ -955,9 +962,9 @@ function Timeline({
   reload,
   base,
   notify,
-  phoneHome=false,openPlan,
+  phoneHome=false,openPlan,desktopExtras,
 }: Context & {
-  phoneHome?:boolean;openPlan?:()=>void;
+  phoneHome?:boolean;openPlan?:()=>void;desktopExtras?:React.ReactNode;
   version: Version | null;
   archive?: boolean;
   track?: "today" | ReturnType<typeof tasksFor>[number];
@@ -1159,6 +1166,7 @@ function Timeline({
         detail={detail}
         clockSlot={timer.slot}
         phoneHome={phoneHome}
+        desktopExtras={desktopExtras}
         openPlan={openPlan}
       />
     );
@@ -1512,7 +1520,7 @@ function Conversation(ctx: Context & Picker & {
       )}
   </>);
   return (
-    <div ref={conversationRef} data-room={channel} className={"coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")+(mobileChat?" studentMobileConversation":"")+(focusedMobile?" mobileChatFocused":"")}>
+    <div ref={conversationRef} data-room={channel} className={"coachFlow conversation" + (coach ? " coachConversation" : " studentConversation")+(mobileChat?" studentMobileConversation":"")+(focusedMobile?" mobileChatFocused":"")+(studentLayout.desktop&&!coach?" desktopChat":"")}>
           {focusedMobile ? <div className="mobileChatFocusHead">
             {!sharedChatBack&&<button type="button" className="chatTool mobileChatBack" aria-label={finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو"} onClick={closeFocused}><AltArrowRightIcon aria-hidden="true"/></button>}
             {finding?<input ref={searchInput} className="chatSearch" type="search" dir="rtl" aria-label={channel==="meeting"?"جست‌وجو در جلسه‌ها":channel==="private"?"جست‌وجو در یادداشت‌ها":"جست‌وجو در پیام‌ها"} placeholder="جست‌وجو…" value={query} onChange={e=>changeQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();closeFocused();}}}/>:!sharedChatBack?<h3>{filter==="media"?"فایل‌ها":"سنجاق‌ها"}</h3>:null}
@@ -1538,13 +1546,13 @@ function Conversation(ctx: Context & Picker & {
             ] as const).map(([id,title,Icon]) => (
               <button type="button" className="chatTool" key={id} title={title} aria-label={title}
                 aria-pressed={filter===id} onClick={()=>changeChannel("all",filter===id ? "" : id)}>
-                <Icon aria-hidden="true"/>
+                <Icon aria-hidden="true"/>{studentLayout.desktop&&!coach&&<span>{title}</span>}
               </button>
             ))}
             <button type="button" className="chatTool" ref={searchToggle} aria-expanded={finding}
               aria-label={finding ? "بستن جست‌وجو" : "جست‌وجو"} title={finding ? "بستن جست‌وجو" : "جست‌وجو"}
               onClick={()=>{setPicker(false);scroll.remember();find(!finding);search("");}}>
-              {finding ? <CloseIcon/> : <MagnifierIcon/>}
+              {finding ? <CloseIcon/> : <MagnifierIcon/>}{studentLayout.desktop&&!coach&&<span>{finding?"بستن":"جست‌وجو"}</span>}
             </button>
           </div>}
           {mobileCoach&&picker&&!focusedMobile&&<div className="chatCasePicker" role="group" aria-label="دانش‌آموزان" onKeyDown={e=>{if(e.key==="Escape"){setPicker(false);pickerButton.current?.focus();}}}><b>انتخاب دانش‌آموز</b>{ctx.students.map(st=><button type="button" key={st.student} aria-current={st.student===ctx.s.student} onClick={async()=>{if(st.student!==ctx.s.student){if(recording||sendPending||sendUnknown||conversationRef.current?.querySelector(".mediaAccessory")){ctx.notify("ابتدا وضعیت پیام فعلی را مشخص کن.");return;}if((Object.values(drafts).some(x=>x.trim())||conversationRef.current?.querySelector<HTMLTextAreaElement>(".sessionForm textarea")?.value.trim())&&!await askUser("تغییر دانش‌آموز","پیش‌نویس این پرونده پاک می‌شود.","تغییر دانش‌آموز"))return;ctx.switchStudent(st.student);}setPicker(false);pickerButton.current?.focus();}}><span><strong>{st.name}</strong><small>{studentDisplay(st).grade} · <bdi>{studentDisplay(st).reference}</bdi></small></span>{st.student===ctx.s.student&&<small>انتخاب‌شده</small>}</button>)}</div>}

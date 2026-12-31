@@ -29,11 +29,11 @@ const orders=[{_id:"fixture-order-1",student:student.student,coach:student.coach
 const ticket={id:"12345678-1234-1234-1234-123456789abc",category:"technical",subject:"پرسش درباره برنامه",status:"waiting",createdAt:at(-1),updatedAt:at(0),version:2,readVersion:2,unreadCount:0,preview:"پاسخ نمونه پشتیبانی",lastDirection:"support"};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]}),results:any[]=[];
 async function run(width:number,height:number,theme:string,shots:boolean,zoom=false,role="student"){
- const label=width+"x"+height+"-"+theme+(zoom?"-200pct":"")+(role!=="student"?"-"+role:""),context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",acceptDownloads:true,reducedMotion:"reduce"}),errors:string[]=[],mutations:string[]=[];
+ const label=width+"x"+height+"-"+theme+(zoom?"-200pct":"")+(role!=="student"?"-"+role:""),context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",acceptDownloads:true,reducedMotion:"reduce"}),errors:string[]=[],mutations:string[]=[],loadedAssets:string[]=[];
  const page=await context.newPage();page.setDefaultTimeout(7500);page.on("pageerror",(e:Error)=>errors.push(e.message));
  await context.addInitScript(({theme})=>{sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",theme)}, {theme});
  await context.route("**/*",async (route:any)=>{
-  const u=new URL(route.request().url()),method=route.request().method();if(u.origin!==origin)return route.abort();
+  const u=new URL(route.request().url()),method=route.request().method();if(u.pathname.startsWith("/assets/"))loadedAssets.push(u.pathname);if(u.origin!==origin)return route.abort();
   const json=(value:unknown,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)});
   if(u.pathname.startsWith("/api/")){
    if(method!=="GET"){if(/\/seen$/.test(u.pathname))return json({ok:true});mutations.push(method+" "+u.pathname);return json({error:"Read-only fixture"},409);}
@@ -58,7 +58,7 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
   const pathname=u.pathname.endsWith("/")?u.pathname+"index.html":u.pathname;
   const f=resolve(root,"."+decodeURIComponent(pathname));if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
  });
- const wide=width>=768;
+ const wide=width>=768,desktop=width>=1200&&role==="student";
  const section=async(name:string)=>{
   if(wide)return page.locator(".body>aside").getByRole("button",{name,exact:true}).click();
   if(["پرونده","امور مالی","پشتیبانی"].includes(name)){
@@ -78,47 +78,49 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
   assert(g.mainScroll!<=g.mainWidth!+2,label+" "+name+" main overflow "+JSON.stringify(g));
   if(wide){assert(g.rail&&g.rail.x>=g.mainBox!.right-1,label+" right rail "+JSON.stringify(g));assert.equal(g.nav,null);assert(g.railMin>=44,label+" rail touch target");}
   else if(name==="support-detail"){assert.equal(g.nav,null,label+" support composer hides navbar by design");assert(await page.locator(".sampa-page-back").isVisible(),label+" support back")}else assert(g.nav,label+" phone navbar");
+  if(desktop){const tableOverflows=await page.locator(".desktopDataTable").evaluateAll((tables:HTMLTableElement[])=>tables.filter(t=>t.getClientRects().length).map(t=>{const box=t.getBoundingClientRect(),parent=t.parentElement!.getBoundingClientRect();return {width:box.width,parent:parent.width,over:box.left<parent.left-2||box.right>parent.right+2,heading:t.querySelector("th")?.textContent}}).filter(x=>x.over));assert.deepEqual(tableOverflows,[],label+" "+name+" no clipped desktop table cells");}
   if(shots)await page.screenshot({path:resolve(out,label+"-"+name+".png"),animations:"disabled",fullPage:false});
   results.push({label,name,...g});console.log("PASS",label,name);
  }
  try{
  await page.goto(origin+"/app/");if(role!=="student"){await page.locator(".mentorDesk").waitFor();assert.equal(await page.locator(".studentAdaptive").count(),0);return}
- await page.locator(".phoneDaySummary").waitFor();if(zoom)await page.addStyleTag({content:"html{font-size:200%!important}"});
- assert.equal(await page.locator(".studentAdaptive").count(),wide?1:0);await check("home");
- if(wide){const first=page.locator(".homeTabs button").first();await first.focus();await first.press("ArrowLeft");await page.locator(".mobileReportJournal").waitFor();assert.equal(await page.locator(".homeTabs button").nth(1).getAttribute("aria-selected"),"true");await page.locator(".homeTabs button").nth(1).press("ArrowRight");await page.locator(".phoneDaySummary").waitFor();}
+ await page.locator(desktop?".desktopDayBand":".phoneDaySummary").waitFor();if(zoom)await page.addStyleTag({content:"html{font-size:200%!important}"});
+ assert.equal(await page.locator(".studentAdaptive").count(),wide?1:0);assert.equal(await page.locator(".studentDesktop").count(),desktop?1:0);assert.equal(loadedAssets.some(p=>/studentDesktop-.*\.css$/.test(p)),desktop,label+" desktop CSS requested only on desktop");await check("home");if(desktop){assert.equal(await page.locator(".desktopDataTable tbody tr").count(),3);await page.locator(".desktopTaskSelect").first().click();assert.match(await page.locator(".desktopTaskInspector").innerText(),/زیست‌شناسی/);await page.locator(".desktopTaskSelect").nth(1).click();}
+ if(wide){const first=page.locator(".homeTabs button").first();await first.focus();await first.press("ArrowLeft");await page.locator(".mobileReportJournal").waitFor();assert.equal(await page.locator(".homeTabs button").nth(1).getAttribute("aria-selected"),"true");await page.locator(".homeTabs button").nth(1).press("ArrowRight");await page.locator(desktop?".desktopDayBand":".phoneDaySummary").waitFor();}
  const homeTab=async(index:number)=>{if(wide)await page.locator(".homeTabs button").nth(index).click();else{await page.locator(".homeTabs button").nth(1).click();await page.locator(".phoneHubLinks button").nth(index-1).click()}};
  const back=async()=>{if(!wide)await page.locator(".sampa-page-back").click()};
- await homeTab(1);await page.locator(".mobileReportJournal").waitFor();await check("reports");
- await page.getByRole("tab",{name:"روند هفتگی"}).click();await page.locator(".mr-bar").first().waitFor();await check("weekly-report");await back();
- await homeTab(2);await page.locator(".mobileFollow").waitFor();await check("follow");await back();
- await homeTab(3);await page.locator(".mobileSubjects").waitFor();await check("subjects");await page.locator(".mst-entry").click();await page.locator(".mobileStudyTrend").waitFor();
- await page.locator(".mst-periods button").last().click();assert.equal(await page.locator(".mst-cubes i").count(),60);
- const rtl=await page.locator(".mst-cubes i").evaluateAll((els:HTMLElement[])=>{const [a,b]=els;return a.getBoundingClientRect().x>b.getBoundingClientRect().x});assert(rtl,"heatmap must start top-right");await check("trend");
+ await homeTab(1);await page.locator(".mobileReportJournal").waitFor();await check("reports");if(desktop){assert.equal(await page.locator(".desktopReportRows tbody tr").count(),3);await page.locator(".desktopReportRows tbody tr button").first().click();await page.locator(".quickStudyReport[open]").waitFor();await page.keyboard.press("Escape");}
+ await page.getByRole("tab",{name:"روند هفتگی"}).click();await page.locator(".mr-bar").first().waitFor();await check("weekly-report");if(desktop){await page.locator(".mr-bar").first().click();await page.locator(".mr-record").waitFor();await check("weekly-selected-day");}await back();
+ await homeTab(2);await page.locator(".mobileFollow").waitFor();await check("follow");if(desktop){await page.locator(".desktopFollowWorkspace tbody button").first().click();assert(await page.locator(".desktopFollowInspector").isVisible());}await back();
+ await homeTab(3);await page.locator(".mobileSubjects").waitFor();await check("subjects");if(desktop){await page.locator(".desktopSubjectWorkspace tbody button").first().click();assert(await page.locator(".desktopSubjectInspector").isVisible());}await page.locator(".mst-entry").click();await page.locator(".mobileStudyTrend").waitFor();
+ await page.locator(".mst-periods button").last().click();assert.equal(await page.locator(desktop?".mst-cubes .desktopHeatCell":".mst-cubes i").count(),60);
+ const rtl=await page.locator(desktop?".mst-cubes .desktopHeatCell":".mst-cubes i").evaluateAll((els:HTMLElement[])=>{const [a,b]=els;return a.getBoundingClientRect().x>b.getBoundingClientRect().x});assert(rtl,"heatmap must start top-right");await check("trend");if(desktop){await page.locator(".desktopHeatCell").first().click();assert(await page.locator(".desktopTrendDetail").isVisible());await check("trend-day");await page.locator(".desktopTrendDetail button",{hasText:"بستن"}).click();}
  await page.locator(".sampa-page-back").click();await back();
  await homeTab(4);await page.locator(".mobileHistory").waitFor();await check("history");
  await page.locator(".mh-version-list button").last().click();await page.locator(".mh-version-detail").waitFor();await check("archive-detail");
  await section("برنامه");await page.locator(".student-plan .sp-delivery").waitFor();await check("program");
- await page.getByRole("button",{name:"مشاهدهٔ برنامه"}).click();await page.locator(".sp-view").waitFor();await check("program-detail");await page.getByRole("button",{name:"روز بعد"}).click();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);
+ await page.getByRole("button",{name:"مشاهدهٔ برنامه"}).click();await page.locator(".sp-view").waitFor();await check("program-detail");if(desktop){await page.locator(".sp-tabs button").last().click();assert.equal(await page.locator(".desktopCalendarGrid>article").count(),7);await check("program-week");await page.locator(".desktopCalendarDay").first().click();await page.locator(".sp-main-day").waitFor();}await page.getByRole("button",{name:"روز بعد"}).click();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);
+ if(desktop&&width===1440&&!zoom){await page.setViewportSize({width:1024,height:768});await page.locator(".studentAdaptive:not(.studentDesktop)").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentDesktop").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
  if(wide&&width===820&&!zoom){await page.setViewportSize({width:390,height:844});await page.locator(".mobile-tabs").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentAdaptive").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
  await page.locator(".sampa-page-back").click();await page.getByRole("button",{name:"فرمت‌های دیگر"}).click();await page.locator("dialog[open]").waitFor();assert.equal(await page.locator("dialog[open] .ptei-export").count(),5);await page.keyboard.press("Escape");
  await section("آزمون");await page.locator(".phoneExamSecondary").waitFor();await page.locator(".examResultList").waitFor();await check("exam-results");
  if(!wide){await page.locator(".studentExamResult summary").first().click();await page.locator(".phoneExamResult").waitFor();await check("exam-detail");await page.locator(".sampa-page-back").click()}
- else {await page.locator(".adaptiveExamDetail").waitFor();await page.locator(".studentExamResult summary").last().click();assert.match(await page.locator(".adaptiveExamDetail h3").innerText(),/قبلی/);await check("exam-detail")}
+ else {await page.locator(".adaptiveExamDetail").waitFor();await page.locator(desktop?".desktopExamSelect":".studentExamResult summary").last().click();assert.match(await page.locator(".adaptiveExamDetail h3").innerText(),/قبلی/);await check("exam-detail")}
  await page.locator(".examSections button").nth(2).click();await check("exam-analysis");
  await page.locator(".examSections button").nth(3).click();await page.locator(".phoneResourceList").waitFor();await check("exam-resources");
  await section("گفت‌وگو");await page.locator(".studentConversation").waitFor();await page.locator(".chatItems .bubbleMsg").first().waitFor();await check("chat");
  await page.locator(".flowNav button").nth(1).click();await page.waitForTimeout(150);await check("chat-meetings");
  await section("پرونده");await page.locator(".mobileIntakeOverview").waitFor();await check("profile");
- await section("امور مالی");await page.locator(".accountFinanceMobile").waitFor();await check("finance");
+ await section("امور مالی");await page.locator(".accountFinanceMobile").waitFor();await check("finance");if(desktop)assert.equal(await page.locator(".accountFinanceHistory table tbody tr").count(),1);
  await section("بیشتر");await page.locator(".settingsCenter[data-settings-root]").waitFor();await check("more");
- await page.getByRole("button",{name:"ظاهر و دسترسی‌پذیری"}).click();await page.locator(".settingsThemes").waitFor();await check("appearance");
+ await page.getByRole("button",{name:"ظاهر و دسترسی‌پذیری"}).click();await page.locator(".settingsThemes").waitFor();await check("appearance");if(desktop)assert(await page.locator(".desktopSettingsNav").isVisible());
  await page.locator(".sampa-page-back").click();await page.locator("#settings-content [data-route='پشتیبانی']").click();await page.locator(".support03-item").waitFor();await check("support");
- await page.locator(".support03-item").click();await page.locator(".support03-thread").waitFor();await check("support-detail");
+ await page.locator(".support03-item").click();await page.locator(".support03-thread").waitFor();await check("support-detail");if(desktop)assert(await page.locator(".desktopSupportNav").isVisible());
  assert.deepEqual(errors,[]);assert.deepEqual(mutations,[]);
  }finally{await context.close()}
 }
 try{
- const cases:[[number,number],string,boolean][]=[[[320,720],"light",false],[[390,844],"dark",false],[[768,1024],"light",false],[[820,1180],"light",true],[[820,1180],"dark",true],[[1024,768],"light",true],[[1024,768],"dark",true],[[1280,720],"light",false],[[1440,900],"light",true],[[1440,900],"dark",true]];
+ const cases:[[number,number],string,boolean][]=[[[320,720],"light",false],[[390,844],"dark",false],[[768,1024],"light",false],[[820,1180],"light",true],[[820,1180],"dark",true],[[1024,768],"light",true],[[1024,768],"dark",true],[[1280,720],"light",true],[[1440,900],"light",true],[[1440,900],"dark",true],[[1920,1080],"light",true],[[1920,1080],"dark",true]];
  const filter=process.env.ADAPTIVE_WIDTH_FILTER;
  for(const [size,theme,shots] of cases)if(!filter||filter.split(",").includes(String(size[0])))await run(size[0],size[1],theme,shots);
  if(!filter||filter==="extra"){await run(768,1024,"light",false,true);await run(1280,720,"light",false,false,"coach")}

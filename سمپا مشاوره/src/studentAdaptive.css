@@ -212,3 +212,6 @@
  .desk.studentAdaptive .student-plan.sp-view[data-adaptive-detail=true]>.sp-inline-days{grid-column:1;grid-row:auto}
  .desk.studentAdaptive .student-plan.sp-view[data-adaptive-detail=true]>.sp-main-day{grid-column:2;grid-row:auto}
 }
+
+/* Desktop-only chart wrapper does not change the mobile flow. */
+.desktopWeekChart{display:contents}

@@ -21,6 +21,7 @@ import type { Report, Version } from "./types";
 import { PdfButton } from "./PdfButton";
 import { PlanOverview, CompletionRing, WeekView } from "./PlanOverview";
 import { fa } from "./ui";
+import {useStudentLayout} from "./StudentAdaptive";
 import { stamp } from "./Goals";
 
 type Activity = ReturnType<typeof tasksFor>[number];
@@ -33,6 +34,7 @@ type Props = {
   clockSlot: string;
   phoneHome?: boolean;
   openPlan?:()=>void;
+  desktopExtras?:ReactNode;
 };
 const digits = (s: string) => s.replace(/[0-9]/g, (n) => fa(+n));
 
@@ -205,8 +207,9 @@ function TrackBody({
   coach,
   detail,
   clockSlot,
-  phoneHome,
+  phoneHome,desktopExtras,
 }: Props & { current: ReturnType<typeof studyTrack>[number] }) {
+  const {desktop}=useStudentLayout();
   const p = version.plan;
   const hasNotes = !!(
     p.meta.notes ||
@@ -245,6 +248,14 @@ function TrackBody({
   const visible = current.steps.filter(
     (s) => !(canHide && hideDone && s.report?.done && !s.rest),
   );
+  const desktopSelection=visible.find(s=>s.task.key===selected)||visible[0];
+  if(desktop&&phoneHome&&!coach&&!standalone)return <div ref={path} className="desktopTrack">
+    <section className="desktopDayBand" aria-label="خلاصه مسیر روز"><div className="desktopDayDate"><CompletionRing done={current.done} count={current.count} label="پیشرفت روز"/><div><small>{dateCaption(current.date)}</small><b>{fa(current.done)} از {fa(current.count)} فعالیت</b></div></div><div><small>مطالعه ثبت‌شده</small><strong>{fa(current.minutes)} <small>دقیقه</small></strong></div><div><small>تست زده‌شده</small><strong>{fa(current.tests)}</strong></div><div><small>تست باقی‌مانده</small><strong>{fa(current.left)}</strong></div></section>
+    <div className="desktopTrackWorkspace"><div className="desktopTrackListColumn"><section className="desktopSurface desktopTaskTable" aria-label="فعالیت‌های روز"><div className="desktopCommand"><h2>فعالیت‌ها</h2>{canHide&&<button type="button" className="desktopFilter" aria-pressed={hideDone} onClick={()=>hide(!hideDone)}><FilterIcon aria-hidden="true"/>{hideDone?"نمایش همه":"فقط ناتمام‌ها"}</button>}</div>
+      {current.finished&&<p className="trackWin" role="status" tabIndex={-1}><MedalStarIcon/>همهٔ فعالیت‌های امروز تکمیل شدند.</p>}
+      {!visible.length?<p className="trackEmpty" role="status"><CalendarDateIcon/>{current.blocked?"امروز روز استراحته.":"فعالیتی برای امروز ثبت نشده."}</p>:<table className="desktopDataTable"><thead><tr><th scope="col">درس و مبحث</th><th scope="col">زمان</th><th scope="col">تست</th><th scope="col">وضعیت</th></tr></thead><tbody>{visible.map(({task:t,rest,report:r})=>{const state=rest?"rest":r?.done?"done":r?"partial":t.key===next?"active":"pending";return <tr key={t.key} data-selected={desktopSelection?.task.key===t.key||undefined}><th scope="row"><button type="button" aria-pressed={desktopSelection?.task.key===t.key} aria-current={t.key===next?"step":undefined} className="desktopTaskSelect trackStep" onClick={()=>expand(t.key)}><span className="desktopSubjectGlyph" data-state={state}>{rest?<CupHotIcon/>:r?.done?<CheckCircleIcon/>:t.key===next?<PlayCircleIcon/>:<ClockCircleIcon/>}</span><span><b>{rest?"استراحت":t.subject||"فعالیت"}</b>{t.topic&&<small>{t.topic}</small>}</span></button></th><td>{fa(t.duration)} د</td><td>{t.tests?fa(t.tests):"—"}</td><td><span className="desktopStatus" data-state={state}>{rest?"استراحت":r?.done?"انجام شد":r?"ناتمام":t.key===next?"پیش رو":"در انتظار"}</span></td></tr>})}</tbody></table>}
+    </section>{desktopExtras&&<div className="studentDayExtras">{desktopExtras}</div>}</div><section className="desktopSurface desktopTaskInspector" aria-label="جزئیات فعالیت">{desktopSelection?<><div className="desktopCommand"><h2>{desktopSelection.task.subject||"فعالیت"}</h2><span className="desktopStatus" data-state={desktopSelection.report?.done?"done":desktopSelection.report?"partial":"pending"}>{desktopSelection.report?.done?"کامل":desktopSelection.report?"ناتمام":"در انتظار"}</span></div>{desktopSelection.task.topic&&<h3>{desktopSelection.task.topic}</h3>}<div className="desktopTaskFacts"><span>زمان برنامه <b>{fa(desktopSelection.task.duration)} دقیقه</b></span><span>تست برنامه <b>{fa(desktopSelection.task.tests)}</b></span></div>{detail(desktopSelection.task)}</>:<p className="trackEmpty">فعالیتی برای نمایش نیست.</p>}{hasNotes&&<details className="desktopTaskNotes"><summary>یادداشت برنامه</summary><p>{p.meta.notes||version.reason}</p>{version.reason&&p.meta.notes&&<p>{version.reason}</p>}</details>}</section></div>
+  </div>;
   return (
     <div ref={path} className="trackBody">
       {phoneHome && current.count > 0 && <div className="phoneDaySummary"><div><small>{dateCaption(current.date)}</small><h2><bdi>{fa(current.done)} از {fa(current.count)}</bdi> <span>فعالیت تکمیل شده</span></h2><div className="phoneDayMetrics">{[[current.minutes,"دقیقه مطالعه"],[current.tests,"تست ثبت‌شده"],[current.left,"تست باقی‌مانده"]].map(([value,label])=><div key={label}><b>{fa(Number(value))}</b><small>{label}</small></div>)}</div></div><CompletionRing done={current.done} count={current.count} label="پیشرفت روز"/></div>}

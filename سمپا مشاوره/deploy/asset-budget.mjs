@@ -58,7 +58,11 @@ console.log(JSON.stringify({scope:"Static HTML declarations, emitted JS and sepa
 // 0.3.2 measured: aggregate 550634→556193 bytes, critical JS
 // 355025→242210 and critical JS+CSS 500317→359345. A small aggregate
 // allowance for separate role chunks is paired with strict new startup limits.
-const budget={declaredRaw:1050000,declaredEstimated:550000,allAppJsGzip:560000,criticalStudentJsGzip:250000,criticalStudentCombinedGzip:380000};
+// Desktop R2 adds the actual workstation table, calendar, inspector and support views.
+// Local pre-final aggregate 559532 -> 562785 gzip bytes (+3253); critical JS
+// 245550 -> 248802, combined remains under 380000. Desktop CSS is on-demand.
+// Only the aggregate cap gains 5KB (under 1%); startup and role isolation limits unchanged.
+const budget={declaredRaw:1050000,declaredEstimated:550000,allAppJsGzip:565000,criticalStudentJsGzip:250000,criticalStudentCombinedGzip:380000};
 for (const [k,v] of Object.entries(budget)) {
   if (total[k]>v) throw new Error("Asset budget exceeded: "+k+" ("+total[k]+" > "+v+")");
 }
