@@ -239,7 +239,9 @@ for (const [mode, label] of [["login", "ورود"], ["signup", "ثبت‌نام"
   await mkdir(dir, {recursive:true});
   await writeFile(dir + "/index.html", template
     .replace(/<title>.*?<\/title>/, '<title>' + label + ' | ' + brand + '</title><meta name="robots" content="noindex,nofollow">')
-    .replace('<div id="root"></div>', '<div id="root"><main><h1>' + label + ' در سمپا مشاوره</h1><a href="/">خانهٔ سمپا</a></main></div>'));
+    .replace('<div id="root"></div>', '<div id="root"><main class="av-boot">' +
+      '<a href="/" aria-label="خانهٔ سمپا"><img src="/mark.svg" width="72" height="62" alt="سمپا مشاوره"></a>' +
+      '<noscript><h1>' + label + ' در سمپا مشاوره</h1><a href="/">خانهٔ سمپا</a></noscript></main></div>'));
 }
 for(const p of [{...main, html: home}, ...detailPages])await writeFile(
   p.slug ? "dist"+loc(p) : "dist/index.html",

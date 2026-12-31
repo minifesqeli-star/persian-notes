@@ -178,15 +178,20 @@ function WebOption({
       {!installed && !canPrompt && (
         <details className="dl-guide" open={device === "ios"}>
           <summary>
-            {device === "ios" ? "افزودن به صفحهٔ اصلی" : "راهنمای نصب نسخهٔ وب"}
+            {device === "ios" ? "نصب روی آیفون و آیپد" : "راهنمای نصب نسخهٔ وب"}
             <AltArrowDownIcon aria-hidden="true" />
           </summary>
           {device === "ios" ? (
             <ol>
-              <li>در Safari دکمهٔ اشتراک‌گذاری را بزن.</li>
+              <li>در Safari، «اشتراک‌گذاری» را بزن.</li>
               <li>
-                گزینهٔ <bdi>Add to Home Screen</bdi> و سپس <bdi>Add</bdi> را
-                انتخاب کن.
+                <bdi>Add to Home Screen</bdi> را انتخاب کن.
+              </li>
+              <li>
+                اگر <bdi>Open as Web App</bdi> را می‌بینی، روشنش کن.
+              </li>
+              <li>
+                <bdi>Add</bdi> را بزن.
               </li>
             </ol>
           ) : device === "android" ? (

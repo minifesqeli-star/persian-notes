@@ -1,4 +1,4 @@
-/* Sampa Consulting — auth panel v2 (standalone overlay for #/signup and #/login) */
+/* SamPa web entry, registration and sign-in */
 (function () {
   "use strict";
 
@@ -179,6 +179,13 @@
   }
 
   // Private entry documents have their own URL. Keep old bookmarked fragments working.
+  var openingPanel = false;
+  function openPanel() {
+    // The route poll can run again before a slow navigation commits.
+    if (openingPanel) return;
+    openingPanel = true;
+    location.replace("/app/" + location.search);
+  }
   function entryMode() {
     return /^\/app\/(login|signup)\/$/.exec(location.pathname)?.[1];
   }
@@ -831,7 +838,7 @@
   }
 
   function render(opts) {
-    if (!shell || !active) return;
+    if (!shell || !active || closeIntro) return;
     opts = opts || {};
     var scrollPane = pane.parentNode;
     var oldForm = pane.querySelector("form");
@@ -1338,7 +1345,7 @@
     api("auth/register", payload)
       .then(function (data) {
         sessionStorage.setItem(TOKEN_KEY, data.token);
-        location.replace("/app/" + location.search);
+        openPanel();
       })
       .catch(function (err) {
         s.busy = false;
@@ -1371,7 +1378,7 @@
     })
       .then(function (data) {
         sessionStorage.setItem(TOKEN_KEY, data.token);
-        location.replace("/app/" + location.search);
+        openPanel();
       })
       .catch(function (err) {
         l.busy = false;
@@ -1495,57 +1502,104 @@
       });
   }
 
-  // Three mobile scenes from native_app 0.2.8. No delay on payment returns.
+  // Keep the mobile sequence for compact windows. Tablets, desktop browsers
+  // and installed PWAs share the same session and login/signup routes.
   var closeIntro;
   function showIntro() {
-    var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var query = new URLSearchParams(location.search);
-    if (!mobile || query.has("payment") || query.has("purchase-v2") ||
+    if (query.has("payment") || query.has("purchase-v2") || query.has("coach") ||
+        query.has("plan") || sessionStorage.getItem("sampa.selectedOffer") ||
         sessionStorage.getItem("sampa.introSeen") || closeIntro) return;
 
     var slides = [
-      ["هر روز، یه قدم جلوتر.", "از برنامه تا تحلیل آزمون"],
-      ["برنامه‌ای برای تو.", "متناسب با زمان و هدف تو"],
-      ["از اشتباهت یاد بگیر.", "تحلیل آزمون و پیگیری پیشرفت"]
+      ["هر روز، یه قدم ", "جلوتر.", "از برنامه تا تحلیل آزمون"],
+      ["برنامه‌ای برای ", "تو.", "متناسب با زمان و هدف تو"],
+      ["از اشتباهت ", "یاد بگیر.", "تحلیل آزمون و پیگیری پیشرفت"]
     ];
     var intro = document.createElement("main");
     intro.className = "av-intro";
-    intro.innerHTML = '<div><h1></h1><p></p></div><div class="av-scene" aria-hidden="true"></div>' +
-      '<div class="av-steps">' + slides.map(function (slide, i) {
-        return '<button type="button" data-slide="' + i + '" aria-label="' + slide[0] + '"><span></span></button>';
-      }).join("") + '</div>' +
+    intro.innerHTML = '<div class="av-intro-copy"></div>' +
+      '<div class="av-scene" aria-hidden="true"></div>' +
+      '<div class="av-steps" role="group" aria-label="معرفی سمپا">' + slides.map(function (slide, i) {
+        return '<button type="button" data-slide="' + i + '" aria-label="' + slide[0] + slide[1] + '"><span></span></button>';
+      }).join("") + '<button class="av-play" type="button" aria-label="توقف پخش خودکار">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm7 0h4v14h-4z"/><path d="M7 4v16l13-8z"/></svg></button></div>' +
       '<button type="button" data-action="to-signup">ثبت‌نام دانش‌آموز</button>' +
       '<button type="button" data-action="to-login">ورود به حساب</button>';
     shell.classList.add("av-welcome");
     shell.appendChild(intro);
-    var timer, index, touch;
+    var index = 0, touch, wideScene, paused = false;
     var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var wide = matchMedia("(min-width: 760px) and (min-height: 480px)");
+    var scene = intro.querySelector(".av-scene");
     var steps = intro.querySelectorAll("[data-slide]");
+    var play = intro.querySelector(".av-play");
+
+    function draw() {
+      if (wide.matches && wideScene) {
+        scene.innerHTML = wideScene(index);
+      } else if (!wide.matches || wideScene === null) {
+        scene.innerHTML = '<img src="/intro/' + index + '-light.svg" alt=""><img src="/intro/' + index + '-dark.svg" alt="">';
+      }
+    }
+    function layout() {
+      intro.classList.toggle("av-wide", wide.matches);
+      if (wide.matches && wideScene === undefined) {
+        import("/intro/wide.js").then(function (art) {
+          wideScene = art.wideScene;
+          if (intro.isConnected && wide.matches) draw();
+        }).catch(function () {
+          // A stale deployment or interrupted asset request must not block login.
+          wideScene = null;
+          if (intro.isConnected && wide.matches) draw();
+        });
+      }
+      show(index);
+    }
     function show(i) {
-      clearTimeout(timer);
       index = (i + slides.length) % slides.length;
-      intro.querySelector("h1").textContent = slides[index][0];
-      intro.querySelector("p").textContent = slides[index][1];
-      intro.querySelector(".av-scene").innerHTML =
-        '<img src="/intro/' + index + '-light.svg" alt=""><img src="/intro/' + index + '-dark.svg" alt="">';
+      var title = document.createElement("h1");
+      var accent = document.createElement("em");
+      var subtitle = document.createElement("p");
+      accent.textContent = slides[index][1];
+      title.append(slides[index][0], accent);
+      subtitle.textContent = slides[index][2];
+      intro.querySelector(".av-intro-copy").replaceChildren(title, subtitle);
+      intro.classList.toggle("av-snapshot", paused);
+      draw();
       steps.forEach(function (step, n) {
         step.setAttribute("aria-pressed", String(n === index));
         step.classList.toggle("passed", n < index);
       });
-      if (!reduced.matches && !document.hidden)
-        timer = setTimeout(function () { show(index + 1); }, 3800);
     }
-    function resume() { show(index); }
-    document.addEventListener("visibilitychange", resume);
-    reduced.addEventListener("change", resume);
+    function syncPause() {
+      intro.classList.toggle("av-paused", paused || document.hidden);
+      if (!paused) intro.classList.remove("av-snapshot");
+      play.setAttribute("aria-label", paused ? "ادامهٔ پخش خودکار" : "توقف پخش خودکار");
+      play.hidden = reduced.matches;
+    }
+    // The progress bar is the slide clock. Pausing or hiding the tab freezes both.
+    intro.addEventListener("animationend", function (event) {
+      if (event.animationName === "intro-fill" && !reduced.matches)
+        show(index + 1);
+    });
     intro.addEventListener("click", function (event) {
       var step = event.target.closest("[data-slide]");
-      if (step) show(Number(step.dataset.slide));
+      if (step && Number(step.dataset.slide) !== index) show(Number(step.dataset.slide));
+      if (event.target.closest(".av-play")) {
+        paused = !paused;
+        syncPause();
+      }
       if (event.target.closest("[data-action]")) {
         sessionStorage.setItem("sampa.introSeen", "1");
         closeIntro();
       }
+    });
+    intro.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      show(index + (event.key === "ArrowLeft" ? 1 : -1));
+      steps[index].focus();
     });
     intro.addEventListener("touchstart", function (e) { touch = e.touches[0]; }, {passive:true});
     intro.addEventListener("touchend", function (e) {
@@ -1553,16 +1607,21 @@
       var dx = e.changedTouches[0].clientX - touch.clientX;
       if (Math.abs(dx) > Math.max(40, Math.abs(e.changedTouches[0].clientY - touch.clientY)))
         show(index + Math.sign(dx));
+      touch = null;
     });
+    document.addEventListener("visibilitychange", syncPause);
+    wide.addEventListener("change", layout);
+    reduced.addEventListener("change", syncPause);
     closeIntro = function () {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", resume);
-      reduced.removeEventListener("change", resume);
+      document.removeEventListener("visibilitychange", syncPause);
+      wide.removeEventListener("change", layout);
+      reduced.removeEventListener("change", syncPause);
       shell.classList.remove("av-welcome");
       intro.remove();
       closeIntro = null;
     };
-    show(0);
+    syncPause();
+    layout();
   }
 
   function activate(routeName, opts) {
@@ -1581,8 +1640,8 @@
     lastHash = authHash();
     document.title =
       routeName === "login" ? "ورود | سمپا مشاوره" : "ثبت‌نام | سمپا مشاوره";
-    render({ scrollTop: true });
     showIntro();
+    render({ scrollTop: true });
     if (S.route === "signup" && S.signup.stage === "verify") {
       var first = shell.querySelector(".av-otp input");
       if (first) first.focus();
@@ -1613,7 +1672,7 @@
   function checkRoute() {
     var hash = authHash();
     if (entryMode() && sessionStorage.getItem(TOKEN_KEY)) {
-      location.replace("/app/" + location.search);
+      openPanel();
       return;
     }
     if (hash === lastHash && (active || !isAuthHash(hash))) return;
@@ -1702,7 +1761,7 @@
   function boot() {
     appTitle = document.title || appTitle;
     if (entryMode() && sessionStorage.getItem(TOKEN_KEY)) {
-      location.replace("/app/" + location.search);
+      openPanel();
       return;
     }
     if (sessionStorage.getItem(TOKEN_KEY)) {

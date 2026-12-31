@@ -82,7 +82,7 @@ try {
     (await agent.get("/").expect(200)).text,
     /"priceCurrency":"IRR"|class="sp-first-price"/,
   );
-  for (const path of ["/app/login/", "/app/signup/"]) {
+  for (const path of ["/app/", "/app/login/", "/app/signup/"]) {
     const page = await agent
       .get(path)
       .expect(200)
@@ -158,6 +158,7 @@ try {
       await page.unroute(origin + "/api/**");
       await page.locator(".sp-header-login").click();
       await page.waitForURL(origin + "/app/login/");
+      await page.locator(".av-wide .av-scene>svg").waitFor();
       await page.locator('.av-active [data-action="to-signup"]').click();
       await page.waitForURL(origin + "/app/signup/");
       await page.reload();

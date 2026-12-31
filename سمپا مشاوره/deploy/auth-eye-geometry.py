@@ -91,6 +91,7 @@ with sync_playwright() as pw:
         for dark in (False,True):
             for fallback in (False, True):
                 ctx=browser.new_context(viewport={'width':w,'height':h},service_workers='block')
+                ctx.add_init_script("sessionStorage.setItem('sampa.introSeen','1')")
                 if dark:ctx.add_init_script("localStorage.setItem('consult.theme','dark')")
                 page=ctx.new_page();page.set_default_timeout(10000);page.route('**/*',lambda route:route_request(route,fallback))
                 try:

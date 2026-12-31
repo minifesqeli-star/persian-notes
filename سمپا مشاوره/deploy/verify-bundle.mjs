@@ -13,6 +13,8 @@ const files = new Set(execFileSync("tar", ["-tzf", archive], {encoding:"utf8"}).
 const prefix = "sampa-consulting/";
 for (const required of ["deploy/FINANCE-2.fa.md","deploy/COACH-PROFILES.fa.md","api/coach-profile-owner-update.mjs","finance-assets/brand.svg","finance-assets/Hasti-Heavy.ttf","finance-assets/Sahel.ttf","api/migrate.mjs","RELEASE-MANIFEST.json","README.md","api/start.mjs","api/start-telegram.mjs","deploy/ADMIN-TELEGRAM-ACTIVITY.fa.md","deploy/support-v03-telegram/README.fa.md","deploy/support-v03-telegram/REPLY-AUTHORIZATION.fa.md","deploy/support-v03-telegram/telegram-support.env.example","deploy/support-v03-telegram/sampa-telegram-activity-support.service","deploy/ADMIN-ACTIVITY.fa.md","deploy/ADMIN-MOBILE-UX.fa.md","deploy/ADMIN-MOBILE-RESEARCH-V2.fa.md","deploy/ADMIN-MOBILE-REFINEMENT.fa.md","deploy/SAMPA-TELEGRAM-OPERATIONS-RESEARCH.fa.md","deploy/sampa-telegram-activity-bundle.service","dist/index.html","dist/offline.html","dist/sitemap.xml","dist/robots.txt","dist/download.html","dist/download-qr.svg","dist/platforms.svg","dist/app/index.html","dist/app/login/index.html","dist/app/signup/index.html","dist/sample-answer-sheet.png","deploy/QA-GATE.fa.md","deploy/qa-environment-preflight.mjs","deploy/ROADMAP-CANDIDATE.fa.md"])
   assert(files.has(prefix+required), "Missing bundle file: "+required);
+for (const name of ["intro/wide.js","icons/apple-touch-180.png","manifest.webmanifest"])
+  assert(files.has(prefix+"dist/"+name), "Missing app entry asset: "+name);
 for (const theme of ["light", "dark"])
   assert(files.has(prefix+"dist/panel-028-"+theme+".webp"), "Missing download screen: "+theme);
 for (const guide of researchGuides.filter((g)=>g.indexable===false))

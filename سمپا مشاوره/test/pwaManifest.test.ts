@@ -23,3 +23,13 @@ test("PWA uses stable same-origin identity and real branded PNG icons", async ()
   }
   assert.deepEqual(await pngDimensions("icons/apple-touch-180.png"),[180,180]);
 });
+
+test("iOS can launch the branded app from the home screen", async () => {
+  const page = await readFile("index.html", "utf8");
+  assert.match(page, /rel="manifest" href="\/manifest.webmanifest"/);
+  assert.match(page, /rel="apple-touch-icon" sizes="180x180" href="\/icons\/apple-touch-180.png"/);
+  assert.match(page, /name="apple-mobile-web-app-capable" content="yes"/);
+  assert.match(page, /name="apple-mobile-web-app-title" content="سمپا مشاوره"/);
+  assert.match(page, /name="apple-mobile-web-app-status-bar-style" content="default"/);
+  assert.match(page, /viewport-fit=cover/);
+});

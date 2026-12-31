@@ -20,6 +20,7 @@ test("download navigation, platform links and web entry are present before JavaS
   }
   assert.equal((html.match(/href="\/app\/login\/"/g) ?? []).length, 3);
   assert.match(html, /Add to Home Screen/);
+  assert.match(html, /Open as Web App/);
   assert.match(html, /Edge/);
   assert.doesNotMatch(
     html.slice(html.indexOf('id="dl-view-ios"')),

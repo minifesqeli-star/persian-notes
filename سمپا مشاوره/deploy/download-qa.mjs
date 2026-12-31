@@ -97,11 +97,16 @@ try {
     if (device !== "ios")
       await page.locator(".dl-view:visible summary").click();
     await page.locator(".dl-view:visible details[open] li").first().waitFor();
-    if (device === "ios")
-      assert.match(
-        await page.locator(".dl-view:visible").innerText(),
-        /Safari/,
-      );
+    if (device === "ios") {
+      const guide = await page.locator("#dl-view-ios details").innerText();
+      assert.match(guide, /Safari/);
+      assert.match(guide, /Add to Home Screen/);
+      assert.match(guide, /Open as Web App/);
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+      await page.reload();
+      await page.locator("#dl-view-ios [role=status]").waitFor();
+      assert.equal(await page.locator("#dl-view-ios details").count(), 0);
+    }
     await page.locator('label[for="dl-android"]').click();
     await page.locator("#dl-view-android").waitFor();
     if (width === 1366) {
