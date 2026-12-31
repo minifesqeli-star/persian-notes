@@ -10,13 +10,15 @@
   align-self:stretch;
  }
  body .desk>header .sampa-page-context .sampa-page-back{
-  appearance:none;display:inline-grid;place-items:center;flex:0 0 44px;
+  appearance:none;display:inline-grid;place-items:center;flex:0 0 44px;position:relative;
   min-width:44px;width:44px;min-height:44px;height:44px;padding:0;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
   color:#73329b;transform:none!important;touch-action:manipulation;
  }
  .dark body .desk>header .sampa-page-context .sampa-page-back{color:#d7adf0}
- body .desk>header .sampa-page-context .sampa-page-back svg{width:24px;height:24px;flex:none}
+ body .desk>header .sampa-page-back::before,body .desk>header .sampa-page-back::after{content:"";position:absolute;inset:auto;display:block;box-sizing:border-box}
+ body .desk>header .sampa-page-back::before{width:19px;height:2px;background:currentColor;left:12px;top:21px}
+ body .desk>header .sampa-page-back::after{width:11px;height:11px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);right:13px;top:16.5px}
  body .desk>header .sampa-page-context .sampa-page-back:focus-visible{
   outline:2px solid currentColor!important;outline-offset:-3px!important;
  }
