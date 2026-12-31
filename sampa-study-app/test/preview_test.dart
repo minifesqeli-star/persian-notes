@@ -38,8 +38,20 @@ void main() {
       List<String> assets) async {
     await tester.runAsync(() async {
       final context = key.currentContext!;
-      await Future.wait(
-          assets.map((path) => precacheImage(AssetImage(path), context)));
+      await Future.wait([
+        ...assets,
+        for (final icon in [
+          'home',
+          'groups',
+          'focus',
+          'stats',
+          'more',
+          'profile',
+          'moon',
+          'sun'
+        ])
+          'assets/solar/$icon.png'
+      ].map((path) => precacheImage(AssetImage(path), context)));
     });
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);

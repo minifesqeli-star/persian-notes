@@ -178,6 +178,17 @@ void main() {
       final context = key.currentContext!;
       await Future.wait([
         'assets/room.webp',
+        for (final icon in [
+          'home',
+          'groups',
+          'focus',
+          'stats',
+          'more',
+          'profile',
+          'moon',
+          'sun'
+        ])
+          'assets/solar/$icon.png',
         'assets/room-table-occlusion.webp',
         'assets/room-chair-occlusion.webp',
         'assets/poses/model0_m12.webp',
@@ -281,23 +292,43 @@ void main() {
           key: key, child: StudyApp(state: state, catalog: catalog)));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.runAsync(() async {
-        final boundary =
-            key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-        final img = await boundary.toImage(pixelRatio: 2);
-        final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-        if (bytes != null) {
-          final d = Directory('test-output');
-          await d.create(recursive: true);
-          await File('${d.path}/home-$theme.png')
-              .writeAsBytes(bytes.buffer.asUint8List());
-        }
-        img.dispose();
-      });
-      for (final tab in ['گروه‌ها', 'تمرکز', 'آمار', 'بیشتر', 'خانه']) {
-        await tester.tap(find.text(tab).last);
+      Future<void> capture(String name) async {
+        await tester.runAsync(() async {
+          for (final path in [
+            'assets/poses/model0_study.webp',
+            'assets/avatars/model0.webp',
+            'assets/room.webp',
+          ]) await precacheImage(AssetImage(path), key.currentContext!);
+        });
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.runAsync(() async {
+          final boundary =
+              key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+          final img = await boundary.toImage(pixelRatio: 2);
+          final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+          if (bytes != null) {
+            final d = Directory('test-output');
+            await d.create(recursive: true);
+            await File('${d.path}/$name-$theme.png')
+                .writeAsBytes(bytes.buffer.asUint8List());
+          }
+          img.dispose();
+        });
+      }
+
+      await capture('home');
+      for (final tab in [
+        ('گروه‌ها', 'groups'),
+        ('تمرکز', 'focus-setup'),
+        ('آمار', 'stats'),
+        ('بیشتر', 'settings'),
+        ('خانه', 'home-return')
+      ]) {
+        await tester.tap(find.text(tab.$1).last);
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'tab $tab theme $theme');
+        expect(tester.takeException(), isNull,
+            reason: 'tab ${tab.$1} theme $theme');
+        await capture(tab.$2);
       }
       await tester.pumpWidget(const SizedBox.shrink());
       state.dispose();

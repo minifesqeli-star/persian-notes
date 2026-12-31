@@ -666,22 +666,29 @@ class _GroupsPageState extends State<GroupsPage> {
   Widget build(BuildContext context) {
     if (!state.cloudReady)
       return PaddedList(children: [
-        EmptyState('با هم درس بخونیم',
-            icon: Icons.groups_rounded,
-            message: state.hasAccount
-                ? 'حساب آنلاین را بازیابی کنید. تایمر شخصی همچنان در دسترس است.'
-                : 'گروه‌های خصوصی با کاراکتر اختصاصی و وضعیت مطالعه زنده. حساب آنلاین اختیاری است.',
-            action: Primary(
-                state.hasAccount
-                    ? 'تنظیم حساب آنلاین'
-                    : 'ساخت یا بازیابی حساب آنلاین',
-                onPressed: widget.onlineAccount)),
         ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(24),
             child: AspectRatio(
-                aspectRatio: 1.2,
+                aspectRatio: 1.0,
                 child: Image.asset('assets/room.webp',
-                    fit: BoxFit.cover, excludeFromSemantics: true))),
+                    alignment: const Alignment(0, .35),
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true))),
+        const SizedBox(height: 18),
+        HText('با هم درس بخونیم', size: 23),
+        const SizedBox(height: 6),
+        Text(
+            state.hasAccount
+                ? 'حساب آنلاین را بازیابی کنید. تایمر شخصی در دسترس است.'
+                : 'میز مطالعهٔ خصوصی با دوستانت؛ حساب آنلاین اختیاری است.',
+            style: context.t.bodyMedium),
+        const SizedBox(height: 16),
+        Primary(
+            state.hasAccount
+                ? 'تنظیم حساب آنلاین'
+                : 'ساخت یا بازیابی حساب آنلاین',
+            icon: Icons.groups_outlined,
+            onPressed: widget.onlineAccount),
       ]);
     return RefreshIndicator(
         onRefresh: _reload,

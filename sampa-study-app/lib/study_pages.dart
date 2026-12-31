@@ -26,127 +26,185 @@ class HomePage extends StatelessWidget {
     final target = state.goalMinutes * 60;
     final ratio = (done / target).clamp(0, 1).toDouble();
     final today = DateTime.now();
+    final studying = state.session != null;
     return PaddedList(children: [
       Row(children: [
         Expanded(child: HText('امروز', size: 24)),
         Text(jalaliLabel(today), style: context.t.bodySmall)
       ]),
-      const SizedBox(height: 12),
-      Sheet(
-          color: navy,
-          padding: const EdgeInsets.all(18),
-          radius: 21,
-          child: LayoutBuilder(builder: (ctx, constraints) {
-            final summary = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('مطالعه خالص امروز',
-                      style: ctx.t.bodySmall
-                          ?.copyWith(color: const Color(0xffe6ebff))),
-                  const SizedBox(height: 4),
-                  Text(timeOf(done, secondsAlways: true),
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          height: 1.55)),
-                  Text('از هدف ${durationOf(target)}',
-                      style: ctx.t.bodySmall
-                          ?.copyWith(color: const Color(0xffe6ebff))),
-                ]);
-            final chart = Semantics(
-                label: '${fa((ratio * 100).round())} درصد هدف روزانه',
-                child: SizedBox(
-                    width: 96,
-                    height: 96,
-                    child: Stack(alignment: Alignment.center, children: [
-                      SizedBox.expand(
-                          child: CircularProgressIndicator(
-                              value: ratio,
-                              backgroundColor: const Color(0xff6273ad),
-                              color: const Color(0xffdce5ff),
-                              strokeWidth: 8,
-                              strokeCap: StrokeCap.round)),
-                      ExcludeSemantics(
-                          child: Text('${fa((ratio * 100).round())}٪',
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700))),
-                    ])));
-            return ctx.scaled || constraints.maxWidth < 230
+      const SizedBox(height: 8),
+      Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xff28334f), Color(0xff454064)]),
+          borderRadius: BorderRadius.circular(25),
+        ),
+        padding: const EdgeInsets.all(14),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LayoutBuilder(builder: (ctx, constraints) {
+            final summary =
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('مطالعه خالص امروز',
+                  style: TextStyle(color: Color(0xffe2dcf1), fontSize: 13)),
+              const SizedBox(height: 5),
+              Text(durationOf(done),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      height: 1.35,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Text('هدف · ${durationOf(target)}',
+                  style:
+                      const TextStyle(color: Color(0xffe2dcf1), fontSize: 13)),
+            ]);
+            final art = Semantics(
+                button: true,
+                label: 'ویرایش کاراکتر',
+                child: Tooltip(
+                    message: 'ویرایش کاراکتر',
+                    child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                            onTap: profile,
+                            borderRadius: BorderRadius.circular(55),
+                            child: SizedBox(
+                                width: 102,
+                                height: 100,
+                                child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Positioned.fill(
+                                          child: Container(
+                                              decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xff5d5277),
+                                                  borderRadius:
+                                                      BorderRadius.circular(55),
+                                                  border: Border.all(
+                                                      color: const Color(
+                                                          0xff796889))))),
+                                      Positioned.fill(
+                                          child: Padding(
+                                              padding: const EdgeInsets.all(4),
+                                              child: AvatarVisual(
+                                                  avatar: state.avatar,
+                                                  catalog: catalog,
+                                                  pose: poseName(state
+                                                      .visibleTotalSeconds)))),
+                                    ]))))));
+            return ctx.scaled || constraints.maxWidth < 220
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [summary, const SizedBox(height: 14), chart])
-                : Row(children: [
+                    children: [
+                        summary,
+                        const SizedBox(height: 12),
+                        Center(child: art)
+                      ])
+                : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                     Expanded(child: summary),
-                    const SizedBox(width: 10),
-                    chart
+                    const SizedBox(width: 12),
+                    art
                   ]);
-          })),
-      const SizedBox(height: 18),
-      Primary(state.session == null ? 'شروع مطالعه' : 'ادامه مطالعه',
-          icon: Icons.play_arrow_rounded,
-          buttonKey: const Key('start-home'),
-          onPressed: start),
-      const SizedBox(height: 22),
+          }),
+          const SizedBox(height: 7),
+          Row(children: [
+            Expanded(
+                child: Semantics(
+                    label: '${fa((ratio * 100).round())} درصد هدف روزانه',
+                    child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 8,
+                        color: sage,
+                        backgroundColor: const Color(0xff6d6686),
+                        borderRadius: BorderRadius.circular(5)))),
+            const SizedBox(width: 10),
+            Text('${fa((ratio * 100).round())}٪',
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+              key: const Key('start-home'),
+              onPressed: start,
+              style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xffcce9d6),
+                  foregroundColor: const Color(0xff203a35)),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(studying ? 'ادامه مطالعه' : 'شروع مطالعه')),
+        ]),
+      ),
+      const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: Text('درس‌ها', style: context.t.titleMedium)),
+        Expanded(child: Text('درس‌ها', style: context.t.titleLarge)),
         TextButton.icon(
             onPressed: () => manageSubjects(context, state),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: const Text('مدیریت'))
       ]),
-      for (final subject in state.subjects) ...[
-        ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 2),
-            minTileHeight: 62,
-            leading: Container(
-                width: 7,
-                height: 42,
-                decoration: BoxDecoration(
-                    color: subjectColors[subject.color],
-                    borderRadius: BorderRadius.circular(4))),
-            title: Text(subject.name, style: context.t.titleMedium),
-            subtitle: Text(
-                durationOf(state.records
-                    .where((r) => r.subject == subject.name)
-                    .fold(0, (a, r) => a + r.secondsOn(today))),
-                style: context.t.bodySmall),
-            trailing: IconButton.filledTonal(
-                tooltip: 'شروع سریع ۲۵ دقیقه · ${subject.name}',
-                onPressed: () => quickStart(subject.id),
-                icon: const Icon(Icons.play_arrow_rounded)),
-            onTap: () => configureSubject(subject.id)),
-        const Divider(),
-      ],
-      const SizedBox(height: 22),
-      InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: profile,
-          child: Sheet(
-              child: Row(children: [
-            SizedBox(
-                width: 66,
-                height: 80,
-                child: AvatarVisual(avatar: state.avatar, catalog: catalog)),
-            const SizedBox(width: 14),
-            Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text(state.profileSet ? 'کاراکتر من' : 'کاراکتر خودت رو بساز',
-                      style: context.t.titleMedium),
-                  Text(
-                      state.milestone == 0
-                          ? 'ظاهر اختصاصی در میز مطالعه'
-                          : 'دستاورد ${fa(state.milestone)} ساعت',
-                      style: context.t.bodySmall),
-                ])),
-            const Icon(Icons.chevron_left_rounded)
-          ]))),
+      Sheet(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        radius: 22,
+        child: Column(children: [
+          for (int i = 0; i < state.subjects.length; i++) ...[
+            if (i > 0) const Divider(),
+            Builder(builder: (ctx) {
+              final subject = state.subjects[i];
+              final color = subjectColors[subject.color];
+              final count = state.records
+                  .where((r) => r.subject == subject.name)
+                  .fold(0, (a, r) => a + r.secondsOn(today));
+              final icon = switch (subject.name) {
+                'زیست‌شناسی' => Icons.eco_outlined,
+                'شیمی' => Icons.science_outlined,
+                'ریاضی' => Icons.functions_rounded,
+                'فیزیک' => Icons.bolt_rounded,
+                _ => Icons.menu_book_outlined
+              };
+              return Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                      minTileHeight: 52,
+                      minVerticalPadding: 2,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                              color: color.withValues(
+                                  alpha: ctx.isDark ? .19 : .12),
+                              borderRadius: BorderRadius.circular(13)),
+                          child: Icon(icon,
+                              size: 23,
+                              color: ctx.isDark
+                                  ? Color.lerp(color, Colors.white, .45)
+                                  : color)),
+                      title: Text(subject.name, style: ctx.t.titleMedium),
+                      subtitle: ctx.scaled || MediaQuery.sizeOf(ctx).width < 350
+                          ? Text(durationOf(count), style: ctx.t.bodySmall)
+                          : null,
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (!ctx.scaled && MediaQuery.sizeOf(ctx).width >= 350)
+                          Text(durationOf(count), style: ctx.t.bodySmall),
+                        const SizedBox(width: 4),
+                        IconButton(
+                            tooltip: 'شروع سریع ۲۵ دقیقه · ${subject.name}',
+                            onPressed: () => quickStart(subject.id),
+                            style: IconButton.styleFrom(
+                                backgroundColor: ctx.isDark
+                                    ? const Color(0xff303b52)
+                                    : const Color(0xffeeedf6),
+                                foregroundColor: ctx.c.primary),
+                            icon: const Icon(Icons.play_arrow_rounded)),
+                      ]),
+                      onTap: () => configureSubject(subject.id)));
+            })
+          ]
+        ]),
+      ),
     ]);
   }
 }
@@ -304,11 +362,13 @@ class _FocusSetupState extends State<FocusSetup> {
     }
 
     return Sheet(
-        color: context.c.surfaceContainerHighest,
+        color:
+            context.isDark ? const Color(0xff343447) : const Color(0xffe9e9f8),
+        radius: 22,
         child: Column(children: [
           Text(deep ? 'مدت تمرکز عمیق' : 'مدت جلسه',
-              style: context.t.bodySmall),
-          const SizedBox(height: 8),
+              style: context.t.titleSmall),
+          const SizedBox(height: 2),
           Row(children: [
             IconButton.filledTonal(
                 onPressed: minutes >= 720
@@ -330,10 +390,10 @@ class _FocusSetupState extends State<FocusSetup> {
                 icon: const Icon(Icons.remove_rounded),
                 tooltip: 'کاهش ۵ دقیقه'),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 6,
+              runSpacing: 5,
               alignment: WrapAlignment.center,
               children: [
                 for (final min in values)
@@ -430,20 +490,36 @@ class _FocusSetupState extends State<FocusSetup> {
           ]),
           const SizedBox(height: 6),
         ],
-        Wrap(spacing: 8, runSpacing: 7, children: [
-          for (final item in [
-            ('timed', Icons.timer_outlined),
-            ('free', Icons.all_inclusive_rounded),
-            ('pomodoro', Icons.timelapse_rounded),
-            ('deep', Icons.self_improvement_rounded),
-            ('stopwatch', Icons.watch_later_outlined)
-          ])
-            ChoiceChip(
-                label: Text(modeLabel(item.$1)),
-                avatar: Icon(item.$2, size: 18),
-                selected: mode == item.$1,
-                onSelected: (_) => setState(() => mode = item.$1)),
-        ]),
+        Wrap(
+            spacing: 7,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final item in [
+                ('timed', Icons.timer_outlined),
+                ('free', Icons.all_inclusive_rounded),
+                ('pomodoro', Icons.timelapse_rounded),
+                ('deep', Icons.self_improvement_rounded),
+                ('stopwatch', Icons.watch_later_outlined)
+              ])
+                ChoiceChip(
+                    label: Text(modeLabel(item.$1)),
+                    avatar: Icon(item.$2,
+                        size: 20,
+                        color: mode == item.$1
+                            ? context.c.primary
+                            : context.c.onSurfaceVariant),
+                    showCheckmark: false,
+                    side: BorderSide(
+                        color: mode == item.$1
+                            ? context.c.primary
+                            : context.c.outlineVariant,
+                        width: mode == item.$1 ? 1.6 : 1),
+                    backgroundColor: context.c.surfaceContainerLow,
+                    selectedColor: context.c.primaryContainer,
+                    selected: mode == item.$1,
+                    onSelected: (_) => setState(() => mode = item.$1)),
+            ]),
         const SizedBox(height: 16),
         if (mode == 'timed' || mode == 'deep')
           durationCard()
@@ -466,7 +542,7 @@ class _FocusSetupState extends State<FocusSetup> {
                 Text('زمان خالص تا پایان دستی ثبت می‌شود.',
                     textAlign: TextAlign.center, style: context.t.bodySmall),
               ])),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
         Text('درس', style: context.t.titleMedium),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
@@ -629,9 +705,9 @@ class FocusActive extends StatelessWidget {
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.center,
                           style: ctx.t.titleLarge?.copyWith(
-                              fontSize: ctx.scaled ? 31 : 47,
-                              letterSpacing: 1.2,
-                              height: 1.5))),
+                              fontSize: ctx.scaled ? 30 : 43,
+                              letterSpacing: .5,
+                              height: 1.25))),
                   Text(resting && shown == 0 ? 'آماده دور بعد' : timerLabel,
                       textAlign: TextAlign.center, style: ctx.t.bodySmall),
                   const SizedBox(height: 10),
@@ -720,19 +796,14 @@ class FocusActive extends StatelessWidget {
                           style: ctx.t.bodySmall)
                     ]),
                   ] else if (!state.quietMode) ...[
-                    Sheet(
-                        color: ctx.c.surfaceContainerHighest,
-                        padding: const EdgeInsets.all(10),
-                        child: SizedBox(
-                            height: math.min(
-                                plan.isPomodoro ? 280.0 : 340.0,
-                                MediaQuery.sizeOf(ctx).width *
-                                    (plan.isPomodoro ? .74 : .88)),
-                            child: PersonalStudyScene(
-                                avatar: state.avatar,
-                                catalog: catalog,
-                                pose: pose,
-                                reduceMotion: state.reduceMotion))),
+                    SizedBox(
+                        height: math.min(plan.isPomodoro ? 330.0 : 430.0,
+                            (MediaQuery.sizeOf(ctx).width - 36) / .8),
+                        child: PersonalStudyScene(
+                            avatar: state.avatar,
+                            catalog: catalog,
+                            pose: pose,
+                            reduceMotion: state.reduceMotion)),
                   ] else
                     SizedBox(
                         height: 160,
@@ -768,7 +839,7 @@ class FocusActive extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: ctx.t.bodySmall?.copyWith(color: ctx.c.error)),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                       resting
                           ? 'زمان استراحت به مطالعه اضافه نمی‌شود'
@@ -797,13 +868,13 @@ class FocusActive extends StatelessWidget {
                         icon: Icons.play_arrow_rounded,
                         buttonKey: const Key('next-round'),
                         onPressed: state.sessionBusy ? null : state.nextRound)
-                    : Primary('پایان',
+                    : Secondary('پایان',
                         buttonKey: const Key('end-focus'),
                         onPressed: state.sessionBusy ? null : () => end(ctx));
                 final second = plan.resting
                     ? Secondary('پایان جلسه',
                         onPressed: state.sessionBusy ? null : () => end(ctx))
-                    : Secondary(s.running ? 'مکث' : 'ادامه',
+                    : Primary(s.running ? 'مکث' : 'ادامه',
                         icon: s.running
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
@@ -957,59 +1028,102 @@ class _StatsPageState extends State<StatsPage> {
       ]),
       const SizedBox(height: 16),
       Sheet(
-          color: navy,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مجموع مطالعه',
-                style: context.t.bodySmall
-                    ?.copyWith(color: const Color(0xffe5eaff))),
-            Text(durationOf(total),
-                style: context.t.titleLarge
-                    ?.copyWith(color: Colors.white, fontSize: 25)),
-            const SizedBox(height: 12),
-            LinearProgressIndicator(
-                value: progress,
-                color: const Color(0xffdce5ff),
-                backgroundColor: const Color(0xff6273ad),
-                borderRadius: BorderRadius.circular(8)),
-            const SizedBox(height: 10),
-            Text('هدف دوره: ${durationOf(target)}',
-                style: context.t.bodySmall
-                    ?.copyWith(color: const Color(0xffe5eaff))),
-          ])),
-      const SizedBox(height: 20),
-      Text('روند مطالعه', style: context.t.titleMedium),
-      const SizedBox(height: 12),
-      LayoutBuilder(builder: (ctx, constraints) {
-        final cols = days == 7 ? 7 : 10;
-        final cell = (constraints.maxWidth - (cols - 1) * 6) / cols;
-        return Wrap(spacing: 6, runSpacing: 6, children: [
-          for (int i = 0; i < days; i++)
-            Builder(builder: (ctx) {
-              final day = DateTime(now.year, now.month, now.day - days + 1 + i);
-              final seconds = state.secondsOn(day);
-              final ratio = seconds / (state.goalMinutes * 60);
-              final color = seconds == 0
-                  ? ctx.c.surfaceContainerHighest
-                  : ratio < .34
-                      ? const Color(0xffbccbe9)
-                      : ratio < .67
-                          ? const Color(0xff778bce)
-                          : indigo;
-              return Semantics(
-                  label: '${jalaliLabel(day)}، ${durationOf(seconds)}',
-                  child: Container(
-                      width: cell,
-                      height: cell,
-                      decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(color: ctx.c.outlineVariant))));
-            }),
-        ]);
-      }),
-      const SizedBox(height: 8),
-      Text('بدون ثبت  ·  کم  ·  متوسط  ·  هدف', style: context.t.bodySmall),
+        color: navy,
+        radius: 24,
+        padding: const EdgeInsets.all(16),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text('مجموع مطالعه',
+                      style: context.t.bodySmall
+                          ?.copyWith(color: const Color(0xffe6e9fa))),
+                  Text(durationOf(total),
+                      style: context.t.titleLarge
+                          ?.copyWith(color: Colors.white, fontSize: 26)),
+                  Text('هدف دوره: ${durationOf(target)}',
+                      style: context.t.bodySmall
+                          ?.copyWith(color: const Color(0xffe6e9fa))),
+                ])),
+            const SizedBox(width: 8),
+            SizedBox(
+                width: 52,
+                height: 52,
+                child: Stack(alignment: Alignment.center, children: [
+                  SizedBox.expand(
+                      child: CircularProgressIndicator(
+                          value: progress,
+                          color: sage,
+                          backgroundColor: const Color(0xff68748d),
+                          strokeWidth: 5,
+                          strokeCap: StrokeCap.round)),
+                  Text('${fa((progress * 100).round())}٪',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          fontSize: 12))
+                ]))
+          ]),
+          const SizedBox(height: 20),
+          Text('روند مطالعه',
+              style: context.t.titleSmall?.copyWith(color: Colors.white)),
+          const SizedBox(height: 9),
+          LayoutBuilder(builder: (ctx, constraints) {
+            final cols = days == 7 ? 7 : 10;
+            final cell = (constraints.maxWidth - (cols - 1) * 5) / cols;
+            return Wrap(spacing: 5, runSpacing: 5, children: [
+              for (int i = 0; i < days; i++)
+                Builder(builder: (ctx) {
+                  final day =
+                      DateTime(now.year, now.month, now.day - days + 1 + i);
+                  final seconds = state.secondsOn(day);
+                  final ratio = seconds / (state.goalMinutes * 60);
+                  final color = seconds == 0
+                      ? const Color(0xff505c75)
+                      : ratio < .34
+                          ? const Color(0xff798a80)
+                          : ratio < .67
+                              ? const Color(0xff9fbaa6)
+                              : sage;
+                  return Semantics(
+                      label: '${jalaliLabel(day)}، ${durationOf(seconds)}',
+                      child: Container(
+                          width: cell,
+                          height: cell,
+                          decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(5),
+                              border:
+                                  Border.all(color: const Color(0xff68748d)))));
+                }),
+            ]);
+          }),
+          const SizedBox(height: 10),
+          Wrap(spacing: 12, runSpacing: 5, children: [
+            for (final pair in [
+              ('بدون ثبت', const Color(0xff505c75)),
+              ('کم', const Color(0xff798a80)),
+              ('متوسط', const Color(0xff9fbaa6)),
+              ('هدف', sage)
+            ])
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                        color: pair.$2,
+                        borderRadius: BorderRadius.circular(2))),
+                const SizedBox(width: 4),
+                Text(pair.$1,
+                    style:
+                        const TextStyle(color: Color(0xffe6e9fa), fontSize: 10))
+              ])
+          ]),
+        ]),
+      ),
       const SizedBox(height: 18),
       Row(children: [
         Expanded(child: Text('ریتم هفتگی', style: context.t.titleMedium)),
@@ -1035,8 +1149,16 @@ class _StatsPageState extends State<StatsPage> {
       Text('زمان درس‌ها', style: context.t.titleMedium),
       const SizedBox(height: 10),
       if (bySubject.isEmpty)
-        const EmptyState('هنوز مطالعه‌ای ثبت نشده',
-            icon: Icons.insights_outlined)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(children: [
+              Icon(Icons.insights_outlined,
+                  size: 23, color: context.c.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text('هنوز مطالعه‌ای ثبت نشده',
+                      style: context.t.bodySmall))
+            ]))
       else
         for (final entry in bySubject) ...[
           Row(children: [

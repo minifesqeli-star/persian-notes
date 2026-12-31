@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'models.dart';
 
 const indigo = Color(0xff435bcf);
-const navy = Color(0xff263a81);
+const navy = Color(0xff25314f);
 const ink = Color(0xff18233a);
-const paper = Color(0xfff5f6fa);
-const darkPaper = Color(0xff151b2f);
+const paper = Color(0xfff8f6f1);
+const darkPaper = Color(0xff1a2030);
 const sage = Color(0xff9ad6b8);
 const amber = Color(0xffe9b56f);
 const lavender = Color(0xffb9a8eb);
@@ -59,24 +59,25 @@ ThemeData studyTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(seedColor: indigo, brightness: brightness)
       .copyWith(
-          primary: dark ? const Color(0xffa1b3ff) : indigo,
+          primary: dark ? const Color(0xffbac6ff) : indigo,
           onPrimary: dark ? ink : Colors.white,
           primaryContainer:
-              dark ? const Color(0xff263552) : const Color(0xffe7ebff),
-          onPrimaryContainer: dark ? const Color(0xffe7ebff) : navy,
+              dark ? const Color(0xff303a53) : const Color(0xffe9e9f8),
+          onPrimaryContainer: dark ? const Color(0xffeff0ff) : navy,
           surface: dark ? darkPaper : paper,
-          onSurface: dark ? const Color(0xfff1f3fa) : ink,
+          onSurface: dark ? const Color(0xfff8f4ec) : ink,
           onSurfaceVariant:
-              dark ? const Color(0xffbbc4d7) : const Color(0xff566176),
+              dark ? const Color(0xffc7c8d1) : const Color(0xff535765),
           outline: dark ? const Color(0xff79839c) : const Color(0xff818b9f),
           outlineVariant:
-              dark ? const Color(0xff3d4863) : const Color(0xffd5dbe8),
+              dark ? const Color(0xff3d4354) : const Color(0xffe3dfd7),
           secondary: dark ? sage : const Color(0xff347658),
           error: dark ? const Color(0xffffb4ab) : const Color(0xffb3261e),
           surfaceContainerHighest:
-              dark ? const Color(0xff27324b) : const Color(0xffe6ebf5),
-          surfaceContainerLow: dark ? const Color(0xff202941) : Colors.white);
-  final radius = BorderRadius.circular(13);
+              dark ? const Color(0xff2b3447) : const Color(0xffefece5),
+          surfaceContainerLow:
+              dark ? const Color(0xff242b3b) : const Color(0xfffffdf8));
+  final radius = BorderRadius.circular(16);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -87,23 +88,23 @@ ThemeData studyTheme(Brightness brightness) {
     textTheme: TextTheme(
         headlineLarge: TextStyle(
             fontFamily: 'Hasti',
-            fontSize: 28,
+            fontSize: 26,
             height: 1.55,
             color: scheme.onSurface),
         headlineMedium: TextStyle(
             fontFamily: 'Hasti',
-            fontSize: 23,
-            height: 1.6,
+            fontSize: 22,
+            height: 1.55,
             color: scheme.onSurface),
         headlineSmall: TextStyle(
             fontFamily: 'Hasti',
-            fontSize: 20,
-            height: 1.6,
+            fontSize: 19,
+            height: 1.55,
             color: scheme.onSurface),
         titleLarge: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w700,
-            height: 1.6,
+            height: 1.5,
             color: scheme.onSurface),
         titleMedium: TextStyle(
             fontSize: 16,
@@ -138,8 +139,10 @@ ThemeData studyTheme(Brightness brightness) {
         DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
     filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 52),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            minimumSize: const Size(0, 50),
+            backgroundColor: dark ? const Color(0xffbac6ff) : navy,
+            foregroundColor: dark ? ink : Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: radius))),
     outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -165,12 +168,12 @@ ThemeData studyTheme(Brightness brightness) {
             borderSide: BorderSide(color: scheme.outline)),
         enabledBorder: OutlineInputBorder(
             borderRadius: radius,
-            borderSide: BorderSide(color: scheme.outlineVariant)),
+            borderSide: BorderSide(color: scheme.outline)),
         focusedBorder: OutlineInputBorder(
             borderRadius: radius,
             borderSide: BorderSide(color: scheme.primary, width: 2))),
     chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         labelStyle: TextStyle(
             fontFamily: 'Sahel',
             fontWeight: FontWeight.w700,
@@ -179,7 +182,7 @@ ThemeData studyTheme(Brightness brightness) {
         side: BorderSide(color: scheme.outlineVariant),
         selectedColor: scheme.primaryContainer,
         showCheckmark: true,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7)),
     snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: radius)),
@@ -218,7 +221,7 @@ class ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 12, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             if (back != null)
@@ -228,18 +231,18 @@ class ScreenHeader extends StatelessWidget {
                   onPressed: back),
             Expanded(
                 child: brand
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+                    ? Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 9,
                         children: [
-                            HText('سمپا', size: 27),
-                            const Text('STUDY',
+                            HText('سمپا', size: 25),
+                            Text('STUDY',
                                 textDirection: TextDirection.ltr,
                                 style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: 2,
-                                    color: indigo,
+                                    letterSpacing: 1.8,
+                                    color: context.c.primary,
                                     height: 1.1)),
                           ])
                     : HText(title)),
@@ -247,17 +250,16 @@ class ScreenHeader extends StatelessWidget {
               IconButton(
                   tooltip: 'تغییر تم',
                   onPressed: theme,
-                  icon: Icon((dark ?? context.isDark)
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined)),
+                  icon: StudySolar((dark ?? context.isDark) ? 'sun' : 'moon',
+                      size: 23, color: context.c.onSurfaceVariant)),
             if (profile != null)
               IconButton(
                   tooltip: 'پروفایل',
                   onPressed: profile,
-                  icon: const Icon(Icons.account_circle_outlined, size: 27)),
+                  icon: StudySolar('profile',
+                      size: 26, color: context.c.onSurfaceVariant)),
           ]),
-          const SizedBox(height: 6),
-          const Divider(),
+          const SizedBox(height: 3),
         ]));
   }
 }
@@ -325,15 +327,19 @@ class Secondary extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
-  const Secondary(this.label, {super.key, this.icon, this.onPressed});
+  final Key? buttonKey;
+  const Secondary(this.label,
+      {super.key, this.icon, this.onPressed, this.buttonKey});
   @override
   Widget build(BuildContext context) => SizedBox(
       width: double.infinity,
       child: icon == null
           ? OutlinedButton(
+              key: buttonKey,
               onPressed: onPressed,
               child: Text(label, textAlign: TextAlign.center))
           : OutlinedButton.icon(
+              key: buttonKey,
               onPressed: onPressed,
               icon: Icon(icon),
               label: Text(label, textAlign: TextAlign.center)));
@@ -602,18 +608,29 @@ class _BadgePainter extends CustomPainter {
       old.accessory != accessory || old.seated != seated;
 }
 
+class StudySolar extends StatelessWidget {
+  final String name;
+  final double size;
+  final Color color;
+  const StudySolar(this.name, {super.key, this.size = 24, required this.color});
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/solar/$name.png',
+      width: size,
+      height: size,
+      color: color,
+      colorBlendMode: BlendMode.srcIn,
+      excludeFromSemantics: true,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) =>
+          Icon(Icons.circle_outlined, size: size, color: color));
+}
+
 class StudyNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
   const StudyNav({super.key, required this.index, required this.onTap});
   static const labels = ['خانه', 'گروه‌ها', 'تمرکز', 'آمار', 'بیشتر'];
-  static const icons = [
-    Icons.home_rounded,
-    Icons.groups_rounded,
-    Icons.timer_outlined,
-    Icons.bar_chart_rounded,
-    Icons.tune_rounded
-  ];
+  static const icons = ['home', 'groups', 'focus', 'stats', 'more'];
   @override
   Widget build(BuildContext context) => SafeArea(
       top: false,
@@ -623,7 +640,14 @@ class StudyNav extends StatelessWidget {
               decoration: BoxDecoration(
                   color: context.c.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(32),
-                  border: Border.all(color: context.c.outlineVariant)),
+                  border: Border.all(color: context.c.outlineVariant),
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black
+                            .withValues(alpha: context.isDark ? .14 : .055),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4))
+                  ]),
               padding: const EdgeInsets.all(4),
               child:
                   Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -636,8 +660,8 @@ class StudyNav extends StatelessWidget {
                           child: Material(
                               color: index == i
                                   ? (context.isDark
-                                      ? const Color(0xff3d508e)
-                                      : navy)
+                                      ? const Color(0xff35415b)
+                                      : const Color(0xffe7e8f7))
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(25),
                               child: InkWell(
@@ -652,10 +676,10 @@ class StudyNav extends StatelessWidget {
                                           child: Column(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Icon(icons[i],
-                                                    size: 23,
+                                                StudySolar(icons[i],
+                                                    size: 25,
                                                     color: index == i
-                                                        ? Colors.white
+                                                        ? context.c.primary
                                                         : context.c
                                                             .onSurfaceVariant),
                                                 const SizedBox(height: 3),
@@ -666,7 +690,7 @@ class StudyNav extends StatelessWidget {
                                                         fontWeight:
                                                             FontWeight.w700,
                                                         color: index == i
-                                                            ? Colors.white
+                                                            ? context.c.primary
                                                             : context.c
                                                                 .onSurfaceVariant,
                                                         height: 1.4)),

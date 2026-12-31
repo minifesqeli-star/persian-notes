@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'controller.dart';
 import 'design.dart';
 import 'models.dart';
@@ -173,8 +174,27 @@ class SettingsPage extends StatelessWidget {
                   '${fa(state.conflictedCount)} جلسه دچار تداخل همگام‌سازی شد؛ نسخه محلی محفوظ است.',
                   style: context.t.bodySmall)),
         const SizedBox(height: 18),
+        TextButton(
+            onPressed: () async {
+              final license =
+                  await rootBundle.loadString('assets/solar/LICENSE.txt');
+              if (context.mounted)
+                showDialog<void>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                            title: const Text('مجوزها'),
+                            scrollable: true,
+                            content:
+                                Text(license, textDirection: TextDirection.ltr),
+                            actions: [
+                              TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('بستن'))
+                            ]));
+            },
+            child: const Text('مجوزها')),
         Text(
-            'SamPa Study · 0.1.0${_shortCommit().isEmpty ? '' : ' · ${_shortCommit()}'}',
+            'SamPa Study · 0.1.1${_shortCommit().isEmpty ? '' : ' · ${_shortCommit()}'}',
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr),
       ]);
