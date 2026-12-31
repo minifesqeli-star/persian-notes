@@ -188,6 +188,13 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
   for (const label of ["نگهداری اطلاعات", "اصلاح و حذف اطلاعات", "دانش‌آموزان زیر سن قانونی", "مدل بیرونی به‌صورت پیش‌فرض فعال نیست"])
     assert(privacy.includes(label), "Missing privacy notice section: " + label);
   assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
+  const about=pageHtml.get("about.html");
+  assert(about&&about.includes('id="direct-support"')&&about.includes("تغییر برنامهٔ درسی"),"Public contact/about content missing");
+  for(const label of ["درخواست‌های من","تغییر مشاور","نارضایتی از مشاوره یا رفتار نامناسب","حریم خصوصی و اطلاعات حساب","دربارهٔ مجموعهٔ سمپا"])
+    assert(about.includes(label),"Public about route omitted: "+label);
+  assert(about.includes('href="/app/login/"')&&about.includes('href="/terms.html"')&&about.includes('href="/privacy.html"'),"Public support navigation missing");
+  assert(about.indexOf("تغییر برنامهٔ درسی")<about.indexOf("دربارهٔ مجموعهٔ سمپا"),"About must begin with student support rather than ownership");
+  assert.doesNotMatch(about,/پیش‌نویس آموزشی|متن هنوز نهایی نشده|متن نهایی نشده|نسخهٔ حقوقی نهایی تأیید نشده|هنوز در سایت اعلام نشده/,"About exposes placeholder copy");
   const terms=pageHtml.get("terms.html");
   assert(terms&&terms.includes("مبلغ و شرایط دقیق هر سفارش قبل از پرداخت در پنل نمایش داده می‌شود"),"Public terms notice missing");
   assert.doesNotMatch(terms,/نسخهٔ حقوقی نهایی تأیید نشده|متن پیشنهادی مسیر جدید|تاریخ تصویب حقوقی نهایی|مسیر جدید هنوز منتشر نشده|نسخهٔ حقوقی نهایی تأیید شده است/,"Public terms exposes workflow or unsupported legal assurance");
