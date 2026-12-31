@@ -212,7 +212,7 @@ export function Profile({
       const base=legacyBase.current;set(base.data);setHours(base.hours);setMins(base.mins);agree(false);fail("");setLegacyEditing(false);return true;
     }finally{legacyAsking.current=false;}
   }
-  const sharedBack=useMobilePageBack({title:step===3?"وضعیت دروس و ترجیحات":titles[step],onBack:exitLegacy,enabled:mobileLegacy&&legacyEditing&&serviceView==="profile",disabled:busy,priority:20,label:"بازگشت به پرونده"});
+  const sharedBack=useMobilePageBack(step===3?"وضعیت دروس و ترجیحات":titles[step],exitLegacy,mobileLegacy&&legacyEditing&&serviceView==="profile",20,busy,"بازگشت به پرونده");
   useEffect(()=>{
     if(!mobileLegacy||!legacyEditing)return;
     registerExit?.(exitLegacy);

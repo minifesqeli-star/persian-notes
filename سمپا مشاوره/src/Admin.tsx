@@ -1,4 +1,4 @@
-import {MobilePageBack} from "./MobilePageBack";
+import {useMobilePageBack} from "./MobilePageBack";
 import {SupportAdminInbox} from "./SupportInbox";
 import {NativeAnnouncementsAdmin} from "./NativeAnnouncements";
 import { confirmedCoachRoster, coachServiceFields, coachFieldText } from "../coachRoster";
@@ -452,6 +452,7 @@ function Console({
                 )}
               </section>
   );
+  const sharedToolBack=useMobilePageBack(tools.find(t=>t.id===tool)?.label||"ابزارهای مدیریت",backTool,mobile&&tab===4&&!!tool,10,false,"بازگشت به ابزارها");
   return (
     <div className="admin stack" data-section={tab}>
       {mobile&&tab===3&&<div className="adminHero adminMobileTitle"><h1>امور مالی</h1></div>}
@@ -459,7 +460,7 @@ function Console({
         <h1 className="sr-only" aria-live="polite">
           مدیریت مجموعه · {tabs[tab]}
         </h1>
-      ) : (
+      ) : !sharedToolBack&&(
         <div className="row split adminHero">
           <div>
             <h1>
@@ -499,7 +500,7 @@ function Console({
         })}
       </div>
       {mobile&&<nav className="adminCapsule" aria-label="ناوبری مدیریت" style={{"--nav-index":[1,2,0,3,4].indexOf(tab)} as React.CSSProperties}>{[1,2,0,3,4].map(i=>{const Icon=i===0?HomeSmileIcon:i===4?MenuDotsIcon:icons[i];return <button key={i} type="button" aria-current={tab===i?"page":undefined} aria-label={i===4?"ابزارهای مدیریت":tabs[i]} onClick={()=>{if(i===4&&i===tab&&tool)backTool();else if(i!==tab)nav(i);}}><span><Icon aria-hidden="true"/></span><small>{["خانه","دانش‌آموز","مشاوران","مالی","ابزارها"][i]}</small></button>})}</nav>}
-      {tab===4&&mobile&&(!tool?<section className="adminToolList" aria-label="ابزارهای مدیریت">{[{title:"مدیریت و ارتباطات",ids:["activity","support","announcements"]},{title:"منابع و آموزش",ids:["library","knowledge","template"]}].map(group=><section className="adminToolGroup" key={group.title}><h2>{group.title}</h2>{tools.filter(t=>group.ids.includes(t.id)).map(({id,label,hint,Icon})=><button type="button" key={id} data-tool={id} onClick={()=>openTool(id)}><span className="adminToolSymbol"><Icon aria-hidden="true"/></span><span><b>{label}</b>{hint&&<small>{hint}</small>}</span><ArrowLeftIcon aria-hidden="true"/></button>)}</section>)}</section>:<MobilePageBack title={tools.find(t=>t.id===tool)?.label||"ابزارهای مدیریت"} onBack={backTool} priority={10} label="بازگشت به ابزارها"><button ref={toolBackRef} className="adminToolBack ghost" onClick={backTool}><AltArrowRightIcon aria-hidden="true"/> بازگشت به ابزارها</button></MobilePageBack>)}
+      {tab===4&&mobile&&(!tool?<section className="adminToolList" aria-label="ابزارهای مدیریت">{[{title:"مدیریت و ارتباطات",ids:["activity","support","announcements"]},{title:"منابع و آموزش",ids:["library","knowledge","template"]}].map(group=><section className="adminToolGroup" key={group.title}><h2>{group.title}</h2>{tools.filter(t=>group.ids.includes(t.id)).map(({id,label,hint,Icon})=><button type="button" key={id} data-tool={id} onClick={()=>openTool(id)}><span className="adminToolSymbol"><Icon aria-hidden="true"/></span><span><b>{label}</b>{hint&&<small>{hint}</small>}</span><ArrowLeftIcon aria-hidden="true"/></button>)}</section>)}</section>:!sharedToolBack&&<button ref={toolBackRef} className="adminToolBack ghost" onClick={backTool}><AltArrowRightIcon aria-hidden="true"/> بازگشت به ابزارها</button>)}
       {tab===4&&(!mobile||tool==="activity")&&<>{mobile?<AdminActivity actors={[...lifecycleRows.map(r=>({id:r.student,name:r.name,role:"student"})),...coaches.map(c=>({id:c.uid,name:c.name,role:"coach"}))]}/>:<details className="panel" onToggle={e=>setDesktopActivity(e.currentTarget.open)}><summary>فعالیت‌های مجموعه</summary>{desktopActivity&&<AdminActivity actors={[...lifecycleRows.map(r=>({id:r.student,name:r.name,role:"student"})),...coaches.map(c=>({id:c.uid,name:c.name,role:"coach"}))]}/>}</details>}</>}
       {tab === 4 && (!mobile||tool==="announcements") && <NativeAnnouncementsAdmin standalone={mobile}/>}
       {tab===4&&mobile&&tool==="support"&&<><SupportAdminInbox/><Office data={data} tab={0} standalone compactSupport/></>}

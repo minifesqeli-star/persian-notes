@@ -27,14 +27,13 @@ jobs:
       - name: Pinned consulting dependencies
         working-directory: سمپا مشاوره
         run: npm ci --no-audit --no-fund
-      - name: Build, asset budget and test all (synthetic Mongo only)
+      - name: Build and test all (synthetic Mongo only)
         working-directory: سمپا مشاوره
         env:
           NODE_ENV: test
           MONGOMS_DOWNLOAD_DIR: ${{ runner.temp }}/sampa-mongo
         run: |
           npm run build
-          npm run test:asset-budget
           node --import tsx --test test/supportV03.integration.test.ts test/settings-center.test.ts test/deskRoute.test.ts test/telegramSupport.test.mjs
           npm run test:unit
       - uses: actions/setup-python@v5
@@ -51,6 +50,10 @@ jobs:
           node --import tsx deploy/header-v031-fixture.ts
           python deploy/support-v03-browser-qa.py
           node deploy/native-download-csp-qa.cjs --static-only
+      - name: Preserve the unchanged production asset budget
+        if: always()
+        working-directory: سمپا مشاوره
+        run: npm run test:asset-budget
       - name: Upload fixture screenshots
         if: always()
         uses: actions/upload-artifact@v4

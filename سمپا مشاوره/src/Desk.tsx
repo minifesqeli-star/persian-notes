@@ -1308,7 +1308,7 @@ function Conversation(ctx: Context & Picker & {
     changeChannel(channel);
     requestAnimationFrame(() => conversationRef.current?.querySelector<HTMLButtonElement>('.chatTool[aria-label="'+tool+'"]')?.focus({preventScroll:true}));
   };
-  const sharedChatBack=useMobilePageBack({title:finding?"جست‌وجو":filter==="media"?"فایل‌ها":"سنجاق‌ها",onBack:closeFocused,enabled:focusedMobile,priority:30,label:finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو"});
+  const sharedChatBack=useMobilePageBack(finding?"جست‌وجو":filter==="media"?"فایل‌ها":"سنجاق‌ها",closeFocused,focusedMobile,30,false,finding?"بستن جست‌وجو":"بازگشت به گفت‌وگو");
   const replyTo = (id: string) => {
     changeChannel(channel === "exam" ? "exam" : "all");
     respond(id);

@@ -43,7 +43,7 @@ export function ExamSheet({ path, coach, refresh,back,compactCoach=false,phone=f
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  const sharedBack=useMobilePageBack({title:"ثبت پاسخ‌نامه",onBack:()=>back?.(),enabled:phone&&!coach&&headerActive&&!!back&&!saved,disabled:busy,priority:20,label:"بازگشت به آزمون‌ها"});
+  const sharedBack=useMobilePageBack("ثبت پاسخ‌نامه",()=>back?.(),phone&&!coach&&headerActive&&!!back&&!saved,20,busy,"بازگشت به آزمون‌ها");
   const lock = useRef(false);
   const grid = useRef<HTMLDivElement>(null);
   const count = +size || 1;

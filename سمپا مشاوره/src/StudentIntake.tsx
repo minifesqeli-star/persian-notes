@@ -53,7 +53,7 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
  const open=(i:number)=>{if(busy||confirmed==="stale")return;setStep(i);setDraft(base.current);setConsent(true);setError("");setEditing(true);dirty.current=false;focusSection();};
  const exit=async()=>{if(busy||flight.current||asking.current)return false;asking.current=true;try{if(dirty.current&&!(await askUser("تغییرات ذخیره نشده","بدون ذخیره به پرونده برگردی؟","بازگشت بدون ذخیره")))return false;dirty.current=false;setDraft(base.current);setConsent(true);setError("");setEditing(false);return true;}finally{asking.current=false;}};
  const back=async()=>{if(await exit())requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-profile-edit="'+profileSections[step]+'"]')?.focus());};
- const sharedBack=useMobilePageBack({title:profileTitles[step],onBack:back,enabled:active&&mobile&&editing&&headerActive,disabled:busy,priority:20,label:"بازگشت به پرونده"});
+ const sharedBack=useMobilePageBack(profileTitles[step],back,active&&mobile&&editing&&headerActive,20,busy,"بازگشت به پرونده");
  useEffect(()=>{if(mobile&&editing&&registerExit){registerExit(exit);return()=>registerExit(undefined);}},[mobile,editing,busy,registerExit]);
  useEffect(()=>{if(bodyRef.current)bodyRef.current.inert=mobile&&busy;},[mobile,busy,editing]);
  const refreshConfirmed=async()=>{if(flight.current)return;flight.current=true;setBusy(true);try{await saved();setConfirmed("saved");}catch{setConfirmed("stale");}finally{flight.current=false;setBusy(false);}};

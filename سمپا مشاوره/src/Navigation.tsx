@@ -98,7 +98,7 @@ export function TaskPage({
       });
     };
   }, []);
-  const sharedBack=useMobilePageBack({title,onBack:close,priority:50});
+  const sharedBack=useMobilePageBack(title,close,true,50);
   const view = (
     <section className="taskPage panel stack" aria-labelledby={id}>
       <div className={sharedBack?"taskHeadingShared":"taskHeading"}>

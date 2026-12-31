@@ -63,7 +63,7 @@ export function SettingsCenter(p:Props){
  const unread=useSupportUnread(uid,page==="بیشتر");
  const heading=page==="تنظیمات حساب"?"حساب کاربری":page==="تنظیمات ظاهر"?"ظاهر و دسترسی‌پذیری":page==="تنظیمات اعلان"?"اعلان‌ها":page==="تنظیمات حریم خصوصی"?"حریم خصوصی":page;
  const back=()=>go(page==="درخواست اصلاح اطلاعات"||page==="درخواست حذف اطلاعات"?"تنظیمات حریم خصوصی":page==="راهنما و پشتیبانی"?"پشتیبانی":"بیشتر");
- const sharedBack=useMobilePageBack({title:heading,onBack:back,label:"بازگشت به تنظیمات",enabled:page!=="بیشتر"&&page!=="پشتیبانی",priority:20});
+ const sharedBack=useMobilePageBack(heading,back,page!=="بیشتر"&&page!=="پشتیبانی",20,false,"بازگشت به تنظیمات");
  if(page==="پشتیبانی")return <SupportInbox key={uid} uid={uid} back={()=>go(p.returnPage||"بیشتر")} guide={()=>p.restricted?window.open("/about.html#direct-support","_blank","noopener,noreferrer"):go("راهنما و پشتیبانی")}/>;
  const identity=<><span className="settingsAvatar"><ClayAvatar path={customPhoto||avatar?.path} name={name} fallback={<UserRoundedIcon/>}/></span><span className="settingsIdentityText"><strong><bdi>{name}</bdi></strong><small>{role}{page==="بیشتر"&&grade?" · "+grade:""}</small></span></>;
  const nav=(icon:Icon,label:string,route=label,scoped=false,value?:string)=><Row icon={icon} label={label} route={scoped?route:undefined} value={value} go={()=>go(route)}/>;

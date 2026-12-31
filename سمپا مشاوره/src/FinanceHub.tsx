@@ -117,7 +117,7 @@ export function CoachFinance({
       serial.current++;
     };
   }, [coach]);
-  useMobilePageBack({title:"امور مالی",onBack:()=>back?.(),enabled:!!(coach&&back&&(error||(busy&&!rows.length))),priority:10});
+  useMobilePageBack("امور مالی",()=>back?.(),!!(coach&&back&&(error||(busy&&!rows.length))));
   if (coach && error)
     return (
       <div role="alert" className="panel stack">
@@ -195,7 +195,7 @@ function exportOrders(
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
 function CoachFinanceHeading({title,onBack,priority,refreshLabel,busy,refresh}:{title:string;onBack:()=>void;priority:number;refreshLabel:string;busy:boolean;refresh:()=>unknown}){
-  const shared=useMobilePageBack({title,onBack,priority});
+  const shared=useMobilePageBack(title,onBack,true,priority);
   return <div className="cfHeading" style={shared?{justifyContent:"flex-end"}:undefined}>{!shared&&<><button type="button" aria-label="بازگشت" onClick={onBack}><AltArrowRightIcon/></button><h2>{title}</h2></>}<button type="button" aria-label={refreshLabel} disabled={busy} onClick={refresh}><RefreshIcon/></button></div>;
 }
 export function FinanceHub({

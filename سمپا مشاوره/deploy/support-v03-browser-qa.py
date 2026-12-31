@@ -92,6 +92,15 @@ def run(browser,width,dark,coach=False,locked=False,large=False):
   return r.fulfill(status=200,content_type=mimetypes.guess_type(str(f))[0] or "application/octet-stream",body=f.read_bytes())
  ctx.route("**/*",route)
  page.goto(ORIGIN+"/#/panel");page.locator("main#content").wait_for()
+ if width>767:
+  page.locator('aside button[aria-label="پشتیبانی"]').click()
+  page.locator(".support03-back").wait_for()
+  assert page.locator(".desk > header .brand").is_visible()
+  assert page.locator(".sampa-page-back").count()==0
+  page.locator(".support03-back").click()
+  page.locator('.settingsCenterRow[data-route="پشتیبانی"]').wait_for()
+  assert errors==[] and unknown==[],(name,errors,unknown)
+  ctx.close();print("PASS",name);return name
  if large:page.add_style_tag(content="html{font-size:200%!important}")
  if locked:
   assert page.locator(".phoneCapsuleNav").count()==0
@@ -263,6 +272,6 @@ def run_admin(browser):
 
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH","/usr/bin/chromium"),args=["--no-sandbox","--disable-dev-shm-usage"])
- results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,547,False),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True),run_admin(browser)]
+ results=[run(browser,390,False),run(browser,320,True,coach=True),run(browser,547,False),run(browser,767,False),run(browser,390,True,locked=True),run(browser,320,False,large=True),run(browser,1366,False),run_admin(browser)]
  browser.close()
  (OUT/"report.json").write_text(json.dumps(results))

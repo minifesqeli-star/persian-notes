@@ -33,7 +33,7 @@ export function MobileStudyTrend({m,now,target,hasPlan,back,openPlan,openReport,
  useEffect(()=>{head.current?.focus({preventScroll:true});head.current?.scrollIntoView({block:"start",behavior:"instant"})},[]);
  const all=trendDays(m,now),rows=rangeDays(all,period,prior),groups=trendGroups(rows,period),max=trendAxis(groups,period),total=rangeSum(rows),hasData=m.reported.some(Boolean);
  const selected=detail&&rangeSum(detail);
- const sharedBack=useMobilePageBack({title:"روند مطالعه",onBack:back,enabled:!coachCase});
+ const sharedBack=useMobilePageBack("روند مطالعه",back,!coachCase);
  function viewGroup(g:TrendDay[]){setGroup(g.length>1?g:null);setDetail(g)}
  function closeDetail(){setDetail(null);setGroup(null)}
  const statsRows:[string,string][]=[

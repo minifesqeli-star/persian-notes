@@ -30,7 +30,7 @@ export function StudentPlan({data,services,openToday}:{data:RecordData;services:
  const rows=()=>days.map((x,i)=><button key={i} type="button" className="sp-week-row" aria-current={i===now?"date":undefined} aria-pressed={i===day} onClick={()=>move(i)}><span className="sp-number">{fa(x.date.day)}<small>{stamp(x.date).split(" ").slice(1).join(" ")}</small></span><span><b>{x.date.caption.split(" ")[0]}{i===now?" · امروز":""}</b><small>{x.blocked?"تعطیل":x.count?fa(x.count)+" فعالیت · "+fa(planned(x))+" تست":x.steps.length?"استراحت":"بدون فعالیت"}</small></span><small>{x.count?fa(x.done)+" از "+fa(x.count):"—"}</small><AltArrowLeftIcon aria-hidden="true"/></button>);
  const step=d?.steps.find(s=>s.task.key===sheet),task=step?.task,report=step?.report;
  const back=()=>{setView(false);requestAnimationFrame(()=>enterRef.current?.focus({preventScroll:true}));};
- const sharedBack=useMobilePageBack({title:p?.meta.title||"برنامهٔ مطالعه",onBack:back,enabled:!!(view&&p&&current&&d),priority:20,label:"بازگشت به برنامه"});
+ const sharedBack=useMobilePageBack(p?.meta.title||"برنامهٔ مطالعه",back,!!(view&&p&&current&&d),20,false,"بازگشت به برنامه");
  if(view&&p&&current&&d)return (
  <section className="student-plan sp-view" aria-label="مشاهدهٔ برنامه">
   <div className="sp-preview-title"><div><h2 className={sharedBack?"sr-only":undefined}>{p.meta.title||"برنامهٔ مطالعه"}</h2><small>{range}</small></div>{!sharedBack&&<button ref={backRef} className="sp-square" type="button" aria-label="بازگشت به برنامه" onClick={back}><AltArrowLeftIcon/></button>}</div>

@@ -1,4 +1,4 @@
-import {MobilePageBack} from "./MobilePageBack";
+import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useRef,useState,ReactNode} from "react";
 import {AltArrowLeftIcon,CalendarDateIcon,FilterIcon,FileDownloadIcon,CheckCircleIcon,ClockCircleIcon,ClipboardCheckIcon,PenNewSquareIcon,BookBookmarkIcon,HistoryIcon} from "@solar-icons/react/bold-duotone";
 import {tasksFor,when,serial,today} from "../plan";
@@ -13,7 +13,7 @@ import "./mobileHomeDetails.css";
 type Task=ReturnType<typeof tasksFor>[number];
 type Entry={t:Task;r?:Report;d:ReturnType<typeof when>;status:string};
 const emptyMessages={follow:"هنوز فعالیتی برای پیگیری ثبت نشده",subjects:"هنوز برنامه‌ای منتشر نشده",history:"هنوز نسخه‌ای از برنامه منتشر نشده"};
-export function HomeSectionHead({title,back,priority=10}:{title:string;back?:()=>void;priority?:number}){return <MobilePageBack title={title} onBack={()=>back?.()} enabled={!!back} priority={priority}><div className="mh-details-title"><h2>{title}</h2>{back&&<button aria-label="بازگشت" onClick={back}><AltArrowLeftIcon/></button>}</div></MobilePageBack>}
+export function HomeSectionHead({title,back,priority=10}:{title:string;back?:()=>void;priority?:number}){return useMobilePageBack(title,()=>back?.(),!!back,priority)?null:<div className="mh-details-title"><h2>{title}</h2>{back&&<button aria-label="بازگشت" onClick={back}><AltArrowLeftIcon/></button>}</div>}
 export function HomeEmpty({kind,children,action,label="برنامه‌های من",filtered=false}:{kind:keyof typeof emptyMessages;children?:ReactNode;action?:()=>void;label?:string;filtered?:boolean}){return <div className="mh-empty" role="status">{filtered?<FilterIcon aria-hidden="true"/>:<img src={"/mentor-empty-"+kind+".webp"} alt="" width="140" height="140" onError={e=>{e.currentTarget.hidden=true}}/>}<b>{children||emptyMessages[kind]}</b>{action&&<button className="primary" type="button" onClick={action}>{label}</button>}</div>}
 const need=(status:string)=>status==="ناتمام"||status==="بدون گزارش";
 export function MobileFollow({ctx,entries,filter,subject,pick,choose,track,back,openPlan}:{ctx:Context;entries:Entry[];filter:string;subject:string;pick:(s:string)=>void;choose:(s:string)=>void;track:(t:Task)=>ReactNode;back:()=>void;openPlan?:()=>void}){

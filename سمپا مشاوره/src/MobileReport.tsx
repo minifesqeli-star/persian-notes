@@ -1,4 +1,4 @@
-import {MobilePageBack} from "./MobilePageBack";
+import {useMobilePageBack} from "./MobilePageBack";
 import {useEffect,useId,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {AltArrowLeftIcon,AltArrowRightIcon,CalendarDateIcon,ChartSquareIcon,CheckCircleIcon,ClockCircleIcon,CloseCircleIcon,ListCheckIcon,PenNewSquareIcon,AddCircleIcon,TuningIcon,AltArrowDownIcon,ChatSquareIcon} from "@solar-icons/react/bold-duotone";
@@ -71,8 +71,9 @@ export function MobileReport({ctx,back,follow,discuss}:{ctx:Context;back:()=>voi
  const changeWeek=(n:number)=>{shift(n);const d=when(saturday(),n*7);pick(n===0?now:serial(d));select(null)};
  const current=entries.find(a=>a.t.key===editing)?.t;
  const next=editing?entries.slice(entries.findIndex(a=>a.t.key===editing)+1).find(a=>!a.r?.done):undefined;
+ const shared=useMobilePageBack("گزارش مطالعه",back,true,10,false,"بازگشت به گزارش و روند");
  return <section className="mobileReportJournal">
- <MobilePageBack title="گزارش مطالعه" onBack={back} label="بازگشت به گزارش و روند"><div className="mr-title"><h2>گزارش مطالعه</h2><button aria-label="بازگشت به گزارش و روند" onClick={back}><AltArrowLeftIcon/></button></div></MobilePageBack>
+ {!shared&&<div className="mr-title"><h2>گزارش مطالعه</h2><button aria-label="بازگشت به گزارش و روند" onClick={back}><AltArrowLeftIcon/></button></div>}
  <div className="mr-tabs" role="tablist" aria-label="نوع گزارش">{([["daily","ثبت روزانه",CalendarDateIcon],["weekly","روند هفتگی",ChartSquareIcon]] as const).map(([v,label,Icon])=><button id={id+v} type="button" role="tab" aria-selected={view===v} tabIndex={view===v?0:-1} aria-controls={id+"panel"} key={v} onClick={()=>setView(v)} onKeyDown={e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();const n=e.key==="Home"?"daily":e.key==="End"?"weekly":v==="daily"?"weekly":"daily";setView(n);document.getElementById(id+n)?.focus()}}}><Icon/>{label}</button>)}</div>
  <div className="mr-week"><button aria-label="هفته قبل" onClick={()=>changeWeek(offset-1)}><AltArrowRightIcon/></button><b>{fa(ds[0].day)} {ds[0].month!==ds[6].month?month(ds[0].month):""} تا {fa(ds[6].day)} {month(ds[6].month)}</b><button aria-label="هفته بعد" disabled={!offset} onClick={()=>changeWeek(offset+1)}><AltArrowLeftIcon/></button></div>
  {stale&&<div className="mr-stale" role="status">گزارش ثبت شد؛ نمایش اطلاعات هنوز به‌روز نیست.<button disabled={refreshing} onClick={async()=>{refresh(true);try{await ctx.reload();setStale(false)}catch{ctx.notify("دریافت اطلاعات هنوز ممکن نیست.")}finally{refresh(false)}}}>به‌روزرسانی</button></div>}
