@@ -190,8 +190,10 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
   assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
   const about=pageHtml.get("about.html");
   assert(about&&about.includes('id="direct-support"')&&about.includes("تغییر برنامهٔ درسی"),"Public contact/about content missing");
-  for(const label of ["درخواست‌های من","تغییر مشاور","نارضایتی از مشاوره یا رفتار نامناسب","حریم خصوصی و اطلاعات حساب","دربارهٔ مجموعهٔ سمپا"])
+  for(const label of ["درخواست‌های من","تغییر مشاور","همراهی مطمئن در مسیر موفقیت","حریم خصوصی و اطلاعات حساب","دربارهٔ مجموعهٔ سمپا"])
     assert(about.includes(label),"Public about route omitted: "+label);
+  assert.doesNotMatch(about,/حساب کاربری سمپا نوت از حساب سمپا مشاوره جداست\.|نارضایتی از مشاوره یا رفتار نامناسب/,"About exposes retired public copy");
+  assert(about.includes("مشاوران سمپا متعهد به رفتار حرفه‌ای، احترام و همراهی مسئولانه")&&about.includes("بدون واسطه و مستقیم با مدیریت")&&about.includes('href="#direct-support"')&&about.includes("از یک بزرگسال مورد اعتمادت کمک بگیر"),"Direct support and safeguarding guidance must remain available");
   assert(about.includes('href="/app/login/"')&&about.includes('href="/terms.html"')&&about.includes('href="/privacy.html"'),"Public support navigation missing");
   assert(about.indexOf("تغییر برنامهٔ درسی")<about.indexOf("دربارهٔ مجموعهٔ سمپا"),"About must begin with student support rather than ownership");
   assert.doesNotMatch(about,/پیش‌نویس آموزشی|متن هنوز نهایی نشده|متن نهایی نشده|نسخهٔ حقوقی نهایی تأیید نشده|هنوز در سایت اعلام نشده/,"About exposes placeholder copy");
