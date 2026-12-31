@@ -60,23 +60,24 @@ try {
     await page.evaluate(()=>document.fonts.ready);
     const play = intro.locator(".av-play");
     const selected = intro.locator('[aria-pressed="true"]');
-    assert.equal(await play.isVisible(),!reduce);
+    assert.equal(await play.count(),0);
     assert.equal(await shell.locator("form").count(),0);
     if(wide) {
-      await intro.locator(".wi-cap").waitFor();
-      await play.click();
-      assert.equal(await intro.locator(".wi-cap").evaluate(el=>getComputedStyle(el).animationPlayState),"paused");
+      await intro.locator(".wi-orb").waitFor();
+      await selected.focus();
       await page.keyboard.press("ArrowLeft");
       assert.equal(await selected.getAttribute("data-slide"),"1");
       await page.keyboard.press("ArrowRight");
       assert.equal(await selected.getAttribute("data-slide"),"0");
-      await play.click();
-      if(platform==="Windows") await intro.locator(".wi-hand").waitFor();
+      if(platform==="Windows") {
+        for(const slide of [1,2,0,1])
+          await intro.locator('[aria-pressed=true][data-slide="'+slide+'"]').waitFor({timeout:8000});
+      }
     }
     for(const i of [0,1,2]){
       await intro.locator("[data-slide='"+i+"']").click();
       if(wide){
-        await intro.locator([".wi-cap",".wi-hand",".wi-lens"][i]).waitFor();
+        await intro.locator([".wi-orb",".wi-hand",".wi-lens"][i]).waitFor();
         assert.equal(await intro.locator(".av-scene>svg").count(),1);
       }else{
         const img = intro.locator("img:visible");

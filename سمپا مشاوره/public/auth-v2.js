@@ -1522,18 +1522,15 @@
       '<div class="av-scene" aria-hidden="true"></div>' +
       '<div class="av-steps" role="group" aria-label="معرفی سمپا">' + slides.map(function (slide, i) {
         return '<button type="button" data-slide="' + i + '" aria-label="' + slide[0] + slide[1] + '"><span></span></button>';
-      }).join("") + '<button class="av-play" type="button" aria-label="توقف پخش خودکار">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm7 0h4v14h-4z"/><path d="M7 4v16l13-8z"/></svg></button></div>' +
+      }).join("") + '</div>' +
       '<button type="button" data-action="to-signup">ثبت‌نام دانش‌آموز</button>' +
       '<button type="button" data-action="to-login">ورود به حساب</button>';
     shell.classList.add("av-welcome");
     shell.appendChild(intro);
-    var index = 0, touch, wideScene, paused = false;
-    var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var index = 0, touch, wideScene, timer;
     var wide = matchMedia("(min-width: 760px) and (min-height: 480px)");
     var scene = intro.querySelector(".av-scene");
     var steps = intro.querySelectorAll("[data-slide]");
-    var play = intro.querySelector(".av-play");
 
     function draw() {
       if (wide.matches && wideScene) {
@@ -1565,31 +1562,21 @@
       title.append(slides[index][0], accent);
       subtitle.textContent = slides[index][2];
       intro.querySelector(".av-intro-copy").replaceChildren(title, subtitle);
-      intro.classList.toggle("av-snapshot", paused);
       draw();
       steps.forEach(function (step, n) {
         step.setAttribute("aria-pressed", String(n === index));
         step.classList.toggle("passed", n < index);
       });
+      schedule();
     }
-    function syncPause() {
-      intro.classList.toggle("av-paused", paused || document.hidden);
-      if (!paused) intro.classList.remove("av-snapshot");
-      play.setAttribute("aria-label", paused ? "ادامهٔ پخش خودکار" : "توقف پخش خودکار");
-      play.hidden = reduced.matches;
+    function schedule() {
+      clearTimeout(timer);
+      if (!document.hidden)
+        timer = setTimeout(function () { show(index + 1); }, wide.matches ? 5200 : 3800);
     }
-    // The progress bar is the slide clock. Pausing or hiding the tab freezes both.
-    intro.addEventListener("animationend", function (event) {
-      if (event.animationName === "intro-fill" && !reduced.matches)
-        show(index + 1);
-    });
     intro.addEventListener("click", function (event) {
       var step = event.target.closest("[data-slide]");
       if (step && Number(step.dataset.slide) !== index) show(Number(step.dataset.slide));
-      if (event.target.closest(".av-play")) {
-        paused = !paused;
-        syncPause();
-      }
       if (event.target.closest("[data-action]")) {
         sessionStorage.setItem("sampa.introSeen", "1");
         closeIntro();
@@ -1609,18 +1596,16 @@
         show(index + Math.sign(dx));
       touch = null;
     });
-    document.addEventListener("visibilitychange", syncPause);
+    document.addEventListener("visibilitychange", schedule);
     wide.addEventListener("change", layout);
-    reduced.addEventListener("change", syncPause);
     closeIntro = function () {
-      document.removeEventListener("visibilitychange", syncPause);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
       wide.removeEventListener("change", layout);
-      reduced.removeEventListener("change", syncPause);
       shell.classList.remove("av-welcome");
       intro.remove();
       closeIntro = null;
     };
-    syncPause();
     layout();
   }
 

@@ -1399,20 +1399,6 @@ html.av-active #root {
   padding-left:max(22px,env(safe-area-inset-left));
   padding-right:max(22px,env(safe-area-inset-right));
 }
-.av-steps .av-play {
-  display:grid;
-  place-items:center;
-  flex:0 0 44px;
-  min-height:44px;
-  padding:0;
-  border:none;
-  border-radius:50%;
-  color:var(--intro-accent);
-  background:none;
-}
-.av-steps .av-play[hidden],.av-play path:last-child,.av-paused .av-play path:first-child {display:none;}
-.av-paused .av-play path:last-child {display:block;}
-.av-play svg {width:20px;height:20px;fill:currentColor;}
 @media (hover:hover) {
   .av-steps [aria-pressed=false]:hover span {background:var(--intro-accent);}
 }
@@ -1420,9 +1406,6 @@ html.av-active #root {
 .av-intro>button {transition:background .2s,box-shadow .2s,transform .2s;}
 .av-intro>button:hover {box-shadow:0 6px 22px #501c721f;transform:translateY(-2px);}
 .av-intro>button:active {transform:scale(.985);}
-.av-intro.av-paused svg * {animation-play-state:paused;}
-.av-intro.av-snapshot .av-scene :is(svg,svg *) {animation:none;}
-.av-intro.av-paused [aria-pressed=true] span::after {animation-play-state:paused;}
 .av-scene>svg {width:100%;height:100%;position:absolute;inset:0;overflow:visible;}
 .wi-trail {
   fill:none;stroke:var(--intro-accent);stroke-opacity:.46;stroke-width:2.5;
@@ -1468,7 +1451,6 @@ html.av-active #root {
     mask-image:radial-gradient(ellipse closest-side,#000 45%,transparent 100%);
   }
   .av-wide .av-steps {grid-area:steps;margin:clamp(14px,3vh,36px) 0 20px;gap:10px;}
-  .av-wide .av-steps .av-play {background:var(--av-card);margin-inline-start:6px;}
   .av-wide>button:first-of-type {grid-area:signup;margin:0;}
   .av-wide>button:last-of-type {grid-area:login;}
   .av-wide>button {align-self:center;font-size:clamp(15px,1.35vw,19px);height:100%;padding:0 6px;}
@@ -1519,11 +1501,6 @@ html.av-active #root {
 @media (prefers-reduced-motion:no-preference) {
   .av-wide .av-scene>svg,.av-shell:not(.av-welcome) .av-card {animation:intro-in .38s ease-out;}
   .av-wide .av-intro-copy h1,.av-wide .av-intro-copy p {animation:wi-copy .35s ease-out;}
-  .wi-cap {animation:wi-lift 2.6s ease-in-out infinite;}
-  .wi-stack>g {animation:wi-settle .55s cubic-bezier(.15,.83,.3,1.15) backwards;}
-  .wi-stack>g:nth-child(2) {animation-delay:.11s;}
-  .wi-stack>g:nth-child(3) {animation-delay:.22s;}
-  .wi-tassel {transform-origin:474px 205px;animation:wi-swing 2.6s ease-in-out infinite;}
   .wi-trail {animation:wi-orbit 2.6s linear infinite;}
   .wi-spark {animation:wi-sparkle 2.6s ease-in-out infinite;}
   .wi-date,.wi-point {
@@ -1538,9 +1515,6 @@ html.av-active #root {
   .wi-counter {animation:wi-scan 5.2s ease-in-out infinite reverse;}
 }
 @keyframes wi-copy {from{opacity:0;transform:translateY(7px)}}
-@keyframes wi-lift {50%{transform:translateY(-17px)}}
-@keyframes wi-settle {from{opacity:0;translate:0 -42px}}
-@keyframes wi-swing {0%,100%{transform:rotate(12deg)}50%{transform:rotate(-9deg)}}
 @keyframes wi-orbit {to{stroke-dashoffset:-78}}
 @keyframes wi-sparkle {50%{transform:scale(.64);opacity:.5}}
 @keyframes wi-pop {from{transform:scale(.64);opacity:0}}
@@ -1549,3 +1523,44 @@ html.av-active #root {
 @keyframes wi-grow {from{transform:scaleY(0)}}
 @keyframes wi-rise {from{stroke-dashoffset:500}}
 @keyframes wi-scan {25%{transform:translate(-54px,28px)}75%{transform:translate(54px,-28px)}}
+
+/* Each jump ends at the next tread. Horizontal travel stays independent
+   from the accelerating vertical motion and the compression on contact. */
+.wi-hour {transform:rotate(-60deg);}
+.wi-hand,.wi-hour {transform-origin:0 0;}
+@media (prefers-reduced-motion:no-preference) {
+  .wi-hour {animation:wi-hour 5.2s ease-in-out forwards;}
+  .wi-hop {animation:wi-travel 5.2s linear both;}
+  .wi-orb {animation:wi-bounce 5.2s both;}
+  .wi-pad {animation:wi-light .22s var(--arrival) backwards;}
+  .wi-ripple {animation:wi-ripple .64s var(--arrival) both;}
+  .wi-burst {animation:wi-burst .82s 3.5s both;}
+  .wi-win {stroke-dasharray:48;animation:wi-win .48s 3.78s backwards;}
+}
+@keyframes wi-hour {to{transform:rotate(-30deg)}}
+@keyframes wi-light {from{opacity:0}}
+@keyframes wi-ripple {to{transform:scale(1.65);opacity:0}}
+@keyframes wi-burst {
+  from{opacity:0;transform:translateY(-34px) scale(.5)}
+  26%{opacity:1}
+  to{opacity:0;transform:translateY(-34px) scale(1.65)}
+}
+@keyframes wi-win {from{stroke-dashoffset:48}}
+@keyframes wi-travel {
+  0%,8%{transform:translateX(-300px)}
+  25%,29%{transform:translateX(-200px)}
+  46%,50%{transform:translateX(-100px)}
+  67%,100%{transform:translateX(0)}
+}
+@keyframes wi-bounce {
+  0%,5%{transform:translateY(159px)}
+  8%{transform:translateY(159px) scale(1.12,.86);animation-timing-function:ease-out}
+  18%{transform:translateY(68px);animation-timing-function:ease-in}
+  25%,29%{transform:translateY(106px) scale(1.12,.86);animation-timing-function:ease-out}
+  39%{transform:translateY(15px);animation-timing-function:ease-in}
+  46%,50%{transform:translateY(53px) scale(1.12,.86);animation-timing-function:ease-out}
+  60%{transform:translateY(-38px);animation-timing-function:ease-in}
+  67%{transform:scale(1.12,.86);animation-timing-function:ease-out}
+  71%{transform:translateY(-10px);animation-timing-function:ease-in}
+  75%,100%{transform:translateY(0)}
+}
