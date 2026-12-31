@@ -1,6 +1,5 @@
 import {createContext,useCallback,useContext,useLayoutEffect,useRef,useState,type ReactNode} from "react";
 import {usePhoneLayout} from "./preferences";
-import "./mobilePageBack.css";
 type Entry=[title:string,back:()=>unknown,priority:number,disabled:boolean,label:string];
 const Registry=createContext<((e:Entry)=>()=>void)|null>(null);
 const Current=createContext<Entry|undefined>(undefined);

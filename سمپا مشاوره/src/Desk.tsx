@@ -1,4 +1,5 @@
 import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
+import "./mobilePageBack.css";
 import {NativeAccountNotices} from "./NativeAccountNotices";
 import {askUser} from "./Prompt";
 import {SettingsCenter} from "./SettingsCenter";
