@@ -11,6 +11,7 @@ api="${STUDY_API_BASE:-https://focus.sampastudy.ir}"
 [[ "$api" == https://* ]] || { echo "HTTPS API required" >&2; exit 1; }
 commit="${STUDY_BUILD_COMMIT:-$(git rev-parse HEAD 2>/dev/null || true)}"
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "Provide exact 40-character STUDY_BUILD_COMMIT" >&2; exit 1; }
+python3 tools/table-full/release_gate.py
 flutter pub get --enforce-lockfile
 flutter analyze --no-fatal-infos
 flutter test --no-pub

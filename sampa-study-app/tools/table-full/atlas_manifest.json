@@ -1,0 +1,7489 @@
+{
+  "sourceCommit": "8b79e2b63eafbb7fe574a606a613365cfdcfb9ff",
+  "atlasCount": 42,
+  "frameCount": 252,
+  "requiredAtlasCount": 42,
+  "requiredFrameCount": 252,
+  "selectorApprovedCount": 42,
+  "assets": [
+    {
+      "path": "../study-new-true-renders/model0/diagonal-left.png",
+      "sha256": "06c18d85c3785269d0a11c70b71e5008a4c93f6c50db1b567f8790676b91a0ce",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1362813,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            137,
+            15,
+            79,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941176,
+          "opaqueBodyPixels": 86699,
+          "pelvis": [
+            0.5456,
+            0.7243
+          ],
+          "feet": [
+            0.666,
+            0.9669
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            123,
+            15,
+            105,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943015,
+          "opaqueBodyPixels": 84217,
+          "pelvis": [
+            0.5108,
+            0.7261
+          ],
+          "feet": [
+            0.6131,
+            0.9688
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            98,
+            17,
+            136,
+            19
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933824,
+          "opaqueBodyPixels": 81553,
+          "pelvis": [
+            0.4448,
+            0.7224
+          ],
+          "feet": [
+            0.5498,
+            0.9632
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            101,
+            11,
+            88,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 91891,
+          "pelvis": [
+            0.5232,
+            0.7256
+          ],
+          "feet": [
+            0.6432,
+            0.9724
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            55,
+            12,
+            84,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 93977,
+          "pelvis": [
+            0.5166,
+            0.7274
+          ],
+          "feet": [
+            0.6203,
+            0.9724
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            84,
+            10,
+            121,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955801,
+          "opaqueBodyPixels": 88719,
+          "pelvis": [
+            0.4551,
+            0.7256
+          ],
+          "feet": [
+            0.5768,
+            0.9724
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "diagonal-left",
+      "packedAsset": "assets/table-full/m0-diagonal-left.webp",
+      "packedSha256": "4fc216676d1fbac365d2f84fd448438d51ebe45daea41d0108c7ed8f73cde0ed",
+      "packedBytes": 317538,
+      "psnr": 41.28,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-diagonal-left-tint.webp",
+      "selectorSha256": "5f7a80868db503e974a259833076eb291464e6ed167c02cb7b85075ac5678cf9",
+      "selectorBytes": 231460,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model0/diagonal-right.png",
+      "sha256": "5215a3a5f23ec59a23bac9dab6fc8032c8bc9f2137addb96455240507db63d3a",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2081475,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            142,
+            13,
+            99,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943359,
+          "opaqueBodyPixels": 76388,
+          "pelvis": [
+            0.5734,
+            0.7227
+          ],
+          "feet": [
+            0.4277,
+            0.9668
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            104,
+            17,
+            123,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935547,
+          "opaqueBodyPixels": 77422,
+          "pelvis": [
+            0.5059,
+            0.7246
+          ],
+          "feet": [
+            0.3594,
+            0.9668
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            80,
+            16,
+            150,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939453,
+          "opaqueBodyPixels": 75003,
+          "pelvis": [
+            0.4492,
+            0.7266
+          ],
+          "feet": [
+            0.3047,
+            0.9688
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            138,
+            7,
+            91,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.957031,
+          "opaqueBodyPixels": 81647,
+          "pelvis": [
+            0.5613,
+            0.7227
+          ],
+          "feet": [
+            0.4277,
+            0.9688
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            98,
+            10,
+            76,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 83164,
+          "pelvis": [
+            0.4656,
+            0.7246
+          ],
+          "feet": [
+            0.3457,
+            0.9707
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            88,
+            11,
+            148,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 78608,
+          "pelvis": [
+            0.4652,
+            0.7246
+          ],
+          "feet": [
+            0.3301,
+            0.9707
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "diagonal-right",
+      "packedAsset": "assets/table-full/m0-diagonal-right.webp",
+      "packedSha256": "5ea5f5d35c79fe1ac4a938495981e7f4cf3353110fddc368d628a756dddf0c92",
+      "packedBytes": 295184,
+      "psnr": 40.93,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-diagonal-right-tint.webp",
+      "selectorSha256": "d65cdb795e6e32584c2db302e942599b65ccd65c8d71516ea6d9b0a3375d9b68",
+      "selectorBytes": 172460,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model0/near-side-left.png",
+      "sha256": "0557b6623373170f29162c739f294c5c3d381bac70dc52d00097e84e5f4413f9",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2008058,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            126,
+            17,
+            96,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943359,
+          "opaqueBodyPixels": 85725,
+          "pelvis": [
+            0.4277,
+            0.7305
+          ],
+          "feet": [
+            0.6797,
+            0.9746
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            114,
+            17,
+            107,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943359,
+          "opaqueBodyPixels": 81956,
+          "pelvis": [
+            0.4023,
+            0.7305
+          ],
+          "feet": [
+            0.6562,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            98,
+            17,
+            123,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943359,
+          "opaqueBodyPixels": 81892,
+          "pelvis": [
+            0.3696,
+            0.7305
+          ],
+          "feet": [
+            0.625,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            126,
+            20,
+            95,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 83590,
+          "pelvis": [
+            0.4292,
+            0.7324
+          ],
+          "feet": [
+            0.6797,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            68,
+            20,
+            107,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 85787,
+          "pelvis": [
+            0.4038,
+            0.7324
+          ],
+          "feet": [
+            0.6562,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            99,
+            20,
+            122,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 82613,
+          "pelvis": [
+            0.3721,
+            0.7324
+          ],
+          "feet": [
+            0.627,
+            0.9746
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "near-side-left",
+      "packedAsset": "assets/table-full/m0-near-side-left.webp",
+      "packedSha256": "c0850ecf9792b00a068e1bcc1f4d30d660c54d686085faff64d7be79f2b55d98",
+      "packedBytes": 266654,
+      "psnr": 41.98,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-near-side-left-tint.webp",
+      "selectorSha256": "930d0c05bd509cf3b22d3a7454cd8f55983c337f5cef26499a88bcadf016de50",
+      "selectorBytes": 155322,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model0/profile-right.png",
+      "sha256": "b618689b1691785eaa7dd8f70c71b5cef213a49b206ba9758e807919faefa2e9",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1306596,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            86,
+            14,
+            112,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944853,
+          "opaqueBodyPixels": 81603,
+          "pelvis": [
+            0.5752,
+            0.7243
+          ],
+          "feet": [
+            0.3278,
+            0.9688
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            76,
+            15,
+            100,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941176,
+          "opaqueBodyPixels": 80783,
+          "pelvis": [
+            0.5562,
+            0.7243
+          ],
+          "feet": [
+            0.305,
+            0.9669
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            74,
+            18,
+            115,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933824,
+          "opaqueBodyPixels": 77404,
+          "pelvis": [
+            0.5462,
+            0.7243
+          ],
+          "feet": [
+            0.3008,
+            0.9651
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            86,
+            11,
+            101,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 83181,
+          "pelvis": [
+            0.5638,
+            0.7256
+          ],
+          "feet": [
+            0.3278,
+            0.9705
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            51,
+            18,
+            108,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941068,
+          "opaqueBodyPixels": 81237,
+          "pelvis": [
+            0.4746,
+            0.7293
+          ],
+          "feet": [
+            0.2573,
+            0.9724
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            75,
+            9,
+            102,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.957643,
+          "opaqueBodyPixels": 80594,
+          "pelvis": [
+            0.5425,
+            0.7256
+          ],
+          "feet": [
+            0.3071,
+            0.9724
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "profile-right",
+      "packedAsset": "assets/table-full/m0-profile-right.webp",
+      "packedSha256": "3c41046c551d6c45f8dfeba246769e3c3687ab2f6cc897b5abcec37c049ae284",
+      "packedBytes": 315938,
+      "psnr": 41.67,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-profile-right-tint.webp",
+      "selectorSha256": "23329e0d1d088240631dfd45fe11e961deec0ec77a6504af1db376359b509480",
+      "selectorBytes": 202206,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model0/rear-center.png",
+      "sha256": "75b4cb2ea0c4a0603821079bf2e85d681290d4c9afd3b78625be049d64c1ab0d",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1941996,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            178,
+            23,
+            119,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904297,
+          "opaqueBodyPixels": 70690,
+          "pelvis": [
+            0.5609,
+            0.75
+          ],
+          "feet": [
+            0.5664,
+            0.9473
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            138,
+            23,
+            143,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.902344,
+          "opaqueBodyPixels": 71847,
+          "pelvis": [
+            0.4745,
+            0.748
+          ],
+          "feet": [
+            0.4766,
+            0.9453
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            115,
+            22,
+            185,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904297,
+          "opaqueBodyPixels": 69774,
+          "pelvis": [
+            0.4307,
+            0.748
+          ],
+          "feet": [
+            0.4375,
+            0.9453
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            168,
+            21,
+            100,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.90625,
+          "opaqueBodyPixels": 76512,
+          "pelvis": [
+            0.5625,
+            0.748
+          ],
+          "feet": [
+            0.5645,
+            0.9453
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            82,
+            23,
+            99,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.902344,
+          "opaqueBodyPixels": 78977,
+          "pelvis": [
+            0.4854,
+            0.748
+          ],
+          "feet": [
+            0.4883,
+            0.9453
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            105,
+            21,
+            190,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.908203,
+          "opaqueBodyPixels": 70612,
+          "pelvis": [
+            0.4365,
+            0.75
+          ],
+          "feet": [
+            0.4414,
+            0.9473
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "rear-center",
+      "packedAsset": "assets/table-full/m0-rear-center.webp",
+      "packedSha256": "ede22b5cb0ff2ede78152656bd1f29075d8d54affc6f46a211dfbaf22a4b032b",
+      "packedBytes": 266226,
+      "psnr": 42.09,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-rear-center-tint.webp",
+      "selectorSha256": "47ca5c356ce9d659570989b6d26a7ab655b58eec0494e8f078b53319424403b5",
+      "selectorBytes": 157462,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model0/rear-diagonal-left.png",
+      "sha256": "647c6ed27e1b7ee349cfc64d83fd049203444c273c06193d004d31c100002b18",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1421134,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            97,
+            10,
+            89,
+            33
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.920956,
+          "opaqueBodyPixels": 92328,
+          "pelvis": [
+            0.401,
+            0.754
+          ],
+          "feet": [
+            0.6805,
+            0.9375
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            91,
+            10,
+            91,
+            32
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.922794,
+          "opaqueBodyPixels": 89020,
+          "pelvis": [
+            0.409,
+            0.754
+          ],
+          "feet": [
+            0.6763,
+            0.9393
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            97,
+            10,
+            87,
+            32
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.922794,
+          "opaqueBodyPixels": 90098,
+          "pelvis": [
+            0.421,
+            0.758
+          ],
+          "feet": [
+            0.6846,
+            0.9393
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            92,
+            10,
+            90,
+            29
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.928177,
+          "opaqueBodyPixels": 93465,
+          "pelvis": [
+            0.402,
+            0.751
+          ],
+          "feet": [
+            0.6826,
+            0.9448
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            41,
+            9,
+            90,
+            29
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.930018,
+          "opaqueBodyPixels": 93581,
+          "pelvis": [
+            0.433,
+            0.754
+          ],
+          "feet": [
+            0.6826,
+            0.9448
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            97,
+            10,
+            84,
+            29
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.928177,
+          "opaqueBodyPixels": 88257,
+          "pelvis": [
+            0.438,
+            0.754
+          ],
+          "feet": [
+            0.6929,
+            0.9448
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "rear-diagonal-left",
+      "packedAsset": "assets/table-full/m0-rear-diagonal-left.webp",
+      "packedSha256": "a08e70de94a68ec968c95772b9a874b2e8fa98c16b990d7f8f71ad18553568bc",
+      "packedBytes": 334468,
+      "psnr": 41.97,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-rear-diagonal-left-tint.webp",
+      "selectorSha256": "f142272f9889af8bc5cae7bfd13b4dab9fb65160881ed808ff5d44cb63394dc2",
+      "selectorBytes": 193848,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model0/rear-diagonal-right.png",
+      "sha256": "a00d7a78a1a5e11667360efc4c6a2ea28be7650db8a7a67d895ee58201b07adb",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1603292,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            54,
+            23,
+            75,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.909926,
+          "opaqueBodyPixels": 105584,
+          "pelvis": [
+            0.6292,
+            0.761
+          ],
+          "feet": [
+            0.2593,
+            0.9504
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            54,
+            25,
+            69,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.90625,
+          "opaqueBodyPixels": 102350,
+          "pelvis": [
+            0.6286,
+            0.761
+          ],
+          "feet": [
+            0.2573,
+            0.9504
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            65,
+            27,
+            56,
+            25
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904412,
+          "opaqueBodyPixels": 105211,
+          "pelvis": [
+            0.6527,
+            0.7647
+          ],
+          "feet": [
+            0.2822,
+            0.9522
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            55,
+            27,
+            61,
+            23
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.907919,
+          "opaqueBodyPixels": 111265,
+          "pelvis": [
+            0.6276,
+            0.7661
+          ],
+          "feet": [
+            0.2614,
+            0.9558
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            41,
+            35,
+            40,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.887661,
+          "opaqueBodyPixels": 111539,
+          "pelvis": [
+            0.5918,
+            0.7661
+          ],
+          "feet": [
+            0.2303,
+            0.9503
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            68,
+            29,
+            57,
+            23
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904236,
+          "opaqueBodyPixels": 103721,
+          "pelvis": [
+            0.6551,
+            0.768
+          ],
+          "feet": [
+            0.2863,
+            0.9558
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 0,
+      "direction": "rear-diagonal-right",
+      "packedAsset": "assets/table-full/m0-rear-diagonal-right.webp",
+      "packedSha256": "a1bb6bf4d08363c1249cc0cd1116ccc271437cdf9a8f9f29bd66fe32f523f400",
+      "packedBytes": 360404,
+      "psnr": 42.33,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m0-rear-diagonal-right-tint.webp",
+      "selectorSha256": "886b7c0dc8ed579f6f6b80149101cd58cc6b83e12f9f28df3a51099a416aac30",
+      "selectorBytes": 166814,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/diagonal-left.png",
+      "sha256": "e8fad677f2829bfaf48abdb4815eabf854d5c87aab463e08fbc1ba19d424e406",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2066325,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            165,
+            12,
+            68,
+            6
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.964844,
+          "opaqueBodyPixels": 80432,
+          "pelvis": [
+            0.5687,
+            0.7383
+          ],
+          "feet": [
+            0.7031,
+            0.9863
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            119,
+            13,
+            113,
+            5
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.964844,
+          "opaqueBodyPixels": 76234,
+          "pelvis": [
+            0.4859,
+            0.7402
+          ],
+          "feet": [
+            0.6172,
+            0.9883
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            76,
+            13,
+            155,
+            5
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.964844,
+          "opaqueBodyPixels": 78483,
+          "pelvis": [
+            0.4,
+            0.7402
+          ],
+          "feet": [
+            0.5273,
+            0.9883
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            167,
+            7,
+            64,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.962891,
+          "opaqueBodyPixels": 79520,
+          "pelvis": [
+            0.5762,
+            0.7266
+          ],
+          "feet": [
+            0.7109,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            76,
+            11,
+            111,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 83308,
+          "pelvis": [
+            0.4871,
+            0.7285
+          ],
+          "feet": [
+            0.623,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            77,
+            7,
+            144,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.962891,
+          "opaqueBodyPixels": 79138,
+          "pelvis": [
+            0.4023,
+            0.7266
+          ],
+          "feet": [
+            0.543,
+            0.9746
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "diagonal-left",
+      "packedAsset": "assets/table-full/m1-diagonal-left.webp",
+      "packedSha256": "8fc67190240f0639ddc815486a825764de55946d6c101a4dacbfcf26951741fd",
+      "packedBytes": 286162,
+      "psnr": 40.95,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-diagonal-left-tint.webp",
+      "selectorSha256": "3f383824b542e353ab78ba223d8b4f9ff1f82886a8026e73b5899af4b8371ff7",
+      "selectorBytes": 171538,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/diagonal-right.png",
+      "sha256": "8e811ae6fae12da45fd04df546445aa649319374e2e3142727c503fbba20c635",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2074914,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            126,
+            11,
+            124,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 77360,
+          "pelvis": [
+            0.5422,
+            0.7285
+          ],
+          "feet": [
+            0.4043,
+            0.9746
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            110,
+            12,
+            121,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 80497,
+          "pelvis": [
+            0.5094,
+            0.7285
+          ],
+          "feet": [
+            0.3711,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            95,
+            12,
+            146,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 76423,
+          "pelvis": [
+            0.4883,
+            0.7285
+          ],
+          "feet": [
+            0.3477,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            126,
+            9,
+            113,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.957031,
+          "opaqueBodyPixels": 75343,
+          "pelvis": [
+            0.5445,
+            0.7266
+          ],
+          "feet": [
+            0.4062,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            83,
+            12,
+            82,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 84957,
+          "pelvis": [
+            0.4562,
+            0.7266
+          ],
+          "feet": [
+            0.3252,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            95,
+            8,
+            138,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.958984,
+          "opaqueBodyPixels": 77421,
+          "pelvis": [
+            0.4906,
+            0.7246
+          ],
+          "feet": [
+            0.3477,
+            0.9727
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "diagonal-right",
+      "packedAsset": "assets/table-full/m1-diagonal-right.webp",
+      "packedSha256": "deeb1d233399a1715bf2d5c8d89c6ad17aa903e2e5349f0d47df668c4a849c45",
+      "packedBytes": 290254,
+      "psnr": 40.25,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-diagonal-right-tint.webp",
+      "selectorSha256": "7b2657632e631276018c93b1e74d354e69fef782b2bc3c29dbde23eaf12d86ef",
+      "selectorBytes": 158820,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/near-side-left.png",
+      "sha256": "0658a6f0295bec810ef946190a6db7862b0c5b4aa563db54e3dab15c029c9ca1",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2103044,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            127,
+            16,
+            93,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.949219,
+          "opaqueBodyPixels": 84592,
+          "pelvis": [
+            0.4307,
+            0.7344
+          ],
+          "feet": [
+            0.6875,
+            0.9785
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            114,
+            15,
+            103,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 81184,
+          "pelvis": [
+            0.4048,
+            0.7344
+          ],
+          "feet": [
+            0.666,
+            0.9805
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            101,
+            15,
+            117,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 80950,
+          "pelvis": [
+            0.3716,
+            0.7324
+          ],
+          "feet": [
+            0.6387,
+            0.9785
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            127,
+            12,
+            93,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 83502,
+          "pelvis": [
+            0.4302,
+            0.7285
+          ],
+          "feet": [
+            0.6875,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            73,
+            13,
+            103,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 85560,
+          "pelvis": [
+            0.4038,
+            0.7285
+          ],
+          "feet": [
+            0.668,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            102,
+            12,
+            116,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 81820,
+          "pelvis": [
+            0.3749,
+            0.7285
+          ],
+          "feet": [
+            0.6406,
+            0.9746
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "near-side-left",
+      "packedAsset": "assets/table-full/m1-near-side-left.webp",
+      "packedSha256": "c0bfe760f89f1fc8105df06f99b4ebd8a86fa39b61637f6b02935ebd155103e5",
+      "packedBytes": 287398,
+      "psnr": 41.44,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-near-side-left-tint.webp",
+      "selectorSha256": "361417682659f2ab9dfe610fd0ebae2c7df42597746f0f464b94b269a3b078ae",
+      "selectorBytes": 193968,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/profile-right.png",
+      "sha256": "e010115d77e92bf01a32adc3514795ad27feeb5816e745f1ae549cc1ab24e6bc",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2022583,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            127,
+            11,
+            103,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 71515,
+          "pelvis": [
+            0.6011,
+            0.7285
+          ],
+          "feet": [
+            0.3809,
+            0.9746
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            98,
+            14,
+            133,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.949219,
+          "opaqueBodyPixels": 71752,
+          "pelvis": [
+            0.5366,
+            0.7305
+          ],
+          "feet": [
+            0.3242,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            81,
+            11,
+            151,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 70043,
+          "pelvis": [
+            0.5078,
+            0.7285
+          ],
+          "feet": [
+            0.291,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            129,
+            11,
+            95,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 74648,
+          "pelvis": [
+            0.6123,
+            0.7266
+          ],
+          "feet": [
+            0.3848,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            85,
+            12,
+            124,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 72475,
+          "pelvis": [
+            0.5023,
+            0.7266
+          ],
+          "feet": [
+            0.3008,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            81,
+            11,
+            142,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 72816,
+          "pelvis": [
+            0.5142,
+            0.7266
+          ],
+          "feet": [
+            0.291,
+            0.9727
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "profile-right",
+      "packedAsset": "assets/table-full/m1-profile-right.webp",
+      "packedSha256": "cafde077d08989cffc3bb4a51ba1e8cfaae945214634fe7d8d63827160c2161c",
+      "packedBytes": 278276,
+      "psnr": 40.83,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-profile-right-tint.webp",
+      "selectorSha256": "9d7ab7e9cb713d361353219575d40e8d44658b8c73defffc1f9d744d624f2fc1",
+      "selectorBytes": 162560,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/rear-center.png",
+      "sha256": "b2699590e44b2e4b1edd424f866194990627e5fcf3fda430fea960f7e9e78365",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2035283,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            175,
+            21,
+            117,
+            22
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.916016,
+          "opaqueBodyPixels": 76690,
+          "pelvis": [
+            0.5557,
+            0.7559
+          ],
+          "feet": [
+            0.5566,
+            0.9551
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            140,
+            21,
+            133,
+            22
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.916016,
+          "opaqueBodyPixels": 75380,
+          "pelvis": [
+            0.4863,
+            0.7559
+          ],
+          "feet": [
+            0.4863,
+            0.9551
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            116,
+            20,
+            179,
+            22
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.917969,
+          "opaqueBodyPixels": 73598,
+          "pelvis": [
+            0.4355,
+            0.7559
+          ],
+          "feet": [
+            0.4336,
+            0.9551
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            166,
+            20,
+            109,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.919922,
+          "opaqueBodyPixels": 78852,
+          "pelvis": [
+            0.5537,
+            0.7559
+          ],
+          "feet": [
+            0.5566,
+            0.957
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            78,
+            21,
+            86,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.917969,
+          "opaqueBodyPixels": 81598,
+          "pelvis": [
+            0.4932,
+            0.7578
+          ],
+          "feet": [
+            0.4902,
+            0.957
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            102,
+            20,
+            193,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.919922,
+          "opaqueBodyPixels": 73477,
+          "pelvis": [
+            0.4307,
+            0.7559
+          ],
+          "feet": [
+            0.4336,
+            0.957
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "rear-center",
+      "packedAsset": "assets/table-full/m1-rear-center.webp",
+      "packedSha256": "d8c7963502f6a393a793aff83c97f60606fbc00bb0e622922ec2e9760b67102a",
+      "packedBytes": 294088,
+      "psnr": 41.97,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-rear-center-tint.webp",
+      "selectorSha256": "1695d1cb1f12494c38c7230ccdcbb45d0e251618501d91b5cf021031dbd426f2",
+      "selectorBytes": 197110,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/rear-diagonal-left.png",
+      "sha256": "5f335fe9d71b3eb16da55ad86836ad4e0b36d6cfa27c1b881a5605cb11467e9f",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2124836,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            131,
+            20,
+            93,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941406,
+          "opaqueBodyPixels": 85478,
+          "pelvis": [
+            0.4482,
+            0.7832
+          ],
+          "feet": [
+            0.6934,
+            0.9785
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            112,
+            20,
+            114,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941406,
+          "opaqueBodyPixels": 82599,
+          "pelvis": [
+            0.4082,
+            0.7832
+          ],
+          "feet": [
+            0.6543,
+            0.9785
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            111,
+            20,
+            115,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939453,
+          "opaqueBodyPixels": 83478,
+          "pelvis": [
+            0.4053,
+            0.7812
+          ],
+          "feet": [
+            0.6523,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            131,
+            16,
+            93,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943359,
+          "opaqueBodyPixels": 84627,
+          "pelvis": [
+            0.4471,
+            0.7773
+          ],
+          "feet": [
+            0.6934,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            62,
+            18,
+            105,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939453,
+          "opaqueBodyPixels": 89944,
+          "pelvis": [
+            0.417,
+            0.7773
+          ],
+          "feet": [
+            0.6562,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            111,
+            17,
+            113,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941406,
+          "opaqueBodyPixels": 83688,
+          "pelvis": [
+            0.4092,
+            0.7773
+          ],
+          "feet": [
+            0.6543,
+            0.9727
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "rear-diagonal-left",
+      "packedAsset": "assets/table-full/m1-rear-diagonal-left.webp",
+      "packedSha256": "1b1d2203e707ed44b32d8346629ea6bf67e2d6418c9756f5273b17ea5115b368",
+      "packedBytes": 304462,
+      "psnr": 41.47,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-rear-diagonal-left-tint.webp",
+      "selectorSha256": "116d3f69e707ae12565bdb018b3c116863f62cb4488d5889802f3b735dbc6d5e",
+      "selectorBytes": 224142,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model1/rear-diagonal-right.png",
+      "sha256": "0faaefec3a5d9e980beff2d0770dd3c6d9265009148f00c913e78b7c086766f7",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2218144,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            97,
+            22,
+            76,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.929688,
+          "opaqueBodyPixels": 101072,
+          "pelvis": [
+            0.6659,
+            0.7773
+          ],
+          "feet": [
+            0.3164,
+            0.9707
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            65,
+            22,
+            108,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931641,
+          "opaqueBodyPixels": 95063,
+          "pelvis": [
+            0.6033,
+            0.7793
+          ],
+          "feet": [
+            0.2539,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            33,
+            22,
+            140,
+            14
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.929688,
+          "opaqueBodyPixels": 97950,
+          "pelvis": [
+            0.541,
+            0.7773
+          ],
+          "feet": [
+            0.1914,
+            0.9707
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            97,
+            22,
+            76,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931641,
+          "opaqueBodyPixels": 100131,
+          "pelvis": [
+            0.6658,
+            0.7793
+          ],
+          "feet": [
+            0.3164,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            65,
+            23,
+            54,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.929688,
+          "opaqueBodyPixels": 106069,
+          "pelvis": [
+            0.5884,
+            0.7793
+          ],
+          "feet": [
+            0.2539,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            33,
+            23,
+            140,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.929688,
+          "opaqueBodyPixels": 96925,
+          "pelvis": [
+            0.541,
+            0.7793
+          ],
+          "feet": [
+            0.1914,
+            0.9727
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 1,
+      "direction": "rear-diagonal-right",
+      "packedAsset": "assets/table-full/m1-rear-diagonal-right.webp",
+      "packedSha256": "e40377515b4cf9e77649abe679a9e2a5b85fc1df0edd18fbe26c7b1d12862ab7",
+      "packedBytes": 315290,
+      "psnr": 41.29,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m1-rear-diagonal-right-tint.webp",
+      "selectorSha256": "9e8679c0b422e51e31edc18d08ebc99dd4b2425482d64d2eac3f6f8f96e1c952",
+      "selectorBytes": 264090,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/diagonal-left.png",
+      "sha256": "cd964e364d4860b1db8f5eaef0eb76f01e89f13a24e39522d61c8b91b9d1c56c",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1459881,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            111,
+            13,
+            109,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955882,
+          "opaqueBodyPixels": 95469,
+          "pelvis": [
+            0.4755,
+            0.7316
+          ],
+          "feet": [
+            0.5975,
+            0.9779
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            113,
+            13,
+            118,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.954044,
+          "opaqueBodyPixels": 93518,
+          "pelvis": [
+            0.4685,
+            0.7298
+          ],
+          "feet": [
+            0.583,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            125,
+            13,
+            101,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.954044,
+          "opaqueBodyPixels": 92806,
+          "pelvis": [
+            0.5,
+            0.7298
+          ],
+          "feet": [
+            0.6162,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            109,
+            15,
+            88,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 99647,
+          "pelvis": [
+            0.4826,
+            0.733
+          ],
+          "feet": [
+            0.6037,
+            0.9797
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            56,
+            10,
+            74,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.965009,
+          "opaqueBodyPixels": 105021,
+          "pelvis": [
+            0.5053,
+            0.733
+          ],
+          "feet": [
+            0.612,
+            0.9816
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            120,
+            15,
+            94,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 94915,
+          "pelvis": [
+            0.5069,
+            0.733
+          ],
+          "feet": [
+            0.6328,
+            0.9797
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "diagonal-left",
+      "packedAsset": "assets/table-full/m2-diagonal-left.webp",
+      "packedSha256": "4ff6276cd3ee8c0d1aef386c679d6ef13a3e3b06f2d78d74f8d43140fb0e4431",
+      "packedBytes": 337598,
+      "psnr": 41.72,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-diagonal-left-tint.webp",
+      "selectorSha256": "1b5dfeb3c168997e2ae74f75f3cc66ecd9dc9204935b39a08ab023ef002b0c0c",
+      "selectorBytes": 97044,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/diagonal-right.png",
+      "sha256": "00cd5bbf965dfd2475d66512b2c8883f89770dcb941905496959365935c418f9",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1382721,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            128,
+            21,
+            122,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941176,
+          "opaqueBodyPixels": 86001,
+          "pelvis": [
+            0.5163,
+            0.7353
+          ],
+          "feet": [
+            0.4357,
+            0.9779
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            117,
+            23,
+            130,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935662,
+          "opaqueBodyPixels": 85113,
+          "pelvis": [
+            0.5079,
+            0.7353
+          ],
+          "feet": [
+            0.417,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            120,
+            22,
+            133,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943015,
+          "opaqueBodyPixels": 85716,
+          "pelvis": [
+            0.4922,
+            0.739
+          ],
+          "feet": [
+            0.4087,
+            0.9816
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            117,
+            13,
+            117,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 88989,
+          "pelvis": [
+            0.5152,
+            0.7293
+          ],
+          "feet": [
+            0.4378,
+            0.9742
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            64,
+            14,
+            72,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946593,
+          "opaqueBodyPixels": 95637,
+          "pelvis": [
+            0.4942,
+            0.7256
+          ],
+          "feet": [
+            0.417,
+            0.9705
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            116,
+            14,
+            128,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 88485,
+          "pelvis": [
+            0.4996,
+            0.7293
+          ],
+          "feet": [
+            0.417,
+            0.9742
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "diagonal-right",
+      "packedAsset": "assets/table-full/m2-diagonal-right.webp",
+      "packedSha256": "8fc485b9c1353d92b58d8bf5d7e0e424a39f794224d4862d826894cb62d2cee8",
+      "packedBytes": 329830,
+      "psnr": 41.31,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-diagonal-right-tint.webp",
+      "selectorSha256": "b10205a7b10b217985669df11cb4d10f67412a4976d2b733f31dd4cb49362439",
+      "selectorBytes": 100116,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/near-side-left.png",
+      "sha256": "daa471cb20e319ecd6117a3dc9e0238bd6692f7157390d457d049819a4f82884",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1396944,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            103,
+            18,
+            78,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933824,
+          "opaqueBodyPixels": 92593,
+          "pelvis": [
+            0.402,
+            0.7243
+          ],
+          "feet": [
+            0.6857,
+            0.9651
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            93,
+            18,
+            93,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933824,
+          "opaqueBodyPixels": 88703,
+          "pelvis": [
+            0.3766,
+            0.7243
+          ],
+          "feet": [
+            0.6556,
+            0.9651
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            97,
+            18,
+            88,
+            19
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931985,
+          "opaqueBodyPixels": 90308,
+          "pelvis": [
+            0.3802,
+            0.7224
+          ],
+          "feet": [
+            0.6639,
+            0.9632
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            97,
+            12,
+            80,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.930018,
+          "opaqueBodyPixels": 92950,
+          "pelvis": [
+            0.3989,
+            0.7109
+          ],
+          "feet": [
+            0.6805,
+            0.9503
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            86,
+            12,
+            88,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.930018,
+          "opaqueBodyPixels": 86269,
+          "pelvis": [
+            0.3828,
+            0.7109
+          ],
+          "feet": [
+            0.6639,
+            0.9503
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            87,
+            12,
+            82,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.930018,
+          "opaqueBodyPixels": 90586,
+          "pelvis": [
+            0.3874,
+            0.7109
+          ],
+          "feet": [
+            0.6743,
+            0.9503
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "near-side-left",
+      "packedAsset": "assets/table-full/m2-near-side-left.webp",
+      "packedSha256": "bc2cd321f53e27d64af78d4ba4bb18a3c80faef1ac242b1bfb2e6ce2374c1e10",
+      "packedBytes": 342542,
+      "psnr": 41.84,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-near-side-left-tint.webp",
+      "selectorSha256": "84eb3cac11874013546518cc71da33c207bf6419c156ebae5ffade6c86392efc",
+      "selectorBytes": 71858,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/profile-right.png",
+      "sha256": "311441e7d32b42d66ec458990651b0ef48c52cb2349bcdc05342f53c864c9935",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1421417,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            98,
+            20,
+            95,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943015,
+          "opaqueBodyPixels": 84962,
+          "pelvis": [
+            0.5918,
+            0.7353
+          ],
+          "feet": [
+            0.3465,
+            0.9779
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            88,
+            22,
+            109,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939338,
+          "opaqueBodyPixels": 82881,
+          "pelvis": [
+            0.5685,
+            0.7353
+          ],
+          "feet": [
+            0.3237,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            92,
+            21,
+            100,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941176,
+          "opaqueBodyPixels": 82900,
+          "pelvis": [
+            0.5799,
+            0.7353
+          ],
+          "feet": [
+            0.332,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            97,
+            10,
+            89,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.948435,
+          "opaqueBodyPixels": 88470,
+          "pelvis": [
+            0.5996,
+            0.7201
+          ],
+          "feet": [
+            0.3444,
+            0.965
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            67,
+            13,
+            107,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.94291,
+          "opaqueBodyPixels": 83848,
+          "pelvis": [
+            0.527,
+            0.7219
+          ],
+          "feet": [
+            0.2842,
+            0.965
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            93,
+            11,
+            96,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946593,
+          "opaqueBodyPixels": 85492,
+          "pelvis": [
+            0.583,
+            0.7201
+          ],
+          "feet": [
+            0.3382,
+            0.965
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "profile-right",
+      "packedAsset": "assets/table-full/m2-profile-right.webp",
+      "packedSha256": "43640f0df3ea283e60b4a4f97f4345108b9f864685009edebe141deee8842289",
+      "packedBytes": 373766,
+      "psnr": 41.5,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-profile-right-tint.webp",
+      "selectorSha256": "35c13ca8c17d95c8e64bdee60c42fecd8f8240a4d87acca74c4ce502b8a81dd2",
+      "selectorBytes": 82438,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/rear-center.png",
+      "sha256": "148615302ed95bb7cd2a37dad859e1619a3b7908cef6fc02f37f9dc69896f498",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2163270,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            110,
+            15,
+            155,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 83091,
+          "pelvis": [
+            0.4697,
+            0.7598
+          ],
+          "feet": [
+            0.4707,
+            0.9648
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            121,
+            15,
+            142,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 80233,
+          "pelvis": [
+            0.4873,
+            0.7598
+          ],
+          "feet": [
+            0.4863,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            136,
+            15,
+            151,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 79727,
+          "pelvis": [
+            0.49,
+            0.7598
+          ],
+          "feet": [
+            0.4902,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            102,
+            15,
+            161,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 82503,
+          "pelvis": [
+            0.4703,
+            0.7598
+          ],
+          "feet": [
+            0.4717,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            63,
+            15,
+            97,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 88043,
+          "pelvis": [
+            0.4873,
+            0.7598
+          ],
+          "feet": [
+            0.4883,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            139,
+            15,
+            133,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 80774,
+          "pelvis": [
+            0.4922,
+            0.7598
+          ],
+          "feet": [
+            0.4922,
+            0.9648
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "rear-center",
+      "packedAsset": "assets/table-full/m2-rear-center.webp",
+      "packedSha256": "5116ea146304fcc4b1389c62f4d143f2f3c30e0ae8a45828c72d608827cd961d",
+      "packedBytes": 319544,
+      "psnr": 41.44,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-rear-center-tint.webp",
+      "selectorSha256": "50d14234ab4956bbd4e8438eb93755e8c2e9eabae622eee09b584bb8ad8394d3",
+      "selectorBytes": 52658,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/rear-diagonal-left.png",
+      "sha256": "e6501d8fd35e008f11821a0bec8d93da292856049f4266ea68ae621e2fb19037",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1545268,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            76,
+            23,
+            104,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.908088,
+          "opaqueBodyPixels": 94071,
+          "pelvis": [
+            0.3657,
+            0.7592
+          ],
+          "feet": [
+            0.6307,
+            0.9485
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            79,
+            22,
+            103,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.909926,
+          "opaqueBodyPixels": 89898,
+          "pelvis": [
+            0.3729,
+            0.7592
+          ],
+          "feet": [
+            0.6349,
+            0.9485
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            92,
+            22,
+            82,
+            28
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.908088,
+          "opaqueBodyPixels": 93234,
+          "pelvis": [
+            0.4071,
+            0.7574
+          ],
+          "feet": [
+            0.6743,
+            0.9467
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            77,
+            15,
+            104,
+            32
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.913444,
+          "opaqueBodyPixels": 93373,
+          "pelvis": [
+            0.3605,
+            0.7495
+          ],
+          "feet": [
+            0.6286,
+            0.9392
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            21,
+            16,
+            100,
+            31
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.913444,
+          "opaqueBodyPixels": 95910,
+          "pelvis": [
+            0.3703,
+            0.7514
+          ],
+          "feet": [
+            0.639,
+            0.9411
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            94,
+            16,
+            81,
+            32
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.911602,
+          "opaqueBodyPixels": 90951,
+          "pelvis": [
+            0.4066,
+            0.7495
+          ],
+          "feet": [
+            0.6784,
+            0.9392
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "rear-diagonal-left",
+      "packedAsset": "assets/table-full/m2-rear-diagonal-left.webp",
+      "packedSha256": "9045fed0b76686aa1b07b5ef685755d7c088b510a1f2f7566d5d0a95d9e51401",
+      "packedBytes": 398996,
+      "psnr": 41.77,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-rear-diagonal-left-tint.webp",
+      "selectorSha256": "0d81f6b469fc70dfd1107bdc7369b2ddd8d9561eae6b89946e8813a2a358b9eb",
+      "selectorBytes": 58752,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model2/rear-diagonal-right.png",
+      "sha256": "3e58d246b6b0c5c4147ec8e63e3bb7b6fb59f46bcac62d3562bd7b5a3fe3d0a0",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1573600,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            72,
+            31,
+            99,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.893382,
+          "opaqueBodyPixels": 95439,
+          "pelvis": [
+            0.5861,
+            0.7629
+          ],
+          "feet": [
+            0.2967,
+            0.9485
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            67,
+            31,
+            105,
+            28
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.891544,
+          "opaqueBodyPixels": 93099,
+          "pelvis": [
+            0.5721,
+            0.761
+          ],
+          "feet": [
+            0.2884,
+            0.9467
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            83,
+            32,
+            88,
+            27
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.891544,
+          "opaqueBodyPixels": 94711,
+          "pelvis": [
+            0.6054,
+            0.7629
+          ],
+          "feet": [
+            0.3216,
+            0.9485
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            75,
+            22,
+            91,
+            29
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.906077,
+          "opaqueBodyPixels": 99381,
+          "pelvis": [
+            0.5915,
+            0.7569
+          ],
+          "feet": [
+            0.3091,
+            0.9448
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            67,
+            23,
+            59,
+            29
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904236,
+          "opaqueBodyPixels": 100105,
+          "pelvis": [
+            0.5711,
+            0.7569
+          ],
+          "feet": [
+            0.2905,
+            0.9448
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            85,
+            23,
+            84,
+            29
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904236,
+          "opaqueBodyPixels": 95947,
+          "pelvis": [
+            0.6136,
+            0.7569
+          ],
+          "feet": [
+            0.3257,
+            0.9448
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 2,
+      "direction": "rear-diagonal-right",
+      "packedAsset": "assets/table-full/m2-rear-diagonal-right.webp",
+      "packedSha256": "69a4563f03bc41da5ff1e849e92ad7c2d52f6226dd53fb0cad906d4645746efa",
+      "packedBytes": 408666,
+      "psnr": 42.21,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m2-rear-diagonal-right-tint.webp",
+      "selectorSha256": "513f82040ccfcbeca5c0e14fd85d7790786f2a59b3e19977e547a442914143c6",
+      "selectorBytes": 65376,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/diagonal-left.png",
+      "sha256": "2ddfd2f48ef710fba179cf46fad2175d7a42805bcceac0ff6807743b442659a2",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1408083,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            108,
+            18,
+            117,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 88794,
+          "pelvis": [
+            0.4849,
+            0.7366
+          ],
+          "feet": [
+            0.5776,
+            0.9816
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            483,
+            0,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            85,
+            18,
+            126,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 85863,
+          "pelvis": [
+            0.4573,
+            0.7366
+          ],
+          "feet": [
+            0.5498,
+            0.9816
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            965,
+            0,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            85,
+            18,
+            124,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 91436,
+          "pelvis": [
+            0.4584,
+            0.7366
+          ],
+          "feet": [
+            0.5549,
+            0.9816
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            543,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            104,
+            11,
+            117,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.961326,
+          "opaqueBodyPixels": 91161,
+          "pelvis": [
+            0.487,
+            0.7311
+          ],
+          "feet": [
+            0.5735,
+            0.9797
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            483,
+            543,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            51,
+            14,
+            97,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 92465,
+          "pelvis": [
+            0.4836,
+            0.7311
+          ],
+          "feet": [
+            0.5726,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            965,
+            543,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            90,
+            14,
+            121,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955801,
+          "opaqueBodyPixels": 90413,
+          "pelvis": [
+            0.477,
+            0.733
+          ],
+          "feet": [
+            0.5652,
+            0.9797
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "diagonal-left",
+      "packedAsset": "assets/table-full/m3-diagonal-left.webp",
+      "packedSha256": "027d9a76683a467d86b300b15b8e69ab261211552739a462e2aa3dae3f34c10e",
+      "packedBytes": 321720,
+      "psnr": 40.94,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-diagonal-left-tint.webp",
+      "selectorSha256": "98becfd157d264a1409de24c9814fafe283eacca4cbf75682040d3025ff10f53",
+      "selectorBytes": 203094,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/diagonal-right.png",
+      "sha256": "41b9548fce7a9f2666c49a02627a04de44b091dccce8cf03eda5270dc548b83d",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1443792,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            109,
+            19,
+            112,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944853,
+          "opaqueBodyPixels": 87590,
+          "pelvis": [
+            0.5029,
+            0.7335
+          ],
+          "feet": [
+            0.3942,
+            0.9779
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            102,
+            18,
+            113,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 88088,
+          "pelvis": [
+            0.4938,
+            0.7335
+          ],
+          "feet": [
+            0.3817,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            100,
+            18,
+            113,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 87222,
+          "pelvis": [
+            0.4913,
+            0.7335
+          ],
+          "feet": [
+            0.3776,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            108,
+            13,
+            106,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 91380,
+          "pelvis": [
+            0.5025,
+            0.7293
+          ],
+          "feet": [
+            0.3942,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            74,
+            13,
+            85,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 91800,
+          "pelvis": [
+            0.4809,
+            0.7293
+          ],
+          "feet": [
+            0.3797,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            100,
+            14,
+            111,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 89881,
+          "pelvis": [
+            0.4929,
+            0.7311
+          ],
+          "feet": [
+            0.3817,
+            0.9761
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "diagonal-right",
+      "packedAsset": "assets/table-full/m3-diagonal-right.webp",
+      "packedSha256": "6936485255601a88543e0453655ebd82ef289bd29c02aeb164b903c799dcec0a",
+      "packedBytes": 334142,
+      "psnr": 40.78,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-diagonal-right-tint.webp",
+      "selectorSha256": "e28ce9ec7d785ee069707631ff89e47ea5bca17a29cf59fd3cdeb14680812638",
+      "selectorBytes": 225974,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/near-side-left.png",
+      "sha256": "22d14f6f99bdc7e06878e32bd9308846a813d6de11349a2d378e0a74ffa35a9d",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1521663,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            85,
+            14,
+            75,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952206,
+          "opaqueBodyPixels": 95441,
+          "pelvis": [
+            0.3947,
+            0.7298
+          ],
+          "feet": [
+            0.6929,
+            0.9761
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            72,
+            15,
+            87,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950368,
+          "opaqueBodyPixels": 92677,
+          "pelvis": [
+            0.3683,
+            0.7316
+          ],
+          "feet": [
+            0.666,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            60,
+            14,
+            90,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952206,
+          "opaqueBodyPixels": 96859,
+          "pelvis": [
+            0.3491,
+            0.7298
+          ],
+          "feet": [
+            0.6598,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            76,
+            10,
+            75,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 94816,
+          "pelvis": [
+            0.3926,
+            0.7238
+          ],
+          "feet": [
+            0.6909,
+            0.9687
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            52,
+            10,
+            81,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 90554,
+          "pelvis": [
+            0.3823,
+            0.7238
+          ],
+          "feet": [
+            0.6784,
+            0.9687
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            61,
+            10,
+            86,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952118,
+          "opaqueBodyPixels": 93603,
+          "pelvis": [
+            0.3574,
+            0.7238
+          ],
+          "feet": [
+            0.666,
+            0.9687
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "near-side-left",
+      "packedAsset": "assets/table-full/m3-near-side-left.webp",
+      "packedSha256": "066873f81c2f7ee4cd74421851520f79634282fc081b9c5816685d586a0e4c8d",
+      "packedBytes": 371832,
+      "psnr": 41.45,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-near-side-left-tint.webp",
+      "selectorSha256": "65919fc2d85bb87fbf6cb00af688595b66de2e1331b2d5580f9cb51b8372a5d3",
+      "selectorBytes": 242956,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/profile-right.png",
+      "sha256": "0e7a5b44d2b9906dd76aaeb2c69012e359e0a33979813afd057a586f330c31e3",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1425938,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            102,
+            18,
+            65,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944853,
+          "opaqueBodyPixels": 86756,
+          "pelvis": [
+            0.5996,
+            0.7316
+          ],
+          "feet": [
+            0.3568,
+            0.9761
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            87,
+            22,
+            82,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 83847,
+          "pelvis": [
+            0.5695,
+            0.7335
+          ],
+          "feet": [
+            0.3278,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            91,
+            19,
+            78,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943015,
+          "opaqueBodyPixels": 85808,
+          "pelvis": [
+            0.5804,
+            0.7335
+          ],
+          "feet": [
+            0.3361,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            102,
+            14,
+            65,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944751,
+          "opaqueBodyPixels": 89263,
+          "pelvis": [
+            0.6006,
+            0.7256
+          ],
+          "feet": [
+            0.3568,
+            0.9687
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            71,
+            17,
+            90,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939227,
+          "opaqueBodyPixels": 82878,
+          "pelvis": [
+            0.5311,
+            0.7256
+          ],
+          "feet": [
+            0.2925,
+            0.9687
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            92,
+            14,
+            73,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944751,
+          "opaqueBodyPixels": 85345,
+          "pelvis": [
+            0.5825,
+            0.7256
+          ],
+          "feet": [
+            0.3402,
+            0.9687
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "profile-right",
+      "packedAsset": "assets/table-full/m3-profile-right.webp",
+      "packedSha256": "79d30349a634e17490ad162bffa8e8c8c0c0dc75196c8e762b01a22dd0ea5a64",
+      "packedBytes": 342438,
+      "psnr": 40.79,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-profile-right-tint.webp",
+      "selectorSha256": "4ce7111e63a9bab111284790b71ce36e70a235e0acd7cfa4ffdea92993525fc8",
+      "selectorBytes": 243346,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/rear-center.png",
+      "sha256": "cdaf30392e190df12d84b53540c9c6486c66e2482308fb6cc1ecd26fc590a2b4",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1298799,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            146,
+            16,
+            131,
+            25
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.924632,
+          "opaqueBodyPixels": 78721,
+          "pelvis": [
+            0.5218,
+            0.75
+          ],
+          "feet": [
+            0.5228,
+            0.9522
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            133,
+            16,
+            137,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.922794,
+          "opaqueBodyPixels": 77180,
+          "pelvis": [
+            0.4959,
+            0.75
+          ],
+          "feet": [
+            0.4979,
+            0.9504
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            130,
+            16,
+            146,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.922794,
+          "opaqueBodyPixels": 77411,
+          "pelvis": [
+            0.4824,
+            0.75
+          ],
+          "feet": [
+            0.4813,
+            0.9504
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            139,
+            6,
+            118,
+            31
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.93186,
+          "opaqueBodyPixels": 82825,
+          "pelvis": [
+            0.5218,
+            0.7385
+          ],
+          "feet": [
+            0.5207,
+            0.9411
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            66,
+            7,
+            67,
+            31
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.930018,
+          "opaqueBodyPixels": 87556,
+          "pelvis": [
+            0.4979,
+            0.7385
+          ],
+          "feet": [
+            0.5,
+            0.9411
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            131,
+            6,
+            139,
+            31
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.93186,
+          "opaqueBodyPixels": 78356,
+          "pelvis": [
+            0.4844,
+            0.7385
+          ],
+          "feet": [
+            0.4834,
+            0.9411
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "rear-center",
+      "packedAsset": "assets/table-full/m3-rear-center.webp",
+      "packedSha256": "64d64d70b36435c58354042ed67e153ce26112fbf84ee09e5d35fa465f8b0f89",
+      "packedBytes": 306876,
+      "psnr": 41.07,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-rear-center-tint.webp",
+      "selectorSha256": "17deac7cb0313d4b3c51ae57d1d9feb7be5100090594ba66c441887dd9c32bb2",
+      "selectorBytes": 204052,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/rear-diagonal-left.png",
+      "sha256": "435b79a2c4d7845075b34d4226ddb3de1003e21b3342291b5e545bc519d2f23b",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2304914,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            117,
+            14,
+            61,
+            7
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.958984,
+          "opaqueBodyPixels": 100087,
+          "pelvis": [
+            0.4328,
+            0.7852
+          ],
+          "feet": [
+            0.7227,
+            0.9844
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            105,
+            15,
+            78,
+            7
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.957031,
+          "opaqueBodyPixels": 92825,
+          "pelvis": [
+            0.4072,
+            0.7852
+          ],
+          "feet": [
+            0.6934,
+            0.9844
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            97,
+            16,
+            83,
+            7
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 97052,
+          "pelvis": [
+            0.3984,
+            0.7852
+          ],
+          "feet": [
+            0.6836,
+            0.9844
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            117,
+            11,
+            60,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.949219,
+          "opaqueBodyPixels": 97611,
+          "pelvis": [
+            0.4429,
+            0.7715
+          ],
+          "feet": [
+            0.7246,
+            0.9688
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            47,
+            12,
+            82,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.947266,
+          "opaqueBodyPixels": 96457,
+          "pelvis": [
+            0.4033,
+            0.7715
+          ],
+          "feet": [
+            0.6836,
+            0.9688
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            99,
+            12,
+            84,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.947266,
+          "opaqueBodyPixels": 92324,
+          "pelvis": [
+            0.4009,
+            0.7715
+          ],
+          "feet": [
+            0.6777,
+            0.9688
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "rear-diagonal-left",
+      "packedAsset": "assets/table-full/m3-rear-diagonal-left.webp",
+      "packedSha256": "a6d982f79629d6b261a28590b59baf37f767a46b52441fa912f07dca507e0621",
+      "packedBytes": 340662,
+      "psnr": 41.34,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-rear-diagonal-left-tint.webp",
+      "selectorSha256": "d938006a02753aedb31273034c7742d815a0fdfc4955aeb3947a611a0e42cb3b",
+      "selectorBytes": 206140,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model3/rear-diagonal-right.png",
+      "sha256": "6d1933675f327025ab75c7e1fd10aa562d74f6974fc1a8944230cba468db79f8",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1633856,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            88,
+            16,
+            53,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931985,
+          "opaqueBodyPixels": 104384,
+          "pelvis": [
+            0.6758,
+            0.7665
+          ],
+          "feet": [
+            0.3527,
+            0.9596
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            58,
+            16,
+            83,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931985,
+          "opaqueBodyPixels": 98448,
+          "pelvis": [
+            0.612,
+            0.7665
+          ],
+          "feet": [
+            0.2905,
+            0.9596
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            28,
+            16,
+            113,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931985,
+          "opaqueBodyPixels": 101562,
+          "pelvis": [
+            0.5503,
+            0.7665
+          ],
+          "feet": [
+            0.2282,
+            0.9596
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            88,
+            16,
+            53,
+            20
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933702,
+          "opaqueBodyPixels": 102229,
+          "pelvis": [
+            0.6758,
+            0.768
+          ],
+          "feet": [
+            0.3527,
+            0.9613
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            58,
+            16,
+            39,
+            20
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933702,
+          "opaqueBodyPixels": 104343,
+          "pelvis": [
+            0.612,
+            0.768
+          ],
+          "feet": [
+            0.2905,
+            0.9613
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            28,
+            16,
+            113,
+            20
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933702,
+          "opaqueBodyPixels": 98245,
+          "pelvis": [
+            0.5513,
+            0.768
+          ],
+          "feet": [
+            0.2282,
+            0.9613
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 3,
+      "direction": "rear-diagonal-right",
+      "packedAsset": "assets/table-full/m3-rear-diagonal-right.webp",
+      "packedSha256": "c381828de867bd4c9bf116ebe4065513fdfb6c4ac736f31430dc361a495bd0ae",
+      "packedBytes": 392884,
+      "psnr": 41.59,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m3-rear-diagonal-right-tint.webp",
+      "selectorSha256": "bfad778dcf043219d7f953737b374b3ce8aaa3dae8673de40a155ea6202e9089",
+      "selectorBytes": 253292,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/diagonal-left.png",
+      "sha256": "a3357be625d5436ad738c68955d7d0e936a52015ad0ea99d31ff8aab83c774c7",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2103061,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            174,
+            12,
+            89,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 78328,
+          "pelvis": [
+            0.55,
+            0.7266
+          ],
+          "feet": [
+            0.6328,
+            0.9727
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            124,
+            14,
+            124,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.951172,
+          "opaqueBodyPixels": 79407,
+          "pelvis": [
+            0.4802,
+            0.7305
+          ],
+          "feet": [
+            0.5645,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            83,
+            14,
+            160,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.947266,
+          "opaqueBodyPixels": 81114,
+          "pelvis": [
+            0.4082,
+            0.7285
+          ],
+          "feet": [
+            0.4961,
+            0.9727
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            171,
+            13,
+            69,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 81026,
+          "pelvis": [
+            0.5844,
+            0.7305
+          ],
+          "feet": [
+            0.6699,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            81,
+            13,
+            122,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 84545,
+          "pelvis": [
+            0.4859,
+            0.7305
+          ],
+          "feet": [
+            0.5703,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            83,
+            13,
+            153,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 76142,
+          "pelvis": [
+            0.4195,
+            0.7305
+          ],
+          "feet": [
+            0.5078,
+            0.9766
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "diagonal-left",
+      "packedAsset": "assets/table-full/m4-diagonal-left.webp",
+      "packedSha256": "a0cf87bb1e6aa9dfdf6936b03745f43e269a724fe163d8b1ca0bb76d0fb162fa",
+      "packedBytes": 286512,
+      "psnr": 40.89,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-diagonal-left-tint.webp",
+      "selectorSha256": "14288e89db2a9a03a4743f3cce8c9e36ec06cc4adca3f46ddbc26cebc5feb77e",
+      "selectorBytes": 156342,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/diagonal-right.png",
+      "sha256": "cc5c9464170de84d326a1b4edbca53828765ad898e37916973934f0209fc3a43",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1802176,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            172,
+            67,
+            144,
+            50
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.771484,
+          "opaqueBodyPixels": 49877,
+          "pelvis": [
+            0.5363,
+            0.7012
+          ],
+          "feet": [
+            0.4609,
+            0.9004
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            150,
+            67,
+            163,
+            50
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.771484,
+          "opaqueBodyPixels": 50573,
+          "pelvis": [
+            0.498,
+            0.7012
+          ],
+          "feet": [
+            0.4258,
+            0.9004
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            139,
+            67,
+            174,
+            49
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.773438,
+          "opaqueBodyPixels": 49978,
+          "pelvis": [
+            0.4758,
+            0.7031
+          ],
+          "feet": [
+            0.3984,
+            0.9023
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            172,
+            57,
+            141,
+            70
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.751953,
+          "opaqueBodyPixels": 48500,
+          "pelvis": [
+            0.534,
+            0.668
+          ],
+          "feet": [
+            0.4648,
+            0.8613
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            125,
+            64,
+            132,
+            72
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.734375,
+          "opaqueBodyPixels": 51297,
+          "pelvis": [
+            0.4617,
+            0.668
+          ],
+          "feet": [
+            0.3965,
+            0.8574
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            132,
+            58,
+            176,
+            68
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.753906,
+          "opaqueBodyPixels": 47281,
+          "pelvis": [
+            0.4551,
+            0.6719
+          ],
+          "feet": [
+            0.3828,
+            0.8652
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "diagonal-right",
+      "packedAsset": "assets/table-full/m4-diagonal-right.webp",
+      "packedSha256": "52528084d38b5875dc78960c4dfc2bf0a963d8e9ce7cfd7add6b40c4581b2634",
+      "packedBytes": 231264,
+      "psnr": 40.17,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-diagonal-right-tint.webp",
+      "selectorSha256": "2f36b98a3306bc1c19b4cb2a633b41968422f299e4209d66aa25ac5ed5b12418",
+      "selectorBytes": 102462,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/near-side-left.png",
+      "sha256": "b4e6dc92cf3ff6f49cf921d8b35314be47cef2e18983abe26bb9ce6f1eea404c",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1380967,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            93,
+            18,
+            105,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 81992,
+          "pelvis": [
+            0.3626,
+            0.7335
+          ],
+          "feet": [
+            0.6141,
+            0.9779
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            74,
+            18,
+            116,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.948529,
+          "opaqueBodyPixels": 80429,
+          "pelvis": [
+            0.3366,
+            0.7353
+          ],
+          "feet": [
+            0.5934,
+            0.9798
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            54,
+            18,
+            134,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 81950,
+          "pelvis": [
+            0.3029,
+            0.7335
+          ],
+          "feet": [
+            0.556,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            95,
+            13,
+            99,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955801,
+          "opaqueBodyPixels": 85250,
+          "pelvis": [
+            0.376,
+            0.7311
+          ],
+          "feet": [
+            0.6266,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            66,
+            17,
+            97,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946593,
+          "opaqueBodyPixels": 82439,
+          "pelvis": [
+            0.3677,
+            0.7311
+          ],
+          "feet": [
+            0.6307,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            55,
+            14,
+            131,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 81177,
+          "pelvis": [
+            0.3081,
+            0.7293
+          ],
+          "feet": [
+            0.5602,
+            0.9742
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "near-side-left",
+      "packedAsset": "assets/table-full/m4-near-side-left.webp",
+      "packedSha256": "596b56332b1fcb705378e5329494fa8eb00fe3dafed6a873421740ffeda9d1cf",
+      "packedBytes": 367310,
+      "psnr": 41.54,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-near-side-left-tint.webp",
+      "selectorSha256": "65b9676a6cdb5892a7b13c5dc0a796f8c85f0de2c5b74bb26e3fb54afb1fb602",
+      "selectorBytes": 170122,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/profile-right.png",
+      "sha256": "73987700f544cfb915feabd315aab9e55bdecff9ef36adaaba10e1d9b570e2f3",
+      "width": 1446,
+      "height": 1088,
+      "bytes": 1314738,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            84,
+            14,
+            107,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.943015,
+          "opaqueBodyPixels": 81303,
+          "pelvis": [
+            0.5877,
+            0.7243
+          ],
+          "feet": [
+            0.3185,
+            0.9669
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            67,
+            16,
+            102,
+            19
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935662,
+          "opaqueBodyPixels": 79279,
+          "pelvis": [
+            0.5555,
+            0.7224
+          ],
+          "feet": [
+            0.2822,
+            0.9632
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            72,
+            15,
+            118,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939338,
+          "opaqueBodyPixels": 77608,
+          "pelvis": [
+            0.5462,
+            0.7224
+          ],
+          "feet": [
+            0.2925,
+            0.9651
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            83,
+            9,
+            104,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955882,
+          "opaqueBodyPixels": 81411,
+          "pelvis": [
+            0.5773,
+            0.7243
+          ],
+          "feet": [
+            0.3195,
+            0.9706
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            38,
+            13,
+            106,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.948529,
+          "opaqueBodyPixels": 80747,
+          "pelvis": [
+            0.4793,
+            0.7261
+          ],
+          "feet": [
+            0.2241,
+            0.9706
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            66,
+            14,
+            113,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 78132,
+          "pelvis": [
+            0.5513,
+            0.7261
+          ],
+          "feet": [
+            0.2842,
+            0.9706
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "profile-right",
+      "packedAsset": "assets/table-full/m4-profile-right.webp",
+      "packedSha256": "1b38a639e41462a1458e7f3f66001ebb7676b74c817ec8d9c27446bdf770abb9",
+      "packedBytes": 341642,
+      "psnr": 41.07,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-profile-right-tint.webp",
+      "selectorSha256": "cb1aace6a20167c6912efb382975365224838137b157a8933becbdeff13a7cae",
+      "selectorBytes": 190372,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/rear-center.png",
+      "sha256": "cc138232c3b002f10378747e0ae39b6cd933e8d20b22c7eda8c16f392dc9ba42",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2000869,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            161,
+            24,
+            135,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.902344,
+          "opaqueBodyPixels": 68735,
+          "pelvis": [
+            0.5275,
+            0.75
+          ],
+          "feet": [
+            0.5283,
+            0.9473
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            140,
+            24,
+            145,
+            25
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904297,
+          "opaqueBodyPixels": 68943,
+          "pelvis": [
+            0.4668,
+            0.752
+          ],
+          "feet": [
+            0.4863,
+            0.9492
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            119,
+            24,
+            149,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.902344,
+          "opaqueBodyPixels": 73199,
+          "pelvis": [
+            0.4668,
+            0.75
+          ],
+          "feet": [
+            0.4863,
+            0.9473
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            150,
+            24,
+            119,
+            25
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.904297,
+          "opaqueBodyPixels": 73834,
+          "pelvis": [
+            0.5293,
+            0.752
+          ],
+          "feet": [
+            0.5098,
+            0.9492
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            77,
+            24,
+            98,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.902344,
+          "opaqueBodyPixels": 78371,
+          "pelvis": [
+            0.4668,
+            0.75
+          ],
+          "feet": [
+            0.4863,
+            0.9473
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            123,
+            24,
+            175,
+            26
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.902344,
+          "opaqueBodyPixels": 67812,
+          "pelvis": [
+            0.4668,
+            0.75
+          ],
+          "feet": [
+            0.4863,
+            0.9473
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "rear-center",
+      "packedAsset": "assets/table-full/m4-rear-center.webp",
+      "packedSha256": "ae431398be953de40717f48e9bd5f7db14bb54292b3ee361bdcbdb11c4291604",
+      "packedBytes": 269832,
+      "psnr": 41.55,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-rear-center-tint.webp",
+      "selectorSha256": "3d7b15a3f05fbce558d0d62566a52a6c09d88260cb64ed01df690c84dae4aa69",
+      "selectorBytes": 108708,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/rear-diagonal-left.png",
+      "sha256": "f715a1dc98ab1c25c5f06da8975211d7a536a325a6c3c3f7910752a90fd7d105",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1394525,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            91,
+            8,
+            92,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953959,
+          "opaqueBodyPixels": 93472,
+          "pelvis": [
+            0.3784,
+            0.768
+          ],
+          "feet": [
+            0.6729,
+            0.9669
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            483,
+            0,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            78,
+            10,
+            95,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 88235,
+          "pelvis": [
+            0.3722,
+            0.7698
+          ],
+          "feet": [
+            0.666,
+            0.9669
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            965,
+            0,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            92,
+            7,
+            91,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955801,
+          "opaqueBodyPixels": 93697,
+          "pelvis": [
+            0.3799,
+            0.768
+          ],
+          "feet": [
+            0.6749,
+            0.9669
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            543,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            92,
+            9,
+            94,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950276,
+          "opaqueBodyPixels": 92691,
+          "pelvis": [
+            0.3794,
+            0.768
+          ],
+          "feet": [
+            0.6708,
+            0.965
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            483,
+            543,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            11,
+            12,
+            96,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944751,
+          "opaqueBodyPixels": 96924,
+          "pelvis": [
+            0.3704,
+            0.768
+          ],
+          "feet": [
+            0.668,
+            0.965
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            965,
+            543,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            97,
+            11,
+            90,
+            18
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946593,
+          "opaqueBodyPixels": 88714,
+          "pelvis": [
+            0.384,
+            0.768
+          ],
+          "feet": [
+            0.677,
+            0.965
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "rear-diagonal-left",
+      "packedAsset": "assets/table-full/m4-rear-diagonal-left.webp",
+      "packedSha256": "b42539d3f8a142d6b0b5d200f934e202f7b5b7fb4ad57cba87db0062b30a9805",
+      "packedBytes": 356158,
+      "psnr": 42.4,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-rear-diagonal-left-tint.webp",
+      "selectorSha256": "36cb730ad48e912e108a95bf67c6694c8c5662502923e64e17f7f62c86fb71df",
+      "selectorBytes": 147546,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model4/rear-diagonal-right.png",
+      "sha256": "707902520182a9909995dd841d050e1f9b0451deca7c7828a06e0b7ac821e5d0",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1533728,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            84,
+            13,
+            67,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955882,
+          "opaqueBodyPixels": 100852,
+          "pelvis": [
+            0.6556,
+            0.7794
+          ],
+          "feet": [
+            0.3216,
+            0.9779
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            62,
+            14,
+            90,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.952206,
+          "opaqueBodyPixels": 91810,
+          "pelvis": [
+            0.6126,
+            0.7776
+          ],
+          "feet": [
+            0.2697,
+            0.9761
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            59,
+            16,
+            84,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.950368,
+          "opaqueBodyPixels": 99962,
+          "pelvis": [
+            0.6084,
+            0.7794
+          ],
+          "feet": [
+            0.2614,
+            0.9779
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            85,
+            9,
+            64,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.966851,
+          "opaqueBodyPixels": 101192,
+          "pelvis": [
+            0.6535,
+            0.7808
+          ],
+          "feet": [
+            0.3216,
+            0.9816
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            60,
+            9,
+            32,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.965009,
+          "opaqueBodyPixels": 103384,
+          "pelvis": [
+            0.5846,
+            0.779
+          ],
+          "feet": [
+            0.2676,
+            0.9797
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            59,
+            9,
+            81,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.965009,
+          "opaqueBodyPixels": 98171,
+          "pelvis": [
+            0.6094,
+            0.779
+          ],
+          "feet": [
+            0.2656,
+            0.9797
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 4,
+      "direction": "rear-diagonal-right",
+      "packedAsset": "assets/table-full/m4-rear-diagonal-right.webp",
+      "packedSha256": "d51424ab04fc9f9aab1fafb817bbe9d89625d57c1207579030c23602a296bf09",
+      "packedBytes": 389650,
+      "psnr": 42.22,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m4-rear-diagonal-right-tint.webp",
+      "selectorSha256": "ca2fe54162012421071f8990827f992ddd8e2a68063027de02f24e3bce054584",
+      "selectorBytes": 157772,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/diagonal-left.png",
+      "sha256": "7b78db18426903f8a8c6bdbde16ea0d5190a6fbf81e2c0ec0832dbfe1fdd95cd",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2207782,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            113,
+            13,
+            92,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 91146,
+          "pelvis": [
+            0.5285,
+            0.7324
+          ],
+          "feet": [
+            0.6426,
+            0.9785
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            91,
+            13,
+            117,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 89637,
+          "pelvis": [
+            0.4941,
+            0.7324
+          ],
+          "feet": [
+            0.5918,
+            0.9785
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            69,
+            13,
+            147,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 88953,
+          "pelvis": [
+            0.434,
+            0.7324
+          ],
+          "feet": [
+            0.5371,
+            0.9785
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            117,
+            17,
+            91,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.945312,
+          "opaqueBodyPixels": 92199,
+          "pelvis": [
+            0.548,
+            0.7324
+          ],
+          "feet": [
+            0.6484,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            78,
+            19,
+            116,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941406,
+          "opaqueBodyPixels": 94095,
+          "pelvis": [
+            0.5059,
+            0.7344
+          ],
+          "feet": [
+            0.5957,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            66,
+            16,
+            148,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.947266,
+          "opaqueBodyPixels": 89188,
+          "pelvis": [
+            0.4362,
+            0.7324
+          ],
+          "feet": [
+            0.5371,
+            0.9766
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "diagonal-left",
+      "packedAsset": "assets/table-full/m5-diagonal-left.webp",
+      "packedSha256": "333e40b1752687389be6cc4d769d156da1029f84eeb0ffab747693129a688e06",
+      "packedBytes": 317586,
+      "psnr": 40.27,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-diagonal-left-tint.webp",
+      "selectorSha256": "56d1eae9352427e90d86322bb9cc1a140f1a5009fb567a82ddfe82afe8f8fcea",
+      "selectorBytes": 95662,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/diagonal-right.png",
+      "sha256": "125c36fe689a3b674d246ef513cfa2ffe1ad7ccb527212b2291c30b13674578d",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2211874,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            124,
+            18,
+            64,
+            9
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.947266,
+          "opaqueBodyPixels": 88316,
+          "pelvis": [
+            0.5338,
+            0.7363
+          ],
+          "feet": [
+            0.3848,
+            0.9805
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            92,
+            20,
+            90,
+            3
+          ],
+          "nearEdgeReview": true,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 89180,
+          "pelvis": [
+            0.4773,
+            0.7461
+          ],
+          "feet": [
+            0.3203,
+            0.9922
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            81,
+            19,
+            101,
+            2
+          ],
+          "nearEdgeReview": true,
+          "bodyHeightFraction": 0.958984,
+          "opaqueBodyPixels": 89618,
+          "pelvis": [
+            0.4598,
+            0.7461
+          ],
+          "feet": [
+            0.2949,
+            0.9941
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            126,
+            7,
+            54,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.962891,
+          "opaqueBodyPixels": 89577,
+          "pelvis": [
+            0.5457,
+            0.7266
+          ],
+          "feet": [
+            0.3887,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            91,
+            16,
+            88,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.945312,
+          "opaqueBodyPixels": 92325,
+          "pelvis": [
+            0.4637,
+            0.7305
+          ],
+          "feet": [
+            0.3223,
+            0.9746
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            79,
+            8,
+            99,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 89725,
+          "pelvis": [
+            0.4561,
+            0.7227
+          ],
+          "feet": [
+            0.2969,
+            0.9688
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "diagonal-right",
+      "packedAsset": "assets/table-full/m5-diagonal-right.webp",
+      "packedSha256": "59e10af000f2a100ab18eb060550708929af38441f95edb9344b175245761409",
+      "packedBytes": 320936,
+      "psnr": 40.5,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-diagonal-right-tint.webp",
+      "selectorSha256": "6d923f1adb3c5c5222e2cf18a4ea902717c7d909f6ae38e331f37f9a89f0b2b4",
+      "selectorBytes": 121670,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/near-side-left.png",
+      "sha256": "3e30b10e25874dabe18f2ad2aa07c07550ec90f4ee4fab1e2fd4ca7ff9615e11",
+      "width": 1446,
+      "height": 1088,
+      "bytes": 1535337,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            69,
+            14,
+            81,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 96942,
+          "pelvis": [
+            0.4144,
+            0.7261
+          ],
+          "feet": [
+            0.6909,
+            0.9706
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            60,
+            14,
+            88,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 93626,
+          "pelvis": [
+            0.3957,
+            0.7261
+          ],
+          "feet": [
+            0.6743,
+            0.9706
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            80,
+            14,
+            70,
+            15
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946691,
+          "opaqueBodyPixels": 95869,
+          "pelvis": [
+            0.4305,
+            0.7261
+          ],
+          "feet": [
+            0.7095,
+            0.9706
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            69,
+            11,
+            79,
+            22
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939338,
+          "opaqueBodyPixels": 96397,
+          "pelvis": [
+            0.416,
+            0.7151
+          ],
+          "feet": [
+            0.695,
+            0.9577
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            60,
+            10,
+            86,
+            22
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941176,
+          "opaqueBodyPixels": 94374,
+          "pelvis": [
+            0.3963,
+            0.7151
+          ],
+          "feet": [
+            0.6763,
+            0.9577
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            79,
+            10,
+            67,
+            22
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.941176,
+          "opaqueBodyPixels": 94985,
+          "pelvis": [
+            0.4341,
+            0.7151
+          ],
+          "feet": [
+            0.7199,
+            0.9577
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "near-side-left",
+      "packedAsset": "assets/table-full/m5-near-side-left.webp",
+      "packedSha256": "4be5644eb1b9fb03f812d961382fd7dd9a45f63a6ec3ea255ce2da9b1939e3a4",
+      "packedBytes": 410792,
+      "psnr": 40.5,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-near-side-left-tint.webp",
+      "selectorSha256": "01f3e49d48ced3c3113e3f2c698b2f655cc29405669d59b70a2439408fa29d73",
+      "selectorBytes": 106536,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/profile-right.png",
+      "sha256": "2a4351bfef0e4cb7bc28fd3548ae5d5792f4e4fd47272c11b0792e69f2a387da",
+      "width": 1446,
+      "height": 1087,
+      "bytes": 1423368,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            81,
+            21,
+            74,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.9375,
+          "opaqueBodyPixels": 89449,
+          "pelvis": [
+            0.5508,
+            0.7316
+          ],
+          "feet": [
+            0.3133,
+            0.9743
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            482,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            71,
+            22,
+            88,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935662,
+          "opaqueBodyPixels": 89378,
+          "pelvis": [
+            0.5301,
+            0.7335
+          ],
+          "feet": [
+            0.2905,
+            0.9743
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            964,
+            0,
+            482,
+            544
+          ],
+          "bodyMarginPx": [
+            73,
+            22,
+            86,
+            13
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935662,
+          "opaqueBodyPixels": 87560,
+          "pelvis": [
+            0.5306,
+            0.7335
+          ],
+          "feet": [
+            0.2967,
+            0.9743
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            81,
+            13,
+            70,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.946593,
+          "opaqueBodyPixels": 91806,
+          "pelvis": [
+            0.5545,
+            0.7238
+          ],
+          "feet": [
+            0.3154,
+            0.9687
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            482,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            53,
+            17,
+            85,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.939227,
+          "opaqueBodyPixels": 92231,
+          "pelvis": [
+            0.4865,
+            0.7256
+          ],
+          "feet": [
+            0.2573,
+            0.9687
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            964,
+            544,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            73,
+            14,
+            82,
+            16
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.944751,
+          "opaqueBodyPixels": 90383,
+          "pelvis": [
+            0.5358,
+            0.7256
+          ],
+          "feet": [
+            0.3008,
+            0.9687
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "profile-right",
+      "packedAsset": "assets/table-full/m5-profile-right.webp",
+      "packedSha256": "9afa856d65837ec1ef80177e87d292fdf0e8e4e3894a6f3115a4d83230039c69",
+      "packedBytes": 383134,
+      "psnr": 40.7,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-profile-right-tint.webp",
+      "selectorSha256": "4829896bec99ff9ecddc61002f62ac87360fc8752e0c745118cb5d3f79421f7b",
+      "selectorBytes": 125358,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/rear-center.png",
+      "sha256": "68fe899f502deb9a23566318eb19e5890d35fea3589e8c311768e5bcc330afb5",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2073120,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            141,
+            17,
+            142,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933594,
+          "opaqueBodyPixels": 78544,
+          "pelvis": [
+            0.499,
+            0.7617
+          ],
+          "feet": [
+            0.4961,
+            0.9648
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            141,
+            17,
+            125,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933594,
+          "opaqueBodyPixels": 80213,
+          "pelvis": [
+            0.4998,
+            0.7617
+          ],
+          "feet": [
+            0.4961,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            143,
+            17,
+            139,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.933594,
+          "opaqueBodyPixels": 78536,
+          "pelvis": [
+            0.501,
+            0.7617
+          ],
+          "feet": [
+            0.5039,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            135,
+            18,
+            125,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931641,
+          "opaqueBodyPixels": 82004,
+          "pelvis": [
+            0.4996,
+            0.7617
+          ],
+          "feet": [
+            0.4961,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            89,
+            18,
+            91,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931641,
+          "opaqueBodyPixels": 85847,
+          "pelvis": [
+            0.4998,
+            0.7617
+          ],
+          "feet": [
+            0.4961,
+            0.9648
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            140,
+            18,
+            141,
+            17
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.931641,
+          "opaqueBodyPixels": 78012,
+          "pelvis": [
+            0.4998,
+            0.7617
+          ],
+          "feet": [
+            0.4961,
+            0.9648
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "rear-center",
+      "packedAsset": "assets/table-full/m5-rear-center.webp",
+      "packedSha256": "ecba91d8db5617a149e9e9023b5611b6bdbd0dd9ab3eda5d0fe8ad1c67364da0",
+      "packedBytes": 287628,
+      "psnr": 41.01,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-rear-center-tint.webp",
+      "selectorSha256": "c17dcf7cf3ab72c44a51b2b3322814e96f14ca765f787f01799e5b1dc275d1f5",
+      "selectorBytes": 91670,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/rear-diagonal-left.png",
+      "sha256": "c778274764bfb6f2f858b4b9b07fbf1449ce18f3524ab75205bb9aa01d4a9f75",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 1467157,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            64,
+            14,
+            94,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935543,
+          "opaqueBodyPixels": 98306,
+          "pelvis": [
+            0.406,
+            0.7643
+          ],
+          "feet": [
+            0.6542,
+            0.9595
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            483,
+            0,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            64,
+            14,
+            94,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935543,
+          "opaqueBodyPixels": 92819,
+          "pelvis": [
+            0.4051,
+            0.7643
+          ],
+          "feet": [
+            0.6535,
+            0.9595
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            965,
+            0,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            90,
+            14,
+            68,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935543,
+          "opaqueBodyPixels": 97099,
+          "pelvis": [
+            0.4565,
+            0.7643
+          ],
+          "feet": [
+            0.706,
+            0.9595
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            543,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            64,
+            14,
+            94,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935543,
+          "opaqueBodyPixels": 97786,
+          "pelvis": [
+            0.4042,
+            0.7643
+          ],
+          "feet": [
+            0.6522,
+            0.9595
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            483,
+            543,
+            482,
+            543
+          ],
+          "bodyMarginPx": [
+            42,
+            14,
+            94,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935543,
+          "opaqueBodyPixels": 96224,
+          "pelvis": [
+            0.4035,
+            0.7643
+          ],
+          "feet": [
+            0.6535,
+            0.9595
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            965,
+            543,
+            483,
+            543
+          ],
+          "bodyMarginPx": [
+            90,
+            14,
+            68,
+            21
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.935543,
+          "opaqueBodyPixels": 93967,
+          "pelvis": [
+            0.4586,
+            0.7643
+          ],
+          "feet": [
+            0.706,
+            0.9595
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "rear-diagonal-left",
+      "packedAsset": "assets/table-full/m5-rear-diagonal-left.webp",
+      "packedSha256": "74ed79ab3e974f1255db16684d39795b044c361aef098f0f0f4cfef29d85fe26",
+      "packedBytes": 390828,
+      "psnr": 41.2,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-rear-diagonal-left-tint.webp",
+      "selectorSha256": "0c434e970dac3a297da70e5f868cd38d489487b07e20ae8254b2c4052fe5f971",
+      "selectorBytes": 88156,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    },
+    {
+      "path": "../study-new-true-renders/model5/rear-diagonal-right.png",
+      "sha256": "8139186fe0c7dfd6cb197ef87e7ef7399f45934aa93e5e35442ecaaeff2b5f3b",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2290376,
+      "frames": [
+        {
+          "pose": "study",
+          "rect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            96,
+            11,
+            75,
+            12
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 98370,
+          "pelvis": [
+            0.6025,
+            0.7754
+          ],
+          "feet": [
+            0.3203,
+            0.9746
+          ]
+        },
+        {
+          "pose": "break",
+          "rect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            73,
+            15,
+            87,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.949219,
+          "opaqueBodyPixels": 91496,
+          "pelvis": [
+            0.5697,
+            0.7793
+          ],
+          "feet": [
+            0.2754,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m1",
+          "rect": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            75,
+            13,
+            83,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.953125,
+          "opaqueBodyPixels": 96306,
+          "pelvis": [
+            0.5732,
+            0.7793
+          ],
+          "feet": [
+            0.2773,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m3",
+          "rect": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            98,
+            12,
+            71,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.955078,
+          "opaqueBodyPixels": 102200,
+          "pelvis": [
+            0.6084,
+            0.7773
+          ],
+          "feet": [
+            0.3223,
+            0.9766
+          ]
+        },
+        {
+          "pose": "m7",
+          "rect": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            76,
+            12,
+            64,
+            10
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.957031,
+          "opaqueBodyPixels": 102049,
+          "pelvis": [
+            0.5546,
+            0.7793
+          ],
+          "feet": [
+            0.2773,
+            0.9785
+          ]
+        },
+        {
+          "pose": "m12",
+          "rect": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "bodyMarginPx": [
+            75,
+            11,
+            82,
+            11
+          ],
+          "nearEdgeReview": false,
+          "bodyHeightFraction": 0.957031,
+          "opaqueBodyPixels": 97369,
+          "pelvis": [
+            0.5753,
+            0.7773
+          ],
+          "feet": [
+            0.2793,
+            0.9766
+          ]
+        }
+      ],
+      "semanticReviewRequired": true,
+      "selectorApproved": true,
+      "model": 5,
+      "direction": "rear-diagonal-right",
+      "packedAsset": "assets/table-full/m5-rear-diagonal-right.webp",
+      "packedSha256": "82287f0590f19d12d15039d06a36946c4c992a395352d75caf1df0c3b3539b38",
+      "packedBytes": 343668,
+      "psnr": 40.56,
+      "alphaExact": true,
+      "selectorAsset": "assets/table-full/m5-rear-diagonal-right-tint.webp",
+      "selectorSha256": "d25f39ab2e4eeb820862f4c7e530fd868b2226c9e7369bf4ec423c5d8c606f44",
+      "selectorBytes": 138162,
+      "selectorReviewStatus": "functional visual pass; conservative local cuffs/hair highlights may remain original; no major prop spill; production tint .26"
+    }
+  ],
+  "selectorCandidates": 42,
+  "selectorBytes": 6559434,
+  "materialReview": "Independent visual QA for models0/1,2/3,4/5 and actual Flutter .26-opacity day/night shared room passed. Source alpha and anatomy intact; conservative local untinted cuffs, adjacent fingers and hair highlights do not imply pixel-perfect semantic segmentation. Models1/5 intentionally recolor upper clothing, preserving original cream trousers."
+}

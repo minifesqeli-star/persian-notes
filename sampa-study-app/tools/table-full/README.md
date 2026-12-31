@@ -1,0 +1,11 @@
+# Independent seated character renders (Study 0.1.3)
+
+Baseline: published source commit 8b79e2b63eafbb7fe574a606a613365cfdcfb9ff. The 42 original 3×2 PNG RGBA atlases were independently generated from the six original character identities, with seven physical camera directions. Each cell contains one complete seated pose in order: study, break, m1, m3, m7, m12. The true front center seat retains the original character artwork; no mirror, procedural turntable, source-body crop, deformation or reconstructed body pixels are used.
+
+The packaged WebP atlases retain exact source canvas dimensions and bit-identical alpha; RGB compression quality 94 independently verified (minimum PSNR recorded in atlas_manifest.json). Complete cells are selected at runtime, uniformly scaled using source-cell body-height fraction/pelvis registration, and lazily decoded at device-appropriate resolution. The original masters remain separate from the app. No generated masters or source user images are overwritten by the packaging scripts.
+
+The original room furniture layers for two/four seats had warm backdrop spill. furniture_depth.py conservatively cleans only the old foreground furniture alpha; every generated character remains intact. Standard physical table/chair depth ordering is retained.
+
+Material selectors are automated, visually reviewed tint-only RGB masks trained against the original per-model custom material selectors, then refined to protect held objects. All models/directions were independently reviewed at diagnostic scale and actual restrained production .26 opacity. They are functional selectors, not a claim of pixel-perfect semantic segmentation: small uncertain cuffs, adjacent fingers and hair highlights may retain original color rather than contaminate props. Models 1/5 intentionally preserve their cream trousers as in the original upper-clothing customization. The source art, props, alpha and geometry remain unchanged, and the original face-on customization path remains unchanged.
+
+The manifest records source/packaged/selector SHA-256, frame geometry, alpha and color quality checks, and review status. release_gate.py refuses a final Android build unless all 42 exact direction atlases, 252 complete frames, and approved selectors are present and hash-verified. QA previews are explicitly opt-in and not published as final.

@@ -8,45 +8,45 @@ import 'controller.dart';
 import 'design.dart';
 import 'models.dart';
 import 'group_admin.dart';
+import 'table_atlas.dart';
 
+/// Art coordinate space is 400×500 for every real room backdrop. Seating
+/// registers on the chair cushion, not the sprite center or cropped bounds.
 class _SeatAnchor {
-  final double x, top, height;
-  final bool far, crop, flip;
-  const _SeatAnchor(
-    this.x,
-    this.top,
-    this.height, {
-    this.far = false,
-    this.crop = false,
-    this.flip = false,
-  });
+  final double x, y, scale;
+  final TableAngle angle;
+  const _SeatAnchor(this.x, this.y, this.scale, this.angle);
+  bool get far => angle == TableAngle.front || angle == TableAngle.diagonal;
+  bool get flip =>
+      x > 200 && angle != TableAngle.front && angle != TableAngle.rear;
+  String? get direction => roomAtlasDirection(angle, flip);
 }
 
 const _sixSeats = [
-  _SeatAnchor(.195, .335, .23, far: true, crop: true),
-  _SeatAnchor(.485, .305, .23, far: true),
-  _SeatAnchor(.75, .320, .23, far: true, crop: true),
-  _SeatAnchor(.885, .44, .27, flip: true),
-  _SeatAnchor(.53, .50, .27, flip: true),
-  _SeatAnchor(.155, .46, .27),
+  _SeatAnchor(94, 249, .406, TableAngle.diagonal),
+  _SeatAnchor(196, 238, .390, TableAngle.front),
+  _SeatAnchor(300, 240, .405, TableAngle.diagonal),
+  // Side chairs are offset just away from the table's wood posts. The
+  // complete generated pose stays intact, even when knees extend inward.
+  _SeatAnchor(349, 324, .430, TableAngle.profile),
+  _SeatAnchor(211, 361, .457, TableAngle.rear),
+  _SeatAnchor(62, 350, .420, TableAngle.nearSide),
 ];
-// Matching art-specific anchors; lock unavailable physical chairs where the
-// final table capacity is odd. Actual membership IDs remain stable globally.
 const _twoSeats = [
-  _SeatAnchor(.245, .325, .255, far: true, crop: true),
-  _SeatAnchor(.705, .385, .30, flip: true),
+  _SeatAnchor(102, 266, .45, TableAngle.diagonal),
+  _SeatAnchor(270, 339, .50, TableAngle.rearDiagonal),
 ];
 const _fourSeats = [
-  _SeatAnchor(.225, .325, .235, far: true, crop: true),
-  _SeatAnchor(.765, .325, .235, far: true, crop: true, flip: true),
-  _SeatAnchor(.785, .485, .275, flip: true),
-  _SeatAnchor(.20, .485, .275),
+  _SeatAnchor(99, 254, .45, TableAngle.diagonal),
+  _SeatAnchor(297, 251, .45, TableAngle.diagonal),
+  _SeatAnchor(303, 355, .485, TableAngle.rearDiagonal),
+  _SeatAnchor(95, 355, .485, TableAngle.rearDiagonal),
 ];
 List<_SeatAnchor> _seatAnchors(int count) => count == 2
     ? _twoSeats
     : count == 4
-    ? _fourSeats
-    : _sixSeats;
+        ? _fourSeats
+        : _sixSeats;
 
 class RoomTablePlan {
   final int index, configuredSlots, physicalSeats;
@@ -68,17 +68,17 @@ List<RoomTablePlan> groupTablePlans(StudyGroup group) {
     for (int i = 0; i < (capacity + 5) ~/ 6; i++) i,
     for (final m in group.members)
       if (m.seat >= 0 && m.seat < 20) m.seat ~/ 6,
-  }.toList()..sort();
+  }.toList()
+    ..sort();
   return [
     for (final index in indices)
       (() {
-        final members =
-            group.members
-                .where(
-                  (m) => m.seat >= 0 && m.seat < 20 && m.seat ~/ 6 == index,
-                )
-                .toList()
-              ..sort((a, b) => a.seat.compareTo(b.seat));
+        final members = group.members
+            .where(
+              (m) => m.seat >= 0 && m.seat < 20 && m.seat ~/ 6 == index,
+            )
+            .toList()
+          ..sort((a, b) => a.seat.compareTo(b.seat));
         final configured = (capacity - index * 6).clamp(0, 6).toInt();
         var slots = configured;
         for (final m in members) {
@@ -94,14 +94,6 @@ List<RoomTablePlan> groupTablePlans(StudyGroup group) {
   ];
 }
 
-class _FarSeatCrop extends CustomClipper<Rect> {
-  const _FarSeatCrop();
-  @override
-  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width, size.height * .80);
-  @override
-  bool shouldReclip(covariant _FarSeatCrop oldClipper) => false;
-}
-
 /// Private room layout follows real capacity and stable global seats. Large
 /// groups use up to 4 distinct tables; no dummy figures or phantom presence.
 class LiveRoom extends StatefulWidget {
@@ -109,6 +101,7 @@ class LiveRoom extends StatefulWidget {
   final String userId;
   final AvatarCatalog catalog;
   final bool fresh, reduceMotion;
+  final bool previewUnapprovedSelectors;
   final Member? localMember;
   const LiveRoom({
     super.key,
@@ -117,6 +110,7 @@ class LiveRoom extends StatefulWidget {
     required this.catalog,
     required this.fresh,
     required this.reduceMotion,
+    this.previewUnapprovedSelectors = false,
     this.localMember,
   });
   @override
@@ -172,12 +166,10 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final groups = groupTablePlans(widget.group);
-    final own =
-        widget.localMember ??
+    final own = widget.localMember ??
         widget.group.members.where((m) => m.id == widget.userId).firstOrNull;
-    final ownTable = own == null || own.seat < 0
-        ? groups.first.index
-        : own.seat ~/ 6;
+    final ownTable =
+        own == null || own.seat < 0 ? groups.first.index : own.seat ~/ 6;
     final current = groups.firstWhere(
       (t) => t.index == (selectedTable ?? ownTable),
       orElse: () => groups.first,
@@ -247,8 +239,7 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
         own.id == widget.userId &&
         own.seat >= 0 &&
         own.seat < 20 &&
-        own.seat ~/ 6 == table.index)
-      occupied[own.seat % 6] = own;
+        own.seat ~/ 6 == table.index) occupied[own.seat % 6] = own;
     final chairs = actualRoomLayout(widget.catalog, table.physicalSeats),
         anchors = _seatAnchors(chairs),
         prefs = widget.group.preferences;
@@ -264,64 +255,127 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
           child: LayoutBuilder(
             builder: (ctx, constraints) {
               final w = constraints.maxWidth, h = constraints.maxHeight;
-              final animate =
-                  !(widget.reduceMotion || MediaQuery.disableAnimationsOf(ctx));
+              String furnitureAsset(String suffix) {
+                final original =
+                    groupRoomAsset(widget.catalog, light, suffix, chairs);
+                if (chairs != 6 &&
+                    ['-chair-occlusion', '-chair-front-tint']
+                        .contains(suffix)) {
+                  final leaf = original
+                      .split('/')
+                      .last
+                      .replaceFirst('.webp', '-clean.webp');
+                  final cleaned = 'assets/table-full/$leaf';
+                  if (widget.catalog.has(cleaned)) return cleaned;
+                }
+                return original;
+              }
+
               Widget texture(String suffix) => Positioned.fill(
-                child: roomArtworkLayer(
-                  groupRoomAsset(widget.catalog, light, suffix, chairs),
-                ),
-              );
-              Widget tint(String suffix, int style, List<Color> colors) =>
-                  Positioned.fill(
+                  child: roomArtworkLayer(furnitureAsset(suffix)));
+              Widget tint(String suffix, int style, List<Color> colors) {
+                final path = furnitureAsset(suffix);
+                // Keep the 0.1.2 room personalization, but use the same
+                // clean physical furniture alpha for its foreground tint.
+                if (suffix == '-chair-front-tint' &&
+                    chairs != 6 &&
+                    style > 0 &&
+                    widget.catalog.has(path)) {
+                  return Positioned.fill(
+                      child: Opacity(
+                          opacity: .34,
+                          child: ColorFiltered(
+                              colorFilter: ColorFilter.mode(
+                                  colors[style], BlendMode.modulate),
+                              child: roomArtworkLayer(path))));
+                }
+                return Positioned.fill(
                     child: roomStyleLayer(
-                      widget.catalog,
-                      light,
-                      chairs,
-                      suffix,
-                      style,
-                      colors,
-                    ),
-                  );
+                        widget.catalog, light, chairs, suffix, style, colors));
+              }
+
+              String memberPose(Member member) => poseName(member.visualSeconds,
+                  onBreak: member.status == 'break');
+              RoomAtlasSpec? atlasFor(Member member, _SeatAnchor anchor) =>
+                  roomAtlases['${member.avatar.model}/${anchor.direction}'];
+              double seatTop(int i) {
+                final a = anchors[i], m = occupied[i];
+                final height = 350 * a.scale * w / 400;
+                final frame =
+                    m == null ? null : atlasFor(m, a)?.frame(memberPose(m));
+                final pelvis = frame?.pelvis.dy ?? .70;
+                return h * a.y / 500 -
+                    (frame?.canvasHeight(height) ?? height) * pelvis;
+              }
+
               Widget seat(int i) {
                 final member = occupied[i];
                 if (member == null) return const SizedBox.shrink();
-                final anchor = anchors[i],
-                    height = h * anchor.height,
-                    width = height * 310 / 350;
-                final pose = poseName(
-                  member.visualSeconds,
-                  onBreak: member.status == 'break',
-                );
-                return Positioned(
-                  left: w * anchor.x - width / 2,
-                  top: h * anchor.top,
-                  width: width,
-                  height: height,
-                  child: ClipRect(
-                    clipper: anchor.crop ? const _FarSeatCrop() : null,
-                    child: AnimatedSwitcher(
-                      duration: animate
-                          ? const Duration(milliseconds: 260)
-                          : Duration.zero,
+                final anchor = anchors[i];
+                final pose = memberPose(member);
+                final height = 350 * anchor.scale * w / 400;
+                final atlas = atlasFor(member, anchor);
+                final cushion = Offset(w * anchor.x / 400, h * anchor.y / 500);
+                if (anchor.angle == TableAngle.front) {
+                  // The center far chair shows the original unmirrored
+                  // true front pose. No generated angle or transform.
+                  final hip = originalFrontPelvis(member.avatar.model, pose);
+                  final width = height * 310 / 350;
+                  return Positioned(
+                      left: cushion.dx - width * hip.dx,
+                      top: cushion.dy - height * hip.dy,
+                      width: width,
+                      height: height,
+                      key: ValueKey(member.id),
                       child: AvatarVisual(
-                        key: ValueKey(
-                          '${member.id}:$pose:${member.avatar.toJson()}',
-                        ),
+                          avatar: member.avatar,
+                          catalog: widget.catalog,
+                          pose: pose,
+                          flip: false));
+                }
+                if (atlas == null || !widget.catalog.has(atlas.image)) {
+                  // Explicit staged missing-art indicator: never substitute
+                  // an incorrect or mirrored camera direction.
+                  return Positioned(
+                      left: cushion.dx - 15,
+                      top: cushion.dy - 48,
+                      width: 30,
+                      height: 30,
+                      key: ValueKey(member.id),
+                      child: Semantics(
+                          label: 'نمای این کاراکتر هنوز آماده نیست',
+                          child: Container(
+                              decoration: BoxDecoration(
+                                  color: navy.withValues(alpha: .8),
+                                  shape: BoxShape.circle),
+                              child: const StudyIcon(
+                                  Icons.person_outline_rounded,
+                                  color: Colors.white,
+                                  size: 16))));
+                }
+                final frame = atlas.frame(pose);
+                final canvasHeight = frame.canvasHeight(height),
+                    width = canvasHeight * frame.aspect;
+                return Positioned(
+                    key: ValueKey(member.id),
+                    left: cushion.dx - width * frame.pelvis.dx,
+                    top: cushion.dy - canvasHeight * frame.pelvis.dy,
+                    width: width,
+                    height: canvasHeight,
+                    child: RoomAtlasVisual(
+                        spec: atlas,
+                        frame: frame,
                         avatar: member.avatar,
-                        catalog: widget.catalog,
-                        pose: pose,
-                        flip: anchor.flip,
-                      ),
-                    ),
-                  ),
-                );
+                        previewUnapprovedSelectors:
+                            widget.previewUnapprovedSelectors ||
+                                qaAtlasPreview));
               }
 
               Widget ownTag(int i) {
-                final anchor = anchors[i], x = w * anchor.x;
+                final anchor = anchors[i], x = w * anchor.x / 400;
                 const width = 48.0;
                 return Positioned(
-                  top: h * anchor.top - 14,
+                  top: seatTop(i) - 14,
                   left: (x - width / 2).clamp(2, w - width - 2).toDouble(),
                   width: width,
                   child: ExcludeSemantics(
@@ -353,8 +407,8 @@ class _LiveRoomState extends State<LiveRoom> with WidgetsBindingObserver {
               Widget locked(int i) {
                 final anchor = anchors[i];
                 return Positioned(
-                  left: (w * anchor.x - 11).clamp(2, w - 24).toDouble(),
-                  top: h * (anchor.top + anchor.height * .54),
+                  left: (w * anchor.x / 400 - 11).clamp(2, w - 24).toDouble(),
+                  top: h * (anchor.y - 20) / 500,
                   child: Semantics(
                     label: 'صندلی خارج از ظرفیت گروه',
                     child: Container(
@@ -453,8 +507,7 @@ class GroupPreview extends StatelessWidget {
             borderRadius: BorderRadius.circular(17),
             child: AspectRatio(
               aspectRatio: 1.55,
-              child:
-                  group.preferences.capacity > 6 &&
+              child: group.preferences.capacity > 6 &&
                       catalog.has(groupHallAsset(groupTablePlans(group).length))
                   ? groupHallArtwork(
                       groupTablePlans(group).length,
@@ -602,63 +655,64 @@ Future<void> showMember(
   bool own,
   bool fresh,
   AvatarCatalog catalog,
-) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  builder: (ctx) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            height: 190,
-            child: AvatarVisual(
-              avatar: member.avatar,
-              catalog: catalog,
-              pose: poseName(
-                member.visualSeconds,
-                onBreak: member.status == 'break',
-              ),
-            ),
-          ),
-          HText(own ? '${member.alias} (شما)' : member.alias),
-          Text(
-            '${fresh ? member.statusLabel : 'وضعیت حضور نامشخص'} · ${groupRoleLabel(member.role)}',
-            style: ctx.t.bodyMedium,
-          ),
-          const SizedBox(height: 14),
-          if (member.milestone > 0)
-            Sheet(
-              child: Row(
-                children: [
-                  StudyIcon(
-                    Icons.workspace_premium_outlined,
-                    color: ctx.c.primary,
+) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 190,
+                child: AvatarVisual(
+                  avatar: member.avatar,
+                  catalog: catalog,
+                  pose: poseName(
+                    member.visualSeconds,
+                    onBreak: member.status == 'break',
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'دستاورد ${fa(member.milestone)} ساعت · ${milestoneDescription(member.milestone)}',
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          if (fresh &&
-              member.status != 'offline' &&
-              member.sessionSeconds > 0) ...[
-            const SizedBox(height: 12),
-            Text('این جلسه: ${durationOf(member.sessionSeconds)}'),
-          ],
-          const SizedBox(height: 16),
-          Secondary('بستن', onPressed: () => Navigator.pop(ctx)),
-        ],
+              HText(own ? '${member.alias} (شما)' : member.alias),
+              Text(
+                '${fresh ? member.statusLabel : 'وضعیت حضور نامشخص'} · ${groupRoleLabel(member.role)}',
+                style: ctx.t.bodyMedium,
+              ),
+              const SizedBox(height: 14),
+              if (member.milestone > 0)
+                Sheet(
+                  child: Row(
+                    children: [
+                      StudyIcon(
+                        Icons.workspace_premium_outlined,
+                        color: ctx.c.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'دستاورد ${fa(member.milestone)} ساعت · ${milestoneDescription(member.milestone)}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (fresh &&
+                  member.status != 'offline' &&
+                  member.sessionSeconds > 0) ...[
+                const SizedBox(height: 12),
+                Text('این جلسه: ${durationOf(member.sessionSeconds)}'),
+              ],
+              const SizedBox(height: 16),
+              Secondary('بستن', onPressed: () => Navigator.pop(ctx)),
+            ],
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );
 
 class GroupsPage extends StatefulWidget {
   final StudyController state;
@@ -693,8 +747,7 @@ class _GroupsPageState extends State<GroupsPage> {
       if (state.foreground &&
           mounted &&
           ModalRoute.of(context)?.isCurrent == true &&
-          state.cloudReady)
-        unawaited(_reload(silent: true));
+          state.cloudReady) unawaited(_reload(silent: true));
     });
   }
 
@@ -792,8 +845,7 @@ class _GroupsPageState extends State<GroupsPage> {
           action: 'لغو درخواست',
           destructive: true,
         ) ||
-        !mounted)
-      return;
+        !mounted) return;
     setState(() => loading = true);
     try {
       await state.withApi((api) => api.cancelGroupJoin(request.groupId));
@@ -915,9 +967,8 @@ class _GroupsPageState extends State<GroupsPage> {
                   trailing: req.status == 'pending'
                       ? IconButton(
                           tooltip: 'لغو درخواست ${req.name}',
-                          onPressed: loading || !fresh
-                              ? null
-                              : () => _cancel(req),
+                          onPressed:
+                              loading || !fresh ? null : () => _cancel(req),
                           icon: const StudyIcon(Icons.close_rounded),
                         )
                       : null,
@@ -1126,8 +1177,7 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
           action: 'خروج',
           destructive: true,
         ) ||
-        !mounted)
-      return;
+        !mounted) return;
     try {
       await state.leaveGroup(group.id);
       if (mounted) Navigator.pop(context);
@@ -1140,8 +1190,7 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
     if (!mounted) return;
     if (!state.foreground) {
       setState(() => fresh = false);
-    } else if (!fresh && !loading)
-      unawaited(_refresh(silent: true));
+    } else if (!fresh && !loading) unawaited(_refresh(silent: true));
   }
 
   @override
@@ -1153,159 +1202,159 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Column(
-        children: [
-          ScreenHeader(group.name, back: () => Navigator.pop(context)),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: PaddedList(
-                children: [
-                  if (error != null) ...[
-                    Text(
-                      error!,
-                      style: context.t.bodySmall?.copyWith(
-                        color: context.c.error,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        body: SafeArea(
+          child: Column(
+            children: [
+              ScreenHeader(group.name, back: () => Navigator.pop(context)),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: PaddedList(
                     children: [
-                      GroupEmblem(preferences: group.preferences),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${fa(group.members.length)} از ${fa(group.preferences.capacity)} صندلی · ${groupRoleLabel(group.role)}',
-                              style: context.t.titleSmall,
-                            ),
-                            Text(
-                              'هدف روزانه: ${durationOf(group.preferences.dailyGoalMinutes * 60)}',
-                              style: context.t.bodySmall,
-                            ),
-                            if (group.preferences.description.isNotEmpty)
-                              Text(
-                                group.preferences.description,
-                                style: context.t.bodySmall,
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (fresh && group.canManage)
-                        IconButton(
-                          tooltip: 'مدیریت گروه',
-                          icon: const StudyIcon(Icons.tune_rounded),
-                          onPressed: () async {
-                            await Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => GroupManageScreen(
-                                  state: state,
-                                  catalog: widget.catalog,
-                                  initial: group,
-                                ),
-                              ),
-                            );
-                            if (mounted) await _refresh();
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  GroupPreview(
-                    group: group,
-                    catalog: widget.catalog,
-                    state: state,
-                    fresh: fresh && state.foreground,
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('اعضا', style: context.t.titleMedium),
-                      ),
-                      if (fresh && group.canInvite)
-                        TextButton.icon(
-                          onPressed: _invite,
-                          icon: const StudyIcon(
-                            Icons.person_add_alt_1_outlined,
+                      if (error != null) ...[
+                        Text(
+                          error!,
+                          style: context.t.bodySmall?.copyWith(
+                            color: context.c.error,
                           ),
-                          label: const Text('دعوت'),
                         ),
+                        const SizedBox(height: 8),
+                      ],
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          GroupEmblem(preferences: group.preferences),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${fa(group.members.length)} از ${fa(group.preferences.capacity)} صندلی · ${groupRoleLabel(group.role)}',
+                                  style: context.t.titleSmall,
+                                ),
+                                Text(
+                                  'هدف روزانه: ${durationOf(group.preferences.dailyGoalMinutes * 60)}',
+                                  style: context.t.bodySmall,
+                                ),
+                                if (group.preferences.description.isNotEmpty)
+                                  Text(
+                                    group.preferences.description,
+                                    style: context.t.bodySmall,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (fresh && group.canManage)
+                            IconButton(
+                              tooltip: 'مدیریت گروه',
+                              icon: const StudyIcon(Icons.tune_rounded),
+                              onPressed: () async {
+                                await Navigator.push<void>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => GroupManageScreen(
+                                      state: state,
+                                      catalog: widget.catalog,
+                                      initial: group,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) await _refresh();
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      GroupPreview(
+                        group: group,
+                        catalog: widget.catalog,
+                        state: state,
+                        fresh: fresh && state.foreground,
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('اعضا', style: context.t.titleMedium),
+                          ),
+                          if (fresh && group.canInvite)
+                            TextButton.icon(
+                              onPressed: _invite,
+                              icon: const StudyIcon(
+                                Icons.person_add_alt_1_outlined,
+                              ),
+                              label: const Text('دعوت'),
+                            ),
+                        ],
+                      ),
+                      MemberRoster(
+                        group: group,
+                        state: state,
+                        catalog: widget.catalog,
+                        fresh: fresh && state.foreground,
+                      ),
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      if (group.preferences.competitionEnabled)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: StudyIcon(
+                            Icons.emoji_events_outlined,
+                            color: context.c.primary,
+                          ),
+                          title: const Text('رقابت هفتگی'),
+                          subtitle: const Text('روزهای فعال و زمان سقف‌دار'),
+                          trailing: const StudyIcon(Icons.chevron_left_rounded),
+                          onTap: fresh
+                              ? () => showWeeklyCompetition(
+                                    context,
+                                    group,
+                                    state.userId,
+                                    widget.catalog,
+                                    fresh,
+                                  )
+                              : null,
+                        ),
+                      const Divider(),
+                      TextButton(
+                        onPressed: _leave,
+                        child: Text(
+                          'خروج از گروه',
+                          style: TextStyle(color: context.c.error),
+                        ),
+                      ),
                     ],
                   ),
-                  MemberRoster(
-                    group: group,
-                    state: state,
-                    catalog: widget.catalog,
-                    fresh: fresh && state.foreground,
-                  ),
-                  const SizedBox(height: 16),
-                  const Divider(),
-                  if (group.preferences.competitionEnabled)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: StudyIcon(
-                        Icons.emoji_events_outlined,
-                        color: context.c.primary,
-                      ),
-                      title: const Text('رقابت هفتگی'),
-                      subtitle: const Text('روزهای فعال و زمان سقف‌دار'),
-                      trailing: const StudyIcon(Icons.chevron_left_rounded),
-                      onTap: fresh
-                          ? () => showWeeklyCompetition(
-                              context,
-                              group,
-                              state.userId,
-                              widget.catalog,
-                              fresh,
-                            )
-                          : null,
-                    ),
-                  const Divider(),
-                  TextButton(
-                    onPressed: _leave,
-                    child: Text(
-                      'خروج از گروه',
-                      style: TextStyle(color: context.c.error),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
-              child: Primary(
-                state.session?.groupId == group.id
-                    ? 'ادامه جلسه گروهی'
-                    : 'شروع مطالعه با گروه',
-                icon: Icons.play_arrow_rounded,
-                onPressed: !fresh && !state.cloudReady
-                    ? null
-                    : () {
-                        if (state.session != null &&
-                            state.session?.groupId != group.id) {
-                          notice(context, 'ابتدا جلسه فعال را پایان دهید.');
-                          return;
-                        }
-                        Navigator.pop(context);
-                        widget.studyInGroup(group.id);
-                      },
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+                  child: Primary(
+                    state.session?.groupId == group.id
+                        ? 'ادامه جلسه گروهی'
+                        : 'شروع مطالعه با گروه',
+                    icon: Icons.play_arrow_rounded,
+                    onPressed: !fresh && !state.cloudReady
+                        ? null
+                        : () {
+                            if (state.session != null &&
+                                state.session?.groupId != group.id) {
+                              notice(context, 'ابتدا جلسه فعال را پایان دهید.');
+                              return;
+                            }
+                            Navigator.pop(context);
+                            widget.studyInGroup(group.id);
+                          },
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 /// Private, healthy ranking: first consistency, then capped time, never raw
@@ -1365,8 +1414,7 @@ Future<void> showWeeklyCompetition(
                 Builder(
                   builder: (ctx) {
                     final m = ranked[i];
-                    final rank =
-                        ranked.indexWhere(
+                    final rank = ranked.indexWhere(
                           (x) =>
                               x.studyDays == m.studyDays &&
                               x.weeklyCappedSeconds == m.weeklyCappedSeconds,

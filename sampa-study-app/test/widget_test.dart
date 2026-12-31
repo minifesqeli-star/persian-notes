@@ -9,6 +9,7 @@ import 'package:study/design.dart';
 import 'package:study/main.dart';
 import 'package:study/models.dart';
 import 'package:study/room.dart';
+import 'package:study/table_atlas.dart';
 import 'package:study/routine.dart';
 import 'controller_test.dart' show MemoryStore;
 
@@ -199,7 +200,8 @@ void main() {
       ].map((asset) => precacheImage(AssetImage(asset), context)));
     });
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(AvatarVisual), findsNWidgets(4));
+    expect(find.byType(AvatarVisual), findsOneWidget);
+    expect(find.byType(RoomAtlasVisual), findsNWidgets(3));
     expect(find.text('شما'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.runAsync(() async {

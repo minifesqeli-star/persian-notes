@@ -721,6 +721,14 @@ class AvatarVisual extends StatelessWidget {
   }
 }
 
+class RoomIdentityBadge extends StatelessWidget {
+  final int accessory;
+  const RoomIdentityBadge(this.accessory, {super.key});
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _BadgePainter(accessory, true));
+}
+
 class _BadgePainter extends CustomPainter {
   final int accessory;
   final bool seated;

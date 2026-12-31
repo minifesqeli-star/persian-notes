@@ -10,6 +10,7 @@ import 'package:study/design.dart';
 import 'package:study/group_admin.dart';
 import 'package:study/models.dart';
 import 'package:study/room.dart';
+import 'package:study/table_atlas.dart';
 import 'controller_test.dart' show MemoryStore;
 
 Map<String, dynamic> user(String id, String alias) => {
@@ -363,12 +364,14 @@ void main() {
                 reduceMotion: true)))));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    expect(find.byType(AvatarVisual), findsNWidgets(2));
+    expect(find.byType(RoomAtlasVisual), findsNWidgets(2));
+    expect(find.byType(AvatarVisual), findsNothing);
     expect(find.text('شما'), findsOneWidget);
     await t.tap(find.text('میز ۱ · ۶ حاضر'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    expect(find.byType(AvatarVisual), findsNWidgets(6));
+    expect(find.byType(RoomAtlasVisual), findsNWidgets(5));
+    expect(find.byType(AvatarVisual), findsOneWidget);
     expect(find.text('شما'), findsNothing);
     await t.pumpWidget(const SizedBox.shrink());
   });

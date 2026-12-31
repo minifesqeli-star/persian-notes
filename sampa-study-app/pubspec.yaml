@@ -1,7 +1,7 @@
 name: study
 description: SamPa Study — مطالعه، تمرکز و هم‌مطالعه
 publish_to: none
-version: 0.1.2+3
+version: 0.1.3+6
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -97,6 +97,7 @@ flutter:
     - assets/room-table-front-tint.webp
     - assets/room-table-tint.webp
     - assets/avatars/
+    - assets/table-full/
     - assets/poses/
     - assets/masks/
     - assets/personal/
