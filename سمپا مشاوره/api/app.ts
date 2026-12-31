@@ -622,6 +622,13 @@ app.use("/app", (req,res,next) => {
 });
 app.use("/downloads/consulting",createAndroidReleaseRouter());
 app.use(createPurchaseV2PublicDocuments(req=>purchaseFirstFor(req).released()));
+// An error document is never a successful indexed landing page, even when
+// requested by filename. The static server and API handlers retain precedence.
+function sendWebNotFound(_: express.Request, res: express.Response) {
+  res.status(404).set({"X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"})
+    .sendFile("404.html", { root, cacheControl: false });
+}
+app.get("/404.html", sendWebNotFound);
 app.use(
   express.static(root, {
     setHeaders(res, file) {
@@ -643,6 +650,5 @@ app.use(
     },
   }),
 );
-app.get("*", (_, res) => res.status(404).set("X-Robots-Tag","noindex, follow").type("html")
-  .send('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,follow"><title>صفحه پیدا نشد | سمپا مشاوره</title><link rel="stylesheet" href="/reading.css"><body class="reading"><main><h1>صفحه پیدا نشد</h1><a href="/">خانهٔ سمپا مشاوره</a> · <a href="/guides.html">مجلهٔ سمپا</a></main></body></html>'));
+app.get("*", sendWebNotFound);
 app.use(errorHandler);
