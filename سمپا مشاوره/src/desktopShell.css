@@ -1,7 +1,7 @@
 /* Enabled by the same viewport and pointer check as the desktop workspace. */
 @media screen {
  .desk.desktopShell {
-   --desk-shadow:0 3px 6px -4px #3418460c,0 12px 30px -22px #32104540;
+   --desk-shadow:none;
    --desk-active:#341948;
    --desk-highlight:#dcf981;
    --desk-focus:#69248e;
@@ -11,7 +11,6 @@
  .dark .desk.desktopShell {
    --desk-active:#573373;
    --desk-focus:#ebcf00;
-   --desk-shadow:0 8px 26px -16px #0e001c99;
  }
  .desk.desktopShell:is(.studentDesktop,.mentorDesk)>header {
    display:flex;align-items:center;justify-content:space-between;gap:16px;
@@ -62,8 +61,8 @@
  .desk.desktopShell .deskQuery:focus-within+.deskResults button:first-child{background:var(--soft);color:var(--accent)}
  .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside{
    gap:5px;padding:12px;max-height:calc(100dvh - 106px);overflow-y:auto;scrollbar-width:thin;
-   background:var(--card);border:1px solid var(--line);border-radius:var(--desk-radius);
-   box-shadow:var(--desk-shadow);scroll-padding:8px;
+   background:transparent;border:0;border-inline-end:1px solid var(--line);
+   border-radius:0;box-shadow:none;scroll-padding:8px;
  }
  .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>.navLabel{
    display:block;text-align:start;padding:6px 12px 8px;margin:0;
