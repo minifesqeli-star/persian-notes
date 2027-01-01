@@ -94,6 +94,7 @@
   gap:10px;
   flex-wrap:wrap;
 }
+.sp-footer .sp-foot-social small {font-size:.8rem;white-space:nowrap;}
 .sp-footer .sp-foot-social a {min-width:44px;justify-content:center;}
 .sp-footer .sp-foot-social a:is(:hover,:focus-visible) {color:var(--accent);}
 @media (max-width:740px) {

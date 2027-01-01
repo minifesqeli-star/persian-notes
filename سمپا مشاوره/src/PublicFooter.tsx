@@ -56,6 +56,7 @@ export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
             سمپا مشاوره
           </small>
           <div className="sp-foot-social" role="group" aria-label="شبکه‌های اجتماعی">
+            <small>ارتباط با ما</small>
             <a href="https://www.instagram.com/sampastudy/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام" title="اینستاگرام">
               <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#instagram" /></svg>
             </a>

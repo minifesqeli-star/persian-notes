@@ -62,6 +62,7 @@ test("the public footer keeps guidance, policies and verification accessible", (
       assert.ok(footer.includes('href="' + path + '"'), page + " " + path);
     }
     assert.match(footer, /href="https:\/\/trustseal\.enamad\.ir\/\?id=9400097/);
+    assert.match(footer, /<small>ارتباط با ما<\/small>/);
     for (const [icon, label] of [["instagram","اینستاگرام"], ["telegram","تلگرام"], ["bale","بله"]]) {
       assert.ok(footer.includes('aria-label="' + label + '"'));
       assert.ok(footer.includes('href="/social.svg#' + icon + '"'));
