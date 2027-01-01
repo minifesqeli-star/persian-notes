@@ -14,7 +14,7 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/render.mjs",
 });
-const { home, detailPages, logo, footer, homeSearch, posts, paths, plans, buyerQuestions } =
+const { home, detailPages, logo, footer, aboutSocial, homeSearch, posts, paths, plans, buyerQuestions } =
   await import("../build/render.mjs");
 console.log("Public HTML", home.length);
 import { searchMeta } from "./searchMeta.mjs";
@@ -291,7 +291,7 @@ for (const p of data) {
     "</p>" +
     (p.indexable === false ? '<p class="lead">پیش‌نویس آموزشی تاریخ ' + esc(p.draftedAt || "") + '؛ در انتظار بازبینی تخصصی و تأیید انتشار.</p>' : "") +
     readingEditorial(p) + legalVersionNotice(p.slug) +
-    (p.slug === "about" ? supportContact : "") + readingLayout.contents + readingLayout.body +
+    (p.slug === "about" ? aboutSocial + supportContact : "") + readingLayout.contents + readingLayout.body +
     "</article>" + (p.slug === "guides" ? '<section class="reading-directory" aria-label="راهنماها و ابزارها"><ul>' : '<section class="reading-related"><h2>بیشتر بخوان</h2>') +
     (related[p.slug]
       ? related[p.slug].map(slug => {const target=[...data,...detailPages].find(x=>x.slug===slug);if(!target||target.indexable===false)throw Error("Missing indexed related guide: "+slug);return target;})

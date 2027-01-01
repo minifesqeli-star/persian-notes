@@ -189,6 +189,10 @@ export async function verifyPublicSeo(dir = "dist", origin = ROOT, { requirePriv
     assert(privacy.includes(label), "Missing privacy notice section: " + label);
   assert(privacy.includes('href="/about.html#direct-support"'), "Privacy support route missing");
   const about=pageHtml.get("about.html");
+  const social=about?.match(/<section class="about-social"[\s\S]*?<\/section>/)?.[0];
+  assert(social?.includes("ارتباط با ما") && social.includes("@sampastudy"), "Missing About social contacts");
+  for (const icon of ["instagram", "telegram", "bale"])
+    assert(social.includes("/social.svg#" + icon), "Missing About icon: " + icon);
   assert(about&&about.includes('id="direct-support"')&&about.includes("تغییر برنامهٔ درسی"),"Public contact/about content missing");
   for(const label of ["درخواست‌های من","تغییر مشاور","همراهی مطمئن در مسیر موفقیت","حریم خصوصی و اطلاعات حساب","دربارهٔ مجموعهٔ سمپا"])
     assert(about.includes(label),"Public about route omitted: "+label);

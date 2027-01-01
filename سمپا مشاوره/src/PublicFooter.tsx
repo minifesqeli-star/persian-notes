@@ -4,6 +4,24 @@ const seal = "https://trustseal.enamad.ir/";
 const code = "jPnd9ovlThYBfBO2PrDAn176w64iVfCD";
 const query = "?id=9400097&Code=" + code;
 
+const networks = [
+  ["instagram", "اینستاگرام", "https://www.instagram.com/sampastudy/"],
+  ["telegram", "تلگرام", "https://t.me/sampastudy"],
+  ["bale", "بله", "https://ble.ir/sampastudy"],
+];
+
+export function SocialLinks({ expanded = false }: { expanded?: boolean }) {
+  const size = expanded ? 36 : 24;
+  return networks.map(([icon, label, href]) => (
+    <a key={icon} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+      <svg width={size} height={size} fill="currentColor" aria-hidden="true">
+        <use href={"/social.svg#" + icon} />
+      </svg>
+      {expanded && <span>{label}</span>}
+    </a>
+  ));
+}
+
 export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
   return (
     <footer className="sp-footer">
@@ -57,15 +75,7 @@ export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
           </small>
           <div className="sp-foot-social" role="group" aria-label="شبکه‌های اجتماعی">
             <small>ارتباط با ما</small>
-            <a href="https://www.instagram.com/sampastudy/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام" title="اینستاگرام">
-              <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#instagram" /></svg>
-            </a>
-            <a href="https://t.me/sampastudy" target="_blank" rel="noopener noreferrer" aria-label="تلگرام" title="تلگرام">
-              <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#telegram" /></svg>
-            </a>
-            <a href="https://ble.ir/sampastudy" target="_blank" rel="noopener noreferrer" aria-label="بله" title="بله">
-              <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#bale" /></svg>
-            </a>
+            <SocialLinks />
           </div>
           <a href="#page-top">بازگشت به بالا</a>
         </div>
