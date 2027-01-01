@@ -57,6 +57,7 @@ test("the public footer keeps guidance, policies and verification accessible", (
     for (const path of [
       "/features.html#how", "/plans.html", "/consulting.html",
       "/about.html", "/terms.html", "/privacy.html", "https://sampanote.ir", "#page-top",
+      "https://www.instagram.com/sampastudy/", "https://t.me/sampastudy", "https://ble.ir/sampastudy",
     ]) {
       assert.ok(footer.includes('href="' + path + '"'), page + " " + path);
     }

@@ -55,6 +55,11 @@ export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
             })}{" "}
             سمپا مشاوره
           </small>
+          <div className="sp-foot-social" role="group" aria-label="شبکه‌های اجتماعی">
+            <a href="https://www.instagram.com/sampastudy/" target="_blank" rel="noopener noreferrer">اینستاگرام</a>
+            <a href="https://t.me/sampastudy" target="_blank" rel="noopener noreferrer">تلگرام</a>
+            <a href="https://ble.ir/sampastudy" target="_blank" rel="noopener noreferrer">بله</a>
+          </div>
           <a href="#page-top">بازگشت به بالا</a>
         </div>
       </div>

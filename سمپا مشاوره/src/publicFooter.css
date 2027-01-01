@@ -45,7 +45,7 @@
 .sp-footer .sp-foot-row nav a::after,
 .sp-footer .sp-foot-brand a:not(.brand)::after,
 .sp-footer .sp-enamad span::after,
-.sp-footer .sp-foot-note a::after {
+.sp-footer .sp-foot-note > a::after {
   content:"";
   display:inline-block;
   flex:none;
@@ -87,8 +87,23 @@
   height:50px;
   background:url("./sealInquiry.svg") center/contain no-repeat;
 }
+.sp-foot-social {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(12px,2vw,28px);
+  flex-wrap:wrap;
+  font-size:.95rem;
+  font-weight:700;
+}
+.sp-footer .sp-foot-social a {min-width:44px;justify-content:center;}
+.sp-footer .sp-foot-social a:is(:hover,:focus-visible) {color:var(--accent);text-decoration:underline;text-underline-offset:5px;}
+@media (max-width:740px) {
+  .sp-foot-social {order:-1;flex-basis:100%;}
+}
 .sp-foot-note {
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
   gap:12px;
@@ -98,12 +113,12 @@
   font-size:.85rem;
 }
 .sp-foot-note small {font-size:inherit;color:#d4c3dd;}
-.sp-footer .sp-foot-note a::after {
+.sp-footer .sp-foot-note > a::after {
   transform:rotate(90deg);
   width:20px;
   height:20px;
 }
-.sp-footer .sp-foot-note a {
+.sp-footer .sp-foot-note > a {
   font-weight:700;
   gap:12px;
   background:#ffffff0d;
@@ -111,7 +126,7 @@
   padding-inline:15px;
   border-radius:14px;
 }
-.sp-footer .sp-foot-note a:is(:hover,:focus-visible) {
+.sp-footer .sp-foot-note > a:is(:hover,:focus-visible) {
   background:var(--accent);
   color:#2b1938;
 }
@@ -127,8 +142,8 @@
     transition:transform .2s ease,opacity .2s ease;
   }
   .sp-footer .sp-foot-row nav a:is(:hover,:focus-visible)::after {transform:translateX(0);}
-  .sp-footer .sp-foot-note a::after {transition:translate .18s ease;}
-  .sp-footer .sp-foot-note a:is(:hover,:focus-visible)::after {translate:0 -2px;}
+  .sp-footer .sp-foot-note > a::after {transition:translate .18s ease;}
+  .sp-footer .sp-foot-note > a:is(:hover,:focus-visible)::after {translate:0 -2px;}
 }
 @media (max-width:760px) {
   .sp-footer {padding-top:30px;font-size:.88rem;}
@@ -141,7 +156,7 @@
   .sp-footer .sp-enamad img {width:68px;height:78px;border-radius:11px;}
   .sp-footer .sp-foot-row strong {font-size:.95rem;margin-bottom:4px;}
   .sp-foot-note {margin-top:20px;font-size:.79rem;}
-  .sp-footer .sp-foot-note a {padding-inline:11px;gap:6px;}
+  .sp-footer .sp-foot-note > a {padding-inline:11px;gap:6px;}
 }
 @media (max-width:360px) {
   .sp-footer .sp-foot-row {column-gap:8px;}
