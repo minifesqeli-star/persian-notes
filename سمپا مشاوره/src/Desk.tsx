@@ -2,6 +2,8 @@ import {useAndroidUpdate,AndroidUpdatePrompt} from "./AndroidUpdate";
 import "./mobilePageBack.css";
 import {StudentLayoutProvider,useStudentLayout} from "./StudentAdaptive";
 import "./studentAdaptive.css";
+import {DesktopJump} from "./DesktopJump";
+import "./desktopShell.css";
 
 import {MobileBackProvider, MobileBackScope, MobileBackSlot, useMobilePageBack} from "./MobilePageBack";
 import { panelPath } from "./appPath";
@@ -382,13 +384,23 @@ function DeskContent() {
     select(id);
     go("خانه");
   };
+  const desktopShell=(desktopStudent||coach&&desktopWindow)&&!lockedStudent&&!focusedIntake;
+  const navLabel=(t:string)=>coach&&t==="خانه"?"پروندهٔ دانش‌آموز":coach&&t==="برنامه"?"برنامه‌ساز":t;
+  const shortcuts=desktopShell?items.map(([t,Icon])=>({label:navLabel(t),Icon,open:()=>navigate(t)})):[];
+  if(desktopShell&&user.role!=="admin"){
+    if(desktopStudent&&s&&serviceNav)shortcuts.push({label:"گزارش‌ها",Icon:ChartSquareIcon,open:()=>navigate("گزارش‌ها")});
+    shortcuts.push({label:"پشتیبانی",Icon:QuestionCircleIcon,open:()=>navigate("پشتیبانی")});
+    if(desktopStudent)for(const label of ["بیشتر","تنظیمات حساب","تنظیمات ظاهر","تنظیمات اعلان","تنظیمات حریم خصوصی"])
+      shortcuts.push({label,Icon:TuningIcon,open:()=>navigate(label)});
+  }
   return (
-    <StudentLayoutProvider student={student} wide={wideStudent} desktop={desktopStudent}><MobileBackProvider expanded={wideStudent}><div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")+(wideStudent?" studentAdaptive":"")+(desktopStudent?" studentDesktop":"")} data-student-route={wideStudent?page:undefined}>
+    <StudentLayoutProvider student={student} wide={wideStudent} desktop={desktopStudent}><MobileBackProvider expanded={wideStudent}><div className={"wrap desk " + (coach ? "mentorDesk" : lockedStudent||focusedIntake ? "subscriptionLocked" : "")+(wideStudent?" studentAdaptive":"")+(desktopStudent?" studentDesktop":"")+(desktopShell?" desktopShell":"")} data-student-route={wideStudent?page:undefined}>
       <header>
         <MobileBackSlot><div className="row brandLine">
           <Brand />
           {page!=="پشتیبانی"&&<span>{displayName}</span>}
         </div></MobileBackSlot>
+        {desktopShell&&<DesktopJump links={shortcuts} students={coach?info.cases:undefined} pick={pick}/>}
         <div className="row">
           {!lockedStudent&&!focusedIntake&&<Alerts
             key={user.id}
@@ -449,7 +461,7 @@ function DeskContent() {
               </label>
             )}
           {items.map(([t, Icon]) => {
-            const label=coach&&t==="خانه"?"پروندهٔ دانش‌آموز":coach&&t==="برنامه"?"برنامه‌ساز":t;
+            const label=navLabel(t);
             return <button
               key={t}
               onClick={() => navigate(t)}
@@ -1139,7 +1151,7 @@ function Timeline({
               .join(" · ")}
           </small>
           {t.instruction && <p>{t.instruction}</p>}
-          {phoneHome&&r&&<div className="phoneActual"><span>{fa(r.minutes)} دقیقه انجام‌شده</span><span>{fa(r.tests)} تست انجام‌شده</span>{(counts||r.mastery||r.focus||r.reason||r.note)&&<small>{[counts,r.mastery&&"تسلط "+fa(r.mastery)+"/۵",r.focus&&"تمرکز "+fa(r.focus)+"/۵",r.reason,r.note].filter(Boolean).join(" · ")}</small>}</div>}
+          {phoneHome&&r&&<div className="phoneActual">{!studentLayout.desktop&&<><span>{fa(r.minutes)} دقیقه انجام‌شده</span><span>{fa(r.tests)} تست انجام‌شده</span></>}{(counts||r.mastery||r.focus||r.reason||r.note)&&<small>{[counts,r.mastery&&"تسلط "+fa(r.mastery)+"/۵",r.focus&&"تمرکز "+fa(r.focus)+"/۵",r.reason,r.note].filter(Boolean).join(" · ")}</small>}</div>}
           {actions(t)}
           {extras(t,phoneHome)}
           {coach && !r && !rest && (

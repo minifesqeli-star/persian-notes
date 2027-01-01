@@ -106,7 +106,7 @@ export function Utilities() {
         href="#content"
         onClick={(e) => {
           e.preventDefault();
-          document.getElementById("content")?.focus();
+          (document.getElementById("settings-content") ?? document.getElementById("content"))?.focus();
         }}
       >
         رفتن به محتوای اصلی

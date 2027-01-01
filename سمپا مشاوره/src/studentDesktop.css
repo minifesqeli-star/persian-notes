@@ -797,3 +797,194 @@
  .desk.studentDesktop .examSheet--phone .sheetBoard[data-key=true] .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(6)::after{content:"وضعیت"}
 }
 @media(max-height:820px){.desk.studentDesktop .desktopWeekChart .mr-bar{min-height:44px!important}}
+
+/* Desktop hierarchy. Keep the wide layout independent of phone styles. */
+.desk.studentDesktop.desktopShell {
+ --desktop-radius:var(--desk-radius);
+ --desktop-section-gap:clamp(16px,1.5vw,24px);
+}
+.desk.studentDesktop.desktopShell :is(.desktopSurface,.desktopChat,.desktopSupportSummary,.accountFinanceHistory,.desktopSettingsNav,.mr-days),
+.desk.studentDesktop.desktopShell .studentDayExtras .phoneHomeFollow {
+ border-radius:var(--desktop-radius);
+ box-shadow:var(--desk-shadow);
+}
+.desk.studentDesktop.desktopShell .studyHome .studentWideHome {gap:16px}
+.desk.studentDesktop.desktopShell .studyHome .studentWideHome .homeTabs {
+ gap:6px;padding:5px;border-radius:16px;box-shadow:var(--desk-shadow);
+}
+.desk.studentDesktop.desktopShell .studyHome .studentWideHome .homeTabs button {
+ padding:8px clamp(12px,1.65vw,28px);
+ min-height:44px;border:0;border-radius:11px;font-size:.95rem;gap:9px;
+}
+.desk.studentDesktop.desktopShell .studyHome .studentWideHome .homeTabs button:is([aria-selected=true],:hover) {
+ color:var(--accent);background:var(--soft);
+}
+.desk.studentDesktop.desktopShell .studyHome .studentWideHome .homeTabs button[aria-selected=true]{
+ box-shadow:inset 0 -3px var(--accent);
+}
+.desk.studentDesktop.desktopShell .studyHome .homeTabs button:focus-visible {outline-offset:-3px}
+.desk.studentDesktop.desktopShell .desktopDayBand {
+ position:relative;isolation:isolate;border:0;color:white;box-shadow:var(--desk-shadow);
+ background:var(--desk-glow);border-radius:var(--desk-radius);overflow:hidden;
+ padding-block:7px;
+}
+.desk.studentDesktop.desktopShell .desktopDayBand>.desktopDayDate{
+ background:none;min-height:110px;padding:16px clamp(16px,2vw,34px);gap:16px;
+}
+.desk.studentDesktop.desktopShell .desktopDayBand .trackRing{width:72px;color:var(--desk-highlight)}
+.desk.studentDesktop.desktopShell .desktopDayBand>.desktopDayDate b{font-size:clamp(1.05rem,1.45vw,1.32rem)}
+.desk.studentDesktop.desktopShell .desktopDayBand>div:not(:first-child){
+ border:0;border-inline-start:1px solid #ffffff36;
+ padding:0 clamp(16px,2.4vw,48px);align-self:center;gap:8px;line-height:1.55;
+}
+.desk.studentDesktop.desktopShell .desktopDayBand>div:not(:first-child)>strong{color:#fff;font-size:clamp(1.5rem,2.1vw,2rem)}
+.desk.studentDesktop.desktopShell .desktopDayBand>div small{color:#f0e2fa;font:500 .88rem/1.6 Sahel}
+.desk.studentDesktop.desktopShell .desktopDayBand>div strong small{font-size:.83rem}
+@container desktop-workspace (min-width:761px){
+ .desk.studentDesktop.desktopShell .desktopDayBand{
+   grid-template-columns:minmax(0,1.58fr) repeat(3,minmax(0,1fr));
+ }
+}
+@container desktop-workspace (min-width:930px){
+ .desk.studentDesktop.desktopShell .desktopDayBand{
+   padding-inline-end:clamp(152px,17cqw,226px);
+ }
+ .desk.studentDesktop.desktopShell .desktopDayBand::before,
+ .desk.studentDesktop.desktopShell .desktopDayBand::after{
+   content:"";position:absolute;pointer-events:none;z-index:-1;
+ }
+ .desk.studentDesktop.desktopShell .desktopDayBand::before{
+   left:clamp(14px,2.2cqw,48px);top:calc(50% - 65px);width:142px;height:142px;border-radius:50%;
+   background:#f9e3ff0a;box-shadow:0 0 0 23px #fff1ff0b,0 0 0 49px #fff1ff08;
+ }
+ .desk.studentDesktop.desktopShell .desktopDayBand::after{
+   left:clamp(14px,2.2cqw,48px);bottom:-3px;height:125px;width:142px;
+   background:url("/mentor-empty-trend.webp") center bottom / contain no-repeat;
+ }
+}
+@container desktop-workspace (max-width:760px){
+ .desk.studentDesktop.desktopShell .desktopDayBand>.desktopDayDate{min-height:78px;padding-block:6px}
+ .desk.studentDesktop.desktopShell .desktopDayBand .trackRing{width:58px}
+ .desk.studentDesktop.desktopShell .desktopDayBand>div:not(:first-child){padding:6px 12px;gap:4px}
+ .desk.studentDesktop.desktopShell .desktopDayBand>div:nth-child(2){border-inline-start:0}
+}
+.desk.studentDesktop.desktopShell .desktopCommand{padding:10px 20px;min-height:64px}
+.desk.studentDesktop.desktopShell .desktopCommand h2{font-size:1.12rem}
+.desk.studentDesktop.desktopShell .desktopCommand>div small{font-size:.86rem;line-height:1.65;margin-top:3px;overflow-wrap:anywhere}
+.desk.studentDesktop.desktopShell .desktopCommand .desktopFilter{
+ background:var(--card);border:1px solid var(--line);font-size:.85rem;color:var(--muted);
+ padding:7px 13px;border-radius:12px;gap:7px;
+}
+.desk.studentDesktop.desktopShell .desktopCommand .desktopFilter svg{width:19px;color:var(--accent)}
+.desk.studentDesktop.desktopShell .desktopCommand .desktopFilter:is(:hover,[aria-pressed=true]){
+ background:var(--soft);border-color:var(--accent);color:var(--accent);
+}
+.desk.studentDesktop.desktopShell .desktopCommand .desktopFilter[aria-pressed=true]::after{
+ content:"";width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.desk.studentDesktop.desktopShell .desktopDataTable{border-collapse:separate;border-spacing:0;font-size:.91rem}
+.desk.studentDesktop.desktopShell .desktopDataTable thead th{padding-block:11px;font:600 .82rem/1.6 Sahel;color:var(--muted)}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody th small{font:400 .82rem/1.6 Sahel}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr:last-child>:is(th,td){border-bottom:0}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr:last-child>:first-child{border-end-start-radius:var(--desktop-radius)}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr:last-child>:last-child{border-end-end-radius:var(--desktop-radius)}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr{position:relative}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody th[scope=row]{position:static}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr[data-selected=true]>:first-child{border-inline-start:0;box-shadow:inset -4px 0 var(--accent)}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr[data-selected=true]>:is(th,td){background:var(--soft)}
+.desk.studentDesktop.desktopShell .desktopDataTable tbody tr:not([data-selected]):hover>:is(th,td){
+ background:color-mix(in srgb,var(--soft) 45%,var(--card));
+}
+.desk.studentDesktop.desktopShell .desktopDataTable :is(.desktopTaskSelect.trackStep,.desktopExamSelect){
+ position:static;transform:none!important;translate:none;filter:none;border:0!important;
+}
+.desk.studentDesktop.desktopShell .desktopDataTable :is(.desktopTaskSelect,.desktopExamSelect)::after{
+ content:"";position:absolute;inset:0;z-index:1;cursor:pointer;
+}
+.desk.studentDesktop.desktopShell .desktopDataTable :is(.desktopTaskSelect,.desktopExamSelect):focus-visible::after{
+ outline:3px solid var(--desk-focus);outline-offset:-4px;border-radius:12px;
+}
+.desk.studentDesktop.desktopShell .desktopDataTable :is(.desktopTaskSelect,.desktopExamSelect):focus-visible{
+ outline:none;box-shadow:none;
+}
+.desk.studentDesktop.desktopShell .desktopDataTable :is(.desktopTaskSelect,.desktopExamSelect) b{font-size:.96rem}
+.desk.studentDesktop.desktopShell .desktopStatus{
+ font-size:.8rem;border-radius:9px;padding:5px 10px;display:inline-flex;flex-shrink:0;
+}
+.desk.studentDesktop.desktopShell .desktopStatus[data-state=partial]{background:#fff1d2;color:#85480c;border-color:#f8deb4}
+.dark .desk.studentDesktop.desktopShell .desktopStatus[data-state=partial]{background:#523319;color:#ffdca2;border-color:#835a34}
+.desk.studentDesktop.desktopShell .desktopSubjectGlyph{border-radius:12px;width:40px;height:40px}
+.desk.studentDesktop.desktopShell [data-selected] .desktopSubjectGlyph:not([data-state=done]){background:var(--card)}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .desktopCommand{padding-block:15px;gap:10px}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .desktopTaskFacts{
+ padding:0 0 18px;margin:17px 20px 0;border-top:none;gap:18px;
+}
+.desk.studentDesktop.desktopShell .desktopTaskFacts>div{display:grid;align-content:start;min-width:0;gap:6px}
+.desk.studentDesktop.desktopShell .desktopTaskFacts small{font:500 .82rem/1.6 Sahel;color:var(--muted)}
+.desk.studentDesktop.desktopShell .desktopTaskFacts b{font-size:1.24rem;line-height:1.35}
+.desk.studentDesktop.desktopShell .desktopTaskFacts progress{accent-color:var(--accent);height:6px;width:100%;margin-top:3px}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .trackDetail.lesson{gap:12px}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .trackDetail small{font:400 .84rem/1.7 Sahel;color:var(--muted);overflow-wrap:anywhere}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .trackDetail .phoneActual:empty{display:none}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .trackDetail .phoneActual small{grid-column:1/-1}
+.desk.studentDesktop.desktopShell .desktopTaskInspector .trackDetail .row>button{font-size:.92rem}
+.desk.studentDesktop.desktopShell .studentDayExtras .phoneHomeFollow{background:var(--card)}
+.desk.studentDesktop.desktopShell .studentDayExtras .phoneHomeFollow button:hover{background:var(--bg)}
+.desk.studentDesktop.desktopShell .studentDayExtras .phoneHomeFollow button small{font-size:.82rem}
+@media(min-height:740px){
+ @container desktop-workspace (min-width:761px){
+  .desk.studentDesktop.desktopShell :is(.desktopTaskInspector,.desktopFollowInspector,.desktopSubjectInspector){
+    position:sticky;top:92px;align-self:start;
+  }
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ .desk.studentDesktop.desktopShell .desktopDataTable :is(td,th){transition:background-color .15s ease}
+ .desk.studentDesktop.desktopShell .desktopDayBand::after{animation:deskJumpOpen .34s ease-out}
+}
+
+/* Use the same visual language across the journal, schedule and inbox. */
+.desk.studentDesktop.desktopShell .student-plan .sp-delivery .sp-hero,
+.desk.studentDesktop.desktopShell .mobileFollow .mh-summary{
+ background:var(--desk-glow);border-radius:var(--desktop-radius);box-shadow:var(--desk-shadow);
+}
+.desk.studentDesktop.desktopShell .mobileFollow .mh-summary>div>small{font-size:.87rem}
+.desk.studentDesktop.desktopShell .mobileFollow .mh-summary strong{font:700 1.42rem/1.6 Sahel}
+.desk.studentDesktop.desktopShell .desktopPlanPreviewDays>button{padding-block:14px;min-height:145px;font-size:.86rem}
+.desk.studentDesktop.desktopShell .desktopPlanPreviewDays>button small{font-size:.76rem;overflow-wrap:anywhere}
+.desk.studentDesktop.desktopShell .desktopPlanPreviewDays strong{font-size:1.35rem}
+.desk.studentDesktop.desktopShell .desktopPlanPreviewDays button[aria-current=date] strong{color:var(--accent)}
+.desk.studentDesktop.desktopShell .deskWeeks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.desk.studentDesktop.desktopShell .deskWeeks button:not(.desktopFilter){width:44px;padding:0;color:var(--accent);background:var(--soft)}
+.desk.studentDesktop.desktopShell .deskWeeks .desktopFilter{margin-inline-start:4px}
+.desk.studentDesktop.desktopShell .desktopWeekCalendar .desktopCalendarTask:is(:hover,:focus-visible){
+ box-shadow:inset 0 0 0 1px var(--accent);
+}
+.desk.studentDesktop.desktopShell :is(.desktopWeekChart,.mr-activity-list,.mr-summary,.desktopCalendarWeek,.student-plan .sp-actions,.accountFinanceSubscription){
+ box-shadow:var(--desk-shadow);border-radius:var(--desktop-radius);
+}
+.desk.studentDesktop.desktopShell .mobileReportJournal .mr-section h3{font-size:1.02rem}
+.desk.studentDesktop.desktopShell .desktopReportRows button{padding-inline:10px;font-size:.86rem}
+.desk.studentDesktop.desktopShell .desktopReportRows button:hover{background:var(--soft)}
+.desk.studentDesktop.desktopShell .desktopChat .thread{
+ background:linear-gradient(155deg,var(--bg),color-mix(in srgb,var(--soft) 64%,var(--card)));
+}
+.desk.studentDesktop.desktopShell .desktopChat .flowNav button:hover{color:var(--accent);background:var(--soft)}
+.desk.studentDesktop.desktopShell .desktopChat .flowNav button[aria-pressed=true]{box-shadow:inset -3px 0 var(--accent)}
+.desk.studentDesktop.desktopShell .desktopChat .compose form:focus-within{
+ outline:2px solid var(--desk-focus);outline-offset:3px;border-radius:12px;
+}
+@container desktop-workspace (min-width:880px){
+ .desk.studentDesktop.desktopShell .studyHome .studentWideHome .homeTabs button{flex:1 1 0;justify-content:center;max-width:245px}
+}
+@media (max-height:760px){
+ .desk.studentDesktop.desktopShell>.body {margin-top:14px}
+ .desk.studentDesktop.desktopShell .desktopDayBand{padding-block:0}
+ .desk.studentDesktop.desktopShell .desktopDayBand>.desktopDayDate{min-height:98px}
+ .desk.studentDesktop.desktopShell .desktopDayBand::after{height:98px}
+ .desk.studentDesktop.desktopShell .desktopTaskTable .desktopDataTable :is(td,th){padding-block:8px}
+}
+@media(forced-colors:active){
+ .desk.studentDesktop.desktopShell .desktopDataTable tr[data-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
+ .desk.studentDesktop.desktopShell .homeTabs [aria-selected=true]{text-decoration:underline}
+}

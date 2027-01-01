@@ -1,3 +1,4 @@
+import {DesktopRowButton} from "./DesktopRowButton";
 import {ScoreStrip} from "./AnswerRow";
 import {usePhoneLayout} from "./preferences";
 import {useStudentLayout} from "./StudentAdaptive";
@@ -325,7 +326,7 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
       {!compactBody&&reviewButton}{!compactBody&&actions}
     </div>;
   };
-  const current=phone&&(results.find(r=>r._id===detail)||(wide?filtered[0]:undefined));
+  const current=phone&&((desktop?filtered:results).find(r=>r._id===detail)||(wide?filtered[0]:undefined));
   return <section className="studentExamResults" data-adaptive-detail={wide&&!!results.length||undefined}>
     {(!phone||!!results.length)&&<div className="examResultsHeading">
       <button type="button" className="addResult" onClick={newSheet}><ClipboardCheckIcon aria-hidden="true"/>ثبت پاسخ‌نامه</button>
@@ -338,7 +339,7 @@ function CaseExamResults({results,analyze,onReview,coach,prepareMessage,openFile
           aria-label="جست‌وجو در کارنامه‌ها" placeholder="نام آزمون، درس یا مبحث" /></label>
       </>}
       {!filtered.length && <p role="status">کارنامه‌ای پیدا نشد. <button type="button" onClick={()=>search("")}>پاک کردن جست‌وجو</button></p>}
-      {desktop?<div className="examResultList desktopExamTable desktopSurface"><table className="desktopDataTable"><colgroup><col style={{width:"42%"}}/><col style={{width:"19%"}}/><col style={{width:"13%"}}/><col style={{width:"13%"}}/><col style={{width:"13%"}}/></colgroup><thead><tr><th>آزمون</th><th>درصد</th><th>درست</th><th>غلط</th><th>نزده</th></tr></thead><tbody>{filtered.map(r=><tr key={r._id} data-selected={current&&current._id===r._id||undefined}><th scope="row"><button type="button" className="desktopExamSelect" aria-pressed={!!current&&current._id===r._id} onClick={()=>setDetail(r._id)}><b>{r.title}</b><small>{r.source&&r.source!=="نامشخص"?r.source:""}{r.examDate?" · "+examDay(r.examDate):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>کلید رسمی تأیید نشده</small>}</button></th><td><bdi>{fa(r.percent)}٪</bdi></td><td>{fa(r.correct)}</td><td>{fa(r.wrong)}</td><td>{fa(r.blank)}</td></tr>)}</tbody></table></div>:<div className="examResultList">
+      {desktop?<div className="examResultList desktopExamTable desktopSurface"><table className="desktopDataTable"><colgroup><col style={{width:"42%"}}/><col style={{width:"19%"}}/><col style={{width:"13%"}}/><col style={{width:"13%"}}/><col style={{width:"13%"}}/></colgroup><thead><tr><th>آزمون</th><th>درصد</th><th>درست</th><th>غلط</th><th>نزده</th></tr></thead><tbody>{filtered.map(r=><tr key={r._id} data-selected={current&&current._id===r._id||undefined}><th scope="row"><DesktopRowButton className="desktopExamSelect" aria-pressed={!!current&&current._id===r._id} onClick={()=>setDetail(r._id)}><b>{r.title}</b><small>{r.source&&r.source!=="نامشخص"?r.source:""}{r.examDate?" · "+examDay(r.examDate):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>کلید رسمی تأیید نشده</small>}</DesktopRowButton></th><td><bdi>{fa(r.percent)}٪</bdi></td><td>{fa(r.correct)}</td><td>{fa(r.wrong)}</td><td>{fa(r.blank)}</td></tr>)}</tbody></table></div>:<div className="examResultList">
         {filtered.map(r=><details className="studentExamResult" key={r._id}>
           <summary aria-current={wide&&current&&current._id===r._id?"true":undefined} onClick={e=>{if(phone){e.preventDefault();setDetail(r._id)}}}>
             <span className="examResultTitle"><b>{r.title}</b><small>{r.source&&r.source!=="نامشخص"?r.source:fa(r.correct+r.wrong+r.blank)+" سؤال"}{r.examDate?" · "+examDay(r.examDate):""}</small>{"officialVerification" in r&&r.officialVerification==="unverified-coach-import"&&<small>کلید رسمی تأیید نشده</small>}</span>

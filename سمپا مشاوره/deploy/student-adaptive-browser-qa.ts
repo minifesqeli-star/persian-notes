@@ -30,6 +30,8 @@ const ticket={id:"12345678-1234-1234-1234-123456789abc",category:"technical",sub
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]}),results:any[]=[];
 async function run(width:number,height:number,theme:string,shots:boolean,zoom=false,role="student",touch=false){
  const label=width+"x"+height+"-"+theme+(zoom?"-200pct":"")+(role!=="student"?"-"+role:"")+(touch?"-touch":""),context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,serviceWorkers:"block",acceptDownloads:true,reducedMotion:"reduce"}),errors:string[]=[],mutations:string[]=[],loadedAssets:string[]=[];
+ const record=width===1920?structuredClone(data):data;
+ if(width===1920&&record.current)record.current.plan.weeksCount=2;
  const page=await context.newPage();page.setDefaultTimeout(7500);page.on("pageerror",(e:Error)=>errors.push(e.message));
  await context.addInitScript(({theme})=>{sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",theme)}, {theme});
  await context.route("**/*",async (route:any)=>{
@@ -41,7 +43,7 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
    if(u.pathname==="/api/desk")return json({coach:role==="coach"?{uid:student.coach,name:"سینا نمونه",active:true,capacity:3}:null,cases:[student],economy:false,serviceEndsAt:now+14*86400000,avatar:{enabled:true,path:"/avatars/clay-boy-01.webp",preference:"boy"}});
    if(u.pathname==="/api/student-access")return json({endsAt:now+14*86400000});
    if(u.pathname.endsWith("/watch"))return route.fulfill({status:200,contentType:"text/event-stream",body:""});
-   if(u.pathname==="/api/study/"+student.student)return json(data);
+   if(u.pathname==="/api/study/"+student.student)return json(record);
    if(u.pathname.includes("/history/"))return json(u.pathname.endsWith(older._id)?older:version);
    if(u.pathname==="/api/exams/"+student.student)return json({results:scores,files:[{_id:"fixture-file",name:"کارنامه نمونه.pdf",at:at(0)}],level:1});
    if(u.pathname==="/api/catalog")return json([{_id:"fixture-resource",kind:"منبع",title:"منبع آموزشی نمونه",date:"",body:"محتوای نمونه برای بررسی رابط"}]);
@@ -83,15 +85,63 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
   results.push({label,name,...g});console.log("PASS",label,name);
  }
  try{
- await page.goto(origin+"/app/");if(role!=="student"){await page.locator(".mentorDesk").waitFor();assert.equal(await page.locator(".studentAdaptive").count(),0);return}
+ async function checkJump(){
+  const trigger=page.locator(".deskJump"),dialog=page.locator(".deskFinder[open]");
+  await trigger.click();
+  const input=dialog.locator("input");
+  assert(await input.evaluate((e:Element)=>e===document.activeElement));
+  await input.fill(role==="coach"?"آريا":"تنظيمات ظاهر");
+  const matches=dialog.locator(".deskResults button");
+  assert.equal(await matches.count(),1,label+" normalized Persian search");
+  await input.press("ArrowDown");
+  assert(await matches.first().evaluate((e:Element)=>e===document.activeElement));
+  if(shots)await page.screenshot({path:resolve(out,label+"-jump.png"),animations:"disabled"});
+  await page.keyboard.press("Escape");
+  assert(await trigger.evaluate((e:Element)=>e===document.activeElement),label+" focus restored");
+  await page.keyboard.press("Control+k");
+  await input.fill(role==="coach"?"آریا":"امور مالی");
+  await input.press("Enter");
+  await page.locator(role==="coach"?".navStudent":".accountFinanceMobile").waitFor();
+  assert.equal(await dialog.count(),0);
+ }
+ await page.goto(origin+"/app/");
+ if(role!=="student"){
+   await page.locator(".mentorDesk").waitFor();
+   assert.equal(await page.locator(".studentAdaptive").count(),0);
+   if(width>=1024&&!touch)await checkJump();
+   return;
+ }
  await page.locator(desktop?".desktopDayBand":".phoneDaySummary").waitFor();if(zoom)await page.addStyleTag({content:"html{font-size:200%!important}"});
  assert.equal(await page.locator(".studentAdaptive").count(),wide?1:0);assert.equal(await page.locator(".studentDesktop").count(),desktop?1:0);assert.equal(loadedAssets.some(p=>/studentDesktop-.*\.css$/.test(p)),desktop,label+" desktop CSS requested only on desktop");await check("home");if(desktop){assert.equal(await page.locator(".desktopDataTable tbody tr").count(),3);await page.locator(".desktopTaskSelect").first().click();assert.match(await page.locator(".desktopTaskInspector").innerText(),/زیست‌شناسی/);await page.locator(".desktopTaskSelect").nth(1).click();}
+ if(desktop){
+   const rows=page.locator(".desktopTaskTable tbody tr"),selected=page.locator(".desktopTaskSelect[aria-pressed=true]");
+   const status=await rows.last().locator("td").last().boundingBox();
+   assert(status);
+   await page.mouse.click(status.x+status.width/2,status.y+status.height/2);
+   assert.equal(await rows.last().getAttribute("data-selected"),"true",label+" full row activation");
+   await selected.press("Home");
+   assert.equal(await rows.first().getAttribute("data-selected"),"true");
+   await selected.press("End");
+   await selected.press("ArrowUp");
+   assert.equal(await rows.nth(1).getAttribute("data-selected"),"true");
+   assert.equal(await rows.locator("button[tabindex='0']").count(),1);
+   await page.locator(".desktopFilter").click();
+   assert.equal(await rows.count(),2);
+   await page.locator(".desktopFilter").click();
+   await checkJump();
+   await page.locator(".desk>.body>aside button[aria-label='خانه']").click();
+   await page.locator(".desktopDayBand").waitFor();
+ }else assert.equal(await page.locator(".deskJump").count(),0);
  if(wide){const first=page.locator(".homeTabs button").first();await first.focus();await first.press("ArrowLeft");await page.locator(".mobileReportJournal").waitFor();assert.equal(await page.locator(".homeTabs button").nth(1).getAttribute("aria-selected"),"true");await page.locator(".homeTabs button").nth(1).press("ArrowRight");await page.locator(desktop?".desktopDayBand":".phoneDaySummary").waitFor();}
  const homeTab=async(index:number)=>{if(wide)await page.locator(".homeTabs button").nth(index).click();else{await page.locator(".homeTabs button").nth(1).click();await page.locator(".phoneHubLinks button").nth(index-1).click()}};
  const back=async()=>{if(!wide)await page.locator(".sampa-page-back").click()};
  await homeTab(1);await page.locator(".mobileReportJournal").waitFor();await check("reports");if(desktop){assert.equal(await page.locator(".desktopReportRows tbody tr").count(),3);await page.locator(".desktopReportRows tbody tr button").first().click();await page.locator(".quickStudyReport[open]").waitFor();if(shots)await page.screenshot({path:resolve(out,label+"-report-editor.png"),animations:"disabled",fullPage:false});await page.keyboard.press("Escape");}
  await page.getByRole("tab",{name:"روند هفتگی"}).click();await page.locator(".mr-bar").first().waitFor();await check("weekly-report");if(desktop){await page.locator(".mr-bar").first().click();await page.locator(".mr-record").waitFor();await check("weekly-selected-day");}await back();
- await homeTab(2);await page.locator(".mobileFollow").waitFor();await check("follow");if(desktop){await page.locator(".desktopFollowWorkspace tbody button").first().click();assert(await page.locator(".desktopFollowInspector").isVisible());}await back();
+ await homeTab(2);await page.locator(".mobileFollow").waitFor();await check("follow");if(desktop){await page.locator(".desktopFollowWorkspace tbody button").first().click();assert(await page.locator(".desktopFollowInspector").isVisible());
+   await page.locator(".mobileFollow .mh-tabs button").nth(1).click();
+   assert.equal(await page.locator(".desktopFollowWorkspace tr[data-selected]").count(),1);
+   assert.doesNotMatch(await page.locator(".desktopFollowInspector .desktopCommand").innerText(),/انجام شده/);
+   await page.locator(".mobileFollow .mh-tabs button").first().click();}await back();
  await homeTab(3);await page.locator(".mobileSubjects").waitFor();await check("subjects");if(desktop){await page.locator(".desktopSubjectWorkspace tbody button").first().click();assert(await page.locator(".desktopSubjectInspector").isVisible());}await page.locator(".mst-entry").click();await page.locator(".mobileStudyTrend").waitFor();
  await page.locator(".mst-periods button").last().click();assert.equal(await page.locator(desktop?".mst-cubes .desktopHeatCell":".mst-cubes i").count(),60);
  const rtl=await page.locator(desktop?".mst-cubes .desktopHeatCell":".mst-cubes i").evaluateAll((els:HTMLElement[])=>{const [a,b]=els;return a.getBoundingClientRect().x>b.getBoundingClientRect().x});assert(rtl,"heatmap must start top-right");await check("trend");if(desktop){await page.locator(".desktopHeatCell").first().click();assert(await page.locator(".desktopTrendDetail").isVisible());await check("trend-day");await page.locator(".desktopTrendDetail button",{hasText:"بستن"}).click();}
@@ -99,13 +149,29 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
  await homeTab(4);await page.locator(".mobileHistory").waitFor();await check("history");
  await page.locator(".mh-version-list button").last().click();await page.locator(".mh-version-detail").waitFor();await check("archive-detail");
  await section("برنامه");await page.locator(".student-plan .sp-delivery").waitFor();await check("program");if(desktop){await page.locator(".desktopPlanPreviewDays button").first().waitFor();assert.equal(await page.locator(".desktopPlanPreviewDays button").count(),7);assert(await page.locator(".desktopPlanPreviewDays button").first().isVisible());}
- await page.getByRole("button",{name:"مشاهدهٔ برنامه"}).click();await page.locator(".sp-view").waitFor();await check("program-detail");if(desktop){await page.locator(".sp-tabs button").last().click();assert.equal(await page.locator(".desktopCalendarGrid>article").count(),7);await check("program-week");await page.locator(".desktopCalendarDay").first().click();await page.locator(".sp-main-day").waitFor();}await page.getByRole("button",{name:"روز بعد"}).click();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);
+ if(desktop&&width===1920){
+  const preview=page.locator(".desktopPlanPreview");
+  await preview.getByRole("button",{name:"هفتهٔ بعد"}).click();
+  assert.match(await preview.locator("h2").innerText(),/۲/);
+  assert(await preview.getByRole("button",{name:"هفتهٔ بعد"}).isDisabled());
+  await preview.getByRole("button",{name:"هفتهٔ قبل"}).click();
+  assert.match(await preview.locator("h2").innerText(),/۱/);
+ }
+ await page.getByRole("button",{name:"مشاهدهٔ برنامه"}).click();await page.locator(".sp-view").waitFor();await check("program-detail");if(desktop){await page.locator(".sp-tabs button").last().click();assert.equal(await page.locator(".desktopCalendarGrid>article").count(),record.current!.plan.weeksCount*7);await check("program-week");await page.locator(".desktopCalendarDay").first().click();await page.locator(".sp-main-day").waitFor();}await page.getByRole("button",{name:"روز بعد"}).click();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);
  if(desktop&&width===1440&&!zoom){await page.setViewportSize({width:900,height:768});await page.locator(".studentAdaptive:not(.studentDesktop)").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentDesktop").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
  if(wide&&width===820&&!zoom){await page.setViewportSize({width:390,height:844});await page.locator(".mobile-tabs").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentAdaptive").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
  await page.locator(".sampa-page-back").click();await page.getByRole("button",{name:"فرمت‌های دیگر"}).click();await page.locator("dialog[open]").waitFor();assert.equal(await page.locator("dialog[open] .ptei-export").count(),5);await page.keyboard.press("Escape");
  await section("آزمون");await page.locator(".phoneExamSecondary").waitFor();await page.locator(".examResultList").waitFor();await check("exam-results");
  if(!wide){await page.locator(".studentExamResult summary").first().click();await page.locator(".phoneExamResult").waitFor();await check("exam-detail");await page.locator(".sampa-page-back").click()}
- else {await page.locator(".adaptiveExamDetail").waitFor();await page.locator(desktop?".desktopExamSelect":".studentExamResult summary").last().click();assert.match(await page.locator(".adaptiveExamDetail h3").innerText(),/قبلی/);await check("exam-detail")}
+ else {await page.locator(".adaptiveExamDetail").waitFor();await page.locator(desktop?".desktopExamSelect":".studentExamResult summary").last().click();assert.match(await page.locator(".adaptiveExamDetail h3").innerText(),/قبلی/);await check("exam-detail");
+   if(desktop){
+     await page.locator(".findResult").fill("هفتگی");
+     assert.match(await page.locator(".adaptiveExamDetail h3").innerText(),/هفتگی/);
+     await page.locator(".findResult").fill("xxx");
+     assert.equal(await page.locator(".adaptiveExamDetail").count(),0);
+     await page.locator(".findResult").fill("");
+   }
+ }
  if(desktop){await page.locator(".examSections button").first().click();await page.locator(".examSheet").waitFor();await check("exam-answer-sheet");
  const answerGeometry=await page.locator(".examSheet .sheetBoard").evaluate((board:HTMLElement)=>({width:board.clientWidth,first:[...board.querySelectorAll<HTMLButtonElement>(".sheetRow button")].slice(0,5).map(b=>({x:b.getBoundingClientRect().x,w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height}))}));assert(answerGeometry.width>=300&&answerGeometry.first.every(b=>b.w>=44&&b.h>=44)&&new Set(answerGeometry.first.map(b=>b.x)).size===5,label+" desktop answer board geometry: "+JSON.stringify(answerGeometry));
  await page.locator(".sheetRow button").first().click();assert.equal(await page.locator(".sheetRow button").first().getAttribute("aria-pressed"),"true");await page.locator(".sampa-page-back").click();}await page.locator(".examSections button").nth(2).click();await check("exam-analysis");

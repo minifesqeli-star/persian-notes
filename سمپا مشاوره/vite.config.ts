@@ -21,7 +21,8 @@ export default defineConfig({
   }}],
   // Keep the exam tools and plan-PDF-only QR dependency in their lazy feature
   // bundles. Compact content-hashed JS names retain normal immutable caching.
-  build:{manifest:true,minify:"terser",terserOptions:{maxWorkers:2,compress:{passes:3},format:{comments:false}},rollupOptions:{output:{chunkFileNames:"assets/[hash].js",onlyExplicitManualChunks:true,manualChunks(id){
+  // Keep native ES2020 optional chains. Chromium 91 fixed spread calls in these chains.
+  build:{target:["es2020","edge91","firefox78","chrome91","safari14"],manifest:true,minify:"terser",terserOptions:{maxWorkers:2,compress:{passes:3},format:{comments:false}},rollupOptions:{output:{chunkFileNames:"assets/[hash].js",onlyExplicitManualChunks:true,manualChunks(id){
     const path=id.replaceAll("\\","/");
     if(/\/(src\/(ExamMetadataImport|SaieExamInsights|SaieKnowledgeAdmin)\.tsx|api\/saie\/(examMetadata|exam)\.ts)$/.test(path))return "saie-exam-tools";
     if(/\/src\/(dailyPdf|planPdf)\.tsx?$/.test(path)||path.includes("/node_modules/qrcode-generator/"))return "plan-export-tools";

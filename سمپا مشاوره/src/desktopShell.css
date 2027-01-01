@@ -1,0 +1,128 @@
+/* Enabled by the same viewport and pointer check as the desktop workspace. */
+@media screen {
+ .desk.desktopShell {
+   --desk-shadow:0 3px 6px -4px #3418460c,0 12px 30px -22px #32104540;
+   --desk-active:#341948;
+   --desk-highlight:#dcf981;
+   --desk-focus:#69248e;
+   --desk-radius:18px;
+   --desk-glow:radial-gradient(ellipse at 9% 100%,#8c438d80,transparent 58%),linear-gradient(112deg,#421d59,#261235);
+ }
+ .dark .desk.desktopShell {
+   --desk-active:#573373;
+   --desk-focus:#ebcf00;
+   --desk-shadow:0 8px 26px -16px #0e001c99;
+ }
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>header {
+   display:flex;align-items:center;justify-content:space-between;gap:16px;
+   min-height:72px;height:auto;padding-block:10px;
+ }
+ .desk.desktopShell>header>.brandLine {flex:0 1 auto}
+ @media(min-width:74rem){
+   .desk.desktopShell:is(.studentDesktop,.mentorDesk)>header{
+     display:grid;grid-template-columns:minmax(0,1fr) clamp(248px,26vw,370px) minmax(0,1fr);
+   }
+   .desk.desktopShell>header>.row:last-child{justify-self:end}
+   .desk.desktopShell>header>.deskJump{width:100%}
+   .desk.desktopShell>header>.sampa-page-context{overflow-wrap:anywhere}
+ }
+ .desk.desktopShell>header .deskJump {
+   flex:0 1 350px;min-width:44px;min-height:44px;gap:10px;
+   border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--muted);
+   justify-content:flex-start;padding:7px 12px;font:500 .9rem/1.5 Sahel;
+   box-shadow:0 2px 3px #33154404;
+ }
+ .desk.desktopShell>header .deskJump :is(svg,kbd){flex:none}
+ .deskJump kbd {
+   direction:ltr;margin-right:auto;
+   font:600 13px/1.5 system-ui;
+   background:var(--bg);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:1px 7px;
+ }
+ .desk.desktopShell>header .deskJump:hover{border-color:var(--accent);color:var(--accent)}
+ .desk.desktopShell :is(.deskJump,.deskFinder) svg{width:22px;height:22px;flex-shrink:0;color:var(--accent)}
+ .desk.desktopShell .deskFinder{
+   position:fixed;inset:0;width:min(540px,94vw);max-height:80dvh;
+   margin:10dvh auto auto;overflow:auto;direction:rtl;
+   border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 80px #15012747;
+   padding:0;background:var(--card);color:var(--ink);
+ }
+ .deskFinder::backdrop{background:#1b092b8a;backdrop-filter:blur(4px)}
+ .deskFinder .deskQuery{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line)}
+ .desk.desktopShell .deskQuery input{flex:1;min-width:0;background:none;color:var(--ink);box-shadow:none;border:0;padding:6px 10px;font:500 1rem/1.7 Sahel}
+ .desk.desktopShell .deskQuery button{padding:0;min-width:44px;min-height:44px;background:var(--bg)}
+ .deskResults{display:grid;max-height:55dvh;overflow-y:auto;overscroll-behavior:contain;padding:10px;gap:2px;scroll-padding:10px}
+ .desk.desktopShell .deskResults button{
+   min-height:48px;display:flex;gap:12px;justify-content:start;padding:10px 12px;
+   text-align:start;font:600 .94rem/1.65 Sahel;border-radius:12px;box-shadow:none;
+   background:none;color:var(--ink);white-space:normal;overflow-wrap:anywhere;scroll-margin-block:0;
+ }
+ .deskResults button small{margin-inline-start:auto;color:var(--muted);font-weight:400}
+ .deskResults>span:not(.sr-only){text-align:center;padding:24px;color:var(--muted)}
+ .desk.desktopShell .deskResults button:is(:hover,:focus-visible),
+ .desk.desktopShell .deskQuery:focus-within+.deskResults button:first-child{background:var(--soft);color:var(--accent)}
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside{
+   gap:5px;padding:12px;max-height:calc(100dvh - 106px);overflow-y:auto;scrollbar-width:thin;
+   background:var(--card);border:1px solid var(--line);border-radius:var(--desk-radius);
+   box-shadow:var(--desk-shadow);scroll-padding:8px;
+ }
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>.navLabel{
+   display:block;text-align:start;padding:6px 12px 8px;margin:0;
+   font:500 .82rem/1.5 Sahel;color:var(--muted);
+ }
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button{
+   display:flex;align-items:center;gap:12px;border:0;justify-content:flex-start;
+   color:var(--muted);background:transparent;min-height:48px;
+   border-radius:12px;padding:9px 13px;font:600 .95rem/1.55 Sahel;text-align:start;
+ }
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button svg{width:23px;height:23px;flex:none;color:var(--accent)}
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button[aria-current=page]{
+   color:#fff;background:var(--desk-active);font-weight:700;box-shadow:0 3px 7px #26123511;
+ }
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button[aria-current=page] svg{color:var(--desk-highlight)}
+ .desk.desktopShell.studentDesktop>.body>aside>button[aria-current=page]::before{display:none}
+ .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button:not([aria-current]):hover{
+   color:var(--accent);background:var(--soft);
+ }
+ .desk.desktopShell :is(a,button,summary,input,textarea,select,[tabindex]):focus-visible:not(main){
+   outline:3px solid var(--desk-focus);outline-offset:2px;
+   box-shadow:0 0 0 2px var(--card);scroll-margin-block:96px 18px;
+ }
+ .desk.desktopShell>.body>aside>button:focus-visible,
+ .desk.desktopShell .deskFinder button:focus-visible {scroll-margin-block:6px}
+ .desk.desktopShell .navStudent:focus-within{outline:3px solid var(--desk-focus);outline-offset:2px}
+ .desk.desktopShell.mentorDesk .roster:not([data-compact]){
+   border-radius:var(--desk-radius);box-shadow:var(--desk-shadow);
+ }
+ .desk.desktopShell.mentorDesk .rosterHero.studentCover{background:var(--desk-glow)}
+ .desk.desktopShell.mentorDesk .rosterFilters button{min-height:50px}
+ .desk.desktopShell.mentorDesk .roster:not([data-compact]) .pupil:is(:hover,:focus-within){background:var(--soft)}
+ .desk.desktopShell.mentorDesk .roster .pupil button:focus-visible{outline-offset:-4px}
+ .desk.desktopShell.mentorDesk .roster:not([data-compact]) .rosterColumns{font-size:.87rem}
+ .desk.desktopShell.mentorDesk .roster:not([data-compact]) .pupilName{font-size:1.04rem}
+ .desk.desktopShell.mentorDesk :is(.rosterSearch,.rosterBody) input[type=search]{
+   font-size:.94rem;min-height:46px;color:var(--ink);
+ }
+ @media (max-width:1180px){
+   .desk.desktopShell>header .deskJump{flex-basis:240px}
+   .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside{padding:8px}
+   .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button{padding-inline:10px;gap:8px}
+ }
+ @media(max-width:72rem){
+   .desk.desktopShell>header .deskJump{flex:0 0 44px;padding:0;justify-content:center}
+   .desk.desktopShell>header .deskJump :is(kbd,span){display:none}
+ }
+ @media(max-height:730px){
+   .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside{gap:2px}
+   .desk.desktopShell:is(.studentDesktop,.mentorDesk)>.body>aside>button{min-height:44px}
+ }
+ @media(prefers-reduced-motion:no-preference){
+   .desk.desktopShell :is(.deskJump,.deskResults button),.desk.desktopShell>.body>aside>button{
+     transition:background-color .16s ease,color .16s ease,border-color .16s ease;
+   }
+   .deskFinder[open]{animation:deskJumpOpen .18s ease-out}
+   @keyframes deskJumpOpen{from{opacity:0;translate:0 -8px}}
+ }
+ @media(forced-colors:active){
+   .desk.desktopShell>.body>aside>button[aria-current=page]{outline:2px solid Highlight;outline-offset:-3px}
+ }
+}
