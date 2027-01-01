@@ -28,8 +28,8 @@ const offers=[{tier:"base",amount:1190000,share:0,days:30,enabled:true},{tier:"s
 const orders=[{_id:"fixture-order-1",student:student.student,coach:student.coach,number:"fixture-001",tier:"smart",amount:1790000,payout:0,at:at(-16),paid:true,until:at(14),receipt:"fixture-receipt"}];
 const ticket={id:"12345678-1234-1234-1234-123456789abc",category:"technical",subject:"پرسش درباره برنامه",status:"waiting",createdAt:at(-1),updatedAt:at(0),version:2,readVersion:2,unreadCount:0,preview:"پاسخ نمونه پشتیبانی",lastDirection:"support"};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]}),results:any[]=[];
-async function run(width:number,height:number,theme:string,shots:boolean,zoom=false,role="student"){
- const label=width+"x"+height+"-"+theme+(zoom?"-200pct":"")+(role!=="student"?"-"+role:""),context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",acceptDownloads:true,reducedMotion:"reduce"}),errors:string[]=[],mutations:string[]=[],loadedAssets:string[]=[];
+async function run(width:number,height:number,theme:string,shots:boolean,zoom=false,role="student",touch=false){
+ const label=width+"x"+height+"-"+theme+(zoom?"-200pct":"")+(role!=="student"?"-"+role:"")+(touch?"-touch":""),context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,serviceWorkers:"block",acceptDownloads:true,reducedMotion:"reduce"}),errors:string[]=[],mutations:string[]=[],loadedAssets:string[]=[];
  const page=await context.newPage();page.setDefaultTimeout(7500);page.on("pageerror",(e:Error)=>errors.push(e.message));
  await context.addInitScript(({theme})=>{sessionStorage.setItem("sampa.consult.token","fixture-only");localStorage.setItem("consult.theme",theme)}, {theme});
  await context.route("**/*",async (route:any)=>{
@@ -58,7 +58,7 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
   const pathname=u.pathname.endsWith("/")?u.pathname+"index.html":u.pathname;
   const f=resolve(root,"."+decodeURIComponent(pathname));if(f===root||relative(root,f).startsWith(".."+sep))return route.abort();const bytes=await readFile(f).catch(()=>null);return bytes?route.fulfill({status:200,contentType:types[extname(f)]||"application/octet-stream",body:bytes}):route.fulfill({status:404,body:"not found"});
  });
- const wide=width>=768,desktop=width>=1200&&role==="student";
+ const wide=width>=768,desktop=width>=1024&&role==="student"&&!touch;
  const section=async(name:string)=>{
   if(wide)return page.locator(".body>aside").getByRole("button",{name,exact:true}).click();
   if(["پرونده","امور مالی","پشتیبانی"].includes(name)){
@@ -89,7 +89,7 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
  if(wide){const first=page.locator(".homeTabs button").first();await first.focus();await first.press("ArrowLeft");await page.locator(".mobileReportJournal").waitFor();assert.equal(await page.locator(".homeTabs button").nth(1).getAttribute("aria-selected"),"true");await page.locator(".homeTabs button").nth(1).press("ArrowRight");await page.locator(desktop?".desktopDayBand":".phoneDaySummary").waitFor();}
  const homeTab=async(index:number)=>{if(wide)await page.locator(".homeTabs button").nth(index).click();else{await page.locator(".homeTabs button").nth(1).click();await page.locator(".phoneHubLinks button").nth(index-1).click()}};
  const back=async()=>{if(!wide)await page.locator(".sampa-page-back").click()};
- await homeTab(1);await page.locator(".mobileReportJournal").waitFor();await check("reports");if(desktop){assert.equal(await page.locator(".desktopReportRows tbody tr").count(),3);await page.locator(".desktopReportRows tbody tr button").first().click();await page.locator(".quickStudyReport[open]").waitFor();await page.keyboard.press("Escape");}
+ await homeTab(1);await page.locator(".mobileReportJournal").waitFor();await check("reports");if(desktop){assert.equal(await page.locator(".desktopReportRows tbody tr").count(),3);await page.locator(".desktopReportRows tbody tr button").first().click();await page.locator(".quickStudyReport[open]").waitFor();if(shots)await page.screenshot({path:resolve(out,label+"-report-editor.png"),animations:"disabled",fullPage:false});await page.keyboard.press("Escape");}
  await page.getByRole("tab",{name:"روند هفتگی"}).click();await page.locator(".mr-bar").first().waitFor();await check("weekly-report");if(desktop){await page.locator(".mr-bar").first().click();await page.locator(".mr-record").waitFor();await check("weekly-selected-day");}await back();
  await homeTab(2);await page.locator(".mobileFollow").waitFor();await check("follow");if(desktop){await page.locator(".desktopFollowWorkspace tbody button").first().click();assert(await page.locator(".desktopFollowInspector").isVisible());}await back();
  await homeTab(3);await page.locator(".mobileSubjects").waitFor();await check("subjects");if(desktop){await page.locator(".desktopSubjectWorkspace tbody button").first().click();assert(await page.locator(".desktopSubjectInspector").isVisible());}await page.locator(".mst-entry").click();await page.locator(".mobileStudyTrend").waitFor();
@@ -98,31 +98,39 @@ async function run(width:number,height:number,theme:string,shots:boolean,zoom=fa
  await page.locator(".sampa-page-back").click();await back();
  await homeTab(4);await page.locator(".mobileHistory").waitFor();await check("history");
  await page.locator(".mh-version-list button").last().click();await page.locator(".mh-version-detail").waitFor();await check("archive-detail");
- await section("برنامه");await page.locator(".student-plan .sp-delivery").waitFor();await check("program");
+ await section("برنامه");await page.locator(".student-plan .sp-delivery").waitFor();await check("program");if(desktop){await page.locator(".desktopPlanPreviewDays button").first().waitFor();assert.equal(await page.locator(".desktopPlanPreviewDays button").count(),7);assert(await page.locator(".desktopPlanPreviewDays button").first().isVisible());}
  await page.getByRole("button",{name:"مشاهدهٔ برنامه"}).click();await page.locator(".sp-view").waitFor();await check("program-detail");if(desktop){await page.locator(".sp-tabs button").last().click();assert.equal(await page.locator(".desktopCalendarGrid>article").count(),7);await check("program-week");await page.locator(".desktopCalendarDay").first().click();await page.locator(".sp-main-day").waitFor();}await page.getByRole("button",{name:"روز بعد"}).click();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);
- if(desktop&&width===1440&&!zoom){await page.setViewportSize({width:1024,height:768});await page.locator(".studentAdaptive:not(.studentDesktop)").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentDesktop").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
+ if(desktop&&width===1440&&!zoom){await page.setViewportSize({width:900,height:768});await page.locator(".studentAdaptive:not(.studentDesktop)").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentDesktop").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
  if(wide&&width===820&&!zoom){await page.setViewportSize({width:390,height:844});await page.locator(".mobile-tabs").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);await page.setViewportSize({width,height});await page.locator(".studentAdaptive").waitFor();assert.match(await page.locator(".sp-view").innerText(),/فیزیک/);}
  await page.locator(".sampa-page-back").click();await page.getByRole("button",{name:"فرمت‌های دیگر"}).click();await page.locator("dialog[open]").waitFor();assert.equal(await page.locator("dialog[open] .ptei-export").count(),5);await page.keyboard.press("Escape");
  await section("آزمون");await page.locator(".phoneExamSecondary").waitFor();await page.locator(".examResultList").waitFor();await check("exam-results");
  if(!wide){await page.locator(".studentExamResult summary").first().click();await page.locator(".phoneExamResult").waitFor();await check("exam-detail");await page.locator(".sampa-page-back").click()}
  else {await page.locator(".adaptiveExamDetail").waitFor();await page.locator(desktop?".desktopExamSelect":".studentExamResult summary").last().click();assert.match(await page.locator(".adaptiveExamDetail h3").innerText(),/قبلی/);await check("exam-detail")}
- await page.locator(".examSections button").nth(2).click();await check("exam-analysis");
+ if(desktop){await page.locator(".examSections button").first().click();await page.locator(".examSheet").waitFor();await check("exam-answer-sheet");
+ const answerGeometry=await page.locator(".examSheet .sheetBoard").evaluate((board:HTMLElement)=>({width:board.clientWidth,first:[...board.querySelectorAll<HTMLButtonElement>(".sheetRow button")].slice(0,5).map(b=>({x:b.getBoundingClientRect().x,w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height}))}));assert(answerGeometry.width>=300&&answerGeometry.first.every(b=>b.w>=44&&b.h>=44)&&new Set(answerGeometry.first.map(b=>b.x)).size===5,label+" desktop answer board geometry: "+JSON.stringify(answerGeometry));
+ await page.locator(".sheetRow button").first().click();assert.equal(await page.locator(".sheetRow button").first().getAttribute("aria-pressed"),"true");await page.locator(".sampa-page-back").click();}await page.locator(".examSections button").nth(2).click();await check("exam-analysis");
  await page.locator(".examSections button").nth(3).click();await page.locator(".phoneResourceList").waitFor();await check("exam-resources");
  await section("گفت‌وگو");await page.locator(".studentConversation").waitFor();await page.locator(".chatItems .bubbleMsg").first().waitFor();await check("chat");
+ if(desktop){await page.getByRole("button",{name:"جست‌وجو",exact:true}).click();await page.locator(".chatSearch").waitFor();await page.locator(".chatSearch").fill("تمرین");await check("chat-search");await page.keyboard.press("Escape");await page.locator(".flowNav").waitFor();}
  await page.locator(".flowNav button").nth(1).click();await page.waitForTimeout(150);await check("chat-meetings");
  await section("پرونده");await page.locator(".mobileIntakeOverview").waitFor();await check("profile");
+ if(desktop){await page.locator(".mobileProfileRows[data-profile-group=study] button").first().click();await page.locator(".mobileIntakeEditor").waitFor();await check("profile-edit");await page.locator(".sampa-page-back").click();await page.locator(".mobileIntakeOverview").waitFor();
+ await page.locator(".mobileProfileRows[data-profile-group=service] button").first().click();await page.locator("#student-service-rating:not([hidden])").waitFor();await check("profile-rating");await page.locator(".sampa-page-back").click();await page.locator(".mobileIntakeOverview").waitFor();}
  await section("امور مالی");await page.locator(".accountFinanceMobile").waitFor();await check("finance");if(desktop)assert.equal(await page.locator(".accountFinanceHistory table tbody tr").count(),1);
  await section("بیشتر");await page.locator(".settingsCenter[data-settings-root]").waitFor();await check("more");
- await page.getByRole("button",{name:"ظاهر و دسترسی‌پذیری"}).click();await page.locator(".settingsThemes").waitFor();await check("appearance");if(desktop)assert(await page.locator(".desktopSettingsNav").isVisible());
- await page.locator(".sampa-page-back").click();await page.locator("#settings-content [data-route='پشتیبانی']").click();await page.locator(".support03-item").waitFor();await check("support");
- await page.locator(".support03-item").click();await page.locator(".support03-thread").waitFor();await check("support-detail");if(desktop)assert(await page.locator(".desktopSupportNav").isVisible());
+ await page.getByRole("button",{name:"ظاهر و دسترسی‌پذیری"}).click();await page.locator(".settingsThemes").waitFor();await check("appearance");if(desktop){assert(await page.locator(".desktopSettingsNav").isVisible());
+ await page.locator(".desktopSettingsNav").getByRole("button",{name:"حساب کاربری"}).click();await page.locator(".settingsIdentityStatic").waitFor();await check("settings-account");
+ await page.locator(".desktopSettingsNav").getByRole("button",{name:"اعلان‌ها"}).click();await page.locator(".settingsCenterGroup[aria-label='دسته‌های اعلان حساب']").waitFor();await check("settings-notifications");
+ await page.locator(".desktopSettingsNav").getByRole("button",{name:"حریم خصوصی"}).click();await page.locator(".settingsCenterGroup[aria-label='اطلاعات و حریم خصوصی']").waitFor();await check("settings-privacy");}
+ await page.locator(".sampa-page-back").click();await page.locator("#settings-content [data-route='پشتیبانی']").click();await page.locator(".support03-item").waitFor();await check("support");if(desktop)assert.match(await page.locator(".desktopSupportSummary").innerText(),/۱ مورد/);
+ await page.locator(".support03-item").click();await page.locator(".support03-thread").waitFor();await check("support-detail");if(desktop){assert(await page.locator(".desktopSupportNav").isVisible());await page.locator(".sampa-page-back").click();await page.getByRole("button",{name:"سؤال جدید",exact:true}).click();await page.locator("#support03-question").waitFor();await check("support-new");}
  assert.deepEqual(errors,[]);assert.deepEqual(mutations,[]);
  }finally{await context.close()}
 }
 try{
- const cases:[[number,number],string,boolean][]=[[[320,720],"light",false],[[390,844],"dark",false],[[768,1024],"light",false],[[820,1180],"light",true],[[820,1180],"dark",true],[[1024,768],"light",true],[[1024,768],"dark",true],[[1280,720],"light",true],[[1440,900],"light",true],[[1440,900],"dark",true],[[1920,1080],"light",true],[[1920,1080],"dark",true]];
+ const cases:[[number,number],string,boolean][]=[[[320,720],"light",false],[[390,844],"dark",false],[[768,1024],"light",false],[[820,1180],"light",true],[[820,1180],"dark",true],[[1024,768],"light",true],[[1024,768],"dark",true],[[1280,720],"light",true],[[1280,720],"dark",true],[[1440,900],"light",true],[[1440,900],"dark",true],[[1920,1080],"light",true],[[1920,1080],"dark",true]];
  const filter=process.env.ADAPTIVE_WIDTH_FILTER;
  for(const [size,theme,shots] of cases)if(!filter||filter.split(",").includes(String(size[0])))await run(size[0],size[1],theme,shots);
- if(!filter||filter==="extra"){await run(768,1024,"light",false,true);await run(1280,720,"light",false,false,"coach")}
+ if(!filter||filter==="extra"){await run(768,1024,"light",false,true);await run(1280,720,"light",false,true);await run(1280,720,"light",false,false,"coach");await run(1024,768,"light",true,false,"student",true);}
 }finally{await browser.close();await writeFile(resolve(out,"qa.json"),JSON.stringify(results,null,2))}
 console.log("PASS",results.length,"student adaptive route layouts");

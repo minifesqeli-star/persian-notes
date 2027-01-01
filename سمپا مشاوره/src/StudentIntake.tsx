@@ -56,7 +56,7 @@ export function MobileProfileRow({icon:Icon,label,description,id,edit,disabled}:
 }
 export function MobileProfileServices({service,busy}:{service?:(view:StudentServiceView)=>void;busy?:boolean}) {
  const rows=[[StarsIcon,"رضایت از مشاور","rating"],[UsersGroupRoundedIcon,"تغییر مشاور","change"],[ClipboardPenIcon,"درخواست‌های من","requests"]] as const;
- return <><h3 className="mobileProfileGroupTitle">خدمات مشاوره</h3><div className="mobileProfileRows">{rows.map(([Icon,label,id])=><button type="button" key={id} data-profile-service={id} disabled={busy} onClick={()=>service?.(id)}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><b>{label}</b><AltArrowLeftIcon aria-hidden="true"/></button>)}</div></>;
+ return <><h3 className="mobileProfileGroupTitle" data-profile-group="service">خدمات مشاوره</h3><div className="mobileProfileRows" data-profile-group="service">{rows.map(([Icon,label,id])=><button type="button" key={id} data-profile-service={id} disabled={busy} onClick={()=>service?.(id)}><span className="mobileProfileRowIcon"><Icon aria-hidden="true"/></span><b>{label}</b><AltArrowLeftIcon aria-hidden="true"/></button>)}</div></>;
 }
 export function StudentIntake({view,student,accountName,saved,active=false,mobile=false,service,avatarPath,registerExit,headerActive=true}:{view:PurchaseView;student?:Student;accountName:string;saved:()=>Promise<void>;active?:boolean;mobile?:boolean;service?:(view:StudentServiceView)=>void;avatarPath?:string;registerExit?:(guard?:()=>Promise<boolean>)=>void;headerActive?:boolean}){
  const field=view.field!,grade=view.grade!,orderId=view.orderId!;
@@ -113,9 +113,9 @@ export function StudentIntake({view,student,accountName,saved,active=false,mobil
   {confirmed==="saved"&&<p className="mobileProfileNotice saved" role="status">تغییرات ذخیره شد.</p>}
   {confirmed==="stale"&&<div className="mobileProfileNotice" role="status">ذخیره تأیید شد؛ نمایش پرونده هنوز به‌روز نیست.<button type="button" disabled={busy} data-profile-action="refresh" onClick={()=>void refreshConfirmed()}>به‌روزرسانی پرونده</button></div>}
   <MobileProfileHero name={[draft.firstName,draft.lastName].filter(Boolean).join(" ")||student?.name||accountName} detail={[intakeGradeText(grade,field),draft.goal].filter(Boolean).join(" · ")} avatarPath={student?.avatarPath||avatarPath} edit={()=>open(0)} disabled={!canEdit}/>
-  <h3 className="mobileProfileGroupTitle">وضعیت مطالعه</h3>
+  <h3 className="mobileProfileGroupTitle" data-profile-group="study">وضعیت مطالعه</h3>
   <div className="mobileProfileHabits"><div><b>عادت‌ها و چالش‌ها</b><button type="button" data-profile-edit="habits" aria-label="ویرایش عادت‌ها و چالش‌های مطالعه" disabled={!canEdit} onClick={()=>open(2)}>ویرایش <AltArrowLeftIcon aria-hidden="true"/></button></div><dl><div><dt>میانگین روزانه</dt><dd>{draft.actualMinutes===null?"ثبت نشده":intakeMinutes(draft.actualMinutes)}</dd></div>{draft.goal!=="امتحانات نهایی"&&<div><dt>میانگین تست</dt><dd>{draft.actualTests===null?"ثبت نشده":fa(draft.actualTests)+" تست"}</dd></div>}</dl>{draft.challenges.length?<div className="mobileChallengeTags">{draft.challenges.map(c=><span key={c}>{c}</span>)}</div>:<div className="mobileChallengeUnknown"><img src="/mentor-empty-follow.webp" alt="" loading="lazy"/><span>چالش‌ها هنوز مشخص نشده‌اند</span></div>}</div>
-  <div className="mobileProfileRows">{rows.map(([Icon,label,description,i])=><MobileProfileRow key={i} icon={Icon} label={label} description={description} id={profileSections[i]} edit={()=>open(i)} disabled={!canEdit}/>)}</div>
+  <div className="mobileProfileRows" data-profile-group="study">{rows.map(([Icon,label,description,i])=><MobileProfileRow key={i} icon={Icon} label={label} description={description} id={profileSections[i]} edit={()=>open(i)} disabled={!canEdit}/>)}</div>
   <MobileProfileServices service={service} busy={busy}/>
  </section>;}
  if(!loaded)return <section className="panel intakeShell">{error?<><p role="alert">{error}</p><button type="button" onClick={()=>retryLoad(i=>i+1)}>تلاش مجدد</button></>:<p role="status">در حال دریافت پرونده…</p>}</section>;

@@ -1,6 +1,6 @@
 import {useMobilePageBack} from "./MobilePageBack";
 import {useStudentLayout} from "./StudentAdaptive";
-import {useState,useRef,useMemo,type ReactNode} from "react";
+import {lazy,Suspense,useState,useRef,useMemo,type ReactNode} from "react";
 import {AltArrowLeftIcon,AltArrowRightIcon,AltArrowDownIcon,CalendarDateIcon,CheckCircleIcon,ClockCircleIcon,FileTextIcon,EyeIcon} from "@solar-icons/react/bold-duotone";
 import {serial,when} from "../plan";
 import {useStudyDate} from "./DailyTrack";
@@ -18,13 +18,14 @@ type Day=ReturnType<typeof studyTrack>[number];
 type Step=Day["steps"][number];
 const status=(s:Step)=>s.rest?"استراحت":s.report?.done?"انجام‌شده":s.report?"ناتمام":"گزارش ثبت نشده";
 const planned=(d:Day)=>d.steps.filter(s=>!s.rest).reduce((sum,s)=>sum+s.task.tests,0);
+const DesktopPlanPreview=lazy(()=>import("./DesktopPlanPreview"));
 const stateCopy={waiting:"هنوز برنامه‌ای منتشر نشده",writing:"مشاور در حال نوشتن برنامه است",scheduled:"انتشار برنامه زمان‌بندی شده",published:"هنوز برنامه‌ای منتشر نشده"};
 export function StudentPlan({data,services,openToday}:{data:RecordData;services:ReactNode;openToday:()=>void}){
  const {wide,desktop}=useStudentLayout();
  const current=data.current,p=current?.plan,st=data.planStatus??"waiting",pending=st==="writing"||st==="scheduled";
  const [view,setView]=useState(false),[week,setWeek]=useState(false),[picked,pick]=useState<number>(),[sheet,setSheet]=useState<string>();
  const enterRef=useRef<HTMLButtonElement>(null),backRef=useRef<HTMLButtonElement>(null),dateRef=useRef<HTMLButtonElement>(null);
- const days=useMemo(()=>current&&view?studyTrack(current,data.reports):[],[current,data.reports,view]);
+ const days=useMemo(()=>current&&(view||desktop)?studyTrack(current,data.reports):[],[current,data.reports,view,desktop]);
  const today=useStudyDate(),now=p?serial(today)-serial(p.startDate):0,n=p?p.weeksCount*7:0,day=Math.max(0,Math.min(n-1,picked??now)),d=days[day];
  const inRange=now>=0&&now<n,range=p?(p.startDate.year===when(p.startDate,n-1).year?stamp(when(p.startDate)):full(when(p.startDate)))+" تا "+full(when(p.startDate,n-1)):"";
  const close=()=>setSheet(undefined),move=(i:number)=>{pick(i);setWeek(false);close();requestAnimationFrame(()=>dateRef.current?.focus({preventScroll:true}));};
@@ -32,6 +33,8 @@ export function StudentPlan({data,services,openToday}:{data:RecordData;services:
  const rows=()=>days.map((x,i)=><button key={i} type="button" className="sp-week-row" aria-current={i===now?"date":undefined} aria-pressed={i===day} onClick={()=>move(i)}><span className="sp-number">{fa(x.date.day)}<small>{stamp(x.date).split(" ").slice(1).join(" ")}</small></span><span><b>{x.date.caption.split(" ")[0]}{i===now?" · امروز":""}</b><small>{x.blocked?"تعطیل":x.count?fa(x.count)+" فعالیت · "+fa(planned(x))+" تست":x.steps.length?"استراحت":"بدون فعالیت"}</small></span><small>{x.count?fa(x.done)+" از "+fa(x.count):"—"}</small><AltArrowLeftIcon aria-hidden="true"/></button>);
  const step=d?.steps.find(s=>s.task.key===sheet),task=step?.task,report=step?.report;
  const back=()=>{setView(false);requestAnimationFrame(()=>enterRef.current?.focus({preventScroll:true}));};
+ const openAt=(index?:number,weekly?:boolean)=>{if(index!==undefined){pick(index);setWeek(false)}if(weekly!==undefined)setWeek(weekly);setView(true);requestAnimationFrame(()=>(backRef.current??document.querySelector<HTMLButtonElement>(".sampa-page-back"))?.focus({preventScroll:true}));};
+
  const sharedBack=useMobilePageBack(p?.meta.title||"برنامهٔ مطالعه",back,!!(view&&p&&current&&d),20,false,"بازگشت به برنامه");
  if(view&&p&&current&&d)return (
  <section className="student-plan sp-view" data-adaptive-detail={wide&&!week||undefined} aria-label="مشاهدهٔ برنامه">
@@ -45,7 +48,8 @@ export function StudentPlan({data,services,openToday}:{data:RecordData;services:
  return (
  <section className="student-plan" aria-label="دریافت برنامه">
   {p&&current?<div className="sp-delivery"><div className="sp-hero"><div className="sp-doc-top"><span><FileTextIcon/></span><small role="status"><CheckCircleIcon/> نسخهٔ جاری</small></div><h2>{p.meta.title||"برنامهٔ مطالعه"}</h2><p><CalendarDateIcon/> {range}</p><div className="sp-publication"><span>آخرین انتشار</span><time dateTime={current.at}>{moment(current.at)}</time></div></div>
-  <div className="sp-actions">{pending&&<div className="sp-revision" role="status"><ClockCircleIcon/>{st==="writing"?"نسخهٔ بعدی در حال نگارش است":"انتشار نسخهٔ بعدی زمان‌بندی شده"}</div>}<PdfButton plan={p} current={pending}/><button ref={enterRef} className="sp-action" onClick={()=>{setView(true);requestAnimationFrame(()=>(backRef.current??document.querySelector<HTMLButtonElement>(".sampa-page-back"))?.focus({preventScroll:true}));}}><EyeIcon/><span>مشاهدهٔ برنامه</span><AltArrowLeftIcon/></button><PlanFormatPicker p={p}/></div></div>:<div className="sp-empty" role="status"><img alt="" src={'/mentor-'+(st==="writing"?"empty-follow":st==="scheduled"?"waiting":"empty-history")+'.webp'}/><h2>{stateCopy[st]}</h2></div>}
+  <div className="sp-actions">{pending&&<div className="sp-revision" role="status"><ClockCircleIcon/>{st==="writing"?"نسخهٔ بعدی در حال نگارش است":"انتشار نسخهٔ بعدی زمان‌بندی شده"}</div>}<PdfButton plan={p} current={pending}/><button ref={enterRef} className="sp-action" onClick={()=>openAt()}><EyeIcon/><span>مشاهدهٔ برنامه</span><AltArrowLeftIcon/></button><PlanFormatPicker p={p}/></div></div>:<div className="sp-empty" role="status"><img alt="" src={'/mentor-'+(st==="writing"?"empty-follow":st==="scheduled"?"waiting":"empty-history")+'.webp'}/><h2>{stateCopy[st]}</h2></div>}
+  {desktop&&p&&current&&days.length>0&&<Suspense fallback={null}><DesktopPlanPreview days={days} day={day} now={now} open={openAt}/></Suspense>}
   {services}
  </section>
  );

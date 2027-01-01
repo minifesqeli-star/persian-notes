@@ -322,12 +322,12 @@ export function Profile({
         {legacySaved&&!saveConfirmed&&<p className="mobileProfileNotice saved" role="status">تغییرات ذخیره شد.</p>}
         {saveConfirmed&&<div className="mobileProfileNotice" role="status">ذخیره تأیید شد؛ نمایش پرونده هنوز به‌روز نیست.<button type="button" disabled={busy} data-profile-action="refresh" onClick={()=>void refreshLegacy()}>به‌روزرسانی پرونده</button></div>}
         <MobileProfileHero name={s.name} detail={[data.grade,data.goal].filter(Boolean).join(" · ")} avatarPath={s.avatarPath||accountAvatarPath} edit={()=>openLegacy(0)} disabled={busy||saveConfirmed} label="ویرایش اطلاعات تحصیلی"/>
-        <h3 className="mobileProfileGroupTitle">وضعیت مطالعه</h3>
+        <h3 className="mobileProfileGroupTitle" data-profile-group="study">وضعیت مطالعه</h3>
         <div className="mobileProfileHabits"><div><b>هدف مطالعه</b><button type="button" data-profile-edit="capacity" disabled={busy||saveConfirmed} onClick={()=>openLegacy(1)}>ویرایش <AltArrowLeftIcon aria-hidden="true"/></button></div>
           <dl><div><dt>هدف روزانه</dt><dd>{s.dailyMinutes!==undefined||s.weekly!==undefined?dailyMinutes===0?"۰ دقیقه":dailyLabel({dailyMinutes}):"ثبت نشده"}</dd></div><div><dt>جمع هفتگی</dt><dd>{s.dailyMinutes!==undefined||s.weekly!==undefined?dailyMinutes===0?"۰ دقیقه":weeklyLabel({dailyMinutes}):"ثبت نشده"}</dd></div></dl>
           {s.intake?.challenges.length?<div className="mobileChallengeTags">{s.intake.challenges.map(c=><span key={c}>{c}</span>)}</div>:<div className="mobileChallengeUnknown"><img src="/mentor-empty-follow.webp" alt="" loading="lazy"/><span>چالش‌های مطالعاتی در پرونده ثبت نشده‌اند</span></div>}
         </div>
-        <div className="mobileProfileRows">
+        <div className="mobileProfileRows" data-profile-group="study">
           <MobileProfileRow icon={Book2Icon} label="اطلاعات تحصیلی" description={[data.school,data.average&&"معدل "+data.average].filter(Boolean).join(" · ")||"ثبت نشده"} id="identity-details" edit={()=>openLegacy(0)} disabled={busy||saveConfirmed}/>
           <MobileProfileRow icon={ClockCircleIcon} label="زمان آزاد و کلاس‌ها" description={data.availability||"ثبت نشده"} id="availability" edit={()=>openLegacy(1)} disabled={busy||saveConfirmed}/>
           <MobileProfileRow icon={CalendarDateIcon} label="منابع و آزمون" description={[data.exams,data.courses].filter(Boolean).join(" · ")||"ثبت نشده"} id="resources" edit={()=>openLegacy(2)} disabled={busy||saveConfirmed}/>

@@ -337,3 +337,463 @@
 .desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend>.mst-utility{grid-column:1/-1;grid-row:4}
 .desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend .desktopHeatCell{aspect-ratio:1;min-width:0!important;min-height:20px!important;height:auto!important;max-width:100%;padding:0!important}
 .desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend .mst-periods button{min-width:0;flex:1;white-space:nowrap}
+
+/* R3: purpose-built, keyboard-friendly desktop workspaces.
+   A CSS-pixel viewport + fine pointing-device gate in Desk scopes this sheet.
+   Adaptive touch layouts and all mobile/native component trees remain intact. */
+.desk.studentDesktop.studentAdaptive {
+ --rail:clamp(170px,14vw,228px);--workspace-gap:clamp(18px,2vw,32px);
+ --workspace-pad:clamp(18px,2.1vw,38px);
+ --desktop-radius:12px;--desktop-section-gap:24px;
+ width:100%;max-width:2048px;
+ padding:0 var(--workspace-pad) 36px;
+}
+.desk.studentDesktop.studentAdaptive>header{min-height:68px;padding:8px 0;gap:16px;background:var(--bg);z-index:18}
+.desk.studentDesktop>header .brandLine{gap:20px}
+.desk.studentDesktop>header .brandLine>span{border-inline-start:1px solid var(--line);padding-inline-start:20px;font:700 1.05rem/1.6 Sahel;color:var(--ink)}
+.desk.studentDesktop>.body{gap:var(--workspace-gap);margin-top:20px;align-items:start}
+.desk.studentDesktop>.body>aside{top:84px;gap:5px;max-height:calc(100dvh - 100px);padding:4px 12px 12px 0;overflow-y:auto;scrollbar-width:thin}
+.desk.studentDesktop>.body>aside>.navLabel{display:block;color:var(--muted);font:600 .75rem/1.5 Sahel;margin:4px 12px 10px}
+.desk.studentDesktop>.body>aside>button{
+ flex-direction:row;align-items:center;justify-content:flex-start;
+ min-height:48px;line-height:1.55;text-align:start;padding:9px 13px;
+ border-radius:9px;gap:12px;font:600 .91rem/1.55 Sahel;
+}
+.desk.studentDesktop>.body>aside>button svg{width:24px;height:24px}
+.desk.studentDesktop>.body>aside>button[aria-current=page]{background:var(--soft);border:1px solid transparent;color:var(--accent);font-weight:800}
+.desk.studentDesktop>.body>aside>button[aria-current=page]::before{inset-inline-start:0;inset-block:9px;width:3px}
+.dark .desk.studentDesktop>.body>aside>button[aria-current=page]{background:#57326d;color:#ddfa77}
+.desk.studentDesktop>.body>aside>button:not([aria-current=page]):hover{background:var(--card);border-color:var(--line)}
+.desk.studentDesktop>.body>main,.desk.studentDesktop>.body>.settingsCenterMain{container:desktop-workspace / inline-size;max-width:none;width:100%;margin:0;min-width:0}
+.desk.studentDesktop :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px;scroll-margin-block:94px 24px}
+.desk.studentDesktop .desktopSurface{border-radius:var(--desktop-radius);overflow:visible}
+.desk.studentDesktop .desktopCommand{padding:14px 20px;min-height:60px;flex-wrap:wrap}
+.desk.studentDesktop .desktopCommand h2{font-size:1.06rem}
+.desk.studentDesktop .desktopCommand>div small{display:block;color:var(--muted);font-size:.77rem}
+.desk.studentDesktop .desktopDataTable :is(th,td){padding:12px 14px;min-width:0}
+.desk.studentDesktop .desktopDataTable thead th{padding-block:10px;font-size:.79rem;white-space:normal}
+.desk.studentDesktop .desktopDataTable tbody th small{font-size:.76rem}
+.desk.studentDesktop .desktopDataTable bdi{direction:ltr;unicode-bidi:isolate}
+.desk.studentDesktop .desktopStatus{white-space:normal;line-height:1.55;max-width:100%;text-align:start}
+.desk.studentDesktop .desktopDataTable tbody tr[data-selected=true]>:first-child{border-inline-start:3px solid var(--accent)}
+.desk.studentDesktop .desktopDataTable tbody tr[data-selected=true] :is(th,td){background:color-mix(in srgb,var(--soft),var(--card) 18%)}
+.desk.studentDesktop .desktopDataTable tbody tr:hover :is(th,td){background:var(--soft)}
+
+/* TODAY: a strong daily progress anchor, calm neutral metric strip, actionable
+   agenda and inspector. No extra dashboard widgets or fictitious trend. */
+.desk.studentDesktop .studyHome .studentWideHome{gap:20px}
+.desk.studentDesktop .studyHome .studentWideHome .homeTabs{
+ justify-content:flex-start;align-items:center;gap:18px;padding:0;
+ background:var(--card);border:1px solid var(--line);
+ border-radius:var(--desktop-radius);padding-inline:14px;flex-wrap:wrap;
+}
+.desk.studentDesktop .studyHome .studentWideHome .homeTabs button{flex:0 1 auto;padding-block:12px;min-height:52px;font:700 .88rem/1.55 Sahel}
+.desk.studentDesktop .desktopTrack{gap:var(--desktop-section-gap)}
+.desk.studentDesktop .desktopDayBand{
+ display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));
+ background:var(--card);color:var(--ink);border:1px solid var(--line);
+ padding:0;gap:0;align-items:stretch;border-radius:var(--desktop-radius);overflow:clip;
+}
+.desk.studentDesktop .desktopDayBand>div:not(:first-child){border:0;border-inline-end:1px solid var(--line);padding:20px 20px;align-content:center;gap:6px;min-width:0}
+.desk.studentDesktop .desktopDayBand>div:last-child{border-inline-end:0}
+.desk.studentDesktop .desktopDayBand>div:not(:first-child)>:is(strong,b){color:var(--ink);font:700 clamp(1.45rem,2vw,1.85rem)/1.25 Sahel}
+.desk.studentDesktop .desktopDayBand>div:not(:first-child) small{color:var(--muted);font-size:.77rem}
+.desk.studentDesktop .desktopDayBand>.desktopDayDate{padding:18px 20px;background:#281137;color:#fff8ff;gap:12px;min-height:106px}
+.desk.studentDesktop .desktopDayBand>.desktopDayDate b{font:700 1.05rem/1.5 Sahel;color:#fff8ff}
+.desk.studentDesktop .desktopDayBand>.desktopDayDate small{color:#e8d4ed;font-size:.8rem}
+.desk.studentDesktop .desktopTrackWorkspace{grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);gap:var(--desktop-section-gap)}
+.desk.studentDesktop .desktopTrackListColumn{gap:var(--desktop-section-gap)}
+.desk.studentDesktop .desktopTaskTable .desktopDataTable th:first-child{width:48%}
+.desk.studentDesktop .desktopTaskSelect.trackStep{min-height:52px!important}
+.desk.studentDesktop .desktopTaskSelect b{font-size:.94rem}
+.desk.studentDesktop .desktopTaskSelect small{font-size:.76rem}
+.desk.studentDesktop .desktopSubjectGlyph{width:38px;height:38px;background:var(--soft);border-radius:8px}
+.desk.studentDesktop .desktopSubjectGlyph svg{width:22px;height:22px}
+.desk.studentDesktop .desktopTaskInspector{background:var(--card)}
+.desk.studentDesktop .desktopTaskInspector .desktopCommand{background:var(--soft);border-radius:var(--desktop-radius) var(--desktop-radius) 0 0}
+.desk.studentDesktop .desktopTaskInspector .desktopTaskFacts{margin:12px 20px;gap:12px 16px}
+.desk.studentDesktop .desktopTaskInspector .trackDetail.lesson{padding:16px 20px;line-height:1.8}
+.desk.studentDesktop .desktopTaskInspector .trackDetail h3{margin-inline:0}
+.desk.studentDesktop .desktopTaskInspector .trackDetail .phoneActual{grid-template-columns:repeat(2,minmax(0,1fr))}
+.desk.studentDesktop .studentDayExtras .phoneHomeFollow{padding:0 16px 8px;gap:0;background:transparent;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .studentDayExtras .phoneHomeFollow button{min-height:64px}
+
+/* REPORT & FOLLOW-UP: visible dates, actual/target comparison and selected
+   day/record inspector. Tab and date navigation stay in reading order. */
+.desk.studentDesktop .mobileReportJournal{gap:16px;align-items:center}
+.desk.studentDesktop .mobileReportJournal .mr-tabs{background:transparent}
+.desk.studentDesktop .mobileReportJournal .mr-week{min-width:0;padding:0;gap:10px}
+.desk.studentDesktop .mobileReportJournal [data-report-view=daily]{
+ grid-template-columns:minmax(220px,.72fr) minmax(0,2fr);gap:14px 24px;align-items:start;
+}
+.desk.studentDesktop .mr-calendar-summary{display:contents}
+.desk.studentDesktop .mr-calendar-summary .mr-days{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+ background:var(--card);border:1px solid var(--line);border-radius:var(--desktop-radius);gap:0;
+}
+.desk.studentDesktop .mr-calendar-summary .mr-days button{
+ min-height:68px;border:0;border-inline-end:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;
+ padding:8px;gap:4px;line-height:1.4;
+}
+.desk.studentDesktop .mr-calendar-summary .mr-days button:last-child{border-inline-end:0}
+.desk.studentDesktop .mr-calendar-summary .mr-days button[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.desk.studentDesktop .mr-calendar-summary .mr-date{grid-column:1;margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.desk.studentDesktop .mr-calendar-summary .mr-summary{grid-column:1;border:1px solid var(--line);border-radius:var(--desktop-radius);background:var(--card);padding:18px;gap:18px}
+.desk.studentDesktop .mr-calendar-summary .mr-summary progress{width:100%;height:8px}
+.desk.studentDesktop .mr-activity-list{grid-column:2;grid-row:2/4;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .mr-activity-list .mr-section{padding:14px 18px}
+.desk.studentDesktop .desktopReportRows th:first-child{width:33%}
+.desk.studentDesktop .desktopReportRows button{padding-inline:5px;white-space:normal}
+.desk.studentDesktop .mobileReportJournal [data-report-view=weekly]{grid-template-columns:minmax(0,1.55fr) minmax(285px,1fr);gap:20px 24px}
+.desk.studentDesktop .mr-facts{padding:20px;gap:20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .mr-facts>div+div{border-inline-start:1px solid var(--line);padding-inline-start:16px}
+.desk.studentDesktop .desktopWeekChart{padding:18px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopWeekChart .mr-bar{grid-template-columns:76px minmax(0,1fr) 68px 18px;min-height:52px}
+.desk.studentDesktop .mr-record{padding:18px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopFollowWorkspace,.desk.studentDesktop .desktopSubjectWorkspace{grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:24px}
+.desk.studentDesktop .mobileFollow .mh-summary{padding:22px;background:#281137;color:#fff8ff;border-radius:var(--desktop-radius);gap:22px}
+.desk.studentDesktop .mobileFollow .mh-summary :is(small,strong){color:#fff8ff}
+.desk.studentDesktop .mobileFollow .mh-summary progress{accent-color:#ddfa77}
+.desk.studentDesktop .mobileFollow .mh-tabrow{max-width:none}
+.desk.studentDesktop .mobileFollow .mh-tabs{max-width:760px}
+.desk.studentDesktop .desktopFollowInspector .desktopCommand,.desk.studentDesktop .desktopSubjectInspector .desktopCommand{background:var(--soft);border-radius:var(--desktop-radius) var(--desktop-radius) 0 0}
+.desk.studentDesktop .mobileSubjects .mh-review{padding:20px;gap:10px}
+.desk.studentDesktop .mobileSubjects .mst-entry{margin-top:18px;min-width:190px}
+.desk.studentDesktop .mobileHistory[data-adaptive-detail=true]{grid-template-columns:minmax(230px,.75fr) minmax(0,1.6fr);gap:16px 24px}
+.desk.studentDesktop .mobileHistory .mh-version-list{padding:0 12px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .mobileHistory .mh-version-list button{min-height:83px}
+.desk.studentDesktop .mobileHistory .mh-version-detail{padding:18px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .mobileHistory .mh-version-label{display:block;padding-bottom:12px;border-bottom:1px solid var(--line)}
+
+/* TREND: dark brand heatmap, actual range totals; detailed numeric chart.
+   Keep zero/dashed missing and textual legend, keyboard selection. */
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px 24px}
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend .mst-hero{padding:20px;min-width:0;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopTrendTotals{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin-bottom:20px;color:#fff8ff}
+.desk.studentDesktop .desktopTrendTotals>div{display:grid;gap:4px;min-width:0}
+.desk.studentDesktop .desktopTrendTotals>div+div{border-inline-start:1px solid #ffffff3b;padding-inline-start:12px}
+.desk.studentDesktop .desktopTrendTotals small{font-size:.77rem;color:#e3cce9}
+.desk.studentDesktop .desktopTrendTotals strong{font:700 1.1rem/1.5 Sahel;color:#fff8ff}
+.desk.studentDesktop .desktopTrendTotals b{font:700 .94rem/1.6 Sahel;color:#ddfa77}
+.desk.studentDesktop .studyHome .phoneStudentHome .mst-cubes{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.desk.studentDesktop .studyHome .phoneStudentHome .mst-hero[data-period="7"] .mst-cubes{grid-template-columns:repeat(7,minmax(0,1fr))}
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend .desktopHeatCell{min-height:24px!important}
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend .desktopHeatCell:focus-visible{outline:2px solid #ddfa77;outline-offset:2px}
+.desk.studentDesktop .mobileStudyTrend .mst-chart{padding:20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .mobileStudyTrend .mst-row{min-height:54px}
+.desk.studentDesktop .desktopTrendDetail{border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopTrendDetail .mst-sheet{padding:16px 20px}
+.desk.studentDesktop .mobileStudyTrend .mst-utility{max-width:none}
+
+/* PROGRAM: actual published document + actionable snapshot, then a full
+   week or bounded agenda. The calendar retains seven chronological columns. */
+.desk.studentDesktop .student-plan:not(.sp-view){display:grid;gap:24px;align-items:start;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr)}
+.desk.studentDesktop .student-plan:not(.sp-view)>.sp-delivery{grid-column:1/-1;border-radius:var(--desktop-radius);grid-template-columns:minmax(0,1.7fr) minmax(285px,1fr)}
+.desk.studentDesktop .student-plan .sp-delivery .sp-hero{min-height:156px;padding:22px 26px}
+.desk.studentDesktop .student-plan .sp-delivery .sp-actions{padding:18px 24px}
+.desk.studentDesktop .student-plan:not(.sp-view)>.desktopPlanPreview{grid-column:1;min-width:0}
+.desk.studentDesktop .student-plan:not(.sp-view)>.sp-service{grid-column:2;margin:0;padding:16px 18px;border:1px solid var(--line);background:var(--card);border-radius:var(--desktop-radius)}
+.desk.studentDesktop .student-plan:not(.sp-view)>.sp-empty{grid-column:1/-1}
+.desk.studentDesktop .desktopPlanPreviewDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:0}
+.desk.studentDesktop .desktopPlanPreviewDays>button{
+ min-width:0;min-height:120px;display:grid;align-content:start;justify-items:center;gap:6px;
+ border:0;border-inline-end:1px solid var(--line);border-radius:0;
+ box-shadow:none;background:var(--card);color:var(--ink);padding:10px 6px;line-height:1.55;white-space:normal;font:600 .78rem/1.55 Sahel;
+}
+.desk.studentDesktop .desktopPlanPreviewDays>button:last-child{border-inline-end:0;border-end-end-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopPlanPreviewDays>button:first-child{border-end-start-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopPlanPreviewDays>button[aria-current=date]{background:var(--soft);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.desk.studentDesktop .desktopPlanPreviewDays>button:hover{background:var(--soft)}
+.desk.studentDesktop .desktopPlanPreviewDays strong{font:700 1.25rem/1.4 Sahel}
+.desk.studentDesktop .desktopPlanPreviewDays small{font:400 .68rem/1.6 Sahel;color:var(--muted)}
+.desk.studentDesktop .desktopPlanPreviewDays progress{height:6px;width:100%;accent-color:var(--accent)}
+.desk.studentDesktop .student-plan.sp-view{gap:16px 24px}
+.desk.studentDesktop .student-plan.sp-view[data-adaptive-detail=true]{grid-template-columns:minmax(240px,.75fr) minmax(0,1.7fr)}
+.desk.studentDesktop .student-plan.sp-view .sp-inline-days{
+ padding:0 12px;border-radius:var(--desktop-radius);max-height:calc(100dvh - 220px);overflow-y:auto;
+}
+.desk.studentDesktop .student-plan.sp-view .sp-main-day{padding:16px 24px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .student-plan.sp-view .sp-main-day .sp-task-row{min-height:72px}
+.desk.studentDesktop .desktopCalendarWeek{border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopCalendarGrid>article{min-height:200px}
+.desk.studentDesktop .desktopCalendarDay{padding:10px 9px;min-height:48px}
+.desk.studentDesktop .desktopCalendarTask{min-height:60px;padding:8px 7px;gap:4px 7px}
+.desk.studentDesktop .desktopCalendarTask b{font-size:.86rem}
+.desk.studentDesktop .desktopCalendarTask :is(small,span){font-size:.75rem}
+
+/* EXAMS: search/records, meaningful selected result, tools and evidence.
+   On compact desktop, the full scan table precedes the detail. */
+.desk.studentDesktop .examsPage{max-width:none;width:100%}
+.desk.studentDesktop .phoneExamSecondary .examSections{gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--desktop-radius);padding-inline:12px}
+.desk.studentDesktop .phoneExamSecondary .examSections button{min-height:52px;min-width:0;padding-inline:12px}
+.desk.studentDesktop .studentExamResults[data-adaptive-detail=true]{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:16px 24px}
+.desk.studentDesktop .studentExamResults .adaptiveExamDetail{padding:18px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .adaptiveExamDetail .phoneExamScore{padding:20px;background:var(--soft);border-radius:10px}
+.desk.studentDesktop .adaptiveExamDetail .examResultCounts{padding:14px 0;border-radius:8px}
+.desk.studentDesktop .studentExamTools{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:20px 24px}
+.desk.studentDesktop .studentExamTools>*{min-width:0}
+.desk.studentDesktop .phoneExamFiles,.desk.studentDesktop .phoneResourceList{border:1px solid var(--line);background:var(--card);padding:18px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .examEvidencePanel{padding:20px;gap:14px 24px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .examSheet--phone :is(.sheetBoard,.phoneSheetHeader){max-width:930px}
+.desk.studentDesktop .examSheet--phone{max-width:960px;margin-inline:0}
+.desk.studentDesktop :is(.sheetPaper,.sheetMeta,.sheetFinalReview){min-width:0}
+.desk.studentDesktop .phoneExamSecondary :is(form,.phoneExamFiles,.coachEvidenceSubject) :is(input,textarea,select){min-height:44px;max-width:100%}
+
+/* MESSAGES: stable channel rail and a reading canvas, one composer row,
+   real files/pins/search, no empty extra chat panels. */
+.desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation{
+ --chat-rail:164px;position:relative;
+ min-height:480px;height:calc(100dvh - 116px);max-height:none;isolation:isolate;
+ border:1px solid var(--line);border-radius:var(--desktop-radius);overflow:hidden;
+}
+.desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation .flowHead{
+ min-height:66px;padding:10px 18px;border-radius:var(--desktop-radius) var(--desktop-radius) 0 0;gap:8px;
+}
+.desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation:not(.mobileChatFocused) .flowNav{
+ position:absolute;inset-inline-start:0;top:66px;bottom:0;
+ width:var(--chat-rail);height:auto;max-height:none;
+ flex-direction:column;align-items:stretch;justify-content:flex-start;
+ padding:12px 8px;gap:4px;border:0;border-inline-end:1px solid var(--line);background:var(--card);
+ overflow-y:auto;overflow-x:hidden;margin:0;
+}
+.desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation:not(.mobileChatFocused) .flowNav button{
+ min-width:0;min-height:48px;width:100%;justify-content:flex-start;text-align:start;
+ border:0;border-radius:8px;padding:10px 12px;white-space:normal;line-height:1.5;gap:8px;
+}
+.desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation:not(.mobileChatFocused) .flowNav button[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset -3px 0 var(--accent)}
+.desk.studentDesktop .desktopChat.studentConversation:not(.mobileChatFocused)>:not(.flowHead,.flowNav){margin-inline-start:var(--chat-rail);max-width:calc(100% - var(--chat-rail));min-width:0}
+.desk.studentDesktop .desktopChat .chatThreadFrame .thread{padding:20px 22px;scrollbar-gutter:stable}
+.desk.studentDesktop .desktopChat .chatItems{max-width:920px;margin-inline:auto}
+.desk.studentDesktop .desktopChat .chatItems .bubbleMsg{max-width:min(78%,620px);font-size:.95rem;line-height:1.9}
+.desk.studentDesktop .desktopChat .compose{padding:14px 18px}
+.desk.studentDesktop .desktopChat .compose form{max-width:940px}
+.desk.studentDesktop .desktopChat .sessionsList{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.desk.studentDesktop .desktopChat .sessionsList .sessionGroup{border:0;border-radius:0;padding:12px 0}
+.desk.studentDesktop .desktopChat .sessionsList .sessionGroup+ .sessionGroup{border-inline-start:1px solid var(--line);padding-inline-start:16px}
+.desk.studentDesktop .desktopChat .sessionsList .sessionGroup:only-of-type{grid-column:1/-1;max-width:840px}
+
+/* FINANCE: subscription on a bounded account canvas, actual transaction
+   table uses the whole reading width; purchase and verification stay focused. */
+.desk.studentDesktop .accountFinanceMobile:not(.accountPaymentMobile):not([data-finance-focus]){max-width:none;width:100%}
+.desk.studentDesktop .accountFinanceMobile:not(.accountPaymentMobile):not([data-finance-focus]) .accountFinanceSummary{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+ gap:12px 24px;padding:22px 26px;border-radius:var(--desktop-radius);background:var(--card);min-height:140px;
+}
+.desk.studentDesktop .accountFinanceMobile .accountFinanceSummary h2{font-size:1.65rem;line-height:1.6}
+.desk.studentDesktop .accountFinanceMobile .accountFinanceTime{gap:18px}
+.desk.studentDesktop .accountFinanceMobile .accountFinanceTime strong{font-size:1.9rem}
+.desk.studentDesktop .accountFinanceMobile .purchaseBody{display:grid;gap:20px;width:100%;max-width:none;min-width:0}
+.desk.studentDesktop .accountFinanceMobile .accountFinanceHistory{margin:0;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .accountFinanceHistory .desktopDataTable th:first-child{width:44%}
+.desk.studentDesktop .accountFinanceHistory .desktopDataTable :is(th,td){padding:15px 20px}
+.desk.studentDesktop .accountFinanceMobile .accountFinanceGroups{padding:12px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .accountFinanceMobile .accountRenewal{border-radius:var(--desktop-radius)}
+.desk.studentDesktop :is(.accountPaymentMobile,[data-finance-focus],.purchaseFirstFinance:not(.accountFinanceMobile)){max-width:760px;margin-inline:0}
+.desk.studentDesktop .accountFinanceMobile .accountFinanceSupport{justify-self:start}
+.desk.studentDesktop .purchaseFirstFinance .intakeCheckout{max-width:760px;margin-inline:0}
+.desk.studentDesktop .accountPlanChoices button{min-height:72px}
+
+/* STUDENT PROFILE: separate identity, editable academic facts, services.
+   Explicit data group selectors avoid nth-child reordering on error/notice. */
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview{
+ grid-template-columns:minmax(240px,.8fr) minmax(0,1.55fr);gap:14px 24px;
+}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileNotice{grid-column:1/-1;grid-row:auto}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileHero{
+ grid-column:1;grid-row:1/3;min-height:232px;padding:24px 18px;border-radius:var(--desktop-radius);
+}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview:has(>.mobileProfileNotice)>.mobileProfileHero{grid-row:2/4}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileGroupTitle[data-profile-group="study"]{grid-column:2;grid-row:1}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileHabits{grid-column:2;grid-row:2;padding:18px 20px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileRows[data-profile-group="study"]{grid-column:2;grid-row:3/6;border-radius:var(--desktop-radius);padding:4px 16px}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileGroupTitle[data-profile-group="service"]{grid-column:1;grid-row:3}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>.mobileProfileRows[data-profile-group="service"]{grid-column:1;grid-row:4/6;border-radius:var(--desktop-radius);padding:4px 12px}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview:has(>.mobileProfileNotice)>.mobileProfileGroupTitle[data-profile-group="study"]{grid-row:2}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview:has(>.mobileProfileNotice)>.mobileProfileHabits{grid-row:3}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview:has(>.mobileProfileNotice)>.mobileProfileRows[data-profile-group="study"]{grid-row:4/7}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview:has(>.mobileProfileNotice)>.mobileProfileGroupTitle[data-profile-group="service"]{grid-row:4}
+.desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview:has(>.mobileProfileNotice)>.mobileProfileRows[data-profile-group="service"]{grid-row:5/7}
+.desk.studentDesktop .mobileStudentProfile .mobileProfileRows>button{min-height:64px}
+.desk.studentDesktop .mobileIntakeEditor,.desk.studentDesktop .mobileLegacyEditor,.desk.studentDesktop .studentServicePage:not([hidden]),.desk.studentDesktop .intakeShell:not(.mobileIntakeEditor){
+ max-width:790px;width:100%;margin-inline:0;padding:18px 24px;border:1px solid var(--line);background:var(--card);border-radius:var(--desktop-radius);
+}
+.desk.studentDesktop .mobileIntakeEditor :is(input:not([type=checkbox]),textarea,select){min-height:44px}
+.desk.studentDesktop .mobileIntakeEditor .intakeBody{gap:24px}
+.desk.studentDesktop .mobileServicePanel .studentServiceForm{max-width:720px}
+.desk.studentDesktop .mobileIntakeEditor :is(.intakeChoices,.intakeChallengeGrid){gap:10px}
+
+/* SETTINGS: compact persistent category list; bounded content forms.
+   Root services and support remain real navigation destinations. */
+.desk.studentDesktop .settingsCenter[data-settings-root]{max-width:none;grid-template-columns:minmax(240px,.8fr) minmax(0,1.55fr);gap:16px 24px}
+.desk.studentDesktop .settingsCenter[data-settings-root]>.settingsIdentity{padding:22px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .settingsCenter[data-settings-root]>.settingsCenterGroup{border-radius:var(--desktop-radius);padding:16px 20px}
+.desk.studentDesktop .desktopSettings:not([data-settings-root]){grid-template-columns:minmax(220px,.7fr) minmax(0,1.7fr);gap:24px}
+.desk.studentDesktop .desktopSettingsPane{max-width:none;gap:18px}
+.desk.studentDesktop .desktopSettingsPane .settingsCenterGroup{border-radius:var(--desktop-radius);padding:18px 22px}
+.desk.studentDesktop .desktopSettingsPane .settingsThemes{max-width:720px}
+.desk.studentDesktop .settingsCenterRow{min-height:54px}
+.desk.studentDesktop .desktopSettingsNav button{min-height:48px;border-radius:8px}
+.desk.studentDesktop .settingsRequest{max-width:700px}
+.desk.studentDesktop .settingsCenterGroup .settingsCenterSwitch{min-height:44px}
+
+/* SUPPORT: real ticket list + summary, then list/conversation pair. New question
+   retains explicit consent and draft discard behavior. */
+.desk.studentDesktop.studentAdaptive>.body>.settingsCenterMain.support03-main{max-width:none}
+.desk.studentDesktop .desktopSupport.support03-list{
+ display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,.8fr);gap:14px 24px;align-items:start;
+ width:100%;max-width:none;margin-inline:0;
+}
+.desk.studentDesktop .desktopSupport.support03-list>.support03-metadata{grid-column:1/-1}
+.desk.studentDesktop .desktopSupport.support03-list>.support03-primary{grid-column:2;grid-row:2;justify-self:end;min-height:48px;margin:0}
+.desk.studentDesktop .desktopSupport.support03-list>.support03-filters{grid-column:1;grid-row:2;margin:0;max-width:none;justify-content:start}
+.desk.studentDesktop .desktopSupport.support03-list>.support03-list{grid-column:1;grid-row:auto;max-width:none;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopSupport.support03-list>:is(.support03-state,.support03-empty){grid-column:1;grid-row:auto}
+.desk.studentDesktop .desktopSupport.support03-list>.support03-more{grid-column:1}
+.desk.studentDesktop .desktopSupportSummary{grid-column:2;grid-row:3/6;align-self:start;padding:0;border-radius:var(--desktop-radius);position:static;max-height:none;gap:0}
+.desk.studentDesktop .desktopSupportSummary dl{display:grid;gap:0;margin:0;padding:4px 18px}
+.desk.studentDesktop .desktopSupportSummary dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.desk.studentDesktop .desktopSupportSummary dt{font-size:.85rem;color:var(--muted)}
+.desk.studentDesktop .desktopSupportSummary dd{font:700 1.25rem/1.5 Sahel;color:var(--ink);margin:0}
+.desk.studentDesktop .desktopSupportSummary .support03-guide{min-height:48px;width:auto;margin:8px 12px;padding:10px;text-align:start;justify-content:space-between}
+.desk.studentDesktop .desktopSupport:is(.support03-detail,.support03-new){grid-template-columns:minmax(260px,.78fr) minmax(0,1.6fr);gap:12px 24px}
+.desk.studentDesktop .desktopSupportNav{position:static;gap:0;max-height:none;padding:0 10px 8px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopSupport .support03-thread{border-radius:var(--desktop-radius);padding:20px;min-height:310px;max-height:calc(100dvh - 260px);overflow:auto;scrollbar-gutter:stable}
+.desk.studentDesktop .desktopSupport .support03-message{max-width:min(82%,600px);overflow-wrap:anywhere}
+.desk.studentDesktop .desktopSupport .support03-form{padding:22px 24px;border-radius:var(--desktop-radius);max-width:760px}
+.desk.studentDesktop .desktopSupport .support03-reply{padding:14px 18px;border-radius:var(--desktop-radius)}
+.desk.studentDesktop .desktopSupport .support03-detail-meta{min-height:44px}
+.desk.studentDesktop .desktopSupport .support03-metadata bdi{overflow-wrap:anywhere}
+
+/* Compact laptop/snap: preserve every action and data column; calendar and
+   report actions move above the scan table when an inspector would squeeze it. */
+@container desktop-workspace (max-width:950px){
+ .desk.studentDesktop .desktopDataTable :is(th,td){padding-inline:8px}
+ .desk.studentDesktop .desktopTrackWorkspace,.desk.studentDesktop .desktopFollowWorkspace,.desk.studentDesktop .desktopSubjectWorkspace{grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);gap:16px}
+ .desk.studentDesktop .desktopDayBand>div:not(:first-child){padding:14px 12px}
+ .desk.studentDesktop .desktopDayBand>.desktopDayDate{padding:14px;gap:9px}
+ .desk.studentDesktop .mobileReportJournal [data-report-view=daily]{grid-template-columns:minmax(0,1fr);gap:12px}
+ .desk.studentDesktop .mr-calendar-summary .mr-date,.desk.studentDesktop .mr-calendar-summary .mr-summary,.desk.studentDesktop .mr-activity-list{grid-column:1;grid-row:auto}
+ .desk.studentDesktop .mr-calendar-summary .mr-summary{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}
+ .desk.studentDesktop .mr-calendar-summary .mr-summary footer{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .desk.studentDesktop .student-plan:not(.sp-view){grid-template-columns:minmax(0,1fr)}
+ .desk.studentDesktop .student-plan:not(.sp-view)>.sp-service{grid-column:1}
+ .desk.studentDesktop .studentExamResults[data-adaptive-detail=true]{grid-template-columns:minmax(0,1fr);gap:14px}
+ .desk.studentDesktop .studentExamResults[data-adaptive-detail=true]>:is(.examResultsHeading,.phoneResultSearch,.examResultList,.adaptiveExamDetail){grid-column:1;grid-row:auto}
+ .desk.studentDesktop .studentExamResults>.phoneResultSearch{max-width:580px}
+ .desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation{--chat-rail:125px}
+ .desk.studentDesktop .desktopChat .flowNav button{padding-inline:8px}
+ .desk.studentDesktop .desktopSupport:is(.support03-detail,.support03-new){grid-template-columns:minmax(215px,.75fr) minmax(0,1.5fr);gap:12px 16px}
+}
+@container desktop-workspace (max-width:760px){
+ .desk.studentDesktop .desktopTrackWorkspace,.desk.studentDesktop .desktopFollowWorkspace,.desk.studentDesktop .desktopSubjectWorkspace,
+ .desk.studentDesktop .mobileReportJournal [data-report-view=weekly]{grid-template-columns:minmax(0,1fr)}
+ .desk.studentDesktop .desktopTrackWorkspace .desktopTaskInspector{grid-column:1}
+ .desk.studentDesktop .desktopDayBand{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .desk.studentDesktop .desktopDayBand>.desktopDayDate{grid-column:1/-1;min-height:82px}
+ .desk.studentDesktop .desktopDayBand>div:not(:first-child){padding:14px;min-height:82px}
+ .desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend{grid-template-columns:minmax(0,1fr)!important}
+ .desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend :is(.mst-title,.mst-periods,.mst-hero,.mst-chart,.desktopTrendDetail,.mst-utility){grid-column:1;grid-row:auto}
+ .desk.studentDesktop .student-plan.sp-view[data-adaptive-detail=true],.desk.studentDesktop .student-plan:not(.sp-view)>.sp-delivery{grid-template-columns:minmax(0,1fr)}
+ .desk.studentDesktop .student-plan.sp-view .sp-inline-days{display:none}
+ .desk.studentDesktop .desktopCalendarGrid,.desk.studentDesktop .desktopPlanPreviewDays{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .desk.studentDesktop .desktopSettings:not([data-settings-root]),.desk.studentDesktop .settingsCenter[data-settings-root],
+ .desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview,
+ .desk.studentDesktop .desktopSupport.support03-list,.desk.studentDesktop .desktopSupport:is(.support03-detail,.support03-new){grid-template-columns:minmax(0,1fr)}
+ .desk.studentDesktop .settingsCenter[data-settings-root]>*,
+ .desk.studentDesktop .mobileStudentProfile .mobileIntakeOverview>*,
+ .desk.studentDesktop .desktopSupport :is(.desktopSupportNav,.desktopSupportSummary,.support03-metadata,.support03-primary,.support03-filters,.support03-list,.support03-form,.support03-detail-meta,.support03-thread,.support03-reply){grid-column:1!important;grid-row:auto!important}
+ .desk.studentDesktop .desktopSupportNav{max-height:180px;overflow:auto}
+ .desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation{--chat-rail:112px}
+ .desk.studentDesktop .desktopSettingsNav{display:flex;flex-wrap:wrap}
+ .desk.studentDesktop .desktopSettingsNav button{flex:1 1 125px}
+}
+@media(min-width:1500px){
+ .desk.studentDesktop .desktopTrackWorkspace{grid-template-columns:minmax(0,1.9fr) minmax(335px,1fr)}
+ .desk.studentDesktop .studyHome .phoneStudentHome .mst-cubes{grid-template-columns:repeat(15,minmax(0,1fr))}
+ .desk.studentDesktop .studyHome .phoneStudentHome .mst-hero[data-period="7"] .mst-cubes{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.desk.studentDesktop :is(button,a,summary,input){transition:none!important}}
+.desk.studentDesktop .mr-activity-list{display:block}
+.desk.studentDesktop .mr-calendar-summary .mr-date{align-self:start}
+.desk.studentDesktop .desktopSupport .support03-list .support03-item-body strong{overflow-wrap:anywhere}
+.desk.studentDesktop .desktopSupport .support03-list .support03-item-body span{line-height:1.75}
+@container desktop-workspace (min-width:951px){
+ .desk.studentDesktop .mobileReportJournal [data-report-view=daily]{grid-template-rows:auto auto 1fr}
+}
+/* Header may wrap with enlarged text; the channel list must never overlap it. */
+@container desktop-workspace (max-width:680px){
+ .desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation:not(.mobileChatFocused) .flowNav{position:static;width:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:6px 12px;border:0;border-bottom:1px solid var(--line);overflow:visible}
+ .desk.studentDesktop .desktopChat.studentMobileConversation.studentConversation:not(.mobileChatFocused) .flowNav button{flex:1 1 90px;min-width:0;width:auto}
+ .desk.studentDesktop .desktopChat.studentConversation:not(.mobileChatFocused)>:not(.flowHead,.flowNav){margin-inline-start:0;max-width:none}
+}
+/* Fit weekly scanning on a typical 720px laptop without reducing hit targets.
+   Keep the same spacing/contrast elsewhere. */
+@media(max-height:820px){
+ .desk.studentDesktop .mobileReportJournal [data-report-view=weekly]{gap:12px 20px}
+ .desk.studentDesktop .mr-facts{padding:10px 16px;gap:14px;min-height:74px}
+ .desk.studentDesktop .mr-facts strong{font-size:1.28rem}
+ .desk.studentDesktop .desktopWeekChart{padding:10px 16px}
+ .desk.studentDesktop .desktopWeekChart .mr-section{margin:0;padding:0;min-height:44px}
+ .desk.studentDesktop .desktopWeekChart .mr-legend{margin-block:2px 3px;padding-block:0}
+ .desk.studentDesktop .desktopWeekChart .mr-bar{min-height:44px;padding-block:4px;gap:5px}
+}
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend:has(.mst-share)>.mst-title{
+ grid-column:1;grid-row:1;justify-self:end;width:44px;min-width:44px;margin:0;
+}
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend:has(.mst-share)>.mst-periods{
+ grid-column:1;grid-row:1;justify-self:start;width:calc(100% - 56px);max-width:calc(100% - 56px);margin:0;
+}
+.desk.studentDesktop .studyHome .phoneStudentHome .mobileStudyTrend .mst-share{
+ min-width:44px;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:8px;
+}
+/* Answer sheet is a real desktop worksheet, not the shrinking contained
+   mobile board. Controls precede the large matrix in RTL reading order. */
+.desk.studentDesktop .examSheet--phone{width:100%;max-width:none}
+.desk.studentDesktop .examSheet--phone .sheetPaper:not([hidden]){
+ display:grid;grid-template-columns:minmax(205px,.62fr) minmax(0,1.55fr);
+ grid-template-rows:auto auto 1fr;gap:0 20px;align-items:start;
+}
+.desk.studentDesktop .examSheet--phone .sheetTop{grid-column:1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:12px;padding:16px 18px}
+.desk.studentDesktop .examSheet--phone .sheetProgress{grid-column:1;grid-row:2;padding:12px 18px 16px;margin:0}
+.desk.studentDesktop .examSheet--phone .sheetPages{grid-column:1;grid-row:3;align-self:start;margin-top:12px}
+.desk.studentDesktop .examSheet--phone .sheetBoard{
+ grid-column:2;grid-row:1/4;display:block;width:100%;max-width:100%;
+ padding:12px 16px;margin-inline:0;border-radius:var(--desktop-radius);
+}
+.desk.studentDesktop .examSheet--phone .sheetLabels,.desk.studentDesktop .examSheet--phone .sheetRow{
+ grid-template-columns:minmax(34px,.7fr) repeat(5,minmax(44px,1fr));gap:7px;min-width:0;width:100%;
+}
+.desk.studentDesktop .examSheet--phone .sheetRow{min-height:48px;padding-block:4px}
+.desk.studentDesktop .examSheet--phone .sheetRow button{max-width:72px;width:100%;min-height:44px;justify-self:center}
+.desk.studentDesktop .examSheet--phone .sheetInfo,.desk.studentDesktop .examSheet--phone .sheetFinalReview{
+ width:100%;max-width:740px;margin-inline:0;padding:16px 20px;border:1px solid var(--line);border-radius:var(--desktop-radius);background:var(--card);
+}
+.desk.studentDesktop .examSheet--phone .sheetStepActions{justify-self:end;width:min(100%,390px)}
+@container desktop-workspace (max-width:700px){
+ .desk.studentDesktop .examSheet--phone .sheetPaper:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:0}
+ .desk.studentDesktop .examSheet--phone .sheetPaper>:is(.sheetTop,.sheetProgress,.sheetPages,.sheetBoard){grid-column:1;grid-row:auto}
+ .desk.studentDesktop .examSheet--phone .sheetTop{display:flex;align-items:center}
+ .desk.studentDesktop .examSheet--phone .sheetBoard{margin-top:12px;padding:8px}
+}
+@media(max-height:820px){
+ .desk.studentDesktop .desktopWeekChart .mr-bar{grid-template-columns:104px minmax(0,1fr) 60px 18px;min-height:44px}
+ .desk.studentDesktop .desktopWeekChart .mr-bar>span:first-child{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+ .desk.studentDesktop .desktopWeekChart .mr-bar>span:first-child :is(b,small){line-height:1.45}
+}
+/* Each answer group has the same six column labels. Only split when the
+   actual answer board (not outer exam workspace) has room for 44px targets. */
+.desk.studentDesktop .examSheet--phone .sheetChoices[data-split=true]{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}
+@container (min-width:620px){
+ .desk.studentDesktop .examSheet--phone .sheetChoices[data-split=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true]){width:50%;margin-inline:0 auto}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span{position:relative}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span::after{position:absolute;inset-inline-start:0;width:100%;transform:translateX(-50cqi);text-align:center;content:attr(data-label)}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(1)::after{content:"سؤال"}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(2)::after{content:"۱"}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(3)::after{content:"۲"}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(4)::after{content:"۳"}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(5)::after{content:"۴"}
+ .desk.studentDesktop .examSheet--phone .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(6)::after{content:"نزده"}
+ .desk.studentDesktop .examSheet--phone .sheetBoard[data-key=true] .sheetLabels:has(+.sheetChoices[data-split=true])>span:nth-child(6)::after{content:"وضعیت"}
+}
+@media(max-height:820px){.desk.studentDesktop .desktopWeekChart .mr-bar{min-height:44px!important}}
