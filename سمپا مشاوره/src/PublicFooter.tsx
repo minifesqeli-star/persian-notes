@@ -56,9 +56,15 @@ export function PublicFooter({ showSeal = false }: { showSeal?: boolean }) {
             سمپا مشاوره
           </small>
           <div className="sp-foot-social" role="group" aria-label="شبکه‌های اجتماعی">
-            <a href="https://www.instagram.com/sampastudy/" target="_blank" rel="noopener noreferrer">اینستاگرام</a>
-            <a href="https://t.me/sampastudy" target="_blank" rel="noopener noreferrer">تلگرام</a>
-            <a href="https://ble.ir/sampastudy" target="_blank" rel="noopener noreferrer">بله</a>
+            <a href="https://www.instagram.com/sampastudy/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام" title="اینستاگرام">
+              <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#instagram" /></svg>
+            </a>
+            <a href="https://t.me/sampastudy" target="_blank" rel="noopener noreferrer" aria-label="تلگرام" title="تلگرام">
+              <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#telegram" /></svg>
+            </a>
+            <a href="https://ble.ir/sampastudy" target="_blank" rel="noopener noreferrer" aria-label="بله" title="بله">
+              <svg width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/social.svg#bale" /></svg>
+            </a>
           </div>
           <a href="#page-top">بازگشت به بالا</a>
         </div>

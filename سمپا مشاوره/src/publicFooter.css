@@ -91,13 +91,11 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:clamp(12px,2vw,28px);
+  gap:10px;
   flex-wrap:wrap;
-  font-size:.95rem;
-  font-weight:700;
 }
 .sp-footer .sp-foot-social a {min-width:44px;justify-content:center;}
-.sp-footer .sp-foot-social a:is(:hover,:focus-visible) {color:var(--accent);text-decoration:underline;text-underline-offset:5px;}
+.sp-footer .sp-foot-social a:is(:hover,:focus-visible) {color:var(--accent);}
 @media (max-width:740px) {
   .sp-foot-social {order:-1;flex-basis:100%;}
 }
